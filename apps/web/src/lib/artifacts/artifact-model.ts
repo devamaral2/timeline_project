@@ -81,7 +81,7 @@ export function artifactTypeName(type: string): string {
  * O tipo que escolhe o ícone da folha: a refeição usa o da tarefa de refeição (`meal`), o treino e o sono os das
  * tarefas de mesmo nome. O exercício tem desenho próprio, diferente do treino.
  */
-export function artifactVisualType(type: ArtifactType): string {
+export function artifactVisualType(type: string): string {
   if (type === "food") return "meal";
   return type;
 }

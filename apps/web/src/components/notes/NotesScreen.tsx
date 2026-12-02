@@ -1,69 +1,33 @@
 "use client";
 
 import type { ArtifactDto } from "@repo/contracts";
-import { ChevronDown, FileText } from "lucide-react";
-import Link from "next/link";
+import { FileText, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import page from "@/components/ui/page.module.css";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
-import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
-import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { type ArtifactFilters, listArtifacts } from "@/lib/api/artifacts";
-import { type ArtifactDrawerKey, artifactDrawersOf, artifactDrawerStartsOpen, artifactRowFacts } from "@/lib/artifacts/artifact-drawers";
+import { artifactBucketsOf } from "@/lib/artifacts/artifact-buckets";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
-import { artifactActor, artifactCountLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { ARTIFACT_TYPE_ORDER, artifactActor, artifactTypeName } from "@/lib/artifacts/artifact-model";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
-import { tagAccentStyle } from "@/lib/tags/tag-color";
-import { TypeGlyph } from "./NoteSheet";
+import { ArtifactRow } from "./ArtifactRow";
+import { ArtifactTypeCapsule } from "./ArtifactTypeCapsule";
 import styles from "./notes.module.css";
 
 /** Espera depois da última tecla antes de consultar a API pelo texto. */
 const SEARCH_DEBOUNCE_MS = 250;
 const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar os artefatos. Tente novamente.";
 
-/** O que a pessoa abriu ou fechou, por gaveta. */
-type DrawerChoices = Partial<Record<ArtifactDrawerKey, boolean>>;
-
-function ArtifactRow({ artifact, userId, now }: { artifact: ArtifactDto; userId: string; now: Date }) {
-  const visual = artifactVisualType(artifact.type);
-  const { support, tags, figure, agentStatus } = artifactRowFacts(artifact, now);
-  return (
-    <li>
-      <Link href={`/${userId}/notas/${artifact.id}`} className={styles.row} data-note-type={visual}>
-        <TypeGlyph type={visual} className={styles.glyph} />
-        <span className={styles.rowText}>
-          <span className={styles.rowTitle}>{artifact.name}</span>
-          <span className={styles.rowMeta}>
-            {support.map((part) => (
-              <span key={part.text} data-part={part.style}>{part.text}</span>
-            ))}
-            {tags.map((tag) => (
-              <span key={tag} style={tagAccentStyle(tag)}>#{tag}</span>
-            ))}
-          </span>
-        </span>
-        {agentStatus ? (
-          <span className={styles.rowStatus} data-status={agentStatus}>
-            <span aria-hidden="true">{agentStatusNames[agentStatus]}</span>
-            <AgentStatusIcon status={agentStatus} />
-          </span>
-        ) : figure ? (
-          <span className={styles.rowEnd}>{figure}</span>
-        ) : null}
-      </Link>
-    </li>
-  );
-}
-
 /**
- * Os artefatos do usuário, em uma gaveta por tipo e, dentro dela, do mais recente para o mais antigo. O texto buscado
- * é parâmetro da consulta à API; de quem é o artefato e as fichas (tipo, tag, atualizado e outros) estreitam na tela
- * o que a consulta devolveu (`lib/artifacts/artifact-facets.ts`). Os filtros moram no menu de opções da barra
- * inferior (tocar na aba Artefatos já selecionada).
+ * Os artefatos do usuário, em uma lista só, por recência (Hoje, Ontem, Esta
+ * semana, Anteriores) e, dentro de cada uma, do mais recente para o mais antigo.
+ * O texto buscado é parâmetro da consulta à API; de quem é o artefato, o tipo e
+ * as demais fichas estreitam na tela o que a consulta devolveu. A busca e as
+ * cápsulas de tipo ficam na própria tela; as outras fichas, no menu da barra.
  */
 export function NotesScreen({ userId }: { userId: string }) {
   const [artifacts, setArtifacts] = useState<ArtifactDto[] | null>(null);
@@ -136,34 +100,33 @@ export function NotesScreen({ userId }: { userId: string }) {
   const activeFilters = facetSelectionCount(selection) + (search ? 1 : 0);
   const hasArtifacts = (facets?.length ?? 0) > 0;
 
-  // O que se abre e fecha na lista inteira fica; com busca ou ficha, vale só para aquele recorte.
-  const narrowKey = JSON.stringify([search, selection]);
-  const [browsed, setBrowsed] = useState<DrawerChoices>({});
-  const [narrowed, setNarrowed] = useState<{ key: string; open: DrawerChoices }>({ key: "", open: {} });
-  const choices = activeFilters === 0 ? browsed : narrowed.key === narrowKey ? narrowed.open : {};
-  function setDrawerOpen(drawer: ArtifactDrawerKey, open: boolean) {
-    if (activeFilters === 0) setBrowsed((current) => ({ ...current, [drawer]: open }));
-    else setNarrowed({ key: narrowKey, open: { ...choices, [drawer]: open } });
-  }
-
   function clearFilters() {
     setQuery("");
     setSearch("");
     setSelection({});
   }
 
-  // O menu da barra inferior: as fichas e a busca. A rota não filtra por dono, então o modo (a fileira "Quem")
-  // separa aqui os arquivos do Hermes das notas da pessoa; as fichas estreitam o que sobra.
+  function pickType(type: string) {
+    setSelection((current) => ({ ...current, type: current.type?.includes(type) && current.type.length === 1 ? [] : [type] }));
+  }
+
+  // O menu da barra inferior: as fichas (tipo, tag, atualizado e outros). A busca e as cápsulas de tipo moram na tela.
   const now = new Date();
   const owned = artifacts && viewMode.actor ? artifacts.filter((artifact) => artifactActor(artifact.type) === viewMode.actor) : artifacts;
+  const totalOwned = facets && viewMode.actor ? facets.filter((artifact) => artifactActor(artifact.type) === viewMode.actor).length : owned?.length ?? 0;
   const facetDefs = artifactFacetDefs(now);
   const shown = owned ? filterByFacets(owned, facetDefs, selection) : owned;
-  const drawers = artifactDrawersOf(shown ?? []);
+  const buckets = artifactBucketsOf(shown ?? [], now);
+  const typeFilter = selection.type?.length === 1 ? selection.type[0] : undefined;
+  const typeCounts = new Map<string, number>();
+  for (const artifact of owned ?? []) typeCounts.set(artifact.type, (typeCounts.get(artifact.type) ?? 0) + 1);
+  const presentTypes = [...typeCounts.keys()].sort(
+    (left, right) => ARTIFACT_TYPE_ORDER.indexOf(left as ArtifactDto["type"]) - ARTIFACT_TYPE_ORDER.indexOf(right as ArtifactDto["type"]),
+  );
   usePublishSectionMenu("notes", {
     count: shown?.length,
     total: owned && facetsOn ? owned.length : undefined,
     facets: sectionFacets(facetViews(owned ?? [], facetDefs, selection), (facetId, value) => setSelection((current) => toggleFacet(current, facetId, value))),
-    search: hasArtifacts ? { label: "Buscar nos artefatos", value: query, onChange: setQuery } : undefined,
     filtered: activeFilters > 0,
     onClear: clearFilters,
   });
@@ -172,11 +135,51 @@ export function NotesScreen({ userId }: { userId: string }) {
     <main id="conteudo" className={page.frame}>
       <section className={`${page.lead} ${styles.lead}`} aria-label="Resumo dos artefatos">
         <div className={styles.headRow}>
-          <h1 className={page.eyebrow}>{shown ? artifactCountLabel(shown.length) : "Artefatos"}</h1>
+          <h1 className={styles.screenTitle}>Artefatos</h1>
+          <p className={styles.screenEyebrow}>
+            {shown ? `${shown.length} de ${totalOwned} ${totalOwned === 1 ? "artefato" : "artefatos"}` : "Artefatos"}
+          </p>
         </div>
       </section>
 
       <section className={`${page.body} ${styles.body}`} aria-label="Lista de artefatos">
+        <div className={styles.searchRow}>
+          <label className={styles.searchBox}>
+            <Search aria-hidden />
+            <input
+              type="search"
+              className={styles.searchInput}
+              aria-label="Buscar nos artefatos"
+              placeholder="Buscar por título, tipo ou #tag…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          {activeFilters > 0 ? <button type="button" className={styles.clearButton} onClick={clearFilters}>Limpar</button> : null}
+        </div>
+
+        {presentTypes.length > 0 ? (
+          <div className={styles.typeRail} role="group" aria-label="Filtrar por tipo">
+            {presentTypes.map((type) => (
+              <button key={type} type="button" className={styles.typeChip} aria-pressed={typeFilter === type} onClick={() => pickType(type)}>
+                <ArtifactTypeCapsule type={type} />
+                <span>{artifactTypeName(type)}</span>
+                <span className={styles.typeCount}>{typeCounts.get(type)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {typeFilter ? (
+          <div className={styles.activeType}>
+            <span className={styles.activeTypeText}>
+              <ArtifactTypeCapsule type={typeFilter} />
+              Filtrando tipo: <strong>{artifactTypeName(typeFilter)}</strong>
+            </span>
+            <button type="button" className={styles.clearButton} onClick={() => pickType(typeFilter)}>Remover</button>
+          </div>
+        ) : null}
+
         {notice && !error ? <p role="alert" className={styles.message}>{notice}</p> : null}
         {error ? (
           <p role="alert" className={styles.message}>Não foi possível carregar os artefatos.<button type="button" className={styles.retry} onClick={retry}>Tentar de novo</button></p>
@@ -198,27 +201,19 @@ export function NotesScreen({ userId }: { userId: string }) {
             </div>
           )
         ) : (
-          <div className={styles.groups}>
-            {drawers.map((drawer) => {
-              const labelId = `artefatos-${drawer.key}`;
-              const isOpen = choices[drawer.key] ?? artifactDrawerStartsOpen(drawer.key, drawers.length, activeFilters > 0);
-              return (
-                <section key={drawer.key} aria-labelledby={`${labelId}-titulo`}>
-                  <h2 id={`${labelId}-titulo`} className={styles.groupHead}>
-                    <button type="button" className={styles.groupToggle} aria-expanded={isOpen} onClick={() => setDrawerOpen(drawer.key, !isOpen)}>
-                      <ChevronDown aria-hidden className={styles.chevron} />{drawer.title}<span>{drawer.artifacts.length}</span>
-                    </button>
-                  </h2>
-                  {isOpen ? (
-                    <ul className={styles.noteList}>
-                      {drawer.artifacts.map((artifact) => (
-                        <ArtifactRow key={artifact.id} artifact={artifact} userId={userId} now={now} />
-                      ))}
-                    </ul>
-                  ) : null}
-                </section>
-              );
-            })}
+          <div className={styles.buckets}>
+            {buckets.map((bucket) => (
+              <section key={bucket.key} aria-labelledby={`artefatos-${bucket.key}`}>
+                <h2 id={`artefatos-${bucket.key}`} className={styles.bucketLabel}>
+                  <span>{bucket.title}</span><span>{bucket.artifacts.length}</span>
+                </h2>
+                <ul className={styles.artifactList}>
+                  {bucket.artifacts.map((artifact) => (
+                    <ArtifactRow key={artifact.id} artifact={artifact} userId={userId} now={now} />
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
       </section>
