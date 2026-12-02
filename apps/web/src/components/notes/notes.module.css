@@ -3,74 +3,36 @@
  * de leitura ainda usa daqui. Os tokens (--ink, --muted, --line, --card, --soft)
  * vêm do shell e trocam sozinhos entre Névoa e Noite.
  */
-.headRow { display: flex; flex-direction: column; gap: 4px; }
-.screenTitle { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 30px; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
-.screenEyebrow { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
+/* O topo e as seções seguem Tarefas: só a contagem em mono no topo e um rótulo
+   de seção (com o fio até a margem) por tipo de artefato. A busca e as fichas
+   moram no menu da barra inferior. */
+.headRow { composes: headRow from "../task-list/tasks.module.css"; }
+.body { composes: body from "../task-list/tasks.module.css"; }
+.groups { display: flex; flex-direction: column; }
+.groupHead { composes: groupHead from "../task-list/tasks.module.css"; }
 
-/* A busca e as cápsulas de tipo moram na própria tela, acima da lista. */
-.searchRow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.searchBox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--muted); transition: border-color var(--duration-fast); }
-.searchBox:focus-within { border-color: var(--brand); }
-.searchBox > svg { flex: none; width: 14px; height: 14px; }
-.searchInput { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; }
-.searchInput::placeholder { color: var(--faint); }
-.clearButton { flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); font: inherit; font-family: var(--font-mono); font-size: 11.5px; cursor: pointer; }
-.clearButton:hover { color: var(--ink); background: var(--soft); }
-.typeRail { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 10px; padding: 0 0 4px; border: 0; scrollbar-width: none; }
-.typeLegend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.typeRail::-webkit-scrollbar { display: none; }
-.typeChip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--background); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-.typeChip:hover { color: var(--ink); background: var(--soft); }
-.typeChip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--ink); }
-.typeCount { color: var(--faint); font-family: var(--font-mono); font-size: 10.5px; }
-.activeType { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); font-size: 12px; }
-.activeTypeText { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.activeTypeText strong { color: var(--ink); font-weight: 600; }
-
-/* As seções por recência e a linha única de todos os tipos. */
-.buckets { display: flex; flex-direction: column; gap: 20px; }
-.bucketLabel { display: flex; align-items: center; gap: 10px; margin: 0 0 2px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
-.bucketLabel > span:last-child { color: var(--faint); font-variant-numeric: tabular-nums; }
-.bucketLabel::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+/* A linha: a cápsula do tipo presa à primeira linha (20px, a altura do título),
+   o título e a ponta direita no mesmo eixo, e a segunda linha na coluna do
+   título. O fio entre as linhas começa nessa coluna (20 da cápsula + 12). */
 .artifactList { list-style: none; margin: 0; padding: 0; }
 .artifactItem { position: relative; }
 .artifactItem:not(:last-child)::after { content: ""; position: absolute; left: 32px; right: 0; bottom: 0; height: 1px; background: var(--hairline); }
-.artifactRow { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 4px 8px 0; border-radius: 8px; }
-.artifactRow[data-expanded="true"] { background: var(--soft); }
-@media (hover: hover) {
-  .artifactRow:hover { background: var(--soft); }
-}
-.artifactMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.artifactLine1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.artifactTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 21px; text-overflow: ellipsis; white-space: nowrap; }
+.artifactRow { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.artifactMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.artifactLine1 { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 20px; }
+.artifactTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .artifactTitle:hover { text-decoration: underline; text-underline-offset: 4px; }
 .artifactAside { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .artifactFigure { color: var(--ink); font-weight: 500; }
+.artifactStatus { display: grid; place-items: center; }
+/* O status do agente nos 16px da marca do projeto; duas classes para vencer o `.shell svg` (20px). */
+.artifactAside .artifactStatus svg { width: 16px; height: 16px; }
 .artifactStatus[data-status="running"] { color: var(--brand-accent); }
 .artifactStatus[data-status="failed"] { color: var(--destructive); }
 .artifactLine2 { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .artifactSupport { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .artifactTags { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--faint); }
 .artifactTagMore { color: var(--faint); font-family: var(--font-mono); font-size: 11px; }
-.expandButton { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
-.expandButton:hover { background: var(--soft); color: var(--ink); }
-.expandButton svg { width: 16px; height: 16px; transition: transform var(--duration-fast); }
-.expandButton [data-open] { transform: rotate(180deg); }
-
-/* A gaveta de leitura rápida, abaixo da linha, sem tirar o link do título. */
-.artifactDrawer { display: flex; flex-direction: column; gap: 8px; margin: 0 4px 10px 32px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--muted); font-size: 12.5px; line-height: 18px; }
-.artifactAlert { margin: 0; color: var(--destructive); }
-.artifactMacros { display: flex; flex-wrap: wrap; gap: 8px 14px; font-family: var(--font-mono); font-size: 11.5px; }
-.artifactMacro { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
-.artifactMacro i { width: 7px; height: 7px; border-radius: 999px; }
-.artifactMacro[data-tone="protein"] i { background: var(--macro-protein); }
-.artifactMacro[data-tone="carbs"] i { background: var(--macro-carbs); }
-.artifactMacro[data-tone="fat"] i { background: var(--macro-fat); }
-.artifactExcerpt { margin: 0; }
-.artifactFacts { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.artifactFacts > div { display: flex; gap: 8px; }
-.artifactFacts dt { color: var(--faint); }
-.artifactFacts dd { margin: 0; color: var(--ink); }
 
 /* Estados: mensagem e vazio */
 .message { composes: message from "../ui/page.module.css"; }

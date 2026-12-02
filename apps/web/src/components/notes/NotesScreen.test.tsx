@@ -48,12 +48,21 @@ function seeded(): Seed {
 
 const list = () => screen.getByRole("region", { name: "Lista de artefatos" });
 const listedIds = () => within(list()).getAllByRole("link").map((link) => link.getAttribute("href")?.split("/").pop() ?? "");
-const searchbox = () => screen.getByRole("searchbox", { name: "Buscar nos artefatos" });
 const lastQuery = () => api.calls.at(-1)?.query ?? {};
-const chip = (name: RegExp | string) => within(screen.getByRole("group", { name: "Filtrar por tipo" })).getByRole("button", { name });
 
 function renderScreen() {
   return render(<NotesScreen userId="user-1" />);
+}
+
+/** A tela com o menu da barra aberto: a busca e as fichas moram nele, como em Tarefas. */
+function renderWithMenu() {
+  render(
+    <>
+      <NotesScreen userId="user-1" />
+      <SectionMenu id="menu-artefatos" section="notes" title="Artefatos" open onClose={() => {}} />
+    </>,
+  );
+  return within(screen.getByRole("region", { name: "Opções de artefatos" }));
 }
 
 beforeEach(() => {
@@ -61,25 +70,31 @@ beforeEach(() => {
   install(seeded());
 });
 
-describe("lista por recência", () => {
-  test("agrupa em Hoje, Ontem e Anteriores, sem as cópias derivadas, e mostra o título com a contagem", async () => {
+describe("lista por tipo", () => {
+  test("o topo é o de Tarefas (só a contagem) e a lista tem uma seção por tipo, sem as cópias derivadas", async () => {
     renderScreen();
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Artefatos" })).toBeInTheDocument();
-    expect(screen.getByText("3 de 3 artefatos")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "3 artefatos" })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(within(list()).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "Hoje1",
-      "Ontem1",
-      "Anteriores1",
+      "Nota2",
+      "Refeição1",
     ]);
-    expect(listedIds()).toEqual(["art-hoje", "art-ontem", "art-velho"]);
+    expect(listedIds()).toEqual(["art-hoje", "art-velho", "art-ontem"]);
     expect(screen.queryByText("Arroz (cópia)")).not.toBeInTheDocument();
     expect(api.calls[0]).toMatchObject({ method: "GET", pathname: "/api/artifacts" });
   });
 
+  test("a linha não tem prévia nem seta: o título é o único caminho para o detalhe", async () => {
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+
+    expect(within(list()).queryAllByRole("button")).toHaveLength(0);
+  });
+
   test("cada item mostra a cápsula do tipo, o título, o apoio, as tags e o projeto, e leva ao detalhe", async () => {
     renderScreen();
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
+    await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
     const link = within(list()).getByRole("link", { name: "Almoço" });
     const row = link.closest("li") as HTMLElement;
@@ -96,59 +111,37 @@ describe("lista por recência", () => {
     });
     renderScreen();
 
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
+    await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
     expect(within(list()).getByText("+1")).toBeInTheDocument();
   });
 });
 
-describe("busca e filtro por tipo", () => {
-  test("a busca fica na tela, vai como q e busca no nome e no corpo", async () => {
-    renderScreen();
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
+describe("busca e filtros no menu da barra", () => {
+  test("a busca mora no menu, vai como q e busca no nome e no corpo", async () => {
+    const menu = renderWithMenu();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
 
-    fireEvent.change(searchbox(), { target: { value: "leite" } });
+    fireEvent.change(menu.getByRole("searchbox", { name: "Buscar nos artefatos" }), { target: { value: "leite" } });
 
     await waitFor(() => expect(lastQuery()).toEqual({ q: "leite" }));
     await waitFor(() => expect(listedIds()).toEqual(["art-hoje"]));
   });
 
-  test("a cápsula do tipo filtra a lista e a barra diz o que está filtrando", async () => {
-    renderScreen();
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
-
-    fireEvent.click(chip(/^Refeição/));
-
-    expect(listedIds()).toEqual(["art-ontem"]);
-    expect(screen.getByText(/Filtrando tipo:/)).toHaveTextContent("Filtrando tipo: Refeição");
-    expect(chip(/^Refeição/)).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(screen.getByRole("button", { name: "Remover" }));
-
-    expect(listedIds()).toEqual(["art-hoje", "art-ontem", "art-velho"]);
-    expect(screen.queryByText(/Filtrando tipo:/)).not.toBeInTheDocument();
-  });
-
-  test("Limpar desfaz busca e tipo; sem resultado, o vazio oferece Limpar filtros", async () => {
-    renderScreen();
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
-    fireEvent.change(searchbox(), { target: { value: "zzz" } });
+  test("sem resultado, o vazio oferece Limpar filtros, que desfaz a busca", async () => {
+    const menu = renderWithMenu();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+    fireEvent.change(menu.getByRole("searchbox", { name: "Buscar nos artefatos" }), { target: { value: "zzz" } });
 
     expect(await screen.findByRole("heading", { name: "Nenhum artefato encontrado" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    fireEvent.click(within(list()).getByRole("button", { name: "Limpar filtros" }));
 
     await waitFor(() => expect(lastQuery()).toEqual({}));
-    expect(searchbox()).toHaveValue("");
-    expect(listedIds()).toEqual(["art-hoje", "art-ontem", "art-velho"]);
+    expect(menu.getByRole("searchbox", { name: "Buscar nos artefatos" })).toHaveValue("");
+    await waitFor(() => expect(listedIds()).toEqual(["art-hoje", "art-velho", "art-ontem"]));
   });
 
-  test("o menu da barra continua publicando as fichas, e a de Tipo usa o mesmo estado", async () => {
-    render(
-      <>
-        <NotesScreen userId="user-1" />
-        <SectionMenu id="menu-artefatos" section="notes" title="Artefatos" open onClose={() => {}} />
-      </>,
-    );
-    const menu = within(await screen.findByRole("region", { name: "Opções de artefatos" }));
+  test("a ficha de Tipo do menu estreita a lista a uma seção", async () => {
+    const menu = renderWithMenu();
     const group = (name: string) => within(menu.getByRole("group", { name }));
     await menu.findByRole("group", { name: "Tipo" });
 
@@ -156,28 +149,7 @@ describe("busca e filtro por tipo", () => {
     fireEvent.click(group("Tipo").getByRole("button", { name: "Refeição" }));
 
     await waitFor(() => expect(listedIds()).toEqual(["art-ontem"]));
-    expect(chip(/^Refeição/)).toHaveAttribute("aria-pressed", "true");
-  });
-});
-
-describe("gaveta de leitura rápida", () => {
-  test("o chevron abre a prévia da refeição sem navegar, e Escape fecha devolvendo o foco", async () => {
-    renderScreen();
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
-
-    const expand = within(list()).getByRole("button", { name: "Prévia de “Almoço”" });
-    fireEvent.click(expand);
-
-    expect(expand).toHaveAttribute("aria-expanded", "true");
-    expect(within(list()).getByText(/Prot 30 g/)).toBeInTheDocument();
-    expect(within(list()).getByText(/Gord 10 g/)).toBeInTheDocument();
-    expect(within(list()).getByText("Arroz e feijão")).toBeInTheDocument();
-
-    fireEvent.keyDown(expand, { key: "Escape" });
-
-    expect(expand).toHaveAttribute("aria-expanded", "false");
-    expect(expand).toHaveFocus();
-    expect(within(list()).queryByText(/Prot 30 g/)).not.toBeInTheDocument();
+    expect(within(list()).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Refeição1"]);
   });
 });
 
@@ -196,7 +168,7 @@ describe("estados", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar os artefatos.");
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Artefatos" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ })).toBeInTheDocument();
   });
 
   test("convida a criar a primeira nota quando o usuário não tem nenhuma", async () => {
@@ -227,7 +199,7 @@ describe("notícias, resumo de e-mail e transcrição", () => {
   test("cada tipo tem a sua cápsula, com o nome acessível, e leva ao detalhe", async () => {
     install(freeText());
     renderScreen();
-    await screen.findByRole("heading", { level: 1, name: "Artefatos" });
+    await screen.findByRole("heading", { level: 1, name: /^\d+ artefatos?$/ });
 
     for (const [title, type, id] of [
       ["Notícias da manhã", "Notícias", "art-noticias"],
