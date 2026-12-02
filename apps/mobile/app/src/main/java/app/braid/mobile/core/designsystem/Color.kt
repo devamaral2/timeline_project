@@ -77,6 +77,8 @@ internal object DarkTokens {
         )
     val tagLightness = 0.8f
     val tagChroma = 0.08f
+    val kindLightness = 0.8f
+    val kindChroma = 0.095f
 }
 
 internal object LightTokens {
@@ -149,6 +151,64 @@ internal object LightTokens {
         )
     val tagLightness = 0.53f
     val tagChroma = 0.09f
+    val kindLightness = 0.53f
+    val kindChroma = 0.1f
+}
+
+internal object DarkAgentKindColors {
+    val request = Color(0xFF6ED2C9)
+    val chat = Color(0xFFE9A6CF)
+    val build_request = Color(0xFF6DCEE1)
+    val review_request = Color(0xFFF4A991)
+    val search_request = Color(0xFF91C2FA)
+    val inquiry_request = Color(0xFF8FD0A0)
+    val save_content = Color(0xFFBAB4F8)
+    val save_content_with_transcription = Color(0xFFF4A5AB)
+    val cron = Color(0xFF7CC9F1)
+    val step = Color(0xFF72CCE8)
+
+    /** Cada cor pelo código do tipo: o teste de tema a confere com os tokens de `packages/theme`. */
+    val byName: Map<String, Color> =
+        mapOf(
+            "request" to request,
+            "chat" to chat,
+            "build_request" to build_request,
+            "review_request" to review_request,
+            "search_request" to search_request,
+            "inquiry_request" to inquiry_request,
+            "save_content" to save_content,
+            "save_content_with_transcription" to save_content_with_transcription,
+            "cron" to cron,
+            "step" to step,
+        )
+}
+
+internal object LightAgentKindColors {
+    val request = Color(0xFF007E76)
+    val chat = Color(0xFF93537C)
+    val build_request = Color(0xFF007A8D)
+    val review_request = Color(0xFF9C553F)
+    val search_request = Color(0xFF3D6EA4)
+    val inquiry_request = Color(0xFF397C4E)
+    val save_content = Color(0xFF6962A2)
+    val save_content_with_transcription = Color(0xFF9D525A)
+    val cron = Color(0xFF1B759C)
+    val step = Color(0xFF007894)
+
+    /** Cada cor pelo código do tipo: o teste de tema a confere com os tokens de `packages/theme`. */
+    val byName: Map<String, Color> =
+        mapOf(
+            "request" to request,
+            "chat" to chat,
+            "build_request" to build_request,
+            "review_request" to review_request,
+            "search_request" to search_request,
+            "inquiry_request" to inquiry_request,
+            "save_content" to save_content,
+            "save_content_with_transcription" to save_content_with_transcription,
+            "cron" to cron,
+            "step" to step,
+        )
 }
 
 internal val BraidDarkColorScheme =

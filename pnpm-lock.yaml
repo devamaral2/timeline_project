@@ -293,6 +293,10 @@ importers:
         version: 5.9.3
 
   packages/theme:
+    dependencies:
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       typescript:
         specifier: ^5.7.0

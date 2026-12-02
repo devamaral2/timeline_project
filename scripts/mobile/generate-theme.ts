@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { darkTokens, lightTokens, type ThemeTokens } from "../../packages/theme/src/tokens";
+import { agentKindColors, type AgentKind, darkTheme, lightTheme, type Theme } from "../../packages/theme/src/index";
+import { AGENT_KIND_HUE, darkTokens, lightTokens, type ThemeTokens } from "../../packages/theme/src/tokens";
 import { oklchToCss } from "../../packages/theme/src/oklch";
 
 export const generatedThemePath = resolve(
@@ -62,9 +63,9 @@ function byteToHex(value: number): string {
   return Math.round(value).toString(16).padStart(2, "0").toUpperCase();
 }
 
-/** Converte uma cor já resolvida pelo conversor OKLCH em ARGB Kotlin. */
+/** Converte uma cor em oklch — ou já resolvida em `#rrggbb` — para ARGB Kotlin. */
 export function toArgb(value: string): string {
-  const resolved = oklchToCss(value);
+  const resolved = value.startsWith("#") ? value : oklchToCss(value);
   const hex = /^#([0-9a-f]{6})$/i.exec(resolved);
   if (hex) return `0xFF${hex[1].toUpperCase()}`;
 
@@ -93,6 +94,26 @@ ${colors}
         )
     val tagLightness = ${tokens.tag.lightness}f
     val tagChroma = ${tokens.tag.chroma}f
+    val kindLightness = ${tokens.kind.lightness}f
+    val kindChroma = ${tokens.kind.chroma}f
+}`;
+}
+
+const agentKinds = Object.keys(AGENT_KIND_HUE) as AgentKind[];
+
+/** As cores resolvidas dos dez tipos de agente, no tema informado. */
+function renderAgentKindColors(name: "DarkAgentKindColors" | "LightAgentKindColors", theme: Theme): string {
+  const colors = agentKinds.map((kind) => `    val ${kind} = Color(${toArgb(agentKindColors(kind, theme).color)})`).join("\n");
+  const byName = agentKinds.map((kind) => `"${kind}" to ${kind}`).join(",\n            ");
+
+  return `internal object ${name} {
+${colors}
+
+    /** Cada cor pelo código do tipo: o teste de tema a confere com os tokens de \`packages/theme\`. */
+    val byName: Map<String, Color> =
+        mapOf(
+            ${byName},
+        )
 }`;
 }
 
@@ -147,6 +168,10 @@ import androidx.compose.ui.graphics.Color
 ${renderTokenObject("DarkTokens", darkTokens)}
 
 ${renderTokenObject("LightTokens", lightTokens)}
+
+${renderAgentKindColors("DarkAgentKindColors", darkTheme)}
+
+${renderAgentKindColors("LightAgentKindColors", lightTheme)}
 
 ${renderColorScheme("BraidDarkColorScheme", "darkColorScheme", "DarkTokens")}
 

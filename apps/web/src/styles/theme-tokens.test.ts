@@ -42,6 +42,8 @@ function expectMatchingTokens(selector: string, tokens: ThemeTokens): void {
   }
   expect(Number(properties.get("--tag-lightness"))).toBe(tokens.tag.lightness);
   expect(Number(properties.get("--tag-chroma"))).toBe(tokens.tag.chroma);
+  expect(Number(properties.get("--kind-lightness"))).toBe(tokens.kind.lightness);
+  expect(Number(properties.get("--kind-chroma"))).toBe(tokens.kind.chroma);
 }
 
 test("the light palette in globals.css matches @repo/theme", () => {

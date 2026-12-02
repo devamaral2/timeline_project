@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { darkTheme, lightTheme, tagColors, themeFor } from "./theme";
+import { AGENT_KIND_HUE } from "./tokens";
+import { agentKindColors, agentKindHue, darkTheme, lightTheme, tagColors, themeFor } from "./theme";
 
 test("resolves the palette to the hex the browser computes for the same oklch", () => {
   // Conferidos contra o valor que o Chrome computa para as mesmas cores no
@@ -34,6 +35,24 @@ test("gives the same tag the same color every time, and different tags different
 
 test("tags follow the lightness of the active theme", () => {
   expect(tagColors("treino", darkTheme).color).not.toBe(tagColors("treino", lightTheme).color);
+});
+
+test("every agent kind has its own hue, and the person kinds have none", () => {
+  const hues = Object.keys(AGENT_KIND_HUE).map((kind) => agentKindHue(kind as keyof typeof AGENT_KIND_HUE));
+  expect(new Set(hues).size).toBe(hues.length);
+  for (const hue of hues) {
+    expect(hue).toBeGreaterThanOrEqual(0);
+    expect(hue).toBeLessThan(360);
+  }
+});
+
+test("the agent symbol follows the theme's lightness and chroma", () => {
+  const light = agentKindColors("request", lightTheme);
+  const dark = agentKindColors("request", darkTheme);
+  expect(light.color).toMatch(/^#[0-9a-f]{6}$/);
+  expect(light.color).not.toBe(dark.color);
+  expect(lightTheme.kind).toEqual({ lightness: 0.53, chroma: 0.1 });
+  expect(darkTheme.kind).toEqual({ lightness: 0.8, chroma: 0.095 });
 });
 
 test("the tag chip background is the tag color, softened", () => {

@@ -1,3 +1,5 @@
+import type { AgentTaskKind } from "@repo/contracts";
+
 /**
  * Os tokens de cor do design system, na mesma notacao oklch do
  * `apps/web/src/styles/globals.css`.
@@ -82,10 +84,42 @@ export interface TagPalette {
   chroma: number;
 }
 
+/**
+ * A mesma ideia da paleta de tags para os simbolos de tipo de agente: o tema
+ * fixa a luminosidade e o croma, e so o matiz de cada tipo muda. Assim os dez
+ * tipos leem como uma familia colorida em Nev oa e em Hermes.
+ */
+export type KindPalette = TagPalette;
+
 export interface ThemeTokens {
   colors: ColorTokens;
   tag: TagPalette;
+  kind: KindPalette;
 }
+
+/**
+ * O matiz OKLCH de cada tipo de tarefa de agente. Os tipos de pessoa
+ * (`common`, `meal`, `training`, `sleep`) ficam de fora de proposito: so o
+ * trabalho delegado a um agente ganha cor, e as tags continuam neutras.
+ *
+ * E a fonte unica do matiz para o web (`task-glyphs.module.css`) e para o
+ * Android (`Color.kt` + `scripts/mobile/fixtures/task-row.ts`); o valor de
+ * luminosidade e croma vem de `ThemeTokens.kind`.
+ */
+export const AGENT_KIND_HUE = {
+  request: 187.8,
+  chat: 342,
+  build_request: 212,
+  review_request: 38,
+  search_request: 252,
+  inquiry_request: 152,
+  save_content: 288,
+  save_content_with_transcription: 14,
+  cron: 232.5,
+  step: 220,
+} as const satisfies Record<AgentTaskKind, number>;
+
+export type AgentKind = keyof typeof AGENT_KIND_HUE;
 
 /**
  * Névoa, o tema claro. O app segue o esquema do sistema e, sem preferencia,
@@ -126,6 +160,7 @@ export const lightTokens: ThemeTokens = {
     routine: "oklch(0.529 0.0995 231.7)", // #19759b
   },
   tag: { lightness: 0.53, chroma: 0.09 },
+  kind: { lightness: 0.53, chroma: 0.1 },
 };
 
 /**
@@ -168,6 +203,7 @@ export const darkTokens: ThemeTokens = {
     routine: "oklch(0.799 0.09 232.5)", // #80c8ee
   },
   tag: { lightness: 0.8, chroma: 0.08 },
+  kind: { lightness: 0.8, chroma: 0.095 },
 };
 
 /** `--radius: 0.875rem` do globals.css, em pixels: o raio do cartao. */
