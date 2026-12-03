@@ -744,6 +744,17 @@
         ],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "trabalho",
+          "ideias"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -759,6 +770,16 @@
         ],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "leitura"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -771,6 +792,14 @@
         ],
         "tags": [],
         "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -785,6 +814,14 @@
         "tags": [],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -797,6 +834,14 @@
         ],
         "tags": [],
         "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -812,6 +857,16 @@
           "casa"
         ],
         "figure": "613 kcal",
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "613 kcal",
+        "figure": true,
+        "secondLine": "Hoje, 09:12",
+        "tags": [
+          "casa"
+        ],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -832,6 +887,16 @@
         ],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "7 h 30",
+        "figure": false,
+        "secondLine": "Pontuação 87",
+        "tags": [
+          "saúde"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -849,6 +914,14 @@
         "tags": [],
         "figure": "1 h 30",
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "1 h 30",
+        "figure": true,
+        "secondLine": "Hoje, 09:12 · Corrida, Musculação, Alongamento",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -862,6 +935,14 @@
         ],
         "tags": [],
         "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "cardio",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -877,6 +958,14 @@
         "tags": [],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Pesquisa na web",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -891,6 +980,14 @@
         "tags": [],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "O arquivo não está mais na pasta.",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -903,6 +1000,14 @@
         ],
         "tags": [],
         "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -919,6 +1024,16 @@
         ],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "novo"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -933,6 +1048,16 @@
           "casa"
         ],
         "figure": null,
+        "agentStatus": "running"
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "casa"
+        ],
+        "hiddenTags": 0,
         "agentStatus": "running"
       }
     },
@@ -949,6 +1074,16 @@
         ],
         "figure": null,
         "agentStatus": "failed"
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "casa"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": "failed"
       }
     },
     {
@@ -963,6 +1098,16 @@
           "casa"
         ],
         "figure": "1.241 kcal",
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "1.241 kcal",
+        "figure": true,
+        "secondLine": "Ontem, 12:00",
+        "tags": [
+          "casa"
+        ],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -979,6 +1124,16 @@
         ],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "31 dez. 2025, 20:30",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "casa"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -991,6 +1146,14 @@
         ],
         "tags": [],
         "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Pontuação 0",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     },
@@ -1005,6 +1168,14 @@
         "tags": [],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -1018,6 +1189,14 @@
         "tags": [],
         "figure": null,
         "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
       }
     },
     {
@@ -1030,6 +1209,14 @@
         ],
         "tags": [],
         "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Hoje, 09:12",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
         "agentStatus": null
       }
     }

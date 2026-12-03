@@ -64,13 +64,8 @@ fun artifactVisualType(type: ArtifactType): String =
         else -> type.code
     }
 
-/** "3 artefatos": a legenda no topo da lista. */
-fun artifactCountLabel(count: Int): String =
-    when (count) {
-        0 -> "Nenhum artefato"
-        1 -> "1 artefato"
-        else -> "$count artefatos"
-    }
+/** "0 artefatos", "1 artefato", "3 artefatos": a contagem do topo da lista, como o "N tarefas para agora" de Tarefas. */
+fun artifactCountLabel(count: Int): String = "$count ${if (count == 1) "artefato" else "artefatos"}"
 
 private val HEADING_MARKER = Regex("^\\s*#{1,6}\\s+")
 

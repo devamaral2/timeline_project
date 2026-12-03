@@ -22,22 +22,19 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.ProjectMark
-import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.ui.tasks.AgentStatusIcon
+import app.braid.mobile.ui.tasks.TaskKindIcon
 import app.braid.mobile.ui.tasks.TaskPriorityMark
 import app.braid.mobile.ui.tasks.TaskStatusGlyph
 import java.time.Instant
@@ -73,7 +70,7 @@ fun AgendaLedgerRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            Modifier.width(44.dp).height(ROW_HEIGHT).padding(vertical = 1.dp),
+            Modifier.width(44.dp).height(LEDGER_ROW_HEIGHT).padding(vertical = 1.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
@@ -90,10 +87,10 @@ fun AgendaLedgerRow(
         Box(
             Modifier
                 .width(1.5.dp)
-                .height(ROW_HEIGHT)
+                .height(LEDGER_ROW_HEIGHT)
                 .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)),
         )
-        Column(Modifier.weight(1f).height(ROW_HEIGHT), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f).height(LEDGER_ROW_HEIGHT), verticalArrangement = Arrangement.SpaceBetween) {
             Row(
                 Modifier.fillMaxWidth().height(21.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -124,17 +121,7 @@ fun AgendaLedgerRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SvgIcon(
-                        BraidIcons.taskKind(layout.kind.code),
-                        size = 16.dp,
-                        color = muted,
-                        strokeWidth = 1.9f,
-                        modifier =
-                            Modifier.semantics {
-                                contentDescription = layout.kindName
-                                role = Role.Image
-                            },
-                    )
+                    TaskKindIcon(layout.kind, layout.kindName)
                     Text(
                         text = layout.kindName,
                         modifier = Modifier.clearAndSetSemantics {},
@@ -150,7 +137,7 @@ fun AgendaLedgerRow(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                     layout.priority?.let { priority -> TaskPriorityMark(priority) }
-                    StatusMark(card, onStatusClick)
+                    StatusMark(card, layout.status, onStatusClick)
                     ProjectMark(layout.project, labelled = true)
                 }
             }
@@ -162,12 +149,12 @@ fun AgendaLedgerRow(
 @Composable
 private fun StatusMark(
     card: TaskCard,
+    status: TaskStatus?,
     onStatusClick: (() -> Unit)?,
 ) {
     if (card.actor == TaskActor.Agent) {
-        // Sem status da API, a Agenda mostra "na fila", como o web.
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            AgentStatusIcon(status = card.status ?: TaskStatus.Queued, size = 16.dp)
+            AgentStatusIcon(status = status, size = 16.dp)
         }
         return
     }
@@ -181,7 +168,7 @@ private fun StatusMark(
                 .clickable(role = Role.Button, onClickLabel = "Mudar status de “${card.name}”", onClick = onStatusClick)
         }
     Box(target, contentAlignment = Alignment.Center) {
-        TaskStatusGlyph(actor = card.actor, status = card.status, size = 17.dp)
+        TaskStatusGlyph(actor = card.actor, status = status, size = 17.dp)
     }
 }
 
@@ -193,4 +180,5 @@ private fun TagText(
     Text(text = text, color = color, fontFamily = BraidMonoFont, fontSize = 11.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
 }
 
-private val ROW_HEIGHT = 46.dp
+/** A altura da grade do livro-razão: o horário, o fio e os dois andares; a [FreeTimeRow] usa a mesma. */
+internal val LEDGER_ROW_HEIGHT = 46.dp

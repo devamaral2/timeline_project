@@ -70,7 +70,7 @@ fun FreeTimeRow(
         Column(
             Modifier
                 .width(44.dp)
-                .height(ROW_HEIGHT)
+                .height(LEDGER_ROW_HEIGHT)
                 .padding(vertical = 1.dp)
                 .clearAndSetSemantics {},
             verticalArrangement = Arrangement.SpaceBetween,
@@ -78,7 +78,7 @@ fun FreeTimeRow(
             Text(start, color = muted, fontFamily = BraidMonoFont, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, lineHeight = 19.sp)
             Text(end, color = muted, fontFamily = BraidMonoFont, fontSize = 11.sp, lineHeight = 16.sp)
         }
-        Box(Modifier.width(1.5.dp).height(ROW_HEIGHT).dashedLine(tone))
+        Box(Modifier.width(1.5.dp).height(LEDGER_ROW_HEIGHT).dashedLine(tone))
         Column(Modifier.weight(1f).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = if (slot.endsAtMidnight) "Livre até o fim do dia" else "Livre",
@@ -101,8 +101,6 @@ fun FreeTimeRow(
         DurationFigure(slot.minutes, tone, muted, Modifier.clearAndSetSemantics {})
     }
 }
-
-private val ROW_HEIGHT = 46.dp
 
 /** As horas e os minutos na serifa, na cor da janela, com a unidade pequena ao lado (o `DurationFigure` do web). */
 @Composable

@@ -92,6 +92,7 @@ class TaskRowLayoutTest {
 
         assertEquals("Hoje, 09:00", layout.whenText)
         assertEquals("1h30", layout.duration)
+        assertEquals(false, layout.isAgent)
         assertNull(layout.agentStatus)
     }
 
@@ -99,7 +100,8 @@ class TaskRowLayoutTest {
     fun `an agent's row carries the status icon and the duration next to the when`() {
         val layout = taskRowLayout(agentCard(status = TaskStatus.Running, withTimes = true), now)
 
-        assertEquals(TaskRowAgentStatus(TaskStatus.Running), layout.agentStatus)
+        assertEquals(true, layout.isAgent)
+        assertEquals(TaskStatus.Running, layout.agentStatus)
         assertEquals("1h30", layout.duration)
     }
 

@@ -1,0 +1,298 @@
+{
+  "now": "2026-09-14T13:00:00.000Z",
+  "cards": [
+    {
+      "id": "row-running",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Em curso",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T12:00:00.000Z",
+      "estimatedFinishAt": "2026-09-14T13:30:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-past",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Já foi",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T10:00:00.000Z",
+      "estimatedFinishAt": "2026-09-14T11:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-ends-now",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Termina agora",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T12:00:00.000Z",
+      "estimatedFinishAt": "2026-09-14T13:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-starts-now",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Começa agora, sem fim",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T13:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-upcoming",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Ainda vem",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T14:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-no-start",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
+      "priority": "medium",
+      "name": "Sem início",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "estimatedFinishAt": "2026-09-14T15:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-agent-queued",
+      "actor": "agent",
+      "kind": "common",
+      "priority": "medium",
+      "name": "Agente sem status",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T14:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-agent-running",
+      "actor": "agent",
+      "kind": "common",
+      "status": "running",
+      "priority": "medium",
+      "name": "Agente rodando",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T12:00:00.000Z",
+      "estimatedFinishAt": "2026-09-14T14:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-human-done",
+      "actor": "human",
+      "kind": "common",
+      "status": "done",
+      "priority": "medium",
+      "name": "Pessoa, feito",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T11:00:00.000Z",
+      "estimatedFinishAt": "2026-09-14T12:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "row-human-no-status",
+      "actor": "human",
+      "kind": "common",
+      "priority": "medium",
+      "name": "Pessoa sem status",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
+    }
+  ],
+  "rows": [
+    {
+      "id": "row-running",
+      "position": "running",
+      "status": "todo"
+    },
+    {
+      "id": "row-past",
+      "position": "past",
+      "status": "todo"
+    },
+    {
+      "id": "row-ends-now",
+      "position": "past",
+      "status": "todo"
+    },
+    {
+      "id": "row-starts-now",
+      "position": "past",
+      "status": "todo"
+    },
+    {
+      "id": "row-upcoming",
+      "position": "upcoming",
+      "status": "todo"
+    },
+    {
+      "id": "row-no-start",
+      "position": "running",
+      "status": "todo"
+    },
+    {
+      "id": "row-agent-queued",
+      "position": "upcoming",
+      "status": "queued"
+    },
+    {
+      "id": "row-agent-running",
+      "position": "running",
+      "status": "running"
+    },
+    {
+      "id": "row-human-done",
+      "position": "past",
+      "status": "done"
+    },
+    {
+      "id": "row-human-no-status",
+      "position": "upcoming",
+      "status": null
+    }
+  ],
+  "headings": [
+    {
+      "dayKey": "2026-12-02",
+      "heading": "Quarta-feira, 2 de dezembro"
+    },
+    {
+      "dayKey": "2026-09-14",
+      "heading": "Segunda-feira, 14 de setembro"
+    },
+    {
+      "dayKey": "2027-01-01",
+      "heading": "Sexta-feira, 1 de janeiro"
+    },
+    {
+      "dayKey": "2026-03-01",
+      "heading": "Domingo, 1 de março"
+    }
+  ]
+}

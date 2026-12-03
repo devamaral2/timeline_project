@@ -3,11 +3,12 @@
  * `freeTimeSlots`, `freeWindowGrade`, `agendaTasksByDay` e da composição das
  * linhas do dia (`agendaRowsOf`, não exportada de `agenda-day.tsx`, repetida aqui
  * com as mesmas peças exportadas) para as entradas que importam, e as respostas
- * do servidor para as janelas que a rolagem infinita pede.
+ * do servidor para as janelas que a rolagem infinita pede. E a linha do
+ * livro-razão: a posição no relógio, o status mostrado e o título do topo.
  */
 import { agendaPageSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { dayKeyRange, shiftDayKey, zonedDayEnd, zonedDayStart } from "../../../packages/timeline/src/index";
-import { agendaTaskFromCard, agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
+import { agendaCardPosition, agendaHeading, agendaRowStatus, agendaTaskFromCard, agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
 import { spanForExample } from "../../../apps/web/src/components/agenda/agenda-timing";
 import {
   freeTimeSlots, freeWindowGrade, MIN_FREE_WINDOW_MINUTES, type TimeSpan,
@@ -141,6 +142,23 @@ function windowOf(before: number, after: number) {
   };
 }
 
+/** 10:00 em São Paulo: a linha que termina agora já passou, a que começou agora sem fim também. */
+const ROW_NOW = at(D, "10:00");
+const ROW_CARDS = [
+  card({ id: "row-running", name: "Em curso", startedAt: iso(D, "09:00"), estimatedFinishAt: iso(D, "10:30") }),
+  card({ id: "row-past", name: "Já foi", startedAt: iso(D, "07:00"), estimatedFinishAt: iso(D, "08:00") }),
+  card({ id: "row-ends-now", name: "Termina agora", startedAt: iso(D, "09:00"), estimatedFinishAt: iso(D, "10:00") }),
+  card({ id: "row-starts-now", name: "Começa agora, sem fim", startedAt: iso(D, "10:00") }),
+  card({ id: "row-upcoming", name: "Ainda vem", startedAt: iso(D, "11:00") }),
+  card({ id: "row-no-start", name: "Sem início", estimatedFinishAt: iso(D, "12:00") }),
+  // O contrato não deixa agente sem status, mas o app não quebra se a API mandar: a linha mostra "na fila".
+  (({ status: _status, ...rest }) => rest)(card({ id: "row-agent-queued", name: "Agente sem status", actor: "agent", status: "queued", startedAt: iso(D, "11:00") })),
+  card({ id: "row-agent-running", name: "Agente rodando", actor: "agent", status: "running", startedAt: iso(D, "09:00"), estimatedFinishAt: iso(D, "11:00") }),
+  card({ id: "row-human-done", name: "Pessoa, feito", status: "done", startedAt: iso(D, "08:00"), estimatedFinishAt: iso(D, "09:00") }),
+  (({ status: _status, ...rest }) => rest)(card({ id: "row-human-no-status", name: "Pessoa sem status", startedAt: iso(D, "12:00") })),
+];
+const HEADING_DAYS = ["2026-12-02", "2026-09-14", "2027-01-01", "2026-03-01"];
+
 export function agendaFixtures(): Record<string, unknown> {
   return {
     "agenda-free-time": {
@@ -152,6 +170,16 @@ export function agendaFixtures(): Record<string, unknown> {
       agendaCardIds: FREE_CARDS.filter(isAgendaCard).map((item) => item.id),
       rowsWithFreeTime: agendaRows(FREE_CARDS, FREE_DAY, true),
       rowsWithoutFreeTime: agendaRows(FREE_CARDS, FREE_DAY, false),
+    },
+    "agenda-row": {
+      now: new Date(ROW_NOW).toISOString(),
+      cards: ROW_CARDS,
+      rows: ROW_CARDS.map((item) => ({
+        id: item.id,
+        position: agendaCardPosition(item, new Date(ROW_NOW).getTime()),
+        status: agendaRowStatus(item.actor, item.status),
+      })),
+      headings: HEADING_DAYS.map((dayKey) => ({ dayKey, heading: agendaHeading(dayKey) })),
     },
     "agenda-sequence": {
       anchor: SEQUENCE_START,

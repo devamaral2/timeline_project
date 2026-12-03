@@ -1,10 +1,27 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { setReadOnly } from "@/lib/session/read-only-store";
 import { taskFixture } from "@/test/fake-api/tasks";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY } from "./agenda-examples";
 
 const props = { dayKey: EXAMPLE_TODAY, now: EXAMPLE_NOW, trackings: {}, missedTasks: {}, onSelectTask: vi.fn() };
+
+afterEach(() => setReadOnly(false));
+
+test("the status glyph of a person's task is a button, except for a read-only visitor (ADR 0027)", () => {
+  const onStatusClick = vi.fn();
+  const card = taskFixture({ id: "ev-status", name: "Estudar", kind: "common", actor: "human", status: "todo", startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:00:00-03:00" });
+  const tasks = [{ name: "Estudar", type: "common" as const, time: "09:00 — 10:00", minutes: 60, duration: "1 h", card }];
+  const { unmount } = render(<AgendaDay {...props} userId="user-1" tasks={tasks} onStatusClick={onStatusClick} />);
+  fireEvent.click(screen.getByRole("button", { name: /Mudar status de “Estudar”/ }));
+  expect(onStatusClick).toHaveBeenCalledWith(card, expect.any(HTMLElement));
+  unmount();
+
+  setReadOnly(true);
+  render(<AgendaDay {...props} userId="user-1" tasks={tasks} onStatusClick={onStatusClick} />);
+  expect(screen.queryByRole("button", { name: /Mudar status/ })).not.toBeInTheDocument();
+});
 
 test("an task in its window shows start and end times, not a running timer", () => {
   render(<AgendaDay {...props} />);

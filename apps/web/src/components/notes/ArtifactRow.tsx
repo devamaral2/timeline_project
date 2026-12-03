@@ -5,8 +5,7 @@ import Link from "next/link";
 import { ProjectMark } from "@/components/projects/project-line";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
-import { artifactRowFacts } from "@/lib/artifacts/artifact-drawers";
-import { visibleRowTags } from "@/lib/tasks/card-text";
+import { artifactRowFacts, artifactRowLayout } from "@/lib/artifacts/artifact-row";
 import { ArtifactTypeCapsule } from "./ArtifactTypeCapsule";
 import styles from "./notes.module.css";
 
@@ -14,13 +13,10 @@ import styles from "./notes.module.css";
  * A Linha Pura Uniforme dos Artefatos: a cápsula do tipo, presa à primeira
  * linha; o título e a ponta direita (o número do tipo ou o quando, o status do
  * agente e o projeto); e a segunda linha com o apoio e as tags, na coluna do
- * título. O título leva ao detalhe.
+ * título. O título leva ao detalhe, e o alvo do link cobre a linha inteira.
  */
 export function ArtifactRow({ artifact, now, userId }: { artifact: ArtifactDto; now: Date; userId: string }) {
-  const { support, tags, figure, agentStatus } = artifactRowFacts(artifact, now);
-  const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(tags, 3);
-  const rightMeta = figure ?? support[0]?.text ?? null;
-  const secondLine = figure ? support : support.slice(1);
+  const { rightMeta, figure, secondLine, tags: visibleTags, hiddenTags, agentStatus } = artifactRowLayout(artifactRowFacts(artifact, now));
 
   return (
     <li className={styles.artifactItem} data-artifact-item>
@@ -39,14 +35,10 @@ export function ArtifactRow({ artifact, now, userId }: { artifact: ArtifactDto; 
               {artifact.project ? <ProjectMark project={artifact.project} labelled /> : null}
             </span>
           </span>
-          {secondLine.length > 0 || visibleTags.length > 0 ? (
+          {secondLine || visibleTags.length > 0 ? (
             <span className={styles.artifactLine2}>
-              {secondLine.length > 0 ? (
-                <span className={styles.artifactSupport}>
-                  {secondLine.map((part) => part.text).join(" · ")}
-                </span>
-              ) : null}
-              {secondLine.length > 0 && visibleTags.length > 0 ? <span aria-hidden>·</span> : null}
+              {secondLine ? <span className={styles.artifactSupport}>{secondLine}</span> : null}
+              {secondLine && visibleTags.length > 0 ? <span aria-hidden>·</span> : null}
               {visibleTags.length > 0 ? (
                 <span className={styles.artifactTags}>
                   {visibleTags.map((tag) => <span key={tag}>#{tag}</span>)}

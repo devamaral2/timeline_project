@@ -6,8 +6,9 @@ import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { vtName } from "@/lib/motion/view-transition";
 import { cardDurationLabel } from "@/lib/tasks/card-text";
 import styles from "./agenda.module.css";
+import { type AgendaRowPosition, agendaCardPosition } from "./agenda-data";
 import { EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
-import { AgendaRow, type AgendaRowPosition } from "./agenda-row";
+import { AgendaRow } from "./agenda-row";
 import { spanForExample, timingForExample } from "./agenda-timing";
 import { type FreeSlot, freeTimeSlots, freeWindowGrade, MIN_FREE_WINDOW_MINUTES } from "./free-time";
 
@@ -68,13 +69,6 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
   );
 }
 
-/** A posição de um cartão da API no relógio, a mesma regra da prévia. */
-function cardPosition(card: TaskCardDto, now: number): AgendaRowPosition {
-  const started = card.startedAt ? Date.parse(card.startedAt) : now;
-  const finished = card.estimatedFinishAt ? Date.parse(card.estimatedFinishAt) : started;
-  return finished <= now ? "past" : started <= now ? "running" : "upcoming";
-}
-
 export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, onPlanFreeWindow, onStatusClick, tasks: suppliedTasks, userId, todayKey = EXAMPLE_TODAY, hideWhenEmpty = false, showHeading = true, showFreeTime = true, loading = false, selected = false, freshIds }: {
   dayKey: string;
   now: number;
@@ -130,7 +124,7 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
                     status={card.status ?? null}
                     priority={card.priority}
                     project={card.project}
-                    position={cardPosition(card, now)}
+                    position={agendaCardPosition(card, now)}
                     href={`/${userId}/tarefas/${card.id}`}
                     onStatusClick={(anchor) => onStatusClick?.(card, anchor)}
                     missed={missed}

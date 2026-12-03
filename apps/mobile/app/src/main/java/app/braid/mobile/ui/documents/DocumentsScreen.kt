@@ -56,6 +56,7 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.ProjectMark
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.TypeCapsule
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactTypeGroup
@@ -236,7 +237,7 @@ private fun DocumentRow(
 ) {
     val layout = remember(artifact, now) { artifactRowLayout(artifactRowFacts(artifact, now)) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val faint = documentTokens().faint
+    val faint = braidTokens().faint
     Row(
         Modifier
             .fillMaxWidth()

@@ -1,17 +1,25 @@
 package app.braid.mobile.ui.agenda
 
+import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.tasks.TaskCardDto
+import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.support.Fixtures
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
 
-/** A linha da Agenda no livro-razão (o que o `agenda-day.test.tsx` do web confere no DOM). O Compose só pinta este modelo. */
+/** A linha da Agenda no livro-razão (o que o `agenda-day.test.tsx` do web confere no DOM, e o fixture `agenda-row`). O Compose só pinta este modelo. */
 class AgendaRowLayoutTest {
     private val now = Instant.parse("2026-09-14T10:00:00-03:00")
 
@@ -71,20 +79,36 @@ class AgendaRowLayoutTest {
     }
 
     @Test
-    fun `the row is past, running or upcoming by the clock`() {
-        assertEquals(AgendaRowPosition.Running, agendaRowLayout(card(), now).position)
-        assertEquals(
-            AgendaRowPosition.Past,
-            agendaRowLayout(card(start = "2026-09-14T07:00:00-03:00", end = "2026-09-14T08:00:00-03:00"), now).position,
-        )
-        assertEquals(AgendaRowPosition.Upcoming, agendaRowLayout(card(start = "2026-09-14T11:00:00-03:00", end = null), now).position)
-        // Sem fim, o fim é o início: uma tarefa que começou agora já passou.
-        assertEquals(AgendaRowPosition.Past, agendaRowLayout(card(start = "2026-09-14T10:00:00-03:00", end = null), now).position)
+    fun `the position and the shown status follow the web (agenda-row fixture)`() {
+        val fixture = Fixtures.json("agenda-row").jsonObject
+        val fixtureNow = Instant.parse(fixture.getValue("now").jsonPrimitive.content)
+        val cards =
+            fixture.getValue("cards").jsonArray.map { BraidJson.decodeFromJsonElement(TaskCardDto.serializer(), it).toDomain() }
+        val rows = fixture.getValue("rows").jsonArray.map { it.jsonObject }
+        assertEquals(rows.size, cards.size)
+        rows.zip(cards).forEach { (row, card) ->
+            val layout = agendaRowLayout(card, fixtureNow)
+            assertEquals("position of ${card.id}", row.getValue("position").jsonPrimitive.content, layout.position.name.lowercase())
+            val status =
+                row
+                    .getValue("status")
+                    .takeUnless { it is JsonNull }
+                    ?.jsonPrimitive
+                    ?.content
+            assertEquals("status of ${card.id}", status, layout.status?.code)
+        }
     }
 
     @Test
-    fun `the heading is the chosen day, with the weekday and without the year`() {
-        assertEquals("Quarta-feira, 2 de dezembro", agendaHeading("2026-12-02"))
-        assertEquals("Segunda-feira, 14 de setembro", agendaHeading("2026-09-14"))
+    fun `the heading is the chosen day, with the weekday and without the year, like the web`() {
+        for (case in Fixtures
+            .json("agenda-row")
+            .jsonObject
+            .getValue("headings")
+            .jsonArray
+            .map { it.jsonObject }) {
+            val dayKey = case.getValue("dayKey").jsonPrimitive.content
+            assertEquals(dayKey, case.getValue("heading").jsonPrimitive.content, agendaHeading(dayKey))
+        }
     }
 }

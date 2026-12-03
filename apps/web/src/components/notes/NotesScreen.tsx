@@ -9,7 +9,7 @@ import page from "@/components/ui/page.module.css";
 import { type ArtifactFilters, listArtifacts } from "@/lib/api/artifacts";
 import { artifactTypeGroupsOf } from "@/lib/artifacts/artifact-type-groups";
 import { artifactFacetDefs } from "@/lib/artifacts/artifact-facets";
-import { artifactActor, artifactTypeName } from "@/lib/artifacts/artifact-model";
+import { artifactActor, artifactCountLabel, artifactTypeName } from "@/lib/artifacts/artifact-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
@@ -164,9 +164,4 @@ export function NotesScreen({ userId }: { userId: string }) {
       </section>
     </main>
   );
-}
-
-/** "1 artefato", "3 artefatos": a contagem do topo, como o "N tarefas para agora" de Tarefas. */
-function artifactCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "artefato" : "artefatos"}`;
 }

@@ -13,7 +13,7 @@ import { artifactTypeGroupsOf } from "../../../apps/web/src/lib/artifacts/artifa
 import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
 import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
 import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
-import { artifactRowFacts } from "../../../apps/web/src/lib/artifacts/artifact-drawers";
+import { artifactRowFacts, artifactRowLayout } from "../../../apps/web/src/lib/artifacts/artifact-row";
 import { TIMELINE_PROJECT } from "./project";
 
 /** Cópia literal de `macroShares` em `components/notes/NoteBody.tsx`. */
@@ -195,7 +195,10 @@ function groupCases(now: Date): unknown {
       title: artifactTypeName(group.type),
       ids: group.artifacts.map((item) => item.id),
     })),
-    rows: DRAWER_ARTIFACTS.map((item) => ({ id: item.id, facts: artifactRowFacts(item as never, now) })),
+    rows: DRAWER_ARTIFACTS.map((item) => {
+      const facts = artifactRowFacts(item as never, now);
+      return { id: item.id, facts, layout: artifactRowLayout(facts) };
+    }),
     // A cor da cápsula: os tipos do contrato, os que a exploração antecipa e dois que ninguém conhece.
     capsules: [...ARTIFACT_TYPE_ORDER, "image", "video", "audio", "pdf", "web_clip", "code", FUTURE_TYPE, "quasar"].map((type) => ({
       type,

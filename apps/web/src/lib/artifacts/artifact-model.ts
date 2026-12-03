@@ -109,8 +109,7 @@ export function sleepAgendaOfArtifact(tasks: readonly ArtifactTaskLinkDto[]): { 
   };
 }
 
-/** "3 artefatos": a legenda no topo da lista. */
+/** "0 artefatos", "1 artefato", "3 artefatos": a contagem do topo da lista, como o "N tarefas para agora" de Tarefas. */
 export function artifactCountLabel(count: number): string {
-  if (count === 0) return "Nenhum artefato";
-  return count === 1 ? "1 artefato" : `${count} artefatos`;
+  return `${count} ${count === 1 ? "artefato" : "artefatos"}`;
 }

@@ -7,6 +7,7 @@ import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactRepository
 import app.braid.mobile.domain.artifact.ArtifactTypeGroup
 import app.braid.mobile.domain.artifact.artifactActor
+import app.braid.mobile.domain.artifact.artifactCountLabel
 import app.braid.mobile.domain.artifact.artifactFacetDefs
 import app.braid.mobile.domain.artifact.artifactTypeGroupsOf
 import app.braid.mobile.domain.executor.ViewMode
@@ -82,7 +83,7 @@ data class DocumentsUiState(
     val groups: List<ArtifactTypeGroup> by lazy(LazyThreadSafetyMode.NONE) { artifactTypeGroupsOf(shown.orEmpty()) }
 
     /** A legenda no topo, como o de Tarefas: "Artefatos" até a lista chegar, depois a contagem ("0 artefatos", "1 artefato"). */
-    val caption: String get() = shown?.let { "${it.size} ${if (it.size == 1) "artefato" else "artefatos"}" } ?: "Artefatos"
+    val caption: String get() = shown?.let { artifactCountLabel(it.size) } ?: "Artefatos"
 
     /** Há busca ou ficha ativa: a aba ganha o ponto (a escolha de executor o shell soma). */
     val filtered: Boolean get() = activeFilters > 0

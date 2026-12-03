@@ -27,18 +27,15 @@ data class TaskRowLayout(
     val overdue: Boolean,
     /** A duração depois do "quando" ("· 1h30"); nula quando a tarefa não tem. */
     val duration: String?,
-    /** Só na tarefa de agente: o status, que vira o ícone quadrado à direita. */
-    val agentStatus: TaskRowAgentStatus?,
+    /** A tarefa é de agente: a linha leva o ícone quadrado do status à direita. */
+    val isAgent: Boolean,
+    /** O status da tarefa de agente; nulo na de pessoa ou quando a API não mandou. */
+    val agentStatus: TaskStatus?,
     val project: Project,
     /** As tags da segunda linha; vazia quando a tarefa não tem (sem linha). */
     val tags: List<String>,
     /** Quantas tags não couberam: o `+N`. */
     val hiddenTags: Int,
-)
-
-/** O status da tarefa de agente, embrulhado para o nulo (status que a API não mandou) não se confundir com "não é agente". */
-data class TaskRowAgentStatus(
-    val status: TaskStatus?,
 )
 
 fun taskRowLayout(
@@ -54,7 +51,8 @@ fun taskRowLayout(
         whenText = cardWhenLabel(card, now, ruleInPlaceOfTime),
         overdue = cardIsOverdue(card, now),
         duration = cardDurationLabel(card),
-        agentStatus = if (card.actor == TaskActor.Agent) TaskRowAgentStatus(card.status) else null,
+        isAgent = card.actor == TaskActor.Agent,
+        agentStatus = card.status.takeIf { card.actor == TaskActor.Agent },
         project = card.project,
         tags = visible,
         hiddenTags = hidden,

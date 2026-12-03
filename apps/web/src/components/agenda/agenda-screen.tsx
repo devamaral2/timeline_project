@@ -30,7 +30,7 @@ import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import styles from "./agenda.module.css";
-import { agendaTasksByDay } from "./agenda-data";
+import { agendaHeading, agendaTasksByDay } from "./agenda-data";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
 import { agendaRefreshEvent } from "./agenda-refresh";
@@ -414,7 +414,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     <main id="conteudo" className={page.frame}>
       <section className={`${page.lead} ${styles.lead}`} aria-label="O dia em foco">
         <div className={styles.dateRow}>
-          <h1 className={page.eyebrow}>{weekday(selectedDay)}, {longDate(selectedDay).replace(/ de \d{4}$/, "")}</h1>
+          <h1 className={page.eyebrow}>{agendaHeading(selectedDay)}</h1>
         </div>
 
         <div className={styles.calendar} ref={controlsRef}>

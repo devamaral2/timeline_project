@@ -211,7 +211,8 @@ describe("visibleRowTags", () => {
   });
 });
 
-describe("recurrenceRuleLabel", () => {  it("descreve a frequencia diaria com o horario", () => {
+describe("recurrenceRuleLabel", () => {
+  it("descreve a frequencia diaria com o horario", () => {
     expect(
       recurrenceRuleLabel({ frequency: "daily", interval: 1, timeOfDay: "18:00", timeZone: "America/Sao_Paulo", startsOn: "2026-11-01" }),
     ).toBe("Todo dia, 18:00");

@@ -32,6 +32,7 @@ data class AgendaRowLayout(
     val kind: TaskKind,
     val kindName: String,
     val actor: TaskActor,
+    /** O status que a linha mostra (`agendaRowStatus` do web): o de agente sem status da API sai "na fila". */
     val status: TaskStatus?,
     /** A prioridade só aparece quando não é baixa, de pessoa ou de agente. */
     val priority: TaskPriority?,
@@ -55,7 +56,7 @@ fun agendaRowLayout(
         kind = card.kind,
         kindName = taskKindName(card.kind),
         actor = card.actor,
-        status = card.status,
+        status = agendaRowStatus(card.actor, card.status),
         priority = card.priority.takeIf { it != TaskPriority.Low },
         project = card.project,
         position = agendaRowPosition(card, now),
@@ -64,7 +65,7 @@ fun agendaRowLayout(
     )
 }
 
-/** A posição no relógio (`cardPosition` do web): sem início conta agora; sem fim, o fim é o início. */
+/** A posição no relógio (`agendaCardPosition` do web): sem início conta agora; sem fim, o fim é o início. */
 fun agendaRowPosition(
     card: TaskCard,
     now: Instant,
@@ -77,6 +78,12 @@ fun agendaRowPosition(
         else -> AgendaRowPosition.Upcoming
     }
 }
+
+/** O status da linha (`agendaRowStatus` do web): a tarefa de agente sem status aparece na fila; a de pessoa fica como veio. */
+fun agendaRowStatus(
+    actor: TaskActor,
+    status: TaskStatus?,
+): TaskStatus? = if (actor == TaskActor.Agent) status ?: TaskStatus.Queued else status
 
 /** O topo da Agenda: o dia escolhido como "Quarta-feira, 2 de dezembro", sem o ano. */
 fun agendaHeading(dayKey: String): String = "${weekday(dayKey)}, ${longDate(dayKey).replace(YEAR_SUFFIX, "")}"

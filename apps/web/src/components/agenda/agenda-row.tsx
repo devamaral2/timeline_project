@@ -8,9 +8,10 @@ import { TaskPriorityMark } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visibleRowTags } from "@/lib/tasks/card-text";
 import { taskKindName } from "@/lib/tasks/task-facets";
+import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./agenda.module.css";
+import { type AgendaRowPosition, agendaRowStatus } from "./agenda-data";
 
-export type AgendaRowPosition = "past" | "running" | "upcoming";
 
 export interface AgendaRowProps {
   title: string;
@@ -54,10 +55,12 @@ export function AgendaRow({
   href, onOpen, onStatusClick, missed, tags, viewTransitionName,
 }: AgendaRowProps) {
   const isAgent = actor === "agent";
-  const humanStatus = (status ?? null) as HumanTaskStatus | null;
-  const agentStatus = status as AgentTaskStatus | undefined;
-  // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente é só leitura.
-  const editable = !isAgent && onStatusClick !== undefined;
+  const shown = agendaRowStatus(actor, status);
+  const humanStatus = shown as HumanTaskStatus | null;
+  const agentStatus = shown as AgentTaskStatus;
+  const readOnly = useReadOnly();
+  // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente e a sessão somente leitura não mudam status.
+  const editable = !isAgent && !readOnly && onStatusClick !== undefined;
   const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(tags ?? [], 2);
 
   const heading = href ? (
@@ -69,12 +72,12 @@ export function AgendaRow({
   );
 
   const statusGlyph = isAgent ? (
-    <AgentStatusIcon status={agentStatus ?? "queued"} size={16} />
+    <AgentStatusIcon status={agentStatus} size={16} />
   ) : (
     <TaskStatusGlyph actor="human" status={humanStatus} size={17} />
   );
   const statusName = isAgent
-    ? taskStatusName("agent", agentStatus ?? "queued")
+    ? taskStatusName("agent", agentStatus)
     : taskStatusName("human", humanStatus);
 
   return (

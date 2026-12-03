@@ -6,6 +6,8 @@ import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -71,24 +73,16 @@ class ArtifactListFixturesTest {
     }
 
     @Test
-    fun `the row puts the figure or the first support on the right and the rest below`() {
-        val withFigure =
-            artifactRowLayout(
-                ArtifactRowFacts(
-                    support = listOf(ArtifactRowPart("Hoje, 09:00"), ArtifactRowPart("Corrida", ArtifactRowPartStyle.Fill)),
-                    tags = listOf("a", "b", "c", "d"),
-                    figure = "45 min",
-                ),
-            )
-        assertEquals("45 min", withFigure.rightMeta)
-        assertEquals(true, withFigure.figure)
-        assertEquals("Hoje, 09:00 · Corrida", withFigure.secondLine)
-        assertEquals(listOf("a", "b", "c"), withFigure.tags)
-        assertEquals(1, withFigure.hiddenTags)
-
-        val plain = artifactRowLayout(ArtifactRowFacts(support = listOf(ArtifactRowPart("Ontem, 21:12")), tags = emptyList()))
-        assertEquals("Ontem, 21:12", plain.rightMeta)
-        assertEquals(false, plain.figure)
-        assertEquals("", plain.secondLine)
+    fun `the row puts the figure or the first support on the right and the rest below, like the web`() {
+        cases("rows").zip(artifacts).forEach { (row, artifact) ->
+            val expected = row.getValue("layout").jsonObject
+            val layout = artifactRowLayout(artifactRowFacts(artifact, now))
+            assertEquals("right of ${artifact.id}", expected.textOrNull("rightMeta"), layout.rightMeta)
+            assertEquals("figure of ${artifact.id}", expected.getValue("figure").jsonPrimitive.boolean, layout.figure)
+            assertEquals("second line of ${artifact.id}", expected.text("secondLine"), layout.secondLine)
+            assertEquals("tags of ${artifact.id}", expected.getValue("tags").jsonArray.map { it.jsonPrimitive.content }, layout.tags)
+            assertEquals("hidden tags of ${artifact.id}", expected.getValue("hiddenTags").jsonPrimitive.int, layout.hiddenTags)
+            assertEquals("status of ${artifact.id}", expected.textOrNull("agentStatus"), layout.agentStatus?.code)
+        }
     }
 }

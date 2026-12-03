@@ -1,58 +1,12 @@
-import type { AgentTaskStatus, ArtifactDto, ArtifactType } from "@repo/contracts";
+import type { AgentTaskStatus, ArtifactDto } from "@repo/contracts";
 import { whenLabel } from "@/lib/notes/notes-model";
+import { visibleRowTags } from "@/lib/tasks/card-text";
 import { formatDecimal, formatMinutes } from "@/lib/tasks/task-detail-format";
-import { ARTIFACT_TYPE_ORDER } from "./artifact-model";
 
 /**
- * As gavetas da lista de Artefatos, uma por tipo, e o que a linha de cada tipo mostra. Funções puras, sem rede:
- * quem chama passa o `now`. Ficam fora do componente para que o Android copie a regra, linha a linha.
+ * O que a linha da lista de Artefatos mostra. Funções puras, sem rede: quem chama passa o `now`. Ficam fora do
+ * componente para que o Android copie a regra, linha a linha.
  */
-
-/** `other` junta o artefato de um tipo que este app não conhece: ele não some da lista. */
-export type ArtifactDrawerKey = ArtifactType | "other";
-
-export interface ArtifactDrawer {
-  key: ArtifactDrawerKey;
-  title: string;
-  /** Na ordem recebida: a da API, do mais recente para o mais antigo. */
-  artifacts: ArtifactDto[];
-}
-
-const DRAWER_TITLES: Record<ArtifactDrawerKey, string> = {
-  text: "Notas",
-  news: "Notícias",
-  email_summary: "Resumos de e-mail",
-  whatsapp_summary: "Resumos de WhatsApp",
-  youtube_transcript: "Transcrições",
-  food: "Refeições",
-  sleep: "Sono",
-  training: "Treinos",
-  workout: "Exercícios",
-  skill: "Skills",
-  agent: "Agentes",
-  router: "Roteadores",
-  other: "Outros",
-};
-
-function drawerKeyOf(type: ArtifactType): ArtifactDrawerKey {
-  return ARTIFACT_TYPE_ORDER.includes(type) ? type : "other";
-}
-
-/** As gavetas com algum artefato, na ordem de ARTIFACT_TYPE_ORDER e, por último, a dos tipos desconhecidos. */
-export function artifactDrawersOf(artifacts: readonly ArtifactDto[]): ArtifactDrawer[] {
-  const keys: ArtifactDrawerKey[] = [...ARTIFACT_TYPE_ORDER, "other"];
-  return keys
-    .map((key) => ({ key, title: DRAWER_TITLES[key], artifacts: artifacts.filter((artifact) => drawerKeyOf(artifact.type) === key) }))
-    .filter((drawer) => drawer.artifacts.length > 0);
-}
-
-/**
- * Se a gaveta começa aberta. Na lista inteira só Notas abre, para a primeira tela mostrar todos os tipos. Com filtro
- * (tipo, tag ou texto) o que foi pedido aparece sem outro toque, e a gaveta sozinha também abre.
- */
-export function artifactDrawerStartsOpen(key: ArtifactDrawerKey, drawerCount: number, narrowed: boolean): boolean {
-  return narrowed || drawerCount === 1 || key === "text";
-}
 
 /** Um trecho da linha de apoio. `mono` é número ou código, `fill` ocupa o que sobra e corta, `alert` é um aviso. */
 export interface ArtifactRowPart {
@@ -114,4 +68,33 @@ export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowF
     default:
       return plain;
   }
+}
+
+/** O que a linha desenha a partir de [ArtifactRowFacts]: a ponta direita, a segunda linha e as tags que cabem. */
+export interface ArtifactRowLayout {
+  /** O número do tipo ou, sem ele, o primeiro trecho do apoio (o quando, na maioria). */
+  rightMeta: string | null;
+  /** `rightMeta` é o número do tipo, que sai na cor do texto. */
+  figure: boolean;
+  /** O resto do apoio, com " · " entre os trechos; vazio quando não sobra nada. */
+  secondLine: string;
+  /** As três primeiras tags; o resto conta em `hiddenTags`. */
+  tags: string[];
+  hiddenTags: number;
+  agentStatus: AgentTaskStatus | null;
+}
+
+const ROW_TAG_LIMIT = 3;
+
+export function artifactRowLayout(facts: ArtifactRowFacts): ArtifactRowLayout {
+  const { visible, hidden } = visibleRowTags(facts.tags, ROW_TAG_LIMIT);
+  const rest = facts.figure ? facts.support : facts.support.slice(1);
+  return {
+    rightMeta: facts.figure ?? facts.support[0]?.text ?? null,
+    figure: facts.figure !== null,
+    secondLine: rest.map((part) => part.text).join(" · "),
+    tags: visible,
+    hiddenTags: hidden,
+    agentStatus: facts.agentStatus,
+  };
 }

@@ -18,20 +18,17 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.ProjectMark
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
-import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import java.time.Instant
@@ -64,7 +61,7 @@ fun TaskRow(
     val isAgent = card.actor == TaskActor.Agent
     val layout = taskRowLayout(card, now, ruleInPlaceOfTime)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val faint = documentTokens().faint
+    val faint = braidTokens().faint
 
     Row(
         modifier =
@@ -96,17 +93,7 @@ fun TaskRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SvgIcon(
-                    BraidIcons.taskKind(layout.kind.code),
-                    size = 16.dp,
-                    color = muted,
-                    strokeWidth = 1.9f,
-                    modifier =
-                        Modifier.semantics {
-                            contentDescription = layout.kindName
-                            role = Role.Image
-                        },
-                )
+                TaskKindIcon(layout.kind, layout.kindName)
                 Text(
                     text = layout.title,
                     modifier = Modifier.weight(1f),
@@ -122,7 +109,7 @@ fun TaskRow(
                         MonoMeta(layout.whenText, if (layout.overdue) MaterialTheme.colorScheme.error else muted)
                         layout.duration?.let { duration -> MonoMeta("· $duration", muted) }
                     }
-                    layout.agentStatus?.let { agent -> AgentStatusIcon(status = agent.status, size = 16.dp) }
+                    if (layout.isAgent) AgentStatusIcon(status = layout.agentStatus, size = 16.dp)
                     ProjectMark(layout.project, labelled = true)
                 }
             }
