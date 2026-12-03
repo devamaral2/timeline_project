@@ -38,6 +38,7 @@ Os testes do mobile entram quando algum arquivo mudou desde o último deploy num
 pnpm pipeline --dry-run     # mostra o plano e o comando de deploy, sem rodar nada
 pnpm pipeline --gate-only   # só os testes
 pnpm pipeline --no-deploy   # testes + APK + extensão, sem deploy
+pnpm pipeline --no-app      # testes + deploy, sem APK nem extensão
 pnpm pipeline               # tudo, para o commit da origin/main
 pnpm pipeline --sha <sha>   # um commit específico que esteja na origin/main
 ```
@@ -46,7 +47,7 @@ Roda num clone próprio (`~/.local/share/braid/pipeline`), sempre a partir da `o
 pasta de trabalho não entra. Uma execução por vez na máquina (`flock`). Logs de cada etapa ficam em
 `<git-common-dir>/braid-pipeline/logs/<sha>/`; o último commit implantado, em `braid-pipeline/implantado`.
 
-Variáveis: `BRAID_DEPLOY_HOST` (padrão `hermes-server`, um `Host` do `~/.ssh/config`), `BRAID_PIPELINE_WORKERS`
+Variáveis: `BRAID_DEPLOY_HOST` (padrão `braid-deploy`, um `Host` do `~/.ssh/config` que entra como `gha-deploy`), `BRAID_PIPELINE_WORKERS`
 (workers do vitest, padrão 4; cada um chega a 2–4 GB), `BRAID_PIPELINE_DIR`.
 
 ## Automático
@@ -68,7 +69,18 @@ timer implantam o mesmo commit duas vezes. Antes de ligar o timer, deixe o `depl
 
 ## Pré-requisitos desta máquina
 
-- SSH sem senha para o host do deploy, com `sudo -n /opt/braid/bin/braid-deploy` liberado para o usuário.
+- Uma chave SSH dedicada, `~/.ssh/braid-pipeline-deploy`, e o `Host braid-deploy` no `~/.ssh/config`
+  (`User gha-deploy`, `IdentitiesOnly yes`). O seu usuário normal da VPS pede senha no `sudo`; o `gha-deploy` tem
+  `NOPASSWD` só para o `braid-deploy` (`docs/runbook/deploy-inicial-cicd.md`). Na VPS, como root, acrescente a
+  chave pública ao `authorized_keys` dele com o mesmo comando forçado da chave do Actions:
+
+  ```bash
+  printf 'restrict,command="/opt/braid/bin/ssh-deploy-entry" %s\n' "$(cat chave-publica.pub)" \
+    >> /var/lib/gha-deploy/.ssh/authorized_keys
+  ```
+
+  O comando forçado só aceita `sudo -n /opt/braid/bin/braid-deploy <sha de 40 hex>`; a chave não abre shell.
+  Para testar só o deploy, sem publicar o APK: `pnpm pipeline --no-app`.
 - `rclone` com o remote `gdrive` e `apps/mobile/.secrets/release.env` na principal (veja `docs/mobile-release.md`).
 - Android SDK em `~/Android/Sdk` (ou `ANDROID_HOME`) e Java 21, para os testes do mobile.
 - Chromium do Playwright: `pnpm exec playwright install chromium`.

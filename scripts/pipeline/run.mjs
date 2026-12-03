@@ -7,12 +7,13 @@
 //   --dry-run      mostra o plano e o comando de deploy, sem rodar nada
 //   --gate-only    roda so os testes: nao publica o app nem faz o deploy
 //   --no-deploy    publica o app mas nao faz o deploy
+//   --no-app       faz o deploy mas nao publica o APK nem compila a extensao
 //
 // Ordem: biome + typecheck + testes do mobile (se o mobile mudou) -> unit + build -> integracao -> e2e.
 // Qualquer falha ai para tudo. Passando, o deploy na VPS e a publicacao do APK no Drive rodam juntos; a
 // extensao e compilada se mudou. Falha na publicacao do APK ou da extensao e aviso: nao desfaz o deploy.
 //
-// Variaveis: BRAID_DEPLOY_HOST (padrao hermes-server, um Host do ~/.ssh/config), BRAID_PIPELINE_DIR (clone de
+// Variaveis: BRAID_DEPLOY_HOST (padrao braid-deploy, um Host do ~/.ssh/config que entra como gha-deploy), BRAID_PIPELINE_DIR (clone de
 // trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
 
 import { execFileSync, spawn } from "node:child_process";
@@ -29,13 +30,14 @@ const readIfExists = (file) => (existsSync(file) ? readFileSync(file, "utf8").tr
 const seconds = (ms) => `${(ms / 1000).toFixed(0)}s`;
 
 export function parseArgs(args) {
-  const options = { ifChanged: false, dryRun: false, gateOnly: false, noDeploy: false, sha: "" };
+  const options = { ifChanged: false, dryRun: false, gateOnly: false, noDeploy: false, noApp: false, sha: "" };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--if-changed") options.ifChanged = true;
     else if (arg === "--dry-run") options.dryRun = true;
     else if (arg === "--gate-only") options.gateOnly = true;
     else if (arg === "--no-deploy") options.noDeploy = true;
+    else if (arg === "--no-app") options.noApp = true;
     else if (arg === "--sha") options.sha = args[++i] ?? "";
     else throw new Error(`Argumento desconhecido: ${arg}`);
   }
@@ -160,7 +162,7 @@ async function main(args) {
   const url = git(mainRoot, "remote", "get-url", "origin");
   const clone =
     process.env.BRAID_PIPELINE_DIR || join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "braid/pipeline");
-  const host = process.env.BRAID_DEPLOY_HOST || "hermes-server";
+  const host = process.env.BRAID_DEPLOY_HOST || "braid-deploy";
   const workers = Number(process.env.BRAID_PIPELINE_WORKERS || 4);
   const state = stateOf(mainRoot);
 
@@ -222,8 +224,8 @@ async function main(args) {
       runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir }).then((result) => ({ ...result, critical: true })),
     );
   }
-  jobs.push(publishApp(clone, mainRoot, target).then((result) => ({ ...result, name: "apk-drive" })));
-  if (plan.extension) {
+  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target).then((result) => ({ ...result, name: "apk-drive" })));
+  if (plan.extension && !options.noApp) {
     jobs.push(
       buildExtension(clone, mainRoot, state, target, context)
         .then(() => ({ name: "extensao", ok: true }))

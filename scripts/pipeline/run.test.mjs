@@ -62,6 +62,7 @@ test("parseArgs aceita as opcoes e recusa o que nao conhece", () => {
     dryRun: false,
     gateOnly: true,
     noDeploy: false,
+    noApp: false,
     sha: "",
   });
   assert.equal(parseArgs(["--sha", SHA]).sha, SHA);
