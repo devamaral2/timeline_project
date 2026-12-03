@@ -142,6 +142,16 @@ the summary belongs in the day's "Leitura diária", which the API finds or creat
 it again on the same day updates the same summary. Each card's last paragraph is
 the link to the chat, `[Abrir no WhatsApp](https://wa.me/<number>)`.
 
+**Night of sleep, on your initiative.** After you read a night from the watch,
+call `save_sleep_night` once per night, with `date` (the day the person woke up,
+`YYYY-MM-DD`), `trackedSleepTime` (minutes), `score` and only the fields the watch
+gave you (`bedtime`/`wakeTime` as local `HH:MM`, the stage minutes, resting heart
+rate, awakenings; zero is a value). The first call for a date creates the sleep
+artifact "Noite de DD/MM" and the task "Dormir"; calling again for the same date
+updates them, so a corrected night is safe to resend. Use the key
+`sono:<date>` and reuse it only to retry the identical call: a corrected night for
+the same date needs a new key (`sono:<date>:2`), or the API refuses it with 422.
+
 ## Procedure
 
 1. **Create with an explicit, stable idempotency key**, such as

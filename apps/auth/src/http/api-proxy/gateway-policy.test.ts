@@ -8,6 +8,7 @@ describe("policyFor", () => {
   it.each([
     ["/api/tasks", "task"],
     ["/api/tasks/task-1", "task"],
+    ["/api/tasks/sleep-night", "task"],
     ["/api/projects", "task"],
     ["/api/projects/01J0000000000000000000000", "task"],
     ["/api/tags", "tag"],
@@ -29,6 +30,10 @@ describe("policyFor", () => {
     ["DELETE", "delete"],
   ])("maps %s on artifacts to the %s action", (method, action) => {
     expect(policyFor(method, "/api/artifacts")).toEqual({ resource: "artifact", action });
+  });
+
+  it("treats saving a night of sleep as creating a task", () => {
+    expect(policyFor("POST", "/api/tasks/sleep-night")).toEqual({ resource: "task", action: "create" });
   });
 
   it.each([

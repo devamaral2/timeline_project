@@ -3,6 +3,8 @@ export interface SleepData {
   trackedSleepTime: number;
   /** Nota de 0 a 100. */
   score: number;
+  /** O dia da noite, `AAAA-MM-DD`: o dia em que a pessoa acordou (a noite de 02/12 termina em 02/12). */
+  date?: string;
   /** Horario em que deitou (ex.: "01:44"). */
   bedtime?: string;
   /** Horario em que acordou (ex.: "05:01"). */
@@ -19,4 +21,22 @@ export interface SleepData {
   restingHeartRateBpm?: number;
   /** Numero de despertares (inteiro >= 0). */
   awakenings?: number;
+}
+
+/**
+ * `POST /api/tasks/sleep-night`: a noite que o agente leu do relogio. So `date`, `trackedSleepTime` e `score` sao
+ * obrigatorios; um campo que o relogio nao trouxe fica de fora, nunca inventado.
+ */
+export interface SleepNightInput extends Omit<SleepData, "date"> {
+  /** O dia em que a pessoa acordou, `AAAA-MM-DD`. */
+  date: string;
+}
+
+export interface SleepNightResult {
+  taskId: string;
+  artifactId: string;
+  /** A tarefa "Dormir" nasceu agora. */
+  taskCreated: boolean;
+  /** O artefato da noite nasceu agora; `false`: a noite dessa data ja existia e foi atualizada. */
+  artifactCreated: boolean;
 }

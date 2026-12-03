@@ -174,6 +174,23 @@ describe("parseSleepData", () => {
     });
   });
 
+  test("keeps the date of the night, and a record without it stays valid", () => {
+    expect(parseSleepData({ trackedSleepTime: 195, score: 41, date: "2026-12-02", ...night }, 1)).toEqual({
+      trackedSleepTime: 195, score: 41, date: "2026-12-02", ...night,
+    });
+    expect(parseSleepData({ trackedSleepTime: 450, score: 87 }, 1)).toEqual({ trackedSleepTime: 450, score: 87 });
+  });
+
+  test.each([
+    ["a date written day first", "02/12/2026"],
+    ["a date that does not exist", "2026-02-30"],
+    ["a month 13", "2026-13-01"],
+    ["an empty date", ""],
+    ["a numeric date", 20261202],
+  ])("rejects %s", (_label, date) => {
+    expect(() => parseSleepData({ trackedSleepTime: 420, score: 80, date }, 1)).toThrow(ArtifactValidationError);
+  });
+
   test.each([
     ["negative minutes", { deepMinutes: -1 }],
     ["NaN minutes", { lightMinutes: Number.NaN }],

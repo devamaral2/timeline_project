@@ -31,8 +31,17 @@ const textDataSchema = z.object({ body: z.string() }).strict();
 const agentFileDataSchema = z.object({ path: z.string(), hash: z.string(), missing: z.boolean(), description: z.string().optional() }).strict();
 const sleepClockSchema = z.string().trim().min(1);
 const sleepMinutesSchema = z.number().finite().min(0);
+/** Um dia civil `AAAA-MM-DD` que existe no calendario (2026-02-30 nao existe). */
+const sleepDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const [year, month, day] = value.split("-").map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}, "Expected a real date as YYYY-MM-DD");
+/** Um horario de parede `HH:MM`, de 00:00 a 23:59. */
+const sleepWallClockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Expected a time as HH:MM");
 /** Os campos da noite que nao sao `trackedSleepTime` e `score`: todos opcionais, para as noites antigas seguirem validas. */
 const sleepNightShape = {
+  date: sleepDateSchema.optional(),
   bedtime: sleepClockSchema.optional(),
   wakeTime: sleepClockSchema.optional(),
   deepMinutes: sleepMinutesSchema.optional(),
@@ -330,6 +339,28 @@ export const dailyReadingResultSchema = z.object({
 export const whatsappSummaryInputSchema = z.object({
   title: z.string().trim().min(1).max(300),
   markdown: z.string().max(DAILY_READING_MARKDOWN_MAX).refine((value) => value.trim().length > 0),
+}).strict();
+
+/**
+ * `POST /api/tasks/sleep-night`: a noite que o Hermes leu do relogio. `date` e o dia em que a pessoa acordou; os
+ * horarios sao `HH:MM` locais. So o tempo total e a nota sao obrigatorios: o que o relogio nao trouxe fica de fora.
+ */
+export const sleepNightInputSchema = z.object({
+  date: sleepDateSchema,
+  trackedSleepTime: sleepMinutesSchema,
+  score: z.number().finite().min(0).max(100),
+  bedtime: sleepWallClockSchema.optional(),
+  wakeTime: sleepWallClockSchema.optional(),
+  deepMinutes: sleepMinutesSchema.optional(),
+  lightMinutes: sleepMinutesSchema.optional(),
+  remMinutes: sleepMinutesSchema.optional(),
+  awakeMinutes: sleepMinutesSchema.optional(),
+  restingHeartRateBpm: z.number().finite().positive().optional(),
+  awakenings: z.number().int().min(0).optional(),
+}).strict();
+
+export const sleepNightResultSchema = z.object({
+  taskId: z.string(), artifactId: z.string(), taskCreated: z.boolean(), artifactCreated: z.boolean(),
 }).strict();
 
 /** `POST /api/tasks/transcription-requests`: o link de um video do YouTube a transcrever. */
