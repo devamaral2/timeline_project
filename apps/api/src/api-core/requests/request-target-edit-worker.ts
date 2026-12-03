@@ -11,7 +11,7 @@ import type { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import type { FoodParsingGateway } from "../tasks/gateways/food-parsing.gateway";
 import { FoodTotalsService } from "../tasks/services/food-totals.service";
 import {
-  agentFileEditOutput, foodEditOutput, sleepEditOutput, trainingEditOutput,
+  agentFileEditOutput, foodEditOutput, sleepEditOutput, spokenSleepNight, trainingEditOutput,
   type AgentFileEditOutput, type FoodEditOutput, type SleepEditOutput, type TrainingEditOutput,
 } from "./request-agent-schemas";
 import type { RequestAgentRunner } from "./request-agent-runner";
@@ -127,17 +127,14 @@ export class RequestTargetEditWorker {
 
   private async sleep(session: AgentChangeSession, edits: SleepEditOutput["edits"]): Promise<void> {
     for (const edit of edits) {
-      const changed = edit.trackedSleepTime !== null || edit.score !== null;
+      // `null` nao muda o campo; `0` e valor e entra.
+      const spoken = spokenSleepNight(edit);
+      const changed = Object.keys(spoken).length > 0;
       if (!changed && edit.name === null && edit.tags === null) continue;
-      await rejecting(() => session.reviseArtifactById(edit.id, (existing) => {
-        const data = existing.data as SleepData;
-        return existing.revise({
-          name: edit.name ?? undefined, tags: edit.tags ?? undefined,
-          data: changed
-            ? { ...data, trackedSleepTime: edit.trackedSleepTime ?? data.trackedSleepTime, score: edit.score ?? data.score }
-            : undefined,
-        });
-      }));
+      await rejecting(() => session.reviseArtifactById(edit.id, (existing) => existing.revise({
+        name: edit.name ?? undefined, tags: edit.tags ?? undefined,
+        data: changed ? { ...(existing.data as SleepData), ...spoken } : undefined,
+      })));
     }
   }
 

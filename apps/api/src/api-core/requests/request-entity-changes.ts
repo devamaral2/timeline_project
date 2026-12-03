@@ -2,7 +2,7 @@ import { ProjectValidationError, type ArtifactModel } from "../../domain";
 import type { AgentChangeSession } from "../agent/services/agent-change-session";
 import { TIME_ZONE } from "../agent/time";
 import type { PlaceResolver } from "../tasks/services/place-resolver.service";
-import type { ArtifactEdit, NewArtifact, NewSeries, NewTask, SeriesEdit, TaskEdit } from "./request-agent-schemas";
+import { spokenSleepNight, type ArtifactEdit, type NewArtifact, type NewSeries, type NewTask, type SeriesEdit, type TaskEdit } from "./request-agent-schemas";
 import type { ProjectPlan } from "../projects/project-plan";
 import { changesNothing, planSeriesEdit, RuleError, seriesInput } from "./request-recurrence";
 import { StepFailure, validInstant } from "./request-step-common";
@@ -84,6 +84,11 @@ export async function stageNewTasks(
         type: "food" as const,
         name,
         data: { inputText: item.foods?.trim() ?? "" },
+      }] } : {}),
+      // A noite dita vira o artefato de Sono que a tarefa cria; sem ela nada muda.
+      ...(item.kind === "sleep" && item.sleep ? { artifacts: [{
+        type: "sleep" as const,
+        data: spokenSleepNight(item.sleep),
       }] } : {}),
     }, { derivedArtifacts: false });
     if (!result.ok) throw new StepFailure("rejected");
