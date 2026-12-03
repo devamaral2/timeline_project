@@ -43,6 +43,19 @@ describe("linha", () => {
     expect(artifactRowFacts(artifact("sleep", { trackedSleepTime: 0, score: 0 }), NOW).support).toEqual([{ text: "Pontuação 0" }]);
   });
 
+  test("sono: o profundo entra depois da pontuação, só quando informado e maior que zero", () => {
+    const support = (data: Record<string, unknown>) => artifactRowFacts(artifact("sleep", { trackedSleepTime: 195, score: 41, ...data }), NOW).support;
+    expect(support({ deepMinutes: 48 })).toEqual([{ text: "3 h 15", style: "mono" }, { text: "Pontuação 41" }, { text: "48 min profundo" }]);
+    expect(support({ deepMinutes: 108 }).at(-1)).toEqual({ text: "1 h 48 profundo" });
+    expect(support({ deepMinutes: 0 })).toEqual([{ text: "3 h 15", style: "mono" }, { text: "Pontuação 41" }]);
+    expect(support({})).toEqual([{ text: "3 h 15", style: "mono" }, { text: "Pontuação 41" }]);
+  });
+
+  test("sono: a duração vai para a ponta direita e a segunda linha leva a pontuação e o profundo", () => {
+    const facts = artifactRowFacts(artifact("sleep", { trackedSleepTime: 195, score: 41, deepMinutes: 48 }), NOW);
+    expect(artifactRowLayout(facts)).toMatchObject({ rightMeta: "3 h 15", secondLine: "Pontuação 41 · 48 min profundo" });
+  });
+
   test("treino: nomes dos exercícios sem repetir e a duração somada na ponta", () => {
     const workout = (workoutName: string, duration: number) => ({ id: workoutName, workoutCode: "free", workoutName, calories: 0, duration });
     const facts = artifactRowFacts(artifact("training", { caloriesBurned: 0, workouts: [workout("Corrida", 30), workout("Livre", 15), workout("Corrida", 15)] }), NOW);

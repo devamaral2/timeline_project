@@ -16,10 +16,12 @@ describe("logical schema", () => {
   test("a descricao ensina os agentes os campos opcionais da noite de sono", () => {
     const description = describeLogicalSchema();
     for (const field of [
-      "bedtime", "wakeTime", "deepMinutes", "lightMinutes", "remMinutes", "awakeMinutes", "restingHeartRateBpm", "awakenings",
+      "date", "bedtime", "wakeTime", "deepMinutes", "lightMinutes", "remMinutes", "awakeMinutes", "restingHeartRateBpm", "awakenings",
     ]) {
       expect(description, field).toContain(field);
     }
+    // O dia da noite e o dia em que a pessoa acordou: o agente acha uma noite pela data.
+    expect(description).toContain("date?: dia da noite");
   });
 
   test("o CREATE TABLE de cada tabela e valido no SQLite e tem as colunas declaradas", () => {

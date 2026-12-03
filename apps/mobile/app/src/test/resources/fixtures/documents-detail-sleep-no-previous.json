@@ -1,0 +1,20 @@
+{
+  "id": "doc-sleep-no-previous",
+  "name": "Noite de 02/12",
+  "schemaVersion": 1,
+  "global": false,
+  "derived": false,
+  "tags": [],
+  "revision": 1,
+  "createdAt": "2026-09-10T12:00:00.000Z",
+  "updatedAt": "2026-09-14T12:12:00.000Z",
+  "type": "sleep",
+  "data": {
+    "trackedSleepTime": 195,
+    "score": 41,
+    "date": "2026-12-02",
+    "bedtime": "01:44",
+    "wakeTime": "05:01"
+  },
+  "previousNight": null
+}

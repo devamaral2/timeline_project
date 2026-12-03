@@ -85,8 +85,9 @@ export class ApiClient {
 /** A mensagem da API volta ao modelo para ele corrigir a chamada; nunca inclui cabecalhos ou chaves. */
 function describeFailure(status: number, text: string): string {
   try {
-    const parsed = JSON.parse(text) as { message?: string | string[] };
-    const message = Array.isArray(parsed.message) ? parsed.message.join("; ") : parsed.message;
+    // A API responde `{ error }`; `message` e o formato antigo.
+    const parsed = JSON.parse(text) as { error?: string; message?: string | string[] };
+    const message = Array.isArray(parsed.message) ? parsed.message.join("; ") : (parsed.error ?? parsed.message);
     if (message) return `API ${status}: ${message}`;
   } catch {
     // Corpo que nao e JSON: cai na mensagem generica.

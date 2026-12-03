@@ -1,7 +1,8 @@
 import { dayKeyOf, weekday } from "@repo/timeline";
 import type { WorkoutSet } from "@repo/contracts";
 
-const MONTHS = [
+/** Os meses por extenso, em minúsculas, na ordem do calendário. */
+export const MONTHS = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ];

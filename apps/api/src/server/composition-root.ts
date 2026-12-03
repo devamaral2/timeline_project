@@ -65,6 +65,8 @@ import { renewTranscriptionLeaseRoute } from "../features/renew-transcription-le
 import { reserveTranscriptionRoute } from "../features/reserve-transcription/reserve-transcription.route";
 import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily-reading.route";
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
+import { saveSleepNightRoute } from "../features/save-sleep-night/save-sleep-night.route";
+import { SaveSleepNightUseCase } from "../features/save-sleep-night/save-sleep-night.usecase";
 import { saveWhatsAppSummaryRoute } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { SaveWhatsAppSummaryUseCase } from "../features/save-whatsapp-summary/save-whatsapp-summary.usecase";
 import { searchPlacesRoute } from "../features/search-places/search-places.route";
@@ -233,6 +235,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRequests, taskRelations);
     const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, taskRelations, requestTranscription);
     const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, taskRelations);
+    const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
 
@@ -268,6 +271,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       // Estaticas antes de `/api/tasks/:taskId`.
       saveDailyReadingRoute(saveDailyReading),
       saveWhatsAppSummaryRoute(saveWhatsAppSummary),
+      saveSleepNightRoute(saveSleepNight),
       requestTranscriptionRoute(requestTranscription),
       reserveTranscriptionRoute(transcriptionWorker),
       renewTranscriptionLeaseRoute(transcriptionWorker),

@@ -43,7 +43,8 @@ Responda SOMENTE com JSON neste formato, sem texto fora dele. Toda lista existe,
       "project": null,
       "subtaskOf": null,
       "foods": "300g de arroz, 200g de feijão",
-      "foodName": "Arroz e feijão"
+      "foodName": "Arroz e feijão",
+      "sleep": null
     }
   ],
   "artifacts": [
@@ -101,6 +102,14 @@ Toda tarefa e todo artefato ficam num projeto. `project` existe em cada item de 
 - `subtaskOf`: a posição (a partir de 0) da OUTRA tarefa desta mesma lista de que esta é subtarefa, quando o usuário diz que uma coisa a fazer é parte de outra maior ("pintar a casa: comprar a tinta e pintar a sala": "Comprar a tinta" e "Pintar a sala" têm `subtaskOf` 0). `null` nos demais casos, inclusive em atividades que só vêm uma depois da outra.
 - `foods`: só em `meal`: os alimentos e quantidades exatamente como o usuário disse, separados por vírgula ("200g de macarrão"). `null` se ele não disse o que comeu ("almocei") e em toda tarefa que não é refeição. NUNCA invente alimentos, quantidades nem calorias: o servidor calcula.
 - `foodName`: só em `meal` com `foods`: título curto do que foi comido, sem quantidades ("Macarrão", "Arroz e feijão", "Café com pão"). É o nome da tarefa da refeição e do alimento dela, como aparece na agenda: escreva um título bom de ler, não uma cópia do pedido. `null` nos demais casos.
+- `sleep`: só em `sleep`, quando a pessoa DESCREVE a noite ("dormi da 1h44 às 5h01, nota 41, 48 min de profundo"): um objeto com os dados da noite, que vai para o registro de sono que a tarefa cria. Preencha SÓ o que ela disse; o que não disse fica `null` (NUNCA invente estágio, frequência cardíaca nem despertares). `0` é um valor: "sem despertares" é `awakenings: 0`. `null` em todo o resto (inclusive em `sleep` sem noite descrita, como "vou dormir agora"). Campos:
+  - `date`: o dia em que a pessoa ACORDOU, `AAAA-MM-DD`. A noite que termina hoje de manhã tem a data de hoje, mesmo que ela tenha deitado ontem; calcule a partir de `Agora`.
+  - `trackedSleepTime`: minutos totais de sono (7h30 = 450). Se ela só disse a hora de deitar e a de acordar, é a diferença entre as duas (1h44 às 5h01 = 197).
+  - `score`: a nota, de 0 a 100.
+  - `bedtime` e `wakeTime`: `HH:MM` locais, 24 horas ("5h01" da manhã = `05:01`).
+  - `deepMinutes`, `lightMinutes`, `remMinutes`, `awakeMinutes`: minutos em sono profundo, leve, REM e acordado.
+  - `restingHeartRateBpm`: frequência cardíaca de repouso em bpm (maior que zero). `awakenings`: número de despertares (inteiro).
+  - Os horários da própria tarefa (`startedAt` e `estimatedFinishAt`) seguem a mesma noite: do que ela deitou ao que acordou, com a data de quando deitou.
 
 ## `artifacts`: artefatos de texto novos
 

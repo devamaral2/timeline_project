@@ -3,7 +3,7 @@ import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskActor, TaskArtifactRelation, TaskKind } from "../tasks/task-types";
 import type { AgentFileData } from "./types/agent-file-data";
 import type { FoodData } from "./types/food-data";
-import type { SleepData } from "./types/sleep-data";
+import type { SleepData, SleepPreviousNight } from "./types/sleep-data";
 import type { TextData } from "./types/text-data";
 import type { TrainingData } from "./types/training-data";
 import type { WorkoutData } from "./types/workout-data";
@@ -73,7 +73,14 @@ export type ArtifactDto =
   | ArtifactDtoOf<"whatsapp_summary", TextData>
   | ArtifactDtoOf<"youtube_transcript", TextData>
   | ArtifactDtoOf<"food", FoodData>
-  | ArtifactDtoOf<"sleep", SleepData>
+  | (ArtifactDtoOf<"sleep", SleepData> & {
+      /**
+       * Só na leitura de um artefato de Sono (`GET /api/artifacts/:id`), calculada na hora e nunca guardada: a noite do
+       * mesmo dono com a maior `date` anterior à desta, até 7 dias antes. `null`: não há (ou esta noite não tem `date`).
+       * Ausente nas listas e nos artefatos que uma tarefa devolve.
+       */
+      previousNight?: SleepPreviousNight | null;
+    })
   | ArtifactDtoOf<"training", TrainingData>
   | ArtifactDtoOf<"workout", WorkoutData>
   | ArtifactDtoOf<"skill", AgentFileData>

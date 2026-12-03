@@ -3,6 +3,9 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { type ApiClient, ApiError } from "./api-client";
 
+/** O horario local `HH:MM` (a mesma regra de `sleepWallClockSchema` dos contratos, que o MCP nao importa). */
+const WALL_CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
 const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
@@ -241,6 +244,30 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         assertCardBody("whatsapp_summary", markdown);
         return api.post("/api/tasks/daily-reading/whatsapp-summary", { title, markdown });
       }),
+  );
+
+  server.registerTool(
+    "save_sleep_night",
+    {
+      description:
+        "Save one night of sleep that you read from the owner's watch (Zepp) into Braid. Call it once per night, on your own initiative, with only the fields the watch gave you: never invent a stage, a heart rate or a time. 'date' is the day the person WOKE UP (the night of 02/12 is the one that ends on 02/12); times are local 'HH:MM'. The first call for a date creates the sleep artifact \"Noite de DD/MM\" and the task \"Dormir\" (from bedtime to wake time, starting the day before when the person went to bed before midnight). Calling again for the same date replaces the night's data in the same artifact and moves the same task, without creating another, so you can resend a corrected night. Build idempotencyKey from the date and the time of this read, like 'sono:2026-12-02:0715': reuse the same key only to retry the identical call within the same run; a later read of the same night (corrected or updated data) is a new call and needs a new key. If the API answers 422 (key already used with other data), call again with a new key. Returns the artifact and task ids and whether each was created.",
+      inputSchema: {
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("The day the person woke up, YYYY-MM-DD, e.g. '2026-12-02'."),
+        trackedSleepTime: z.number().min(0).describe("Total minutes slept, e.g. 3h15 = 195."),
+        score: z.number().min(0).max(100).describe("The watch's sleep score, 0 to 100."),
+        bedtime: WALL_CLOCK.optional().describe("When the person went to bed, local 'HH:MM', e.g. '01:44'."),
+        wakeTime: WALL_CLOCK.optional().describe("When the person woke up, local 'HH:MM', e.g. '05:01'."),
+        deepMinutes: z.number().min(0).optional().describe("Minutes of deep sleep."),
+        lightMinutes: z.number().min(0).optional().describe("Minutes of light sleep."),
+        remMinutes: z.number().min(0).optional().describe("Minutes of REM sleep."),
+        awakeMinutes: z.number().min(0).optional().describe("Minutes awake during the night."),
+        restingHeartRateBpm: z.number().positive().optional().describe("Resting heart rate in bpm (greater than 0)."),
+        awakenings: z.number().int().min(0).optional().describe("Number of awakenings; send 0 when the watch says none."),
+        idempotencyKey,
+      },
+      annotations: CREATE_ONLY,
+    },
+    ({ idempotencyKey: key, ...night }) => guarded(() => api.post("/api/tasks/sleep-night", night, key)),
   );
 
   server.registerTool(

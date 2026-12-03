@@ -4,6 +4,7 @@ import type {
   ArtifactType,
   CreateArtifactRequest,
   ProjectDto,
+  SleepPreviousNight,
   TaskArtifactDto,
   TaskDto,
 } from "@repo/contracts";
@@ -64,6 +65,8 @@ export interface StoredArtifact {
   updatedAt: string;
   /** Sem ele, o artefato com dono fica no `diario`, como na API. */
   project?: ProjectDto;
+  /** A noite anterior que a leitura de um artefato de Sono traz; sem ela, `null`. */
+  previousNight?: SleepPreviousNight | null;
   links: ArtifactLink[];
   deleted: boolean;
 }
@@ -348,7 +351,9 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
 function read(request: FakeRequest, store: FakeStore): FakeResult {
   const artifact = visibleOne(store, request.params.artifactId ?? "");
   if (!artifact) return { status: 404 };
-  return { status: 200, body: toDto(artifact, store) };
+  // Só a leitura de um artefato de Sono traz a noite anterior (as listas não); a API falsa devolve a que o seed guardou.
+  const previousNight = artifact.type === "sleep" ? { previousNight: artifact.previousNight ?? null } : {};
+  return { status: 200, body: { ...toDto(artifact, store), ...previousNight } };
 }
 
 function update(request: FakeRequest, store: FakeStore): FakeResult {

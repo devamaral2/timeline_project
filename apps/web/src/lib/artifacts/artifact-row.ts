@@ -44,9 +44,12 @@ export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowF
       return { ...plain, figure: kcal > 0 ? `${formatDecimal(kcal)} kcal` : null };
     }
     case "sleep": {
-      // O título do sono já é longo: a linha leva a duração e a pontuação no lugar da data.
+      // O título do sono já é longo: a linha leva a duração (na ponta direita) e, na segunda linha, a pontuação e o sono
+      // profundo ("Pontuação 41 · 48 min profundo"), este só quando informado e maior que zero.
       const slept: ArtifactRowPart[] = artifact.data.trackedSleepTime > 0 ? [{ text: formatMinutes(artifact.data.trackedSleepTime), style: "mono" }] : [];
-      return { ...plain, support: [...slept, { text: `Pontuação ${formatDecimal(artifact.data.score)}` }] };
+      const deep = artifact.data.deepMinutes;
+      const deepPart: ArtifactRowPart[] = deep !== undefined && deep > 0 ? [{ text: `${formatMinutes(deep)} profundo` }] : [];
+      return { ...plain, support: [...slept, { text: `Pontuação ${formatDecimal(artifact.data.score)}` }, ...deepPart] };
     }
     case "training": {
       const names = [...new Set(artifact.data.workouts.map((workout) => workout.workoutName))].join(", ");

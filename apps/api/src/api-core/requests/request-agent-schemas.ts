@@ -1,3 +1,5 @@
+import type { SleepData } from "@repo/contracts";
+import { sleepDateSchema, sleepWallClockSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES } from "../../domain";
 
@@ -16,6 +18,51 @@ const position = z.number().int().min(0);
 
 /** O nome do projeto que a pessoa disse (ADR 0028); `null` quando ela nao citou nenhum. */
 const project = z.string().nullable().default(null);
+
+/**
+ * Os dados de uma noite de sono, todos anulaveis: `null` e "nao disse / nao muda" e `0` e um valor (zero despertares).
+ * Servem a edicao do sono e a tarefa de sono nova. O formato e o do artefato: o dia `AAAA-MM-DD` em que a pessoa
+ * acordou, horarios `HH:MM` locais, minutos, bpm e contagem de despertares.
+ */
+const sleepNightFields = {
+  /** O dia em que a pessoa acordou, `AAAA-MM-DD`. */
+  date: sleepDateSchema.nullable().default(null),
+  /** Minutos totais de sono. */
+  trackedSleepTime: z.number().min(0).nullable().default(null),
+  /** Nota de 0 a 100. */
+  score: z.number().min(0).max(100).nullable().default(null),
+  /** Horario em que deitou, `HH:MM`. */
+  bedtime: sleepWallClockSchema.nullable().default(null),
+  /** Horario em que acordou, `HH:MM`. */
+  wakeTime: sleepWallClockSchema.nullable().default(null),
+  deepMinutes: z.number().min(0).nullable().default(null),
+  lightMinutes: z.number().min(0).nullable().default(null),
+  remMinutes: z.number().min(0).nullable().default(null),
+  awakeMinutes: z.number().min(0).nullable().default(null),
+  /** Frequencia cardiaca de repouso, em bpm (maior que zero). */
+  restingHeartRateBpm: z.number().positive().nullable().default(null),
+  /** Numero de despertares (inteiro, zero vale). */
+  awakenings: z.number().int().min(0).nullable().default(null),
+};
+
+/** Os campos da noite, na ordem do schema: quem mescla ou monta o artefato percorre esta lista. */
+export const SLEEP_NIGHT_KEYS = [
+  "date", "trackedSleepTime", "score", "bedtime", "wakeTime", "deepMinutes", "lightMinutes", "remMinutes",
+  "awakeMinutes", "restingHeartRateBpm", "awakenings",
+] as const satisfies readonly (keyof typeof sleepNightFields)[];
+
+/** Da noite dita, so o que foi dito: `null` fica de fora e `0` entra como valor. */
+export function spokenSleepNight(night: Partial<Record<keyof SleepData, string | number | null>>): Partial<SleepData> {
+  const spoken: Record<string, string | number> = {};
+  for (const key of SLEEP_NIGHT_KEYS) {
+    const value = night[key];
+    if (value !== null && value !== undefined) spoken[key] = value;
+  }
+  return spoken as Partial<SleepData>;
+}
+
+/** A noite que a pessoa descreveu ao pedir uma tarefa de sono: vai para o artefato de Sono que a tarefa cria. */
+const newSleepNight = z.object(sleepNightFields);
 
 /** Uma tarefa nova. */
 const newTask = z.object({
@@ -38,6 +85,8 @@ const newTask = z.object({
   foods: z.string().nullable().default(null),
   /** Na refeicao, o titulo curto do que foi comido ("Feijoada"): o nome do alimento. */
   foodName: z.string().nullable().default(null),
+  /** Em `sleep`: a noite que a pessoa descreveu, com so o que ela disse; `null` nos demais casos e sem noite dita. */
+  sleep: newSleepNight.nullable().default(null),
 });
 
 /** Um artefato de texto novo. O alimento nao entra aqui: nasce com a refeicao, pelos `foods` da tarefa. */
@@ -117,9 +166,7 @@ export const sleepEditOutput = z.object({
   edits: z.array(z.object({
     id: z.string().min(1),
     name: z.string().min(1).nullable(),
-    /** Minutos dormidos. */
-    trackedSleepTime: z.number().min(0).nullable(),
-    score: z.number().min(0).max(100).nullable(),
+    ...sleepNightFields,
     tags: z.array(z.string()).nullable(),
   })),
 });
@@ -227,6 +274,7 @@ export const chatTitleOutput = z.object({ title: z.string().trim().min(1) });
 
 export type EntityOutput = z.infer<typeof entityOutput>;
 export type NewTask = z.infer<typeof newTask>;
+export type NewSleepNight = z.infer<typeof newSleepNight>;
 export type NewArtifact = z.infer<typeof newArtifact>;
 export type NewSeries = z.infer<typeof newSeries>;
 export type TaskEdit = z.infer<typeof taskEdit>;

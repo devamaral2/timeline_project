@@ -1,4 +1,5 @@
 import type { SleepData } from "@repo/contracts";
+import { sleepDateSchema } from "@repo/contracts/schemas";
 import { ArtifactValidationError } from "../errors/artifact.errors";
 
 export type { SleepData };
@@ -25,6 +26,12 @@ export function parseSleepData(data: unknown, schemaVersion: number): SleepData 
 
   const parsed: SleepData = { trackedSleepTime: source.trackedSleepTime, score: source.score };
 
+  if (source.date !== undefined) {
+    if (typeof source.date !== "string" || !sleepDateSchema.safeParse(source.date).success) {
+      throw new ArtifactValidationError("Sleep data date must be a real day as YYYY-MM-DD");
+    }
+    parsed.date = source.date;
+  }
   // Os campos da noite so entram quando vieram; um valor presente e invalido recusa o registro inteiro.
   for (const field of CLOCK_FIELDS) {
     const value = source[field];

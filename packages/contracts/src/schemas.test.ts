@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
+import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
 
 const food = {
   description: "arroz", items: [],
@@ -265,6 +265,71 @@ test("a sleep artifact carries the detailed night on read, create and update, an
   expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data: fullNight }).success).toBe(true);
 });
 
+test("a sleep artifact carries the date of the night (the day the person woke up) and stays valid without it", () => {
+  const dated = { ...fullNight, date: "2026-12-02" };
+  expect(artifactSchema.parse(sleepArtifact(dated))).toEqual(sleepArtifact(dated));
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: { date: "2026-12-02" } }).success).toBe(true);
+  expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data: dated }).success).toBe(true);
+  expect(artifactSchema.safeParse(sleepArtifact(fullNight)).success).toBe(true);
+});
+
+test.each([
+  ["a date written day first", { date: "02/12/2026" }],
+  ["a date without zero padding", { date: "2026-12-2" }],
+  ["a date that does not exist", { date: "2026-02-30" }],
+  ["a month 13", { date: "2026-13-01" }],
+  ["an empty date", { date: "" }],
+  ["a date-time", { date: "2026-12-02T05:01:00" }],
+])("a sleep artifact refuses %s", (_label, extra) => {
+  const data = { trackedSleepTime: 420, score: 80, ...extra };
+  expect(artifactSchema.safeParse(sleepArtifact(data)).success).toBe(false);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data }).success).toBe(false);
+  expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data }).success).toBe(false);
+});
+
+const nightInput = { date: "2026-12-02", ...fullNight };
+
+test("the night the agent saves needs the date, the total time and the score; the other fields are optional", () => {
+  expect(sleepNightInputSchema.parse(nightInput)).toEqual(nightInput);
+  const minimal = { date: "2026-12-02", trackedSleepTime: 195, score: 41 };
+  expect(sleepNightInputSchema.parse(minimal)).toEqual(minimal);
+  expect(sleepNightInputSchema.safeParse({ ...nightInput, date: undefined }).success).toBe(false);
+  expect(sleepNightInputSchema.safeParse({ ...nightInput, trackedSleepTime: undefined }).success).toBe(false);
+  expect(sleepNightInputSchema.safeParse({ ...nightInput, score: undefined }).success).toBe(false);
+});
+
+test("the saved night accepts zeros as informed values", () => {
+  const night = { date: "2026-12-02", trackedSleepTime: 0, score: 0, awakenings: 0, deepMinutes: 0, awakeMinutes: 0 };
+  expect(sleepNightInputSchema.parse(night)).toEqual(night);
+});
+
+test.each([
+  ["a date outside the format", { date: "02/12/2026" }],
+  ["a date that does not exist", { date: "2026-02-30" }],
+  ["a bedtime outside HH:MM", { bedtime: "1:44" }],
+  ["a bedtime with seconds", { bedtime: "01:44:00" }],
+  ["a wake time at hour 24", { wakeTime: "24:00" }],
+  ["a wake time with minute 60", { wakeTime: "05:60" }],
+  ["text instead of a clock", { bedtime: "de madrugada" }],
+  ["negative minutes", { deepMinutes: -1 }],
+  ["negative total time", { trackedSleepTime: -5 }],
+  ["NaN minutes", { remMinutes: Number.NaN }],
+  ["fractional awakenings", { awakenings: 1.5 }],
+  ["negative awakenings", { awakenings: -1 }],
+  ["zero resting heart rate", { restingHeartRateBpm: 0 }],
+  ["a score above 100", { score: 101 }],
+  ["a negative score", { score: -1 }],
+  ["an unknown key", { snoring: 3 }],
+])("the saved night refuses %s", (_label, extra) => {
+  expect(sleepNightInputSchema.safeParse({ ...nightInput, ...extra }).success).toBe(false);
+});
+
+test("the result of saving a night says the ids and what was created", () => {
+  const result = { taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: false };
+  expect(sleepNightResultSchema.parse(result)).toEqual(result);
+  expect(sleepNightResultSchema.safeParse({ taskId: "t1", artifactId: "a1" }).success).toBe(false);
+});
+
 test.each([
   ["negative minutes", { deepMinutes: -1 }],
   ["NaN minutes", { remMinutes: Number.NaN }],
@@ -273,10 +338,22 @@ test.each([
   ["zero resting heart rate", { restingHeartRateBpm: 0 }],
   ["empty bedtime", { bedtime: "" }],
   ["blank wake time", { wakeTime: "  " }],
+  ["a bedtime without zero padding", { bedtime: "1:44" }],
+  ["a wake time of free text", { wakeTime: "de madrugada" }],
   ["unknown key", { snoring: 3 }],
 ])("a sleep artifact refuses %s", (_label, extra) => {
   const data = { trackedSleepTime: 420, score: 80, ...extra };
   expect(artifactSchema.safeParse(sleepArtifact(data)).success).toBe(false);
   expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data }).success).toBe(false);
   expect(createArtifactRequestSchema.safeParse({ type: "sleep", data }).success).toBe(false);
+});
+
+test("the read schema of a sleep artifact accepts the previous night (or null) and refuses it elsewhere", () => {
+  const previous = { date: "2026-12-01", data: { trackedSleepTime: 199, score: 40, date: "2026-12-01", awakenings: 7 } };
+  expect(artifactSchema.parse({ ...sleepArtifact(fullNight), previousNight: previous })).toEqual({ ...sleepArtifact(fullNight), previousNight: previous });
+  expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: null }).success).toBe(true);
+  expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: { date: "2026-02-31", data: previous.data } }).success).toBe(false);
+  expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: { date: "2026-12-01" } }).success).toBe(false);
+  expect(artifactSchema.safeParse({ ...sleepArtifact({ body: "x" }), type: "text", previousNight: null }).success).toBe(false);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: fullNight, previousNight: null }).success).toBe(false);
 });

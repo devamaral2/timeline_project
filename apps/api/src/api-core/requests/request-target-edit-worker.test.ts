@@ -91,6 +91,116 @@ describe("sleep-edit", () => {
     expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual({ trackedSleepTime: 450, score: 70, ...night });
   });
 
+  const NIGHT = {
+    trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48,
+    lightMinutes: 104, remMinutes: 43, awakeMinutes: 2, restingHeartRateBpm: 75, awakenings: 7,
+  };
+  const noEdit = { name: null, trackedSleepTime: null, score: null, date: null, bedtime: null, wakeTime: null,
+    deepMinutes: null, lightMinutes: null, remMinutes: null, awakeMinutes: null, restingHeartRateBpm: null,
+    awakenings: null, tags: null };
+  const editSleep = async (ctx: ReturnType<typeof setupRequest>, id: string, edit: Record<string, unknown>) => {
+    ctx.gateway.outputs.set("sleep_edit", { edits: [{ id, ...noEdit, ...edit }] });
+    await ctx.targetEditWorker.run("sleep-edit", await stepFor(ctx, "sleep-edit", { entityType: "sleep_artifact", id, snapshot: {} }));
+  };
+
+  test("edicao completa: todos os campos da noite, inclusive a data, entram no artefato", async () => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", { trackedSleepTime: 400, score: 70 }, "Sono");
+    await editSleep(ctx, sleep.id, NIGHT);
+    expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual(NIGHT);
+  });
+
+  test("edicao parcial: so os campos nao nulos mudam e o resto da noite fica", async () => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", NIGHT, "Sono");
+    await editSleep(ctx, sleep.id, { deepMinutes: 50, wakeTime: "05:10" });
+    expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual({ ...NIGHT, deepMinutes: 50, wakeTime: "05:10" });
+  });
+
+  test("zero e valor, null nao muda: zero despertares grava 0 e a FC null fica como estava", async () => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", NIGHT, "Sono");
+    await editSleep(ctx, sleep.id, { awakenings: 0, awakeMinutes: 0 });
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual({ ...NIGHT, awakenings: 0, awakeMinutes: 0 });
+  });
+
+  test("a data entra num registro antigo que nao tinha data", async () => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", { trackedSleepTime: 400, score: 70 }, "Sono");
+    await editSleep(ctx, sleep.id, { date: "2026-12-01" });
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual({ trackedSleepTime: 400, score: 70, date: "2026-12-01" });
+  });
+
+  test("uma data que nao existe no calendario e recusada ja pelo schema do agente e nada e gravado", async () => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", NIGHT, "Sono");
+    await editSleep(ctx, sleep.id, { date: "2026-02-31" });
+    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "agent_invalid" });
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual(NIGHT);
+  });
+
+  describe("a data e a chave da noite", () => {
+    const seedNights = async (ctx: Ctx) => ({
+      first: await seed(ctx, "sleep", { ...NIGHT, date: "2026-12-01" }, "Noite de 01/12"),
+      second: await seed(ctx, "sleep", NIGHT, "Noite de 02/12"),
+    });
+
+    test("mudar a data para a de outra noite do mesmo dono e recusado (rejected) e nada e gravado", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await editSleep(ctx, second.id, { date: "2026-12-01", deepMinutes: 50 });
+      expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "rejected" });
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toEqual(NIGHT);
+    });
+
+    test("uma data livre passa", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await editSleep(ctx, second.id, { date: "2026-12-04" });
+      expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toEqual({ ...NIGHT, date: "2026-12-04" });
+    });
+
+    test("repetir a propria data passa", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await editSleep(ctx, second.id, { date: NIGHT.date, deepMinutes: 10 });
+      expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toEqual({ ...NIGHT, deepMinutes: 10 });
+    });
+
+    test("a data de uma noite de outro dono nao conta", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await ctx.artifactRepository.save(Artifact.create({ userId: "user-2", type: "sleep", data: { ...NIGHT, date: "2026-12-05" } }));
+      await editSleep(ctx, second.id, { date: "2026-12-05" });
+      expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toMatchObject({ date: "2026-12-05" });
+    });
+  });
+
+  test.each([
+    ["horario fora de HH:MM", { bedtime: "5h10" }],
+    ["minutos negativos", { deepMinutes: -1 }],
+    ["FC zero", { restingHeartRateBpm: 0 }],
+    ["despertares fracionados", { awakenings: 1.5 }],
+  ])("%s e recusado pelo schema do agente", async (_label, edit) => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", NIGHT, "Sono");
+    await editSleep(ctx, sleep.id, edit);
+    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "agent_invalid" });
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual(NIGHT);
+  });
+
+  test("so zero ainda e mudanca: edicao com apenas awakenings 0 nao vira nothing_to_change", async () => {
+    const ctx = setupRequest();
+    const sleep = await seed(ctx, "sleep", { trackedSleepTime: 195, score: 41, awakenings: 3 }, "Sono");
+    await editSleep(ctx, sleep.id, { awakenings: 0 });
+    expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+  });
+
   test("valor fora do formato (score acima de 100) e recusado pelo schema do agente", async () => {
     const ctx = setupRequest();
     const sleep = await seed(ctx, "sleep", { trackedSleepTime: 400, score: 70 });

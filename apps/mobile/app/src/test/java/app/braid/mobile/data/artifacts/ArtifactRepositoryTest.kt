@@ -226,6 +226,41 @@ class ArtifactRepositoryTest {
         }
 
     @Test
+    fun `a night of sleep with a date carries the night before it`() =
+        runTest {
+            backend.route("GET", "/api/artifacts/doc-sleep-compared", fixture("documents-detail-sleep-compared"))
+
+            val artifact = repository.get("doc-sleep-compared")
+            val sleep = artifact.data as SleepData
+            val previous = artifact.previousNight!!
+
+            assertEquals("2026-12-02", sleep.date)
+            assertEquals("2026-12-01", previous.date)
+            assertEquals(199.0, previous.data.trackedSleepTime, 0.0)
+            assertEquals(40.0, previous.data.score, 0.0)
+            assertEquals("2026-12-01", previous.data.date)
+            assertEquals(29.0, previous.data.deepMinutes!!, 0.0)
+            assertEquals(72.0, previous.data.restingHeartRateBpm!!, 0.0)
+            assertEquals(7, previous.data.awakenings)
+            assertNull(previous.data.bedtime)
+        }
+
+    @Test
+    fun `a null or absent previous night leaves the artifact without one`() =
+        runTest {
+            backend.route("GET", "/api/artifacts/doc-sleep-no-previous", fixture("documents-detail-sleep-no-previous"))
+            backend.route("GET", "/api/artifacts/doc-sleep-night", fixture("documents-detail-sleep-night"))
+
+            val explicitNull = repository.get("doc-sleep-no-previous")
+            val absent = repository.get("doc-sleep-night")
+
+            assertEquals("2026-12-02", (explicitNull.data as SleepData).date)
+            assertNull(explicitNull.previousNight)
+            assertNull((absent.data as SleepData).date)
+            assertNull(absent.previousNight)
+        }
+
+    @Test
     fun `a legacy night of sleep keeps every optional field empty`() =
         runTest {
             backend.route("GET", "/api/artifacts/doc-sleep", fixture("documents-detail-sleep"))

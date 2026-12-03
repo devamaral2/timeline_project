@@ -1,8 +1,14 @@
 import type { SleepData } from "@repo/contracts";
-import { sleepNightOf } from "@/lib/artifacts/sleep-night";
+import { sleepNightOf, type SleepComparison } from "@/lib/artifacts/sleep-night";
 import { formatMinutes } from "@/lib/tasks/task-detail-format";
 import { Duration } from "./Duration";
 import styles from "./sleep-night.module.css";
+
+/** O título da noite ("Quarta, 2 de dezembro · 01:44 → 05:01"). Noite sem data nem horários não tem. */
+export function SleepNightTitle({ comparison }: { comparison: SleepComparison }) {
+  if (comparison.title === null) return null;
+  return <h2 className={styles.nightTitle}>{comparison.title}</h2>;
+}
 
 /** As métricas principais da noite: a pontuação (0–100) e o tempo registrado, com a barra fina da pontuação. */
 export function SleepFigures({ data }: { data: SleepData }) {
@@ -24,10 +30,14 @@ export function SleepFigures({ data }: { data: SleepData }) {
   );
 }
 
-/** "Estágios do sono": a barra proporcional e, abaixo, cada estágio com duração e percentual. Sem estágio com minutos, nada. */
-export function SleepStages({ data }: { data: SleepData }) {
+/**
+ * "Estágios do sono": a barra proporcional e, abaixo, cada estágio com duração e percentual; o que mudou 5 min ou mais
+ * desde a noite anterior leva a pílula com a direção e os dois valores. Sem estágio com minutos, nada.
+ */
+export function SleepStages({ data, comparison }: { data: SleepData; comparison: SleepComparison }) {
   const { stages } = sleepNightOf(data);
   if (stages.length === 0) return null;
+  const deltaOf = (key: string) => comparison.stageDeltas.find((delta) => delta.key === key)?.text;
   return (
     <section aria-labelledby="sleep-stages-title" className={styles.section}>
       <h3 id="sleep-stages-title" className={styles.heading}>Estágios do sono</h3>
@@ -37,7 +47,10 @@ export function SleepStages({ data }: { data: SleepData }) {
       <ul className={styles.stageList}>
         {stages.map((stage) => (
           <li key={stage.key} className={styles.stageRow}>
-            <span className={styles.stageName} data-stage={stage.key}><i aria-hidden="true" />{stage.label}</span>
+            <span className={styles.stageName} data-stage={stage.key}>
+              <i aria-hidden="true" />{stage.label}
+              {deltaOf(stage.key) ? <span className={styles.deltaPill}>{deltaOf(stage.key)}</span> : null}
+            </span>
             <span className={styles.stageMeta}><strong>{stage.duration}</strong><span>{stage.share}%</span></span>
           </li>
         ))}
@@ -46,8 +59,11 @@ export function SleepStages({ data }: { data: SleepData }) {
   );
 }
 
-/** "Sinais da noite": deitou, acordou, FC de repouso e despertares, só os informados. Sem nenhum, nada. */
-export function SleepSignals({ data }: { data: SleepData }) {
+/**
+ * "Sinais da noite": deitou, acordou, FC de repouso e despertares, só os informados, e junto da FC e dos despertares o
+ * valor da noite anterior quando ela o informa. Sem nenhum sinal, nada.
+ */
+export function SleepSignals({ data, comparison }: { data: SleepData; comparison: SleepComparison }) {
   const { signals } = sleepNightOf(data);
   if (signals.length === 0) return null;
   return (
@@ -55,9 +71,22 @@ export function SleepSignals({ data }: { data: SleepData }) {
       <h3 id="sleep-signals-title" className={styles.heading}>Sinais da noite</h3>
       <dl className={styles.facts}>
         {signals.map((signal) => (
-          <div key={signal.name} className={styles.fact}><dt>{signal.name}</dt><dd>{signal.value}</dd></div>
+          <div key={signal.key} className={styles.fact}>
+            <dt>{signal.name}</dt>
+            <dd>
+              <span>{signal.value}</span>
+              {signal.key === "restingHeartRate" && comparison.previousHeartRate ? <span className={styles.previousValue}>{comparison.previousHeartRate}</span> : null}
+              {signal.key === "awakenings" && comparison.previousAwakenings ? <span className={styles.deltaPill}>{comparison.previousAwakenings}</span> : null}
+            </dd>
+          </div>
         ))}
       </dl>
     </section>
   );
+}
+
+/** "Comparando com 01/12 (3h 19min, nota 40).": com qual noite as pílulas e os valores de ontem se comparam. */
+export function SleepComparisonNote({ comparison }: { comparison: SleepComparison }) {
+  if (comparison.sentence === null) return null;
+  return <p className={styles.comparison}>{comparison.sentence}</p>;
 }

@@ -84,6 +84,7 @@ describe("MCP over HTTP", () => {
       "list_projects",
       "list_recurrences",
       "list_tracked_tasks",
+      "save_sleep_night",
       "save_whatsapp_summary",
       "search_places",
       "send_conversation_to_review",
@@ -432,6 +433,93 @@ describe("MCP over HTTP", () => {
     expect(JSON.stringify(result.content)).toContain("## Group");
     expect(fetchApi).not.toHaveBeenCalled();
     await client.close();
+  });
+
+  describe("save_sleep_night", () => {
+    /** A noite real que motivou a spec: deitou 01:44, acordou 05:01, 3h15 de sono, nota 41. */
+    const night = {
+      date: "2026-12-02",
+      trackedSleepTime: 195,
+      score: 41,
+      bedtime: "01:44",
+      wakeTime: "05:01",
+      deepMinutes: 48,
+      lightMinutes: 104,
+      remMinutes: 43,
+      awakeMinutes: 2,
+      restingHeartRateBpm: 75,
+      awakenings: 0,
+    };
+
+    test("posts the night to the sleep route with the idempotency key, and returns the ids", async () => {
+      const saved = { taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true };
+      fetchApi.mockResolvedValue(new Response(JSON.stringify(saved), { status: 200 }));
+      const client = await connect();
+
+      const result = await client.callTool({ name: "save_sleep_night", arguments: { ...night, idempotencyKey: "sono:2026-12-02" } });
+
+      expect(result.isError).toBeFalsy();
+      expect(JSON.parse((result.content as { text: string }[])[0]?.text ?? "{}")).toEqual(saved);
+      expect(fetchApi).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+      expect(init.method).toBe("POST");
+      expect(String(url)).toBe("http://api.test:3001/api/tasks/sleep-night");
+      expect(JSON.parse(init.body as string)).toEqual(night);
+      expect(new Headers(init.headers).get("idempotency-key")).toBe("sono:2026-12-02");
+      await client.close();
+    });
+
+    test("sends only the fields that came, keeping zeros", async () => {
+      fetchApi.mockResolvedValue(new Response(JSON.stringify({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true }), { status: 200 }));
+      const client = await connect();
+
+      await client.callTool({
+        name: "save_sleep_night",
+        arguments: { date: "2026-12-02", trackedSleepTime: 195, score: 41, awakenings: 0, idempotencyKey: "sono:2026-12-02" },
+      });
+
+      const [, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string)).toEqual({ date: "2026-12-02", trackedSleepTime: 195, score: 41, awakenings: 0 });
+      await client.close();
+    });
+
+    test.each([
+      ["a missing key", { ...night }],
+      ["a date written day first", { ...night, date: "02/12/2026", idempotencyKey: "sono:1" }],
+      ["a time outside HH:MM", { ...night, bedtime: "1h44", idempotencyKey: "sono:1" }],
+      ["a missing score", { ...night, score: undefined, idempotencyKey: "sono:1" }],
+    ])("refuses %s before calling the API", async (_label, args) => {
+      const client = await connect();
+
+      const result = await client.callTool({ name: "save_sleep_night", arguments: args });
+
+      expect(result.isError).toBe(true);
+      expect(fetchApi).not.toHaveBeenCalled();
+      await client.close();
+    });
+
+    test("hands the API's refusal back to the model", async () => {
+      fetchApi.mockResolvedValue(new Response(JSON.stringify({ error: "awakenings: Invalid input" }), { status: 400 }));
+      const client = await connect();
+
+      const result = await client.callTool({ name: "save_sleep_night", arguments: { ...night, awakenings: 2, idempotencyKey: "sono:2026-12-02" } });
+
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain("awakenings");
+      await client.close();
+    });
+
+    test("tells the model to retry with the same key only for the identical call", async () => {
+      const client = await connect();
+
+      const { tools } = await client.listTools();
+
+      const tool = tools.find((candidate) => candidate.name === "save_sleep_night");
+      const description = `${tool?.description ?? ""} ${JSON.stringify(tool?.inputSchema ?? {})}`;
+      expect(description).toContain("same key");
+      expect(description).toContain("new key");
+      await client.close();
+    });
   });
 
   test("create_artifact points the WhatsApp summary to its own tool, which links it to the daily reading", async () => {

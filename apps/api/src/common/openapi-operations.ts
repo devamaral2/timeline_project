@@ -8,6 +8,8 @@ import {
   createRecurrenceInputSchema,
   dailyReadingInputSchema,
   dailyReadingResultSchema,
+  sleepNightInputSchema,
+  sleepNightResultSchema,
   whatsappSummaryInputSchema,
   projectSchema,
   setTaskSituationInputSchema,
@@ -71,6 +73,8 @@ export const documentedSchemas = {
   DailyReadingInput: dailyReadingInputSchema,
   DailyReadingResult: dailyReadingResultSchema,
   WhatsAppSummaryInput: whatsappSummaryInputSchema,
+  SleepNightInput: sleepNightInputSchema,
+  SleepNightResult: sleepNightResultSchema,
   TranscriptionRequestInput: transcriptionRequestInputSchema,
   TranscriptionRequestResult: transcriptionRequestResultSchema,
   TranscriptionReservation: transcriptionReservationSchema,
@@ -240,6 +244,16 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "O resumo está na leitura do dia.", schema: "DailyReadingResult" },
     errors: { 400: invalid },
   },
+  "POST /api/tasks/sleep-night": {
+    tag: "Tarefas",
+    summary: "Guarda a noite de sono lida do relógio",
+    description:
+      "Recebe a noite que o Hermes leu do relógio: `date` (o dia em que a pessoa acordou, `AAAA-MM-DD`), `trackedSleepTime` (minutos), `score` (0 a 100) e, se vieram, os horários `bedtime` e `wakeTime` (`HH:MM` locais), os minutos de cada estágio, a frequência cardíaca de repouso e os despertares. Na primeira vez cria o artefato de Sono \"Noite de DD/MM\" e a tarefa de referência \"Dormir\" (de pessoa, tipo sono, sem status), que o cria, no projeto padrão; a tarefa vai de `bedtime` a `wakeTime` em `America/Sao_Paulo`, começando no dia anterior quando a pessoa deitou antes da meia-noite. Sem os dois horários, a tarefa termina em `wakeTime` (ou às 07:00 de `date`) e começa a duração do sono antes. Salvar de novo a mesma data substitui os dados da noite no mesmo artefato e reposiciona a mesma tarefa, sem criar outros, e mantém o nome que a pessoa deu ao artefato. Valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP, por iniciativa dele.",
+    body: "SleepNightInput",
+    success: { status: 200, description: "A noite está guardada; a resposta diz os ids e o que nasceu agora.", schema: "SleepNightResult" },
+    errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
+    idempotent: true,
+  },
   "POST /api/tasks/transcription-requests": {
     tag: "Tarefas",
     summary: "Pede a transcrição de um vídeo do YouTube",
@@ -351,6 +365,8 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/artifacts/{artifactId}": {
     tag: "Artefatos",
     summary: "Lê um artefato",
+    description:
+      "O artefato de Sono traz também `previousNight` (`{ date, data }` ou nulo), calculada na hora e nunca guardada: a noite do mesmo dono com a maior `date` anterior à desta, até 7 dias antes. Noite sem `date` tem `previousNight` nulo. As listas não trazem o campo.",
     success: { status: 200, description: "O artefato, com as tarefas em que aparece.", schema: "Artifact" },
     errors: { 404: "Artefato não encontrado." },
   },

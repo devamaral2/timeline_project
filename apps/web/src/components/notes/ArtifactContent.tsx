@@ -2,6 +2,7 @@ import type { ArtifactDto } from "@repo/contracts";
 import { hasTextBody } from "@repo/contracts/artifact-types";
 import { DetailFact, DetailFacts } from "@/components/detail/detail-parts";
 import { sleepAgendaOfArtifact } from "@/lib/artifacts/artifact-model";
+import { sleepComparisonOf } from "@/lib/artifacts/sleep-night";
 import { noteMarkdownOf } from "@/lib/notes/notes-model";
 import { summaryCardsFor } from "@/lib/notes/summary-cards";
 import { AgentFileNoteView } from "./AgentFileNoteView";
@@ -35,10 +36,12 @@ export function ArtifactContent({ artifact, embedded = false }: { artifact: Arti
       return <article className={styles.noteCard} aria-label="Conteúdo da nota"><TrainingNote data={artifact.data} /></article>;
     case "sleep": {
       const sleep = sleepAgendaOfArtifact(artifact.tasks ?? []);
+      // A noite com data ou horários tem o próprio título, dentro do cartão; só a antiga usa o dia da tarefa.
+      const hasNightTitle = sleepComparisonOf(artifact.data, null).title !== null;
       return (
         <article className={styles.noteCard} aria-label="Conteúdo da nota">
-          {sleep ? <h2 className={styles.noteTitle}>{sleep.title}</h2> : null}
-          <SleepNote data={artifact.data} agendaMinutes={sleep?.agendaMinutes ?? null} />
+          {sleep && !hasNightTitle ? <h2 className={styles.noteTitle}>{sleep.title}</h2> : null}
+          <SleepNote data={artifact.data} previousNight={artifact.previousNight} agendaMinutes={sleep?.agendaMinutes ?? null} />
         </article>
       );
     }

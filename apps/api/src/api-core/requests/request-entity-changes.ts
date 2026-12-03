@@ -2,7 +2,7 @@ import { ProjectValidationError, type ArtifactModel } from "../../domain";
 import type { AgentChangeSession } from "../agent/services/agent-change-session";
 import { TIME_ZONE } from "../agent/time";
 import type { PlaceResolver } from "../tasks/services/place-resolver.service";
-import type { ArtifactEdit, NewArtifact, NewSeries, NewTask, SeriesEdit, TaskEdit } from "./request-agent-schemas";
+import { spokenSleepNight, type ArtifactEdit, type NewArtifact, type NewSeries, type NewTask, type SeriesEdit, type TaskEdit } from "./request-agent-schemas";
 import type { ProjectPlan } from "../projects/project-plan";
 import { changesNothing, planSeriesEdit, RuleError, seriesInput } from "./request-recurrence";
 import { StepFailure, validInstant } from "./request-step-common";
@@ -84,6 +84,16 @@ export async function stageNewTasks(
         type: "food" as const,
         name,
         data: { inputText: item.foods?.trim() ?? "" },
+      }] } : {}),
+      // A noite dita vira o artefato de Sono que a tarefa cria; sem ela nada muda. Duracao e nota que a pessoa nao
+      // disse nascem zeradas, como no construtor de artefatos: sem elas o dominio recusaria a noite e o passo todo.
+      ...(item.kind === "sleep" && item.sleep ? { artifacts: [{
+        type: "sleep" as const,
+        data: {
+          ...spokenSleepNight(item.sleep),
+          trackedSleepTime: item.sleep.trackedSleepTime ?? 0,
+          score: item.sleep.score ?? 0,
+        },
       }] } : {}),
     }, { derivedArtifacts: false });
     if (!result.ok) throw new StepFailure("rejected");

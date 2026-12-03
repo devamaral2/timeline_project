@@ -61,8 +61,11 @@ import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.FoodGeneration
 import app.braid.mobile.domain.artifact.FoodRecipe
 import app.braid.mobile.domain.artifact.FoodTotals
+import app.braid.mobile.domain.artifact.SleepComparison
 import app.braid.mobile.domain.artifact.SleepData
+import app.braid.mobile.domain.artifact.SleepPreviousNight
 import app.braid.mobile.domain.artifact.SleepSignal
+import app.braid.mobile.domain.artifact.SleepSignalKey
 import app.braid.mobile.domain.artifact.SleepStage
 import app.braid.mobile.domain.artifact.SleepStageShare
 import app.braid.mobile.domain.artifact.TextData
@@ -78,6 +81,7 @@ import app.braid.mobile.domain.artifact.macroShares
 import app.braid.mobile.domain.artifact.markdownBodyOf
 import app.braid.mobile.domain.artifact.pluralize
 import app.braid.mobile.domain.artifact.sleepAgendaOfArtifact
+import app.braid.mobile.domain.artifact.sleepComparisonOf
 import app.braid.mobile.domain.artifact.sleepNightOf
 import app.braid.mobile.domain.markdown.summaryCardsFor
 import app.braid.mobile.domain.time.MINUTES_PER_HOUR
@@ -119,8 +123,10 @@ fun ArtifactContent(
         is TrainingData -> TrainingContent(data, modifier)
         is SleepData -> {
             val sleep = sleepAgendaOfArtifact(artifact.tasks)
+            // A noite com data ou horários tem o próprio título, dentro do conteúdo; só a antiga usa o dia da tarefa.
+            val hasNightTitle = remember(data) { sleepComparisonOf(data, null).title != null }
             Column(modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                sleep?.let {
+                sleep?.takeUnless { hasNightTitle }?.let {
                     Text(
                         it.title,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -130,7 +136,7 @@ fun ArtifactContent(
                         letterSpacing = (-0.02).em,
                     )
                 }
-                SleepContent(data, sleep?.agendaMinutes)
+                SleepContent(data, sleep?.agendaMinutes, previousNight = artifact.previousNight)
             }
         }
         is WorkoutCatalogData ->
@@ -666,10 +672,22 @@ fun SleepContent(
     data: SleepData,
     agendaMinutes: Int?,
     modifier: Modifier = Modifier,
+    previousNight: SleepPreviousNight? = null,
 ) {
     val score = data.score.coerceIn(0.0, MAX_SCORE)
     val night = remember(data) { sleepNightOf(data) }
+    val comparison = remember(data, previousNight) { sleepComparisonOf(data, previousNight) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        comparison.title?.let {
+            Text(
+                it,
+                modifier = Modifier.semantics { heading() },
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             BigNumber("Pontuação do sono", scoreText(data.score), "de 100")
             Metric("Tempo registrado", data.trackedSleepTime)
@@ -689,8 +707,11 @@ fun SleepContent(
                     .background(documentTokens().sleep, RoundedCornerShape(2.dp)),
             )
         }
-        if (night.showsStages) SleepStages(night.stages)
-        if (night.showsSignals) SleepSignals(night.signals)
+        if (night.showsStages) SleepStages(night.stages, comparison)
+        if (night.showsSignals) SleepSignals(night.signals, comparison)
+        comparison.sentence?.let {
+            Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+        }
         if (agendaMinutes != null) {
             Text(
                 "Registrado pelo app de sono. Na agenda, a tarefa durou ${formatMinutes(agendaMinutes)}.",
@@ -733,9 +754,37 @@ private fun NightHeading(title: String) {
     }
 }
 
-/** "Estágios do sono": a barra proporcional e, abaixo, cada estágio com a duração e o percentual. */
+/**
+ * A pílula do comparativo: neutra (não diz se subir é bom ou ruim), em mono 11 e raio 5, só com tokens do tema
+ * (`.deltaPill` de `sleep-night.module.css`: fundo `--soft`, texto `--muted`).
+ */
 @Composable
-private fun SleepStages(stages: List<SleepStageShare>) {
+private fun DeltaPill(text: String) {
+    Text(
+        text,
+        modifier =
+            Modifier
+                .background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(5.dp))
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontFamily = BraidMonoFont,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        maxLines = 1,
+        softWrap = false,
+    )
+}
+
+/**
+ * "Estágios do sono": a barra proporcional e, abaixo, cada estágio com a duração e o percentual; o que mudou 5 min ou
+ * mais desde a noite anterior leva a pílula com a direção e os dois valores.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SleepStages(
+    stages: List<SleepStageShare>,
+    comparison: SleepComparison,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         NightHeading("Estágios do sono")
         Row(Modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -760,9 +809,20 @@ private fun SleepStages(stages: List<SleepStageShare>) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top,
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                    Row(
+                        Modifier.weight(1f, fill = false),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
                         Box(Modifier.padding(top = 7.dp).size(8.dp).background(stageColor(share.stage), CircleShape))
-                        Text(share.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 22.sp)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(share.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 22.sp)
+                            comparison.deltaOf(share.stage)?.let { DeltaPill(it) }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
                         Text(
@@ -788,9 +848,16 @@ private fun SleepStages(stages: List<SleepStageShare>) {
     }
 }
 
-/** "Sinais da noite": deitou, acordou, FC de repouso e despertares, só os informados. */
+/**
+ * "Sinais da noite": deitou, acordou, FC de repouso e despertares, só os informados, e junto da FC e dos despertares o
+ * valor da noite anterior quando ela o informa ("ontem: 72 bpm" em texto fraco, "ontem: 7" em pílula).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SleepSignals(signals: List<SleepSignal>) {
+private fun SleepSignals(
+    signals: List<SleepSignal>,
+    comparison: SleepComparison,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         NightHeading("Sinais da noite")
         Column {
@@ -806,15 +873,36 @@ private fun SleepSignals(signals: List<SleepSignal>) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(signal.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 22.sp)
-                    Text(
-                        signal.value,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontFamily = BraidMonoFont,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.5.sp,
-                        lineHeight = 22.sp,
-                        textAlign = TextAlign.End,
-                    )
+                    FlowRow(
+                        Modifier.weight(1f, fill = false).padding(start = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            signal.value,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontFamily = BraidMonoFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.5.sp,
+                            lineHeight = 22.sp,
+                            textAlign = TextAlign.End,
+                        )
+                        when (signal.key) {
+                            SleepSignalKey.RestingHeartRate ->
+                                comparison.previousHeartRate?.let {
+                                    Text(
+                                        it,
+                                        color = documentTokens().faint,
+                                        fontFamily = BraidMonoFont,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 22.sp,
+                                    )
+                                }
+                            SleepSignalKey.Awakenings -> comparison.previousAwakenings?.let { DeltaPill(it) }
+                            SleepSignalKey.Bedtime, SleepSignalKey.WakeTime -> Unit
+                        }
+                    }
                 }
                 HorizontalDivider(color = hairlineColor())
             }

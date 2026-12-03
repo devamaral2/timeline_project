@@ -57,6 +57,16 @@ describe("worker da edicao pela tela de detalhe", () => {
     expect(ctx.store.stepRecords).toMatchObject([{ agent, input: { target: { entityType, id: artifact.id, snapshot: { name: "Registro", tags: ["x"] } } } }]);
   });
 
+  test("sono: o retrato do alvo leva a noite inteira, com os campos que o registro guarda", async () => {
+    const night = {
+      trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48,
+      lightMinutes: 104, remMinutes: 43, awakeMinutes: 2, restingHeartRateBpm: 75, awakenings: 0,
+    };
+    const { ctx, artifact } = await withArtifact("sleep_artifact", { name: "Noite de 02/12", type: "sleep", data: night, tags: [] });
+    await ctx.editTargetWorker.run("r1");
+    expect(ctx.store.stepRecords[0]?.input?.target).toMatchObject({ id: artifact.id, snapshot: { name: "Noite de 02/12", ...night } });
+  });
+
   test("skill: o retrato traz o caminho e o texto atual do arquivo", async () => {
     const { ctx } = await withArtifact("skill_artifact", {
       name: "cafe", type: "skill", tags: ["skill"], data: { path: "hermes/skills/cafe/SKILL.md", hash, missing: false },

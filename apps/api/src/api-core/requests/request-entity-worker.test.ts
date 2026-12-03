@@ -94,6 +94,82 @@ describe("tarefas novas", () => {
     expect(entities.map((entity) => entity.summary.name)).toEqual(["Arroz, feijão e frango", "Arroz, feijão e frango"]);
   });
 
+  test("tarefa de sono com a noite dita: o artefato de Sono nasce preenchido, so com o que a pessoa disse, e ligado a tarefa", async () => {
+    const ctx = setupRequest("dormi da 1h44 às 5h01, nota 41, 48 min de profundo");
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({
+      name: "Dormir", kind: "sleep", startedAt: iso(1), estimatedFinishAt: iso(5),
+      sleep: {
+        date: "2026-12-02", trackedSleepTime: 197, score: 41, bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48,
+        awakenings: 0,
+      },
+    })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+    const batch = ctx.batchWriter.commits[0];
+    expect(batch?.artifacts[0]).toMatchObject({ entity: { type: "sleep", data: {
+      date: "2026-12-02", trackedSleepTime: 197, score: 41, bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48, awakenings: 0,
+    } } });
+    // O que ela nao disse nao entra: nada de estagio ou FC inventados, nem chave nula.
+    expect(Object.keys((createdArtifact(batch?.artifacts[0]) as { data?: object } | undefined)?.data ?? {}).sort()).toEqual(
+      ["awakenings", "bedtime", "date", "deepMinutes", "score", "trackedSleepTime", "wakeTime"],
+    );
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "sleep" });
+    expect(ctx.database.tasks[0]?.artifactLinks).toEqual([
+      { artifactId: createdArtifact(batch?.artifacts[0])?.id, relation: "creates", fromRecurrence: false },
+    ]);
+  });
+
+  test("tarefa de sono dita sem nota: a tarefa e o artefato nascem, com os campos ditos e nota e duracao zero", async () => {
+    const ctx = setupRequest("dormi da 1h44 às 5h01");
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({
+      name: "Dormir", kind: "sleep", sleep: { date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01" },
+    })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+    expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { type: "sleep", data: {
+      date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", trackedSleepTime: 0, score: 0,
+    } } });
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "sleep" });
+  });
+
+  test("tarefa de sono sem noite dita: nenhum artefato nasce e nada muda", async () => {
+    const ctx = setupRequest("vou dormir agora");
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({ name: "Dormir", kind: "sleep" })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.batchWriter.commits[0]?.artifacts).toEqual([]);
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "sleep", name: "Dormir" });
+  });
+
+  test("a noite dita numa tarefa que nao e de sono e ignorada", async () => {
+    const ctx = setupRequest();
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({ name: "Estudar", kind: "common", sleep: { score: 41 } })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.batchWriter.commits[0]?.artifacts).toEqual([]);
+  });
+
+  test("uma noite com data inexistente derruba o passo (agent_invalid, pelo schema do agente) sem gravar", async () => {
+    const ctx = setupRequest();
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({ name: "Dormir", kind: "sleep", sleep: { date: "2026-02-31", trackedSleepTime: 100, score: 1 } })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "agent_invalid" });
+    expect(ctx.batchWriter.commits).toHaveLength(0);
+  });
+
   test("so a refeicao troca de nome: as outras tarefas ficam com o nome que o agente deu", async () => {
     const ctx = setupRequest();
     const payload = await addStep(ctx, "s1", "entity", "many");

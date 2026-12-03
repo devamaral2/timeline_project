@@ -101,3 +101,50 @@ test("a derived copy is readable by its owner and says so", async () => {
 
   expect(result).toMatchObject({ derived: true, global: false, data: { quantity: "2 unidades" } });
 });
+
+function night(id: string, date: string | undefined, extra: { userId?: string; score?: number } = {}): Artifact {
+  return Artifact.create({
+    id,
+    userId: extra.userId ?? actor.userId,
+    type: "sleep",
+    name: `Noite ${id}`,
+    data: { trackedSleepTime: 200, score: extra.score ?? 40, ...(date ? { date } : {}) },
+  });
+}
+
+const previousOf = async (artifacts: Artifact[], id = "hoje") => (await useCaseOf(artifacts).execute({ artifactId: id }, actor)) as { previousNight?: unknown };
+
+test("a noite de sono traz a noite do mesmo dono com a maior data anterior, até 7 dias antes", async () => {
+  const today = night("hoje", "2026-12-04");
+
+  expect((await previousOf([today, night("ontem", "2026-12-03", { score: 41 })])).previousNight).toEqual({
+    date: "2026-12-03",
+    data: { trackedSleepTime: 200, score: 41, date: "2026-12-03" },
+  });
+  expect((await previousOf([today, night("tres", "2026-12-01", { score: 42 })])).previousNight).toMatchObject({ date: "2026-12-01" });
+  expect((await previousOf([today, night("sete", "2026-11-27")])).previousNight).toMatchObject({ date: "2026-11-27" });
+  // A mais próxima ganha, mesmo que a mais distante tenha sido editada depois.
+  expect((await previousOf([today, night("tres", "2026-12-01"), night("dois", "2026-12-02")])).previousNight).toMatchObject({ date: "2026-12-02" });
+});
+
+test("sem noite de 1 a 7 dias antes, a noite anterior é nula", async () => {
+  const today = night("hoje", "2026-12-04");
+
+  expect((await previousOf([today, night("oito", "2026-11-26")])).previousNight).toBeNull();
+  expect((await previousOf([today])).previousNight).toBeNull();
+  // Nem a mesma data, nem uma noite futura contam.
+  expect((await previousOf([today, night("mesma", "2026-12-04"), night("amanha", "2026-12-05")])).previousNight).toBeNull();
+});
+
+test("a noite sem data e a noite de outro dono não entram no comparativo", async () => {
+  const today = night("hoje", "2026-12-04");
+
+  expect((await previousOf([night("antiga", undefined), night("antes", "2026-12-03")], "antiga")).previousNight).toBeNull();
+  expect((await previousOf([today, night("antes-sem-data", undefined), night("dele", "2026-12-03", { userId: "someone-else" })])).previousNight).toBeNull();
+});
+
+test("só o artefato de sono carrega previousNight", async () => {
+  const note = Artifact.create({ id: "note-1", userId: actor.userId, data: { body: "itens" } });
+
+  expect(await useCaseOf([note]).execute({ artifactId: "note-1" }, actor)).not.toHaveProperty("previousNight");
+});

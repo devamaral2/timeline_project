@@ -64,6 +64,21 @@ class ArtifactListFixturesTest {
     }
 
     @Test
+    fun `the sleep row puts the length on the right and the score with the deep sleep below`() {
+        fun layoutOf(id: String) = artifactRowLayout(artifactRowFacts(artifacts.first { it.id == id }, now))
+
+        val deep = layoutOf("doc-sleep-deep")
+        assertEquals("3 h 15", deep.rightMeta)
+        assertEquals("Pontuação 41 · 48 min profundo", deep.secondLine)
+        assertEquals("Pontuação 82,5 · 1 h 48 profundo", layoutOf("doc-sleep-deep-hours").secondLine)
+        assertEquals("Pontuação 87", layoutOf("doc-sleep").secondLine)
+        // Profundo zero não aparece e, sem tempo registrado, a pontuação vai para a ponta direita.
+        val zero = layoutOf("doc-sleep-deep-zero")
+        assertEquals("Pontuação 30", zero.rightMeta)
+        assertEquals("", zero.secondLine)
+    }
+
+    @Test
     fun `each capsule has the web hue and name, and an unknown type is neutral`() {
         for (case in cases("capsules")) {
             val type = case.text("type")

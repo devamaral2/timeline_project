@@ -39,7 +39,7 @@ export interface LogicalTable {
 const ARTIFACT_DATA_DESCRIPTION = [
   "texto JSON (use json_extract ou ->>); formato depende de type:",
   "text (nota), news (noticias), email_summary (resumo de e-mail), whatsapp_summary (resumo de conversas do WhatsApp) e youtube_transcript (transcricao de video do YouTube) → {body: markdown};",
-  "sleep → {trackedSleepTime: minutos, score: 0-100, bedtime?: horario em que deitou (ex.: 01:44), wakeTime?: horario em que acordou (ex.: 05:01),",
+  "sleep → {trackedSleepTime: minutos, score: 0-100, date?: dia da noite, AAAA-MM-DD (o dia em que a pessoa acordou; a noite de 02/12 termina em 02/12), bedtime?: horario em que deitou (ex.: 01:44), wakeTime?: horario em que acordou (ex.: 05:01),",
   "deepMinutes?: minutos de sono profundo, lightMinutes?: minutos de sono leve, remMinutes?: minutos de sono REM, awakeMinutes?: minutos acordado na noite,",
   "restingHeartRateBpm?: frequencia cardiaca de repouso em bpm, awakenings?: numero de despertares}; os campos com ? podem faltar em noites antigas;",
   "food → {description, quantity?: quanto foi comido, totals: {totalCaloriesKcal, totalProteinGrams, totalCarbohydrateGrams, totalFatGrams, totalFiberGrams},",

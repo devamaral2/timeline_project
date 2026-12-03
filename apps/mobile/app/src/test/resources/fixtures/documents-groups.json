@@ -572,6 +572,61 @@
       }
     },
     {
+      "id": "doc-sleep-deep",
+      "name": "Noite de 02/12",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "sleep",
+      "data": {
+        "trackedSleepTime": 195,
+        "score": 41,
+        "date": "2026-12-02",
+        "bedtime": "01:44",
+        "wakeTime": "05:01",
+        "deepMinutes": 48
+      }
+    },
+    {
+      "id": "doc-sleep-deep-hours",
+      "name": "Noite de 03/12",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "sleep",
+      "data": {
+        "trackedSleepTime": 450,
+        "score": 82.5,
+        "date": "2026-12-03",
+        "deepMinutes": 108
+      }
+    },
+    {
+      "id": "doc-sleep-deep-zero",
+      "name": "Noite de 04/12",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "sleep",
+      "data": {
+        "trackedSleepTime": 0,
+        "score": 30,
+        "deepMinutes": 0
+      }
+    },
+    {
       "id": "doc-training-empty",
       "name": "Treino vazio",
       "schemaVersion": 1,
@@ -674,7 +729,10 @@
       "title": "Sono",
       "ids": [
         "doc-sleep",
-        "doc-sleep-empty"
+        "doc-sleep-empty",
+        "doc-sleep-deep",
+        "doc-sleep-deep-hours",
+        "doc-sleep-deep-zero"
       ]
     },
     {
@@ -1150,6 +1208,83 @@
       },
       "layout": {
         "rightMeta": "Pontuação 0",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-sleep-deep",
+      "facts": {
+        "support": [
+          {
+            "text": "3 h 15",
+            "style": "mono"
+          },
+          {
+            "text": "Pontuação 41"
+          },
+          {
+            "text": "48 min profundo"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "3 h 15",
+        "figure": false,
+        "secondLine": "Pontuação 41 · 48 min profundo",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-sleep-deep-hours",
+      "facts": {
+        "support": [
+          {
+            "text": "7 h 30",
+            "style": "mono"
+          },
+          {
+            "text": "Pontuação 82,5"
+          },
+          {
+            "text": "1 h 48 profundo"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "7 h 30",
+        "figure": false,
+        "secondLine": "Pontuação 82,5 · 1 h 48 profundo",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-sleep-deep-zero",
+      "facts": {
+        "support": [
+          {
+            "text": "Pontuação 30"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "Pontuação 30",
         "figure": false,
         "secondLine": "",
         "tags": [],
