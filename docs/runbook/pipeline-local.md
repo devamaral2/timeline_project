@@ -29,6 +29,10 @@ Passando tudo, rodam juntos:
 Falha nos grupos 1 a 4 impede tudo (nada é publicado nem implantado e o commit fica marcado como falho, para o
 timer não repetir até a main mudar). Falha no APK ou na extensão é só aviso; falha no deploy encerra com erro.
 
+Falha de **compilação do Kotlin** no mobile não derruba o pipeline de primeira: o clone pula de commit em commit e o
+cache incremental do Kotlin às vezes fica velho (o gradle acusa "Unresolved reference" em arquivo que existe). O
+`mobile.sh` roda `./gradlew clean` e repete UMA vez; código quebrado de verdade falha igual na segunda.
+
 Os testes do mobile entram quando algum arquivo mudou desde o último deploy numa das pastas do filtro `changes` de
 `ci.yml` (inclui as pastas do web que o gerador de fixtures importa). Sem deploy anterior, tudo roda.
 
