@@ -8,6 +8,7 @@ import { formatDecimal, formatMinutes, formatPace, groupSetsByExercise, pluraliz
 import { MarkdownView } from "./MarkdownView";
 import { MealRecipeView } from "./MealRecipeView";
 import { MealGenerationStatus } from "./MealGenerationStatus";
+import { SleepFigures, SleepSignals, SleepStages } from "./SleepNight";
 import styles from "./note-body.module.css";
 
 const icon = { "aria-hidden": true, strokeWidth: ICON_STROKE_WIDTH } as const;
@@ -212,14 +213,11 @@ export function TrainingNote({ data }: { data: TrainingData }) {
 }
 
 export function SleepNote({ data, agendaMinutes }: { data: SleepData; agendaMinutes: number | null }) {
-  const score = Math.min(100, Math.max(0, data.score));
   return (
     <div className={styles.noteBody}>
-      <div className={styles.figures}>
-        <BigNumber label="Pontuação do sono">{data.score}<small>de 100</small></BigNumber>
-        <Metric label={`Tempo registrado: ${formatMinutes(data.trackedSleepTime)}`} title="Tempo registrado"><Duration minutes={data.trackedSleepTime} /></Metric>
-      </div>
-      <div className={styles.scoreBar} role="img" aria-label={`Pontuação do sono: ${data.score} de 100`}><i style={{ width: `${score}%` }} /></div>
+      <SleepFigures data={data} />
+      <SleepStages data={data} />
+      <SleepSignals data={data} />
       {agendaMinutes !== null ? <p className={styles.noteFoot}>Registrado pelo app de sono. Na agenda, a tarefa durou {formatMinutes(agendaMinutes)}.</p> : null}
     </div>
   );

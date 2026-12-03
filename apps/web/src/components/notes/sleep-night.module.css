@@ -1,0 +1,43 @@
+/*
+ * As seções da noite do artefato de sono ("Estágios do sono" e "Sinais da noite"),
+ * na gramática Harmonia: Sans com números tabulares, mono nas medidas, fios --hairline
+ * e as cores dos estágios vindas dos tokens do tema (sem cor fixa).
+ */
+.figures { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.bigNumber { display: flex; flex-direction: column; gap: 6px; }
+.label { color: var(--muted); font-size: 13px; line-height: 20px; }
+.bigValue { display: inline-flex; align-items: baseline; gap: 5px; font-family: var(--font-sans); font-size: 38px; font-weight: 600; line-height: 42px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.bigValue small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.metric { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.metricValue { display: inline-flex; align-items: baseline; gap: 2px; font-family: var(--font-mono); font-size: 22px; font-weight: 600; line-height: 26px; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.metricValue small { margin-right: 4px; font-family: var(--font-sans); font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.metricValue small:last-child { margin-right: 0; }
+/* A barra fina: a pontuação do sono, na cor do sono. */
+.scoreBar { height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); }
+.scoreBar > i { display: block; height: 100%; border-radius: 2px; background: var(--sleep); }
+
+.section { display: flex; flex-direction: column; gap: 10px; }
+.heading { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--font-size-xs); font-weight: 500; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.heading::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+
+/* A cor de cada estágio: profundo na cor do sono, leve na rotina, REM na marca, acordado no aviso. */
+[data-stage="deep"] { --stage: var(--sleep); }
+[data-stage="light"] { --stage: var(--routine); }
+[data-stage="rem"] { --stage: var(--brand); }
+[data-stage="awake"] { --stage: var(--warning); }
+
+.stageBar { display: flex; height: 5px; gap: 2px; }
+.stageBar > i { display: block; flex-basis: 0; min-width: 2px; border-radius: 2px; background: var(--stage); }
+.stageList { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+.stageRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+.stageName { display: inline-flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 13.5px; line-height: 22px; }
+.stageName > i { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--stage); }
+.stageMeta { display: inline-flex; align-items: baseline; gap: 10px; font-family: var(--font-mono); font-size: 13px; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.stageMeta strong { font-weight: 500; }
+.stageMeta span { color: var(--faint); font-size: 11.5px; }
+
+.facts { margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+.fact { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; min-height: 42px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.fact:last-child { border-bottom: 0; }
+.fact dt { flex: none; margin: 0; color: var(--muted); font-size: 13px; line-height: 22px; }
+.fact dd { margin: 0; font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
