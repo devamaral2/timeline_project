@@ -46,7 +46,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
+import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.TypeCapsule
+import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.artifact.artifactTypeHue
+import app.braid.mobile.domain.artifact.artifactTypeLabel
 import app.braid.mobile.domain.chat.chatEntityText
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
@@ -57,6 +63,7 @@ import app.braid.mobile.domain.request.TraceStatus
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
+import app.braid.mobile.ui.documents.DocumentIcons
 
 /** Para onde leva cada registro que a resposta tocou; `null` quando a tela de destino ainda não existe, e a linha é só texto. */
 class ChatEntityLinks(
@@ -96,29 +103,31 @@ private fun rememberSpinnerAngle(reduced: Boolean): State<Float> {
     )
 }
 
-/** A mensagem de quem escreve: só o texto, na faixa de largura inteira sobre o fundo `secondary`. */
+/** A mensagem de quem escreve (C1 Linha Pura): só o texto, na faixa de largura inteira com fios de 1 dp em cima e embaixo. */
 @Composable
 internal fun UserBubble(message: ChatMessage.User) {
     val scheme = MaterialTheme.colorScheme
     Column(
         Modifier
             .bleed(CHAT_MARGIN)
-            .background(scheme.secondary)
-            .padding(horizontal = CHAT_MARGIN, vertical = 14.dp),
+            .background(scheme.secondary),
     ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
         Text(
             text = message.text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
+            modifier = Modifier.padding(horizontal = CHAT_MARGIN, vertical = 12.dp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 22.sp),
             color = scheme.onBackground,
         )
+        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
     }
 }
 
 /** A margem lateral do chat: a faixa da pessoa a desfaz para ir de uma borda da tela à outra. */
-private val CHAT_MARGIN = 16.dp
+internal val CHAT_MARGIN = 16.dp
 
 /** Estende o conteúdo [by] para cada lado, por cima da margem do pai. */
-private fun Modifier.bleed(by: Dp): Modifier =
+internal fun Modifier.bleed(by: Dp): Modifier =
     layout { measurable, constraints ->
         val extra = by.roundToPx()
         val width = constraints.maxWidth + 2 * extra
@@ -161,7 +170,7 @@ internal fun ErrorBubble(
     }
 }
 
-/** A prévia de cada registro que um pedido criou, alterou ou apagou: o ícone do tipo, o que aconteceu e o nome. */
+/** A prévia de cada registro que um pedido criou, alterou ou apagou (C1 Linha Pura): cápsula ou glifo neutro, título em cima e mudança em mono embaixo. */
 @Composable
 internal fun EntityRows(
     entities: List<RequestEntity>,
@@ -171,16 +180,17 @@ internal fun EntityRows(
 ) {
     if (entities.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = "Registros desta resposta" }) {
+    val faint = braidTokens().faint
+    Column(modifier.fillMaxWidth().padding(top = 10.dp).semantics { contentDescription = "Registros desta resposta" }) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
-        for (entity in entities) {
+        entities.forEachIndexed { index, entity ->
             val open = links.opener(entity)
             val deleted = entity.operation == RequestOperation.Delete
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp)
+                        .heightIn(min = 48.dp)
                         .then(
                             if (open != null) {
                                 Modifier.clickable(role = Role.Button) {
@@ -190,37 +200,54 @@ internal fun EntityRows(
                             } else {
                                 Modifier
                             },
-                        ).semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ).padding(vertical = 8.dp)
+                        .semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier.size(40.dp).border(1.dp, scheme.outline, RoundedCornerShape(5.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SvgIcon(
-                        if (entity.kind == EntityKind.Task) BraidIcons.calendarDays else BraidIcons.fileText,
-                        size = 20.dp,
-                        color = scheme.onSurfaceVariant,
-                        strokeWidth = 1.75f,
-                    )
+                if (entity.kind == EntityKind.Artifact) {
+                    val artifactType = entity.artifactType ?: ArtifactType.Text
+                    TypeCapsule(
+                        hue = artifactTypeHue(artifactType),
+                        label = artifactTypeLabel(artifactType),
+                    ) { tint ->
+                        SvgIcon(DocumentIcons.glyph(artifactType), size = 13.dp, color = tint, strokeWidth = 1.85f)
+                    }
+                } else {
+                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                        SvgIcon(BraidIcons.calendarDays, size = 15.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.8f)
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(text = chatEntityText(entity), color = scheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         text = entity.name,
                         color = if (deleted) scheme.onSurfaceVariant else scheme.onBackground,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Medium,
                         textDecoration = if (deleted) TextDecoration.LineThrough else null,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = chatEntityText(entity),
+                        color = scheme.onSurfaceVariant,
+                        fontFamily = BraidMonoFont,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                    )
                 }
-                if (open != null) SvgIcon(BraidIcons.chevronRight, size = 16.dp, color = scheme.outlineVariant, strokeWidth = 2f)
+                if (open != null) SvgIcon(BraidIcons.chevronRight, size = 14.dp, color = faint, strokeWidth = 2f)
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
+            if (index < entities.lastIndex) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 30.dp)
+                        .height(1.dp)
+                        .background(scheme.outline),
+                )
+            }
         }
     }
 }

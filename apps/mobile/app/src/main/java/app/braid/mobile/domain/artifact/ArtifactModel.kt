@@ -31,6 +31,27 @@ fun artifactVisualType(type: ArtifactType): String =
         else -> type.code
     }
 
+/**
+ * O matiz OKLCH de cada tipo de artefato (`artifactTypeHue` do web). Tipos desconhecidos devolvem nulo para usar a
+ * cápsula neutra.
+ */
+fun artifactTypeHue(type: ArtifactType?): Double? =
+    when (type) {
+        ArtifactType.Text -> 187.8
+        ArtifactType.News -> 212.0
+        ArtifactType.EmailSummary -> 38.0
+        ArtifactType.WhatsAppSummary -> 152.0
+        ArtifactType.YoutubeTranscript -> 14.0
+        ArtifactType.Food -> 72.0
+        ArtifactType.Sleep -> 287.8
+        ArtifactType.Training -> 134.8
+        ArtifactType.Workout -> 232.5
+        ArtifactType.Skill -> 212.0
+        ArtifactType.Agent -> 187.8
+        ArtifactType.Router -> 252.0
+        ArtifactType.Unknown, null -> null
+    }
+
 /** "3 artefatos": a legenda no topo da lista. */
 fun artifactCountLabel(count: Int): String =
     when (count) {
