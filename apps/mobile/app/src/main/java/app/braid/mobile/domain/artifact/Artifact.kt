@@ -29,6 +29,8 @@ data class Artifact(
     val model: ArtifactModel? = null,
     /** O projeto do artefato com dono; ausente no global. */
     val project: Project? = null,
+    /** A noite anterior, só na leitura de um artefato de Sono (as listas e a tarefa não a trazem); nula sem noite próxima. */
+    val previousNight: SleepPreviousNight? = null,
 )
 
 /** O provedor e o id do modelo no provedor. */
@@ -73,6 +75,8 @@ data class SleepData(
     /** Minutos. */
     val trackedSleepTime: Double,
     val score: Double,
+    /** O dia em que a pessoa acordou (`AAAA-MM-DD`); ausente na noite antiga, que não tem título nem comparativo. */
+    val date: String? = null,
     /** O horário em que deitou ("01:44"). */
     val bedtime: String? = null,
     /** O horário em que acordou ("05:01"). */
@@ -84,6 +88,12 @@ data class SleepData(
     val restingHeartRateBpm: Double? = null,
     val awakenings: Int? = null,
 ) : ArtifactData
+
+/** A noite anterior que a leitura do artefato de Sono traz: a [date] (`AAAA-MM-DD`) e os dados dela. */
+data class SleepPreviousNight(
+    val date: String,
+    val data: SleepData,
+)
 
 data class WorkoutCatalogData(
     val code: String,

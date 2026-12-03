@@ -82,14 +82,16 @@ fun artifactRowFacts(
     return when (val data = artifact.data) {
         is FoodData -> foodFacts(plain, data)
         is SleepData -> {
-            // O título do sono já é longo: a linha leva a duração e a pontuação no lugar da data.
+            // O título do sono já é longo: a linha leva a duração (na ponta direita) e, na segunda linha, a pontuação e o
+            // sono profundo ("Pontuação 41 · 48 min profundo"), este só quando informado e maior que zero.
             val slept =
                 listOfNotNull(
                     data.trackedSleepTime
                         .takeIf { it > 0 }
                         ?.let { ArtifactRowPart(formatMinutes(it), ArtifactRowPartStyle.Mono) },
                 )
-            plain.copy(support = slept + ArtifactRowPart("Pontuação ${formatDecimal(data.score)}"))
+            val deep = listOfNotNull(data.deepMinutes?.takeIf { it > 0 }?.let { ArtifactRowPart("${formatMinutes(it)} profundo") })
+            plain.copy(support = slept + ArtifactRowPart("Pontuação ${formatDecimal(data.score)}") + deep)
         }
         is TrainingData -> {
             val names =

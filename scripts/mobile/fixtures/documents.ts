@@ -180,6 +180,10 @@ const DRAWER_ARTIFACTS = [
   food("doc-food-thousand", "Banquete", { updatedAt: "2026-09-13T15:00:00.000Z" }, { totals: { ...foodTotals, totalCaloriesKcal: 1240.5 } }),
   food("doc-food-empty", "Copo de água", { updatedAt: "2025-12-31T23:30:00.000Z" }, { totals: { ...foodTotals, totalCaloriesKcal: 0.4 } }),
   artifact({ id: "doc-sleep-empty", name: "Cochilo sem registro", type: "sleep", data: { trackedSleepTime: 0, score: 0 } }),
+  // A noite com o sono profundo (#197): a linha leva "Pontuação 41 · 48 min profundo"; sem profundo, só a pontuação; profundo zero não aparece.
+  artifact({ id: "doc-sleep-deep", name: "Noite de 02/12", type: "sleep", data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48 } }),
+  artifact({ id: "doc-sleep-deep-hours", name: "Noite de 03/12", type: "sleep", data: { trackedSleepTime: 450, score: 82.5, date: "2026-12-03", deepMinutes: 108 } }),
+  artifact({ id: "doc-sleep-deep-zero", name: "Noite de 04/12", type: "sleep", data: { trackedSleepTime: 0, score: 30, deepMinutes: 0 } }),
   artifact({ id: "doc-training-empty", name: "Treino vazio", type: "training", data: { caloriesBurned: 0, workouts: [] } }),
   artifact({ id: "doc-skill-bare", name: "Sem descrição", type: "skill", tags: ["x"], data: { path: "hermes/skills/x/SKILL.md", hash: "abc", missing: false } }),
   // Um segundo tipo desconhecido: cada código vira a sua seção, mesmo os dois sendo "Artefato".
@@ -249,6 +253,28 @@ export function documentsFixtures(): Record<string, unknown> {
       name: "Noite curta",
       type: "sleep",
       data: { trackedSleepTime: 300, score: 60, bedtime: "23:30", awakeMinutes: 0, awakenings: 0 },
+    }),
+    // A noite com data e a anterior (#197): `previousNight` presente (ontem), nulo e ausente (a noite antiga e as listas).
+    "documents-detail-sleep-compared": artifactSchema.parse({
+      ...artifact({
+        id: "doc-sleep-compared",
+        name: "Noite de 02/12",
+        type: "sleep",
+        data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48, lightMinutes: 104, remMinutes: 43, awakeMinutes: 2, restingHeartRateBpm: 75, awakenings: 0 },
+      }),
+      previousNight: {
+        date: "2026-12-01",
+        data: { trackedSleepTime: 199, score: 40, date: "2026-12-01", deepMinutes: 29, lightMinutes: 105, remMinutes: 41, awakeMinutes: 9, restingHeartRateBpm: 72, awakenings: 7 },
+      },
+    }),
+    "documents-detail-sleep-no-previous": artifactSchema.parse({
+      ...artifact({
+        id: "doc-sleep-no-previous",
+        name: "Noite de 02/12",
+        type: "sleep",
+        data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01" },
+      }),
+      previousNight: null,
     }),
     "documents-detail-training": documentOf("training"),
     "documents-detail-workout": documentOf("workout"),

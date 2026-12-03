@@ -16,6 +16,7 @@ import app.braid.mobile.domain.artifact.FoodRecipe
 import app.braid.mobile.domain.artifact.FoodTotals
 import app.braid.mobile.domain.artifact.RecipeIngredient
 import app.braid.mobile.domain.artifact.SleepData
+import app.braid.mobile.domain.artifact.SleepPreviousNight
 import app.braid.mobile.domain.artifact.TextData
 import app.braid.mobile.domain.artifact.TrainingData
 import app.braid.mobile.domain.artifact.UnknownData
@@ -49,6 +50,15 @@ data class ArtifactDto(
     val updatedAt: String,
     val model: ArtifactModelDto? = null,
     val project: ProjectDto? = null,
+    /** Só a leitura de um artefato de Sono: ausente, nulo ou a noite anterior. */
+    val previousNight: SleepPreviousNightDto? = null,
+)
+
+/** `SleepPreviousNight` do contrato: a data (`AAAA-MM-DD`) e os dados da noite anterior. */
+@Serializable
+data class SleepPreviousNightDto(
+    val date: String,
+    val data: SleepDataDto,
 )
 
 /** A IA que escreveu o artefato. */
@@ -92,6 +102,7 @@ data class AgentFileDataDto(
 data class SleepDataDto(
     val trackedSleepTime: Double,
     val score: Double,
+    val date: String? = null,
     val bedtime: String? = null,
     val wakeTime: String? = null,
     val deepMinutes: Double? = null,
@@ -201,8 +212,24 @@ fun ArtifactDto.toDomain(): Artifact {
         // Um provedor que o app não conhece fica sem as duas linhas, como numa tarefa.
         model = model?.let { dto -> ModelProvider.fromCodeOrNull(dto.provider)?.let { ArtifactModel(it, dto.model) } },
         project = project?.toDomain(),
+        previousNight = previousNight?.let { SleepPreviousNight(it.date, it.data.toDomain()) },
     )
 }
+
+private fun SleepDataDto.toDomain() =
+    SleepData(
+        trackedSleepTime = trackedSleepTime,
+        score = score,
+        date = date,
+        bedtime = bedtime,
+        wakeTime = wakeTime,
+        deepMinutes = deepMinutes,
+        lightMinutes = lightMinutes,
+        remMinutes = remMinutes,
+        awakeMinutes = awakeMinutes,
+        restingHeartRateBpm = restingHeartRateBpm,
+        awakenings = awakenings,
+    )
 
 private fun ArtifactTaskLinkDto.toDomain() =
     ArtifactTaskLink(
@@ -233,25 +260,7 @@ private fun decodeData(
                     AgentFileDataDto.serializer(),
                     data,
                 ).let { AgentFileData(it.path, it.hash, it.missing, it.description) }
-        ArtifactType.Sleep ->
-            BraidJson
-                .decodeFromJsonElement(
-                    SleepDataDto.serializer(),
-                    data,
-                ).let {
-                    SleepData(
-                        trackedSleepTime = it.trackedSleepTime,
-                        score = it.score,
-                        bedtime = it.bedtime,
-                        wakeTime = it.wakeTime,
-                        deepMinutes = it.deepMinutes,
-                        lightMinutes = it.lightMinutes,
-                        remMinutes = it.remMinutes,
-                        awakeMinutes = it.awakeMinutes,
-                        restingHeartRateBpm = it.restingHeartRateBpm,
-                        awakenings = it.awakenings,
-                    )
-                }
+        ArtifactType.Sleep -> BraidJson.decodeFromJsonElement(SleepDataDto.serializer(), data).toDomain()
         ArtifactType.Workout ->
             BraidJson.decodeFromJsonElement(WorkoutCatalogDataDto.serializer(), data).let {
                 WorkoutCatalogData(it.code, WorkoutCategory.fromCode(it.category), it.active)
