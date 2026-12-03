@@ -71,12 +71,12 @@ export function SleepSignals({ data, comparison }: { data: SleepData; comparison
       <h3 id="sleep-signals-title" className={styles.heading}>Sinais da noite</h3>
       <dl className={styles.facts}>
         {signals.map((signal) => (
-          <div key={signal.name} className={styles.fact}>
+          <div key={signal.key} className={styles.fact}>
             <dt>{signal.name}</dt>
             <dd>
               <span>{signal.value}</span>
-              {signal.name === "FC de repouso" && comparison.previousHeartRate ? <span className={styles.previousValue}>{comparison.previousHeartRate}</span> : null}
-              {signal.name === "Despertares" && comparison.previousAwakenings ? <span className={styles.deltaPill}>{comparison.previousAwakenings}</span> : null}
+              {signal.key === "restingHeartRate" && comparison.previousHeartRate ? <span className={styles.previousValue}>{comparison.previousHeartRate}</span> : null}
+              {signal.key === "awakenings" && comparison.previousAwakenings ? <span className={styles.deltaPill}>{comparison.previousAwakenings}</span> : null}
             </dd>
           </div>
         ))}

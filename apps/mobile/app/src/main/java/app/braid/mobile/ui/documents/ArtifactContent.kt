@@ -65,6 +65,7 @@ import app.braid.mobile.domain.artifact.SleepComparison
 import app.braid.mobile.domain.artifact.SleepData
 import app.braid.mobile.domain.artifact.SleepPreviousNight
 import app.braid.mobile.domain.artifact.SleepSignal
+import app.braid.mobile.domain.artifact.SleepSignalKey
 import app.braid.mobile.domain.artifact.SleepStage
 import app.braid.mobile.domain.artifact.SleepStageShare
 import app.braid.mobile.domain.artifact.TextData
@@ -887,8 +888,8 @@ private fun SleepSignals(
                             lineHeight = 22.sp,
                             textAlign = TextAlign.End,
                         )
-                        when (signal.name) {
-                            "FC de repouso" ->
+                        when (signal.key) {
+                            SleepSignalKey.RestingHeartRate ->
                                 comparison.previousHeartRate?.let {
                                     Text(
                                         it,
@@ -898,7 +899,8 @@ private fun SleepSignals(
                                         lineHeight = 22.sp,
                                     )
                                 }
-                            "Despertares" -> comparison.previousAwakenings?.let { DeltaPill(it) }
+                            SleepSignalKey.Awakenings -> comparison.previousAwakenings?.let { DeltaPill(it) }
+                            SleepSignalKey.Bedtime, SleepSignalKey.WakeTime -> Unit
                         }
                     }
                 }

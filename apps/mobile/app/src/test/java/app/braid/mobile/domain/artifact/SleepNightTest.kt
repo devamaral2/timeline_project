@@ -30,6 +30,7 @@ class SleepNightTest {
             assertEquals(case.toString(), stages.map { it.getValue("minutes").jsonPrimitive.double }, night.stages.map { it.minutes })
             assertEquals(case.toString(), stages.map { it.getValue("share").jsonPrimitive.int }, night.stages.map { it.percent })
             assertEquals(case.toString(), stages.map { it.getValue("duration").jsonPrimitive.content }, night.stages.map { it.duration })
+            assertEquals(case.toString(), signals.map { it.getValue("key").jsonPrimitive.content }, night.signals.map { it.key.code })
             assertEquals(case.toString(), signals.map { it.getValue("name").jsonPrimitive.content }, night.signals.map { it.name })
             assertEquals(case.toString(), signals.map { it.getValue("value").jsonPrimitive.content }, night.signals.map { it.value })
             assertEquals(case.toString(), stages.isNotEmpty(), night.showsStages)

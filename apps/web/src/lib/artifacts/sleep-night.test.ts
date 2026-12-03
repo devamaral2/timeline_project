@@ -35,14 +35,14 @@ test("a metade do percentual sobe, como o Math.round", () => {
 
 test("os sinais seguem a ordem da noite e escrevem a unidade; zero e decimal são escritos como informados", () => {
   expect(sleepNightOf({ ...legacy, bedtime: "01:44", wakeTime: "09:11", restingHeartRateBpm: 52, awakenings: 3 }).signals).toEqual([
-    { name: "Deitou", value: "01:44" },
-    { name: "Acordou", value: "09:11" },
-    { name: "FC de repouso", value: "52 bpm" },
-    { name: "Despertares", value: "3" },
+    { key: "bedtime", name: "Deitou", value: "01:44" },
+    { key: "wakeTime", name: "Acordou", value: "09:11" },
+    { key: "restingHeartRate", name: "FC de repouso", value: "52 bpm" },
+    { key: "awakenings", name: "Despertares", value: "3" },
   ]);
   expect(sleepNightOf({ ...legacy, restingHeartRateBpm: 52.5, awakenings: 0 }).signals).toEqual([
-    { name: "FC de repouso", value: "52.5 bpm" },
-    { name: "Despertares", value: "0" },
+    { key: "restingHeartRate", name: "FC de repouso", value: "52.5 bpm" },
+    { key: "awakenings", name: "Despertares", value: "0" },
   ]);
 });
 

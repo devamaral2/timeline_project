@@ -1,6 +1,6 @@
 import type { SleepData, SleepPreviousNight } from "@repo/contracts";
-import { shiftDayKey } from "@repo/timeline";
-import { formatDecimal, formatMinutes } from "@/lib/tasks/task-detail-format";
+import { shiftDayKey, weekday } from "@repo/timeline";
+import { formatDecimal, formatMinutes, MONTHS } from "@/lib/tasks/task-detail-format";
 
 export type SleepStageKey = "deep" | "light" | "rem" | "awake";
 
@@ -13,7 +13,10 @@ export type SleepStageShare = {
   duration: string;
 };
 
-export type SleepSignal = { name: string; value: string };
+/** A chave estável do sinal: quem decide o que mostrar junto dele usa a chave, nunca o rótulo. */
+export type SleepSignalKey = "bedtime" | "wakeTime" | "restingHeartRate" | "awakenings";
+
+export type SleepSignal = { key: SleepSignalKey; name: string; value: string };
 
 export type SleepNight = { stages: SleepStageShare[]; signals: SleepSignal[] };
 
@@ -40,10 +43,10 @@ export function sleepNightOf(data: SleepData): SleepNight {
     : [];
 
   const signals: SleepSignal[] = [];
-  if (data.bedtime !== undefined) signals.push({ name: "Deitou", value: data.bedtime });
-  if (data.wakeTime !== undefined) signals.push({ name: "Acordou", value: data.wakeTime });
-  if (data.restingHeartRateBpm !== undefined) signals.push({ name: "FC de repouso", value: `${data.restingHeartRateBpm} bpm` });
-  if (data.awakenings !== undefined) signals.push({ name: "Despertares", value: String(data.awakenings) });
+  if (data.bedtime !== undefined) signals.push({ key: "bedtime", name: "Deitou", value: data.bedtime });
+  if (data.wakeTime !== undefined) signals.push({ key: "wakeTime", name: "Acordou", value: data.wakeTime });
+  if (data.restingHeartRateBpm !== undefined) signals.push({ key: "restingHeartRate", name: "FC de repouso", value: `${data.restingHeartRateBpm} bpm` });
+  if (data.awakenings !== undefined) signals.push({ key: "awakenings", name: "Despertares", value: String(data.awakenings) });
   return { stages, signals };
 }
 
@@ -51,7 +54,7 @@ export function sleepNightOf(data: SleepData): SleepNight {
 export type SleepStageDelta = { key: SleepStageKey; text: string };
 
 export type SleepComparison = {
-  /** "Terça, 2 de dezembro · 01:44 → 05:01", só com as partes informadas; `null` na noite sem data nem horários. */
+  /** "Quarta, 2 de dezembro · 01:44 → 05:01", só com as partes informadas; `null` na noite sem data nem horários. */
   title: string | null;
   /** Os estágios informados nas duas noites que mudaram 5 min ou mais, na ordem da noite. */
   stageDeltas: SleepStageDelta[];
@@ -68,13 +71,10 @@ export type SleepComparison = {
 /** A menor mudança, em minutos, que um estágio precisa ter entre as duas noites para ganhar a pílula. */
 const STAGE_DELTA_MIN_MINUTES = 5;
 
-const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-
-/** "Terça, 2 de dezembro" a partir de `AAAA-MM-DD`, sem fuso: a data é o dia civil em que a pessoa acordou. */
+/** "Quarta, 2 de dezembro" a partir de `AAAA-MM-DD`, sem fuso: a data é o dia civil em que a pessoa acordou. */
 function longDateOf(date: string): string {
-  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
-  return `${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]}, ${day} de ${MONTHS[month - 1]}`;
+  const [, month, day] = date.split("-").map(Number) as [number, number, number];
+  return `${weekday(date).replace("-feira", "")}, ${day} de ${MONTHS[month - 1]}`;
 }
 
 /** "28/11" a partir de `AAAA-MM-DD`. */

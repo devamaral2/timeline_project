@@ -29,8 +29,19 @@ data class SleepStageShare(
     val name: String get() = stage.label
 }
 
-/** Um sinal da noite: o nome e o valor já escrito ("52 bpm"). */
+/** A chave estável de um sinal (`SleepSignalKey` do web): quem decide o que mostrar junto dele usa a chave, nunca o rótulo. */
+enum class SleepSignalKey(
+    val code: String,
+) {
+    Bedtime("bedtime"),
+    WakeTime("wakeTime"),
+    RestingHeartRate("restingHeartRate"),
+    Awakenings("awakenings"),
+}
+
+/** Um sinal da noite: a [key] estável, o nome e o valor já escrito ("52 bpm"). */
 data class SleepSignal(
+    val key: SleepSignalKey,
     val name: String,
     val value: String,
 )
@@ -72,10 +83,10 @@ fun sleepNightOf(data: SleepData): SleepNight {
         }
     val signals =
         listOfNotNull(
-            data.bedtime?.let { SleepSignal("Deitou", it) },
-            data.wakeTime?.let { SleepSignal("Acordou", it) },
-            data.restingHeartRateBpm?.let { SleepSignal("FC de repouso", "${plainNumber(it)} bpm") },
-            data.awakenings?.let { SleepSignal("Despertares", it.toString()) },
+            data.bedtime?.let { SleepSignal(SleepSignalKey.Bedtime, "Deitou", it) },
+            data.wakeTime?.let { SleepSignal(SleepSignalKey.WakeTime, "Acordou", it) },
+            data.restingHeartRateBpm?.let { SleepSignal(SleepSignalKey.RestingHeartRate, "FC de repouso", "${plainNumber(it)} bpm") },
+            data.awakenings?.let { SleepSignal(SleepSignalKey.Awakenings, "Despertares", it.toString()) },
         )
     return SleepNight(stages, signals)
 }
@@ -188,14 +199,15 @@ fun sleepComparisonOf(
         }
     val label = if (previous.date == shiftDayKey(date, -1)) "ontem" else "em ${shortDateOf(previous.date)}"
     val night = previous.data
+    val since = shortDateOf(previous.date)
+    val duration = compactDuration(night.trackedSleepTime)
+    val score = formatDecimal(night.score)
     return SleepComparison(
         title = title,
         stageDeltas = deltas,
         previousLabel = label,
         previousHeartRate = night.restingHeartRateBpm?.let { "$label: ${plainNumber(it)} bpm" },
         previousAwakenings = night.awakenings?.let { "$label: $it" },
-        sentence = "Comparando com ${shortDateOf(
-            previous.date,
-        )} (${compactDuration(night.trackedSleepTime)}, nota ${formatDecimal(night.score)}).",
+        sentence = "Comparando com $since ($duration, nota $score).",
     )
 }
