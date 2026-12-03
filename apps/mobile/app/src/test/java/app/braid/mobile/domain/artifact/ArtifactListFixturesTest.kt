@@ -6,8 +6,6 @@ import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -15,9 +13,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
-/** As gavetas por tipo e a linha de cada uma, conferidas contra as saídas das funções do web (`documents-drawers.json`). */
-class ArtifactDrawersFixturesTest {
-    private val fixture = Fixtures.json("documents-drawers").jsonObject
+/** As seções por tipo, a linha de cada artefato e a cor da cápsula, conferidas contra as saídas das funções do web (`documents-groups.json`). */
+class ArtifactListFixturesTest {
+    private val fixture = Fixtures.json("documents-groups").jsonObject
     private val now = Instant.parse(fixture.text("now"))
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -30,19 +28,16 @@ class ArtifactDrawersFixturesTest {
 
     private fun JsonObject.textOrNull(name: String): String? = get(name)?.takeIf { it != JsonNull }?.jsonPrimitive?.content
 
-    /** No web a gaveta dos tipos desconhecidos é `other`; aqui é a do tipo [ArtifactType.Unknown]. */
-    private fun typeOf(key: String): ArtifactType = if (key == "other") ArtifactType.Unknown else ArtifactType.fromCode(key)
-
     @Test
-    fun `the drawers keep the web order, title and rows`() {
+    fun `the sections keep the web order, title and rows, one per unknown type`() {
         val expected =
-            cases("drawers").map { drawer ->
-                Triple(typeOf(drawer.text("key")), drawer.text("title"), drawer.getValue("ids").jsonArray.map { it.jsonPrimitive.content })
+            cases("groups").map { group ->
+                Triple(group.text("type"), group.text("title"), group.getValue("ids").jsonArray.map { it.jsonPrimitive.content })
             }
 
         assertEquals(
             expected,
-            artifactDrawersOf(artifacts).map { drawer -> Triple(drawer.type, drawer.title, drawer.artifacts.map { it.id }) },
+            artifactTypeGroupsOf(artifacts).map { group -> Triple(group.typeCode, group.title, group.artifacts.map { it.id }) },
         )
     }
 
@@ -67,15 +62,33 @@ class ArtifactDrawersFixturesTest {
     }
 
     @Test
-    fun `only the text drawer starts open, unless the list is narrowed or has a single drawer`() {
-        for (case in cases("startsOpen")) {
-            val result =
-                artifactDrawerStartsOpen(
-                    typeOf(case.text("key")),
-                    case.getValue("drawerCount").jsonPrimitive.int,
-                    case.getValue("narrowed").jsonPrimitive.boolean,
-                )
-            assertEquals(case.toString(), case.getValue("result").jsonPrimitive.boolean, result)
+    fun `each capsule has the web hue and name, and an unknown type is neutral`() {
+        for (case in cases("capsules")) {
+            val type = case.text("type")
+            assertEquals("hue of $type", case.textOrNull("hue")?.toDouble(), artifactTypeHue(type))
+            assertEquals("name of $type", case.text("name"), artifactTypeName(type))
         }
+    }
+
+    @Test
+    fun `the row puts the figure or the first support on the right and the rest below`() {
+        val withFigure =
+            artifactRowLayout(
+                ArtifactRowFacts(
+                    support = listOf(ArtifactRowPart("Hoje, 09:00"), ArtifactRowPart("Corrida", ArtifactRowPartStyle.Fill)),
+                    tags = listOf("a", "b", "c", "d"),
+                    figure = "45 min",
+                ),
+            )
+        assertEquals("45 min", withFigure.rightMeta)
+        assertEquals(true, withFigure.figure)
+        assertEquals("Hoje, 09:00 · Corrida", withFigure.secondLine)
+        assertEquals(listOf("a", "b", "c"), withFigure.tags)
+        assertEquals(1, withFigure.hiddenTags)
+
+        val plain = artifactRowLayout(ArtifactRowFacts(support = listOf(ArtifactRowPart("Ontem, 21:12")), tags = emptyList()))
+        assertEquals("Ontem, 21:12", plain.rightMeta)
+        assertEquals(false, plain.figure)
+        assertEquals("", plain.secondLine)
     }
 }

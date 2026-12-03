@@ -605,47 +605,62 @@
         "hash": "abc",
         "missing": false
       }
+    },
+    {
+      "id": "doc-future-other",
+      "name": "Outro tipo novo",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "quasar",
+      "data": {
+        "frames": 3
+      }
     }
   ],
-  "drawers": [
+  "groups": [
     {
-      "key": "text",
-      "title": "Notas",
+      "type": "text",
+      "title": "Nota",
       "ids": [
         "doc-text"
       ]
     },
     {
-      "key": "news",
+      "type": "news",
       "title": "Notícias",
       "ids": [
         "doc-news"
       ]
     },
     {
-      "key": "email_summary",
-      "title": "Resumos de e-mail",
+      "type": "email_summary",
+      "title": "Resumo de e-mail",
       "ids": [
         "doc-email"
       ]
     },
     {
-      "key": "whatsapp_summary",
-      "title": "Resumos de WhatsApp",
+      "type": "whatsapp_summary",
+      "title": "Resumo de WhatsApp",
       "ids": [
         "doc-whatsapp"
       ]
     },
     {
-      "key": "youtube_transcript",
-      "title": "Transcrições",
+      "type": "youtube_transcript",
+      "title": "Transcrição",
       "ids": [
         "doc-youtube"
       ]
     },
     {
-      "key": "food",
-      "title": "Refeições",
+      "type": "food",
+      "title": "Refeição",
       "ids": [
         "doc-food",
         "doc-food-calculating",
@@ -655,7 +670,7 @@
       ]
     },
     {
-      "key": "sleep",
+      "type": "sleep",
       "title": "Sono",
       "ids": [
         "doc-sleep",
@@ -663,47 +678,54 @@
       ]
     },
     {
-      "key": "training",
-      "title": "Treinos",
+      "type": "training",
+      "title": "Treino",
       "ids": [
         "doc-training",
         "doc-training-empty"
       ]
     },
     {
-      "key": "workout",
-      "title": "Exercícios",
+      "type": "workout",
+      "title": "Exercício",
       "ids": [
         "doc-workout"
       ]
     },
     {
-      "key": "skill",
-      "title": "Skills",
+      "type": "skill",
+      "title": "Skill",
       "ids": [
         "doc-skill",
         "doc-skill-bare"
       ]
     },
     {
-      "key": "agent",
-      "title": "Agentes",
+      "type": "agent",
+      "title": "Agente",
       "ids": [
         "doc-agent"
       ]
     },
     {
-      "key": "router",
-      "title": "Roteadores",
+      "type": "router",
+      "title": "Roteador",
       "ids": [
         "doc-router"
       ]
     },
     {
-      "key": "other",
-      "title": "Outros",
+      "type": "hologram",
+      "title": "Artefato",
       "ids": [
         "doc-future"
+      ]
+    },
+    {
+      "type": "quasar",
+      "title": "Artefato",
+      "ids": [
+        "doc-future-other"
       ]
     }
   ],
@@ -997,80 +1019,121 @@
         "figure": null,
         "agentStatus": null
       }
+    },
+    {
+      "id": "doc-future-other",
+      "facts": {
+        "support": [
+          {
+            "text": "Hoje, 09:12"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      }
     }
   ],
-  "startsOpen": [
+  "capsules": [
     {
-      "key": "text",
-      "drawerCount": 1,
-      "narrowed": false,
-      "result": true
+      "type": "text",
+      "hue": 187.8,
+      "name": "Nota"
     },
     {
-      "key": "text",
-      "drawerCount": 1,
-      "narrowed": true,
-      "result": true
+      "type": "news",
+      "hue": 212,
+      "name": "Notícias"
     },
     {
-      "key": "text",
-      "drawerCount": 3,
-      "narrowed": false,
-      "result": true
+      "type": "email_summary",
+      "hue": 38,
+      "name": "Resumo de e-mail"
     },
     {
-      "key": "text",
-      "drawerCount": 3,
-      "narrowed": true,
-      "result": true
+      "type": "whatsapp_summary",
+      "hue": 152,
+      "name": "Resumo de WhatsApp"
     },
     {
-      "key": "food",
-      "drawerCount": 1,
-      "narrowed": false,
-      "result": true
+      "type": "youtube_transcript",
+      "hue": 14,
+      "name": "Transcrição"
     },
     {
-      "key": "food",
-      "drawerCount": 1,
-      "narrowed": true,
-      "result": true
+      "type": "food",
+      "hue": 72,
+      "name": "Refeição"
     },
     {
-      "key": "food",
-      "drawerCount": 3,
-      "narrowed": false,
-      "result": false
+      "type": "sleep",
+      "hue": 287.8,
+      "name": "Sono"
     },
     {
-      "key": "food",
-      "drawerCount": 3,
-      "narrowed": true,
-      "result": true
+      "type": "training",
+      "hue": 134.8,
+      "name": "Treino"
     },
     {
-      "key": "other",
-      "drawerCount": 1,
-      "narrowed": false,
-      "result": true
+      "type": "workout",
+      "hue": 232.5,
+      "name": "Exercício"
     },
     {
-      "key": "other",
-      "drawerCount": 1,
-      "narrowed": true,
-      "result": true
+      "type": "skill",
+      "hue": 212,
+      "name": "Skill"
     },
     {
-      "key": "other",
-      "drawerCount": 3,
-      "narrowed": false,
-      "result": false
+      "type": "agent",
+      "hue": 187.8,
+      "name": "Agente"
     },
     {
-      "key": "other",
-      "drawerCount": 3,
-      "narrowed": true,
-      "result": true
+      "type": "router",
+      "hue": 252,
+      "name": "Roteador"
+    },
+    {
+      "type": "image",
+      "hue": 198,
+      "name": "Artefato"
+    },
+    {
+      "type": "video",
+      "hue": 22,
+      "name": "Artefato"
+    },
+    {
+      "type": "audio",
+      "hue": 342,
+      "name": "Artefato"
+    },
+    {
+      "type": "pdf",
+      "hue": 10,
+      "name": "Artefato"
+    },
+    {
+      "type": "web_clip",
+      "hue": 170,
+      "name": "Artefato"
+    },
+    {
+      "type": "code",
+      "hue": 230,
+      "name": "Artefato"
+    },
+    {
+      "type": "hologram",
+      "hue": null,
+      "name": "Artefato"
+    },
+    {
+      "type": "quasar",
+      "hue": null,
+      "name": "Artefato"
     }
   ]
 }

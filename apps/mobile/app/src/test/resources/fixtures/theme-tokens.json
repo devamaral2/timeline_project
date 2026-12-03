@@ -34,7 +34,9 @@
       "faint": "0xFF8388A8"
     },
     "tagLightness": 0.8,
-    "tagChroma": 0.08
+    "tagChroma": 0.08,
+    "kindLightness": 0.8,
+    "kindChroma": 0.095
   },
   "light": {
     "colors": {
@@ -71,6 +73,8 @@
       "faint": "0xFF586A70"
     },
     "tagLightness": 0.53,
-    "tagChroma": 0.09
+    "tagChroma": 0.09,
+    "kindLightness": 0.53,
+    "kindChroma": 0.1
   }
 }

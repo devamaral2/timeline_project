@@ -71,6 +71,21 @@ fun cardDurationLabel(card: TaskCard): String? {
     return if (rest != 0) "${hours}h${rest.toString().padStart(2, '0')}" else "${hours}h"
 }
 
+/** As tags que cabem na fileira de uma linha e quantas sobraram para o `+N`. */
+data class RowTags(
+    val visible: List<String>,
+    val hidden: Int,
+)
+
+/** As [limit] primeiras tags e quantas sobraram (`visibleRowTags` do web): o `+N` conta o resto, a linha nunca quebra. */
+fun visibleRowTags(
+    tags: List<String>,
+    limit: Int,
+): RowTags {
+    val visible = tags.take(limit.coerceAtLeast(0))
+    return RowTags(visible, tags.size - visible.size)
+}
+
 /** "há 12 min", "há 2 h", "há 3 dias"; menos de um minuto, "agora". */
 fun elapsedLabel(
     instant: Instant,

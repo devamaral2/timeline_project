@@ -54,6 +54,17 @@ class ThemeTokensFixtureTest {
     }
 
     @Test
+    fun `the kind lightness and chroma match`() {
+        for ((mode, lightness, chroma) in listOf(
+            Triple("dark", DarkTokens.kindLightness, DarkTokens.kindChroma),
+            Triple("light", LightTokens.kindLightness, LightTokens.kindChroma),
+        )) {
+            assertEquals(palette(mode).getValue("kindLightness").jsonPrimitive.doubleOrNull!!, lightness.toDouble(), 1e-6)
+            assertEquals(palette(mode).getValue("kindChroma").jsonPrimitive.doubleOrNull!!, chroma.toDouble(), 1e-6)
+        }
+    }
+
+    @Test
     fun `the document faint color is the generated token, not a hand-written value`() {
         assertEquals(DarkTokens.faint, documentTokensFor(dark = true).faint)
         assertEquals(LightTokens.faint, documentTokensFor(dark = false).faint)
