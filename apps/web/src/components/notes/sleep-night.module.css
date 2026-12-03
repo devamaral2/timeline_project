@@ -21,10 +21,10 @@
 .heading::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
 
 /* A cor de cada estágio: profundo na cor do sono, leve na rotina, REM na marca, acordado no aviso. */
-[data-stage="deep"] { --stage: var(--sleep); }
-[data-stage="light"] { --stage: var(--routine); }
-[data-stage="rem"] { --stage: var(--brand); }
-[data-stage="awake"] { --stage: var(--warning); }
+.stageBar [data-stage="deep"], .stageName[data-stage="deep"] { --stage: var(--sleep); }
+.stageBar [data-stage="light"], .stageName[data-stage="light"] { --stage: var(--routine); }
+.stageBar [data-stage="rem"], .stageName[data-stage="rem"] { --stage: var(--brand); }
+.stageBar [data-stage="awake"], .stageName[data-stage="awake"] { --stage: var(--warning); }
 
 .stageBar { display: flex; height: 5px; gap: 2px; }
 .stageBar > i { display: block; flex-basis: 0; min-width: 2px; border-radius: 2px; background: var(--stage); }
