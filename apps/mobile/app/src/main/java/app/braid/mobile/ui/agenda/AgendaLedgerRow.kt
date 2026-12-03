@@ -36,6 +36,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import app.braid.mobile.ui.tasks.TaskPriorityMark
 import app.braid.mobile.ui.tasks.TaskStatusGlyph
@@ -164,7 +165,10 @@ private fun StatusMark(
     onStatusClick: (() -> Unit)?,
 ) {
     if (card.actor == TaskActor.Agent) {
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { AgentStatusIcon(status = card.status, size = 16.dp) }
+        // Sem status da API, a Agenda mostra "na fila", como o web.
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            AgentStatusIcon(status = card.status ?: TaskStatus.Queued, size = 16.dp)
+        }
         return
     }
     val target =
