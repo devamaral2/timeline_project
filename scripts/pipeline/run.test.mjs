@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseArgs } from "./run.mjs";
+import { deployCommand, gateGroups, planFor } from "./plan.mjs";
+
+const SHA = "a".repeat(40);
+
+test("sem deploy anterior tudo roda", () => {
+  const plan = planFor({ files: null });
+  assert.equal(plan.mobileTests, true);
+  assert.equal(plan.extension, true);
+});
+
+test("so o web de fora do mobile nao pede testes do mobile nem a extensao", () => {
+  const plan = planFor({ files: ["apps/web/src/components/notes/sleep-night.tsx", "apps/api/src/main.ts"] });
+  assert.equal(plan.mobileTests, false);
+  assert.equal(plan.extension, false);
+});
+
+test("pastas do web que o gerador de fixtures importa pedem os testes do mobile", () => {
+  assert.equal(planFor({ files: ["apps/web/src/lib/dates.ts"] }).mobileTests, true);
+  assert.equal(planFor({ files: ["apps/web/src/components/tasks/row.tsx"] }).mobileTests, true);
+  assert.equal(planFor({ files: ["apps/web/src/styles/globals.css"] }).mobileTests, true);
+});
+
+test("um prefixo parecido nao conta: apps/mobile-docs nao e apps/mobile", () => {
+  assert.equal(planFor({ files: ["apps/mobile-docs/readme.md"] }).mobileTests, false);
+});
+
+test("contratos mudam o mobile e a extensao", () => {
+  const plan = planFor({ files: ["packages/contracts/src/schemas.ts"] });
+  assert.equal(plan.mobileTests, true);
+  assert.equal(plan.extension, true);
+});
+
+test("o gate poe o barato antes e o e2e por ultimo", () => {
+  const groups = gateGroups({ mobileTests: false }, { workers: 3, scriptsDir: "/s" });
+  assert.deepEqual(groups.map((group) => group.map((step) => step.name)), [
+    ["biome", "typecheck"],
+    ["unit", "build"],
+    ["integration"],
+    ["e2e"],
+  ]);
+  assert.ok(groups[1][0].args.includes("--maxWorkers=3"));
+});
+
+test("os testes do mobile entram no primeiro grupo so quando o mobile mudou", () => {
+  const withMobile = gateGroups({ mobileTests: true }, { workers: 3, scriptsDir: "/s" })[0].map((step) => step.name);
+  assert.deepEqual(withMobile, ["biome", "typecheck", "mobile"]);
+});
+
+test("o deploy e o mesmo ssh do Actions e recusa SHA que nao e um commit inteiro", () => {
+  const { command, args } = deployCommand({ host: "vps", sha: SHA });
+  assert.equal(command, "ssh");
+  assert.deepEqual(args.slice(-4), ["sudo", "-n", "/opt/braid/bin/braid-deploy", SHA]);
+  assert.throws(() => deployCommand({ host: "vps", sha: "main; rm -rf /" }), /SHA invalido/);
+});
+
+test("parseArgs aceita as opcoes e recusa o que nao conhece", () => {
+  assert.deepEqual(parseArgs(["--if-changed", "--gate-only"]), {
+    ifChanged: true,
+    dryRun: false,
+    gateOnly: true,
+    noDeploy: false,
+    noApp: false,
+    sha: "",
+  });
+  assert.equal(parseArgs(["--sha", SHA]).sha, SHA);
+  assert.throws(() => parseArgs(["--sha", "abc"]), /40 caracteres/);
+  assert.throws(() => parseArgs(["--deploy-agora"]), /desconhecido/);
+});

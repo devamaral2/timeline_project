@@ -1,0 +1,255 @@
+// Pipeline local: testa a origin/main nesta maquina e, passando, publica o app e faz o deploy na VPS.
+// Substitui, quando for ligado, o CI e o deploy do GitHub Actions (docs/runbook/pipeline-local.md).
+//
+// Uso (por `pnpm pipeline` ou pelo servico braid-pipeline; veja run.sh, que trava execucoes simultaneas):
+//   --if-changed   so roda se a origin/main nao e o commit ja implantado nem o que ja falhou
+//   --sha <sha>    em vez da ponta da origin/main (precisa estar nela)
+//   --dry-run      mostra o plano e o comando de deploy, sem rodar nada
+//   --gate-only    roda so os testes: nao publica o app nem faz o deploy
+//   --no-deploy    publica o app mas nao faz o deploy
+//   --no-app       faz o deploy mas nao publica o APK nem compila a extensao
+//
+// Ordem: biome + typecheck + testes do mobile (se o mobile mudou) -> unit + build -> integracao -> e2e.
+// Qualquer falha ai para tudo. Passando, o deploy na VPS e a publicacao do APK no Drive rodam juntos; a
+// extensao e compilada se mudou. Falha na publicacao do APK ou da extensao e aviso: nao desfaz o deploy.
+//
+// Variaveis: BRAID_DEPLOY_HOST (padrao braid-deploy, um Host do ~/.ssh/config que entra como gha-deploy), BRAID_PIPELINE_DIR (clone de
+// trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
+
+import { execFileSync, spawn } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { releaseReason, stateFiles as androidState, syncClone } from "../worktree/android-release.mjs";
+import { deployCommand, gateGroups, planFor } from "./plan.mjs";
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+const readIfExists = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim() : "");
+const seconds = (ms) => `${(ms / 1000).toFixed(0)}s`;
+
+export function parseArgs(args) {
+  const options = { ifChanged: false, dryRun: false, gateOnly: false, noDeploy: false, noApp: false, sha: "" };
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--if-changed") options.ifChanged = true;
+    else if (arg === "--dry-run") options.dryRun = true;
+    else if (arg === "--gate-only") options.gateOnly = true;
+    else if (arg === "--no-deploy") options.noDeploy = true;
+    else if (arg === "--no-app") options.noApp = true;
+    else if (arg === "--sha") options.sha = args[++i] ?? "";
+    else throw new Error(`Argumento desconhecido: ${arg}`);
+  }
+  if (options.sha && !/^[0-9a-f]{40}$/.test(options.sha)) throw new Error("--sha pede o commit inteiro (40 caracteres).");
+  return options;
+}
+
+// Estado fora de qualquer pasta de trabalho, ao lado do que o android-release ja guarda.
+function stateOf(repo) {
+  const dir = join(androidState(repo).dir, "..", "braid-pipeline");
+  return {
+    dir,
+    deployed: join(dir, "implantado"),
+    failed: join(dir, "falhou"),
+    extension: join(dir, "extensao"),
+    logs: join(dir, "logs"),
+  };
+}
+
+/**
+ * Roda um comando num grupo de processo proprio, com a saida num arquivo. Matar o grupo mata os workers do
+ * vitest e do gradle junto; so o pnpm morreria com um kill simples e eles ficariam adotados pelo systemd.
+ */
+function runStep(step, { cwd, env, logDir, signal }) {
+  const started = Date.now();
+  const log = join(logDir, `${step.name}.log`);
+  return new Promise((resolve) => {
+    const out = createWriteStream(log);
+    const child = spawn(step.command, step.args, { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.pipe(out, { end: false });
+    child.stderr.pipe(out, { end: false });
+    const kill = () => {
+      try {
+        process.kill(-child.pid, "SIGTERM");
+      } catch {}
+    };
+    signal?.addEventListener("abort", kill, { once: true });
+    const finish = (code, reason) => {
+      signal?.removeEventListener("abort", kill);
+      out.end();
+      resolve({ name: step.name, ok: code === 0, code, ms: Date.now() - started, log, aborted: signal?.aborted, reason });
+    };
+    child.on("error", (error) => finish(127, error.message));
+    child.on("close", (code) => finish(code ?? 1));
+  });
+}
+
+// Roda as etapas do grupo juntas; na primeira falha derruba as demais.
+async function runGroup(steps, context) {
+  const controller = new AbortController();
+  const results = await Promise.all(
+    steps.map(async (step) => {
+      const result = await runStep(step, { ...context, signal: controller.signal });
+      if (!result.ok) controller.abort();
+      return result;
+    }),
+  );
+  for (const result of results) {
+    const mark = result.ok ? "ok    " : result.aborted ? "parada" : "FALHOU";
+    console.log(`  ${mark} ${result.name} (${seconds(result.ms)})`);
+  }
+  return results;
+}
+
+function tail(file, lines = 40) {
+  try {
+    return readFileSync(file, "utf8").split("\n").slice(-lines).join("\n");
+  } catch {
+    return "(sem log)";
+  }
+}
+
+async function gate(plan, context, workers) {
+  for (const group of gateGroups(plan, { workers, scriptsDir: SCRIPT_DIR })) {
+    const results = await runGroup(group, context);
+    const failed = results.find((result) => !result.ok && !result.aborted);
+    if (failed) {
+      console.error(`\nEtapa ${failed.name} falhou (${failed.log}). Fim do log:\n${tail(failed.log)}`);
+      return false;
+    }
+  }
+  return true;
+}
+
+async function buildExtension(clone, mainRoot, state, sha, context) {
+  const build = await runStep(
+    { name: "extensao", command: "pnpm", args: ["--filter", "@repo/extension", "run", "build"] },
+    context,
+  );
+  if (!build.ok) throw new Error(`o build da extensao falhou (${build.log})`);
+  const built = join(clone, "apps/extension/dist");
+  // O Chrome do dia a dia carrega `apps/extension/dist` da principal (README da extensao); so se a pasta ja existe.
+  const target = join(mainRoot, "apps/extension/dist");
+  if (existsSync(target)) {
+    cpSync(built, target, { recursive: true, force: true });
+    console.log(`Extensao compilada em ${target}. Recarregue-a em chrome://extensions para valer.`);
+  } else {
+    console.log(`Extensao compilada em ${built}; ${target} nao existe, entao nada foi copiado.`);
+  }
+  mkdirSync(state.dir, { recursive: true });
+  writeFileSync(state.extension, `${sha}\n`);
+}
+
+function publishApp(clone, mainRoot, target) {
+  // O android-release decide sozinho se o app mudou desde o ultimo APK publicado e compila no clone dele.
+  const files = androidState(mainRoot);
+  const reason = releaseReason(clone, readIfExists(files.published), target);
+  if (!reason) {
+    console.log("App: nada novo desde o ultimo APK publicado.");
+    return Promise.resolve({ ok: true, skipped: true });
+  }
+  console.log(`App: publicando no Drive (${reason}).`);
+  return runStep(
+    { name: "apk-drive", command: "node", args: [join(SCRIPT_DIR, "../worktree/android-release.mjs")] },
+    { cwd: mainRoot, env: process.env, logDir: join(stateOf(mainRoot).logs, target) },
+  );
+}
+
+async function main(args) {
+  const options = parseArgs(args);
+  const mainRoot = git(SCRIPT_DIR, "worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
+  const url = git(mainRoot, "remote", "get-url", "origin");
+  const clone =
+    process.env.BRAID_PIPELINE_DIR || join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "braid/pipeline");
+  const host = process.env.BRAID_DEPLOY_HOST || "braid-deploy";
+  const workers = Number(process.env.BRAID_PIPELINE_WORKERS || 4);
+  const state = stateOf(mainRoot);
+
+  const head = syncClone(clone, url);
+  const target = options.sha || head;
+  if (target !== head) git(clone, "checkout", "--quiet", "--force", "--detach", target);
+  const deployed = readIfExists(state.deployed);
+
+  if (options.ifChanged && (target === deployed || target === readIfExists(state.failed))) return;
+
+  let files = null;
+  if (deployed) {
+    try {
+      git(clone, "cat-file", "-e", `${deployed}^{commit}`);
+      files = git(clone, "diff", "--name-only", deployed, target).split("\n").filter(Boolean);
+    } catch {}
+  }
+  const plan = planFor({ files });
+  console.log(`origin/main ${target.slice(0, 9)} (${plan.why}).`);
+  console.log(`  testes do mobile: ${plan.mobileTests ? "sim" : "nao"}; extensao: ${plan.extension ? "compila" : "sem mudanca"}`);
+  const deploy = deployCommand({ host, sha: target });
+
+  if (options.dryRun) {
+    for (const [index, group] of gateGroups(plan, { workers, scriptsDir: SCRIPT_DIR }).entries()) {
+      console.log(`  grupo ${index + 1}: ${group.map((step) => `${step.command} ${step.args.join(" ")}`).join("  ||  ")}`);
+    }
+    console.log(`  deploy: ${deploy.command} ${deploy.args.join(" ")}`);
+    return;
+  }
+
+  const logDir = join(state.logs, target);
+  rmSync(logDir, { recursive: true, force: true });
+  mkdirSync(logDir, { recursive: true });
+  const env = {
+    ...process.env,
+    CI: "true",
+    VITE_CJS_IGNORE_WARNING: "true",
+    // O gradle dos testes do mobile: sem daemon sobrando depois, e o SDK onde o android-release o procura.
+    GRADLE_OPTS: "-Dorg.gradle.daemon=false",
+    ANDROID_HOME: process.env.ANDROID_HOME || join(homedir(), "Android/Sdk"),
+  };
+  const context = { cwd: clone, env, logDir };
+
+  console.log("\nInstalando dependencias");
+  execFileSync("pnpm", ["install", "--frozen-lockfile"], { cwd: clone, env, stdio: "inherit" });
+  console.log("\nTestes");
+  if (!(await gate(plan, context, workers))) {
+    mkdirSync(state.dir, { recursive: true });
+    writeFileSync(state.failed, `${target}\n`);
+    console.error("\nOs testes falharam: nada foi publicado nem implantado.");
+    process.exit(1);
+  }
+  if (options.gateOnly) return console.log("\nTestes passaram (--gate-only: nada publicado).");
+
+  console.log("\nPublicacao e deploy");
+  const jobs = [];
+  if (!options.noDeploy) {
+    jobs.push(
+      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir }).then((result) => ({ ...result, critical: true })),
+    );
+  }
+  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target).then((result) => ({ ...result, name: "apk-drive" })));
+  if (plan.extension && !options.noApp) {
+    jobs.push(
+      buildExtension(clone, mainRoot, state, target, context)
+        .then(() => ({ name: "extensao", ok: true }))
+        .catch((error) => ({ name: "extensao", ok: false, reason: error.message })),
+    );
+  }
+  const results = await Promise.all(jobs);
+  for (const result of results) {
+    console.log(`  ${result.ok ? "ok    " : result.critical ? "FALHOU" : "aviso "} ${result.name}${result.skipped ? " (nada novo)" : ""}`);
+    if (!result.ok) console.error(result.log ? tail(result.log, 25) : result.reason);
+  }
+  const deployResult = results.find((result) => result.name === "deploy");
+  if (deployResult?.ok) {
+    mkdirSync(state.dir, { recursive: true });
+    writeFileSync(state.deployed, `${target}\n`);
+    rmSync(state.failed, { force: true });
+    console.log(`\nImplantado: ${target.slice(0, 9)}.`);
+  }
+  if (deployResult && !deployResult.ok) process.exit(1);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
