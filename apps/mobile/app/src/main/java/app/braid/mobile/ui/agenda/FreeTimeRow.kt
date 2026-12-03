@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,33 +18,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidDisplayFont
+import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidSansFont
-import app.braid.mobile.core.designsystem.SvgIcon
-import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agenda.FreeSlot
 import app.braid.mobile.domain.agenda.freeWindowGrade
 import app.braid.mobile.domain.time.hoursAndMinutes
 
-private val Plus = listOf(SvgPart("M5 12h14"), SvgPart("M12 5v14"))
-
 /**
- * Uma janela livre, com o desenho do web (`.freeRow` de `agenda.module.css`): o quadrado tracejado de 44 com o "+",
- * "Livre" e a faixa de horas, e a duração em destaque na serifa. A cor anda na régua de [freeWindowGrade] (apagada
- * aos 15 minutos, verde-água dali em diante). Tocar entrega a janela à tela, que a leva ao chat (ticket 12).
+ * Uma janela livre na grade do livro-razão (`.freeRow` de `agenda.module.css`): o início e o fim na coluna da esquerda,
+ * o fio tracejado na cor da janela, "Livre" com "Janela livre · planejar com o Hermes" embaixo, e a duração em destaque
+ * na serifa. A cor anda na régua de [freeWindowGrade] (apagada aos 15 minutos, verde-água dali em diante). Tocar entrega
+ * a janela à tela, que a leva ao chat (ticket 12).
  */
 @Composable
 fun FreeTimeRow(
@@ -64,32 +63,46 @@ fun FreeTimeRow(
                 .heightIn(min = 44.dp)
                 .clickable(role = Role.Button, onClick = onPlan)
                 .semantics(mergeDescendants = true) { contentDescription = "Planejar com o Hermes a janela livre das $start às $end" }
-                .padding(vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 6.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).dashedFrame(tone), contentAlignment = Alignment.Center) {
-            SvgIcon(Plus, size = 20.dp, color = tone, strokeWidth = 1.75f)
+        Column(
+            Modifier
+                .width(44.dp)
+                .height(ROW_HEIGHT)
+                .padding(vertical = 1.dp)
+                .clearAndSetSemantics {},
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(start, color = muted, fontFamily = BraidMonoFont, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, lineHeight = 19.sp)
+            Text(end, color = muted, fontFamily = BraidMonoFont, fontSize = 11.sp, lineHeight = 16.sp)
         }
+        Box(Modifier.width(1.5.dp).height(ROW_HEIGHT).dashedLine(tone))
         Column(Modifier.weight(1f).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = if (slot.endsAtMidnight) "Livre até o fim do dia" else "Livre",
                 color = muted,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
-                lineHeight = 24.sp,
+                lineHeight = 21.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = freeRangeLabel(slot),
+                text = "Janela livre · planejar com o Hermes",
                 color = muted,
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         DurationFigure(slot.minutes, tone, muted, Modifier.clearAndSetSemantics {})
     }
 }
+
+private val ROW_HEIGHT = 46.dp
 
 /** As horas e os minutos na serifa, na cor da janela, com a unidade pequena ao lado (o `DurationFigure` do web). */
 @Composable
@@ -147,11 +160,14 @@ private fun RowScope.UnitLabel(
 
 private const val PERCENT = 100f
 
-private fun Modifier.dashedFrame(color: Color): Modifier =
+/** O fio vertical tracejado (3 de traço, 3 de vão), na largura do próprio elemento. */
+private fun Modifier.dashedLine(color: Color): Modifier =
     drawBehind {
-        drawRoundRect(
+        drawLine(
             color = color,
-            cornerRadius = CornerRadius(13.dp.toPx()),
-            style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))),
+            start = Offset(size.width / 2, 0f),
+            end = Offset(size.width / 2, size.height),
+            strokeWidth = size.width,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
         )
     }
