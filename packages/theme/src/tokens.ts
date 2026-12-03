@@ -85,6 +85,7 @@ export interface TagPalette {
 export interface ThemeTokens {
   colors: ColorTokens;
   tag: TagPalette;
+  kind: TagPalette;
 }
 
 /**
@@ -126,6 +127,7 @@ export const lightTokens: ThemeTokens = {
     routine: "oklch(0.529 0.0995 231.7)", // #19759b
   },
   tag: { lightness: 0.53, chroma: 0.09 },
+  kind: { lightness: 0.53, chroma: 0.1 },
 };
 
 /**
@@ -168,6 +170,7 @@ export const darkTokens: ThemeTokens = {
     routine: "oklch(0.799 0.09 232.5)", // #80c8ee
   },
   tag: { lightness: 0.8, chroma: 0.08 },
+  kind: { lightness: 0.8, chroma: 0.095 },
 };
 
 /** `--radius: 0.875rem` do globals.css, em pixels: o raio do cartao. */

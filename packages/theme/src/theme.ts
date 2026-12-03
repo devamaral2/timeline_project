@@ -8,6 +8,8 @@ export interface Theme {
   radii: typeof radii;
   /** Luminosidade e croma das cores de tag deste tema. */
   tag: ThemeTokens["tag"];
+  /** Luminosidade e croma das cápsulas de tipo deste tema. */
+  kind: ThemeTokens["kind"];
 }
 
 function resolve(tokens: ThemeTokens, scheme: "light" | "dark"): Theme {
@@ -15,7 +17,7 @@ function resolve(tokens: ThemeTokens, scheme: "light" | "dark"): Theme {
   for (const [name, value] of Object.entries(tokens.colors)) {
     colors[name as keyof ColorTokens] = oklchToCss(value);
   }
-  return { scheme, colors, radii, tag: tokens.tag };
+  return { scheme, colors, radii, tag: tokens.tag, kind: tokens.kind };
 }
 
 export const lightTheme: Theme = resolve(lightTokens, "light");
