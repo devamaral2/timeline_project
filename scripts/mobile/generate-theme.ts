@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { darkTokens, lightTokens, type ThemeTokens } from "../../packages/theme/src/tokens";
+import { blackTokens, darkTokens, lightTokens, type ThemeTokens } from "../../packages/theme/src/tokens";
 import { oklchToCss } from "../../packages/theme/src/oklch";
 
 export const generatedThemePath = resolve(
@@ -52,10 +52,15 @@ const webGlobalsPath = resolve(fileURLToPath(new URL("../../apps/web/src/styles/
  * `--faint` não é um token de `packages/theme`: no claro o web o aponta para `--muted-foreground` e no escuro tem valor
  * próprio, escrito no `globals.css`. O valor escuro é lido de lá, para não ser copiado à mão para o Kotlin.
  */
-export function faintOf(mode: "light" | "dark"): string {
+export function faintOf(mode: "light" | "dark" | "black"): string {
   if (mode === "light") return lightTokens.colors.mutedForeground;
-  const value = /--faint:\s*(oklch\([^)]*\))/.exec(readFileSync(webGlobalsPath, "utf8"))?.[1];
-  if (!value) throw new Error("--faint com valor oklch não encontrado em globals.css (tema escuro)");
+  // O bloco do seletor, não o primeiro `--faint` do arquivo: o Preto tem o seu, e o do Hermes vem antes.
+  const selector = mode === "black" ? ".dark.black {" : ".dark {";
+  const css = readFileSync(webGlobalsPath, "utf8");
+  const start = css.indexOf(selector);
+  const block = start < 0 ? "" : css.slice(start, css.indexOf("}", start));
+  const value = /--faint:\s*(oklch\([^)]*\))/.exec(block)?.[1];
+  if (!value) throw new Error(`--faint com valor oklch não encontrado em globals.css (${selector})`);
   return value;
 }
 
@@ -76,8 +81,8 @@ export function toArgb(value: string): string {
   return `0x${byteToHex(Number(alpha) * 255)}${byteToHex(Number(red))}${byteToHex(Number(green))}${byteToHex(Number(blue))}`;
 }
 
-function renderTokenObject(name: "DarkTokens" | "LightTokens", tokens: ThemeTokens): string {
-  const faint = faintOf(name === "DarkTokens" ? "dark" : "light");
+function renderTokenObject(name: "BlackTokens" | "DarkTokens" | "LightTokens", tokens: ThemeTokens): string {
+  const faint = faintOf(name === "BlackTokens" ? "black" : name === "DarkTokens" ? "dark" : "light");
   const colors = [
     ...tokenNames.map((tokenName) => `    val ${tokenName} = Color(${toArgb(tokens.colors[tokenName as ColorTokenName])})`),
     `    val faint = Color(${toArgb(faint)})`,
@@ -100,9 +105,9 @@ ${colors}
 }
 
 function renderColorScheme(
-  name: "BraidDarkColorScheme" | "BraidLightColorScheme",
+  name: "BraidBlackColorScheme" | "BraidDarkColorScheme" | "BraidLightColorScheme",
   functionName: "darkColorScheme" | "lightColorScheme",
-  tokens: "DarkTokens" | "LightTokens",
+  tokens: "BlackTokens" | "DarkTokens" | "LightTokens",
 ): string {
   return `internal val ${name} =
     ${functionName}(
@@ -149,9 +154,13 @@ import androidx.compose.ui.graphics.Color
 
 ${renderTokenObject("DarkTokens", darkTokens)}
 
+${renderTokenObject("BlackTokens", blackTokens)}
+
 ${renderTokenObject("LightTokens", lightTokens)}
 
 ${renderColorScheme("BraidDarkColorScheme", "darkColorScheme", "DarkTokens")}
+
+${renderColorScheme("BraidBlackColorScheme", "darkColorScheme", "BlackTokens")}
 
 ${renderColorScheme("BraidLightColorScheme", "lightColorScheme", "LightTokens")}
 `;

@@ -178,6 +178,55 @@ export const darkTokens: ThemeTokens = {
   kind: { lightness: 0.8, chroma: 0.095 },
 };
 
+/**
+ * Preto, o tema escuro de fundo puro: o mesmo texto frio e o mesmo verde-agua do
+ * Hermes, sobre `#000000` (a tela OLED apagada) com cartoes um degrau acima.
+ * Os valores vem da especificacao da Linha Pura
+ * (`lista-tarefas-uma-linha.html`, tema `preto`): fundo, cartao, texto, bordas e
+ * as quatro cores de situacao. Tudo o que ela nao define foi derivado do mesmo
+ * indigo neutro (matiz ~285): `accent`, `input`, `strandNevoa` e o texto sobre o
+ * destrutivo. `sleep`, `training` e `routine` repetem o Hermes, ja que a
+ * luminosidade e o croma por tipo sao os mesmos; `meal` e o ambar de `warning`.
+ * `input` fica a 3:1 do fundo e do cartao.
+ */
+export const blackTokens: ThemeTokens = {
+  colors: {
+    background: "oklch(0 0 0)", // #000000
+    foreground: "oklch(0.965 0.004 286.32)", // #f3f3f6
+    card: "oklch(0.151 0.0064 285.61)", // #0b0b0e
+    cardForeground: "oklch(0.965 0.004 286.32)", // #f3f3f6
+    primary: "oklch(0.965 0.004 286.32)", // #f3f3f6
+    primaryForeground: "oklch(0.151 0.0064 285.61)", // #0b0b0e
+    secondary: "oklch(0.1931 0.008 285.63)", // #141418
+    secondaryForeground: "oklch(0.965 0.004 286.32)", // #f3f3f6
+    muted: "oklch(0.1931 0.008 285.63)", // #141418
+    mutedForeground: "oklch(0.6699 0.0191 282.36)", // #9394a1
+    accent: "oklch(0.2338 0.0134 285.32)", // #1d1d24 (derivado)
+    accentForeground: "oklch(0.965 0.004 286.32)", // #f3f3f6
+    destructive: "oklch(0.7479 0.1303 15.36)", // #f48992
+    destructiveForeground: "oklch(0.151 0.0064 285.61)", // #0b0b0e
+    warning: "oklch(0.8125 0.1144 77.27)", // #ebb868 (= meal)
+    success: "oklch(0.7422 0.1217 185.38)", // #2dc4b6 (= brand)
+    border: "oklch(0.2587 0.0112 285.59)", // #232329
+    hairline: "oklch(0.2248 0.0116 285.43)", // #1b1b21
+    input: "oklch(0.5179 0.022 282.36)", // #666775 (derivado, 3:1 contra o fundo)
+    ring: "oklch(0.7422 0.1217 185.38)", // #2dc4b6
+    brand: "oklch(0.7422 0.1217 185.38)", // #2dc4b6
+    brandAccent: "oklch(0.8048 0.1247 185.9)", // #44d9cb
+    brandSoft: "oklch(0.2459 0.0348 185.78)", // #092623
+    strandTile: "oklch(0.151 0.0064 285.61)", // #0b0b0e
+    strandNevoa: "oklch(0.4825 0.0224 282.28)", // #5c5d6b (derivado)
+    strandDestaque: "oklch(0.7422 0.1217 185.38)", // #2dc4b6
+    strandTinta: "oklch(0.965 0.004 286.32)", // #f3f3f6
+    sleep: "oklch(0.8 0.09 287.8)", // #bab5f5
+    training: "oklch(0.8 0.09 134.7)", // #a5cb90
+    meal: "oklch(0.8125 0.1144 77.27)", // #ebb868
+    routine: "oklch(0.7613 0.1108 249.09)", // #78b7f5
+  },
+  tag: { lightness: 0.8, chroma: 0.08 },
+  kind: { lightness: 0.8, chroma: 0.095 },
+};
+
 /** `--radius: 0.875rem` do globals.css, em pixels: o raio do cartao. */
 export const RADIUS = 14;
 

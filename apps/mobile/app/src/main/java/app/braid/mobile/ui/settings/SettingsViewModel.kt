@@ -49,9 +49,9 @@ class SettingsViewModel
                 SettingsUiState(signedIn = session.state.value is SessionState.SignedIn),
             )
 
-        /** Vira o que a tela mostra agora: o tema escolhido, ou o do sistema enquanto não há escolha. */
-        fun toggleTheme(currentlyDark: Boolean) {
-            viewModelScope.launch { themes.select(if (currentlyDark) ThemeChoice.Light else ThemeChoice.Dark) }
+        /** Fixa o tema escolhido (Claro, Escuro ou Preto); vale ao reabrir e é o mesmo valor que o web guarda. */
+        fun selectTheme(choice: ThemeChoice) {
+            viewModelScope.launch { themes.select(choice) }
         }
 
         /**

@@ -1,12 +1,19 @@
 "use client";
 
-import { LogOut, Moon, Sun } from "lucide-react";
+import { LogOut, Moon, Sun, SunMoon } from "lucide-react";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
+import type { ThemeChoice } from "./theme-choice";
+
+const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
+  { value: "light", label: "Claro", icon: Sun },
+  { value: "dark", label: "Escuro", icon: Moon },
+  { value: "black", label: "Preto", icon: SunMoon },
+];
 
 /** A tela "Configurações" do painel: aparência e conta, as opções do antigo menu do cabeçalho. */
-export function SettingsView({ darkMode, onThemeToggle, onSignedOut }: { darkMode: boolean; onThemeToggle: () => void; onSignedOut: () => void }) {
+export function SettingsView({ theme, onThemeChange, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
   async function handleSignOut() {
@@ -17,10 +24,14 @@ export function SettingsView({ darkMode, onThemeToggle, onSignedOut }: { darkMod
   return (
     <section className={styles.settingsView} aria-label="Configurações">
       <h2>Configurações</h2>
-      <button type="button" onClick={onThemeToggle}>
-        {darkMode ? <Sun aria-hidden /> : <Moon aria-hidden />}
-        {darkMode ? "Tema claro" : "Tema escuro"}
-      </button>
+      <fieldset aria-label="Tema" className={styles.themeChoice}>
+        {THEMES.map(({ value, label, icon: Icon }) => (
+          <button key={value} type="button" aria-pressed={theme === value} onClick={() => onThemeChange(value)}>
+            <Icon aria-hidden />
+            {label}
+          </button>
+        ))}
+      </fieldset>
       {user && !user.readOnly ? <ShareLinkSetting /> : null}
       {user && (
         <button type="button" onClick={() => void handleSignOut()}>

@@ -9,6 +9,14 @@ internal object SettingsIcons {
         listOf(
             SvgPart("M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"),
         )
+    val sunMoon =
+        listOf(
+            SvgPart("M12 2v2"),
+            SvgPart("M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"),
+            SvgPart("M16 12a4 4 0 0 0-4-4"),
+            SvgPart("m19 5-1.256 1.256"),
+            SvgPart("M20 12h2"),
+        )
     val sun =
         listOf(
             SvgPart(svgCircle(12f, 12f, 4f)),

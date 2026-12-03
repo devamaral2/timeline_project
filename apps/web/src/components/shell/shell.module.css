@@ -67,6 +67,10 @@
 .settingsView button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); text-align: left; cursor: pointer; }
 .settingsView button:hover { background: var(--soft); }
 .settingsView svg { width: 18px; height: 18px; color: var(--muted); }
+.themeChoice { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.themeChoice button { justify-content: center; gap: 8px; padding: 0 8px; }
+.themeChoice button[aria-pressed="true"] { border-color: var(--brand); background: var(--soft); }
+.themeChoice button[aria-pressed="true"] svg { color: var(--brand); }
 .notificationEmpty { margin: 0; padding: 14px 8px; color: var(--muted); font-size: 14px; }
 .notificationToast a { color: var(--ink); }
 .notificationToasts { position: fixed; top: 20px; right: max(20px, calc((100% - var(--app-width)) / 2 + 20px)); z-index: 40; display: grid; gap: 8px; width: min(320px, calc(100% - 40px)); }

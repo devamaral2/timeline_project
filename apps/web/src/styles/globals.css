@@ -236,6 +236,53 @@
   --on-primary-brand: oklch(0.555 0.097 187.4); /* #00857d */
 }
 
+/* Preto: o escuro de fundo puro. Vive no <html> junto com `dark` (`class="dark black"`), entao tudo o que ja segue
+   `.dark` continua valendo e so a paleta muda; a especificidade maior dispensa ordem no arquivo. Os valores sao os de
+   `blackTokens` em `@repo/theme`. */
+.dark.black {
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.965 0.004 286.32);
+  --card: oklch(0.151 0.0064 285.61);
+  --card-border: oklch(0.2587 0.0112 285.59);
+  --card-foreground: oklch(0.965 0.004 286.32);
+  --primary: oklch(0.965 0.004 286.32);
+  --primary-foreground: oklch(0.151 0.0064 285.61);
+  --secondary: oklch(0.1931 0.008 285.63);
+  --secondary-foreground: oklch(0.965 0.004 286.32);
+  --muted: oklch(0.1931 0.008 285.63);
+  --muted-foreground: oklch(0.6699 0.0191 282.36);
+  --accent: oklch(0.2338 0.0134 285.32);
+  --accent-foreground: oklch(0.965 0.004 286.32);
+  --destructive: oklch(0.7479 0.1303 15.36);
+  --destructive-foreground: oklch(0.151 0.0064 285.61);
+  --warning: oklch(0.8125 0.1144 77.27);
+  --success: oklch(0.7422 0.1217 185.38);
+  --border: oklch(0.2587 0.0112 285.59);
+  --input: oklch(0.5179 0.022 282.36);
+  --ring: oklch(0.7422 0.1217 185.38);
+  --brand: oklch(0.7422 0.1217 185.38);
+  --brand-accent: oklch(0.8048 0.1247 185.9);
+  --brand-soft: oklch(0.2459 0.0348 185.78);
+  --strand-tile: oklch(0.151 0.0064 285.61);
+  --strand-nevoa: oklch(0.4825 0.0224 282.28);
+  --strand-destaque: oklch(0.7422 0.1217 185.38);
+  --strand-tinta: oklch(0.965 0.004 286.32);
+  --sleep: oklch(0.8 0.09 287.8);
+  --training: oklch(0.8 0.09 134.7);
+  --meal: oklch(0.8125 0.1144 77.27);
+  --routine: oklch(0.7613 0.1108 249.09);
+  --card-shadow-hover: 0 16px 40px oklch(0 0 0 / 0.7);
+  --tag-lightness: 0.8;
+  --tag-chroma: 0.08;
+  --kind-lightness: 0.8;
+  --kind-chroma: 0.095;
+  --scrim: oklch(0 0 0 / 0.7);
+  --faint: oklch(0.5214 0.0219 282.36); /* #676876 */
+  --hairline: oklch(0.2248 0.0116 285.43); /* #1b1b21 */
+  --on-primary-muted: oklch(0.4201 0.0199 281.73); /* #4b4c58 */
+  --on-primary-brand: oklch(0.555 0.097 187.4); /* #00857d */
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

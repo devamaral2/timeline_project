@@ -39,15 +39,16 @@ const jetbrainsMono = localFont({
 });
 
 /*
- * O tema segue o sistema, e a pessoa pode fixar Névoa ou Noite — a escolha fica
- * em `braid-theme`, a mesma chave do seletor do cabecalho. Sem preferencia
- * nenhuma, abre na Névoa.
+ * O tema segue o sistema, e a pessoa pode fixar Névoa, Noite ou Preto — a escolha
+ * fica em `braid-theme` (`light`, `dark` ou `black`), a mesma chave do seletor das
+ * Configurações. Sem preferencia nenhuma, abre na Névoa.
  *
- * O script roda no <head>, antes da primeira pintura, para a classe `dark` ja
- * estar no <html> quando o conteudo aparece. Enquanto nao ha escolha salva, ele
+ * O Preto e uma Noite de fundo puro: o <html> leva `dark black`, e so a paleta
+ * troca. O script roda no <head>, antes da primeira pintura, para as classes ja
+ * estarem no <html> quando o conteudo aparece. Enquanto nao ha escolha salva, ele
  * tambem acompanha a troca de esquema do sistema.
  */
-const themeScript = `(function(){try{var d=document.documentElement,q=window.matchMedia("(prefers-color-scheme: dark)");function a(){var t=localStorage.getItem("braid-theme");d.classList.toggle("dark",t?t==="dark":q.matches)}a();q.addEventListener("change",a)}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement,q=window.matchMedia("(prefers-color-scheme: dark)");function a(){var t=localStorage.getItem("braid-theme");d.classList.toggle("dark",t?t==="dark"||t==="black":q.matches);d.classList.toggle("black",t==="black")}a();q.addEventListener("change",a)}catch(e){}})()`;
 
 export const viewport: Viewport = {
   colorScheme: "light dark",

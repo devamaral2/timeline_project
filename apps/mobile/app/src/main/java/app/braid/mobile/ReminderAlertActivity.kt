@@ -28,6 +28,7 @@ import app.braid.mobile.data.reminder.taskDetailIntent
 import app.braid.mobile.domain.reminder.Reminder
 import app.braid.mobile.domain.reminder.isStillRelevant
 import app.braid.mobile.domain.settings.ThemeRepository
+import app.braid.mobile.domain.settings.isBlack
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.ui.reminders.ReminderAlertScreen
@@ -88,7 +89,7 @@ class ReminderAlertActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            BraidTheme(darkTheme = dark) {
+            BraidTheme(darkTheme = dark, black = choice.isBlack()) {
                 reminder?.let { shown ->
                     ReminderAlertScreen(
                         reminder = shown,

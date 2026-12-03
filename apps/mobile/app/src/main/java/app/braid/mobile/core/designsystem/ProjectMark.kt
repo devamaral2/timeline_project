@@ -56,14 +56,27 @@ class ProjectMarkColors(
     val text: Color,
 )
 
-/** As cores da marca de [project] no tema escuro ([dark]) ou claro. */
+/** As cores da marca de [project] no tema escuro ([dark]) ou claro; [black] é o Preto, que tem fundo e cinza próprios. */
 internal fun projectMarkColors(
     project: Project,
     dark: Boolean,
+    black: Boolean = false,
 ): ProjectMarkColors {
-    val background = if (dark) DarkTokens.background else LightTokens.background
+    val isBlack = dark && black
+    val background =
+        when {
+            isBlack -> BlackTokens.background
+            dark -> DarkTokens.background
+            else -> LightTokens.background
+        }
     if (project.personal) {
-        return ProjectMarkColors(if (dark) DarkTokens.mutedForeground else LightTokens.mutedForeground, background)
+        val gray =
+            when {
+                isBlack -> BlackTokens.mutedForeground
+                dark -> DarkTokens.mutedForeground
+                else -> LightTokens.mutedForeground
+            }
+        return ProjectMarkColors(gray, background)
     }
     val rgb =
         tagRgb(
@@ -91,7 +104,7 @@ fun ProjectMark(
     modifier: Modifier = Modifier,
     labelled: Boolean = false,
 ) {
-    val colors = projectMarkColors(project, LocalBraidDarkTheme.current)
+    val colors = projectMarkColors(project, LocalBraidDarkTheme.current, LocalBraidBlackTheme.current)
     val fontSize = with(LocalDensity.current) { MarkFontSize.toSp() }
     Box(
         modifier

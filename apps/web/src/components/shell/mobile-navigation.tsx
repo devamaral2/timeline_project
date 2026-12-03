@@ -13,6 +13,7 @@ import { type Box, boxOf, canFly, FLIGHT_BACK_MS, FLIGHT_OUT_MS, flightKeyframes
 import { HermesBot, useHermesBotState } from "@/components/ui/hermes-bot";
 import { AgendaNavIcon, ArtifactsNavIcon, TasksNavIcon } from "@/components/ui/nav-icons";
 import { SettingsView } from "./settings-view";
+import type { ThemeChoice } from "./theme-choice";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./shell.module.css";
 import type { HubCommandId } from "@/components/hub/hub-commands";
@@ -84,7 +85,7 @@ function NotificationsView({ userId }: { userId: string }) {
   return <section className={styles.notificationPanel} data-inline="true" aria-label="Notificações"><NotificationFeed userId={userId} state={state} /></section>;
 }
 
-export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, darkMode = false, onThemeToggle = () => {} }: { userId?: string; onHubOpenChange?: (open: boolean) => void; onMenuOpenChange?: (open: boolean) => void; darkMode?: boolean; onThemeToggle?: () => void }) {
+export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, theme = "light", onThemeChange = () => {} }: { userId?: string; onHubOpenChange?: (open: boolean) => void; onMenuOpenChange?: (open: boolean) => void; theme?: ThemeChoice; onThemeChange?: (theme: ThemeChoice) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const router = useRouter();
@@ -474,7 +475,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
             </button>)}
           </div>}
         </div> : panel === "hub" && hubView === "notifications" ? (userId ? <NotificationsView userId={userId} /> : <p className={styles.notificationEmpty}>Entre na sua conta para ver os avisos.</p>)
-          : panel === "hub" && hubView === "settings" ? <SettingsView darkMode={darkMode} onThemeToggle={onThemeToggle} onSignedOut={() => { closePanel(); router.replace("/"); }} />
+          : panel === "hub" && hubView === "settings" ? <SettingsView theme={theme} onThemeChange={onThemeChange} onSignedOut={() => { closePanel(); router.replace("/"); }} />
           : panel === "hub" && hubView === "create" ? <div className={styles.entityForm}>
             {kind === "Tarefa" ? <div className={styles.entityTaskHeading}>
               <span className={styles.entityTaskTypeName}>{taskVisual.label}</span>

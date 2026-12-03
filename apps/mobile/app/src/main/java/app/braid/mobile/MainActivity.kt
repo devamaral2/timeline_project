@@ -21,6 +21,7 @@ import app.braid.mobile.core.designsystem.BraidTheme
 import app.braid.mobile.domain.reminder.ReminderSync
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
+import app.braid.mobile.domain.settings.isBlack
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.domain.task.TaskChanges
 import app.braid.mobile.ui.navigation.AppNavHost
@@ -73,7 +74,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            BraidTheme(darkTheme = dark) {
+            BraidTheme(darkTheme = dark, black = choice.isBlack()) {
                 AppNavHost(
                     openTaskId = requestedTask,
                     onOpenTaskHandled = { requestedTask = null },
