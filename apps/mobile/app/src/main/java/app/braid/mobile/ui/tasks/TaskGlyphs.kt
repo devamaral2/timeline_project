@@ -181,6 +181,7 @@ fun TaskKindMark(
         SvgIcon(BraidIcons.taskKind(kind.code), size = 14.dp, color = tone, modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.width(6.dp))
         // Na web só o desenho ganha o verde da marca; o código segue apagado.
-        Text(text = kind.code, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+        val codeColor = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(text = kind.code, color = codeColor, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
     }
 }

@@ -20,8 +20,9 @@ class SleepNightTest {
         val cases = fixtureCases("sleep-night", "sleepNightOf")
         for (case in cases) {
             val night = sleepNightOf(sleepDataOf(case.args[0].jsonObject))
-            val stages = case.result.jsonObject.getValue("stages").jsonArray.map { it.jsonObject }
-            val signals = case.result.jsonObject.getValue("signals").jsonArray.map { it.jsonObject }
+            val result = case.result.jsonObject
+            val stages = result.objects("stages")
+            val signals = result.objects("signals")
 
             assertEquals(case.toString(), stages.map { it.getValue("label").jsonPrimitive.content }, night.stages.map { it.name })
             assertEquals(case.toString(), stages.map { it.getValue("minutes").jsonPrimitive.double }, night.stages.map { it.minutes })
@@ -44,6 +45,8 @@ class SleepNightTest {
         assertTrue(nights.any { !it.showsStages && !it.showsSignals })
         assertFalse(nights.any { it.stages.isNotEmpty() && it.stages.sumOf { stage -> stage.minutes } == 0.0 })
     }
+
+    private fun JsonObject.objects(key: String): List<JsonObject> = getValue(key).jsonArray.map { it.jsonObject }
 
     private fun sleepDataOf(input: JsonObject): SleepData {
         fun number(key: String): Double? = input[key]?.takeUnless { it is JsonNull }?.jsonPrimitive?.double
