@@ -110,7 +110,7 @@ function tail(file, lines = 40) {
   }
 }
 
-async function gate(clone, plan, context, workers) {
+async function gate(plan, context, workers) {
   for (const group of gateGroups(plan, { workers, scriptsDir: SCRIPT_DIR })) {
     const results = await runGroup(group, context);
     const failed = results.find((result) => !result.ok && !result.aborted);
@@ -209,7 +209,7 @@ async function main(args) {
   console.log("\nInstalando dependencias");
   execFileSync("pnpm", ["install", "--frozen-lockfile"], { cwd: clone, env, stdio: "inherit" });
   console.log("\nTestes");
-  if (!(await gate(clone, plan, context, workers))) {
+  if (!(await gate(plan, context, workers))) {
     mkdirSync(state.dir, { recursive: true });
     writeFileSync(state.failed, `${target}\n`);
     console.error("\nOs testes falharam: nada foi publicado nem implantado.");

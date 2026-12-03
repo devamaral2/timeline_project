@@ -69,17 +69,13 @@ timer implantam o mesmo commit duas vezes. Antes de ligar o timer, deixe o `depl
 
 ## Pré-requisitos desta máquina
 
-- Uma chave SSH dedicada, `~/.ssh/braid-pipeline-deploy`, e o `Host braid-deploy` no `~/.ssh/config`
-  (`User gha-deploy`, `IdentitiesOnly yes`). O seu usuário normal da VPS pede senha no `sudo`; o `gha-deploy` tem
-  `NOPASSWD` só para o `braid-deploy` (`docs/runbook/deploy-inicial-cicd.md`). Na VPS, como root, acrescente a
-  chave pública ao `authorized_keys` dele com o mesmo comando forçado da chave do Actions:
-
-  ```bash
-  printf 'restrict,command="/opt/braid/bin/ssh-deploy-entry" %s\n' "$(cat chave-publica.pub)" \
-    >> /var/lib/gha-deploy/.ssh/authorized_keys
-  ```
-
-  O comando forçado só aceita `sudo -n /opt/braid/bin/braid-deploy <sha de 40 hex>`; a chave não abre shell.
+- **Acesso de deploy, uma vez por máquina:** `pnpm pipeline:bootstrap`. Gera a chave dedicada
+  `~/.ssh/braid-pipeline-deploy`, cria o `Host braid-deploy` no `~/.ssh/config` (`User gha-deploy`) e autoriza a chave
+  na VPS. Esse é o único passo que pede a **sua senha de `sudo` na VPS**: escrever no `authorized_keys` do
+  `gha-deploy` exige root, e o seu usuário normal pede senha no `sudo`; o `gha-deploy` tem `NOPASSWD` só para o
+  `braid-deploy` (`docs/runbook/deploy-inicial-cicd.md`). A chave entra com o mesmo comando forçado da chave do
+  Actions (`restrict,command="/opt/braid/bin/ssh-deploy-entry"`): só aceita `sudo -n /opt/braid/bin/braid-deploy
+  <sha de 40 hex>` e não abre shell. É idempotente, e `pnpm pipeline:bootstrap --check` só testa se já funciona.
   Para testar só o deploy, sem publicar o APK: `pnpm pipeline --no-app`.
 - `rclone` com o remote `gdrive` e `apps/mobile/.secrets/release.env` na principal (veja `docs/mobile-release.md`).
 - Android SDK em `~/Android/Sdk` (ou `ANDROID_HOME`) e Java 21, para os testes do mobile.
