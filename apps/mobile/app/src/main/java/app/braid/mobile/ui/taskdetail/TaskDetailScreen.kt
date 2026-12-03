@@ -31,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,7 +71,8 @@ import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.core.designsystem.tagColors
+import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.task.RequestRelation
 import app.braid.mobile.domain.task.TaskActor
@@ -437,12 +439,15 @@ private fun Header(
     val task = content.task
     var statusOpen by rememberSaveable { mutableStateOf(false) }
     var priorityOpen by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TaskKindMark(task.card.kind)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TaskKindMark(task.card.kind, brand = true)
         Text(
             text = task.card.name,
             color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Normal, lineHeight = 36.sp),
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.02).em,
         )
         if (task.hasHumanControls) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -550,7 +555,7 @@ private fun SectionLabel(
             )
         }
         Spacer(Modifier.width(12.dp))
-        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(Modifier.weight(1f), color = hairlineColor())
     }
 }
 
@@ -580,10 +585,8 @@ internal fun FactRow(
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = HAIRLINE_ALPHA))
+    HorizontalDivider(color = hairlineColor())
 }
-
-private const val HAIRLINE_ALPHA = 0.6f
 
 @Composable
 internal fun FactText(text: String) {
@@ -607,7 +610,7 @@ private fun InfoSection(
     val context = LocalContext.current
     Section("Informações") {
         Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = hairlineColor())
             // O projeto da tarefa troca pela edição; aqui a linha abre os detalhes dele.
             FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
             info.start?.let { FactRow("Início") { FactText(it) } }
@@ -664,15 +667,7 @@ private fun InfoSection(
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        info.tags.forEach { tag ->
-                            Text(
-                                "#$tag",
-                                color = tagColors(tag).color,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
+                        info.tags.forEach { tag -> TagText(tag) }
                     }
                 }
             }
@@ -734,10 +729,10 @@ internal fun openMap(
 private const val CLAMP_LENGTH = 180
 private const val CLAMP_LINES = 3
 
-/** A descrição das Informações: o rótulo em mono e o texto. */
+/** A descrição das Informações: o rótulo em mono e o texto inteiro. */
 @Composable
 private fun Description(text: String) {
-    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = "DESCRIÇÃO",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -746,7 +741,13 @@ private fun Description(text: String) {
             lineHeight = 16.sp,
             letterSpacing = 0.08.em,
         )
-        ClampedText(text)
+        // Inteira, sem "Ler mais": o texto corrido da tarefa aparece por completo.
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 16.sp,
+            lineHeight = 26.sp,
+        )
     }
 }
 
@@ -831,7 +832,7 @@ internal fun LinkedSection(
             )
         } else {
             cards.forEachIndexed { index, card ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                if (index > 0) HorizontalDivider(color = hairlineColor())
                 LinkedRow(card, now, onClick = { onOpenTask(card.id) })
             }
         }
@@ -847,22 +848,22 @@ private fun LinkedRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
         TaskStatusGlyph(actor = card.actor, status = card.status, size = 20.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 card.name,
                 color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 15.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.5.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TaskKindMark(card.kind)
-                Text(cardWhenLabel(card, now), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                TaskKindMark(card.kind, brand = true)
+                RelationMeta(cardWhenLabel(card, now))
             }
         }
     }
@@ -881,18 +882,18 @@ private fun RequestsSection(
         REQUEST_GROUPS.forEach { (relation, label) ->
             val group = requests.filter { it.relation == relation }
             if (group.isNotEmpty()) {
-                Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = label.uppercase(),
                         modifier = Modifier.semantics { heading() },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = documentTokens().faint,
                         fontFamily = BraidMonoFont,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         letterSpacing = 0.08.em,
                     )
                     group.forEachIndexed { index, request ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        if (index > 0) HorizontalDivider(color = hairlineColor())
                         RequestRow(request, onClick = { onOpenTask(request.id) })
                     }
                 }
@@ -907,30 +908,49 @@ private fun RequestRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.size(width = 20.dp, height = 24.dp), contentAlignment = Alignment.Center) {
-            SvgIcon(
-                BraidIcons.bot,
-                size = 18.dp,
-                color = braidTokens().success,
-                strokeWidth = 1.75f,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+        // O ícone do tipo do pedido, só o desenho: o contorno verde da marca, sem borda e sem fundo, na altura da primeira linha.
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            TaskKindMark(request.kind, brand = true, showCode = false)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 request.name,
                 color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 15.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.5.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
             )
-            Text(momentLabel(request.at), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+            RelationMeta(momentLabel(request.at))
         }
     }
+}
+
+/** A linha de apoio de uma relação: 11,5sp apagada, em números tabulares. */
+@Composable
+private fun RelationMeta(text: String) {
+    Text(
+        text,
+        color = documentTokens().faint,
+        fontSize = 11.5.sp,
+        lineHeight = 16.sp,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+    )
+}
+
+/** Uma `#tag` do registro: mono neutro e apagado, sem cor própria (a cor fica para o tipo). */
+@Composable
+internal fun TagText(tag: String) {
+    Text(
+        "#$tag",
+        color = documentTokens().faint,
+        fontFamily = BraidMonoFont,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+    )
 }
 
 @Composable

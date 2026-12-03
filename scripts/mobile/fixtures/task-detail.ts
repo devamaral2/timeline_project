@@ -61,9 +61,10 @@ const full = task({
   recurrence: { id: "rec-1", occurrenceOn: "2026-09-14", detached: false, rule: weeklyRule },
   revision: 4,
   requests: [
+    // Os pedidos dizem o tipo da tarefa deles (#190); o primeiro vem sem `kind`, como uma resposta antiga da API.
     { id: "req-1", name: "Marque a reunião de planejamento", relation: "generates", at: "2026-09-01T12:00:00.000Z" },
-    { id: "req-2", name: "Mude para as 18h30", relation: "updates", at: "2026-09-10T15:00:00.000Z" },
-    { id: "req-3", name: "Adicione o local", relation: "updates", at: "2026-09-12T15:05:00.000Z" },
+    { id: "req-2", name: "Mude para as 18h30", kind: "chat", relation: "updates", at: "2026-09-10T15:00:00.000Z" },
+    { id: "req-3", name: "Adicione o local", kind: "build_request", relation: "updates", at: "2026-09-12T15:05:00.000Z" },
   ],
 });
 

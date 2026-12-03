@@ -31,6 +31,7 @@ import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.agentStatusName
 import app.braid.mobile.domain.task.humanStatusName
+import app.braid.mobile.domain.task.taskKindName
 
 /** O nome curto do status de agente, o de `agentStatusNames` do web ("Na fila"); o status desconhecido não tem. */
 fun agentStatusLabel(status: TaskStatus?): String? = agentStatusName(status)
@@ -149,16 +150,36 @@ fun TaskKindIcon(
     )
 }
 
-/** O ícone do tipo com o código escrito em mono ao lado; o código é o que o leitor de tela anuncia. */
+/**
+ * O ícone do tipo com o código escrito em mono ao lado; o código é o que o leitor de tela anuncia. Com [brand] (o detalhe),
+ * o tipo de agente sai no contorno verde da marca, sem borda e sem fundo; o de pessoa segue neutro. Sem [showCode] só o
+ * desenho fica, e o nome do tipo é o que o leitor de tela anuncia.
+ */
 @Composable
 fun TaskKindMark(
     kind: TaskKind,
     modifier: Modifier = Modifier,
+    brand: Boolean = false,
+    showCode: Boolean = true,
 ) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val tone = if (brand && kind.actor == TaskActor.Agent) braidTokens().brand else MaterialTheme.colorScheme.onSurfaceVariant
+    if (!showCode) {
+        SvgIcon(
+            BraidIcons.taskKind(kind.code),
+            size = 16.dp,
+            color = tone,
+            strokeWidth = 1.9f,
+            modifier =
+                modifier.semantics {
+                    contentDescription = taskKindName(kind)
+                    role = Role.Image
+                },
+        )
+        return
+    }
     Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        SvgIcon(BraidIcons.taskKind(kind.code), size = 14.dp, color = muted, modifier = Modifier.clearAndSetSemantics {})
+        SvgIcon(BraidIcons.taskKind(kind.code), size = 14.dp, color = tone, modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.width(6.dp))
-        Text(text = kind.code, color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+        Text(text = kind.code, color = tone, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
     }
 }

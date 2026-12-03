@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,12 +50,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.markdown.SUMMARY_ROWS_SHOWN
 import app.braid.mobile.domain.markdown.SUMMARY_TEXT_FOLD
 import app.braid.mobile.domain.markdown.SummaryCard
@@ -190,13 +191,13 @@ private fun CardBox(
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape),
+            .border(1.dp, hairlineColor(), shape),
     ) { content() }
 }
 
 @Composable
 private fun Hairline() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+    HorizontalDivider(color = hairlineColor())
 }
 
 /** A linha da fonte quando ela não é um vídeo: o site, que abre fora do app, e o autor. */
@@ -219,13 +220,13 @@ private fun SourceLine(
     )
 }
 
-/** Os números do topo: até três, na serifa, com o que cada um conta embaixo. */
+/** Os números do topo: até três, em Sans tabular, com o que cada um conta embaixo. */
 @Composable
 private fun ScoreCard(score: List<SummaryScore>) {
     CardBox {
         Row(Modifier.height(IntrinsicSize.Min)) {
             score.forEachIndexed { index, entry ->
-                if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
+                if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(hairlineColor()))
                 Column(
                     Modifier
                         .weight(1f)
@@ -236,9 +237,11 @@ private fun ScoreCard(score: List<SummaryScore>) {
                     Text(
                         "${entry.value}",
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontFamily = BraidDisplayFont,
-                        fontSize = 28.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 24.sp,
                         lineHeight = 28.sp,
+                        letterSpacing = (-0.02).em,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                     Text(entry.label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
                 }
@@ -274,11 +277,10 @@ private fun SummaryCardBox(
                     card.title,
                     Modifier.semantics { heading() },
                     color = ink,
-                    fontFamily = BraidDisplayFont,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 24.sp,
-                    lineHeight = 30.sp,
-                    letterSpacing = (-0.01).em,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 19.sp,
+                    lineHeight = 25.sp,
+                    letterSpacing = (-0.015).em,
                 )
             } else {
                 val large = card.kicker != null
@@ -555,7 +557,7 @@ private fun RowLine(
             .then(if (href != null) Modifier.clickable(role = Role.Button, onClick = { onOpen(href) }) else Modifier)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         row.time?.let {
             Text(
@@ -604,7 +606,7 @@ private fun PeakTrack(
     val ranges = remember(rows) { rows.mapNotNull { it.range } }
     val times = remember(rows) { rows.mapNotNull { row -> row.time.takeIf { row.range != null } }.joinToString(", ") }
     val rail = MaterialTheme.colorScheme.secondary
-    val ink = MaterialTheme.colorScheme.onBackground
+    val ink = braidTokens().brand
     val faint = documentTokens().faint
     Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(Modifier.fillMaxWidth().height(8.dp).semantics { contentDescription = "Onde ficam no vídeo: $times" }) {

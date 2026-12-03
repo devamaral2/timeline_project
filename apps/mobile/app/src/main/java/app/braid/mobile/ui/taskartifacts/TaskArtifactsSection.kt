@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.task.ArtifactSource
@@ -47,12 +50,12 @@ import app.braid.mobile.domain.task.artifactPositions
 import app.braid.mobile.domain.task.hasInlineContent
 import app.braid.mobile.domain.task.mealCaloriesKcal
 import app.braid.mobile.ui.documents.ArtifactContent
-import app.braid.mobile.ui.documents.DocumentIcons
+import app.braid.mobile.ui.documents.ArtifactTypeCapsule
 import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskedit.AddButton
 
 /**
- * A seção Artefatos do detalhe: os artefatos da tarefa, na ordem da API. Cada um é um cartão com o ícone do tipo, o
+ * A seção Artefatos do detalhe: os artefatos da tarefa, na ordem da API. Cada um é um cartão com a cápsula do tipo, o
  * nome (que abre o detalhe do artefato) e, em mono, a posição, o código do tipo e a relação (`1 · text · uses`); o que
  * a tarefa criou não tem posição. "catálogo global" aparece só no do catálogo. Dentro vem o conteúdo, aberto, que a seta
  * recolhe. Na refeição o rodapé soma as calorias dos alimentos. Com [onAdd] a seção aparece sempre, com a ação que abre o
@@ -113,37 +116,34 @@ private fun ArtifactCard(
     val artifact = link.artifact
     val hasContent = hasInlineContent(artifact)
     var open by rememberSaveable(artifact.id) { mutableStateOf(true) }
-    val outline = MaterialTheme.colorScheme.outline
-    Column(Modifier.fillMaxWidth().border(1.dp, outline, RoundedCornerShape(CARD_RADIUS.dp)).clip(RoundedCornerShape(CARD_RADIUS.dp))) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SvgIcon(
-                DocumentIcons.glyph(artifact.type),
-                size = 20.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+    val hairline = hairlineColor()
+    Column(Modifier.fillMaxWidth().border(1.dp, hairline, RoundedCornerShape(CARD_RADIUS.dp)).clip(RoundedCornerShape(CARD_RADIUS.dp))) {
+        // A cápsula do tipo, o nome e a seta partem da primeira linha.
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp), verticalAlignment = Alignment.Top) {
+            ArtifactTypeCapsule(artifact.typeCode, Modifier.padding(top = 12.dp))
             Column(
                 Modifier
                     .weight(1f)
                     .clickable(role = Role.Button) { onOpenArtifact(artifact.id) }
                     .defaultMinSize(minHeight = 48.dp)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     artifact.name,
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         artifactMetaLine(position, link),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = documentTokens().faint,
                         fontFamily = BraidMonoFont,
-                        fontSize = 12.sp,
-                        lineHeight = 20.sp,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
                     if (artifact.global) Muted(GLOBAL_CATALOG_LABEL)
                 }

@@ -65,10 +65,24 @@ data class AgentFileData(
     val description: String?,
 ) : ArtifactData
 
+/**
+ * O sono de uma noite. [trackedSleepTime] e [score] são sempre lidos; o resto (a noite enriquecida, #192) é opcional e
+ * nulo nos registros antigos. Um zero é um valor informado, não ausência.
+ */
 data class SleepData(
     /** Minutos. */
     val trackedSleepTime: Double,
     val score: Double,
+    /** O horário em que deitou ("01:44"). */
+    val bedtime: String? = null,
+    /** O horário em que acordou ("05:01"). */
+    val wakeTime: String? = null,
+    val deepMinutes: Double? = null,
+    val lightMinutes: Double? = null,
+    val remMinutes: Double? = null,
+    val awakeMinutes: Double? = null,
+    val restingHeartRateBpm: Double? = null,
+    val awakenings: Int? = null,
 ) : ArtifactData
 
 data class WorkoutCatalogData(

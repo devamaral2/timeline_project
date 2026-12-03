@@ -35,7 +35,12 @@ enum class TaskKind(
     Step("step"),
     ;
 
+    /** Quem executa o tipo: os quatro de pessoa (`common`, `meal`, `sleep`, `training`) são humanos, todos os outros, de agente. */
+    val actor: TaskActor get() = if (this in HUMAN_KINDS) TaskActor.Human else TaskActor.Agent
+
     companion object {
+        private val HUMAN_KINDS = setOf(Common, Meal, Sleep, Training)
+
         fun fromCode(code: String): TaskKind = entries.firstOrNull { it.code == code } ?: error("Tipo de tarefa desconhecido: $code")
     }
 }

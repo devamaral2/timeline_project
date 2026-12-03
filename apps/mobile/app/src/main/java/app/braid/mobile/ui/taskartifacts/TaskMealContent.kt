@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
@@ -87,9 +88,11 @@ fun TaskMealContent(
                         Text(
                             kcal,
                             color = MaterialTheme.colorScheme.onBackground,
-                            fontFamily = BraidDisplayFont,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 36.sp,
                             lineHeight = 40.sp,
+                            letterSpacing = (-0.025).em,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             maxLines = 1,
                         )
                         Text("kcal", color = muted, fontSize = 13.sp, lineHeight = 24.sp)

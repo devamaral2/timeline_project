@@ -67,10 +67,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.core.network.thirdPartyImageLoader
 import app.braid.mobile.domain.markdown.InlineRun
 import app.braid.mobile.domain.markdown.MarkdownBlock
@@ -154,7 +154,7 @@ private fun MarkdownBlocks(
                 is MarkdownBlock.ListBlock -> ListBlock(block)
                 is MarkdownBlock.Code -> CodeBlock(block.text)
                 is MarkdownBlock.Quote -> QuoteBlock(block)
-                MarkdownBlock.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                MarkdownBlock.Rule -> HorizontalDivider(color = hairlineColor())
                 is MarkdownBlock.Table -> TableBlock(block)
             }
         }
@@ -167,7 +167,7 @@ private val BODY = TextStyle(fontSize = 16.sp, lineHeight = 26.sp)
 private fun HeadingBlock(block: MarkdownBlock.Heading) {
     val style =
         when (block.level) {
-            1 -> TextStyle(fontFamily = BraidDisplayFont, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Normal)
+            1 -> TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em)
             2 -> TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
             else -> TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -337,7 +337,7 @@ private fun CodeBlock(text: String) {
 
 @Composable
 private fun QuoteBlock(block: MarkdownBlock.Quote) {
-    val line = MaterialTheme.colorScheme.outline
+    val line = hairlineColor()
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Box(Modifier.width(2.dp).fillMaxHeight().background(line))
         MarkdownBlocks(block.blocks, Modifier.padding(start = 14.dp, top = 2.dp, bottom = 2.dp), spacing = 8)

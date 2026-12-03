@@ -37,6 +37,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
 import app.braid.mobile.domain.request.ConversationModel
@@ -101,7 +102,7 @@ private fun ConversationStrip(
             Text(conversation.firstText, color = scheme.onBackground, fontSize = 15.sp, lineHeight = 22.sp)
         }
         conversation.progress?.let { progress ->
-            HorizontalDivider(Modifier.padding(horizontal = PAGE_MARGIN), color = scheme.outline)
+            HorizontalDivider(Modifier.padding(horizontal = PAGE_MARGIN), color = hairlineColor())
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = PAGE_MARGIN, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -116,7 +117,7 @@ private fun ConversationStrip(
                 Text(progress, color = muted, fontSize = 13.sp, lineHeight = 18.sp)
             }
         }
-        HorizontalDivider(Modifier.padding(horizontal = PAGE_MARGIN), color = scheme.outline)
+        HorizontalDivider(Modifier.padding(horizontal = PAGE_MARGIN), color = hairlineColor())
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(horizontal = PAGE_MARGIN),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -162,7 +163,7 @@ internal fun ChatInfoSection(
     val models = modelsOf(request)
     Section("Informações") {
         Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = hairlineColor())
             if (models.isNotEmpty()) {
                 FactRow("Modelos") {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
