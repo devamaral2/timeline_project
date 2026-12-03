@@ -25,6 +25,7 @@ describe("sleepEditOutput", () => {
 
   test.each([
     ["data fora do formato", { date: "02/12/2026" }],
+    ["data que nao existe no calendario", { date: "2026-02-30" }],
     ["horario fora de HH:MM", { wakeTime: "5h10" }],
     ["hora 24", { bedtime: "24:00" }],
     ["minutos negativos", { remMinutes: -1 }],
@@ -55,5 +56,6 @@ describe("entityOutput: tarefa de sono", () => {
   test("recusa horario e data fora do formato", () => {
     expect(entityOutput.safeParse({ tasks: [sleepTask({ sleep: { bedtime: "1h44" } })] }).success).toBe(false);
     expect(entityOutput.safeParse({ tasks: [sleepTask({ sleep: { date: "ontem" } })] }).success).toBe(false);
+    expect(entityOutput.safeParse({ tasks: [sleepTask({ sleep: { date: "2026-02-30" } })] }).success).toBe(false);
   });
 });

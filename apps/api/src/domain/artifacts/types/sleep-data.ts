@@ -1,19 +1,11 @@
 import type { SleepData } from "@repo/contracts";
+import { sleepDateSchema } from "@repo/contracts/schemas";
 import { ArtifactValidationError } from "../errors/artifact.errors";
 
 export type { SleepData };
 
 const MINUTE_FIELDS = ["deepMinutes", "lightMinutes", "remMinutes", "awakeMinutes"] as const;
 const CLOCK_FIELDS = ["bedtime", "wakeTime"] as const;
-
-/** Um dia civil `AAAA-MM-DD` que existe no calendario. */
-function isRealDay(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
 
 export function parseSleepData(data: unknown, schemaVersion: number): SleepData {
   if (schemaVersion !== 1) {
@@ -35,7 +27,7 @@ export function parseSleepData(data: unknown, schemaVersion: number): SleepData 
   const parsed: SleepData = { trackedSleepTime: source.trackedSleepTime, score: source.score };
 
   if (source.date !== undefined) {
-    if (typeof source.date !== "string" || !isRealDay(source.date)) {
+    if (typeof source.date !== "string" || !sleepDateSchema.safeParse(source.date).success) {
       throw new ArtifactValidationError("Sleep data date must be a real day as YYYY-MM-DD");
     }
     parsed.date = source.date;

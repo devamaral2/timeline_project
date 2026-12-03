@@ -3,6 +3,9 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { type ApiClient, ApiError } from "./api-client";
 
+/** O horario local `HH:MM` (a mesma regra de `sleepWallClockSchema` dos contratos, que o MCP nao importa). */
+const WALL_CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
 const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
@@ -252,8 +255,8 @@ export function registerTools(server: McpServer, api: ApiClient): void {
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("The day the person woke up, YYYY-MM-DD, e.g. '2026-12-02'."),
         trackedSleepTime: z.number().min(0).describe("Total minutes slept, e.g. 3h15 = 195."),
         score: z.number().min(0).max(100).describe("The watch's sleep score, 0 to 100."),
-        bedtime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().describe("When the person went to bed, local 'HH:MM', e.g. '01:44'."),
-        wakeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().describe("When the person woke up, local 'HH:MM', e.g. '05:01'."),
+        bedtime: WALL_CLOCK.optional().describe("When the person went to bed, local 'HH:MM', e.g. '01:44'."),
+        wakeTime: WALL_CLOCK.optional().describe("When the person woke up, local 'HH:MM', e.g. '05:01'."),
         deepMinutes: z.number().min(0).optional().describe("Minutes of deep sleep."),
         lightMinutes: z.number().min(0).optional().describe("Minutes of light sleep."),
         remMinutes: z.number().min(0).optional().describe("Minutes of REM sleep."),

@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import {
-  ArtifactValidationError, TaskValidationError, type Artifact, type FoodData, type SleepData, type TrainingData,
+  ArtifactValidationError, sleepNightsOf, TaskValidationError, type Artifact, type FoodData, type SleepData, type TrainingData,
 } from "../../domain";
 import type { EntityBatchWriter } from "../../domain/ports";
 import { AgentRunCancelledError, InvalidInputError } from "../agent/errors/agent.errors";
@@ -131,11 +131,27 @@ export class RequestTargetEditWorker {
       const spoken = spokenSleepNight(edit);
       const changed = Object.keys(spoken).length > 0;
       if (!changed && edit.name === null && edit.tags === null) continue;
-      await rejecting(() => session.reviseArtifactById(edit.id, (existing) => existing.revise({
-        name: edit.name ?? undefined, tags: edit.tags ?? undefined,
-        data: changed ? { ...(existing.data as SleepData), ...spoken } : undefined,
-      })));
+      await rejecting(async () => {
+        if (spoken.date !== undefined) await this.requireFreeNightDate(edit.id, spoken.date);
+        await session.reviseArtifactById(edit.id, (existing) => existing.revise({
+          name: edit.name ?? undefined, tags: edit.tags ?? undefined,
+          data: changed ? { ...(existing.data as SleepData), ...spoken } : undefined,
+        }));
+      });
     }
+  }
+
+  /**
+   * A `date` e a chave da noite (dono, `date`): mudar a data de uma noite para a de OUTRA noite do mesmo dono faria
+   * duas noites disputarem a chave, e o Hermes passaria a atualizar a errada. Recusa como erro de validacao.
+   */
+  private async requireFreeNightDate(id: string, date: string): Promise<void> {
+    const { artifacts } = this.deps.repositories;
+    const night = await artifacts.findById(id);
+    if (!night?.userId || (night.data as SleepData).date === date) return;
+    const taken = sleepNightsOf(await artifacts.listByUserId(night.userId, { types: ["sleep"] }), night.userId)
+      .some((other) => other.artifact.id !== id && other.date === date);
+    if (taken) throw new ArtifactValidationError(`Another sleep night of this owner already has the date ${date}`);
   }
 
   /**

@@ -122,6 +122,22 @@ describe("tarefas novas", () => {
     ]);
   });
 
+  test("tarefa de sono dita sem nota: a tarefa e o artefato nascem, com os campos ditos e nota e duracao zero", async () => {
+    const ctx = setupRequest("dormi da 1h44 às 5h01");
+    const payload = await addStep(ctx, "s1", "entity");
+    ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({
+      name: "Dormir", kind: "sleep", sleep: { date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01" },
+    })] }));
+
+    await ctx.worker.run(payload);
+
+    expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+    expect(ctx.batchWriter.commits[0]?.artifacts[0]).toMatchObject({ entity: { type: "sleep", data: {
+      date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", trackedSleepTime: 0, score: 0,
+    } } });
+    expect(ctx.database.tasks[0]).toMatchObject({ kind: "sleep" });
+  });
+
   test("tarefa de sono sem noite dita: nenhum artefato nasce e nada muda", async () => {
     const ctx = setupRequest("vou dormir agora");
     const payload = await addStep(ctx, "s1", "entity");
@@ -143,14 +159,14 @@ describe("tarefas novas", () => {
     expect(ctx.batchWriter.commits[0]?.artifacts).toEqual([]);
   });
 
-  test("uma noite com data inexistente derruba o passo (rejected) sem gravar", async () => {
+  test("uma noite com data inexistente derruba o passo (agent_invalid, pelo schema do agente) sem gravar", async () => {
     const ctx = setupRequest();
     const payload = await addStep(ctx, "s1", "entity");
     ctx.gateway.outputs.set("entity", entityAnswer({ tasks: [task({ name: "Dormir", kind: "sleep", sleep: { date: "2026-02-31", trackedSleepTime: 100, score: 1 } })] }));
 
     await ctx.worker.run(payload);
 
-    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "rejected" });
+    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "agent_invalid" });
     expect(ctx.batchWriter.commits).toHaveLength(0);
   });
 

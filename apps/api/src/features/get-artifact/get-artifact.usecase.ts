@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { ArtifactOwnershipError, type Artifact } from "../../domain";
+import { ArtifactOwnershipError, sleepNightsOf, type Artifact } from "../../domain";
 import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "../../domain/ports";
 import type { ArtifactDto, SleepData, SleepPreviousNight } from "@repo/contracts";
 import { shiftDayKey } from "@repo/timeline";
@@ -42,14 +42,12 @@ export class GetArtifactUseCase {
     const date = nightDateOf(artifact);
     if (!date || !artifact.userId) return null;
     const earliest = shiftDayKey(date, -PREVIOUS_NIGHT_MAX_GAP_DAYS);
-    const candidates = (await this.artifactRepository.listByUserId(artifact.userId, { types: ["sleep"] })).flatMap((candidate) => {
-      const candidateDate = nightDateOf(candidate);
-      const eligible = candidate.id !== artifact.id && candidate.userId === artifact.userId && candidateDate !== undefined && candidateDate < date && candidateDate >= earliest;
-      return eligible ? [{ candidate, date: candidateDate }] : [];
-    });
-    // Duas noites com a mesma data (a spec deixa de fora): vale a mais antiga, como na gravação do Hermes.
-    candidates.sort((left, right) => right.date.localeCompare(left.date) || left.candidate.createdAt.getTime() - right.candidate.createdAt.getTime() || left.candidate.id.localeCompare(right.candidate.id));
-    const best = candidates[0];
-    return best ? { date: best.date, data: best.candidate.data as SleepData } : null;
+    // Da mais antiga para a mais recente: a anterior e a ultima data dentro da janela, e, havendo duas nessa data
+    // (a spec deixa de fora), vale a mais antiga, como na gravacao do Hermes.
+    const candidates = sleepNightsOf(await this.artifactRepository.listByUserId(artifact.userId, { types: ["sleep"] }), artifact.userId)
+      .filter((night) => night.artifact.id !== artifact.id && night.date < date && night.date >= earliest);
+    const latest = candidates.at(-1)?.date;
+    const best = candidates.find((night) => night.date === latest);
+    return best ? { date: best.date, data: best.artifact.data as SleepData } : null;
   }
 }

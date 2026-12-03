@@ -133,12 +133,52 @@ describe("sleep-edit", () => {
     expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual({ trackedSleepTime: 400, score: 70, date: "2026-12-01" });
   });
 
-  test("uma data que nao existe no calendario falha como erro de validacao do artefato (rejected) e nada e gravado", async () => {
+  test("uma data que nao existe no calendario e recusada ja pelo schema do agente e nada e gravado", async () => {
     const ctx = setupRequest();
     const sleep = await seed(ctx, "sleep", NIGHT, "Sono");
     await editSleep(ctx, sleep.id, { date: "2026-02-31" });
-    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "rejected" });
+    expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "agent_invalid" });
     expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual(NIGHT);
+  });
+
+  describe("a data e a chave da noite", () => {
+    const seedNights = async (ctx: Ctx) => ({
+      first: await seed(ctx, "sleep", { ...NIGHT, date: "2026-12-01" }, "Noite de 01/12"),
+      second: await seed(ctx, "sleep", NIGHT, "Noite de 02/12"),
+    });
+
+    test("mudar a data para a de outra noite do mesmo dono e recusado (rejected) e nada e gravado", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await editSleep(ctx, second.id, { date: "2026-12-01", deepMinutes: 50 });
+      expect(ctx.store.stepRecords[0]).toMatchObject({ status: "failed", errorCode: "rejected" });
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toEqual(NIGHT);
+    });
+
+    test("uma data livre passa", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await editSleep(ctx, second.id, { date: "2026-12-04" });
+      expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toEqual({ ...NIGHT, date: "2026-12-04" });
+    });
+
+    test("repetir a propria data passa", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await editSleep(ctx, second.id, { date: NIGHT.date, deepMinutes: 10 });
+      expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toEqual({ ...NIGHT, deepMinutes: 10 });
+    });
+
+    test("a data de uma noite de outro dono nao conta", async () => {
+      const ctx = setupRequest();
+      const { second } = await seedNights(ctx);
+      await ctx.artifactRepository.save(Artifact.create({ userId: "user-2", type: "sleep", data: { ...NIGHT, date: "2026-12-05" } }));
+      await editSleep(ctx, second.id, { date: "2026-12-05" });
+      expect(ctx.store.stepRecords[0]?.status).toBe("completed");
+      expect((await ctx.artifactRepository.findById(second.id))?.data).toMatchObject({ date: "2026-12-05" });
+    });
   });
 
   test.each([

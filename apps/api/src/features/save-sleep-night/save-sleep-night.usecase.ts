@@ -1,6 +1,6 @@
 import type { SleepData, SleepNightInput, SleepNightResult } from "@repo/contracts";
 import { shiftDayKey, zonedTimeAt } from "@repo/timeline";
-import { Task, type Artifact, type ArtifactModel } from "../../domain";
+import { sleepNightsOf, Task, type Artifact, type ArtifactModel } from "../../domain";
 import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, TaskRepository } from "../../domain/ports";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
@@ -126,9 +126,7 @@ export class SaveSleepNightUseCase {
   /** O artefato de Sono do dono com esta data; havendo mais de um, o mais antigo. */
   private async nightOf(userId: string, date: string): Promise<Artifact | undefined> {
     const sleeps = await this.artifactRepository.listByUserId(userId, { types: ["sleep"] });
-    return sleeps
-      .filter((artifact) => artifact.userId === userId && (artifact.data as SleepData).date === date)
-      .sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime() || left.id.localeCompare(right.id))[0];
+    return sleepNightsOf(sleeps, userId).find((night) => night.date === date)?.artifact;
   }
 
   /** A tarefa de pessoa, de tipo sono, que criou o artefato e ainda existe. */

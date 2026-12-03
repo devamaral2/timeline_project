@@ -85,10 +85,15 @@ export async function stageNewTasks(
         name,
         data: { inputText: item.foods?.trim() ?? "" },
       }] } : {}),
-      // A noite dita vira o artefato de Sono que a tarefa cria; sem ela nada muda.
+      // A noite dita vira o artefato de Sono que a tarefa cria; sem ela nada muda. Duracao e nota que a pessoa nao
+      // disse nascem zeradas, como no construtor de artefatos: sem elas o dominio recusaria a noite e o passo todo.
       ...(item.kind === "sleep" && item.sleep ? { artifacts: [{
         type: "sleep" as const,
-        data: spokenSleepNight(item.sleep),
+        data: {
+          ...spokenSleepNight(item.sleep),
+          trackedSleepTime: item.sleep.trackedSleepTime ?? 0,
+          score: item.sleep.score ?? 0,
+        },
       }] } : {}),
     }, { derivedArtifacts: false });
     if (!result.ok) throw new StepFailure("rejected");

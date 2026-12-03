@@ -338,6 +338,8 @@ test.each([
   ["zero resting heart rate", { restingHeartRateBpm: 0 }],
   ["empty bedtime", { bedtime: "" }],
   ["blank wake time", { wakeTime: "  " }],
+  ["a bedtime without zero padding", { bedtime: "1:44" }],
+  ["a wake time of free text", { wakeTime: "de madrugada" }],
   ["unknown key", { snoring: 3 }],
 ])("a sleep artifact refuses %s", (_label, extra) => {
   const data = { trackedSleepTime: 420, score: 80, ...extra };

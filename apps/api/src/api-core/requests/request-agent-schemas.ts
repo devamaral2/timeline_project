@@ -1,4 +1,5 @@
 import type { SleepData } from "@repo/contracts";
+import { sleepDateSchema, sleepWallClockSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES } from "../../domain";
 
@@ -25,15 +26,15 @@ const project = z.string().nullable().default(null);
  */
 const sleepNightFields = {
   /** O dia em que a pessoa acordou, `AAAA-MM-DD`. */
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  date: sleepDateSchema.nullable().default(null),
   /** Minutos totais de sono. */
   trackedSleepTime: z.number().min(0).nullable().default(null),
   /** Nota de 0 a 100. */
   score: z.number().min(0).max(100).nullable().default(null),
   /** Horario em que deitou, `HH:MM`. */
-  bedtime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
+  bedtime: sleepWallClockSchema.nullable().default(null),
   /** Horario em que acordou, `HH:MM`. */
-  wakeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
+  wakeTime: sleepWallClockSchema.nullable().default(null),
   deepMinutes: z.number().min(0).nullable().default(null),
   lightMinutes: z.number().min(0).nullable().default(null),
   remMinutes: z.number().min(0).nullable().default(null),
