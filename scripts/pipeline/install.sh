@@ -33,9 +33,24 @@ esac
 
 cd "$SCRIPT_DIR"
 MAIN_ROOT="$(main_worktree_root)"
-RUN="$MAIN_ROOT/scripts/pipeline/run.sh"
+# O servico roda o run.sh do CLONE do pipeline (sempre a origin/main), nunca o da pasta de trabalho: o que estiver
+# checado na principal, quebrado ou nao, nao decide o que vai para producao. A principal so empresta o .git (estado,
+# URL do origin), o release.env do app e a pasta da extensao; o servico a recebe em BRAID_MAIN_ROOT.
+CLONE="${BRAID_PIPELINE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/braid/pipeline}"
+RUN="$CLONE/scripts/pipeline/run.sh"
 if [ ! -f "$RUN" ]; then
-  echo "A principal ainda nao tem $RUN; atualize a main dela (git pull) e rode de novo." >&2
+  # Sem o pipeline no clone ainda: cria/atualiza uma vez. Com ele la, quem o atualiza e cada execucao (run.mjs),
+  # e mexer agora poderia atropelar uma execucao em andamento.
+  url="$(git -C "$MAIN_ROOT" remote get-url origin)"
+  if [ ! -d "$CLONE/.git" ]; then
+    mkdir -p "$(dirname "$CLONE")"
+    git clone --quiet --no-checkout "$url" "$CLONE"
+  fi
+  git -C "$CLONE" fetch --quiet origin main
+  git -C "$CLONE" checkout --quiet --force --detach FETCH_HEAD
+fi
+if [ ! -f "$RUN" ]; then
+  echo "A origin/main ainda nao tem scripts/pipeline/run.sh; faca o merge do pipeline e rode de novo." >&2
   exit 1
 fi
 
@@ -61,6 +76,8 @@ Description=Testa a origin/main, publica o app e faz o deploy na VPS (timeline)
 Type=oneshot
 WorkingDirectory=$MAIN_ROOT
 Environment="PATH=${SERVICE_PATH%:}"
+Environment="BRAID_MAIN_ROOT=$MAIN_ROOT"
+Environment="BRAID_PIPELINE_DIR=$CLONE"
 ExecStart="$RUN" --if-changed
 # Os testes sobem varios workers (2 a 4 GB cada) e o gradle: o teto protege o resto da maquina.
 Nice=10
