@@ -37,15 +37,15 @@ export function DetailNav({ label, back, title, children }: { label: string; bac
   );
 }
 
-/** A legenda em mono (a data, "Atualizada hoje, 09:20") e o título serifado do registro. */
-export function DetailHeading({ eyebrow, children, done = false }: { eyebrow?: ReactNode; children: ReactNode; done?: boolean }) {
+/** A legenda em mono (a data, "Atualizada hoje, 09:20") e o título do registro: serifado, ou em Sans 24/600 com `sans` (o artefato). */
+export function DetailHeading({ eyebrow, children, done = false, sans = false }: { eyebrow?: ReactNode; children: ReactNode; done?: boolean; sans?: boolean }) {
   // O que o Hermes muda no registro se anuncia: o valor novo entra com um fio por baixo.
   const eyebrowRef = useChangeFlash<HTMLParagraphElement>();
   const titleRef = useChangeFlash<HTMLHeadingElement>();
   return (
     <div className={styles.heading}>
       {eyebrow ? <p ref={eyebrowRef} className={styles.eyebrow}>{eyebrow}</p> : null}
-      <h1 ref={titleRef} className={styles.display} data-done={done || undefined}>{children}</h1>
+      <h1 ref={titleRef} className={styles.display} data-done={done || undefined} data-sans={sans || undefined}>{children}</h1>
     </div>
   );
 }

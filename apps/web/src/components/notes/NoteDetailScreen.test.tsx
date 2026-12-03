@@ -466,3 +466,59 @@ test("uma nota comum com títulos continua em markdown, sem fichas", async () =>
   expect(screen.getAllByRole("listitem")).toHaveLength(6);
   expect(screen.queryByRole("button", { name: /Mostrar todas/ })).toBeNull();
 });
+
+test("o cabeçalho traz a cápsula do tipo, o rótulo em português, o título e as tags neutras", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Ideias para a proposta", type: "text", tags: ["trabalho", "casa"] })] });
+  renderArtifact("art-1");
+
+  const heading = await screen.findByRole("heading", { level: 1, name: "Ideias para a proposta" });
+  const header = heading.parentElement as HTMLElement;
+  expect(within(header).getByRole("img", { name: "Nota" })).toBeInTheDocument();
+  expect(within(header).getByText("Nota")).toBeInTheDocument();
+  const tags = screen.getByRole("list", { name: "Tags do artefato" });
+  expect(within(tags).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["#trabalho", "#casa"]);
+});
+
+test("a cápsula do cabeçalho segue o tipo do artefato: Refeição para um alimento", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Almoço", type: "food", data: FOOD })] });
+  renderArtifact("art-1");
+
+  const heading = await screen.findByRole("heading", { level: 1, name: "Almoço" });
+  expect(within(heading.parentElement as HTMLElement).getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+});
+
+test("a tarefa de agente vinculada mostra o ícone do tipo em contorno da marca; a de pessoa segue neutra", async () => {
+  install({
+    tasks: [
+      taskFixture({ id: "ev-1", name: "Conversa sobre o plano", actor: "agent", kind: "chat", status: "running" }),
+      taskFixture({ id: "ev-2", name: "Almoço", kind: "meal" }),
+    ],
+    artifacts: [
+      artifactFixture({
+        id: "art-1",
+        name: "Plano",
+        links: [{ taskId: "ev-1", relation: "creates" }, { taskId: "ev-2", relation: "uses" }],
+      }),
+    ],
+  });
+  renderArtifact("art-1");
+
+  const tarefas = await screen.findByRole("region", { name: "Tarefas" });
+  const agente = within(within(tarefas).getByRole("link", { name: /Conversa sobre o plano/ })).getByRole("img", { name: "Conversa" });
+  expect(agente).toHaveAttribute("data-tone", "brand");
+  expect(agente).toHaveAttribute("data-actor", "agent");
+  const pessoa = within(within(tarefas).getByRole("link", { name: /Almoço/ })).getByRole("img", { name: "Refeição" });
+  expect(pessoa).not.toHaveAttribute("data-tone");
+});
+
+test("Editar e Excluir moram só no menu de três pontos, sem lápis solto no topo", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Minha nota" })] });
+  renderArtifact("art-1");
+
+  await screen.findByRole("heading", { level: 1, name: "Minha nota" });
+  expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Editar" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  expect(await screen.findByRole("menuitem", { name: "Editar" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Excluir" })).toBeInTheDocument();
+});

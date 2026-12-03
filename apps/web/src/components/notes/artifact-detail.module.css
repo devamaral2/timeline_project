@@ -1,0 +1,2 @@
+/* O cabeçalho do artefato aberto: a cápsula do tipo e o rótulo em português, em Sans, na primeira linha. */
+.kind { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 12px; font-weight: 400; line-height: 16px; letter-spacing: 0; text-transform: none; color: var(--muted); }

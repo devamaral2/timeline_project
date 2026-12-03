@@ -19,6 +19,7 @@
 .navTitle { font-family: var(--font-mono); font-size: var(--font-size-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .heading { display: flex; flex-direction: column; gap: 14px; }
 .display { composes: display from "../ui/page.module.css"; }
+.display[data-sans="true"] { font-family: var(--font-sans); font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; }
 .display[data-done="true"] { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 /* O valor que o Hermes acabou de mudar (`useChangeFlash`): um fio verde-água
    passa por baixo dele e apaga. */
@@ -142,6 +143,8 @@
 .linkRow:hover .linkTitle, .linkMain:hover .linkTitle { text-decoration: underline; text-underline-offset: 4px; }
 /* A nota vinculada entra como folha compacta (32), mais larga que o ícone solto. */
 .linkRow[data-kind="note"] { grid-template-columns: 32px minmax(0, 1fr) 16px; }
+/* O ícone do tipo de tarefa (só o desenho, 16px) desce 3px: o centro cai na primeira linha do título. */
+.linkRow[data-kind="task"] > :first-child { margin-top: 3px; }
 .linkText { display: flex; flex-direction: column; min-width: 0; }
 .linkTitle { font-size: 15px; font-weight: 500; line-height: 22px; }
 .linkSub { overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
