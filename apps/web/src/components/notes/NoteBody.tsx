@@ -66,7 +66,7 @@ function Duration({ minutes }: { minutes: number }) {
   );
 }
 
-/** O número ao lado do principal (tempo ativo, tempo registrado): rótulo em cima, valor na serifa. */
+/** O número ao lado do principal (tempo ativo, tempo registrado): rótulo em cima, valor em Sans tabular. */
 function Metric({ label, title, children }: { label: string; title: string; children: ReactNode }) {
   return (
     <div role="img" aria-label={label} title={label} className={styles.metric}>
@@ -75,7 +75,7 @@ function Metric({ label, title, children }: { label: string; title: string; chil
   );
 }
 
-/** O número principal da nota: rótulo em cima e o valor em 56 px na serifa. */
+/** O número principal da nota: rótulo em cima e o valor em 56 px, em Sans tabular. */
 function BigNumber({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className={styles.bigNumber}>
