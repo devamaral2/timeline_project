@@ -1,0 +1,30 @@
+/* A cápsula do tipo das linhas: quadrado de 20 com raio 5 na cor do tipo a 14% de fundo e 24% de borda. */
+.capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  color: oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8));
+  background: oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8) / 0.14);
+  border: 1px solid oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8) / 0.24);
+}
+
+.capsule[data-neutral="true"] {
+  color: var(--muted-foreground);
+  background: var(--secondary);
+  border-color: var(--border);
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+}
+
+.glyph svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.85;
+}
