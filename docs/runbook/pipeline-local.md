@@ -1,0 +1,74 @@
+# Pipeline local: testes, app e deploy a partir do computador de casa
+
+Roda na máquina de desenvolvimento o que o GitHub Actions faz (`ci.yml` e `deploy-production.yml`) e acrescenta o
+que o Actions não faz: biome bloqueante, testes de integração, testes do mobile, publicação do APK no Drive e
+build da extensão. O deploy continua sendo o `braid-deploy` da VPS (`ops/production/braid-deploy-wrapper.sh`);
+o pipeline só o dispara por SSH, com o commit exato que testou.
+
+## O que roda e em que ordem
+
+Cada grupo só começa quando o anterior passou; dentro do grupo as etapas rodam juntas, e a primeira falha derruba
+as outras (inclusive os workers do vitest e do gradle).
+
+| Grupo | Etapas |
+| --- | --- |
+| 1 | `pnpm lint` (biome), `pnpm typecheck`; e, só se o mobile mudou, `lint` e `test` de `@repo/mobile` |
+| 2 | testes unitários (`test:unit:ai`, com `--maxWorkers`) e o build (`turbo run build`) |
+| 3 | testes de integração (`test:integration:ai`) |
+| 4 | e2e (`test:e2e:ai`) |
+
+Passando tudo, rodam juntos:
+
+- **Deploy:** `ssh <host> sudo -n /opt/braid/bin/braid-deploy <sha>`, o mesmo comando do Actions.
+- **APK:** `scripts/worktree/android-release.mjs`, que só gera e envia ao Drive se o app mudou desde o último APK
+  publicado (`apps/mobile`, `packages/contracts`, `theme`, `timeline`). Roda em paralelo com o deploy.
+- **Extensão:** compila se `apps/extension` ou `packages/contracts` mudaram e copia o resultado para
+  `apps/extension/dist` da principal, se a pasta existir. O Chrome não recarrega sozinho: abra
+  `chrome://extensions` e clique em recarregar no cartão da extensão.
+
+Falha nos grupos 1 a 4 impede tudo (nada é publicado nem implantado e o commit fica marcado como falho, para o
+timer não repetir até a main mudar). Falha no APK ou na extensão é só aviso; falha no deploy encerra com erro.
+
+Os testes do mobile entram quando algum arquivo mudou desde o último deploy numa das pastas do filtro `changes` de
+`ci.yml` (inclui as pastas do web que o gerador de fixtures importa). Sem deploy anterior, tudo roda.
+
+## Usar
+
+```bash
+pnpm pipeline --dry-run     # mostra o plano e o comando de deploy, sem rodar nada
+pnpm pipeline --gate-only   # só os testes
+pnpm pipeline --no-deploy   # testes + APK + extensão, sem deploy
+pnpm pipeline               # tudo, para o commit da origin/main
+pnpm pipeline --sha <sha>   # um commit específico que esteja na origin/main
+```
+
+Roda num clone próprio (`~/.local/share/braid/pipeline`), sempre a partir da `origin/main`: o que está na sua
+pasta de trabalho não entra. Uma execução por vez na máquina (`flock`). Logs de cada etapa ficam em
+`<git-common-dir>/braid-pipeline/logs/<sha>/`; o último commit implantado, em `braid-pipeline/implantado`.
+
+Variáveis: `BRAID_DEPLOY_HOST` (padrão `hermes-server`, um `Host` do `~/.ssh/config`), `BRAID_PIPELINE_WORKERS`
+(workers do vitest, padrão 4; cada um chega a 2–4 GB), `BRAID_PIPELINE_DIR`.
+
+## Automático
+
+```bash
+pnpm pipeline:install            # instala o serviço e o timer, desligados
+pnpm pipeline:install --ativar   # liga o timer: a cada 2 minutos olha a origin/main
+```
+
+Com o timer ligado, **todo commit novo na `origin/main` que passa nos testes é implantado em produção sem
+confirmação**, como no Actions. O serviço tem `MemoryHigh=22G`/`MemoryMax=26G` e `Nice=10`. Log:
+`journalctl --user -u braid-pipeline`. Desligar: `pnpm pipeline:install --uninstall`.
+
+## Convivência com o GitHub Actions
+
+Este PR não mexe em `.github/workflows/`. Enquanto o `deploy-production.yml` reagir ao push na `main`, ele e o
+timer implantam o mesmo commit duas vezes. Antes de ligar o timer, deixe o `deploy-production.yml` só com
+`workflow_dispatch` (e, se quiser, o `ci.yml` só em pull request).
+
+## Pré-requisitos desta máquina
+
+- SSH sem senha para o host do deploy, com `sudo -n /opt/braid/bin/braid-deploy` liberado para o usuário.
+- `rclone` com o remote `gdrive` e `apps/mobile/.secrets/release.env` na principal (veja `docs/mobile-release.md`).
+- Android SDK em `~/Android/Sdk` (ou `ANDROID_HOME`) e Java 21, para os testes do mobile.
+- Chromium do Playwright: `pnpm exec playwright install chromium`.
