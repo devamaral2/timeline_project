@@ -57,6 +57,12 @@ pnpm pipeline:install            # instala o serviço e o timer, desligados
 pnpm pipeline:install --ativar   # liga o timer: a cada 2 minutos olha a origin/main
 ```
 
+O serviço roda o `run.sh` do clone do pipeline (`~/.local/share/braid/pipeline`, sempre a `origin/main`), não o da
+sua pasta de trabalho: o que estiver checado na principal não decide o que vai para produção. A principal só
+empresta o `.git` (estado, URL do origin), o `release.env` do app e a pasta da extensão, e chega ao serviço em
+`BRAID_MAIN_ROOT`. Uma atualização do próprio pipeline vale a partir da execução seguinte, porque cada execução
+começa no código que o clone tinha.
+
 Com o timer ligado, **todo commit novo na `origin/main` que passa nos testes é implantado em produção sem
 confirmação**, como no Actions. O serviço tem `MemoryHigh=22G`/`MemoryMax=26G` e `Nice=10`. Log:
 `journalctl --user -u braid-pipeline`. Desligar: `pnpm pipeline:install --uninstall`.

@@ -158,7 +158,9 @@ function publishApp(clone, mainRoot, target) {
 
 async function main(args) {
   const options = parseArgs(args);
-  const mainRoot = git(SCRIPT_DIR, "worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
+  // O servico roda o script do clone proprio, que nao e uma worktree: a principal vem do BRAID_MAIN_ROOT.
+  const mainRoot =
+    process.env.BRAID_MAIN_ROOT || git(SCRIPT_DIR, "worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
   const url = git(mainRoot, "remote", "get-url", "origin");
   const clone =
     process.env.BRAID_PIPELINE_DIR || join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "braid/pipeline");

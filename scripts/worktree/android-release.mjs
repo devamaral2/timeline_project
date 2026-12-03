@@ -99,7 +99,9 @@ function build(clone, mainRoot, { drive }) {
 function main(args) {
   const unknown = args.filter((arg) => !["--check", "--no-drive", "--request"].includes(arg));
   if (unknown.length) throw new Error(`Argumento desconhecido: ${unknown.join(" ")}`);
-  const mainRoot = git(SCRIPT_DIR, "worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
+  // BRAID_MAIN_ROOT: o pipeline local roda este script de dentro do clone dele, que nao e uma worktree.
+  const mainRoot =
+    process.env.BRAID_MAIN_ROOT || git(SCRIPT_DIR, "worktree", "list", "--porcelain").split("\n")[0].slice("worktree ".length);
 
   if (args.includes("--request")) {
     if (requestRelease(mainRoot) === "servico") {
