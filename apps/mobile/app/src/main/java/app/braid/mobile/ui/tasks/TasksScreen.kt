@@ -262,8 +262,8 @@ private fun DrawerSection(
                 onStatusClick = if (opensPicker) ({ onStatusClick(card) }) else null,
                 onSituationClick = { situationSheetOpen = true },
                 ruleInPlaceOfTime = showsSeriesRule(card),
-                // Com subtarefas, a gaveta vem logo abaixo da linha do tipo.
-                bottomPadding = if (subtasks.isEmpty()) 16.dp else 0.dp,
+                // Com subtarefas, a gaveta vem logo abaixo da linha.
+                bottomPadding = if (subtasks.isEmpty()) TASK_ROW_BOTTOM_PADDING else 0.dp,
             )
             val situation = card.situation
             if (situationSheetOpen && situation != null) {
