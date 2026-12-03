@@ -4,13 +4,16 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -64,12 +68,12 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidBrand
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.chat.end
@@ -293,36 +297,46 @@ private fun ChatHeader(
     val scheme = MaterialTheme.colorScheme
     val taskId = state.taskId
     val openTask = links.openTask
-    Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text = state.responderName.uppercase(),
-            // A folga de um botão, dos dois lados, mantém o nome no centro.
-            modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() },
-            color = scheme.onSurfaceVariant,
-            fontFamily = BraidMonoFont,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.1.em,
-            textAlign = TextAlign.Center,
-        )
-        Box(Modifier.align(Alignment.CenterStart)) {
-            ChatHeaderButton(BraidIcons.tasksNav, "Ver tarefa", enabled = taskId != null && openTask != null, strokeWidth = 1.75f) {
-                if (taskId != null && openTask != null) {
-                    onClose()
-                    openTask(taskId)
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 54.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = state.responderName.uppercase(),
+                // A folga de um botão, dos dois lados, mantém o nome no centro.
+                modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() },
+                color = scheme.onSurfaceVariant,
+                fontFamily = BraidMonoFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.1.em,
+                textAlign = TextAlign.Center,
+            )
+            Box(Modifier.align(Alignment.CenterStart)) {
+                ChatHeaderButton(BraidIcons.tasksNav, "Ver tarefa", enabled = taskId != null && openTask != null, strokeWidth = 1.75f) {
+                    if (taskId != null && openTask != null) {
+                        onClose()
+                        openTask(taskId)
+                    }
                 }
             }
+            Box(Modifier.align(Alignment.CenterEnd)) {
+                // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
+                ChatHeaderButton(
+                    BraidIcons.plus,
+                    "Nova conversa",
+                    enabled = state.isConversation,
+                    strokeWidth = 2f,
+                    onClick = onNewConversation,
+                )
+            }
         }
-        Box(Modifier.align(Alignment.CenterEnd)) {
-            // O "+" nunca trava: com um turno rodando ele abre a conversa nova e a deixada segue no servidor. Só sem conversa fica apagado.
-            ChatHeaderButton(
-                BraidIcons.plus,
-                "Nova conversa",
-                enabled = state.isConversation,
-                strokeWidth = 2f,
-                onClick = onNewConversation,
-            )
-        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .bleed(CHAT_MARGIN)
+                .height(1.dp)
+                .background(scheme.outline),
+        )
     }
 }
 
@@ -361,49 +375,64 @@ private fun ChatPanes(
             ?.entries
             ?.size ?: 0
     Column(Modifier.semantics { contentDescription = "Vista do chat" }) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             for ((pane, label) in listOf(ChatPane.Conversation to "Conversa", ChatPane.Process to "Processo")) {
                 val active = state.pane == pane
-                Row(
+                Column(
                     Modifier
-                        .heightIn(min = 44.dp)
+                        .width(IntrinsicSize.Max)
                         .clickable(role = Role.Tab) { onPane(pane) }
                         .semantics { selected = active },
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = label.uppercase(),
-                        color = if (active) scheme.onBackground else scheme.onSurfaceVariant,
-                        fontFamily = BraidMonoFont,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.1.em,
-                    )
-                    if (pane == ChatPane.Process && steps > 0) {
+                    Row(
+                        Modifier.heightIn(min = 40.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = steps.toString(),
-                            modifier =
-                                Modifier
-                                    .background(
-                                        if (state.pending !=
-                                            null
-                                        ) {
-                                            scheme.tertiary.copy(alpha = 0.16f)
-                                        } else {
-                                            scheme.secondary
-                                        },
-                                        CircleShape,
-                                    ).padding(horizontal = 6.dp),
-                            color = if (state.pending != null) scheme.tertiary else scheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            lineHeight = 18.sp,
+                            text = label.uppercase(),
+                            color = if (active) scheme.onBackground else scheme.onSurfaceVariant,
+                            fontFamily = BraidMonoFont,
+                            fontSize = 11.5.sp,
+                            letterSpacing = 0.09.em,
                         )
+                        if (pane == ChatPane.Process && steps > 0) {
+                            Text(
+                                text = steps.toString(),
+                                modifier =
+                                    Modifier
+                                        .background(
+                                            if (state.pending !=
+                                                null
+                                            ) {
+                                                scheme.tertiary.copy(alpha = 0.16f)
+                                            } else {
+                                                scheme.secondary
+                                            },
+                                            CircleShape,
+                                        ).padding(horizontal = 6.dp),
+                                color = if (state.pending != null) scheme.tertiary else scheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                lineHeight = 18.sp,
+                            )
+                        }
                     }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(if (active) scheme.onBackground else androidx.compose.ui.graphics.Color.Transparent),
+                    )
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
-        // O traço sob a vista atual.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .bleed(CHAT_MARGIN)
+                .height(1.dp)
+                .background(scheme.outline),
+        )
     }
 }
 
@@ -415,19 +444,20 @@ private fun ChatHome(
 ) {
     val scheme = MaterialTheme.colorScheme
     val window = state.freeWindow
+    val cardShape = RoundedCornerShape(10.dp)
     Column(
-        Modifier.fillMaxSize().padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 12.dp),
+        Modifier.fillMaxSize().padding(start = 2.dp, end = 2.dp, top = 20.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.Bottom,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = if (window != null) "O que vamos fazer das ${window.start} às ${window.end}?" else "O que vamos fazer?",
                     color = scheme.onBackground,
-                    fontFamily = BraidDisplayFont,
-                    fontSize = 38.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.015).em,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 34.sp,
+                    letterSpacing = (-0.02).em,
                 )
                 if (state.signedOut) {
                     Text(text = "Entre na sua conta para conversar com a IA.", color = scheme.onSurfaceVariant, fontSize = 13.sp)
@@ -435,21 +465,37 @@ private fun ChatHome(
             }
             // Com uma janela anexada a pergunta já é o convite: os atalhos de criar saem.
             if (commands.available.isNotEmpty() && window == null) {
-                Column(Modifier.fillMaxWidth().semantics { contentDescription = "Criar, pesquisar e ajustar" }) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
-                    for (command in commands.available) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
-                                .clickable(role = Role.Button) { onCommand(command) },
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SvgIcon(commandIcon(command), size = 20.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
-                            Text(text = command.label, color = scheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Column(
+                    Modifier.fillMaxWidth().semantics { contentDescription = "Criar, pesquisar e ajustar" },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (pair in commands.available.chunked(2)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (command in pair) {
+                                Row(
+                                    Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 46.dp)
+                                        .clip(cardShape)
+                                        .background(scheme.surface, cardShape)
+                                        .border(1.dp, scheme.outline, cardShape)
+                                        .clickable(role = Role.Button) { onCommand(command) }
+                                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    SvgIcon(commandIcon(command), size = 16.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
+                                    Text(
+                                        text = command.label,
+                                        color = scheme.onBackground,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
                     }
                 }
             }
@@ -473,32 +519,43 @@ private fun CommandList(
     onRun: (ChatCommand) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val brandAccent = braidTokens().brandAccent
+    val containerShape = RoundedCornerShape(14.dp)
+    val rowShape = RoundedCornerShape(9.dp)
     Column(Modifier.fillMaxSize().semantics { contentDescription = "Comandos" }, verticalArrangement = Arrangement.Bottom) {
-        for ((index, command) in matches.withIndex()) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .background(
-                        if (index ==
-                            0
-                        ) {
-                            scheme.secondaryContainer
-                        } else {
-                            androidx.compose.ui.graphics.Color.Transparent
-                        },
-                        RoundedCornerShape(5.dp),
-                    ).clickable(role = Role.Button) { onRun(command) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SvgIcon(commandIcon(command), size = 20.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
-                Column(Modifier.weight(1f)) {
-                    Text(text = command.label, color = scheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(text = command.hint, color = scheme.onSurfaceVariant, fontSize = 13.sp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(scheme.surface, containerShape)
+                .border(1.dp, scheme.outline, containerShape)
+                .padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            for ((index, command) in matches.withIndex()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(rowShape)
+                        .background(
+                            if (index == 0) {
+                                scheme.secondaryContainer
+                            } else {
+                                androidx.compose.ui.graphics.Color.Transparent
+                            },
+                            rowShape,
+                        ).clickable(role = Role.Button) { onRun(command) }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SvgIcon(commandIcon(command), size = 18.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
+                    Column(Modifier.weight(1f)) {
+                        Text(text = command.label, color = scheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = command.hint, color = scheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                    Text(text = "/${command.slug}", color = brandAccent, fontFamily = BraidMonoFont, fontSize = 11.5.sp)
                 }
-                Text(text = "/${command.slug}", color = scheme.onSurfaceVariant, fontFamily = BraidMonoFont, fontSize = 12.sp)
             }
         }
     }
@@ -707,9 +764,10 @@ private fun WindowChip(
             text = freeDurationLabel(window.minutes),
             modifier = Modifier.padding(end = 4.dp),
             color = brand,
-            fontFamily = BraidDisplayFont,
-            fontSize = 22.sp,
-            lineHeight = 22.sp,
+            fontFamily = BraidMonoFont,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
         )
         Box(
             Modifier

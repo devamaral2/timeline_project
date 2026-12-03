@@ -790,10 +790,10 @@ internal fun ModelFooter(
 ) {
     Text(
         text = modelFooter(options, selection),
-        modifier = Modifier.padding(top = 10.dp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+        color = braidTokens().faint,
         fontFamily = BraidMonoFont,
-        fontSize = 12.sp,
+        fontSize = 11.sp,
         lineHeight = 16.sp,
     )
 }

@@ -1,7 +1,7 @@
 package app.braid.mobile.ui.chat
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,9 +37,8 @@ import app.braid.mobile.ui.tasks.agentStatusLabel
 import app.braid.mobile.ui.tasks.agentToneColor
 
 /**
- * A faixa "Em andamento" do topo do chat (canvas "Assistente com nova conversa", `other-conversations.tsx` do web): as
- * outras conversas que ainda têm turno rodando, cada uma com o título e o status do turno ("Trabalhando", "Na fila"). Tocar
- * numa linha abre a conversa no chat (o mesmo caminho do "Continuar de onde parou" do detalhe). Sem nenhuma, não é desenhada.
+ * A faixa "Em andamento" do topo do chat (C1 Linha Pura): borda a borda, sem caixa arredondada, com fios de 1 dp e
+ * contagem em pílula mono. Tocar numa linha abre a conversa no chat. Sem nenhuma, não é desenhada.
  */
 @Composable
 fun OtherConversations(
@@ -50,38 +48,49 @@ fun OtherConversations(
 ) {
     if (conversations.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
-    Surface(
+    Column(
         modifier =
-            modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).semantics {
-                contentDescription =
-                    "Outras conversas em andamento"
-            },
-        shape = RoundedCornerShape(14.dp),
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline),
+            modifier
+                .fillMaxWidth()
+                .bleed(CHAT_MARGIN)
+                .background(scheme.surface)
+                .semantics {
+                    contentDescription =
+                        "Outras conversas em andamento"
+                },
     ) {
-        Column {
-            Row(
-                Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val faint = braidTokens().faint
-                Text(
-                    text = "EM ANDAMENTO",
-                    modifier = Modifier.semantics { heading() },
-                    color = faint,
-                    fontFamily = BraidMonoFont,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    letterSpacing = 0.1.em,
-                )
-                Text(text = conversations.size.toString(), color = faint, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp)
-            }
-            for (conversation in conversations) {
-                OtherConversationRow(conversation, onOpen)
-            }
+        Row(
+            Modifier.fillMaxWidth().height(30.dp).padding(horizontal = CHAT_MARGIN),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val faint = braidTokens().faint
+            Text(
+                text = "EM ANDAMENTO",
+                modifier = Modifier.semantics { heading() },
+                color = faint,
+                fontFamily = BraidMonoFont,
+                fontSize = 10.5.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.08.em,
+            )
+            Text(
+                text = conversations.size.toString(),
+                modifier =
+                    Modifier
+                        .background(scheme.background, CircleShape)
+                        .border(1.dp, scheme.outline, CircleShape)
+                        .padding(horizontal = 6.dp),
+                color = scheme.onSurfaceVariant,
+                fontFamily = BraidMonoFont,
+                fontSize = 10.sp,
+                lineHeight = 16.sp,
+            )
         }
+        for (conversation in conversations) {
+            OtherConversationRow(conversation, onOpen)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
     }
 }
 
@@ -97,19 +106,19 @@ private fun OtherConversationRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 44.dp)
+                .heightIn(min = 40.dp)
                 .clickable(role = Role.Button, onClickLabel = "Abrir a conversa") { onOpen(conversation.id) }
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = CHAT_MARGIN),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SvgIcon(BraidIcons.messageSquare, size = 16.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
+            SvgIcon(BraidIcons.messageSquare, size = 15.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.75f)
             Text(
                 text = conversation.title,
                 modifier = Modifier.weight(1f),
                 color = scheme.onSurface,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -120,8 +129,9 @@ private fun OtherConversationRow(
                         text = label,
                         modifier = Modifier.clearAndSetSemantics {},
                         color = tone,
-                        fontSize = 13.sp,
-                        lineHeight = 20.sp,
+                        fontFamily = BraidMonoFont,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
                         maxLines = 1,
                     )
                 }

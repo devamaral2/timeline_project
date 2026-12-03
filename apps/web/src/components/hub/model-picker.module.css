@@ -98,7 +98,7 @@
 .stop:not([aria-pressed="true"]) .stopLabel { color: var(--muted); }
 
 /* O rodape da resposta: quem respondeu, em mono. */
-.answerModel { margin: 10px 0 0; font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--muted); }
+.answerModel { margin: 8px 0 0; font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--faint); }
 
 @keyframes scrimIn { from { opacity: 0; } }
 @keyframes scrimOut { to { opacity: 0; } }

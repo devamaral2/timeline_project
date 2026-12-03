@@ -1447,6 +1447,7 @@
         "id": "art-new",
         "change": "updated",
         "label": "Pauta da reunião",
+        "artifactType": "text",
         "text": "Nota alterada"
       }
     },

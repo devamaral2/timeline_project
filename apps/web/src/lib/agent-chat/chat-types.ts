@@ -1,4 +1,4 @@
-import type { AgentTaskStatus, AgentTraceDto, ModelSelection, RequestDto } from "@repo/contracts";
+import type { AgentTaskStatus, AgentTraceDto, ArtifactType, ModelSelection, RequestDto } from "@repo/contracts";
 import type { ChatAgent } from "./chat-mode-command";
 import type { HermesStep } from "./hermes-steps";
 
@@ -8,6 +8,8 @@ export interface AgentChatEntityRef {
   id: string;
   change: "created" | "updated" | "deleted";
   label?: string;
+  /** Só quando `kind === "note"` e veio de um artefato tipado. */
+  artifactType?: ArtifactType;
 }
 
 /** O rastro sem o `route`: o da rota por passos, o do Hermes e o do modelo falam a mesma forma. */

@@ -151,15 +151,16 @@ private fun Choices(
                     Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp)
-                        .border(1.dp, scheme.outline, RoundedCornerShape(8.dp))
+                        .background(scheme.surface, RoundedCornerShape(10.dp))
+                        .border(1.dp, scheme.outline, RoundedCornerShape(10.dp))
                         .clickable(enabled = enabled, role = Role.Button) { onChoose?.invoke(choice) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     text = choiceLabel(choice),
                     color = if (enabled) scheme.onBackground else scheme.onSurfaceVariant,
-                    fontSize = 14.sp,
+                    fontSize = 13.5.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
