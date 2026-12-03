@@ -19,9 +19,6 @@
 .metricValue { display: inline-flex; align-items: baseline; gap: 3px; font-size: 28px; font-weight: 600; line-height: 28px; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .metricValue small { margin-right: 4px; font-family: var(--font-sans); font-size: var(--font-size-xs); color: var(--muted); }
 .metricValue small:last-child { margin-right: 0; }
-/* A barra fina: a pontuação do sono, na cor do sono. */
-.scoreBar { height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
-.scoreBar > i { display: block; height: 100%; border-radius: 2px; background: var(--sleep); }
 
 /* Macros: cada um com a sua cor, na barra e no ponto do rótulo. */
 .macroBlock { display: flex; flex-direction: column; gap: 14px; }
