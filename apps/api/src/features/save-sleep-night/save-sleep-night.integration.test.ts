@@ -201,6 +201,14 @@ describe("GET /api/artifacts/:id de uma noite de sono: previousNight", () => {
     for (const item of list.json as object[]) expect(item).not.toHaveProperty("previousNight");
   });
 
+  test("a exatamente 7 dias a noite anterior entra", async () => {
+    const userId = newUser();
+    await save(userId, nightOf("2026-12-01", 40));
+    const dec8 = (await save(userId, nightOf("2026-12-08", 44))).json as Saved;
+
+    expect(await read(userId, dec8.artifactId)).toMatchObject({ previousNight: { date: "2026-12-01", data: { score: 40 } } });
+  });
+
   test("a noite sem data e a noite de outro dono dão nulo", async () => {
     const userId = newUser();
     const other = newUser();

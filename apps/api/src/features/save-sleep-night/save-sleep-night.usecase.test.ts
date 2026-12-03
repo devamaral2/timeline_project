@@ -98,6 +98,42 @@ describe("primeira gravação de uma noite", () => {
     expect((await taskRepository.findById(result.taskId))?.startedAt).toEqual(new Date("2026-12-02T03:30:00.000Z"));
   });
 
+  test("deitou antes da meia-noite na virada de mês: acordou 01/12, a tarefa começa em 30/11", async () => {
+    const { useCase, taskRepository } = setup();
+
+    const result = await useCase.execute({ ...night, date: "2026-12-01", bedtime: "23:10" }, actor);
+
+    expect(await taskRepository.findById(result.taskId)).toMatchObject({
+      // 30/11, 23:10 em Sao Paulo, até 01/12, 05:01.
+      startedAt: new Date("2026-12-01T02:10:00.000Z"),
+      estimatedFinishAt: new Date("2026-12-01T08:01:00.000Z"),
+    });
+  });
+
+  test("deitou antes da meia-noite na virada de ano: acordou 01/01, a tarefa começa em 31/12", async () => {
+    const { useCase, taskRepository } = setup();
+
+    const result = await useCase.execute({ ...night, date: "2027-01-01", bedtime: "23:10" }, actor);
+
+    expect(await taskRepository.findById(result.taskId)).toMatchObject({
+      startedAt: new Date("2027-01-01T02:10:00.000Z"),
+      estimatedFinishAt: new Date("2027-01-01T08:01:00.000Z"),
+    });
+  });
+
+  test("só o horário em que deitou, sem o de acordar: vale o fallback (termina às 07:00 e começa a duração antes)", async () => {
+    const { useCase, taskRepository } = setup();
+
+    const result = await useCase.execute({ date: "2026-12-02", trackedSleepTime: 195, score: 41, bedtime: "01:44" }, actor);
+
+    expect(await taskRepository.findById(result.taskId)).toMatchObject({
+      // 07:00 menos 3h15 = 03:45; o `bedtime` dito nao entra na janela (limitacao registrada).
+      startedAt: new Date("2026-12-02T06:45:00.000Z"),
+      estimatedFinishAt: new Date("2026-12-02T10:00:00.000Z"),
+    });
+    expect((await taskRepository.findById(result.taskId))?.startedAt).not.toEqual(new Date("2026-12-02T04:44:00.000Z"));
+  });
+
   test("só com o horário em que acordou, a tarefa termina nele e começa a duração do sono antes", async () => {
     const { useCase, taskRepository } = setup();
 
