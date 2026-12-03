@@ -11,15 +11,28 @@ import androidx.compose.ui.graphics.Color
 /** Se o tema ativo é a Noite; lido por quem escolhe tokens fora do `colorScheme`, como a marca. */
 val LocalBraidDarkTheme = staticCompositionLocalOf { false }
 
-/** Névoa ou Noite, seguindo o esquema do sistema como o web faz sem escolha salva. */
+/** Se o tema ativo é o Preto, a Noite de fundo puro; ele também é escuro (`LocalBraidDarkTheme` fica `true`). */
+val LocalBraidBlackTheme = staticCompositionLocalOf { false }
+
+/**
+ * Névoa ou Noite, seguindo o esquema do sistema como o web faz sem escolha salva. [black] troca a Noite pelo Preto e só
+ * vale com [darkTheme].
+ */
 @Composable
 fun BraidTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    black: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalBraidDarkTheme provides darkTheme) {
+    val isBlack = darkTheme && black
+    CompositionLocalProvider(LocalBraidDarkTheme provides darkTheme, LocalBraidBlackTheme provides isBlack) {
         MaterialTheme(
-            colorScheme = if (darkTheme) BraidDarkColorScheme else BraidLightColorScheme,
+            colorScheme =
+                when {
+                    isBlack -> BraidBlackColorScheme
+                    darkTheme -> BraidDarkColorScheme
+                    else -> BraidLightColorScheme
+                },
             typography = BraidTypography,
             shapes = BraidShapes,
             content = content,
@@ -29,7 +42,12 @@ fun BraidTheme(
 
 /** `--brand` do tema ativo: o ponto verde-água da marca e o foco dos campos. */
 @Composable
-fun braidBrand(): Color = if (LocalBraidDarkTheme.current) DarkTokens.brand else LightTokens.brand
+fun braidBrand(): Color =
+    when {
+        LocalBraidBlackTheme.current -> BlackTokens.brand
+        LocalBraidDarkTheme.current -> DarkTokens.brand
+        else -> LightTokens.brand
+    }
 
 /** Os tokens do tema ativo que o `colorScheme` do Material não carrega: o web os usa pelo nome. */
 @Immutable
@@ -74,5 +92,23 @@ private val DarkBraidTokens =
         hairline = DarkTokens.hairline,
     )
 
+private val BlackBraidTokens =
+    BraidTokens(
+        brand = BlackTokens.brand,
+        brandAccent = BlackTokens.brandAccent,
+        brandSoft = BlackTokens.brandSoft,
+        routine = BlackTokens.routine,
+        warning = BlackTokens.warning,
+        success = BlackTokens.success,
+        onPrimaryBrand = BlackTokens.strandDestaque,
+        faint = BlackTokens.faint,
+        hairline = BlackTokens.hairline,
+    )
+
 @Composable
-fun braidTokens(): BraidTokens = if (LocalBraidDarkTheme.current) DarkBraidTokens else LightBraidTokens
+fun braidTokens(): BraidTokens =
+    when {
+        LocalBraidBlackTheme.current -> BlackBraidTokens
+        LocalBraidDarkTheme.current -> DarkBraidTokens
+        else -> LightBraidTokens
+    }

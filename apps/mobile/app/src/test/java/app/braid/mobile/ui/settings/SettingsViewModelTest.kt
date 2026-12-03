@@ -138,35 +138,27 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `the toggle goes to dark when the screen is light, and the choice is stored`() =
+    fun `choosing a theme stores it, for each of the three`() =
         runBlocking {
-            val viewModel = newViewModel()
+            for (choice in ThemeChoice.entries) {
+                val viewModel = newViewModel()
 
-            viewModel.toggleTheme(currentlyDark = false)
+                viewModel.selectTheme(choice)
 
-            assertEquals(ThemeChoice.Dark, viewModel.await { it.themeChoice != null }.themeChoice)
+                assertEquals(choice, viewModel.await { it.themeChoice == choice }.themeChoice)
+            }
         }
 
     @Test
-    fun `the toggle goes to light when the screen is dark, even if the system is the one making it dark`() =
-        runBlocking {
-            val viewModel = newViewModel()
-
-            viewModel.toggleTheme(currentlyDark = true)
-
-            assertEquals(ThemeChoice.Light, viewModel.await { it.themeChoice != null }.themeChoice)
-        }
-
-    @Test
-    fun `the choice is still there after closing and reopening the app`() =
+    fun `the black choice is still there after closing and reopening the app`() =
         runBlocking {
             val first = newViewModel()
-            first.toggleTheme(currentlyDark = false)
-            first.await { it.themeChoice == ThemeChoice.Dark }
+            first.selectTheme(ThemeChoice.Black)
+            first.await { it.themeChoice == ThemeChoice.Black }
             stopViewModels()
             scopes.closeAndJoin()
 
-            assertEquals(ThemeChoice.Dark, newViewModel().await { it.themeChoice != null }.themeChoice)
+            assertEquals(ThemeChoice.Black, newViewModel().await { it.themeChoice != null }.themeChoice)
         }
 
     @Test

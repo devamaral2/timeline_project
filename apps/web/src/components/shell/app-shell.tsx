@@ -10,6 +10,7 @@ import { PullToRefresh } from "./pull-to-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { SharedViewBanner } from "./shared-view";
 import styles from "./shell.module.css";
+import { applyTheme, themeOf, type ThemeChoice } from "./theme-choice";
 
 /** As três abas (Agenda, Tarefas e Artefatos) são as telas que têm a barra inferior; o detalhe, a edição e a criação não. */
 function isTabRoot(pathname: string | null, userId: string | undefined): boolean {
@@ -27,7 +28,7 @@ export function AppShell({
   live?: boolean;
   userId?: string;
 }) {
-  const [darkMode, setDarkMode] = useState(false);
+  const [theme, setTheme] = useState<ThemeChoice>("light");
   // O painel "Buscar e criar" mora na navegação; a gaveta de execução sai de
   // vista enquanto ele está aberto.
   const [hubOpen, setHubOpen] = useState(false);
@@ -37,26 +38,22 @@ export function AppShell({
   const readOnly = useReadOnly();
 
   // O tema ja chega resolvido no <html> pelo script do layout raiz (sistema ou
-  // escolha salva); aqui so se le e, ao trocar, se fixa a escolha.
+  // escolha salva); aqui so se le e, ao escolher, se fixa a escolha.
   useEffect(() => {
     const root = document.documentElement;
-    const sync = () => setDarkMode(root.classList.contains("dark"));
+    const sync = () => setTheme(themeOf(root));
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });
     return () => observer.disconnect();
   }, []);
 
-  function toggleTheme() {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      window.localStorage.setItem("braid-theme", next ? "dark" : "light");
-    } catch {}
+  function chooseTheme(next: ThemeChoice) {
+    applyTheme(document.documentElement, next);
   }
 
   return (
-    <div className={`${styles.shell} ${darkMode ? styles.dark : ""}`}>
+    <div className={`${styles.shell} ${theme !== "light" ? styles.dark : ""}`}>
       <NavigationMotion />
       <PullToRefresh />
       <a href="#conteudo" className={styles.skipLink}>Pular para o conteúdo</a>
@@ -64,7 +61,7 @@ export function AppShell({
       <NotificationHost live={live ?? false} userId={userId} />
       <SharedViewBanner />
       {children}
-      <MobileNavigation userId={userId} onHubOpenChange={setHubOpen} onMenuOpenChange={setMenuOpen} darkMode={darkMode} onThemeToggle={toggleTheme} />
+      <MobileNavigation userId={userId} onHubOpenChange={setHubOpen} onMenuOpenChange={setMenuOpen} theme={theme} onThemeChange={chooseTheme} />
       {/* Depois da barra no DOM, para ficar por cima do degradê que apaga o conteúdo atrás dela. */}
       {userId && !readOnly ? <ExecutionDrawer userId={userId} active={isTabRoot(pathname, userId)} covered={hubOpen || menuOpen} /> : null}
     </div>

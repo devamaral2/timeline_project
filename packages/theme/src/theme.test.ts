@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { darkTheme, lightTheme, tagColors, themeFor } from "./theme";
+import { blackTheme, darkTheme, lightTheme, tagColors, themeFor } from "./theme";
 
 test("resolves the palette to the hex the browser computes for the same oklch", () => {
   // Conferidos contra o valor que o Chrome computa para as mesmas cores no
@@ -18,6 +18,17 @@ test("resolves the palette to the hex the browser computes for the same oklch", 
   expect(lightTheme.colors.strandNevoa).toBe("#acc4cc");
   expect(lightTheme.colors.hairline).toBe("#b9c7cb");
   expect(darkTheme.colors.hairline).toBe("#2b2d3c");
+});
+
+test("the black theme is a dark scheme over a pure black background", () => {
+  expect(blackTheme.scheme).toBe("dark");
+  expect(blackTheme.colors.background).toBe("#000000");
+  expect(blackTheme.colors.foreground).toBe("#f3f3f6");
+  expect(blackTheme.colors.card).toBe("#0b0b0e");
+  expect(blackTheme.colors.brand).toBe("#2dc4b6");
+  expect(blackTheme.colors.warning).toBe("#ebb868");
+  expect(blackTheme.colors.routine).toBe("#78b7f5");
+  expect(blackTheme.colors.hairline).toBe("#1b1b21");
 });
 
 test("falls back to the light theme for every scheme that is not dark", () => {

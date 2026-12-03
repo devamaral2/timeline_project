@@ -69,6 +69,16 @@ class ThemeRepositoryTest {
         }
 
     @Test
+    fun `the black theme is stored as black and is dark`() =
+        runBlocking {
+            val store = open()
+            DataStoreThemeRepository(store).select(ThemeChoice.Black)
+
+            assertEquals("black", store.data.first()[stringPreferencesKey("theme")])
+            assertEquals(ThemeChoice.Black, DataStoreThemeRepository(store).choice.first())
+        }
+
+    @Test
     fun `an unknown stored value falls back to the system`() =
         runBlocking {
             val store = open()
@@ -83,5 +93,6 @@ class ThemeRepositoryTest {
         assertEquals(false, null.isDark(systemDark = false))
         assertEquals(true, ThemeChoice.Dark.isDark(systemDark = false))
         assertEquals(false, ThemeChoice.Light.isDark(systemDark = true))
+        assertEquals(true, ThemeChoice.Black.isDark(systemDark = false))
     }
 }

@@ -21,7 +21,21 @@ class DocumentTokens(
 /** O matiz das gorduras (`--macro-fat` do web): a luminosidade e o croma das tags, num rosa. */
 private const val FAT_HUE = 340.0
 
-internal fun documentTokensFor(dark: Boolean): DocumentTokens {
+internal fun documentTokensFor(
+    dark: Boolean,
+    black: Boolean = false,
+): DocumentTokens {
+    if (dark && black) {
+        return DocumentTokens(
+            sleep = BlackTokens.sleep,
+            training = BlackTokens.training,
+            meal = BlackTokens.meal,
+            protein = BlackTokens.routine,
+            carbohydrates = BlackTokens.meal,
+            fat = Color(0xFF000000.toInt() or oklchRgb(FAT_HUE, BlackTokens.tagLightness, BlackTokens.tagChroma)),
+            faint = BlackTokens.faint,
+        )
+    }
     val lightness = if (dark) DarkTokens.tagLightness else LightTokens.tagLightness
     val chroma = if (dark) DarkTokens.tagChroma else LightTokens.tagChroma
     return DocumentTokens(
@@ -39,5 +53,6 @@ internal fun documentTokensFor(dark: Boolean): DocumentTokens {
 @Composable
 fun documentTokens(): DocumentTokens {
     val dark = LocalBraidDarkTheme.current
-    return remember(dark) { documentTokensFor(dark) }
+    val black = LocalBraidBlackTheme.current
+    return remember(dark, black) { documentTokensFor(dark, black) }
 }

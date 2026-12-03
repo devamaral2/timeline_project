@@ -1,5 +1,5 @@
 import { oklchToCss } from "./oklch";
-import { type ColorTokens, darkTokens, lightTokens, radii, type ThemeTokens } from "./tokens";
+import { blackTokens, type ColorTokens, darkTokens, lightTokens, radii, type ThemeTokens } from "./tokens";
 
 /** O tema com todas as cores ja no formato que o React Native aceita. */
 export interface Theme {
@@ -22,6 +22,8 @@ function resolve(tokens: ThemeTokens, scheme: "light" | "dark"): Theme {
 
 export const lightTheme: Theme = resolve(lightTokens, "light");
 export const darkTheme: Theme = resolve(darkTokens, "dark");
+/** O Preto e um tema escuro (`scheme: "dark"`): so a paleta muda. */
+export const blackTheme: Theme = resolve(blackTokens, "dark");
 
 /**
  * O tema para o esquema de cor informado. Aceita string solta porque as

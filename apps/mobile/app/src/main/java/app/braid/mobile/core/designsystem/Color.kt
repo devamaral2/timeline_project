@@ -83,6 +83,82 @@ internal object DarkTokens {
     val kindChroma = 0.095f
 }
 
+internal object BlackTokens {
+    val background = Color(0xFF000000)
+    val foreground = Color(0xFFF3F3F6)
+    val card = Color(0xFF0B0B0E)
+    val cardForeground = Color(0xFFF3F3F6)
+    val primary = Color(0xFFF3F3F6)
+    val primaryForeground = Color(0xFF0B0B0E)
+    val secondary = Color(0xFF141418)
+    val secondaryForeground = Color(0xFFF3F3F6)
+    val muted = Color(0xFF141418)
+    val mutedForeground = Color(0xFF9394A1)
+    val accent = Color(0xFF1D1D24)
+    val accentForeground = Color(0xFFF3F3F6)
+    val destructive = Color(0xFFF48992)
+    val destructiveForeground = Color(0xFF0B0B0E)
+    val warning = Color(0xFFEBB868)
+    val success = Color(0xFF2DC4B6)
+    val border = Color(0xFF232329)
+    val hairline = Color(0xFF1B1B21)
+    val input = Color(0xFF666775)
+    val ring = Color(0xFF2DC4B6)
+    val brand = Color(0xFF2DC4B6)
+    val brandAccent = Color(0xFF44D9CB)
+    val brandSoft = Color(0xFF092623)
+    val strandTile = Color(0xFF0B0B0E)
+    val strandNevoa = Color(0xFF5C5D6B)
+    val strandDestaque = Color(0xFF2DC4B6)
+    val strandTinta = Color(0xFFF3F3F6)
+    val sleep = Color(0xFFBAB5F5)
+    val training = Color(0xFFA5CB90)
+    val meal = Color(0xFFEBB868)
+    val routine = Color(0xFF78B7F5)
+    val faint = Color(0xFF676876)
+
+    /** Cada cor pelo nome do token: o teste de tema a confere com os tokens de `packages/theme`. */
+    val byName: Map<String, Color> =
+        mapOf(
+            "background" to background,
+            "foreground" to foreground,
+            "card" to card,
+            "cardForeground" to cardForeground,
+            "primary" to primary,
+            "primaryForeground" to primaryForeground,
+            "secondary" to secondary,
+            "secondaryForeground" to secondaryForeground,
+            "muted" to muted,
+            "mutedForeground" to mutedForeground,
+            "accent" to accent,
+            "accentForeground" to accentForeground,
+            "destructive" to destructive,
+            "destructiveForeground" to destructiveForeground,
+            "warning" to warning,
+            "success" to success,
+            "border" to border,
+            "hairline" to hairline,
+            "input" to input,
+            "ring" to ring,
+            "brand" to brand,
+            "brandAccent" to brandAccent,
+            "brandSoft" to brandSoft,
+            "strandTile" to strandTile,
+            "strandNevoa" to strandNevoa,
+            "strandDestaque" to strandDestaque,
+            "strandTinta" to strandTinta,
+            "sleep" to sleep,
+            "training" to training,
+            "meal" to meal,
+            "routine" to routine,
+            "faint" to faint,
+        )
+    val tagLightness = 0.8f
+    val tagChroma = 0.08f
+    val kindLightness = 0.8f
+    val kindChroma = 0.095f
+}
+
 internal object LightTokens {
     val background = Color(0xFFF1F5F6)
     val foreground = Color(0xFF152429)
@@ -188,6 +264,38 @@ internal val BraidDarkColorScheme =
         inverseSurface = DarkTokens.foreground,
         inverseOnSurface = DarkTokens.background,
         inversePrimary = DarkTokens.primary,
+        scrim = Color.Black,
+    )
+
+internal val BraidBlackColorScheme =
+    darkColorScheme(
+        primary = BlackTokens.primary,
+        onPrimary = BlackTokens.primaryForeground,
+        primaryContainer = BlackTokens.secondary,
+        onPrimaryContainer = BlackTokens.secondaryForeground,
+        secondary = BlackTokens.secondary,
+        onSecondary = BlackTokens.secondaryForeground,
+        secondaryContainer = BlackTokens.accent,
+        onSecondaryContainer = BlackTokens.accentForeground,
+        tertiary = BlackTokens.brandAccent,
+        onTertiary = BlackTokens.background,
+        tertiaryContainer = BlackTokens.routine,
+        onTertiaryContainer = BlackTokens.foreground,
+        background = BlackTokens.background,
+        onBackground = BlackTokens.foreground,
+        surface = BlackTokens.card,
+        onSurface = BlackTokens.cardForeground,
+        surfaceVariant = BlackTokens.muted,
+        onSurfaceVariant = BlackTokens.mutedForeground,
+        outline = BlackTokens.border,
+        outlineVariant = BlackTokens.input,
+        error = BlackTokens.destructive,
+        onError = BlackTokens.destructiveForeground,
+        errorContainer = BlackTokens.warning,
+        onErrorContainer = BlackTokens.background,
+        inverseSurface = BlackTokens.foreground,
+        inverseOnSurface = BlackTokens.background,
+        inversePrimary = BlackTokens.primary,
         scrim = Color.Black,
     )
 

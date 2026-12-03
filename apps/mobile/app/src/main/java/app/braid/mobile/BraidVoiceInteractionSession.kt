@@ -27,6 +27,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.braid.mobile.core.designsystem.BraidTheme
 import app.braid.mobile.data.assistant.AssistantEntryPoint
+import app.braid.mobile.domain.settings.isBlack
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.ui.assistant.AssistantPanel
 import app.braid.mobile.ui.assistant.AssistantRecordsViewModel
@@ -108,7 +109,7 @@ class BraidVoiceInteractionSession(
             setViewTreeViewModelStoreOwner(this@BraidVoiceInteractionSession)
             setContent {
                 val choice by entry.themes().choice.collectAsState(initial = null)
-                BraidTheme(darkTheme = choice.isDark(isSystemInDarkTheme())) {
+                BraidTheme(darkTheme = choice.isDark(isSystemInDarkTheme()), black = choice.isBlack()) {
                     AssistantPanel(
                         chat = model,
                         records = records,

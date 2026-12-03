@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -40,16 +43,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidIcons
+import app.braid.mobile.core.designsystem.LocalBraidBlackTheme
 import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
+import app.braid.mobile.core.designsystem.braidBrand
+import app.braid.mobile.domain.settings.ThemeChoice
 import app.braid.mobile.ui.reminders.ReminderCheckSection
 
 /** Quanto a barra inferior (dock de 66dp com o respiro de baixo) ocupa: a tela termina logo acima dela, como o chat. */
 private val DockReserve = 90.dp
 
 /**
- * "Configurações", aberta pelo `/configuracoes` do chat: o interruptor de tema (claro/escuro), o assistente do celular, o "Sair da conta" e os ajustes dos lembretes.
+ * "Configurações", aberta pelo `/configuracoes` do chat: a escolha de tema (Claro, Escuro ou Preto), o assistente do celular, o "Sair da conta" e os ajustes dos lembretes.
  * [onBack] volta ao chat; ao sair, a sessão perdida leva ao login pela navegação.
  */
 @Composable
@@ -60,19 +66,24 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A tela mostra o que o tema ativo é: o escolhido, ou o do sistema enquanto não há escolha.
-    val dark = LocalBraidDarkTheme.current
+    val theme =
+        when {
+            LocalBraidBlackTheme.current -> ThemeChoice.Black
+            LocalBraidDarkTheme.current -> ThemeChoice.Dark
+            else -> ThemeChoice.Light
+        }
     val assistant = rememberAssistantRole()
     // A tela abre por cima do chat, pelo comando recém-digitado: o teclado dele cobriria metade dos ajustes.
     val focus = LocalFocusManager.current
     LaunchedEffect(focus) { focus.clearFocus() }
     SettingsContent(
-        dark = dark,
+        theme = theme,
         assistantHeld = assistant.held,
         onAssistant = assistant::request,
         signedIn = state.signedIn,
         signingOut = state.signingOut,
         onBack = onBack,
-        onToggleTheme = { viewModel.toggleTheme(currentlyDark = dark) },
+        onTheme = viewModel::selectTheme,
         onSignOut = viewModel::signOut,
         modifier = modifier,
         reminders = { ReminderCheckSection() },
@@ -81,13 +92,13 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsContent(
-    dark: Boolean,
+    theme: ThemeChoice,
     assistantHeld: Boolean,
     onAssistant: () -> Unit,
     signedIn: Boolean,
     signingOut: Boolean,
     onBack: () -> Unit,
-    onToggleTheme: () -> Unit,
+    onTheme: (ThemeChoice) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     reminders: @Composable () -> Unit = {},
@@ -123,12 +134,7 @@ fun SettingsContent(
             fontWeight = FontWeight.SemiBold,
         )
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsRow(
-                icon = if (dark) SettingsIcons.sun else SettingsIcons.moon,
-                label = if (dark) "Tema claro" else "Tema escuro",
-                enabled = true,
-                onClick = onToggleTheme,
-            )
+            ThemeChoices(theme = theme, onTheme = onTheme)
             SettingsRow(
                 icon = SettingsIcons.mic,
                 label = if (assistantHeld) "Assistente do celular: Braid" else "Usar como assistente do celular",
@@ -139,6 +145,48 @@ fun SettingsContent(
                 SettingsRow(icon = SettingsIcons.logOut, label = "Sair da conta", enabled = !signingOut, onClick = onSignOut)
                 // Os lembretes são de quem entrou: sem sessão não há nenhum para chegar.
                 reminders()
+            }
+        }
+    }
+}
+
+/** Claro, Escuro e Preto lado a lado; o do tema ativo leva a cor da marca na borda e no ícone. */
+@Composable
+private fun ThemeChoices(
+    theme: ThemeChoice,
+    onTheme: (ThemeChoice) -> Unit,
+) {
+    val options =
+        listOf(
+            Triple(ThemeChoice.Light, "Claro", SettingsIcons.sun),
+            Triple(ThemeChoice.Dark, "Escuro", SettingsIcons.moon),
+            Triple(ThemeChoice.Black, "Preto", SettingsIcons.sunMoon),
+        )
+    Row(
+        Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Tema" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for ((choice, label, icon) in options) {
+            val selected = theme == choice
+            val shape = RoundedCornerShape(14.dp)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent, shape)
+                    .border(1.dp, if (selected) braidBrand() else MaterialTheme.colorScheme.outline, shape)
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onTheme(choice) })
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SvgIcon(
+                    icon,
+                    size = 18.dp,
+                    color = if (selected) braidBrand() else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+                Text(text = label, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp)
             }
         }
     }

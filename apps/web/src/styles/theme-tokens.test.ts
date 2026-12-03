@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { darkTokens, lightTokens, RADIUS, type ThemeTokens } from "@repo/theme";
+import { blackTokens, darkTokens, lightTokens, RADIUS, type ThemeTokens } from "@repo/theme";
 import { expect, test } from "vitest";
 
 // O caminho e montado com `node:path`, e nao com `new URL("./globals.css",
@@ -52,6 +52,10 @@ test("the light palette in globals.css matches @repo/theme", () => {
 
 test("the dark palette in globals.css matches @repo/theme", () => {
   expectMatchingTokens(".dark", darkTokens);
+});
+
+test("the black palette in globals.css matches @repo/theme", () => {
+  expectMatchingTokens(".dark.black", blackTokens);
 });
 
 test("the color of a meal is declared as meal, and food no longer names a color", () => {

@@ -1,6 +1,7 @@
 package app.braid.mobile.core.designsystem
 
 import androidx.compose.ui.graphics.Color
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.doubleOrNull
@@ -40,12 +41,16 @@ class ThemeTokensFixtureTest {
     fun `every dark token of the package is in the Kotlin palette with the same color`() = checkColors("dark", DarkTokens.byName)
 
     @Test
+    fun `every black token of the package is in the Kotlin palette with the same color`() = checkColors("black", BlackTokens.byName)
+
+    @Test
     fun `every light token of the package is in the Kotlin palette with the same color`() = checkColors("light", LightTokens.byName)
 
     @Test
     fun `the tag lightness and chroma match`() {
         for ((mode, lightness, chroma) in listOf(
             Triple("dark", DarkTokens.tagLightness, DarkTokens.tagChroma),
+            Triple("black", BlackTokens.tagLightness, BlackTokens.tagChroma),
             Triple("light", LightTokens.tagLightness, LightTokens.tagChroma),
         )) {
             assertEquals(palette(mode).getValue("tagLightness").jsonPrimitive.doubleOrNull!!, lightness.toDouble(), 1e-6)
@@ -57,6 +62,7 @@ class ThemeTokensFixtureTest {
     fun `the kind lightness and chroma match`() {
         for ((mode, lightness, chroma) in listOf(
             Triple("dark", DarkTokens.kindLightness, DarkTokens.kindChroma),
+            Triple("black", BlackTokens.kindLightness, BlackTokens.kindChroma),
             Triple("light", LightTokens.kindLightness, LightTokens.kindChroma),
         )) {
             assertEquals(palette(mode).getValue("kindLightness").jsonPrimitive.doubleOrNull!!, lightness.toDouble(), 1e-6)
@@ -68,5 +74,19 @@ class ThemeTokensFixtureTest {
     fun `the document faint color is the generated token, not a hand-written value`() {
         assertEquals(DarkTokens.faint, documentTokensFor(dark = true).faint)
         assertEquals(LightTokens.faint, documentTokensFor(dark = false).faint)
+        assertEquals(BlackTokens.faint, documentTokensFor(dark = true, black = true).faint)
+    }
+
+    @Test
+    fun `the black theme is a dark scheme over a pure black background`() {
+        assertEquals(Color(0xFF000000), BlackTokens.background)
+        assertEquals(BlackTokens.background, BraidBlackColorScheme.background)
+        // O fundo escuro do Hermes não vaza para o Preto: a letra da marca é do tom do fundo do tema, e o cinza do projeto
+        // pessoal é o do Preto.
+        val personal = Project("id", "diario", true)
+        val inBlack = projectMarkColors(personal, dark = true, black = true)
+        assertEquals(BlackTokens.background, inBlack.text)
+        assertEquals(BlackTokens.mutedForeground, inBlack.background)
+        assertEquals(DarkTokens.background, projectMarkColors(personal, dark = true).text)
     }
 }
