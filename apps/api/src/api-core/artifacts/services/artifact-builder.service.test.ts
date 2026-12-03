@@ -99,6 +99,18 @@ describe("fromCreateInput", () => {
       expect(empty.data).toEqual({ trackedSleepTime: 0, score: 0 });
       expect(partial.data).toEqual({ trackedSleepTime: 0, score: 80 });
     });
+
+    test("keeps the detailed night that came, and only that", async () => {
+      const night = {
+        bedtime: "01:44", wakeTime: "05:01", deepMinutes: 80, lightMinutes: 240, remMinutes: 90, awakeMinutes: 27,
+        restingHeartRateBpm: 52, awakenings: 0,
+      };
+      const full = await builder.fromCreateInput({ type: "sleep", data: { trackedSleepTime: 437, score: 82, ...night } }, userId, noon);
+      const some = await builder.fromCreateInput({ type: "sleep", data: { bedtime: "23:10" } }, userId, noon);
+
+      expect(full.data).toEqual({ trackedSleepTime: 437, score: 82, ...night });
+      expect(some.data).toEqual({ trackedSleepTime: 0, score: 0, bedtime: "23:10" });
+    });
   });
 
   describe("training", () => {
@@ -167,6 +179,12 @@ describe("resolveUpdateData", () => {
       type: "sleep",
       data: { trackedSleepTime: 400, score: 70 },
     });
+  });
+
+  test("a sleep keeps its detailed night on update", async () => {
+    const data = { trackedSleepTime: 400, score: 70, bedtime: "01:44", deepMinutes: 80, awakenings: 2 };
+
+    expect(await builder.resolveUpdateData({ type: "sleep", data })).toEqual({ type: "sleep", data });
   });
 
   test("the totals of a food with items are recalculated from the items, whatever came", async () => {

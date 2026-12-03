@@ -158,6 +158,37 @@ describe("parseSleepData", () => {
     );
     expect(() => parseSleepData({ trackedSleepTime: "420", score: 80 }, 1)).toThrow(ArtifactValidationError);
   });
+
+  const night = {
+    bedtime: "01:44", wakeTime: "05:01", deepMinutes: 80, lightMinutes: 240, remMinutes: 90, awakeMinutes: 27,
+    restingHeartRateBpm: 52, awakenings: 3,
+  };
+
+  test("keeps every detailed field of the night when present", () => {
+    expect(parseSleepData({ trackedSleepTime: 437, score: 82, ...night }, 1)).toEqual({ trackedSleepTime: 437, score: 82, ...night });
+  });
+
+  test("keeps only the detailed fields that came, and accepts zeros", () => {
+    expect(parseSleepData({ trackedSleepTime: 437, score: 82, bedtime: "23:10", awakenings: 0, deepMinutes: 0 }, 1)).toEqual({
+      trackedSleepTime: 437, score: 82, bedtime: "23:10", awakenings: 0, deepMinutes: 0,
+    });
+  });
+
+  test.each([
+    ["negative minutes", { deepMinutes: -1 }],
+    ["NaN minutes", { lightMinutes: Number.NaN }],
+    ["infinite minutes", { awakeMinutes: Number.POSITIVE_INFINITY }],
+    ["text minutes", { remMinutes: "90" }],
+    ["fractional awakenings", { awakenings: 1.5 }],
+    ["negative awakenings", { awakenings: -1 }],
+    ["zero resting heart rate", { restingHeartRateBpm: 0 }],
+    ["negative resting heart rate", { restingHeartRateBpm: -50 }],
+    ["empty bedtime", { bedtime: "" }],
+    ["blank wake time", { wakeTime: "   " }],
+    ["numeric bedtime", { bedtime: 144 }],
+  ])("rejects %s", (_label, extra) => {
+    expect(() => parseSleepData({ trackedSleepTime: 420, score: 80, ...extra }, 1)).toThrow(ArtifactValidationError);
+  });
 });
 
 describe("parseTrainingData", () => {

@@ -246,3 +246,37 @@ test("an artifact created without a type is still a text, and an unknown type is
   expect(createArtifactRequestSchema.safeParse({ data: { body: "nota" } }).success).toBe(true);
   expect(createArtifactRequestSchema.safeParse({ type: "podcast", data: { body: "nota" } }).success).toBe(false);
 });
+
+const sleepArtifact = (data: unknown) => ({
+  id: "artifact", name: "Sono", type: "sleep", schemaVersion: 1, global: false, derived: false, tags: [], revision: 1,
+  createdAt: "2026-01-01", updatedAt: "2026-01-01", data,
+});
+const fullNight = {
+  trackedSleepTime: 437, score: 82, bedtime: "01:44", wakeTime: "05:01",
+  deepMinutes: 80, lightMinutes: 240, remMinutes: 90, awakeMinutes: 27, restingHeartRateBpm: 52, awakenings: 3,
+};
+
+test("a sleep artifact carries the detailed night on read, create and update, and the legacy shape stays valid", () => {
+  expect(artifactSchema.parse(sleepArtifact(fullNight))).toEqual(sleepArtifact(fullNight));
+  expect(artifactSchema.safeParse(sleepArtifact({ trackedSleepTime: 420, score: 80 })).success).toBe(true);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: fullNight }).success).toBe(true);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: { bedtime: "23:10", awakenings: 0 } }).success).toBe(true);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: { restingHeartRateBpm: 0 } }).success).toBe(false);
+  expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data: fullNight }).success).toBe(true);
+});
+
+test.each([
+  ["negative minutes", { deepMinutes: -1 }],
+  ["NaN minutes", { remMinutes: Number.NaN }],
+  ["fractional awakenings", { awakenings: 1.5 }],
+  ["negative awakenings", { awakenings: -1 }],
+  ["zero resting heart rate", { restingHeartRateBpm: 0 }],
+  ["empty bedtime", { bedtime: "" }],
+  ["blank wake time", { wakeTime: "  " }],
+  ["unknown key", { snoring: 3 }],
+])("a sleep artifact refuses %s", (_label, extra) => {
+  const data = { trackedSleepTime: 420, score: 80, ...extra };
+  expect(artifactSchema.safeParse(sleepArtifact(data)).success).toBe(false);
+  expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data }).success).toBe(false);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data }).success).toBe(false);
+});

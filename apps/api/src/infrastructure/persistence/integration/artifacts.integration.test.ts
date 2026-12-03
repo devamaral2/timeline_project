@@ -124,6 +124,22 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       expect((await found(signed.id)).model).toEqual(writer);
     });
 
+    test("o sono guarda a noite detalhada e a noite antiga segue valida", async () => {
+      const night = {
+        trackedSleepTime: 437, score: 82, bedtime: "01:44", wakeTime: "05:01", deepMinutes: 80, lightMinutes: 240, remMinutes: 90,
+        awakeMinutes: 27, restingHeartRateBpm: 52, awakenings: 0,
+      };
+      const detailed = await saved(Artifact.create({ userId: USER, type: "sleep", data: night }));
+      const legacy = await saved(Artifact.create({ userId: USER, type: "sleep", data: { trackedSleepTime: 400, score: 70 } }));
+
+      expect((await found(detailed.id)).data).toEqual(night);
+      expect((await found(legacy.id)).data).toEqual({ trackedSleepTime: 400, score: 70 });
+
+      const read = await found(legacy.id);
+      await artifacts.update(read.revise({ data: night }), USER, read.revision);
+      expect((await found(legacy.id)).data).toEqual(night);
+    });
+
     test("alimento, sono e treino voltam com a data do tipo", async () => {
       const food = await saved(foodArtifact(USER, "Marmita", 520));
       const sleep = await saved(Artifact.create({ userId: USER, type: "sleep", data: { trackedSleepTime: 430, score: 82 } }));

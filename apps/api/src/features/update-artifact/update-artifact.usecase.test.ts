@@ -122,6 +122,21 @@ describe("content", () => {
     expect(await artifactRepository.findById("note-1")).toMatchObject({ type: "sleep", data: { trackedSleepTime: 420, score: 80 } });
   });
 
+  test("a sleep updated with the detailed night keeps every field, and a legacy sleep still updates", async () => {
+    const legacy = Artifact.create({ id: "sleep-1", userId: actor.userId, type: "sleep", data: { trackedSleepTime: 400, score: 70 } });
+    const { useCase, artifactRepository } = setup([legacy]);
+    const night = {
+      trackedSleepTime: 437, score: 82, bedtime: "01:44", wakeTime: "05:01", deepMinutes: 80, lightMinutes: 240, remMinutes: 90,
+      awakeMinutes: 27, restingHeartRateBpm: 52, awakenings: 3,
+    };
+
+    await useCase.execute({ artifactId: "sleep-1", expectedRevision: 1, type: "sleep", data: night }, actor);
+    expect(await artifactRepository.findById("sleep-1")).toMatchObject({ type: "sleep", data: night });
+
+    await useCase.execute({ artifactId: "sleep-1", expectedRevision: 2, type: "sleep", data: { trackedSleepTime: 420, score: 75 } }, actor);
+    expect((await artifactRepository.findById("sleep-1"))?.data).toEqual({ trackedSleepTime: 420, score: 75 });
+  });
+
   test("a food being calculated cannot be edited by hand, and an edit cannot ask for a calculation", async () => {
     const pending = Artifact.create({
       id: "pending",
