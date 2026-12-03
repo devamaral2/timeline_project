@@ -3,6 +3,8 @@
  * na gramática Harmonia: Sans com números tabulares, mono nas medidas, fios --hairline
  * e as cores dos estágios vindas dos tokens do tema (sem cor fixa).
  */
+/* O título da noite: dia da semana, data e janela de sono, no topo do detalhe. */
+.nightTitle { margin: 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; line-height: 22px; color: var(--ink); }
 .figures { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .bigNumber { display: flex; flex-direction: column; gap: 6px; }
 .label { color: var(--muted); font-size: 13px; line-height: 20px; }
@@ -32,6 +34,10 @@
 .stageRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
 .stageName { display: inline-flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 13.5px; line-height: 22px; }
 .stageName > i { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--stage); }
+/* A pílula do comparativo: neutra (não diz se subir é bom ou ruim), em mono, só com tokens do tema. */
+.deltaPill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--soft); color: var(--muted); font-family: var(--font-mono); font-size: 11px; font-weight: 400; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stageName .deltaPill { align-self: center; }
+.stageName { flex-wrap: wrap; }
 .stageMeta { display: inline-flex; align-items: baseline; gap: 10px; font-family: var(--font-mono); font-size: 13px; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .stageMeta strong { font-weight: 500; }
 .stageMeta span { color: var(--faint); font-size: 11.5px; }
@@ -40,4 +46,9 @@
 .fact { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; min-height: 42px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .fact:last-child { border-bottom: 0; }
 .fact dt { flex: none; margin: 0; color: var(--muted); font-size: 13px; line-height: 22px; }
-.fact dd { margin: 0; font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+.fact dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 10px; margin: 0; font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+
+/* O valor da noite anterior ao lado do sinal ("ontem: 72 bpm"). */
+.previousValue { color: var(--faint); font-size: 11.5px; font-weight: 400; }
+.fact dd .deltaPill { align-self: center; }
+.comparison { margin: 0; color: var(--muted); font-size: 13px; line-height: 20px; text-wrap: pretty; }

@@ -176,3 +176,48 @@ describe("POST /api/tasks/sleep-night", () => {
     expect((await call("POST", "/api/tasks/sleep-night", { body: night })).status).toBe(401);
   });
 });
+
+describe("GET /api/artifacts/:id de uma noite de sono: previousNight", () => {
+  const nightOf = (date: string, score: number) => ({ date, trackedSleepTime: 195, score, awakenings: score });
+  const read = async (userId: string, artifactId: string) =>
+    (await call("GET", `/api/artifacts/${artifactId}`, { headers: session(userId) })).json as { previousNight?: unknown };
+
+  test("traz a noite certa a 1 e 3 dias e nada a 8 dias; as listas não trazem o campo", async () => {
+    const userId = newUser();
+    const dec1 = (await save(userId, nightOf("2026-12-01", 40))).json as Saved;
+    const dec4 = (await save(userId, nightOf("2026-12-04", 44))).json as Saved;
+    const dec12 = (await save(userId, nightOf("2026-12-12", 50))).json as Saved;
+    const dec2 = (await save(userId, nightOf("2026-12-02", 41))).json as Saved;
+
+    // 1 dia: 12/02 -> 12/01.
+    expect(await read(userId, dec2.artifactId)).toMatchObject({ previousNight: { date: "2026-12-01", data: { score: 40 } } });
+    // 3 dias: 12/04 -> a mais próxima antes dele, 12/02 (e não 12/01).
+    expect(await read(userId, dec4.artifactId)).toMatchObject({ previousNight: { date: "2026-12-02", data: { score: 41 } } });
+    // 8 dias: 12/12 -> 12/04 está a 8 dias.
+    expect((await read(userId, dec12.artifactId)).previousNight).toBeNull();
+    expect((await read(userId, dec1.artifactId)).previousNight).toBeNull();
+
+    const list = await call("GET", "/api/artifacts", { headers: session(userId) });
+    for (const item of list.json as object[]) expect(item).not.toHaveProperty("previousNight");
+  });
+
+  test("a noite sem data e a noite de outro dono dão nulo", async () => {
+    const userId = newUser();
+    const other = newUser();
+    await save(other, nightOf("2026-12-01", 40));
+    const today = (await save(userId, nightOf("2026-12-02", 41))).json as Saved;
+    const legacy = await call("POST", "/api/artifacts", { headers: session(userId), body: { type: "sleep", data: { trackedSleepTime: 200, score: 30 } } });
+
+    expect((await read(userId, today.artifactId)).previousNight).toBeNull();
+    expect((await read(userId, (legacy.json as { artifactId: string }).artifactId)).previousNight).toBeNull();
+  });
+
+  test("é calculada na leitura: editar a noite anterior muda o comparativo", async () => {
+    const userId = newUser();
+    await save(userId, nightOf("2026-12-01", 40));
+    const today = (await save(userId, nightOf("2026-12-02", 41))).json as Saved;
+    await save(userId, { ...nightOf("2026-12-01", 40), score: 70, deepMinutes: 90 }, { "idempotency-key": "corrigida" });
+
+    expect(await read(userId, today.artifactId)).toMatchObject({ previousNight: { date: "2026-12-01", data: { score: 70, deepMinutes: 90 } } });
+  });
+});

@@ -3,13 +3,14 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ICON_STROKE_WIDTH } from "@/components/tasks/task-visuals";
-import type { FoodData, SleepData, TrainingData, WorkoutSnapshot } from "@repo/contracts";
+import type { FoodData, SleepData, SleepPreviousNight, TrainingData, WorkoutSnapshot } from "@repo/contracts";
+import { sleepComparisonOf } from "@/lib/artifacts/sleep-night";
 import { formatDecimal, formatMinutes, formatPace, groupSetsByExercise, pluralize } from "@/lib/tasks/task-detail-format";
 import { MarkdownView } from "./MarkdownView";
 import { MealRecipeView } from "./MealRecipeView";
 import { MealGenerationStatus } from "./MealGenerationStatus";
 import { Duration } from "./Duration";
-import { SleepFigures, SleepSignals, SleepStages } from "./SleepNight";
+import { SleepComparisonNote, SleepFigures, SleepNightTitle, SleepSignals, SleepStages } from "./SleepNight";
 import styles from "./note-body.module.css";
 
 const icon = { "aria-hidden": true, strokeWidth: ICON_STROKE_WIDTH } as const;
@@ -200,12 +201,15 @@ export function TrainingNote({ data }: { data: TrainingData }) {
   );
 }
 
-export function SleepNote({ data, agendaMinutes }: { data: SleepData; agendaMinutes: number | null }) {
+export function SleepNote({ data, previousNight, agendaMinutes }: { data: SleepData; previousNight?: SleepPreviousNight | null; agendaMinutes: number | null }) {
+  const comparison = sleepComparisonOf(data, previousNight);
   return (
     <div className={styles.noteBody}>
+      <SleepNightTitle comparison={comparison} />
       <SleepFigures data={data} />
-      <SleepStages data={data} />
-      <SleepSignals data={data} />
+      <SleepStages data={data} comparison={comparison} />
+      <SleepSignals data={data} comparison={comparison} />
+      <SleepComparisonNote comparison={comparison} />
       {agendaMinutes !== null ? <p className={styles.noteFoot}>Registrado pelo app de sono. Na agenda, a tarefa durou {formatMinutes(agendaMinutes)}.</p> : null}
     </div>
   );

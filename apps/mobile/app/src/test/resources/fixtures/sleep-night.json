@@ -328,5 +328,432 @@
         "signals": []
       }
     }
+  ],
+  "sleepComparisonOf": [
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-01",
+          "data": {
+            "trackedSleepTime": 199,
+            "score": 40,
+            "date": "2026-12-01",
+            "deepMinutes": 29,
+            "lightMinutes": 105,
+            "remMinutes": 41,
+            "awakeMinutes": 9,
+            "restingHeartRateBpm": 72,
+            "awakenings": 7
+          }
+        }
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [
+          {
+            "key": "deep",
+            "text": "↑ 29 → 48 min"
+          },
+          {
+            "key": "awake",
+            "text": "↓ 9 → 2 min"
+          }
+        ],
+        "previousLabel": "ontem",
+        "previousHeartRate": "ontem: 72 bpm",
+        "previousAwakenings": "ontem: 7",
+        "sentence": "Comparando com 01/12 (3h 19min, nota 40)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        null
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-11-28",
+          "data": {
+            "trackedSleepTime": 360,
+            "score": 70,
+            "date": "2026-11-28",
+            "restingHeartRateBpm": 72,
+            "awakenings": 2
+          }
+        }
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [],
+        "previousLabel": "em 28/11",
+        "previousHeartRate": "em 28/11: 72 bpm",
+        "previousAwakenings": "em 28/11: 2",
+        "sentence": "Comparando com 28/11 (6h, nota 70)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 40,
+          "awakeMinutes": 0,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-01",
+          "data": {
+            "trackedSleepTime": 200,
+            "score": 40,
+            "date": "2026-12-01",
+            "lightMinutes": 100,
+            "remMinutes": 45,
+            "awakeMinutes": 9,
+            "deepMinutes": 48
+          }
+        }
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [
+          {
+            "key": "rem",
+            "text": "↓ 45 → 40 min"
+          },
+          {
+            "key": "awake",
+            "text": "↓ 9 → 0 min"
+          }
+        ],
+        "previousLabel": "ontem",
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": "Comparando com 01/12 (3h 20min, nota 40)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 104,
+          "lightMinutes": 150,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-01",
+          "data": {
+            "trackedSleepTime": 200,
+            "score": 40,
+            "date": "2026-12-01",
+            "lightMinutes": 240,
+            "deepMinutes": 45
+          }
+        }
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [
+          {
+            "key": "deep",
+            "text": "↑ 45 min → 1 h 44"
+          },
+          {
+            "key": "light",
+            "text": "↓ 4 h → 2 h 30"
+          }
+        ],
+        "previousLabel": "ontem",
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": "Comparando com 01/12 (3h 20min, nota 40)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-01",
+          "data": {
+            "trackedSleepTime": 200,
+            "score": 40,
+            "date": "2026-12-01",
+            "awakenings": 0
+          }
+        }
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [],
+        "previousLabel": "ontem",
+        "previousHeartRate": null,
+        "previousAwakenings": "ontem: 0",
+        "sentence": "Comparando com 01/12 (3h 20min, nota 40)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2026-12-02",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-01",
+          "data": {
+            "trackedSleepTime": 437,
+            "score": 82.5,
+            "date": "2026-12-01"
+          }
+        }
+      ],
+      "result": {
+        "title": "Quarta, 2 de dezembro · 01:44 → 05:01",
+        "stageDeltas": [],
+        "previousLabel": "ontem",
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": "Comparando com 01/12 (7h 17min, nota 82,5)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "date": "2027-01-01",
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-31",
+          "data": {
+            "trackedSleepTime": 200,
+            "score": 40,
+            "date": "2026-12-31",
+            "awakenings": 1
+          }
+        }
+      ],
+      "result": {
+        "title": "Sexta, 1 de janeiro · 01:44 → 05:01",
+        "stageDeltas": [],
+        "previousLabel": "ontem",
+        "previousHeartRate": null,
+        "previousAwakenings": "ontem: 1",
+        "sentence": "Comparando com 31/12 (3h 20min, nota 40)."
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "date": "2026-12-06"
+        },
+        null
+      ],
+      "result": {
+        "title": "Domingo, 6 de dezembro",
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "bedtime": "23:10",
+          "wakeTime": "07:05"
+        },
+        null
+      ],
+      "result": {
+        "title": "23:10 → 07:05",
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "date": "2026-12-06",
+          "bedtime": "23:10"
+        },
+        null
+      ],
+      "result": {
+        "title": "Domingo, 6 de dezembro · deitou 23:10",
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "date": "2026-12-06",
+          "wakeTime": "07:05"
+        },
+        null
+      ],
+      "result": {
+        "title": "Domingo, 6 de dezembro · acordou 07:05",
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87
+        },
+        null
+      ],
+      "result": {
+        "title": null,
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 195,
+          "score": 41,
+          "bedtime": "01:44",
+          "wakeTime": "05:01",
+          "deepMinutes": 48,
+          "lightMinutes": 104,
+          "remMinutes": 43,
+          "awakeMinutes": 2,
+          "restingHeartRateBpm": 75,
+          "awakenings": 0
+        },
+        {
+          "date": "2026-12-01",
+          "data": {
+            "trackedSleepTime": 200,
+            "score": 40,
+            "date": "2026-12-01",
+            "deepMinutes": 29
+          }
+        }
+      ],
+      "result": {
+        "title": "01:44 → 05:01",
+        "stageDeltas": [],
+        "previousLabel": null,
+        "previousHeartRate": null,
+        "previousAwakenings": null,
+        "sentence": null
+      }
+    }
   ]
 }

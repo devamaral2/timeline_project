@@ -52,6 +52,8 @@ const sleepNightShape = {
   awakenings: z.number().int().min(0).optional(),
 };
 const sleepDataSchema = z.object({ trackedSleepTime: z.number(), score: z.number(), ...sleepNightShape }).strict();
+/** A noite anterior da leitura do artefato de Sono: so na leitura (as listas nao a trazem), nunca na escrita. */
+const sleepPreviousNightSchema = z.object({ date: sleepDateSchema, data: sleepDataSchema }).strict();
 const workoutDataSchema = z.object({
   code: z.enum(["walking", "treadmill", "running", "weightlifting", "free"]),
   category: z.enum(["cardio", "strength", "free"]),
@@ -181,7 +183,7 @@ export const artifactSchema = z.discriminatedUnion("type", [
   z.object({ ...artifactBase, type: z.literal("text"), data: textDataSchema }).strict(),
   z.object({ ...artifactBase, type: namedFreeTextTypeSchema, data: textDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("food"), data: foodDataSchema }).strict(),
-  z.object({ ...artifactBase, type: z.literal("sleep"), data: sleepDataSchema }).strict(),
+  z.object({ ...artifactBase, type: z.literal("sleep"), data: sleepDataSchema, previousNight: sleepPreviousNightSchema.nullable().optional() }).strict(),
   z.object({ ...artifactBase, type: z.literal("training"), data: trainingDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("workout"), data: workoutDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("skill"), data: agentFileDataSchema }).strict(),

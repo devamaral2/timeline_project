@@ -319,6 +319,27 @@ test("o detalhe de uma noite legada mostra o básico sem seções vazias", async
   expect(screen.queryByText("Sinais da noite")).not.toBeInTheDocument();
 });
 
+test("o detalhe de uma noite com data e noite anterior mostra o título e o comparativo, sem o título da tarefa", async () => {
+  install({
+    tasks: [taskFixture({ id: "ev-1", name: "Dormir", kind: "sleep", startedAt: "2026-12-02T01:44:00-03:00", estimatedFinishAt: "2026-12-02T05:01:00-03:00" })],
+    artifacts: [
+      artifactFixture({
+        id: "art-1", name: "Noite de 02/12", type: "sleep", links: [{ taskId: "ev-1", relation: "creates" }],
+        data: { date: "2026-12-02", trackedSleepTime: 195, score: 41, bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48, restingHeartRateBpm: 75, awakenings: 0 },
+        previousNight: { date: "2026-12-01", data: { date: "2026-12-01", trackedSleepTime: 199, score: 40, deepMinutes: 29, restingHeartRateBpm: 72, awakenings: 7 } },
+      }),
+    ],
+  });
+  renderArtifact("art-1");
+
+  expect(await screen.findByRole("heading", { level: 2, name: "Quarta, 2 de dezembro · 01:44 → 05:01" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /^Quarta-feira, 2 de dezembro$/ })).not.toBeInTheDocument();
+  expect(screen.getByText("↑ 29 → 48 min")).toBeInTheDocument();
+  expect(screen.getByText("ontem: 72 bpm")).toBeInTheDocument();
+  expect(screen.getByText("ontem: 7")).toBeInTheDocument();
+  expect(screen.getByText("Comparando com 01/12 (3h 19min, nota 40).")).toBeInTheDocument();
+});
+
 test("um artefato inexistente mostra a tela de não encontrado", async () => {
   install({});
   renderArtifact("nao-existe");

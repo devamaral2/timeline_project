@@ -345,3 +345,13 @@ test.each([
   expect(updateArtifactRequestSchema.safeParse({ expectedRevision: 1, type: "sleep", data }).success).toBe(false);
   expect(createArtifactRequestSchema.safeParse({ type: "sleep", data }).success).toBe(false);
 });
+
+test("the read schema of a sleep artifact accepts the previous night (or null) and refuses it elsewhere", () => {
+  const previous = { date: "2026-12-01", data: { trackedSleepTime: 199, score: 40, date: "2026-12-01", awakenings: 7 } };
+  expect(artifactSchema.parse({ ...sleepArtifact(fullNight), previousNight: previous })).toEqual({ ...sleepArtifact(fullNight), previousNight: previous });
+  expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: null }).success).toBe(true);
+  expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: { date: "2026-02-31", data: previous.data } }).success).toBe(false);
+  expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: { date: "2026-12-01" } }).success).toBe(false);
+  expect(artifactSchema.safeParse({ ...sleepArtifact({ body: "x" }), type: "text", previousNight: null }).success).toBe(false);
+  expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: fullNight, previousNight: null }).success).toBe(false);
+});

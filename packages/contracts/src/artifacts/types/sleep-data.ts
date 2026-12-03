@@ -40,3 +40,9 @@ export interface SleepNightResult {
   /** O artefato da noite nasceu agora; `false`: a noite dessa data ja existia e foi atualizada. */
   artifactCreated: boolean;
 }
+
+/** A noite anterior que a leitura do artefato de Sono traz para o comparativo: a data (`AAAA-MM-DD`) e os dados dela. */
+export interface SleepPreviousNight {
+  date: string;
+  data: SleepData;
+}
