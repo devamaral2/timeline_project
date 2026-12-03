@@ -148,9 +148,10 @@ call `save_sleep_night` once per night, with `date` (the day the person woke up,
 gave you (`bedtime`/`wakeTime` as local `HH:MM`, the stage minutes, resting heart
 rate, awakenings; zero is a value). The first call for a date creates the sleep
 artifact "Noite de DD/MM" and the task "Dormir"; calling again for the same date
-updates them, so a corrected night is safe to resend. Use the key
-`sono:<date>` and reuse it only to retry the identical call: a corrected night for
-the same date needs a new key (`sono:<date>:2`), or the API refuses it with 422.
+updates them, so a corrected night is safe to resend. Build the key from the date
+and the time of this read (`sono:<date>:<HHMM>`) and reuse it only to retry the
+identical call within the same run: a later read of the same night needs a new
+key, and on a 422 (key already used with other data) call again with a new key.
 
 ## Procedure
 
