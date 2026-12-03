@@ -289,7 +289,8 @@ o nome exato no primeiro PR. O workflow
 (atualmente informativo), typecheck, testes unitários, build e Playwright
 E2E; usa arquivos SQLite temporários para a API e o auth e não precisa do 1Password.
 O [deploy-production.yml](../../.github/workflows/deploy-production.yml)
-repete a validação, espera o Environment `production` e só então acessa
+(só por disparo manual; o deploy de cada commit da `main` é do
+[pipeline local](pipeline-local.md)) repete a validação, espera o Environment `production` e só então acessa
 a VPS. O job de deploy não recebe token do 1Password.
 
 **Computador:** teste a chave de deploy. A conexão SSH deve funcionar e o

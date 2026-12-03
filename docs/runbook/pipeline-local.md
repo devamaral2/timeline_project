@@ -63,9 +63,9 @@ confirmação**, como no Actions. O serviço tem `MemoryHigh=22G`/`MemoryMax=26G
 
 ## Convivência com o GitHub Actions
 
-Este PR não mexe em `.github/workflows/`. Enquanto o `deploy-production.yml` reagir ao push na `main`, ele e o
-timer implantam o mesmo commit duas vezes. Antes de ligar o timer, deixe o `deploy-production.yml` só com
-`workflow_dispatch` (e, se quiser, o `ci.yml` só em pull request).
+O `deploy-production.yml` não reage mais ao push na `main`: só roda por `workflow_dispatch` (Actions > Run
+workflow), como caminho manual se a máquina de casa estiver fora do ar. Assim o timer é o único que implanta cada
+commit. O `ci.yml` continua em pull request, e o `deploy-production.yml` ainda o reaproveita nesse disparo manual.
 
 ## Pré-requisitos desta máquina
 
