@@ -3,6 +3,7 @@ package app.braid.mobile.ui.agenda
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,11 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -39,10 +43,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.timeline.daysBetween
-import app.braid.mobile.domain.timeline.longDate
+import app.braid.mobile.domain.timeline.formatTime
 import app.braid.mobile.domain.timeline.shiftDayKey
 import app.braid.mobile.ui.chat.OnEntitiesChanged
 import app.braid.mobile.ui.shell.ExecutionReserveSpacer
@@ -54,6 +59,8 @@ import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.SectionSetting
 import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.tasks.TaskStatusSheet
+import kotlinx.coroutines.delay
+import java.time.Instant
 import kotlin.math.abs
 
 /** Um século de dias para cada lado de hoje: o swipe não tem borda que alguém alcance. */
@@ -160,7 +167,7 @@ fun AgendaContent(
     ) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
-                text = longDate(state.todayKey).uppercase(),
+                text = agendaHeading(state.selectedDay).uppercase(),
                 modifier = Modifier.padding(top = 14.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = BraidMonoFont,
@@ -177,11 +184,19 @@ fun AgendaContent(
                         onClose = { monthOpen = false },
                     )
                 } else {
-                    MonthToggle(
-                        label = monthName(state.selectedDay, state.todayKey),
-                        expanded = false,
-                        onClick = { monthOpen = true },
-                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MonthToggle(
+                            label = monthName(state.selectedDay, state.todayKey),
+                            expanded = false,
+                            onClick = { monthOpen = true },
+                        )
+                        // A hora de agora só no dia de hoje, no "Por dia".
+                        if (state.mode == AgendaMode.Day && state.selectedDay == state.todayKey) ClockPill()
+                    }
                     // Em sequência não há faixa da semana: a lista contínua é o calendário.
                     if (state.mode == AgendaMode.Day) {
                         WeekStrip(selectedDay = state.selectedDay, todayKey = state.todayKey, onSelect = ::choose)
@@ -232,6 +247,32 @@ fun AgendaContent(
         }
     }
 }
+
+/** "Agora · 14:05" na pílula da marca, ao lado do mês; a hora anda de minuto em minuto. */
+@Composable
+private fun ClockPill() {
+    val now by produceState(Instant.now()) {
+        while (true) {
+            delay(MILLIS_PER_MINUTE - System.currentTimeMillis() % MILLIS_PER_MINUTE)
+            value = Instant.now()
+        }
+    }
+    val tokens = braidTokens()
+    Text(
+        text = "Agora · ${formatTime(now)}",
+        modifier =
+            Modifier
+                .background(tokens.brandSoft, RoundedCornerShape(percent = 50))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        color = tokens.brandAccent,
+        fontFamily = BraidMonoFont,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        maxLines = 1,
+    )
+}
+
+private const val MILLIS_PER_MINUTE = 60_000L
 
 /** O carrossel de dias do modo "Por dia": um dia por página, o swipe escolhe o dia. */
 @Composable

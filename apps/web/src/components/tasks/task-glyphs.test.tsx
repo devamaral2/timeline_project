@@ -1,10 +1,10 @@
+import type { TaskKind, TaskPriority } from "@repo/contracts";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { TaskKind, TaskPriority } from "@repo/contracts";
 import { TaskKindMark } from "./task-kind-mark";
 import { TaskPriorityMark } from "./task-priority-mark";
+import { situationNames, TaskSituationGlyph } from "./task-situation";
 import { TaskStatusGlyph } from "./task-status-glyph";
-import { TaskSituationGlyph, situationNames } from "./task-situation";
 
 describe("TaskStatusGlyph", () => {
   it.each([
@@ -97,6 +97,23 @@ describe("TaskKindMark", () => {
 
     expect(screen.getByText(kind)).toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("sem código, o nome do tipo fica só no leitor de tela e o desenho é neutro na tarefa de pessoa", () => {
+    const { container } = render(<TaskKindMark kind="meal" showCode={false} />);
+
+    expect(screen.queryByText("meal")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+    expect(container.querySelector("[data-neutral]")).toBeNull();
+    expect(container.querySelector("[style*='--k-hue']")).toBeNull();
+  });
+
+  it("na tarefa de agente, o desenho é o mesmo da tarefa de pessoa: sem cor e sem moldura", () => {
+    const { container } = render(<TaskKindMark kind="review_request" showCode={false} />);
+
+    expect(screen.getByRole("img", { name: "Revisão" })).toHaveAttribute("data-actor", "agent");
+    expect(container.querySelector("[data-neutral]")).toBeNull();
+    expect(container.querySelector("[style*='--k-hue']")).toBeNull();
   });
 });
 

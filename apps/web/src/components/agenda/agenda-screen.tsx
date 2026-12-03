@@ -1,41 +1,41 @@
 "use client";
 
-import {
-  dayKeyRange, dayNumber, isSameMonth, longDate, monthGridOf,
-  monthLabel, shiftDayKey, shiftMonthKey, weekOf, weekday, zonedDayEnd, zonedDayStart,
-} from "@repo/timeline";
-import type { TaskCardDto, HumanTaskStatus } from "@repo/contracts";
+import type { HumanTaskStatus, TaskCardDto } from "@repo/contracts";
 import { motionMs } from "@repo/theme";
+import {
+  dayKeyRange, dayNumber, formatTime, isSameMonth, longDate, monthGridOf,
+  monthLabel, shiftDayKey, shiftMonthKey, weekday, weekOf, zonedDayEnd, zonedDayStart,
+} from "@repo/timeline";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { requestHubOpen } from "@/components/hub/hub-open";
 import { TaskStatusPicker } from "@/components/tasks/task-status-picker";
 import { WeekStrip } from "@/components/tasks/WeekStrip";
-import { requestHubOpen } from "@/components/hub/hub-open";
 import page from "@/components/ui/page.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listAgenda, updateTask } from "@/lib/api/tasks";
-import { hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
-import { statusPatch } from "@/lib/tasks/task-read-model";
-import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
-import { slideIn } from "@/lib/motion/enter";
-import { reflow } from "@/lib/motion/view-transition";
 import { briefDate } from "@/lib/dates/day-labels";
 import { type FacetSelection, facetSelectionCount, facetViews, passesFacets, toggleFacet } from "@/lib/filters/facets";
-import { plainText } from "@/lib/tasks/agenda-search";
-import { AGENDA_HIDDEN_KINDS, taskFacetDefs } from "@/lib/tasks/task-facets";
-import { useNow } from "@/lib/tasks/use-now";
-import { useViewMode } from "@/lib/tasks/view-mode";
+import { slideIn } from "@/lib/motion/enter";
+import { reflow } from "@/lib/motion/view-transition";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-menu";
-import { useSessionState } from "@/lib/session/use-session";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { useSessionState } from "@/lib/session/use-session";
+import { plainText } from "@/lib/tasks/agenda-search";
+import { hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
+import { AGENDA_HIDDEN_KINDS, taskFacetDefs } from "@/lib/tasks/task-facets";
+import { statusPatch } from "@/lib/tasks/task-read-model";
+import { useNow } from "@/lib/tasks/use-now";
+import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
+import { useViewMode } from "@/lib/tasks/view-mode";
+import styles from "./agenda.module.css";
+import { agendaHeading, agendaTasksByDay } from "./agenda-data";
 import { AgendaDay } from "./agenda-day";
-import { agendaTasksByDay } from "./agenda-data";
 import { EXAMPLE_NOW, EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
 import { agendaRefreshEvent } from "./agenda-refresh";
 import { type AgendaScrollBoundary, agendaScrollBoundaryFromAttempt } from "./agenda-scroll-boundary";
-import { TrackedTaskDialog, type SelectedTask } from "./task-controls";
-import styles from "./agenda.module.css";
+import { type SelectedTask, TrackedTaskDialog } from "./task-controls";
 
 type ViewMode = "list" | "day";
 
@@ -414,7 +414,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     <main id="conteudo" className={page.frame}>
       <section className={`${page.lead} ${styles.lead}`} aria-label="O dia em foco">
         <div className={styles.dateRow}>
-          <h1 className={page.eyebrow}>{longDate(todayKey)}</h1>
+          <h1 className={page.eyebrow}>{agendaHeading(selectedDay)}</h1>
         </div>
 
         <div className={styles.calendar} ref={controlsRef}>
@@ -446,10 +446,15 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
             </section>
           ) : (
             <>
-              <button
-                type="button" className={styles.monthToggle} aria-expanded={false} aria-controls="agenda-month-picker"
-                onClick={() => { setBrowsingMonth(selectedDay); setMonthOpen(true); }}
-              >{monthName(selectedDay, todayKey)}<ChevronDown aria-hidden /></button>
+              <div className={styles.monthRow}>
+                <button
+                  type="button" className={styles.monthToggle} aria-expanded={false} aria-controls="agenda-month-picker"
+                  onClick={() => { setBrowsingMonth(selectedDay); setMonthOpen(true); }}
+                >{monthName(selectedDay, todayKey)}<ChevronDown aria-hidden /></button>
+                {mode === "day" && selectedDay === todayKey ? (
+                  <span className={styles.clockPill}>Agora · {formatTime(new Date(now).toISOString())}</span>
+                ) : null}
+              </div>
               {mode === "day" ? <WeekStrip selectedDayKey={selectedDay} todayKey={todayKey} onSelect={selectDay} /> : null}
             </>
           )}

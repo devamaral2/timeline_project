@@ -1,57 +1,41 @@
 package app.braid.mobile.domain.artifact
 
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.visibleRowTags
 import java.time.Instant
 import kotlin.math.floor
 
 /*
- * As gavetas da lista de Artefatos, uma por tipo, e o que a linha de cada tipo mostra: o porte linha a linha de
- * `lib/artifacts/artifact-drawers.ts`, conferido contra a fixture `documents-drawers`.
+ * A lista de Artefatos: uma seção por tipo e o que a linha de cada artefato mostra. Porte de
+ * `lib/artifacts/artifact-type-groups.ts` e de `artifactRowFacts` (`lib/artifacts/artifact-drawers.ts`), conferido
+ * contra a fixture `documents-groups`.
  */
 
-/** [type] [ArtifactType.Unknown] é a gaveta "Outros": o artefato de um tipo que este app não conhece não some da lista. */
-data class ArtifactDrawer(
-    val type: ArtifactType,
+/** Uma seção da lista: os artefatos de um tipo. [typeCode] é o código da API, então cada tipo desconhecido tem a sua. */
+data class ArtifactTypeGroup(
+    val typeCode: String,
+    /** O nome do tipo no singular ("Nota"); o tipo desconhecido é "Artefato". */
     val title: String,
     /** Na ordem recebida: a da API, do mais recente para o mais antigo. */
     val artifacts: List<Artifact>,
 )
 
-private fun artifactDrawerTitle(type: ArtifactType): String =
-    when (type) {
-        ArtifactType.Text -> "Notas"
-        ArtifactType.News -> "Notícias"
-        ArtifactType.EmailSummary -> "Resumos de e-mail"
-        ArtifactType.WhatsAppSummary -> "Resumos de WhatsApp"
-        ArtifactType.YoutubeTranscript -> "Transcrições"
-        ArtifactType.Food -> "Refeições"
-        ArtifactType.Sleep -> "Sono"
-        ArtifactType.Training -> "Treinos"
-        ArtifactType.Workout -> "Exercícios"
-        ArtifactType.Skill -> "Skills"
-        ArtifactType.Agent -> "Agentes"
-        ArtifactType.Router -> "Roteadores"
-        ArtifactType.Unknown -> "Outros"
-    }
-
-/** As gavetas com algum artefato, na ordem do contrato e, por último, a dos tipos desconhecidos. */
-fun artifactDrawersOf(artifacts: List<Artifact>): List<ArtifactDrawer> =
-    (ArtifactType.known + ArtifactType.Unknown).mapNotNull { type ->
-        artifacts
-            .filter { it.type == type }
-            .takeIf { it.isNotEmpty() }
-            ?.let { ArtifactDrawer(type, artifactDrawerTitle(type), it) }
-    }
-
 /**
- * Se a gaveta começa aberta. Na lista inteira só Notas abre, para a primeira tela mostrar todos os tipos. Com filtro
- * o que foi pedido aparece sem outro toque, e a gaveta sozinha também abre.
+ * As seções, uma por tipo presente, na ordem dos tipos do contrato; os tipos que o app não conhece vão para o fim, na
+ * ordem em que apareceram.
  */
-fun artifactDrawerStartsOpen(
-    type: ArtifactType,
-    drawerCount: Int,
-    narrowed: Boolean,
-): Boolean = narrowed || drawerCount == 1 || type == ArtifactType.Text
+fun artifactTypeGroupsOf(artifacts: List<Artifact>): List<ArtifactTypeGroup> {
+    val byType = LinkedHashMap<String, MutableList<Artifact>>()
+    for (artifact in artifacts) byType.getOrPut(artifact.typeCode) { mutableListOf() } += artifact
+
+    fun rank(code: String): Int =
+        ArtifactType.known
+            .indexOfFirst { it.code == code }
+            .let { if (it == -1) ArtifactType.known.size else it }
+    return byType.entries
+        .sortedBy { rank(it.key) }
+        .map { (code, list) -> ArtifactTypeGroup(code, artifactTypeName(code), list) }
+}
 
 /** [Mono] é número ou código, [Fill] ocupa o que sobra e corta, [Alert] é um aviso. */
 enum class ArtifactRowPartStyle(
@@ -148,3 +132,32 @@ private fun agentFileFacts(
     val line = if (description.isEmpty()) updated else ArtifactRowPart(description, ArtifactRowPartStyle.Fill)
     return plain.copy(support = listOf(line), tags = emptyList())
 }
+
+/** O que a linha da lista desenha a partir de [ArtifactRowFacts], sem Compose: a regra de `ArtifactRow` do web. */
+data class ArtifactRowLayout(
+    /** A ponta direita: o número do tipo ou, sem ele, o primeiro trecho do apoio (o quando, na maioria). */
+    val rightMeta: String?,
+    /** [rightMeta] é o número do tipo, que sai na cor do texto. */
+    val figure: Boolean,
+    /** O resto do apoio, na segunda linha, com " · " entre os trechos; vazio quando não sobra nada. */
+    val secondLine: String,
+    /** As três primeiras tags; o resto conta em [hiddenTags]. */
+    val tags: List<String>,
+    val hiddenTags: Int,
+    val agentStatus: TaskStatus?,
+)
+
+fun artifactRowLayout(facts: ArtifactRowFacts): ArtifactRowLayout {
+    val (visible, hidden) = visibleRowTags(facts.tags, ROW_TAG_LIMIT)
+    val figure = facts.figure
+    return ArtifactRowLayout(
+        rightMeta = figure ?: facts.support.firstOrNull()?.text,
+        figure = figure != null,
+        secondLine = (if (figure != null) facts.support else facts.support.drop(1)).joinToString(" · ") { it.text },
+        tags = visible,
+        hiddenTags = hidden,
+        agentStatus = facts.agentStatus,
+    )
+}
+
+private const val ROW_TAG_LIMIT = 3

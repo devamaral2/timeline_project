@@ -5,6 +5,7 @@ import {
   cardIsOverdue,
   cardWhenLabel,
   recurrenceRuleLabel,
+  visibleRowTags,
 } from "./card-text";
 
 // Relogio e fuso fixos: a timeline formata no America/Sao_Paulo (-03:00).
@@ -196,6 +197,17 @@ describe("cardDurationLabel", () => {
     expect(
       cardDurationLabel(card({ longRunning: true, startedAt: "2026-11-14T09:00:00-03:00", estimatedFinishAt: "2026-11-30T00:00:00-03:00" })),
     ).toBeNull();
+  });
+});
+
+describe("visibleRowTags", () => {
+  it("corta as tags que cabem na fileira e conta o excedente", () => {
+    expect(visibleRowTags(["a", "b", "c", "d", "e"], 3)).toEqual({ visible: ["a", "b", "c"], hidden: 2 });
+  });
+
+  it("sem excedente, não há +N", () => {
+    expect(visibleRowTags(["a", "b"], 3)).toEqual({ visible: ["a", "b"], hidden: 0 });
+    expect(visibleRowTags([], 3)).toEqual({ visible: [], hidden: 0 });
   });
 });
 

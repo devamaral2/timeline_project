@@ -1,20 +1,16 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { formatTime, mediumDate, relativeDayLabel, shortDate } from "@repo/timeline";
-import { Plus } from "lucide-react";
-import Link from "next/link";
 import type { CSSProperties } from "react";
-import { TaskRow } from "@/components/tasks/task-row";
-import { ICON_STROKE_WIDTH, visualForItemType } from "@/components/tasks/task-visuals";
 import type { FreeWindow } from "@/components/hub/hub-open";
 import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { vtName } from "@/lib/motion/view-transition";
-import { tagAccentStyle } from "@/lib/tags/tag-color";
+import { cardDurationLabel } from "@/lib/tasks/card-text";
+import styles from "./agenda.module.css";
+import { type AgendaRowPosition, agendaCardPosition } from "./agenda-data";
 import { EXAMPLE_TODAY, type ExampleTask, type ExampleTrackedTask, exampleTasksOn } from "./agenda-examples";
+import { AgendaRow } from "./agenda-row";
 import { spanForExample, timingForExample } from "./agenda-timing";
 import { type FreeSlot, freeTimeSlots, freeWindowGrade, MIN_FREE_WINDOW_MINUTES } from "./free-time";
-import styles from "./agenda.module.css";
-import shell from "@/components/shell/shell.module.css";
-import { type SelectedTask, TaskPriorityIcon, TaskStatusIcon, statusView } from "./task-controls";
 
 /** Horas e minutos em destaque na serifa, com a unidade pequena ao lado. */
 function DurationFigure({ minutes }: { minutes: number }) {
@@ -27,20 +23,20 @@ function DurationFigure({ minutes }: { minutes: number }) {
 }
 
 /** Tarefas e tempo livre na ordem do relógio; o tempo livre nunca vem da API. */
-type AgendaRow =
+type AgendaEntry =
   | { kind: "task"; task: ExampleTask; index: number; startMs: number }
   | { kind: "free"; slot: FreeSlot };
 
 /** O tempo livre é só de pessoa: uma tarefa do agente não divide nem encurta uma janela. A prévia sem cartão conta como de pessoa. */
-function agendaRowsOf(tasks: readonly ExampleTask[], dayKey: string, showFreeTime: boolean): AgendaRow[] {
+function agendaRowsOf(tasks: readonly ExampleTask[], dayKey: string, showFreeTime: boolean): AgendaEntry[] {
   const spans = tasks.map((task) => spanForExample(task, dayKey));
   const personSpans = tasks.filter((task) => task.card?.actor !== "agent").map((task) => spanForExample(task, dayKey));
   const freeSlots = showFreeTime ? freeTimeSlots(personSpans, dayKey).filter((slot) => slot.minutes >= MIN_FREE_WINDOW_MINUTES) : [];
-  const rows: AgendaRow[] = [
-    ...tasks.map((task, index): AgendaRow => ({ kind: "task", task, index, startMs: spans[index].startMs })),
-    ...freeSlots.map((slot): AgendaRow => ({ kind: "free", slot })),
+  const rows: AgendaEntry[] = [
+    ...tasks.map((task, index): AgendaEntry => ({ kind: "task", task, index, startMs: spans[index].startMs })),
+    ...freeSlots.map((slot): AgendaEntry => ({ kind: "free", slot })),
   ];
-  const startOf = (row: AgendaRow) => row.kind === "task" ? row.startMs : row.slot.startMs;
+  const startOf = (row: AgendaEntry) => row.kind === "task" ? row.startMs : row.slot.startMs;
   return rows.sort((left, right) => startOf(left) - startOf(right));
 }
 
@@ -48,7 +44,7 @@ function agendaRowsOf(tasks: readonly ExampleTask[], dayKey: string, showFreeTim
 function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: string; now: number; onPlan?: (window: FreeWindow) => void }) {
   const start = formatTime(new Date(slot.startMs).toISOString());
   const end = slot.endsAtMidnight ? "24:00" : formatTime(new Date(slot.endMs).toISOString());
-  const position = now >= slot.endMs ? "past" : now >= slot.startMs ? "now" : "upcoming";
+  const position: AgendaRowPosition = now >= slot.endMs ? "past" : now >= slot.startMs ? "running" : "upcoming";
   const grade = freeWindowGrade(slot.minutes);
   return (
     <li style={{ "--vt": vtName("agenda", `${dayKey}-livre-${slot.startMs}`) } as CSSProperties}>
@@ -58,12 +54,16 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
         aria-label={`Planejar com o Hermes a janela livre das ${start} às ${end}`}
         onClick={() => onPlan?.({ dayKey, startMs: slot.startMs, endMs: slot.endMs, minutes: slot.minutes, endsAtMidnight: slot.endsAtMidnight })}
       >
-        <span className={styles.freeTile} aria-hidden><Plus /></span>
+        <span className={styles.freeTime} aria-hidden>
+          <strong>{start}</strong>
+          <span>{end}</span>
+        </span>
+        <span className={styles.freeDivider} aria-hidden />
         <span className={styles.freeText}>
           <strong>{slot.endsAtMidnight ? "Livre até o fim do dia" : "Livre"}</strong>
-          <span>{start} — {end}</span>
+          <span>Janela livre · planejar com o Hermes</span>
         </span>
-        <span className={styles.duration} title={`Tempo livre: ${slot.minutes} min`}><DurationFigure minutes={slot.minutes} /></span>
+        <span className={styles.freeFigure} title={`Tempo livre: ${slot.minutes} min`}><DurationFigure minutes={slot.minutes} /></span>
       </button>
     </li>
   );
@@ -74,7 +74,7 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
   now: number;
   trackings: Record<string, ExampleTrackedTask>;
   missedTasks: Record<string, boolean>;
-  onSelectTask: (selected: SelectedTask) => void;
+  onSelectTask: (selected: { task: ExampleTask; dayKey: string }) => void;
   onPlanFreeWindow?: (window: FreeWindow) => void;
   /** Toque no glifo de uma tarefa de pessoa (a tela decide o que ele abre). */
   onStatusClick?: (card: TaskCardDto, anchor: HTMLElement) => void;
@@ -106,34 +106,52 @@ export function AgendaDay({ dayKey, now, trackings, missedTasks, onSelectTask, o
           {rows.map((row) => {
             if (row.kind === "free") return <FreeTimeRow key={`free-${row.slot.startMs}`} slot={row.slot} dayKey={dayKey} now={now} onPlan={onPlanFreeWindow} />;
             const { task, index } = row;
-            // Tarefa da API: a linha única desenha o cartão do contrato; a prévia sem usuário segue com o desenho de exemplo.
-            if (userId && task.card) return <TaskRow key={task.card.id} card={task.card} userId={userId} now={new Date(now)} onStatusClick={onStatusClick} />;
-            const { Icon, label } = visualForItemType(task.type);
-            const tracking = task.tracking ? trackings[task.tracking.id] ?? task.tracking : undefined;
-            const missed = missedTasks[`${dayKey}:${task.id ?? task.name}`] ?? task.missed ?? false;
             const timing = timingForExample(task, dayKey, now);
-            const tags = [...(task.tag ? [task.tag] : []), ...(task.tags ?? [])];
+            const missed = missedTasks[`${dayKey}:${task.id ?? task.name}`] ?? task.missed ?? false;
+            const [start, end] = task.time.split(" — ");
+
+            if (userId && task.card) {
+              const card = task.card;
+              return (
+                <li key={card.id} data-fresh={(task.id && freshIds?.has(task.id)) || undefined} style={{ "--vt": vtName("agenda", `${dayKey}-${card.id}`) } as CSSProperties}>
+                  <AgendaRow
+                    title={card.name}
+                    start={start ?? formatTime(card.startedAt ?? new Date(now).toISOString())}
+                    end={end ?? null}
+                    duration={cardDurationLabel(card)}
+                    kind={card.kind}
+                    actor={card.actor}
+                    status={card.status ?? null}
+                    priority={card.priority}
+                    project={card.project}
+                    position={agendaCardPosition(card, now)}
+                    href={`/${userId}/tarefas/${card.id}`}
+                    onStatusClick={(anchor) => onStatusClick?.(card, anchor)}
+                    missed={missed}
+                    tags={card.tags}
+                  />
+                </li>
+              );
+            }
+
+            const tracking = task.tracking ? trackings[task.tracking.id] ?? task.tracking : undefined;
             return (
               <li key={task.id ?? `${task.name}-${index}`} data-fresh={(task.id && freshIds?.has(task.id)) || undefined} style={{ "--vt": vtName("agenda", `${dayKey}-${task.id ?? index}`) } as CSSProperties}>
-                <article className={styles.row} data-type={task.type} data-time-position={timing.position} data-missed={missed || undefined}>
-                  <span className={styles.tile}><Icon strokeWidth={ICON_STROKE_WIDTH} aria-label={label} /></span>
-                  <div className={styles.rowText}>
-                    <h3>{task.href || userId ? <Link href={task.href ?? `/${userId}/tarefas/${task.id}`} className={styles.rowLink}>{task.name}</Link> : <button type="button" className={styles.rowTitleButton} onClick={() => onSelectTask({ task, dayKey })}>{task.name}</button>}</h3>
-                    <p className={styles.rowMeta}>
-                      <span>{task.time}</span>
-                      {tags.map((tag) => <span key={tag} style={tagAccentStyle(tag)}>#{tag}</span>)}
-                      {missed ? <span className={styles.missed}>Não realizado</span> : null}
-                    </p>
-                  </div>
-                  <div className={styles.rowAside}>
-                    {task.minutes > 0 ? <p className={styles.duration} title={`${timing.position === "past" ? "Duração" : "Duração prevista"}: ${task.duration}`}><DurationFigure minutes={task.minutes} /></p> : null}
-                    {tracking ? <fieldset className={styles.taskRef} aria-label={`Tarefa vinculada ${tracking.id}`}>
-                      <span>{tracking.id}</span>
-                      <button type="button" className={shell.taskStatusButton} aria-label={`Tarefa de ${task.name}: ${statusView[tracking.status].label}`} aria-haspopup="dialog" title={`Tarefa ${tracking.id} · ${statusView[tracking.status].label}`} onClick={() => onSelectTask({ task, dayKey })}><TaskStatusIcon status={tracking.status} /></button>
-                      <TaskPriorityIcon priority={tracking.priority} />
-                    </fieldset> : null}
-                  </div>
-                </article>
+                <AgendaRow
+                  title={task.name}
+                  start={start ?? ""}
+                  end={end ?? null}
+                  duration={task.duration || null}
+                  kind={task.type as TaskCardDto["kind"]}
+                  actor="human"
+                  status={tracking?.status ?? null}
+                  priority={tracking?.priority}
+                  position={timing.position as AgendaRowPosition}
+                  href={task.href}
+                  onOpen={task.href ? undefined : () => onSelectTask({ task, dayKey })}
+                  missed={missed}
+                  tags={task.tags ?? (task.tag ? [task.tag] : undefined)}
+                />
               </li>
             );
           })}

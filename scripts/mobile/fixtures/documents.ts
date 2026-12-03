@@ -8,11 +8,12 @@
  * componente `"use client"` que o tsx não carrega; a expressão é repetida aqui, igual.
  */
 import { artifactSchema } from "../../../packages/contracts/src/schemas";
-import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeLabel, artifactVisualType, sleepAgendaOfArtifact } from "../../../apps/web/src/lib/artifacts/artifact-model";
+import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeHue, artifactTypeLabel, artifactTypeName, artifactVisualType, sleepAgendaOfArtifact } from "../../../apps/web/src/lib/artifacts/artifact-model";
+import { artifactTypeGroupsOf } from "../../../apps/web/src/lib/artifacts/artifact-type-groups";
 import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
 import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
 import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
-import { artifactDrawersOf, artifactDrawerStartsOpen, artifactRowFacts } from "../../../apps/web/src/lib/artifacts/artifact-drawers";
+import { artifactRowFacts, artifactRowLayout } from "../../../apps/web/src/lib/artifacts/artifact-row";
 import { TIMELINE_PROJECT } from "./project";
 
 /** Cópia literal de `macroShares` em `components/notes/NoteBody.tsx`. */
@@ -167,9 +168,9 @@ const MARKDOWNS = [
 ];
 
 /**
- * A lista que confere as gavetas por tipo e a linha de cada uma: um de cada tipo, mais os casos que mudam a linha
- * (refeição calculando, com falha e sem calorias, sono sem duração, treino vazio, arquivo sem descrição) e um tipo
- * desconhecido. A refeição que o agente calcula usa a gaveta das refeições.
+ * A lista que confere as seções por tipo e a linha de cada uma: um de cada tipo, mais os casos que mudam a linha
+ * (refeição calculando, com falha e sem calorias, sono sem duração, treino vazio, arquivo sem descrição) e dois tipos
+ * desconhecidos. A refeição que o agente calcula fica na seção das refeições.
  */
 const DRAWER_ARTIFACTS = [
   ...documents,
@@ -181,23 +182,29 @@ const DRAWER_ARTIFACTS = [
   artifact({ id: "doc-sleep-empty", name: "Cochilo sem registro", type: "sleep", data: { trackedSleepTime: 0, score: 0 } }),
   artifact({ id: "doc-training-empty", name: "Treino vazio", type: "training", data: { caloriesBurned: 0, workouts: [] } }),
   artifact({ id: "doc-skill-bare", name: "Sem descrição", type: "skill", tags: ["x"], data: { path: "hermes/skills/x/SKILL.md", hash: "abc", missing: false } }),
+  // Um segundo tipo desconhecido: cada código vira a sua seção, mesmo os dois sendo "Artefato".
+  { ...futureWithoutBody, id: "doc-future-other", name: "Outro tipo novo", type: "quasar" },
 ];
 
-function drawerCases(now: Date): unknown {
+function groupCases(now: Date): unknown {
   return {
     now: now.toISOString(),
     artifacts: DRAWER_ARTIFACTS,
-    drawers: artifactDrawersOf(DRAWER_ARTIFACTS as never).map((drawer) => ({
-      key: drawer.key,
-      title: drawer.title,
-      ids: drawer.artifacts.map((item) => item.id),
+    groups: artifactTypeGroupsOf(DRAWER_ARTIFACTS as never).map((group) => ({
+      type: group.type,
+      title: artifactTypeName(group.type),
+      ids: group.artifacts.map((item) => item.id),
     })),
-    rows: DRAWER_ARTIFACTS.map((item) => ({ id: item.id, facts: artifactRowFacts(item as never, now) })),
-    startsOpen: (["text", "food", "other"] as const).flatMap((key) =>
-      [1, 3].flatMap((drawerCount) =>
-        [false, true].map((narrowed) => ({ key, drawerCount, narrowed, result: artifactDrawerStartsOpen(key, drawerCount, narrowed) })),
-      ),
-    ),
+    rows: DRAWER_ARTIFACTS.map((item) => {
+      const facts = artifactRowFacts(item as never, now);
+      return { id: item.id, facts, layout: artifactRowLayout(facts) };
+    }),
+    // A cor da cápsula: os tipos do contrato, os que a exploração antecipa e dois que ninguém conhece.
+    capsules: [...ARTIFACT_TYPE_ORDER, "image", "video", "audio", "pdf", "web_clip", "code", FUTURE_TYPE, "quasar"].map((type) => ({
+      type,
+      hue: artifactTypeHue(type),
+      name: artifactTypeName(type),
+    })),
   };
 }
 
@@ -205,7 +212,7 @@ export function documentsFixtures(): Record<string, unknown> {
   const now = new Date(DOCUMENTS_NOW);
   const withTasks = { ...documents[0], tasks: DETAIL_TASKS };
   return {
-    "documents-drawers": drawerCases(now),
+    "documents-groups": groupCases(now),
     "documents-list": documents,
     "documents-list-empty": [],
     "documents-list-filtered": [documents[0]],

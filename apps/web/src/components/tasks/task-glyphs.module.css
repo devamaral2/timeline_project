@@ -37,6 +37,13 @@
   color: var(--muted-foreground);
 }
 .kindIcon { flex: none; }
+.kindIconOnly {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted-foreground);
+}
+.kindIconOnly svg { display: block; width: 16px; height: 16px; stroke-width: 1.9; }
 .code {
   font-family: var(--font-mono);
   font-size: 12px;

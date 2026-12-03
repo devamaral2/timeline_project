@@ -10,7 +10,13 @@ function palette(tokens: ThemeTokens, mode: "light" | "dark") {
   const colors: Record<string, string> = {};
   for (const [name, value] of Object.entries(tokens.colors)) colors[name] = toArgb(value);
   colors.faint = toArgb(faintOf(mode));
-  return { colors, tagLightness: tokens.tag.lightness, tagChroma: tokens.tag.chroma };
+  return {
+    colors,
+    tagLightness: tokens.tag.lightness,
+    tagChroma: tokens.tag.chroma,
+    kindLightness: tokens.kind.lightness,
+    kindChroma: tokens.kind.chroma,
+  };
 }
 
 export function themeFixtures() {

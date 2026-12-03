@@ -1,9 +1,9 @@
+import type { TaskDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { TaskDto } from "@repo/contracts";
+import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
-import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
@@ -77,7 +77,7 @@ test("the agenda reads the window through the API client and follows every page"
   ]);
 });
 
-test("each task is drawn as the single row: the agent card, the reference dot and the missed status", async () => {
+test("cada tarefa vira a linha do livro-razão: horário, tipo, status, prioridade e projeto", async () => {
   installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
@@ -86,10 +86,11 @@ test("each task is drawn as the single row: the agent card, the reference dot an
   expect(today.getByRole("button", { name: "Só agenda. Mudar status de “Almoço no escritório”" })).toBeInTheDocument();
   expect(today.getByRole("button", { name: "Não realizado. Mudar status de “Café da manhã”" })).toBeInTheDocument();
   expect(today.getByRole("img", { name: "Agente, trabalhando" })).toBeInTheDocument();
-  expect(today.getByText("há 12 min")).toBeInTheDocument();
-  expect(today.getByText("Hoje, 09:00")).toBeInTheDocument();
-  expect(today.getByText("#trabalho")).toBeInTheDocument();
+  expect(today.getByText("09:00")).toBeInTheDocument();
+  expect(today.getByText("10:30")).toBeInTheDocument();
   expect(today.getByText("1h30")).toBeInTheDocument();
+  expect(today.getAllByText("Padrão").length).toBeGreaterThan(0);
+  expect(dayOf(TODAY).querySelectorAll("[data-project-mark]").length).toBe(5);
 });
 
 test("an task that crosses midnight shows on the day it started and on the day it ends", async () => {
@@ -188,7 +189,7 @@ test("the header shows today's date while the week strip stays", async () => {
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(5));
 
-  expect(screen.getByRole("heading", { level: 1, name: "14 de setembro de 2026" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Segunda-feira, 14 de setembro" })).toBeInTheDocument();
   expect(document.querySelector('button[aria-current="date"]')).not.toBeNull();
 });
 

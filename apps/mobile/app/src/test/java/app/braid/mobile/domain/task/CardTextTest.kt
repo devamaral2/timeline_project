@@ -57,6 +57,28 @@ class CardTextTest {
     }
 
     @Test
+    fun `the row shows the first tags and counts the rest`() {
+        for (entry in textFixture.getValue("rowTags") as JsonArray) {
+            val case = entry.jsonObject
+            val tags = (case.getValue("tags") as JsonArray).map { it.jsonPrimitive.content }
+            val limit =
+                case
+                    .getValue("limit")
+                    .jsonPrimitive.content
+                    .toInt()
+            val expected =
+                RowTags(
+                    (case.getValue("visible") as JsonArray).map { it.jsonPrimitive.content },
+                    case
+                        .getValue("hidden")
+                        .jsonPrimitive.content
+                        .toInt(),
+                )
+            assertEquals("$tags / $limit", expected, visibleRowTags(tags, limit))
+        }
+    }
+
+    @Test
     fun `the agenda drops long tasks, steps and tasks without a start`() {
         val grouping = Fixtures.json("tasks-agenda-grouping").jsonObject
         val cards = cards(grouping)

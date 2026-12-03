@@ -42,10 +42,48 @@ export function artifactTypeLabel(type: ArtifactType): string {
 }
 
 /**
+ * O matiz de cada tipo de artefato, na mesma regra das tags e dos tipos de
+ * tarefa de agente: luminosidade e croma vêm do tema, só o matiz muda. Os tipos
+ * que a exploração antecipa (imagem, vídeo, áudio, PDF, página salva e código)
+ * já estão aqui para quando o domínio passar a gravá-los; o que não estiver cai
+ * na cápsula neutra.
+ */
+const TYPE_HUES: Record<string, number> = {
+  text: 187.8,
+  image: 198,
+  video: 22,
+  audio: 342,
+  pdf: 10,
+  web_clip: 170,
+  code: 230,
+  news: 212,
+  email_summary: 38,
+  whatsapp_summary: 152,
+  youtube_transcript: 14,
+  food: 72,
+  sleep: 287.8,
+  training: 134.8,
+  workout: 232.5,
+  skill: 212,
+  agent: 187.8,
+  router: 252,
+};
+
+/** O matiz do tipo; `null` quando o app não conhece o tipo, para a cápsula sair neutra. */
+export function artifactTypeHue(type: string): number | null {
+  return TYPE_HUES[type] ?? null;
+}
+
+/** O nome do tipo para a cápsula; o tipo desconhecido vira "Artefato" em vez de derrubar a lista. */
+export function artifactTypeName(type: string): string {
+  return TYPE_LABELS[type as ArtifactType] ?? "Artefato";
+}
+
+/**
  * O tipo que escolhe o ícone da folha: a refeição usa o da tarefa de refeição (`meal`), o treino e o sono os das
  * tarefas de mesmo nome. O exercício tem desenho próprio, diferente do treino.
  */
-export function artifactVisualType(type: ArtifactType): string {
+export function artifactVisualType(type: string): string {
   if (type === "food") return "meal";
   return type;
 }
@@ -71,8 +109,7 @@ export function sleepAgendaOfArtifact(tasks: readonly ArtifactTaskLinkDto[]): { 
   };
 }
 
-/** "3 artefatos": a legenda no topo da lista. */
+/** "0 artefatos", "1 artefato", "3 artefatos": a contagem do topo da lista, como o "N tarefas para agora" de Tarefas. */
 export function artifactCountLabel(count: number): string {
-  if (count === 0) return "Nenhum artefato";
-  return count === 1 ? "1 artefato" : `${count} artefatos`;
+  return `${count} ${count === 1 ? "artefato" : "artefatos"}`;
 }

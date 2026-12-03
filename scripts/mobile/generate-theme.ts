@@ -93,6 +93,8 @@ ${colors}
         )
     val tagLightness = ${tokens.tag.lightness}f
     val tagChroma = ${tokens.tag.chroma}f
+    val kindLightness = ${tokens.kind.lightness}f
+    val kindChroma = ${tokens.kind.chroma}f
 }`;
 }
 

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "vitest";
 import { darkTokens, lightTokens, RADIUS, type ThemeTokens } from "@repo/theme";
+import { expect, test } from "vitest";
 
 // O caminho e montado com `node:path`, e nao com `new URL("./globals.css",
 // import.meta.url)`: sob jsdom o `URL` global resolve relativos contra a base do
@@ -42,6 +42,8 @@ function expectMatchingTokens(selector: string, tokens: ThemeTokens): void {
   }
   expect(Number(properties.get("--tag-lightness"))).toBe(tokens.tag.lightness);
   expect(Number(properties.get("--tag-chroma"))).toBe(tokens.tag.chroma);
+  expect(Number(properties.get("--kind-lightness"))).toBe(tokens.kind.lightness);
+  expect(Number(properties.get("--kind-chroma"))).toBe(tokens.kind.chroma);
 }
 
 test("the light palette in globals.css matches @repo/theme", () => {

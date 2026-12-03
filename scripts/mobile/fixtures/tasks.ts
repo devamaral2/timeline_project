@@ -9,7 +9,7 @@ import { dayKeyOf, zonedDayEnd, zonedDayStart, weekOf } from "../../../packages/
 import { agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
 import { hasOpenAgentTask } from "../../../apps/web/src/lib/tasks/agent-request-model";
 import { humanStatusOptions, statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
-import { cardDurationLabel, cardIsOverdue, cardWhenLabel, elapsedLabel } from "../../../apps/web/src/lib/tasks/card-text";
+import { cardDurationLabel, cardIsOverdue, cardWhenLabel, elapsedLabel, visibleRowTags } from "../../../apps/web/src/lib/tasks/card-text";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
 /** 14 de setembro de 2026, 12:00 em São Paulo: uma segunda-feira. */
@@ -154,6 +154,10 @@ export function tasksFixtures(): Record<string, unknown> {
         "2026-09-14T15:00:00.000Z", "2026-09-14T14:59:30.000Z", "2026-09-14T14:48:00.000Z", "2026-09-14T13:00:00.000Z",
         "2026-09-13T15:00:00.000Z", "2026-09-12T14:00:00.000Z", "2026-09-14T15:10:00.000Z",
       ].map((instant) => ({ instant, result: elapsedLabel(instant, new Date(NOW)) })),
+      // As tags que cabem na fileira da linha e o `+N` do resto.
+      rowTags: [[], ["a"], ["a", "b"], ["a", "b", "c"], ["a", "b", "c", "d", "e"]].flatMap((tags) =>
+        [0, 2, 3].map((limit) => ({ tags, limit, ...visibleRowTags(tags, limit) })),
+      ),
     },
   };
 }

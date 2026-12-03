@@ -77,6 +77,8 @@ internal object DarkTokens {
         )
     val tagLightness = 0.8f
     val tagChroma = 0.08f
+    val kindLightness = 0.8f
+    val kindChroma = 0.095f
 }
 
 internal object LightTokens {
@@ -149,6 +151,8 @@ internal object LightTokens {
         )
     val tagLightness = 0.53f
     val tagChroma = 0.09f
+    val kindLightness = 0.53f
+    val kindChroma = 0.1f
 }
 
 internal val BraidDarkColorScheme =

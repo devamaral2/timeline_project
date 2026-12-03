@@ -15,9 +15,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
 
-/** As gavetas por tipo e a linha de cada uma, conferidas contra as saídas das funções do web (`documents-drawers.json`). */
-class ArtifactDrawersFixturesTest {
-    private val fixture = Fixtures.json("documents-drawers").jsonObject
+/** As seções por tipo, a linha de cada artefato e a cor da cápsula, conferidas contra as saídas das funções do web (`documents-groups.json`). */
+class ArtifactListFixturesTest {
+    private val fixture = Fixtures.json("documents-groups").jsonObject
     private val now = Instant.parse(fixture.text("now"))
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -30,19 +30,16 @@ class ArtifactDrawersFixturesTest {
 
     private fun JsonObject.textOrNull(name: String): String? = get(name)?.takeIf { it != JsonNull }?.jsonPrimitive?.content
 
-    /** No web a gaveta dos tipos desconhecidos é `other`; aqui é a do tipo [ArtifactType.Unknown]. */
-    private fun typeOf(key: String): ArtifactType = if (key == "other") ArtifactType.Unknown else ArtifactType.fromCode(key)
-
     @Test
-    fun `the drawers keep the web order, title and rows`() {
+    fun `the sections keep the web order, title and rows, one per unknown type`() {
         val expected =
-            cases("drawers").map { drawer ->
-                Triple(typeOf(drawer.text("key")), drawer.text("title"), drawer.getValue("ids").jsonArray.map { it.jsonPrimitive.content })
+            cases("groups").map { group ->
+                Triple(group.text("type"), group.text("title"), group.getValue("ids").jsonArray.map { it.jsonPrimitive.content })
             }
 
         assertEquals(
             expected,
-            artifactDrawersOf(artifacts).map { drawer -> Triple(drawer.type, drawer.title, drawer.artifacts.map { it.id }) },
+            artifactTypeGroupsOf(artifacts).map { group -> Triple(group.typeCode, group.title, group.artifacts.map { it.id }) },
         )
     }
 
@@ -67,15 +64,25 @@ class ArtifactDrawersFixturesTest {
     }
 
     @Test
-    fun `only the text drawer starts open, unless the list is narrowed or has a single drawer`() {
-        for (case in cases("startsOpen")) {
-            val result =
-                artifactDrawerStartsOpen(
-                    typeOf(case.text("key")),
-                    case.getValue("drawerCount").jsonPrimitive.int,
-                    case.getValue("narrowed").jsonPrimitive.boolean,
-                )
-            assertEquals(case.toString(), case.getValue("result").jsonPrimitive.boolean, result)
+    fun `each capsule has the web hue and name, and an unknown type is neutral`() {
+        for (case in cases("capsules")) {
+            val type = case.text("type")
+            assertEquals("hue of $type", case.textOrNull("hue")?.toDouble(), artifactTypeHue(type))
+            assertEquals("name of $type", case.text("name"), artifactTypeName(type))
+        }
+    }
+
+    @Test
+    fun `the row puts the figure or the first support on the right and the rest below, like the web`() {
+        cases("rows").zip(artifacts).forEach { (row, artifact) ->
+            val expected = row.getValue("layout").jsonObject
+            val layout = artifactRowLayout(artifactRowFacts(artifact, now))
+            assertEquals("right of ${artifact.id}", expected.textOrNull("rightMeta"), layout.rightMeta)
+            assertEquals("figure of ${artifact.id}", expected.getValue("figure").jsonPrimitive.boolean, layout.figure)
+            assertEquals("second line of ${artifact.id}", expected.text("secondLine"), layout.secondLine)
+            assertEquals("tags of ${artifact.id}", expected.getValue("tags").jsonArray.map { it.jsonPrimitive.content }, layout.tags)
+            assertEquals("hidden tags of ${artifact.id}", expected.getValue("hiddenTags").jsonPrimitive.int, layout.hiddenTags)
+            assertEquals("status of ${artifact.id}", expected.textOrNull("agentStatus"), layout.agentStatus?.code)
         }
     }
 }

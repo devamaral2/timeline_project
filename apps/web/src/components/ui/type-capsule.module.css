@@ -1,0 +1,33 @@
+/* A cápsula de tipo: um quadrado de 20 na cor do tipo, com o desenho no meio. A
+   cor sai do matiz `--k-hue` e da luminosidade/croma do tema, como as tags. */
+.capsule {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8));
+  background: oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8) / 0.14);
+  border: 1px solid oklch(var(--kind-lightness) var(--kind-chroma) var(--k-hue, 187.8) / 0.24);
+}
+
+/* Tipo que o app ainda não conhece: neutro, sem inventar uma cor de marca. */
+.capsule[data-neutral="true"] {
+  color: var(--muted-foreground);
+  background: var(--secondary);
+  border-color: var(--hairline);
+}
+
+/* Duas classes para vencer o `.shell svg`, que fixa todo svg em 20px. */
+.capsule .glyph svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.85;
+}
+
+.capsule .glyph {
+  display: grid;
+  place-items: center;
+}
