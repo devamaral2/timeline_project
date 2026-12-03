@@ -163,14 +163,14 @@ test("returns the requests that created and updated the task, oldest first", asy
   const fixture = taskWith({ id: "task-1", userId: actor.userId, name: "Almoço", startedAt }, []);
   const { useCase, requestLinks } = setup(databaseOf([fixture]));
   requestLinks
-    .link("task-1", { requestId: "req-2", relation: "updates", name: "mude o almoço para 13h", at: new Date("2026-08-16T12:00:00.000Z") })
-    .link("task-1", { requestId: "req-1", relation: "generates", name: "crie um almoço", at: new Date("2026-08-16T10:00:00.000Z") });
+    .link("task-1", { requestId: "req-2", relation: "updates", name: "mude o almoço para 13h", kind: "request", at: new Date("2026-08-16T12:00:00.000Z") })
+    .link("task-1", { requestId: "req-1", relation: "generates", name: "crie um almoço", kind: "build_request", at: new Date("2026-08-16T10:00:00.000Z") });
 
   const result = await useCase.execute({ taskId: "task-1" }, actor);
 
   expect(result?.requests).toEqual([
-    { id: "req-1", name: "crie um almoço", relation: "generates", at: "2026-08-16T10:00:00.000Z" },
-    { id: "req-2", name: "mude o almoço para 13h", relation: "updates", at: "2026-08-16T12:00:00.000Z" },
+    { id: "req-1", name: "crie um almoço", kind: "build_request", relation: "generates", at: "2026-08-16T10:00:00.000Z" },
+    { id: "req-2", name: "mude o almoço para 13h", kind: "request", relation: "updates", at: "2026-08-16T12:00:00.000Z" },
   ]);
 });
 
