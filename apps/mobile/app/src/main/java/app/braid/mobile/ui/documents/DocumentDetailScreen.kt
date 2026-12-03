@@ -56,7 +56,7 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.documentTokens
-import app.braid.mobile.core.designsystem.tagColors
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactTaskLink
 import app.braid.mobile.domain.artifact.artifactTypeLabel
@@ -68,6 +68,8 @@ import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.taskdetail.DetailIcons
 import app.braid.mobile.ui.taskdetail.ModelValue
 import app.braid.mobile.ui.taskdetail.ProviderValue
+import app.braid.mobile.ui.taskdetail.TagText
+import app.braid.mobile.ui.tasks.TaskKindMark
 import java.time.Instant
 
 /** O detalhe de um artefato: lê `GET /api/artifacts/{id}` e, num alimento em cálculo, o relê enquanto a tela está à vista. */
@@ -261,7 +263,7 @@ private fun DeleteDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.background,
         icon = { SvgIcon(DetailIcons.alertTriangle, size = 24.dp, color = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir nota", style = MaterialTheme.typography.headlineSmall) },
+        title = { Text("Excluir nota", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -324,16 +326,25 @@ private fun ReadyContent(
             lineHeight = 16.sp,
         )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // O tipo: a cápsula de 20dp e o rótulo em português, em Sans, na primeira linha.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ArtifactTypeCapsule(artifact.typeCode)
+            Text(
+                text = artifactTypeLabel(artifact.type),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
         Text(
-            text = artifactTypeLabel(artifact.type).uppercase(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = BraidMonoFont,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.1.em,
+            text = artifact.name,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.02).em,
         )
-        Text(text = artifact.name, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineLarge)
     }
     if (artifact.project != null || artifact.tags.isNotEmpty() || artifact.global || artifact.model != null) {
         Column {
@@ -349,15 +360,7 @@ private fun ReadyContent(
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        artifact.tags.forEach { tag ->
-                            Text(
-                                "#$tag",
-                                color = tagColors(tag).color,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
+                        artifact.tags.forEach { tag -> TagText(tag) }
                     }
                 }
             }
@@ -417,10 +420,10 @@ private fun TasksSection(
     Column {
         SectionLabel("Tarefas", artifact.tasks.size.takeIf { it > 1 })
         artifact.tasks.forEach { link ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = hairlineColor())
             TaskLinkRow(link, now, onClick = { onOpenTask(link.taskId) })
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(color = hairlineColor())
     }
 }
 
@@ -431,7 +434,8 @@ private fun TaskLinkRow(
     onClick: () -> Unit,
 ) {
     val sub = link.relation + (link.startedAt?.let { " · ${whenLabel(it, now)}" } ?: "")
-    IconLinkRow(BraidIcons.taskKind(link.kind.code), link.name, sub, onClick)
+    // O ícone do tipo da tarefa: o de agente no contorno verde da marca, sem borda e sem fundo; o de pessoa neutro.
+    LinkRow(link.name, sub, onClick) { TaskKindMark(link.kind, brand = true, showCode = false) }
 }
 
 /** Uma linha que leva a outro detalhe: o ícone do tipo, o nome, a linha de baixo em mono e a seta. */
@@ -442,13 +446,27 @@ internal fun IconLinkRow(
     sub: String,
     onClick: () -> Unit,
 ) {
+    LinkRow(title, sub, onClick) {
+        SvgIcon(icon, size = 20.dp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+/** A linha de vínculo: o [leading], o nome, a linha de baixo em mono e a seta, tudo partindo da primeira linha. */
+@Composable
+private fun LinkRow(
+    title: String,
+    sub: String,
+    onClick: () -> Unit,
+    leading: @Composable () -> Unit,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        SvgIcon(icon, size = 20.dp, color = muted, modifier = Modifier.clearAndSetSemantics {})
+        // O ícone de 20dp desce 1dp: o centro cai na primeira linha do título.
+        Box(Modifier.size(20.dp).padding(top = 1.dp), contentAlignment = Alignment.Center) { leading() }
         Column(Modifier.weight(1f)) {
             Text(
                 title,
@@ -459,7 +477,12 @@ internal fun IconLinkRow(
             )
             Text(sub, color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 18.sp)
         }
-        SvgIcon(BraidIcons.chevronRight, size = 18.dp, color = muted, modifier = Modifier.clearAndSetSemantics {})
+        SvgIcon(
+            BraidIcons.chevronRight,
+            size = 18.dp,
+            color = muted,
+            modifier = Modifier.padding(top = 2.dp).clearAndSetSemantics {},
+        )
     }
 }
 

@@ -47,22 +47,22 @@
 
 /* O conteúdo da nota aberta: corre direto na coluna, sem moldura. */
 .noteCard { display: flex; flex-direction: column; gap: 18px; }
-.noteTitle { margin: 0; color: var(--ink); font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.15; letter-spacing: -.005em; }
+.noteTitle { margin: 0; color: var(--ink); font-weight: 600; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; }
 
 /* A faixa do topo leva o título e a contagem; a busca mora na própria lista. */
 .noteTitle { font-size: 24px; }
 
 /* Notas de skill e agente: o arquivo do Hermes, lido da pasta compartilhada. */
 .fileMeta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--muted); font-size: 13px; }
-.fileMeta code { color: var(--ink); font-size: 12px; word-break: break-all; }
+.fileMeta code { color: var(--ink); font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
 .fileMissing { color: var(--ink); font-weight: 600; }
 .fileHeader { display: flex; flex-direction: column; gap: 6px; }
 .fileDescription { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
-.fileText { margin: 0; padding: 12px; max-height: 420px; overflow: auto; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.fileText { margin: 0; padding: 12px; max-height: 420px; overflow: auto; border: 1px solid var(--hairline); border-radius: 10px; background: var(--soft); font-family: var(--font-mono); color: var(--ink); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .fileModes { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 999px; background: var(--soft); }
 .fileModes button { padding: 5px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .fileModes button[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
 .fileRendered { display: flex; flex-direction: column; gap: 14px; max-height: 420px; overflow-y: auto; overflow-x: hidden; padding: 4px 2px; }
-.fileSummary { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border-radius: 10px; background: var(--soft); color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.fileSummary { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--soft); color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .fileSummary p { margin: 0; white-space: pre-wrap; }
 .fileSummary span { color: var(--ink); font-weight: 600; }

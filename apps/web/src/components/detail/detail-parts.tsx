@@ -6,7 +6,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ICON_STROKE_WIDTH } from "@/components/tasks/task-visuals";
 import page from "@/components/ui/page.module.css";
 import { useChangeFlash } from "@/lib/motion/change-flash";
-import { tagAccentStyle } from "@/lib/tags/tag-color";
 import styles from "./detail.module.css";
 
 export const detailIcon = { "aria-hidden": true, strokeWidth: ICON_STROKE_WIDTH } as const;
@@ -38,15 +37,15 @@ export function DetailNav({ label, back, title, children }: { label: string; bac
   );
 }
 
-/** A legenda em mono (a data, "Atualizada hoje, 09:20") e o título serifado do registro. */
-export function DetailHeading({ eyebrow, children, done = false }: { eyebrow?: ReactNode; children: ReactNode; done?: boolean }) {
+/** A legenda em mono (a data, "Atualizada hoje, 09:20") e o título do registro: serifado, ou em Sans 24/600 com `sans` (o artefato). */
+export function DetailHeading({ eyebrow, children, done = false, sans = false }: { eyebrow?: ReactNode; children: ReactNode; done?: boolean; sans?: boolean }) {
   // O que o Hermes muda no registro se anuncia: o valor novo entra com um fio por baixo.
   const eyebrowRef = useChangeFlash<HTMLParagraphElement>();
   const titleRef = useChangeFlash<HTMLHeadingElement>();
   return (
     <div className={styles.heading}>
       {eyebrow ? <p ref={eyebrowRef} className={styles.eyebrow}>{eyebrow}</p> : null}
-      <h1 ref={titleRef} className={styles.display} data-done={done || undefined}>{children}</h1>
+      <h1 ref={titleRef} className={styles.display} data-done={done || undefined} data-sans={sans || undefined}>{children}</h1>
     </div>
   );
 }
@@ -59,37 +58,6 @@ export function DetailFacts({ label, children }: { label: string; children: Reac
 export function DetailFact({ label, children }: { label: string; children: ReactNode }) {
   const valueRef = useChangeFlash<HTMLElement>();
   return <div className={styles.fact}><dt>{label}</dt><dd ref={valueRef}>{children}</dd></div>;
-}
-
-/** O horário na serifa: "09:00 — 10:30" e, na ponta, quanto dura. Sem `start`, só a observação. */
-export function TimeRange({ start, end, minutes, note }: { start?: string | null; end?: string | null; minutes?: number | null; note?: string }) {
-  if (!start) return note ? <p className={styles.timeNote}>{note}</p> : null;
-  return (
-    <div className={styles.timeRow}>
-      <p><span>{start}</span>{end ? <><i aria-hidden>—</i><span>{end}</span></> : null}</p>
-      {minutes && minutes > 0 ? (
-        <p>
-          {minutes >= 60 ? <><span>{Math.floor(minutes / 60)}</span><small>h</small></> : null}
-          {minutes % 60 > 0 ? <><span>{minutes % 60}</span><small>min</small></> : null}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * De onde o registro vem (a tarefa ou a tarefa de uma nota): o quadrado com o
- * ícone, "Tarefa · hoje, 09:00 — 10:30" e o nome, com a seta. `live` marca o
- * tarefa em andamento com a borda e o ponto da marca.
- */
-export function OriginLink({ href, icon, type, live = false, meta, title }: { href: string; icon: ReactNode; type?: string; live?: boolean; meta: string; title: string }) {
-  return (
-    <Link href={href} className={styles.originLink} data-type={type}>
-      <span className={styles.originTile} data-live={live || undefined} aria-hidden>{icon}</span>
-      <span className={styles.originText}><span>{meta}</span><span>{title}</span></span>
-      <ChevronRight {...detailIcon} />
-    </Link>
-  );
 }
 
 /** Uma lista de vínculos sem o cabeçalho de grupo (a seção já diz o que são). */
@@ -172,13 +140,10 @@ export function KindRow({ icon, label, trailing }: { icon: ReactNode; label: str
   return <div className={styles.kindRow}><span className={styles.kind}>{icon}{label}</span>{trailing}</div>;
 }
 
-export function DetailTitle({ children, done = false }: { children: ReactNode; done?: boolean }) {
-  return <h1 className={styles.title} data-done={done || undefined}>{children}</h1>;
-}
-
+/** As tags do registro: `#tag` em mono neutro, sem pílula nem cor por tag (a cor fica para o tipo). */
 export function TagPills({ tags, label }: { tags: readonly string[]; label: string }) {
   if (!tags.length) return null;
-  return <ul className={styles.tags} aria-label={label}>{tags.map((tag) => <li key={tag} style={tagAccentStyle(tag)}>#{tag}</li>)}</ul>;
+  return <ul className={styles.tags} aria-label={label}>{tags.map((tag) => <li key={tag}>#{tag}</li>)}</ul>;
 }
 
 export function Stamp({ children }: { children: ReactNode }) {
@@ -245,7 +210,7 @@ export function LinkGroup({ id, title, count, children }: { id: string; title: s
 }
 
 /** Uma linha de vínculo: ícone do tipo, título, detalhe e a seta; sem `href` fica só como leitura. */
-export function LinkRow({ kind, icon, title, sub, href }: { kind: "note" | "task"; icon: ReactNode; title: string; sub: string; href?: string }) {
+export function LinkRow({ icon, title, sub, href }: { icon: ReactNode; title: string; sub: string; href?: string }) {
   const content = (
     <>
       {icon}
@@ -255,7 +220,7 @@ export function LinkRow({ kind, icon, title, sub, href }: { kind: "note" | "task
   );
   return (
     <li>
-      {href ? <Link href={href} className={styles.linkRow} data-kind={kind}>{content}</Link> : <span className={styles.linkRow} data-kind={kind} data-readonly="true">{content}</span>}
+      {href ? <Link href={href} className={styles.linkRow}>{content}</Link> : <span className={styles.linkRow} data-readonly="true">{content}</span>}
     </li>
   );
 }

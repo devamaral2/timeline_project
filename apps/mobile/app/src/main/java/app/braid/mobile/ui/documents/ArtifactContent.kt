@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -41,16 +43,18 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.artifact.AgentFileData
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.FoodData
@@ -58,6 +62,9 @@ import app.braid.mobile.domain.artifact.FoodGeneration
 import app.braid.mobile.domain.artifact.FoodRecipe
 import app.braid.mobile.domain.artifact.FoodTotals
 import app.braid.mobile.domain.artifact.SleepData
+import app.braid.mobile.domain.artifact.SleepSignal
+import app.braid.mobile.domain.artifact.SleepStage
+import app.braid.mobile.domain.artifact.SleepStageShare
 import app.braid.mobile.domain.artifact.TextData
 import app.braid.mobile.domain.artifact.TrainingData
 import app.braid.mobile.domain.artifact.UnknownData
@@ -71,6 +78,7 @@ import app.braid.mobile.domain.artifact.macroShares
 import app.braid.mobile.domain.artifact.markdownBodyOf
 import app.braid.mobile.domain.artifact.pluralize
 import app.braid.mobile.domain.artifact.sleepAgendaOfArtifact
+import app.braid.mobile.domain.artifact.sleepNightOf
 import app.braid.mobile.domain.markdown.summaryCardsFor
 import app.braid.mobile.domain.time.MINUTES_PER_HOUR
 import app.braid.mobile.ui.agentfile.AgentFileSection
@@ -83,7 +91,7 @@ const val MODEL_ESTIMATE_MESSAGE = "Estimativa nutricional gerada por IA."
 
 /**
  * O conteúdo de um artefato aberto, conforme o tipo, como o `ArtifactContent` do web: texto e roteador em markdown
- * (sem o título repetido na primeira linha), alimento, treino e sono com o número principal na serifa, exercício do
+ * (sem o título repetido na primeira linha), alimento, treino e sono com o número principal em Sans tabular, exercício do
  * catálogo com categoria e situação. É o mesmo componente do detalhe do artefato e do da tarefa. Skill e agente
  * são o arquivo do Hermes (`AgentFileSection`).
  *
@@ -116,9 +124,10 @@ fun ArtifactContent(
                     Text(
                         it.title,
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontFamily = BraidDisplayFont,
                         fontSize = 24.sp,
                         lineHeight = 28.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.02).em,
                     )
                 }
                 SleepContent(data, sleep?.agendaMinutes)
@@ -179,11 +188,15 @@ private fun unitText(
     unitSize: Int = 14,
 ): AnnotatedString =
     buildAnnotatedString {
-        withStyle(SpanStyle(fontFamily = BraidDisplayFont, fontSize = valueSize.sp, letterSpacing = (-0.02).em)) { append(value) }
+        withStyle(
+            SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = valueSize.sp, letterSpacing = (-0.025).em, fontFeatureSettings = "tnum"),
+        ) {
+            append(value)
+        }
         withStyle(SpanStyle(fontSize = unitSize.sp, color = muted)) { append(" $unit") }
     }
 
-/** O número principal da nota: o rótulo em cima e o valor na serifa. */
+/** O número principal da nota: o rótulo em cima e o valor em Sans tabular. */
 @Composable
 private fun BigNumber(
     label: String,
@@ -198,7 +211,7 @@ private fun BigNumber(
     }
 }
 
-/** O número ao lado do principal (tempo ativo, tempo registrado): o rótulo em cima e o valor na serifa. */
+/** O número ao lado do principal (tempo ativo, tempo registrado): o rótulo em cima e o valor em Sans tabular. */
 @Composable
 private fun Metric(
     label: String,
@@ -229,7 +242,11 @@ private fun durationText(
             unit: String,
         ) {
             if (length > 0) append(" ")
-            withStyle(SpanStyle(fontFamily = BraidDisplayFont, fontSize = 28.sp)) { append(value) }
+            withStyle(
+                SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = (-0.015).em, fontFeatureSettings = "tnum"),
+            ) {
+                append(value)
+            }
             withStyle(SpanStyle(fontSize = 12.sp, color = muted)) { append(" $unit") }
         }
         if (hours != 0) part("$hours", "h")
@@ -260,7 +277,7 @@ private fun SectionHeading(
     }
 }
 
-/** As calorias de uma linha: o número na serifa e "kcal" miúdo. */
+/** As calorias de uma linha: o número em Sans tabular e "kcal" miúdo. */
 @Composable
 private fun Calories(
     value: Double,
@@ -387,7 +404,7 @@ private fun FoodList(data: FoodData) {
     Column {
         SectionHeading("Alimentos", data.items.size)
         data.items.forEach { food ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = hairlineColor())
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -413,7 +430,7 @@ private fun FoodList(data: FoodData) {
                 Calories(food.calories, consumed = true)
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(color = hairlineColor())
     }
 }
 
@@ -436,7 +453,7 @@ fun RecipeView(recipe: FoodRecipe) {
                         Modifier
                             .border(
                                 1.dp,
-                                MaterialTheme.colorScheme.outline,
+                                hairlineColor(),
                                 CircleShape,
                             ).padding(horizontal = 10.dp, vertical = 2.dp),
                     color = muted,
@@ -457,7 +474,7 @@ fun RecipeView(recipe: FoodRecipe) {
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
                 recipe.ingredients.forEach { ingredient ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = hairlineColor())
                     Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(
                             ingredient.name,
@@ -469,7 +486,7 @@ fun RecipeView(recipe: FoodRecipe) {
                         Text(ingredient.quantity, color = muted, fontSize = 14.sp, lineHeight = 22.sp)
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                HorizontalDivider(color = hairlineColor())
             }
         }
         Column {
@@ -482,10 +499,10 @@ fun RecipeView(recipe: FoodRecipe) {
                 modifier = Modifier.padding(bottom = 4.dp),
             )
             recipe.steps.forEachIndexed { index, step ->
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                HorizontalDivider(color = hairlineColor())
                 Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(
-                        Modifier.size(22.dp).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                        Modifier.size(22.dp).border(1.dp, hairlineColor(), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("${index + 1}", color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp)
@@ -493,7 +510,7 @@ fun RecipeView(recipe: FoodRecipe) {
                     Text(step, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 22.sp)
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = hairlineColor())
         }
     }
 }
@@ -531,10 +548,10 @@ fun TrainingContent(
             Column {
                 SectionHeading("Treinos", data.workouts.size)
                 data.workouts.forEach { workout ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = hairlineColor())
                     WorkoutRow(workout)
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                HorizontalDivider(color = hairlineColor())
             }
         }
     }
@@ -617,7 +634,7 @@ private fun WorkoutRow(workout: WorkoutSnapshot) {
                                         Modifier
                                             .border(
                                                 1.dp,
-                                                MaterialTheme.colorScheme.outline,
+                                                hairlineColor(),
                                                 CircleShape,
                                             ).padding(horizontal = 10.dp, vertical = 3.dp),
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -639,7 +656,11 @@ private const val MAX_SCORE = 100.0
 /** A pontuação como o web a escreve: o número cru, sem separador decimal de pt-BR. */
 private fun scoreText(score: Double): String = if (score == floor(score)) score.toLong().toString() else score.toString()
 
-/** O sono: a pontuação e o tempo registrado, a barra na cor do sono e, com a tarefa da agenda, quanto ela durou. */
+/**
+ * O sono (`SleepNote` do web): a pontuação e o tempo registrado, a barra fina na cor do sono, as seções da noite
+ * enriquecida ("Estágios do sono" e "Sinais da noite", só com campo informado) e, com a tarefa da agenda, quanto ela durou.
+ * O registro antigo só tem tempo e nota: sem seções vazias.
+ */
 @Composable
 fun SleepContent(
     data: SleepData,
@@ -647,6 +668,7 @@ fun SleepContent(
     modifier: Modifier = Modifier,
 ) {
     val score = data.score.coerceIn(0.0, MAX_SCORE)
+    val night = remember(data) { sleepNightOf(data) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             BigNumber("Pontuação do sono", scoreText(data.score), "de 100")
@@ -655,7 +677,7 @@ fun SleepContent(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(3.dp)
+                .height(4.dp)
                 .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))
                 .semantics { contentDescription = "Pontuação do sono: ${scoreText(data.score)} de 100" },
         ) {
@@ -663,10 +685,12 @@ fun SleepContent(
                 Modifier
                     .fillMaxWidth(
                         (score / MAX_SCORE).toFloat(),
-                    ).height(3.dp)
+                    ).height(4.dp)
                     .background(documentTokens().sleep, RoundedCornerShape(2.dp)),
             )
         }
+        if (night.showsStages) SleepStages(night.stages)
+        if (night.showsSignals) SleepSignals(night.signals)
         if (agendaMinutes != null) {
             Text(
                 "Registrado pelo app de sono. Na agenda, a tarefa durou ${formatMinutes(agendaMinutes)}.",
@@ -674,6 +698,126 @@ fun SleepContent(
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
             )
+        }
+    }
+}
+
+/** A cor de cada estágio: profundo na cor do sono, leve na rotina, REM na marca, acordado no aviso. */
+@Composable
+private fun stageColor(stage: SleepStage): Color =
+    when (stage) {
+        SleepStage.Deep -> documentTokens().sleep
+        SleepStage.Light -> braidTokens().routine
+        SleepStage.Rem -> braidTokens().brand
+        SleepStage.Awake -> braidTokens().warning
+    }
+
+/** O título de uma seção da noite: a legenda em mono apagada e o fio até a margem. */
+@Composable
+private fun NightHeading(title: String) {
+    Row(
+        Modifier.fillMaxWidth().semantics { heading() },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title.uppercase(),
+            color = documentTokens().faint,
+            fontFamily = BraidMonoFont,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            letterSpacing = 0.08.em,
+            fontWeight = FontWeight.Medium,
+        )
+        HorizontalDivider(Modifier.weight(1f), color = hairlineColor())
+    }
+}
+
+/** "Estágios do sono": a barra proporcional e, abaixo, cada estágio com a duração e o percentual. */
+@Composable
+private fun SleepStages(stages: List<SleepStageShare>) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        NightHeading("Estágios do sono")
+        Row(Modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            stages.forEach { share ->
+                Box(
+                    Modifier
+                        .weight(share.minutes.toFloat().coerceAtLeast(MIN_SEGMENT_WEIGHT))
+                        .height(5.dp)
+                        .background(stageColor(share.stage), RoundedCornerShape(2.dp)),
+                )
+            }
+        }
+        Column {
+            HorizontalDivider(color = hairlineColor())
+            stages.forEach { share ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 40.dp)
+                        .padding(vertical = 8.dp)
+                        .semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                        Box(Modifier.padding(top = 7.dp).size(8.dp).background(stageColor(share.stage), CircleShape))
+                        Text(share.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.5.sp, lineHeight = 22.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            share.duration,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontFamily = BraidMonoFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            lineHeight = 22.sp,
+                        )
+                        Text(
+                            "${share.percent}%",
+                            color = documentTokens().faint,
+                            fontFamily = BraidMonoFont,
+                            fontSize = 11.5.sp,
+                            lineHeight = 22.sp,
+                        )
+                    }
+                }
+                HorizontalDivider(color = hairlineColor())
+            }
+        }
+    }
+}
+
+/** "Sinais da noite": deitou, acordou, FC de repouso e despertares, só os informados. */
+@Composable
+private fun SleepSignals(signals: List<SleepSignal>) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        NightHeading("Sinais da noite")
+        Column {
+            HorizontalDivider(color = hairlineColor())
+            signals.forEach { signal ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 42.dp)
+                        .padding(vertical = 10.dp)
+                        .semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(signal.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 22.sp)
+                    Text(
+                        signal.value,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontFamily = BraidMonoFont,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.5.sp,
+                        lineHeight = 22.sp,
+                        textAlign = TextAlign.End,
+                    )
+                }
+                HorizontalDivider(color = hairlineColor())
+            }
         }
     }
 }

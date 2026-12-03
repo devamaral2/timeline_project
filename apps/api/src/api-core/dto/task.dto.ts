@@ -109,6 +109,7 @@ export function toTaskDto(
     requests: requests.map((link) => ({
       id: link.requestId,
       name: link.name,
+      kind: link.kind,
       relation: link.relation,
       at: link.at.toISOString(),
     })),

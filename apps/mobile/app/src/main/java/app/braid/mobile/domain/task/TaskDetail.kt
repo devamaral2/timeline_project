@@ -11,6 +11,8 @@ data class TaskRequest(
     val name: String,
     val relation: RequestRelation,
     val at: Instant,
+    /** O tipo da tarefa do pedido, que o detalhe desenha; a resposta antiga da API não o traz e vale `request`. */
+    val kind: TaskKind = TaskKind.Request,
 )
 
 /**

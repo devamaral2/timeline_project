@@ -44,7 +44,7 @@ export function AgentTaskHeader({ task, request, onRequestChange }: AgentTaskHea
 
   return (
     <header className={styles.header}>
-      <TaskKindMark kind={task.kind} />
+      <TaskKindMark kind={task.kind} tone="brand" />
       <h1 className={styles.title}>{task.name}</h1>
       <div className={styles.chips}>
         {situation ? (

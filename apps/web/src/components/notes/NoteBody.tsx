@@ -8,6 +8,8 @@ import { formatDecimal, formatMinutes, formatPace, groupSetsByExercise, pluraliz
 import { MarkdownView } from "./MarkdownView";
 import { MealRecipeView } from "./MealRecipeView";
 import { MealGenerationStatus } from "./MealGenerationStatus";
+import { Duration } from "./Duration";
+import { SleepFigures, SleepSignals, SleepStages } from "./SleepNight";
 import styles from "./note-body.module.css";
 
 const icon = { "aria-hidden": true, strokeWidth: ICON_STROKE_WIDTH } as const;
@@ -53,20 +55,7 @@ function Calories({ value, kind }: { value: number; kind: "burned" | "consumed" 
   );
 }
 
-/** Horas e minutos com a unidade miúda: 7 h 02 min. */
-function Duration({ minutes }: { minutes: number }) {
-  const total = Math.round(minutes);
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  return (
-    <>
-      {hours ? <>{hours}<small>h</small></> : null}
-      {rest || !hours ? <>{hours ? String(rest).padStart(2, "0") : rest}<small>min</small></> : null}
-    </>
-  );
-}
-
-/** O número ao lado do principal (tempo ativo, tempo registrado): rótulo em cima, valor na serifa. */
+/** O número ao lado do principal (tempo ativo, tempo registrado): rótulo em cima, valor em Sans tabular. */
 function Metric({ label, title, children }: { label: string; title: string; children: ReactNode }) {
   return (
     <div role="img" aria-label={label} title={label} className={styles.metric}>
@@ -75,7 +64,7 @@ function Metric({ label, title, children }: { label: string; title: string; chil
   );
 }
 
-/** O número principal da nota: rótulo em cima e o valor em 56 px na serifa. */
+/** O número principal da nota: rótulo em cima e o valor em 56 px, em Sans tabular. */
 function BigNumber({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className={styles.bigNumber}>
@@ -212,14 +201,11 @@ export function TrainingNote({ data }: { data: TrainingData }) {
 }
 
 export function SleepNote({ data, agendaMinutes }: { data: SleepData; agendaMinutes: number | null }) {
-  const score = Math.min(100, Math.max(0, data.score));
   return (
     <div className={styles.noteBody}>
-      <div className={styles.figures}>
-        <BigNumber label="Pontuação do sono">{data.score}<small>de 100</small></BigNumber>
-        <Metric label={`Tempo registrado: ${formatMinutes(data.trackedSleepTime)}`} title="Tempo registrado"><Duration minutes={data.trackedSleepTime} /></Metric>
-      </div>
-      <div className={styles.scoreBar} role="img" aria-label={`Pontuação do sono: ${data.score} de 100`}><i style={{ width: `${score}%` }} /></div>
+      <SleepFigures data={data} />
+      <SleepStages data={data} />
+      <SleepSignals data={data} />
       {agendaMinutes !== null ? <p className={styles.noteFoot}>Registrado pelo app de sono. Na agenda, a tarefa durou {formatMinutes(agendaMinutes)}.</p> : null}
     </div>
   );

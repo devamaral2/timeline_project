@@ -28,6 +28,7 @@ const tokenNames = [
   "warning",
   "success",
   "border",
+  "hairline",
   "input",
   "ring",
   "brand",

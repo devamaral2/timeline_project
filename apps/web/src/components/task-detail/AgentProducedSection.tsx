@@ -1,10 +1,9 @@
 "use client";
 
-import { CalendarDays, FileText } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import type { RequestEntityDto } from "@repo/contracts";
 import { DetailSection, LinkList, LinkRow, detailIcon } from "@/components/detail/detail-parts";
-import { noteTypeIcon } from "@/components/notes/NoteSheet";
-import { artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { ArtifactTypeCapsule } from "@/components/notes/ArtifactTypeCapsule";
 import { entityHref, entityKindLabel, entityOperationLabel } from "@/lib/tasks/agent-request-model";
 
 interface AgentProducedSectionProps {
@@ -25,8 +24,7 @@ export function AgentProducedSection({ userId, entities }: AgentProducedSectionP
         {entities.map((entity) => (
           <LinkRow
             key={`${entity.kind}-${entity.id}`}
-            kind={entity.kind === "task" ? "task" : "note"}
-            icon={entity.kind === "task" ? <CalendarDays {...detailIcon} /> : <ArtifactIcon entity={entity} />}
+                icon={entity.kind === "task" ? <CalendarDays {...detailIcon} /> : <ArtifactIcon entity={entity} />}
             title={entity.name}
             sub={`${entityOperationLabel(entity.operation)} · ${entityKindLabel(entity)}`}
             href={entity.operation === "delete" ? undefined : entityHref(userId, entity)}
@@ -37,8 +35,7 @@ export function AgentProducedSection({ userId, entities }: AgentProducedSectionP
   );
 }
 
-/** O ícone do artefato produzido: o do tipo, quando o contrato o diz; sem tipo, a folha de texto. */
+/** O ícone do artefato produzido: a cápsula do tipo, a mesma da lista; sem tipo no contrato, a cápsula neutra. */
 function ArtifactIcon({ entity }: { entity: RequestEntityDto }) {
-  const Icon = entity.artifactType ? noteTypeIcon(artifactVisualType(entity.artifactType)) : FileText;
-  return <Icon {...detailIcon} />;
+  return <ArtifactTypeCapsule type={entity.artifactType ?? "unknown"} />;
 }

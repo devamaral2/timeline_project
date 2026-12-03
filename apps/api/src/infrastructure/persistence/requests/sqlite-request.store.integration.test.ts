@@ -203,7 +203,7 @@ describe("SqliteRequestStore", () => {
       .toEqual([{ to_task_id: gone.id, relation: "deletes" }, { to_task_id: meal.id, relation: "generates" }]);
     // O detalhe da tarefa le o pedido, nunca o passo.
     expect(await new SqliteTaskRequestLinkQuery(ctx.db).linksOf(meal.id))
-      .toMatchObject([{ requestId, relation: "generates", name: "almocei arroz e feijão" }]);
+      .toMatchObject([{ requestId, relation: "generates", name: "almocei arroz e feijão", kind: "request" }]);
     expect(await rows("SELECT task_id, artifact_id, relation, position FROM task_artifact_relation ORDER BY relation, artifact_id")).toEqual([
       { task_id: createStep, artifact_id: food.id, relation: "creates", position: null },
       { task_id: editStep, artifact_id: food.id, relation: "deletes", position: null },

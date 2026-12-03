@@ -44,6 +44,8 @@ class BraidTokens(
     val onPrimaryBrand: Color,
     /** `--faint`: o texto de exemplo dos campos do Hermes. */
     val faint: Color,
+    /** `--hairline`: o fio sutil das divisórias e das bordas do detalhe. */
+    val hairline: Color,
 )
 
 private val LightBraidTokens =
@@ -56,6 +58,7 @@ private val LightBraidTokens =
         success = LightTokens.success,
         onPrimaryBrand = LightTokens.strandDestaque,
         faint = LightTokens.faint,
+        hairline = LightTokens.hairline,
     )
 
 private val DarkBraidTokens =
@@ -68,6 +71,7 @@ private val DarkBraidTokens =
         success = DarkTokens.success,
         onPrimaryBrand = DarkTokens.strandDestaque,
         faint = DarkTokens.faint,
+        hairline = DarkTokens.hairline,
     )
 
 @Composable

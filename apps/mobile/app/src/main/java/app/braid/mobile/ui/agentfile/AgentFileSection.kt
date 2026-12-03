@@ -50,6 +50,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.agentfile.AgentFileBackup
 import app.braid.mobile.domain.agentfile.backupSizeLabel
 import app.braid.mobile.domain.agentfile.backupWhenLabel
@@ -228,7 +229,7 @@ private fun ModeButton(
         modifier = Modifier.defaultMinSize(minHeight = 40.dp).semantics { this.selected = selected },
         shape = CircleShape,
         color = if (selected) scheme.onBackground else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) scheme.onBackground else scheme.outline),
+        border = BorderStroke(1.dp, if (selected) scheme.onBackground else hairlineColor()),
     ) {
         Box(Modifier.defaultMinSize(minHeight = 40.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -250,7 +251,7 @@ private fun RenderedFile(text: String) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                    .border(1.dp, hairlineColor(), RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp)
                     .semantics { contentDescription = "Sumário do arquivo" },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -316,10 +317,10 @@ private fun BackupsSection(
                     StatusMessage("Nenhum backup ainda.")
                 } else {
                     backups.backups.forEach { backup ->
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        HorizontalDivider(color = hairlineColor())
                         BackupRow(backup) { onAskRestore(backup) }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = hairlineColor())
                 }
         }
     }
@@ -357,7 +358,7 @@ private fun BackupRow(
             modifier =
                 Modifier
                     .clip(CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    .border(1.dp, hairlineColor(), CircleShape)
                     .clickable(role = Role.Button, onClick = onRestore)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .semantics { contentDescription = "Restaurar backup de $whenLabel" },
@@ -379,7 +380,7 @@ private fun RestoreConfirmation(
         onDismissRequest = onCancel,
         containerColor = MaterialTheme.colorScheme.background,
         icon = { SvgIcon(DetailIcons.alertTriangle, size = 24.dp, color = MaterialTheme.colorScheme.onBackground) },
-        title = { Text("Restaurar backup", style = MaterialTheme.typography.headlineSmall) },
+        title = { Text("Restaurar backup", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(

@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -50,6 +51,8 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.hairlineColor
+import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
 import app.braid.mobile.domain.request.EntityKind
@@ -81,7 +84,7 @@ import app.braid.mobile.ui.chat.HermesSend
 import app.braid.mobile.ui.chat.HermesStatusLine
 import app.braid.mobile.ui.chat.VoiceButton
 import app.braid.mobile.ui.chat.VoiceUiState
-import app.braid.mobile.ui.documents.DocumentIcons
+import app.braid.mobile.ui.documents.ArtifactTypeCapsule
 import app.braid.mobile.ui.project.ProjectDetailLink
 import app.braid.mobile.ui.tasks.TaskKindMark
 import app.braid.mobile.ui.tasks.TaskSituationGlyph
@@ -238,12 +241,15 @@ private fun Header(
 ) {
     var situationOpen by remember { mutableStateOf(false) }
     val situation = request.situation
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TaskKindMark(task.card.kind)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TaskKindMark(task.card.kind, brand = true)
         Text(
             text = task.card.name,
             color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Normal, lineHeight = 36.sp),
+            fontSize = 24.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.02).em,
         )
         Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             if (situation != null) {
@@ -292,7 +298,7 @@ private fun InfoSection(
 ) {
     Section("Informações") {
         Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = hairlineColor())
             // O projeto de uma tarefa de agente não muda depois que ela nasce; a linha abre os detalhes dele.
             FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
             FactRow("Início") {
@@ -323,7 +329,7 @@ private fun EntriesSection(entries: List<TraceEntry>) {
     Section("Entradas", count = entries.size.toString()) {
         Column {
             entries.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                if (index > 0) HorizontalDivider(color = hairlineColor())
                 EntryRow(entry)
             }
         }
@@ -358,7 +364,7 @@ private fun StepsSection(steps: List<RequestStep>) {
     Section("Passos", count = "${progress.done}/${progress.total}") {
         Column {
             steps.forEachIndexed { index, step ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                if (index > 0) HorizontalDivider(color = hairlineColor())
                 StepRow(step)
             }
         }
@@ -398,7 +404,7 @@ private fun ProducedSection(
     Section("Produziu", count = entities.size.toString()) {
         Column {
             entities.forEachIndexed { index, entity ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                if (index > 0) HorizontalDivider(color = hairlineColor())
                 val open: (() -> Unit)? =
                     when {
                         entity.operation == RequestOperation.Delete -> null
@@ -420,26 +426,31 @@ private fun ProducedRow(
         Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.size(width = 20.dp, height = 24.dp), contentAlignment = Alignment.Center) {
-            SvgIcon(
-                if (entity.kind == EntityKind.Task) BraidIcons.calendarDays else DocumentIcons.producedGlyph(entity.artifactType),
-                size = 18.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                strokeWidth = 1.75f,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+        // O artefato produzido é a cápsula do tipo, a mesma da lista (neutra sem tipo); a tarefa segue com o calendário.
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            if (entity.kind == EntityKind.Task) {
+                SvgIcon(
+                    BraidIcons.calendarDays,
+                    size = 18.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    strokeWidth = 1.75f,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            } else {
+                ArtifactTypeCapsule(entity.artifactType?.code ?: ArtifactType.Unknown.code)
+            }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 entity.name,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 15.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.SemiBold,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Medium,
             )
             Text(
                 "${entityOperationLabel(entity.operation)} · ${entityKindLabel(entity)}",
@@ -478,7 +489,7 @@ private fun SessionSection(
                 )
             is PreviousRequest.Found ->
                 Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = hairlineColor())
                     FactRow("Continua de") {
                         Column(
                             Modifier.clickable(role = Role.Button) { onOpenTask(previous.id) },

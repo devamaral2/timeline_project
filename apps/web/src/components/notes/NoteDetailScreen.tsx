@@ -11,7 +11,7 @@ import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { EntityAiEditBar } from "@/components/detail/EntityAiEditBar";
 import { ModelFacts } from "@/components/detail/model-facts";
 import { RecordSection } from "@/components/detail/record-section";
-import { visualForItemType } from "@/components/tasks/task-visuals";
+import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { getArtifact } from "@/lib/api/artifacts";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -23,6 +23,8 @@ import { pendingMealEditMessage } from "@/lib/notes/meal-generation";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { usePendingMealRefresh } from "@/lib/notes/use-pending-meal-refresh";
 import { ArtifactContent } from "./ArtifactContent";
+import { ArtifactTypeCapsule } from "./ArtifactTypeCapsule";
+import styles from "./artifact-detail.module.css";
 import { DeleteNoteDialog } from "./DeleteNoteDialog";
 
 type LoadState = "loading" | "ready" | "missing" | "error";
@@ -31,7 +33,7 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o artefato. Tente 
 import { useReadOnly } from "@/lib/session/read-only-store";
 
 /**
- * O artefato aberto. No topo: voltar, o tipo (em mono), o nome na serifa e os fatos (o provedor e o modelo, quando
+ * O artefato aberto. No topo: voltar, a cápsula do tipo com o rótulo, o nome em Sans e os fatos (o provedor e o modelo, quando
  * uma IA o escreveu, as tags e, num artefato global, "Catálogo global"). Depois: o conteúdo conforme o tipo, as tarefas em que o artefato aparece com a
  * relação de cada um, e o Registro (criação e última alteração).
  *
@@ -120,13 +122,11 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
 
   /** Uma linha por tarefa: o ícone do tipo, o nome, a relação (código em mono) e quando a tarefa começa. */
   function taskRow(link: ArtifactTaskLinkDto) {
-    const { Icon } = visualForItemType(link.kind);
     const when = now && link.startedAt ? ` · ${whenLabel(link.startedAt, now)}` : "";
     return (
       <LinkRow
         key={link.taskId}
-        kind="task"
-        icon={<Icon {...detailIcon} />}
+        icon={<TaskKindMark kind={link.kind} showCode={false} tone="brand" />}
         title={link.name}
         sub={`${link.relation}${when}`}
         href={`/${userId}/tarefas/${link.taskId}`}
@@ -141,7 +141,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
         <>
           <DetailNav label="Navegação do registro" back={<BackLink href={listHref} label="Voltar para Artefatos" />} title="Artefato">{menu}</DetailNav>
 
-          <DetailHeading eyebrow={artifactTypeLabel(artifact.type)}>{artifact.name}</DetailHeading>
+          <DetailHeading sans eyebrow={<span className={styles.kind}><ArtifactTypeCapsule type={artifact.type} />{artifactTypeLabel(artifact.type)}</span>}>{artifact.name}</DetailHeading>
 
           {artifact.project || artifact.tags.length || artifact.global || artifact.model ? (
             <DetailFacts label="Informações">

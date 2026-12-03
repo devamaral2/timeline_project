@@ -25,6 +25,7 @@ internal object DarkTokens {
     val warning = Color(0xFFE2B57C)
     val success = Color(0xFF00B5AB)
     val border = Color(0xFF323444)
+    val hairline = Color(0xFF2B2D3C)
     val input = Color(0xFF666B7F)
     val ring = Color(0xFF00B5AB)
     val brand = Color(0xFF00B5AB)
@@ -60,6 +61,7 @@ internal object DarkTokens {
             "warning" to warning,
             "success" to success,
             "border" to border,
+            "hairline" to hairline,
             "input" to input,
             "ring" to ring,
             "brand" to brand,
@@ -99,6 +101,7 @@ internal object LightTokens {
     val warning = Color(0xFF8F611E)
     val success = Color(0xFF2E8A7A)
     val border = Color(0xFFD9E3E6)
+    val hairline = Color(0xFFB9C7CB)
     val input = Color(0xFF808F95)
     val ring = Color(0xFF2E8A7A)
     val brand = Color(0xFF2E8A7A)
@@ -134,6 +137,7 @@ internal object LightTokens {
             "warning" to warning,
             "success" to success,
             "border" to border,
+            "hairline" to hairline,
             "input" to input,
             "ring" to ring,
             "brand" to brand,

@@ -69,6 +69,7 @@ export class ArtifactBuilder {
           ...common,
           type: "sleep",
           data: {
+            ...input.data,
             trackedSleepTime: input.data?.trackedSleepTime ?? 0,
             score: input.data?.score ?? 0,
           },

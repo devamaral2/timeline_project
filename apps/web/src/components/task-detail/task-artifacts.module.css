@@ -7,25 +7,23 @@
 
 .list { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
 
-.card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.head { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 4px 8px 16px; }
+.card { overflow: hidden; border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); }
+/* A cápsula do tipo e o nome partem da primeira linha; a seta de recolher fica na altura dela. */
+.head { display: flex; align-items: flex-start; gap: 12px; padding: 12px 6px 12px 14px; }
 .card[data-open="true"] .head { border-bottom: 1px solid var(--hairline); }
-
-/* O ícone do tipo, no tom apagado das legendas: o tipo não tem cor própria. */
-.icon { flex: none; color: var(--muted); }
 
 .body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; border-radius: 6px; }
 .body:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 @media (hover: hover) { .body:hover .name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
 
-.name { font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+.name { font-size: 14.5px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 13px; line-height: 18px; color: var(--muted); }
 /* Posição, tipo e relação numa linha só, em mono, separados por ponto. */
-.codes { display: inline-flex; flex-wrap: wrap; align-items: center; font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--faint); }
+.codes { display: inline-flex; flex-wrap: wrap; align-items: center; font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .codes > span + span::before { content: "·"; margin: 0 6px; }
 
 /* A seta que recolhe e estende o conteúdo: aponta para baixo recolhido e para cima aberto. */
-.toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+.toggle { flex: none; display: grid; place-items: center; align-self: flex-start; width: 44px; height: 44px; margin: -12px 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
 .toggle:hover { color: var(--ink); }
 .toggle:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
 .toggle svg, .foodsChevron svg { transition: transform calc(240ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1); }
@@ -42,7 +40,7 @@
 .description { margin: 0; font-size: 15px; line-height: 24px; white-space: pre-wrap; text-wrap: pretty; }
 .summaryTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .kcal { display: flex; flex-direction: column; gap: 6px; }
-.kcalValue { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-size: 52px; line-height: 52px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.kcalValue { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-sans); font-size: 36px; font-weight: 600; line-height: 40px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .kcalValue small { font-family: var(--font-sans); font-size: 13px; letter-spacing: 0; color: var(--muted); }
 .kcalCaption { font-size: 13px; line-height: 18px; color: var(--muted); }
 
@@ -80,8 +78,6 @@
 /* O total da refeição: o rótulo à esquerda, o número em destaque à direita, sob os cartões. */
 .total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .total strong { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); }
-
-.kcalValue { font-size: 48px; line-height: 48px; }
 
 @media (prefers-reduced-motion: reduce) {
   .toggle svg, .foodsChevron svg { transition: none; }

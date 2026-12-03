@@ -68,6 +68,7 @@ data class TaskRequestDto(
     val name: String,
     val relation: String,
     val at: String,
+    val kind: String? = null,
 )
 
 private fun parseInstant(value: String): Instant = OffsetDateTime.parse(value).toInstant()
@@ -105,10 +106,12 @@ fun TaskDetailDto.toDomain(): TaskDetail =
         updatedAt = updatedAt?.let(::parseInstant),
     )
 
-private fun TaskRequestDto.toDomain() =
+internal fun TaskRequestDto.toDomain() =
     TaskRequest(
         id = id,
         name = name,
         relation = if (relation == "generates") RequestRelation.Generates else RequestRelation.Updates,
         at = parseInstant(at),
+        // Um tipo que este app não conhece não derruba o detalhe: o pedido cai no tipo `request`.
+        kind = TaskKind.entries.firstOrNull { it.code == kind } ?: TaskKind.Request,
     )

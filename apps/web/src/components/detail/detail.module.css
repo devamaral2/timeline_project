@@ -19,6 +19,7 @@
 .navTitle { font-family: var(--font-mono); font-size: var(--font-size-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .heading { display: flex; flex-direction: column; gap: 14px; }
 .display { composes: display from "../ui/page.module.css"; }
+.display[data-sans="true"] { font-family: var(--font-sans); font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; }
 .display[data-done="true"] { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 /* O valor que o Hermes acabou de mudar (`useChangeFlash`): um fio verde-água
    passa por baixo dele e apaga. */
@@ -35,26 +36,6 @@
 .fact { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--hairline); }
 .fact dt { flex: none; font-size: 13px; line-height: 20px; color: var(--muted); }
 .fact dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; font-size: var(--font-size-sm); font-weight: 500; line-height: 20px; text-align: right; }
-/* O horario na serifa: inicio — fim e, na ponta, a duracao. */
-.timeRow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
-.timeRow > p { margin: 0; display: flex; align-items: baseline; gap: 9px; font-family: var(--font-display); font-size: 28px; line-height: 28px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.timeRow > p > i { font-style: normal; color: var(--faint); }
-.timeRow > p small { margin: 0 4px 0 -6px; font-family: var(--font-sans); font-size: var(--font-size-xs); color: var(--muted); }
-.timeRow > p small:last-child { margin-right: 0; }
-.timeNote { margin: 0; font-size: var(--font-size-sm); color: var(--muted); }
-
-/* De onde o registro vem: o quadrado do tipo, duas linhas e a seta. */
-.originLink { display: flex; align-items: center; gap: 14px; min-height: 60px; color: var(--ink); }
-.originTile { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 13px; color: var(--muted); }
-.originTile svg { width: 20px; height: 20px; }
-.originTile[data-live="true"] { border-color: var(--brand); }
-.originTile[data-live="true"]::after { content: ""; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border: 2px solid var(--background); border-radius: 50%; background: var(--brand); }
-.originText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.originText > span:first-child { font-size: 13px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.originText > span:last-child { font-size: 15px; font-weight: 600; line-height: 22px; }
-.originLink > svg:last-child { flex: none; width: 16px; height: 16px; stroke-width: 2; color: var(--faint); }
-.originLink:hover .originText > span:last-child { text-decoration: underline; text-underline-offset: 4px; }
-
 /* Molde antigo, de uma coluna so: as telas que ainda nao foram para as duas
    colunas seguem aqui. */
 .screen {
@@ -95,11 +76,9 @@
 .kindRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; }
 .kind { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 500; }
 .kind svg { width: 18px; height: 18px; }
-.title { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 400; line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
-.title[data-done="true"] { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
-/* As tags sao texto na cor da tag, sem fundo. */
-.tags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
-.tags li { font-size: 14px; font-weight: 500; }
+/* As tags são `#tag` em mono neutro e apagado, sem fundo e sem cor própria. */
+.tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
+.tags li { font-family: var(--font-mono); font-size: 12px; font-weight: 400; line-height: 16px; color: var(--faint); }
 .stamp { margin: 0; color: var(--muted); font-size: 14px; }
 .rule { height: 1px; margin: 0; border: 0; background: var(--line); }
 
@@ -135,12 +114,13 @@
 .linkGroupHead .count { font-weight: 400; }
 .cardList { margin: 0; padding: 0; list-style: none; }
 .cardList > li { border-bottom: 1px solid var(--hairline); }
-.linkRow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.linkRow > svg:first-child { width: 20px; height: 20px; color: var(--muted); }
-.linkRow > svg:last-child { width: 16px; height: 16px; stroke-width: 2; color: var(--faint); }
+/* O ícone, o texto e a seta partem da primeira linha. */
+.linkRow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; gap: 14px; align-items: start; width: 100%; padding: 11px 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.linkRow > svg:first-child { width: 20px; height: 20px; margin-top: 1px; color: var(--muted); }
+.linkRow > svg:last-child { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2; color: var(--faint); }
 .linkRow:hover .linkTitle, .linkMain:hover .linkTitle { text-decoration: underline; text-underline-offset: 4px; }
-/* A nota vinculada entra como folha compacta (32), mais larga que o ícone solto. */
-.linkRow[data-kind="note"] { grid-template-columns: 32px minmax(0, 1fr) 16px; }
+/* O ícone do tipo de tarefa (`TaskKindMark`, só o desenho, 16px) desce 3px: o centro cai na primeira linha do título. */
+.linkRow > [data-actor]:first-child { margin-top: 3px; }
 .linkText { display: flex; flex-direction: column; min-width: 0; }
 .linkTitle { font-size: 15px; font-weight: 500; line-height: 22px; }
 .linkSub { overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
@@ -189,7 +169,7 @@
 .originChevron svg { width: 20px; height: 20px; }
 .originHead[aria-expanded="true"] .originChevron { transform: rotate(180deg); }
 .originBody { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; }
-.quote { margin: 0; font-family: var(--font-display); font-size: 18px; font-style: italic; line-height: 1.4; }
+.quote { margin: 0; font-size: 16px; line-height: 1.45; }
 .steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 .step { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
 .step > svg { width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
@@ -206,7 +186,6 @@
 }
 
 .screen { gap: 28px; padding-block: 0 24px; }
-.title { font-size: 30px; }
 /* O conteudo deixa a folga do campo do Hermes preso ao pe. */
 .frame { row-gap: 22px; padding-top: 6px; padding-bottom: calc(260px + env(safe-area-inset-bottom)); }
 /* Na edição não há o campo do Hermes: o rodapé de Descartar e Salvar fecha a tela. */
@@ -216,6 +195,4 @@
 .body { gap: 22px; }
 .nav { margin-right: -12px; }
 .heading { gap: 10px; }
-.timeRow > p { font-size: var(--font-size-xl); line-height: 24px; gap: 8px; }
 .prose { font-size: 15px; line-height: 25px; }
-.originLink { border-top: 1px solid var(--line); border-bottom: 1px solid var(--hairline); }

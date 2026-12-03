@@ -92,6 +92,14 @@ data class AgentFileDataDto(
 data class SleepDataDto(
     val trackedSleepTime: Double,
     val score: Double,
+    val bedtime: String? = null,
+    val wakeTime: String? = null,
+    val deepMinutes: Double? = null,
+    val lightMinutes: Double? = null,
+    val remMinutes: Double? = null,
+    val awakeMinutes: Double? = null,
+    val restingHeartRateBpm: Double? = null,
+    val awakenings: Int? = null,
 )
 
 @Serializable
@@ -230,7 +238,20 @@ private fun decodeData(
                 .decodeFromJsonElement(
                     SleepDataDto.serializer(),
                     data,
-                ).let { SleepData(it.trackedSleepTime, it.score) }
+                ).let {
+                    SleepData(
+                        trackedSleepTime = it.trackedSleepTime,
+                        score = it.score,
+                        bedtime = it.bedtime,
+                        wakeTime = it.wakeTime,
+                        deepMinutes = it.deepMinutes,
+                        lightMinutes = it.lightMinutes,
+                        remMinutes = it.remMinutes,
+                        awakeMinutes = it.awakeMinutes,
+                        restingHeartRateBpm = it.restingHeartRateBpm,
+                        awakenings = it.awakenings,
+                    )
+                }
         ArtifactType.Workout ->
             BraidJson.decodeFromJsonElement(WorkoutCatalogDataDto.serializer(), data).let {
                 WorkoutCatalogData(it.code, WorkoutCategory.fromCode(it.category), it.active)

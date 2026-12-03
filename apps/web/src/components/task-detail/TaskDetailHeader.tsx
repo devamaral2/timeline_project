@@ -32,7 +32,7 @@ export function TaskDetailHeader({ task, busy, onStatusChange, onPriorityChange 
   const readOnly = useReadOnly();
   return (
     <header className={styles.header}>
-      <TaskKindMark kind={task.kind} />
+      <TaskKindMark kind={task.kind} tone="brand" />
       <h1 className={styles.title}>{task.name}</h1>
       {task.status == null ? null : (
       <div className={styles.chips}>

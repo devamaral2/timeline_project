@@ -13,6 +13,15 @@ describe("logical schema", () => {
     }
   });
 
+  test("a descricao ensina os agentes os campos opcionais da noite de sono", () => {
+    const description = describeLogicalSchema();
+    for (const field of [
+      "bedtime", "wakeTime", "deepMinutes", "lightMinutes", "remMinutes", "awakeMinutes", "restingHeartRateBpm", "awakenings",
+    ]) {
+      expect(description, field).toContain(field);
+    }
+  });
+
   test("o CREATE TABLE de cada tabela e valido no SQLite e tem as colunas declaradas", () => {
     const db = new DatabaseSync(":memory:");
     for (const table of logicalTables()) {

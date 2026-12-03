@@ -29,7 +29,20 @@ const notificationOffsetsSchema = z.array(z.number());
 
 const textDataSchema = z.object({ body: z.string() }).strict();
 const agentFileDataSchema = z.object({ path: z.string(), hash: z.string(), missing: z.boolean(), description: z.string().optional() }).strict();
-const sleepDataSchema = z.object({ trackedSleepTime: z.number(), score: z.number() }).strict();
+const sleepClockSchema = z.string().trim().min(1);
+const sleepMinutesSchema = z.number().finite().min(0);
+/** Os campos da noite que nao sao `trackedSleepTime` e `score`: todos opcionais, para as noites antigas seguirem validas. */
+const sleepNightShape = {
+  bedtime: sleepClockSchema.optional(),
+  wakeTime: sleepClockSchema.optional(),
+  deepMinutes: sleepMinutesSchema.optional(),
+  lightMinutes: sleepMinutesSchema.optional(),
+  remMinutes: sleepMinutesSchema.optional(),
+  awakeMinutes: sleepMinutesSchema.optional(),
+  restingHeartRateBpm: z.number().finite().positive().optional(),
+  awakenings: z.number().int().min(0).optional(),
+};
+const sleepDataSchema = z.object({ trackedSleepTime: z.number(), score: z.number(), ...sleepNightShape }).strict();
 const workoutDataSchema = z.object({
   code: z.enum(["walking", "treadmill", "running", "weightlifting", "free"]),
   category: z.enum(["cardio", "strength", "free"]),
@@ -177,7 +190,7 @@ const createArtifactVariants = <TExtra extends z.ZodRawShape>(shape: TExtra) => 
   z.object({ ...artifactInputBase, ...extra, type: z.literal("food"), data: z.object({ inputText: z.string() }).strict() }).strict(),
   z.object({
     ...artifactInputBase, ...extra, type: z.literal("sleep"),
-    data: z.object({ trackedSleepTime: z.number().optional(), score: z.number().optional() }).strict().optional(),
+    data: z.object({ trackedSleepTime: z.number().optional(), score: z.number().optional(), ...sleepNightShape }).strict().optional(),
   }).strict(),
   z.object({ ...artifactInputBase, ...extra, type: z.literal("training"), data: z.object({ workouts: z.array(z.unknown()) }).strict().optional() }).strict(),
   ] as const;
@@ -262,7 +275,7 @@ export const updateProjectInputSchema = z.object({ description: z.string() }).st
 export const agendaPageSchema = z.object({ items: z.array(taskCardSchema), nextCursor: z.string().optional() }).strict();
 
 const taskRequestSchema = z.object({
-  id: z.string(), name: z.string(), relation: z.enum(["generates", "updates"]), at: z.string(),
+  id: z.string(), name: z.string(), kind: taskKindSchema.optional(), relation: z.enum(["generates", "updates"]), at: z.string(),
 }).strict();
 
 export const taskSchema = z.object({

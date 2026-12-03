@@ -235,6 +235,21 @@ export function documentsFixtures(): Record<string, unknown> {
     "documents-detail-food-done": food("doc-food-pending", "Prato novo"),
     "documents-detail-food-failed": food("doc-food-pending", "Prato novo", {}, { ...pendingData, generation: { status: "failed" } }),
     "documents-detail-sleep": documentOf("sleep"),
+    // A noite enriquecida (#192): todos os campos opcionais; e a parcial, com zeros informados e campos ausentes.
+    "documents-detail-sleep-night": artifact({
+      id: "doc-sleep-night",
+      name: "Noite de sono",
+      type: "sleep",
+      tags: ["saúde"],
+      data: { trackedSleepTime: 447, score: 87, bedtime: "01:44", wakeTime: "09:11", deepMinutes: 90, lightMinutes: 240, remMinutes: 100, awakeMinutes: 20, restingHeartRateBpm: 52, awakenings: 3 },
+      tasks: [week("creates", "task-6", "Dormir", "sleep", { startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T09:00:00.000Z" })],
+    }),
+    "documents-detail-sleep-partial": artifact({
+      id: "doc-sleep-partial",
+      name: "Noite curta",
+      type: "sleep",
+      data: { trackedSleepTime: 300, score: 60, bedtime: "23:30", awakeMinutes: 0, awakenings: 0 },
+    }),
     "documents-detail-training": documentOf("training"),
     "documents-detail-workout": documentOf("workout"),
     "documents-detail-skill": documentOf("skill"),

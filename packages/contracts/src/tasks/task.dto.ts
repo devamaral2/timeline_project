@@ -109,6 +109,8 @@ export interface TaskRequestDto {
   id: string;
   /** O inicio do que o usuario pediu. */
   name: string;
+  /** O tipo da tarefa do pedido: o detalhe desenha o icone dele. Ausente nos dados antigos. */
+  kind?: TaskKind;
   relation: "generates" | "updates";
   /** Quando o pedido gravou a mudanca (ISO 8601). */
   at: string;

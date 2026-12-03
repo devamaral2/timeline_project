@@ -37,6 +37,9 @@
   color: var(--muted-foreground);
 }
 .kindIcon { flex: none; }
+/* O tipo de agente no detalhe: só o contorno verde da marca, sem borda e sem fundo. */
+.kindMark[data-tone="brand"] .kindIcon,
+.kindIconOnly[data-tone="brand"] { color: var(--brand); }
 .kindIconOnly {
   flex: none;
   display: inline-grid;

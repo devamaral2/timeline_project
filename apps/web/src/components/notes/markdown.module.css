@@ -20,14 +20,14 @@
 
 .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 { color: var(--md-strong); font-size: 15px; font-weight: 600; line-height: 22px; }
 .markdown h2 { font-size: 18px; line-height: 26px; }
-.markdown h2[data-level="1"] { font-family: var(--font-display); font-size: 24px; font-weight: 400; line-height: 30px; }
+.markdown h2[data-level="1"] { font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; }
 .markdown :is(h2, h3, h4, h5, h6):not(:first-child) { margin-top: 12px; }
 
 .markdown strong { color: var(--md-strong); font-weight: 700; }
 .markdown a { color: var(--md-strong); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--md-line); }
 .markdown a:hover { text-decoration-color: currentColor; }
 .markdown del { opacity: .7; }
-.markdown hr { height: 1px; border: 0; background: var(--md-line); }
+.markdown hr { height: 1px; border: 0; background: var(--hairline); }
 
 .markdown :is(ul, ol) { padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; }
 .markdown ul { list-style: disc; }
@@ -39,7 +39,7 @@
 .markdown li:has(> input[type="checkbox"]) { display: flex; align-items: baseline; gap: 10px; }
 .markdown li > input[type="checkbox"] { flex-shrink: 0; width: 15px; height: 15px; margin: 0; accent-color: var(--md-strong); transform: translateY(2px); }
 
-.markdown blockquote { padding: 2px 0 2px 14px; border-left: 2px solid var(--md-line); font-style: italic; }
+.markdown blockquote { padding: 2px 0 2px 14px; border-left: 2px solid var(--hairline); font-style: normal; color: var(--muted-foreground); }
 .markdown blockquote > * + * { margin-top: 8px; }
 
 .markdown code { padding: .1em .35em; border-radius: 5px; background: var(--md-wash); color: var(--md-strong); font-family: var(--font-mono); font-size: .88em; }

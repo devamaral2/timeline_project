@@ -1,0 +1,332 @@
+{
+  "sleepNightOf": [
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "bedtime": "01:44",
+          "wakeTime": "09:11",
+          "deepMinutes": 90,
+          "lightMinutes": 240,
+          "remMinutes": 100,
+          "awakeMinutes": 20,
+          "restingHeartRateBpm": 52,
+          "awakenings": 3
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "deep",
+            "label": "Profundo",
+            "minutes": 90,
+            "share": 20,
+            "duration": "1 h 30"
+          },
+          {
+            "key": "light",
+            "label": "Leve",
+            "minutes": 240,
+            "share": 53,
+            "duration": "4 h"
+          },
+          {
+            "key": "rem",
+            "label": "REM",
+            "minutes": 100,
+            "share": 22,
+            "duration": "1 h 40"
+          },
+          {
+            "key": "awake",
+            "label": "Acordado",
+            "minutes": 20,
+            "share": 4,
+            "duration": "20 min"
+          }
+        ],
+        "signals": [
+          {
+            "name": "Deitou",
+            "value": "01:44"
+          },
+          {
+            "name": "Acordou",
+            "value": "09:11"
+          },
+          {
+            "name": "FC de repouso",
+            "value": "52 bpm"
+          },
+          {
+            "name": "Despertares",
+            "value": "3"
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "lightMinutes": 60,
+          "remMinutes": 60
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "light",
+            "label": "Leve",
+            "minutes": 60,
+            "share": 50,
+            "duration": "1 h"
+          },
+          {
+            "key": "rem",
+            "label": "REM",
+            "minutes": 60,
+            "share": 50,
+            "duration": "1 h"
+          }
+        ],
+        "signals": []
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "deepMinutes": 60,
+          "awakenings": 3
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "deep",
+            "label": "Profundo",
+            "minutes": 60,
+            "share": 100,
+            "duration": "1 h"
+          }
+        ],
+        "signals": [
+          {
+            "name": "Despertares",
+            "value": "3"
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "wakeTime": "07:05"
+        }
+      ],
+      "result": {
+        "stages": [],
+        "signals": [
+          {
+            "name": "Acordou",
+            "value": "07:05"
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "deepMinutes": 60,
+          "awakeMinutes": 0,
+          "awakenings": 0
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "deep",
+            "label": "Profundo",
+            "minutes": 60,
+            "share": 100,
+            "duration": "1 h"
+          },
+          {
+            "key": "awake",
+            "label": "Acordado",
+            "minutes": 0,
+            "share": 0,
+            "duration": "0 min"
+          }
+        ],
+        "signals": [
+          {
+            "name": "Despertares",
+            "value": "0"
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "remMinutes": 0
+        }
+      ],
+      "result": {
+        "stages": [],
+        "signals": []
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "deepMinutes": 0,
+          "lightMinutes": 0,
+          "remMinutes": 0,
+          "awakeMinutes": 0,
+          "bedtime": "23:10"
+        }
+      ],
+      "result": {
+        "stages": [],
+        "signals": [
+          {
+            "name": "Deitou",
+            "value": "23:10"
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "deepMinutes": 1,
+          "lightMinutes": 7
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "deep",
+            "label": "Profundo",
+            "minutes": 1,
+            "share": 13,
+            "duration": "1 min"
+          },
+          {
+            "key": "light",
+            "label": "Leve",
+            "minutes": 7,
+            "share": 88,
+            "duration": "7 min"
+          }
+        ],
+        "signals": []
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "deepMinutes": 1,
+          "lightMinutes": 1,
+          "remMinutes": 1
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "deep",
+            "label": "Profundo",
+            "minutes": 1,
+            "share": 33,
+            "duration": "1 min"
+          },
+          {
+            "key": "light",
+            "label": "Leve",
+            "minutes": 1,
+            "share": 33,
+            "duration": "1 min"
+          },
+          {
+            "key": "rem",
+            "label": "REM",
+            "minutes": 1,
+            "share": 33,
+            "duration": "1 min"
+          }
+        ],
+        "signals": []
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87,
+          "deepMinutes": 45.5,
+          "lightMinutes": 100.25,
+          "restingHeartRateBpm": 52.5,
+          "awakenings": 0
+        }
+      ],
+      "result": {
+        "stages": [
+          {
+            "key": "deep",
+            "label": "Profundo",
+            "minutes": 45.5,
+            "share": 31,
+            "duration": "46 min"
+          },
+          {
+            "key": "light",
+            "label": "Leve",
+            "minutes": 100.25,
+            "share": 69,
+            "duration": "1 h 40"
+          }
+        ],
+        "signals": [
+          {
+            "name": "FC de repouso",
+            "value": "52.5 bpm"
+          },
+          {
+            "name": "Despertares",
+            "value": "0"
+          }
+        ]
+      }
+    },
+    {
+      "args": [
+        {
+          "trackedSleepTime": 450,
+          "score": 87
+        }
+      ],
+      "result": {
+        "stages": [],
+        "signals": []
+      }
+    }
+  ]
+}

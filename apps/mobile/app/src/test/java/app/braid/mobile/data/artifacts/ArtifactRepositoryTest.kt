@@ -207,6 +207,57 @@ class ArtifactRepositoryTest {
         }
 
     @Test
+    fun `a night of sleep with every optional field decodes them all`() =
+        runTest {
+            backend.route("GET", "/api/artifacts/doc-sleep-night", fixture("documents-detail-sleep-night"))
+
+            val sleep = repository.get("doc-sleep-night").data as SleepData
+
+            assertEquals(447.0, sleep.trackedSleepTime, 0.0)
+            assertEquals(87.0, sleep.score, 0.0)
+            assertEquals("01:44", sleep.bedtime)
+            assertEquals("09:11", sleep.wakeTime)
+            assertEquals(90.0, sleep.deepMinutes!!, 0.0)
+            assertEquals(240.0, sleep.lightMinutes!!, 0.0)
+            assertEquals(100.0, sleep.remMinutes!!, 0.0)
+            assertEquals(20.0, sleep.awakeMinutes!!, 0.0)
+            assertEquals(52.0, sleep.restingHeartRateBpm!!, 0.0)
+            assertEquals(3, sleep.awakenings)
+        }
+
+    @Test
+    fun `a legacy night of sleep keeps every optional field empty`() =
+        runTest {
+            backend.route("GET", "/api/artifacts/doc-sleep", fixture("documents-detail-sleep"))
+
+            val sleep = repository.get("doc-sleep").data as SleepData
+
+            assertEquals(450.0, sleep.trackedSleepTime, 0.0)
+            assertNull(sleep.bedtime)
+            assertNull(sleep.wakeTime)
+            assertNull(sleep.deepMinutes)
+            assertNull(sleep.lightMinutes)
+            assertNull(sleep.remMinutes)
+            assertNull(sleep.awakeMinutes)
+            assertNull(sleep.restingHeartRateBpm)
+            assertNull(sleep.awakenings)
+        }
+
+    @Test
+    fun `a night with only some fields keeps a zero as informed`() =
+        runTest {
+            backend.route("GET", "/api/artifacts/doc-sleep-partial", fixture("documents-detail-sleep-partial"))
+
+            val sleep = repository.get("doc-sleep-partial").data as SleepData
+
+            assertEquals(0.0, sleep.awakeMinutes!!, 0.0)
+            assertEquals(0, sleep.awakenings)
+            assertEquals("23:30", sleep.bedtime)
+            assertNull(sleep.deepMinutes)
+            assertNull(sleep.wakeTime)
+        }
+
+    @Test
     fun `a document that does not exist, or belongs to someone else, is not found`() =
         runTest {
             backend.route("GET", "/api/artifacts/gone", status(404))

@@ -16,6 +16,8 @@ test("resolves the palette to the hex the browser computes for the same oklch", 
   expect(darkTheme.colors.meal).toBe("#e2b57c");
   expect(lightTheme.colors.routine).toBe("#19759b");
   expect(lightTheme.colors.strandNevoa).toBe("#acc4cc");
+  expect(lightTheme.colors.hairline).toBe("#b9c7cb");
+  expect(darkTheme.colors.hairline).toBe("#2b2d3c");
 });
 
 test("falls back to the light theme for every scheme that is not dark", () => {

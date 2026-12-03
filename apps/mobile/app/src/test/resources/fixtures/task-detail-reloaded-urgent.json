@@ -59,12 +59,14 @@
     {
       "id": "req-2",
       "name": "Mude para as 18h30",
+      "kind": "chat",
       "relation": "updates",
       "at": "2026-09-10T15:00:00.000Z"
     },
     {
       "id": "req-3",
       "name": "Adicione o local",
+      "kind": "build_request",
       "relation": "updates",
       "at": "2026-09-12T15:05:00.000Z"
     }

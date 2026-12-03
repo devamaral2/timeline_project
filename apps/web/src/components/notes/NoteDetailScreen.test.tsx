@@ -274,6 +274,51 @@ test("uma nota de sono usa o cartão da noite e o tempo que durou na agenda", as
   expect(screen.getByRole("img", { name: "Tempo registrado: 7 h 30" })).toBeInTheDocument();
 });
 
+function sleepArtifact(data: Record<string, unknown>) {
+  return artifactFixture({ id: "art-1", name: "Sono", type: "sleep", data, links: [] });
+}
+
+test("o detalhe de uma noite de sono completa mostra estágios e sinais da noite", async () => {
+  install({
+    artifacts: [
+      sleepArtifact({
+        trackedSleepTime: 195, score: 41, bedtime: "01:44", wakeTime: "05:01",
+        deepMinutes: 48, lightMinutes: 104, remMinutes: 43, awakeMinutes: 2, restingHeartRateBpm: 75, awakenings: 0,
+      }),
+    ],
+  });
+  renderArtifact("art-1");
+
+  const stages = await screen.findByRole("region", { name: "Estágios do sono" });
+  expect(within(stages).getAllByRole("listitem")).toHaveLength(4);
+  expect(within(stages).getByText("53%")).toBeInTheDocument();
+  const signals = screen.getByRole("region", { name: "Sinais da noite" });
+  expect(within(signals).getByText("Deitou").parentElement).toHaveTextContent("01:44");
+  expect(within(signals).getByText("FC de repouso").parentElement).toHaveTextContent("75 bpm");
+  expect(within(signals).getByText("Despertares").parentElement).toHaveTextContent("0");
+});
+
+test("o detalhe de uma noite parcial mostra só os sinais informados", async () => {
+  install({ artifacts: [sleepArtifact({ trackedSleepTime: 195, score: 41, wakeTime: "06:30", restingHeartRateBpm: 58 })] });
+  renderArtifact("art-1");
+
+  const signals = await screen.findByRole("region", { name: "Sinais da noite" });
+  expect(within(signals).getByText("Acordou").parentElement).toHaveTextContent("06:30");
+  expect(within(signals).queryByText("Deitou")).not.toBeInTheDocument();
+  expect(within(signals).queryByText("Despertares")).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Estágios do sono" })).not.toBeInTheDocument();
+});
+
+test("o detalhe de uma noite legada mostra o básico sem seções vazias", async () => {
+  install({ artifacts: [sleepArtifact({ trackedSleepTime: 450, score: 80 })] });
+  renderArtifact("art-1");
+
+  expect(await screen.findByRole("img", { name: "Tempo registrado: 7 h 30" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Pontuação do sono: 80 de 100" })).toBeInTheDocument();
+  expect(screen.queryByText("Estágios do sono")).not.toBeInTheDocument();
+  expect(screen.queryByText("Sinais da noite")).not.toBeInTheDocument();
+});
+
 test("um artefato inexistente mostra a tela de não encontrado", async () => {
   install({});
   renderArtifact("nao-existe");
@@ -465,4 +510,60 @@ test("uma nota comum com títulos continua em markdown, sem fichas", async () =>
   expect(await screen.findByRole("heading", { level: 2, name: "Mercado" })).toBeInTheDocument();
   expect(screen.getAllByRole("listitem")).toHaveLength(6);
   expect(screen.queryByRole("button", { name: /Mostrar todas/ })).toBeNull();
+});
+
+test("o cabeçalho traz a cápsula do tipo, o rótulo em português, o título e as tags neutras", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Ideias para a proposta", type: "text", tags: ["trabalho", "casa"] })] });
+  renderArtifact("art-1");
+
+  const heading = await screen.findByRole("heading", { level: 1, name: "Ideias para a proposta" });
+  const header = heading.parentElement as HTMLElement;
+  expect(within(header).getByRole("img", { name: "Nota" })).toBeInTheDocument();
+  expect(within(header).getByText("Nota")).toBeInTheDocument();
+  const tags = screen.getByRole("list", { name: "Tags do artefato" });
+  expect(within(tags).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["#trabalho", "#casa"]);
+});
+
+test("a cápsula do cabeçalho segue o tipo do artefato: Refeição para um alimento", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Almoço", type: "food", data: FOOD })] });
+  renderArtifact("art-1");
+
+  const heading = await screen.findByRole("heading", { level: 1, name: "Almoço" });
+  expect(within(heading.parentElement as HTMLElement).getByRole("img", { name: "Refeição" })).toBeInTheDocument();
+});
+
+test("a tarefa de agente vinculada mostra o ícone do tipo em contorno da marca; a de pessoa segue neutra", async () => {
+  install({
+    tasks: [
+      taskFixture({ id: "ev-1", name: "Conversa sobre o plano", actor: "agent", kind: "chat", status: "running" }),
+      taskFixture({ id: "ev-2", name: "Almoço", kind: "meal" }),
+    ],
+    artifacts: [
+      artifactFixture({
+        id: "art-1",
+        name: "Plano",
+        links: [{ taskId: "ev-1", relation: "creates" }, { taskId: "ev-2", relation: "uses" }],
+      }),
+    ],
+  });
+  renderArtifact("art-1");
+
+  const tarefas = await screen.findByRole("region", { name: "Tarefas" });
+  const agente = within(within(tarefas).getByRole("link", { name: /Conversa sobre o plano/ })).getByRole("img", { name: "Conversa" });
+  expect(agente).toHaveAttribute("data-tone", "brand");
+  expect(agente).toHaveAttribute("data-actor", "agent");
+  const pessoa = within(within(tarefas).getByRole("link", { name: /Almoço/ })).getByRole("img", { name: "Refeição" });
+  expect(pessoa).not.toHaveAttribute("data-tone");
+});
+
+test("Editar e Excluir moram só no menu de três pontos, sem lápis solto no topo", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Minha nota" })] });
+  renderArtifact("art-1");
+
+  await screen.findByRole("heading", { level: 1, name: "Minha nota" });
+  expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Editar" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  expect(await screen.findByRole("menuitem", { name: "Editar" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Excluir" })).toBeInTheDocument();
 });

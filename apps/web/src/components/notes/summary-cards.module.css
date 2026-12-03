@@ -14,11 +14,11 @@
 .player a, .source a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
 .source { margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 18px; }
 
-/* Os números do topo: até três, na serifa. */
-.score { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+/* Os números do topo: até três, em Sans tabular. */
+.score { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--card); }
 .score li { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 14px 12px; }
-.score li + li { border-left: 1px solid var(--border); }
-.score b { font-family: var(--font-display); font-size: 28px; font-weight: 400; line-height: 28px; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.score li + li { border-left: 1px solid var(--hairline); }
+.score b { font-size: 24px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--foreground); }
 .score span { color: var(--muted-foreground); font-size: var(--font-size-xs); line-height: 16px; }
 
 /* O rótulo do grupo: o mesmo das seções do detalhe. */
@@ -27,7 +27,7 @@
 .group span { font-variant-numeric: tabular-nums; }
 .intro { color: var(--muted-foreground); font-size: 14px; line-height: 22px; }
 
-.card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--card); }
 .main { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px; }
 .main[data-clipped] { max-height: 168px; overflow: hidden; }
 .kicker { margin: 0; color: var(--faint); font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; letter-spacing: .08em; text-transform: uppercase; }
@@ -37,12 +37,12 @@
 .when { flex: none; color: var(--faint); font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; font-variant-numeric: tabular-nums; }
 .title { margin: 0; color: var(--foreground); font-size: 16px; font-weight: 600; line-height: 22px; text-wrap: balance; }
 .kicker + .title { font-size: 17px; line-height: 23px; }
-.title[data-size="lg"] { font-family: var(--font-display); font-size: 24px; font-weight: 500; line-height: 30px; letter-spacing: -.01em; }
+.title[data-size="lg"] { font-size: 19px; font-weight: 600; line-height: 25px; letter-spacing: -.015em; }
 .text { max-width: none; font-size: 15px; line-height: 23px; }
-.text blockquote { padding: 0; border: 0; font-family: var(--font-display); font-size: 20px; line-height: 28px; text-wrap: pretty; }
+.text blockquote { padding: 0 0 0 12px; border: 0; border-left: 2px solid var(--hairline); font-size: 15px; font-style: normal; line-height: 22px; color: var(--muted-foreground); text-wrap: pretty; }
 
 /* O pé da ficha: o prazo e as fontes de um lado, as ações do outro. */
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; min-height: 56px; padding: 6px 6px 6px 16px; border-top: 1px solid var(--border); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; min-height: 56px; padding: 6px 6px 6px 16px; border-top: 1px solid var(--hairline); }
 .footFacts { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; }
 .due { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 500; line-height: 18px; }
 .due svg { flex: none; width: 16px; height: 16px; }
@@ -64,9 +64,9 @@
 
 /* As linhas de uma lista: a minutagem em mono, o título e o texto de apoio. */
 .rows { margin: 0; padding: 0; list-style: none; }
-.rows li + li { border-top: 1px solid var(--border); }
-.row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 16px; color: inherit; text-decoration: none; }
-a.row:hover { background: var(--accent); }
+.rows li + li { border-top: 1px solid var(--hairline); }
+.row { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 10px 16px; color: inherit; text-decoration: none; }
+a.row:hover { background: var(--soft); }
 .rowText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .rowText b { color: var(--foreground); font-size: 15px; font-weight: 600; line-height: 20px; }
 .rowText span { color: var(--muted-foreground); font-size: 13px; line-height: 18px; }
@@ -76,11 +76,11 @@ a.row:hover { background: var(--accent); }
 /* Os mais assistidos na linha do vídeo. */
 .trackBox { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 8px; }
 .track { position: relative; height: 8px; border-radius: 4px; background: var(--secondary); }
-.track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--foreground); }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--brand); }
 .axis { display: flex; justify-content: space-between; color: var(--faint); font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; font-variant-numeric: tabular-nums; }
 
-.fold { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; line-height: 20px; text-align: left; cursor: pointer; }
-.fold:hover { background: var(--accent); }
+.fold { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-top: 1px solid var(--hairline); background: none; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; line-height: 20px; text-align: left; cursor: pointer; }
+.fold:hover { background: var(--soft); }
 .fold span { flex: 1; min-width: 0; }
 .fold svg { flex: none; width: 18px; height: 18px; color: var(--muted-foreground); transition: transform calc(160ms * var(--motion-scale)) ease; }
 .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
