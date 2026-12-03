@@ -262,7 +262,7 @@ export const updateProjectInputSchema = z.object({ description: z.string() }).st
 export const agendaPageSchema = z.object({ items: z.array(taskCardSchema), nextCursor: z.string().optional() }).strict();
 
 const taskRequestSchema = z.object({
-  id: z.string(), name: z.string(), relation: z.enum(["generates", "updates"]), at: z.string(),
+  id: z.string(), name: z.string(), kind: taskKindSchema.optional(), relation: z.enum(["generates", "updates"]), at: z.string(),
 }).strict();
 
 export const taskSchema = z.object({

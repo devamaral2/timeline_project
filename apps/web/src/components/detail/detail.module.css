@@ -97,9 +97,9 @@
 .kind svg { width: 18px; height: 18px; }
 .title { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 400; line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
 .title[data-done="true"] { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
-/* As tags sao texto na cor da tag, sem fundo. */
-.tags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
-.tags li { font-size: 14px; font-weight: 500; }
+/* As tags são `#tag` em mono neutro e apagado, sem fundo e sem cor própria. */
+.tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
+.tags li { font-family: var(--font-mono); font-size: 12px; font-weight: 400; line-height: 16px; color: var(--faint); }
 .stamp { margin: 0; color: var(--muted); font-size: 14px; }
 .rule { height: 1px; margin: 0; border: 0; background: var(--line); }
 
@@ -135,9 +135,10 @@
 .linkGroupHead .count { font-weight: 400; }
 .cardList { margin: 0; padding: 0; list-style: none; }
 .cardList > li { border-bottom: 1px solid var(--hairline); }
-.linkRow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.linkRow > svg:first-child { width: 20px; height: 20px; color: var(--muted); }
-.linkRow > svg:last-child { width: 16px; height: 16px; stroke-width: 2; color: var(--faint); }
+/* O ícone, o texto e a seta partem da primeira linha. */
+.linkRow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; gap: 14px; align-items: start; width: 100%; padding: 11px 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.linkRow > svg:first-child { width: 20px; height: 20px; margin-top: 1px; color: var(--muted); }
+.linkRow > svg:last-child { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2; color: var(--faint); }
 .linkRow:hover .linkTitle, .linkMain:hover .linkTitle { text-decoration: underline; text-underline-offset: 4px; }
 /* A nota vinculada entra como folha compacta (32), mais larga que o ícone solto. */
 .linkRow[data-kind="note"] { grid-template-columns: 32px minmax(0, 1fr) 16px; }

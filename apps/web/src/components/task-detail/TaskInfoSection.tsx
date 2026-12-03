@@ -66,7 +66,7 @@ export function TaskInfoSection({ userId, task }: { userId: string; task: TaskDt
       {task.description ? (
         <div className={styles.description}>
           <h3 className={styles.factLabel}>Descrição</h3>
-          <Prose clamp>{task.description}</Prose>
+          <Prose>{task.description}</Prose>
         </div>
       ) : null}
     </DetailSection>

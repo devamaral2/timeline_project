@@ -1,14 +1,14 @@
 "use client";
 
-import { Bot, ChevronDown, FileCode, FileText, type LucideIcon, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import type { ArtifactDto, ArtifactType, HumanTaskKind, TaskArtifactDto, TaskDto } from "@repo/contracts";
 import { TEXT_BODY_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { DetailSection } from "@/components/detail/detail-parts";
 import { ArtifactContent } from "@/components/notes/ArtifactContent";
+import { ArtifactTypeCapsule } from "@/components/notes/ArtifactTypeCapsule";
 import { ICON_STROKE_WIDTH } from "@/components/tasks/task-visuals";
-import { BarbellIcon, ChatIcon, CompassIcon, LetterIcon, MoonStarIcon, MovementIcon, NewspaperIcon, PlateIcon, YoutubeIcon } from "@/components/ui/type-icons";
 import { isDailyReading } from "@/lib/tasks/daily-reading";
 import { mealCaloriesKcal } from "@/lib/tasks/task-read-model";
 import { ArtifactPickerDialog, artifactSource } from "./TaskEditArtifactsSection";
@@ -34,21 +34,6 @@ interface TaskArtifactsSectionProps {
   onVideoRequested?: () => void;
 }
 
-const TYPE_ICONS: Record<ArtifactType, LucideIcon> = {
-  text: FileText,
-  news: NewspaperIcon,
-  email_summary: LetterIcon,
-  whatsapp_summary: ChatIcon,
-  youtube_transcript: YoutubeIcon,
-  food: PlateIcon,
-  sleep: MoonStarIcon,
-  training: BarbellIcon,
-  workout: MovementIcon,
-  skill: FileCode,
-  agent: Bot,
-  router: CompassIcon,
-};
-
 /**
  * Os tipos cujo conteúdo aparece inteiro dentro da tarefa, como as notas antigas: texto,
  * roteador, alimento, treino e sono. Skill e agente ficam só na linha (o arquivo do Hermes tem
@@ -59,7 +44,7 @@ const INLINE_TYPES: ReadonlySet<ArtifactType> = new Set([...TEXT_BODY_ARTIFACT_T
 /**
  * A seção Artefatos do detalhe: os artefatos da tarefa, na ordem em que vieram
  * (`task.artifacts`, sem outra chamada). Cada artefato é um cartão: no cabeçalho, o
- * ícone do tipo, o nome e, em mono, a posição, o código do tipo e a relação
+ * cápsula do tipo, o nome e, em mono, a posição, o código do tipo e a relação
  * (`1 · text · uses`); o que a tarefa criou (`creates`) não está na lista e vem sem
  * posição. “catálogo global” aparece só no artefato do catálogo. Dentro do cartão vem
  * o conteúdo, para os tipos de `INLINE_TYPES` (o alimento no desenho próprio da
@@ -126,14 +111,13 @@ function artifactPositions(artifacts: readonly TaskArtifactDto[]): (number | nul
 
 function ArtifactRow({ link, position, userId }: { link: TaskArtifactDto; position: number | null; userId: string }) {
   const { artifact } = link;
-  const Icon = TYPE_ICONS[artifact.type];
   const hasContent = INLINE_TYPES.has(artifact.type);
   const [open, setOpen] = useState(true);
   const contentId = useId();
   return (
     <li className={styles.card} data-artifact-type={artifact.type} data-open={hasContent && open}>
       <div className={styles.head}>
-        <Icon className={styles.icon} size={20} strokeWidth={ICON_STROKE_WIDTH} aria-hidden />
+        <ArtifactTypeCapsule type={artifact.type} />
         <Link href={`/${userId}/notas/${artifact.id}`} className={styles.body}>
           <span className={styles.name}>{artifact.name}</span>
           <span className={styles.meta}>

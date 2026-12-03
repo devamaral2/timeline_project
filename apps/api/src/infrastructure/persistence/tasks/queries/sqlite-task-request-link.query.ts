@@ -1,4 +1,5 @@
 import type { TaskRequestLink, TaskRequestLinkQuery, TaskRequestRelationKind } from "../../../../domain/ports";
+import type { TaskKind } from "@repo/contracts";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import type { Db } from "../../shared/tx";
 
@@ -6,6 +7,7 @@ const linkRow = rowDecoder({
   requestId: c.text,
   relation: c.text,
   name: c.text,
+  kind: c.text,
   createdAt: c.timestamp,
 });
 
@@ -15,7 +17,7 @@ export class SqliteTaskRequestLinkQuery implements TaskRequestLinkQuery {
   async linksOf(taskId: string): Promise<TaskRequestLink[]> {
     const rows = await this.db.all(
       sql`
-        SELECT e.id AS "requestId", r.relation AS "relation", e.name AS "name", r.created_at AS "createdAt"
+        SELECT e.id AS "requestId", r.relation AS "relation", e.name AS "name", e.kind AS "kind", r.created_at AS "createdAt"
         FROM task_task_relation r
         JOIN tasks e ON e.id = r.from_task_id
         WHERE r.to_task_id = ${taskId}
@@ -28,6 +30,7 @@ export class SqliteTaskRequestLinkQuery implements TaskRequestLinkQuery {
       requestId: row.requestId,
       relation: row.relation as TaskRequestRelationKind,
       name: row.name,
+      kind: row.kind as TaskKind,
       at: row.createdAt,
     }));
   }

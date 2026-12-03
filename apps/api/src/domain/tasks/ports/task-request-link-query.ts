@@ -1,3 +1,5 @@
+import type { TaskKind } from "@repo/contracts";
+
 /** O que o pedido fez com a tarefa: criou ("criado por") ou alterou ("atualizado por"). */
 export type TaskRequestRelationKind = "generates" | "updates";
 
@@ -7,6 +9,8 @@ export interface TaskRequestLink {
   relation: TaskRequestRelationKind;
   /** O nome do pedido: o inicio do que o usuario pediu. */
   name: string;
+  /** O tipo da tarefa do pedido. */
+  kind: TaskKind;
   /** Quando o pedido gravou a relacao. */
   at: Date;
 }

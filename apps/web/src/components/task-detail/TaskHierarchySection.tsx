@@ -93,7 +93,7 @@ function LinkedTasksSection({ userId, ids, title, labelId, loadingMessage, faile
               <Link href={`/${userId}/tarefas/${card.id}`} className={styles.taskBody}>
                 <span className={styles.taskName}>{card.name}</span>
                 <span className={styles.taskMeta}>
-                  <TaskKindMark kind={card.kind} />
+                  <TaskKindMark kind={card.kind} tone="brand" />
                   <span>{cardWhenLabel(card, now)}</span>
                 </span>
               </Link>

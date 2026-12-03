@@ -6,7 +6,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ICON_STROKE_WIDTH } from "@/components/tasks/task-visuals";
 import page from "@/components/ui/page.module.css";
 import { useChangeFlash } from "@/lib/motion/change-flash";
-import { tagAccentStyle } from "@/lib/tags/tag-color";
 import styles from "./detail.module.css";
 
 export const detailIcon = { "aria-hidden": true, strokeWidth: ICON_STROKE_WIDTH } as const;
@@ -176,9 +175,10 @@ export function DetailTitle({ children, done = false }: { children: ReactNode; d
   return <h1 className={styles.title} data-done={done || undefined}>{children}</h1>;
 }
 
+/** As tags do registro: `#tag` em mono neutro, sem pílula nem cor por tag (a cor fica para o tipo). */
 export function TagPills({ tags, label }: { tags: readonly string[]; label: string }) {
   if (!tags.length) return null;
-  return <ul className={styles.tags} aria-label={label}>{tags.map((tag) => <li key={tag} style={tagAccentStyle(tag)}>#{tag}</li>)}</ul>;
+  return <ul className={styles.tags} aria-label={label}>{tags.map((tag) => <li key={tag}>#{tag}</li>)}</ul>;
 }
 
 export function Stamp({ children }: { children: ReactNode }) {
@@ -245,7 +245,7 @@ export function LinkGroup({ id, title, count, children }: { id: string; title: s
 }
 
 /** Uma linha de vínculo: ícone do tipo, título, detalhe e a seta; sem `href` fica só como leitura. */
-export function LinkRow({ kind, icon, title, sub, href }: { kind: "note" | "task"; icon: ReactNode; title: string; sub: string; href?: string }) {
+export function LinkRow({ kind, icon, title, sub, href }: { kind: "note" | "task" | "artifact"; icon: ReactNode; title: string; sub: string; href?: string }) {
   const content = (
     <>
       {icon}

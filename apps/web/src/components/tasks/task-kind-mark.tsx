@@ -99,15 +99,21 @@ function KindPaths({ kind }: { kind: TaskKind }) {
  * `showCode={false}` é o modo das linhas da Agenda, de Tarefas e de Artefatos:
  * só o desenho, com o nome do tipo no lugar do código (a cápsula guarda o
  * nome acessível). O tipo de agente segue o mesmo desenho do de pessoa:
- * neutro, sem cor e sem moldura.
+ * neutro, sem cor e sem moldura, a não ser com `tone="brand"` (o detalhe).
  */
-export function TaskKindMark({ kind, size = 14, className, showCode = true }: {
+export function TaskKindMark({ kind, size = 14, className, showCode = true, tone }: {
   kind: TaskKind;
   size?: number;
   className?: string;
   showCode?: boolean;
+  /**
+   * `"brand"`: o desenho do tipo de agente no contorno verde da marca (`--brand`), sem borda e sem fundo. É o das
+   * telas de detalhe (pedidos, vínculos, topo). Só vale para tipo de agente: o de pessoa segue neutro.
+   */
+  tone?: "brand";
 }) {
   const actor = humanKinds.includes(kind as HumanTaskKind) ? "human" : "agent";
+  const dataTone = tone === "brand" && actor === "agent" ? "brand" : undefined;
   const icon = (
     <svg
       width={showCode ? size : undefined}
@@ -127,14 +133,14 @@ export function TaskKindMark({ kind, size = 14, className, showCode = true }: {
 
   if (!showCode) {
     return (
-      <span className={className ?? styles.kindIconOnly} role="img" aria-label={taskKindName(kind)} data-kind={kind} data-actor={actor}>
+      <span className={className ?? styles.kindIconOnly} role="img" aria-label={taskKindName(kind)} data-kind={kind} data-actor={actor} data-tone={dataTone}>
         {icon}
       </span>
     );
   }
 
   return (
-    <span className={className ?? styles.kindMark} data-kind={kind} data-actor={actor}>
+    <span className={className ?? styles.kindMark} data-kind={kind} data-actor={actor} data-tone={dataTone}>
       {icon}
       <span className={styles.code}>{kind}</span>
     </span>
