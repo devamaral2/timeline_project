@@ -1319,8 +1319,9 @@ Exporte dashboards personalizados do Grafana se criar algum.
 
 ## 21. Atualizar o código e voltar à imagem anterior
 
-Depois do bootstrap, o caminho normal é o workflow
-`.github/workflows/deploy-production.yml`: um merge em `main` executa CI,
+Depois do bootstrap, o caminho normal é o [pipeline local](pipeline-local.md): cada commit novo da `main` passa
+nos testes da máquina de casa e chama a VPS com o SHA exato. O workflow
+`.github/workflows/deploy-production.yml` ficou como caminho manual (`workflow_dispatch`): executa CI,
 aguarda a aprovação do Environment `production` e chama a VPS com o SHA exato
 do commit. O workflow não recebe as senhas da aplicação; o wrapper root-owned
 usa o Environment do 1Password já configurado na VPS.

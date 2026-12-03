@@ -1,8 +1,8 @@
 name: Deploy production
 
+# O deploy automatico de cada commit da main e do pipeline local (docs/runbook/pipeline-local.md). Este workflow
+# fica so como caminho manual (Actions > Run workflow), por exemplo se a maquina de casa estiver fora do ar.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
