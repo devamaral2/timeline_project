@@ -59,10 +59,17 @@ test("estágios só com sinais ausentes não abrem a seção de sinais, e vice-v
   expect(screen.queryByRole("region", { name: "Estágios do sono" })).not.toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Sinais da noite" })).toBeInTheDocument();
 
-  rerender(<SleepNote data={{ ...legacy, remMinutes: 0 }} agendaMinutes={null} />);
+  rerender(<SleepNote data={{ ...legacy, remMinutes: 60 }} agendaMinutes={null} />);
   expect(screen.queryByRole("region", { name: "Sinais da noite" })).not.toBeInTheDocument();
   const stages = screen.getByRole("region", { name: "Estágios do sono" });
-  expect(within(stages).getByRole("listitem")).toHaveTextContent("REM0 min0%");
+  expect(within(stages).getByRole("listitem")).toHaveTextContent("REM1 h100%");
+});
+
+test("com todos os estágios informados em zero não há seção de estágios", () => {
+  render(<SleepNote data={{ ...legacy, deepMinutes: 0, remMinutes: 0 }} agendaMinutes={null} />);
+
+  expect(screen.queryByRole("region", { name: "Estágios do sono" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Estágios do sono")).not.toBeInTheDocument();
 });
 
 test("uma noite legada, só com tempo e nota, não tem seções vazias", () => {

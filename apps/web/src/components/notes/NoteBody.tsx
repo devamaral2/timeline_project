@@ -8,6 +8,7 @@ import { formatDecimal, formatMinutes, formatPace, groupSetsByExercise, pluraliz
 import { MarkdownView } from "./MarkdownView";
 import { MealRecipeView } from "./MealRecipeView";
 import { MealGenerationStatus } from "./MealGenerationStatus";
+import { Duration } from "./Duration";
 import { SleepFigures, SleepSignals, SleepStages } from "./SleepNight";
 import styles from "./note-body.module.css";
 
@@ -51,19 +52,6 @@ function Calories({ value, kind }: { value: number; kind: "burned" | "consumed" 
     <span className={styles.kcal} role="img" aria-label={`${formatDecimal(value)} quilocalorias ${kind === "burned" ? "gastas" : "consumidas"}`}>
       <span className={styles.kcalValue}>{formatDecimal(value)}<small>kcal</small></span>
     </span>
-  );
-}
-
-/** Horas e minutos com a unidade miúda: 7 h 02 min. */
-function Duration({ minutes }: { minutes: number }) {
-  const total = Math.round(minutes);
-  const hours = Math.floor(total / 60);
-  const rest = total % 60;
-  return (
-    <>
-      {hours ? <>{hours}<small>h</small></> : null}
-      {rest || !hours ? <>{hours ? String(rest).padStart(2, "0") : rest}<small>min</small></> : null}
-    </>
   );
 }
 

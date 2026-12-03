@@ -37,8 +37,8 @@ test("a origem só existe quando a entidade traz o rastro, e abre para mostrar o
 test("um grupo de vínculos mostra a contagem e as linhas, abertas ou só de leitura", () => {
   render(
     <LinkGroup id="grupo" title="Notas vinculadas" count={2}>
-      <LinkRow kind="note" icon={null} title="Pauta" sub="Nota · agenda" href="/u/notas/1" />
-      <LinkRow kind="note" icon={null} title="Solta" sub="Nota" />
+      <LinkRow icon={null} title="Pauta" sub="Nota · agenda" href="/u/notas/1" />
+      <LinkRow icon={null} title="Solta" sub="Nota" />
     </LinkGroup>,
   );
 

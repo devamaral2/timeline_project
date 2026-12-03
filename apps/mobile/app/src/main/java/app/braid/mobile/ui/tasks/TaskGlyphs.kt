@@ -180,6 +180,7 @@ fun TaskKindMark(
     Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         SvgIcon(BraidIcons.taskKind(kind.code), size = 14.dp, color = tone, modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.width(6.dp))
-        Text(text = kind.code, color = tone, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+        // Na web só o desenho ganha o verde da marca; o código segue apagado.
+        Text(text = kind.code, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
     }
 }

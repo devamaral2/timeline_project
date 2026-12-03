@@ -134,7 +134,6 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
     return (
       <LinkRow
         key={card.id}
-        kind="task"
         icon={<Icon {...detailIcon} />}
         title={card.name}
         sub={now ? `${status} · ${cardWhenLabel(card, now)}` : status}
@@ -149,7 +148,6 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
     return (
       <LinkRow
         key={artifact.id}
-        kind="task"
         icon={<Icon {...detailIcon} />}
         title={artifact.name}
         sub={now ? `${type} · ${whenLabel(artifact.updatedAt, now)}` : type}

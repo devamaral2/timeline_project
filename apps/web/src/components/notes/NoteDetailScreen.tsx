@@ -126,7 +126,6 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
     return (
       <LinkRow
         key={link.taskId}
-        kind="task"
         icon={<TaskKindMark kind={link.kind} showCode={false} tone="brand" />}
         title={link.name}
         sub={`${link.relation}${when}`}

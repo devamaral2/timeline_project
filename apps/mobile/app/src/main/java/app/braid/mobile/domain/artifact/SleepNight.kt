@@ -30,7 +30,7 @@ data class SleepSignal(
 
 /**
  * As duas seções que o sono enriquecido ganha no detalhe (`SleepNight.tsx` do web). Cada uma só existe com ao menos um
- * campo informado; o registro antigo, só com tempo e nota, não tem nenhuma.
+ * campo informado (os estágios, com minutos somando mais de zero); o registro antigo, só com tempo e nota, não tem nenhuma.
  */
 data class SleepNight(
     val stages: List<SleepStageShare>,
@@ -49,11 +49,16 @@ fun sleepNightOf(data: SleepData): SleepNight {
             SleepStage.Awake to data.awakeMinutes,
         ).mapNotNull { (stage, minutes) -> minutes?.let { stage to it } }
     val total = informed.sumOf { it.second }
+    // Todos os estágios informados em zero: não há o que dividir, então não há seção.
     val stages =
-        informed.map { (stage, minutes) ->
-            // `Math.round` do JavaScript: a metade sobe.
-            val percent = if (total > 0) floor(minutes / total * PERCENT + HALF).toInt() else 0
-            SleepStageShare(stage, minutes, percent, formatMinutes(minutes))
+        if (total > 0) {
+            informed.map { (stage, minutes) ->
+                // `Math.round` do JavaScript: a metade sobe.
+                val percent = floor(minutes / total * PERCENT + HALF).toInt()
+                SleepStageShare(stage, minutes, percent, formatMinutes(minutes))
+            }
+        } else {
+            emptyList()
         }
     val signals =
         listOfNotNull(

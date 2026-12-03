@@ -24,8 +24,7 @@ export function AgentProducedSection({ userId, entities }: AgentProducedSectionP
         {entities.map((entity) => (
           <LinkRow
             key={`${entity.kind}-${entity.id}`}
-            kind={entity.kind === "task" ? "task" : "artifact"}
-            icon={entity.kind === "task" ? <CalendarDays {...detailIcon} /> : <ArtifactIcon entity={entity} />}
+                icon={entity.kind === "task" ? <CalendarDays {...detailIcon} /> : <ArtifactIcon entity={entity} />}
             title={entity.name}
             sub={`${entityOperationLabel(entity.operation)} · ${entityKindLabel(entity)}`}
             href={entity.operation === "delete" ? undefined : entityHref(userId, entity)}

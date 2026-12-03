@@ -263,7 +263,7 @@ private fun DeleteDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.background,
         icon = { SvgIcon(DetailIcons.alertTriangle, size = 24.dp, color = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir nota", style = MaterialTheme.typography.headlineSmall) },
+        title = { Text("Excluir nota", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
