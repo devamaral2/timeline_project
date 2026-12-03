@@ -3,15 +3,13 @@ package app.braid.mobile.ui.documents
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.artifact.Artifact
-import app.braid.mobile.domain.artifact.ArtifactDrawer
 import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactRepository
-import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.artifact.ArtifactTypeGroup
 import app.braid.mobile.domain.artifact.artifactActor
 import app.braid.mobile.domain.artifact.artifactCountLabel
-import app.braid.mobile.domain.artifact.artifactDrawerStartsOpen
-import app.braid.mobile.domain.artifact.artifactDrawersOf
 import app.braid.mobile.domain.artifact.artifactFacetDefs
+import app.braid.mobile.domain.artifact.artifactTypeGroupsOf
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.executor.ViewModeRepository
 import app.braid.mobile.domain.filters.FacetSelection
@@ -62,11 +60,6 @@ data class DocumentsUiState(
     val refreshing: Boolean = false,
     /** O aviso do puxar que falhou, com a lista mantida; some na próxima leitura que dá certo. */
     val notice: String? = null,
-    /** O que a pessoa abriu ou fechou na lista inteira. */
-    val browsedDrawers: Map<ArtifactType, Boolean> = emptyMap(),
-    /** O que ela abriu ou fechou com a busca e as fichas de [narrowedKey]; outro recorte começa do zero. */
-    val narrowedDrawers: Map<ArtifactType, Boolean> = emptyMap(),
-    val narrowedKey: Pair<String, FacetSelection>? = null,
 ) {
     /** Há ficha escolhida na gaveta de filtros. */
     val facetsOn: Boolean get() = facetSelectionCount(selection) > 0
@@ -86,31 +79,10 @@ data class DocumentsUiState(
     /** As fileiras da gaveta, calculadas sobre [owned]. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(owned.orEmpty(), facetDefs, selection) }
 
-    /** Uma gaveta por tipo do que está à vista. */
-    val drawers: List<ArtifactDrawer> by lazy(LazyThreadSafetyMode.NONE) { artifactDrawersOf(shown.orEmpty()) }
+    /** Uma seção por tipo do que está à vista, sempre aberta. */
+    val groups: List<ArtifactTypeGroup> by lazy(LazyThreadSafetyMode.NONE) { artifactTypeGroupsOf(shown.orEmpty()) }
 
-    private val drawerChoices: Map<ArtifactType, Boolean>
-        get() =
-            when {
-                activeFilters == 0 -> browsedDrawers
-                narrowedKey == search to selection -> narrowedDrawers
-                else -> emptyMap()
-            }
-
-    fun isExpanded(drawer: ArtifactDrawer): Boolean =
-        drawerChoices[drawer.type] ?: artifactDrawerStartsOpen(drawer.type, drawers.size, filtered)
-
-    /** Abre a gaveta fechada e fecha a aberta. */
-    fun toggled(drawer: ArtifactDrawer): DocumentsUiState {
-        val choices = drawerChoices + (drawer.type to !isExpanded(drawer))
-        return if (activeFilters == 0) {
-            copy(browsedDrawers = choices)
-        } else {
-            copy(narrowedDrawers = choices, narrowedKey = search to selection)
-        }
-    }
-
-    /** A legenda no topo: "Artefatos" até a lista chegar, depois a contagem. */
+    /** A legenda no topo, como o de Tarefas: "Artefatos" até a lista chegar, depois a contagem ("0 artefatos", "1 artefato"). */
     val caption: String get() = shown?.let { artifactCountLabel(it.size) } ?: "Artefatos"
 
     /** Há busca ou ficha ativa: a aba ganha o ponto (a escolha de executor o shell soma). */
@@ -175,8 +147,6 @@ class DocumentsViewModel
             mutableState.update { it.copy(query = "", search = "", selection = emptyMap()) }
             if (hadSearch) load(silent = true)
         }
-
-        fun toggleDrawer(drawer: ArtifactDrawer) = mutableState.update { it.toggled(drawer) }
 
         fun retry() = load(silent = false)
 

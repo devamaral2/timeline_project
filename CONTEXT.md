@@ -86,6 +86,14 @@ _Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com
 O jeito como o detalhe mostra Notícias, Resumo de e-mail e Transcrição, quando o texto tem títulos: os números no topo e um cartão por item (o remetente, o prazo, as fontes e as ações de cada um), em vez do texto corrido. São uma leitura do markdown, que continua sendo o único dado; o formato está em `docs/summary-cards.md`.
 _Avoid_: cards, resumo estruturado (nada novo é guardado)
 
+**Seção de tipo**:
+Cada divisão da lista de Artefatos: uma por tipo presente, na ordem fixa dos tipos (o tipo que o app não conhece vai para o fim, uma seção cada). O cabeçalho é o nome do tipo em mono com a contagem e não abre nem fecha; seção vazia não é desenhada. Dentro dela fica a ordem da API, o mais recente primeiro. Substitui as gavetas que a lista de Artefatos tinha.
+_Avoid_: gaveta (na lista de Artefatos), grupo, categoria
+
+**Cápsula de tipo**:
+O quadrado de 20 com o desenho do tipo que abre cada linha de artefato, com fundo e borda na cor do tipo (o matiz do tipo na luminosidade e no croma de `kind`). O tipo que o app não conhece sai numa cápsula neutra, sem cor inventada; o leitor de tela anuncia o nome do tipo.
+_Avoid_: ícone do tipo (sozinho), selo, badge, chip
+
 **Relação**:
 Ligação com sentido entre tarefas e artefatos. Vai de quem produz para o que foi produzido: a tarefa de origem cria o artefato ou gera a tarefa de destino. Entre tarefa e artefato, parte sempre da tarefa, que cria, altera, usa ou apaga o artefato.
 _Avoid_: vínculo, link, pai e filho
@@ -148,7 +156,7 @@ _Avoid_: gaveta (sozinha), barra de progresso, fila de execução
 
 **Gaveta da lista**:
 Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. Pedido de agente em andamento não está em nenhuma: mora só na gaveta de execução. A tarefa de agente que terminou cai pela situação (Para revisar: Para agora; Guardada: Para depois; Revisada: Finalizadas), a execução agendada e a tarefa longa de pessoa em Contínuas.
-_Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, seção, categoria
+_Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, categoria, seção (que é a divisão da lista de Artefatos)
 
 **Sessão**:
 O primeiro pedido e todos os pedidos que continuam a mesma conversa, ligados pela relação `follow_up`. Não é uma entidade, e só existe nos pedidos antigos do chat, que ficam como estão (só de leitura): a conversa nova é uma tarefa de chat (ADR 0026).

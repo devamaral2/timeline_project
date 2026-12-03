@@ -1,5 +1,5 @@
 import { oklchToCss } from "./oklch";
-import { darkTokens, lightTokens, radii, type ColorTokens, type ThemeTokens } from "./tokens";
+import { type ColorTokens, darkTokens, lightTokens, radii, type ThemeTokens } from "./tokens";
 
 /** O tema com todas as cores ja no formato que o React Native aceita. */
 export interface Theme {
@@ -8,7 +8,7 @@ export interface Theme {
   radii: typeof radii;
   /** Luminosidade e croma das cores de tag deste tema. */
   tag: ThemeTokens["tag"];
-  /** Luminosidade e croma das cápsulas de tipo deste tema. */
+  /** Luminosidade e croma das cores por tipo de tarefa de agente neste tema. */
   kind: ThemeTokens["kind"];
 }
 

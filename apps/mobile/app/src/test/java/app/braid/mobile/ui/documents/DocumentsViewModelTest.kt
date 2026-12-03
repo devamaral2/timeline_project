@@ -151,58 +151,28 @@ class DocumentsViewModelTest {
             assertEquals(1, reads())
         }
 
-    private fun DocumentsViewModel.openDrawers(): List<ArtifactType> = state.value.run { drawers.filter { isExpanded(it) }.map { it.type } }
-
-    private fun DocumentsViewModel.drawer(type: ArtifactType) = state.value.drawers.single { it.type == type }
-
     @Test
-    fun `only the text drawer starts open, and a tap opens and closes a drawer without reading again`() =
+    fun `one section per type, in the order of the types, named in the singular`() =
         runTest {
             backend.route("GET", path, fixture("documents-list"))
             val viewModel = newViewModel()
-            viewModel.loaded()
+            val groups = viewModel.loaded().groups
 
-            assertEquals(
-                ArtifactType.known,
-                viewModel.state.value.drawers
-                    .map { it.type },
-            )
-            assertEquals(listOf(ArtifactType.Text), viewModel.openDrawers())
-
-            viewModel.toggleDrawer(viewModel.drawer(ArtifactType.Skill))
-            assertEquals(listOf(ArtifactType.Text, ArtifactType.Skill), viewModel.openDrawers())
-
-            viewModel.toggleDrawer(viewModel.drawer(ArtifactType.Text))
-            assertEquals(listOf(ArtifactType.Skill), viewModel.openDrawers())
-            assertEquals(1, reads())
+            assertEquals(ArtifactType.known.map { it.code }, groups.map { it.typeCode })
+            assertEquals("Nota", groups.first().title)
+            assertEquals(viewModel.state.value.shown, groups.flatMap { it.artifacts })
         }
 
     @Test
-    fun `a search opens what it found, and clearing it brings back what was open`() =
+    fun `a type the app does not know gets its own section, at the end, named Artefato`() =
         runTest {
-            backend.route("GET", path) { request ->
-                if (request.requestUrl!!.queryParameter("q") == null) fixture("documents-list") else fixture("documents-list-unknown")
-            }
+            backend.route("GET", path, fixture("documents-list-unknown"))
             val viewModel = newViewModel()
-            viewModel.loaded()
-            viewModel.toggleDrawer(viewModel.drawer(ArtifactType.Skill))
+            val groups = viewModel.loaded().groups
 
-            viewModel.search("futuro")
-            advanceTimeBy(SEARCH_DEBOUNCE_MS + 1)
-            viewModel.state.first { it.search == "futuro" && it.drawers.any { drawer -> drawer.type == ArtifactType.Unknown } }
-
-            assertEquals(
-                viewModel.state.value.drawers
-                    .map { it.type },
-                viewModel.openDrawers(),
-            )
-            viewModel.toggleDrawer(viewModel.drawer(ArtifactType.Unknown))
-            assertFalse(ArtifactType.Unknown in viewModel.openDrawers())
-
-            viewModel.clearFilters()
-            viewModel.state.first { it.search.isEmpty() && it.drawers.size == ArtifactType.known.size }
-
-            assertEquals(listOf(ArtifactType.Text, ArtifactType.Skill), viewModel.openDrawers())
+            assertEquals(listOf("text", "news", "hologram"), groups.map { it.typeCode })
+            assertEquals("Artefato", groups.last().title)
+            assertEquals(2, groups.last().artifacts.size)
         }
 
     private val newTypes = listOf(ArtifactType.News, ArtifactType.EmailSummary, ArtifactType.YoutubeTranscript)
@@ -313,14 +283,9 @@ class DocumentsViewModelTest {
             assertEquals(all, narrowed.owned!!.size)
             assertTrue(narrowed.filtered)
             assertEquals(1, narrowed.activeFilters)
-            // Nada foi lido de novo, e a gaveta sozinha de um recorte abre sem outro toque.
+            // Nada foi lido de novo, e cada tipo que sobrou é uma seção.
             assertEquals(1, reads())
-            assertTrue(narrowed.drawers.all { narrowed.isExpanded(it) })
-
-            // O que se abre e fecha com o recorte vale só para aquele recorte.
-            val closed = narrowed.toggled(narrowed.drawers.first())
-            assertFalse(closed.isExpanded(closed.drawers.first()))
-            assertTrue(closed.copy(selection = mapOf("type" to listOf("text"))).isExpanded(closed.drawers.first()))
+            assertEquals(listOf("text", "news"), narrowed.groups.map { it.typeCode })
 
             viewModel.clearFilters()
             val cleared = viewModel.state.value
@@ -436,7 +401,7 @@ class DocumentsViewModelTest {
 
             val empty = viewModel.state.first { it.shown?.isEmpty() == true }
             assertEquals(EmptyKind.NothingFound, empty.empty)
-            assertEquals("Nenhum artefato", empty.caption)
+            assertEquals("0 artefatos", empty.caption)
             assertTrue(empty.hasArtifacts)
 
             viewModel.clearFilters()
@@ -477,7 +442,7 @@ class DocumentsViewModelTest {
             chooseMode(viewModel, ViewMode.Agent)
 
             assertEquals(EmptyKind.NothingFound, viewModel.state.value.empty)
-            assertEquals("Nenhum artefato", viewModel.state.value.caption)
+            assertEquals("0 artefatos", viewModel.state.value.caption)
         }
 
     @Test

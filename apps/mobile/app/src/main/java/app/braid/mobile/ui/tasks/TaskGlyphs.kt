@@ -11,8 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -124,6 +126,26 @@ fun TaskStatusGlyph(
         color = color,
         strokeWidth = GLYPH_STROKE,
         modifier = modifier.clearAndSetSemantics { contentDescription = taskStatusName(actor, status) },
+    )
+}
+
+/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16, no tom apagado; [name] é o que o leitor de tela anuncia. */
+@Composable
+fun TaskKindIcon(
+    kind: TaskKind,
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    SvgIcon(
+        BraidIcons.taskKind(kind.code),
+        size = 16.dp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        strokeWidth = 1.9f,
+        modifier =
+            modifier.semantics {
+                contentDescription = name
+                role = Role.Image
+            },
     )
 }
 

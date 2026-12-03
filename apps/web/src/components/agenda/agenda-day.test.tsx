@@ -1,16 +1,37 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { setReadOnly } from "@/lib/session/read-only-store";
+import { taskFixture } from "@/test/fake-api/tasks";
 import { AgendaDay } from "./agenda-day";
 import { EXAMPLE_NOW, EXAMPLE_TODAY } from "./agenda-examples";
 
 const props = { dayKey: EXAMPLE_TODAY, now: EXAMPLE_NOW, trackings: {}, missedTasks: {}, onSelectTask: vi.fn() };
+
+afterEach(() => setReadOnly(false));
+
+test("the status glyph of a person's task is a button, except for a read-only visitor (ADR 0027)", () => {
+  const onStatusClick = vi.fn();
+  const card = taskFixture({ id: "ev-status", name: "Estudar", kind: "common", actor: "human", status: "todo", startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:00:00-03:00" });
+  const tasks = [{ name: "Estudar", type: "common" as const, time: "09:00 — 10:00", minutes: 60, duration: "1 h", card }];
+  const { unmount } = render(<AgendaDay {...props} userId="user-1" tasks={tasks} onStatusClick={onStatusClick} />);
+  fireEvent.click(screen.getByRole("button", { name: /Mudar status de “Estudar”/ }));
+  expect(onStatusClick).toHaveBeenCalledWith(card, expect.any(HTMLElement));
+  unmount();
+
+  setReadOnly(true);
+  render(<AgendaDay {...props} userId="user-1" tasks={tasks} onStatusClick={onStatusClick} />);
+  expect(screen.queryByRole("button", { name: /Mudar status/ })).not.toBeInTheDocument();
+});
 
 test("an task in its window shows start and end times, not a running timer", () => {
   render(<AgendaDay {...props} />);
 
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.queryByText("Em andamento")).not.toBeInTheDocument();
-  expect(screen.getByText("09:00 — 10:30")).toBeInTheDocument();
+  const card = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
+  if (!card) throw new Error("Linha da tarefa não encontrada");
+  expect(within(card).getByText("09:00")).toBeInTheDocument();
+  expect(within(card).getByText("10:30")).toBeInTheDocument();
 });
 
 test("task status and the task annotation do not change the card timing", () => {
@@ -19,25 +40,27 @@ test("task status and the task annotation do not change the card timing", () => 
     missedTasks={{ [`${EXAMPLE_TODAY}:Revisar proposta`]: true }}
   />);
 
-  const task = screen.getByRole("button", { name: "Tarefa de Revisar proposta: Concluída" });
-  const card = task.closest("article");
-  if (!card) throw new Error("Card da tarefa não encontrada");
+  const card = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
+  if (!card) throw new Error("Linha da tarefa não encontrada");
   expect(within(card).queryByRole("timer")).not.toBeInTheDocument();
   expect(within(card).getByText("Não realizado")).toBeInTheDocument();
   expect(card).toHaveAttribute("data-missed", "true");
-  expect(within(card).getByRole("img", { name: "Prioridade da tarefa: Flexível" })).toBeInTheDocument();
+  expect(within(card).getByRole("img", { name: "Feito" })).toBeInTheDocument();
+  // Prioridade baixa não ocupa espaço na linha.
+  expect(within(card).queryByRole("img", { name: /^Prioridade:/ })).not.toBeInTheDocument();
 });
 
 test("future and past days neither start timers nor add missed annotations", () => {
   const { rerender } = render(<AgendaDay {...props} dayKey="2026-09-15" />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.queryByText("Não realizado")).not.toBeInTheDocument();
-  expect(screen.getByTitle("Duração prevista: 45 min")).toBeInTheDocument();
+  expect(screen.getByText("45 min")).toBeInTheDocument();
+  expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-time-position", "upcoming");
 
   rerender(<AgendaDay {...props} dayKey="2026-09-12" />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.queryByText("Não realizado")).not.toBeInTheDocument();
-  expect(screen.getByTitle("Duração: 1 h")).toBeInTheDocument();
+  expect(screen.getAllByRole("article")[0]).toHaveAttribute("data-time-position", "past");
 });
 
 test("empty days can be omitted from the continuous list", () => {
@@ -74,10 +97,14 @@ test("free windows fill the gaps between tasks and until midnight, with their du
 
   const [between, afterLast] = slotsOf();
   expect(slotsOf()).toHaveLength(2);
-  expect(between).toHaveTextContent("Livre14:00 — 20:00");
+  expect(between).toHaveTextContent("14:00");
+  expect(between).toHaveTextContent("20:00");
+  expect(between).toHaveTextContent("Livre");
   expect(within(between).getByText("6")).toBeInTheDocument();
   expect(within(between).getByText("h")).toBeInTheDocument();
-  expect(afterLast).toHaveTextContent("Livre até o fim do dia21:00 — 24:00");
+  expect(afterLast).toHaveTextContent("21:00");
+  expect(afterLast).toHaveTextContent("24:00");
+  expect(afterLast).toHaveTextContent("Livre até o fim do dia");
   expect(within(afterLast).getByText("3")).toBeInTheDocument();
   // Não são tarefas: a linha é um botão que leva a janela ao chat do Hermes.
   expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -96,7 +123,7 @@ test("free windows keep the chronological order and know which one is happening 
   expect(items[1]).toContain("Livre");
   expect(items[2]).toContain("Noite");
   expect(items[3]).toContain("Livre até o fim do dia");
-  expect(slotsOf()[0]).toHaveAttribute("data-time-position", "now");
+  expect(slotsOf()[0]).toHaveAttribute("data-time-position", "running");
   expect(slotsOf()[1]).toHaveAttribute("data-time-position", "upcoming");
 });
 
@@ -107,7 +134,8 @@ test("a gap shorter than 15 minutes is not a free window, and the switch hides t
   ];
   const { rerender } = render(<AgendaDay {...props} dayKey="2026-09-15" tasks={tasks} />);
   expect(slotsOf()).toHaveLength(1);
-  expect(slotsOf()[0]).toHaveTextContent("10:00 — 24:00");
+  expect(slotsOf()[0]).toHaveTextContent("10:00");
+  expect(slotsOf()[0]).toHaveTextContent("24:00");
 
   rerender(<AgendaDay {...props} dayKey="2026-09-15" tasks={tasks} showFreeTime={false} />);
   expect(slotsOf()).toHaveLength(0);
@@ -116,4 +144,41 @@ test("a gap shorter than 15 minutes is not a free window, and the switch hides t
 test("an empty day and the task count do not get free windows", () => {
   render(<AgendaDay {...props} tasks={[]} />);
   expect(slotsOf()).toHaveLength(0);
+});
+
+test("as tags ficam ao lado do tipo, na mesma linha dos símbolos da direita", () => {
+  render(<AgendaDay {...props} />);
+
+  const row = screen.getByRole("button", { name: "Revisar proposta" }).closest("article");
+  if (!row) throw new Error("Linha da tarefa não encontrada");
+  const tags = row.querySelector("[data-agenda-tags]");
+  if (!tags) throw new Error("Fileira de tags não encontrada");
+
+  expect(tags).toHaveTextContent("#trabalho");
+  expect(tags.parentElement).toHaveTextContent("Padrão");
+  expect(row).toHaveTextContent("1 h 30"); // a ponta direita segue na linha
+});
+
+test("só duas tags cabem ao lado do tipo; o resto vira +N", () => {
+  const card = taskFixture({
+    id: "ev-tags",
+    name: "Estudar",
+    kind: "common",
+    status: "todo",
+    tags: ["estudo", "foco", "casa", "extra"],
+    startedAt: "2026-09-14T09:00:00-03:00",
+    estimatedFinishAt: "2026-09-14T10:00:00-03:00",
+  });
+  render(<AgendaDay {...props} userId="user-1" tasks={[
+    { name: "Estudar", type: "common", time: "09:00 — 10:00", minutes: 60, duration: "1 h", card },
+  ]} />);
+
+  const row = screen.getByRole("link", { name: "Estudar" }).closest("article");
+  if (!row) throw new Error("Linha da tarefa não encontrada");
+  const tags = row.querySelector("[data-agenda-tags]");
+  if (!tags) throw new Error("Fileira de tags não encontrada");
+
+  expect(within(tags as HTMLElement).getAllByText(/^#/).map((tag) => tag.textContent)).toEqual(["#estudo", "#foco"]);
+  expect(within(tags as HTMLElement).getByText("+2")).toBeInTheDocument();
+  expect(row).not.toHaveTextContent("#casa");
 });

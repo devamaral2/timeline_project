@@ -208,11 +208,10 @@ internal fun EntityRows(
                 if (entity.kind == EntityKind.Artifact) {
                     val artifactType = entity.artifactType ?: ArtifactType.Text
                     TypeCapsule(
-                        hue = artifactTypeHue(artifactType),
+                        hue = artifactTypeHue(artifactType.code),
                         label = artifactTypeLabel(artifactType),
-                    ) { tint ->
-                        SvgIcon(DocumentIcons.glyph(artifactType), size = 13.dp, color = tint, strokeWidth = 1.85f)
-                    }
+                        glyph = DocumentIcons.glyph(artifactType),
+                    )
                 } else {
                     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
                         SvgIcon(BraidIcons.calendarDays, size = 15.dp, color = scheme.onSurfaceVariant, strokeWidth = 1.8f)

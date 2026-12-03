@@ -21,6 +21,39 @@ fun artifactTypeLabel(type: ArtifactType): String =
         ArtifactType.Unknown -> "Artefato"
     }
 
+/** O nome do tipo na seção e na cápsula, pelo código da API; o tipo que o app não conhece é "Artefato". */
+fun artifactTypeName(code: String): String = artifactTypeLabel(ArtifactType.fromCode(code))
+
+/**
+ * O matiz (oklch, em graus) da cápsula de cada tipo, o `TYPE_HUES` do web: a luminosidade e o croma vêm do tema
+ * (`kindLightness`, `kindChroma`), só o matiz muda. Os tipos que a exploração antecipa (imagem, vídeo, áudio, PDF, página
+ * salva e código) já estão aqui; o que não estiver sai na cápsula neutra.
+ */
+private val TYPE_HUES: Map<String, Double> =
+    mapOf(
+        "text" to 187.8,
+        "image" to 198.0,
+        "video" to 22.0,
+        "audio" to 342.0,
+        "pdf" to 10.0,
+        "web_clip" to 170.0,
+        "code" to 230.0,
+        "news" to 212.0,
+        "email_summary" to 38.0,
+        "whatsapp_summary" to 152.0,
+        "youtube_transcript" to 14.0,
+        "food" to 72.0,
+        "sleep" to 287.8,
+        "training" to 134.8,
+        "workout" to 232.5,
+        "skill" to 212.0,
+        "agent" to 187.8,
+        "router" to 252.0,
+    )
+
+/** O matiz da cápsula do tipo; nulo quando o app não conhece o tipo, para a cápsula sair neutra. */
+fun artifactTypeHue(code: String): Double? = TYPE_HUES[code]
+
 /**
  * O tipo que escolhe o ícone da folha: a refeição usa o da tarefa de refeição (`meal`), o treino e o sono os das
  * tarefas de mesmo nome. O exercício tem desenho próprio, diferente do treino.
@@ -31,34 +64,8 @@ fun artifactVisualType(type: ArtifactType): String =
         else -> type.code
     }
 
-/**
- * O matiz OKLCH de cada tipo de artefato (`artifactTypeHue` do web). Tipos desconhecidos devolvem nulo para usar a
- * cápsula neutra.
- */
-fun artifactTypeHue(type: ArtifactType?): Double? =
-    when (type) {
-        ArtifactType.Text -> 187.8
-        ArtifactType.News -> 212.0
-        ArtifactType.EmailSummary -> 38.0
-        ArtifactType.WhatsAppSummary -> 152.0
-        ArtifactType.YoutubeTranscript -> 14.0
-        ArtifactType.Food -> 72.0
-        ArtifactType.Sleep -> 287.8
-        ArtifactType.Training -> 134.8
-        ArtifactType.Workout -> 232.5
-        ArtifactType.Skill -> 212.0
-        ArtifactType.Agent -> 187.8
-        ArtifactType.Router -> 252.0
-        ArtifactType.Unknown, null -> null
-    }
-
-/** "3 artefatos": a legenda no topo da lista. */
-fun artifactCountLabel(count: Int): String =
-    when (count) {
-        0 -> "Nenhum artefato"
-        1 -> "1 artefato"
-        else -> "$count artefatos"
-    }
+/** "0 artefatos", "1 artefato", "3 artefatos": a contagem do topo da lista, como o "N tarefas para agora" de Tarefas. */
+fun artifactCountLabel(count: Int): String = "$count ${if (count == 1) "artefato" else "artefatos"}"
 
 private val HEADING_MARKER = Regex("^\\s*#{1,6}\\s+")
 

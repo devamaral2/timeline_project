@@ -1,6 +1,6 @@
 import type { ArtifactDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { artifactDrawersOf, artifactDrawerStartsOpen, artifactRowFacts, MISSING_AGENT_FILE_LINE } from "./artifact-drawers";
+import { artifactRowFacts, artifactRowLayout, MISSING_AGENT_FILE_LINE } from "./artifact-row";
 
 /** 14 de setembro de 2026, 12:00 em São Paulo. */
 const NOW = new Date("2026-09-14T15:00:00.000Z");
@@ -25,38 +25,6 @@ function artifact(type: string, data: unknown, extra: Partial<ArtifactDto> = {})
 const totals = (kcal: number) => ({ totalCaloriesKcal: kcal, totalProteinGrams: 0, totalCarbohydrateGrams: 0, totalFatGrams: 0, totalFiberGrams: 0 });
 const food = (kcal: number, generation?: "pending" | "completed" | "failed") =>
   artifact("food", { description: "Prato", items: [], totals: totals(kcal), ...(generation ? { generation: { status: generation } } : {}) });
-
-describe("gavetas", () => {
-  test("uma por tipo presente, na ordem dos tipos, mantendo a ordem recebida dentro dela", () => {
-    const drawers = artifactDrawersOf([
-      artifact("router", { body: "" }),
-      artifact("text", { body: "" }, { id: "nova" }),
-      artifact("youtube_transcript", { body: "" }),
-      artifact("text", { body: "" }, { id: "antiga" }),
-      artifact("email_summary", { body: "" }),
-      artifact("news", { body: "" }),
-    ]);
-
-    expect(drawers.map((drawer) => drawer.title)).toEqual(["Notas", "Notícias", "Resumos de e-mail", "Transcrições", "Roteadores"]);
-    expect(drawers[0]?.artifacts.map((item) => item.id)).toEqual(["nova", "antiga"]);
-  });
-
-  test("o tipo desconhecido vai para Outros, no fim, em vez de sumir", () => {
-    const drawers = artifactDrawersOf([artifact("hologram", { frames: 3 }), artifact("agent", { path: "a.md", hash: "x", missing: false })]);
-    expect(drawers.map((drawer) => [drawer.key, drawer.title])).toEqual([["agent", "Agentes"], ["other", "Outros"]]);
-  });
-
-  test("sem artefato não há gaveta", () => {
-    expect(artifactDrawersOf([])).toEqual([]);
-  });
-
-  test("na lista inteira só Notas abre; com filtro ou gaveta sozinha, abre", () => {
-    expect(artifactDrawerStartsOpen("text", 3, false)).toBe(true);
-    expect(artifactDrawerStartsOpen("skill", 3, false)).toBe(false);
-    expect(artifactDrawerStartsOpen("skill", 3, true)).toBe(true);
-    expect(artifactDrawerStartsOpen("skill", 1, false)).toBe(true);
-  });
-});
 
 describe("linha", () => {
   test("texto livre: quando mudou e as tags", () => {
@@ -92,5 +60,22 @@ describe("linha", () => {
     expect(artifactRowFacts(file({ description: " Revisa. " }), NOW)).toMatchObject({ support: [{ text: "Revisa.", style: "fill" }], tags: [] });
     expect(artifactRowFacts(file({ description: "Revisa.", missing: true }), NOW).support).toEqual([{ text: MISSING_AGENT_FILE_LINE, style: "alert" }]);
     expect(artifactRowFacts(file({}), NOW).support).toEqual([{ text: "Hoje, 09:12" }]);
+  });
+});
+
+describe("arrumação da linha", () => {
+  test("o número do tipo vai para a direita e todo o apoio desce para a segunda linha", () => {
+    const layout = artifactRowLayout({
+      support: [{ text: "Hoje, 09:00" }, { text: "Corrida", style: "fill" }],
+      tags: ["a", "b", "c", "d"],
+      figure: "45 min",
+      agentStatus: null,
+    });
+    expect(layout).toEqual({ rightMeta: "45 min", figure: true, secondLine: "Hoje, 09:00 · Corrida", tags: ["a", "b", "c"], hiddenTags: 1, agentStatus: null });
+  });
+
+  test("sem número, o primeiro trecho do apoio vai para a direita e a segunda linha fica com o resto", () => {
+    const layout = artifactRowLayout({ support: [{ text: "Ontem, 21:12" }], tags: [], figure: null, agentStatus: "running" });
+    expect(layout).toEqual({ rightMeta: "Ontem, 21:12", figure: false, secondLine: "", tags: [], hiddenTags: 0, agentStatus: "running" });
   });
 });

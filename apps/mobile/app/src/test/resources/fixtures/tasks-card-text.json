@@ -665,5 +665,166 @@
       "instant": "2026-09-14T15:10:00.000Z",
       "result": "agora"
     }
+  ],
+  "rowTags": [
+    {
+      "tags": [],
+      "limit": 0,
+      "visible": [],
+      "hidden": 0
+    },
+    {
+      "tags": [],
+      "limit": 2,
+      "visible": [],
+      "hidden": 0
+    },
+    {
+      "tags": [],
+      "limit": 3,
+      "visible": [],
+      "hidden": 0
+    },
+    {
+      "tags": [
+        "a"
+      ],
+      "limit": 0,
+      "visible": [],
+      "hidden": 1
+    },
+    {
+      "tags": [
+        "a"
+      ],
+      "limit": 2,
+      "visible": [
+        "a"
+      ],
+      "hidden": 0
+    },
+    {
+      "tags": [
+        "a"
+      ],
+      "limit": 3,
+      "visible": [
+        "a"
+      ],
+      "hidden": 0
+    },
+    {
+      "tags": [
+        "a",
+        "b"
+      ],
+      "limit": 0,
+      "visible": [],
+      "hidden": 2
+    },
+    {
+      "tags": [
+        "a",
+        "b"
+      ],
+      "limit": 2,
+      "visible": [
+        "a",
+        "b"
+      ],
+      "hidden": 0
+    },
+    {
+      "tags": [
+        "a",
+        "b"
+      ],
+      "limit": 3,
+      "visible": [
+        "a",
+        "b"
+      ],
+      "hidden": 0
+    },
+    {
+      "tags": [
+        "a",
+        "b",
+        "c"
+      ],
+      "limit": 0,
+      "visible": [],
+      "hidden": 3
+    },
+    {
+      "tags": [
+        "a",
+        "b",
+        "c"
+      ],
+      "limit": 2,
+      "visible": [
+        "a",
+        "b"
+      ],
+      "hidden": 1
+    },
+    {
+      "tags": [
+        "a",
+        "b",
+        "c"
+      ],
+      "limit": 3,
+      "visible": [
+        "a",
+        "b",
+        "c"
+      ],
+      "hidden": 0
+    },
+    {
+      "tags": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "limit": 0,
+      "visible": [],
+      "hidden": 5
+    },
+    {
+      "tags": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "limit": 2,
+      "visible": [
+        "a",
+        "b"
+      ],
+      "hidden": 3
+    },
+    {
+      "tags": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "limit": 3,
+      "visible": [
+        "a",
+        "b",
+        "c"
+      ],
+      "hidden": 2
+    }
   ]
 }

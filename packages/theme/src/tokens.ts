@@ -85,6 +85,7 @@ export interface TagPalette {
 export interface ThemeTokens {
   colors: ColorTokens;
   tag: TagPalette;
+  /** Luminosidade e croma das cores por tipo de tarefa de agente; so o matiz muda de um tipo para outro. */
   kind: TagPalette;
 }
 

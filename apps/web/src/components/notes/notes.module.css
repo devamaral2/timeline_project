@@ -3,42 +3,38 @@
  * de leitura ainda usa daqui. Os tokens (--ink, --muted, --line, --card, --soft)
  * vêm do shell e trocam sozinhos entre Névoa e Noite.
  */
-.headRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* O topo e as seções seguem Tarefas: só a contagem em mono no topo e um rótulo
+   de seção (com o fio até a margem) por tipo de artefato. A busca e as fichas
+   moram no menu da barra inferior. */
+.headRow { composes: headRow from "../task-list/tasks.module.css"; }
+.body { composes: body from "../task-list/tasks.module.css"; }
+.groups { display: flex; flex-direction: column; }
+.groupHead { composes: groupHead from "../task-list/tasks.module.css"; }
 
-/* A lista: uma gaveta por tipo, com a divisao e a linha da lista de tarefas. O rotulo em mono recolhe a gaveta. */
-.groups { display: flex; flex-direction: column; margin-top: -14px; }
-.groupHead { margin: 0; }
-.groupToggle { composes: sectionLabel from "../ui/page.module.css"; width: 100%; min-height: var(--control-md); padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-/* Duas classes: dentro do shell, `.shell svg` fixa todo svg em 20px. */
-.groupToggle > .chevron { flex: none; width: 14px; height: 14px; stroke-width: 2; transition: transform var(--duration-slow) var(--ease-out); }
-.groupToggle[aria-expanded="false"] > .chevron { transform: rotate(-90deg); }
-
-.noteList { list-style: none; margin: 0; padding: 0; }
-.noteList > li { position: relative; animation: rowIn calc(300ms * var(--motion-scale)) var(--ease-out) backwards; animation-delay: calc(5 * var(--stagger)); }
-.noteList > li:nth-child(1) { animation-delay: 0ms; }
-.noteList > li:nth-child(2) { animation-delay: var(--stagger); }
-.noteList > li:nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
-.noteList > li:nth-child(4) { animation-delay: calc(3 * var(--stagger)); }
-.noteList > li:nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
-@keyframes rowIn { from { opacity: 0; transform: translateY(10px); } }
-/* O fio fica entre os artefatos da gaveta e começa onde começa o texto (glifo de 22 e 12 de respiro). */
-.noteList > li + li::before { content: ""; position: absolute; top: 0; left: 34px; right: 0; height: 1px; background: var(--hairline); }
-.row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; color: inherit; }
-.row > .glyph { flex: none; width: 22px; height: 22px; stroke-width: 1.75; color: var(--muted); }
-.rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.rowTitle { min-width: 0; overflow: hidden; font-size: var(--font-size-md); line-height: 22px; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-.rowMeta { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 18px; overflow: hidden; font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--muted); }
-.rowMeta > span { flex: none; }
-.rowMeta > [data-part="mono"] { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
-.rowMeta > [data-part="fill"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.rowMeta > [data-part="alert"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--destructive); }
-.rowEnd { flex: none; font-family: var(--font-mono); font-size: 12px; line-height: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
-.rowStatus { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 22px; white-space: nowrap; color: var(--muted); }
-.rowStatus[data-status="running"] { color: var(--brand-accent); }
-.rowStatus[data-status="failed"] { color: var(--destructive); }
-@media (hover: hover) {
-  .row:hover .rowTitle { text-decoration: underline; text-underline-offset: 4px; }
-}
+/* A linha: a cápsula do tipo presa à primeira linha (20px, a altura do título),
+   o título e a ponta direita no mesmo eixo, e a segunda linha na coluna do
+   título. O fio entre as linhas começa nessa coluna (20 da cápsula + 12). */
+.artifactList { list-style: none; margin: 0; padding: 0; }
+.artifactItem { position: relative; }
+.artifactItem:not(:last-child)::after { content: ""; position: absolute; left: 32px; right: 0; bottom: 0; height: 1px; background: var(--hairline); }
+.artifactRow { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.artifactMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.artifactLine1 { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 20px; }
+.artifactTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.artifactTitle:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* O alvo do título cobre a linha toda: um toque na cápsula, no apoio ou nas tags também abre o artefato. */
+.artifactTitle::after { content: ""; position: absolute; inset: 0; }
+.artifactAside { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.artifactFigure { color: var(--ink); font-weight: 500; }
+.artifactStatus { display: grid; place-items: center; }
+/* O status do agente nos 16px da marca do projeto; duas classes para vencer o `.shell svg` (20px). */
+.artifactAside .artifactStatus svg { width: 16px; height: 16px; }
+.artifactStatus[data-status="running"] { color: var(--brand-accent); }
+.artifactStatus[data-status="failed"] { color: var(--destructive); }
+.artifactLine2 { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.artifactSupport { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.artifactTags { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--faint); }
+.artifactTagMore { color: var(--faint); font-family: var(--font-mono); font-size: 11px; }
 
 /* Estados: mensagem e vazio */
 .message { composes: message from "../ui/page.module.css"; }
@@ -53,10 +49,7 @@
 .noteCard { display: flex; flex-direction: column; gap: 18px; }
 .noteTitle { margin: 0; color: var(--ink); font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.15; letter-spacing: -.005em; }
 
-/* A faixa do topo leva so a contagem; a busca mora no menu da barra inferior. */
-.headRow { margin: -4px -20px 0; padding: 0 14px 10px 20px; }
-.body { margin-top: -20px; }
-.groups { margin-top: 0; }
+/* A faixa do topo leva o título e a contagem; a busca mora na própria lista. */
 .noteTitle { font-size: 24px; }
 
 /* Notas de skill e agente: o arquivo do Hermes, lido da pasta compartilhada. */

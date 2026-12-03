@@ -30,6 +30,9 @@ private val KIND_NAMES: List<Pair<String, String>> =
         "step" to "Passo",
     )
 
+/** O nome do tipo em português (`taskKindName` do web), na ficha e na linha; o código do contrato fica para o detalhe. */
+fun taskKindName(kind: TaskKind): String = KIND_NAMES.firstOrNull { it.first == kind.code }?.second ?: kind.code
+
 /**
  * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por
  * isso o valor da faceta é o nome, e não o código. Um status que o app não conhece fica com o código [TaskStatus.Unknown].

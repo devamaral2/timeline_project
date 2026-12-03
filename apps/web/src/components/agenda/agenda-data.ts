@@ -1,5 +1,5 @@
-import type { TaskCardDto } from "@repo/contracts";
-import { taskDayKeysOf, formatTime } from "@repo/timeline";
+import type { TaskActor, TaskCardDto, TaskStatus } from "@repo/contracts";
+import { formatTime, longDate, taskDayKeysOf, weekday } from "@repo/timeline";
 import { cardDurationLabel } from "@/lib/tasks/card-text";
 import type { ExampleTask } from "./agenda-examples";
 
@@ -56,4 +56,24 @@ export function agendaTasksByDay(cards: readonly TaskCardDto[]): Record<string, 
     dayTasks.sort((left, right) => Date.parse(left.startedAt ?? "") - Date.parse(right.startedAt ?? "") || (left.id ?? "").localeCompare(right.id ?? ""));
   }
   return byDay;
+}
+
+/** Onde a linha está no relógio: já passou (horário e título apagam), está correndo ou ainda vem. */
+export type AgendaRowPosition = "past" | "running" | "upcoming";
+
+/** A posição de um cartão da API no relógio, a mesma regra da prévia: sem início conta agora; sem fim, o fim é o início. */
+export function agendaCardPosition(card: TaskCardDto, now: number): AgendaRowPosition {
+  const started = card.startedAt ? Date.parse(card.startedAt) : now;
+  const finished = card.estimatedFinishAt ? Date.parse(card.estimatedFinishAt) : started;
+  return finished <= now ? "past" : started <= now ? "running" : "upcoming";
+}
+
+/** O topo da Agenda: o dia escolhido como "Quarta-feira, 2 de dezembro", sem o ano. */
+export function agendaHeading(dayKey: string): string {
+  return `${weekday(dayKey)}, ${longDate(dayKey).replace(/ de \d{4}$/, "")}`;
+}
+
+/** O status que a linha mostra: a tarefa de agente sem status da API aparece "na fila"; a de pessoa fica como veio. */
+export function agendaRowStatus(actor: TaskActor, status: TaskStatus | null | undefined): TaskStatus | null {
+  return actor === "agent" ? (status ?? "queued") : (status ?? null);
 }

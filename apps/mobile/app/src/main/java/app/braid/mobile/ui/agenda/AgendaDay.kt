@@ -41,7 +41,6 @@ import app.braid.mobile.domain.agenda.AgendaRow
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.ui.tasks.TaskRow
 import java.time.Instant
 
 /** O que um dia mostra: o esqueleto até chegar, o erro se a leitura falhou, o dia livre ou as linhas. */
@@ -81,13 +80,14 @@ fun AgendaRows(
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     rows.forEachIndexed { index, row ->
-        if (index > 0) HorizontalDivider(Modifier.padding(start = ROW_DIVIDER_INSET), color = MaterialTheme.colorScheme.outline)
+        // No celular o fio entre as linhas corre de ponta a ponta, como no web.
+        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         when (row) {
             is AgendaRow.Task -> {
                 val card = row.card
                 // O glifo de qualquer tarefa de pessoa abre a escolha de status; o de agente não muda status.
                 val opensPicker = card.actor == TaskActor.Human
-                TaskRow(
+                AgendaLedgerRow(
                     card = card,
                     now = now,
                     onClick = { onOpenTask(card.id) },
@@ -98,9 +98,6 @@ fun AgendaRows(
         }
     }
 }
-
-/** O hairline entre as linhas começa depois do glifo, como no web. */
-private val ROW_DIVIDER_INSET = 58.dp
 
 @Composable
 private fun FreeDay() {

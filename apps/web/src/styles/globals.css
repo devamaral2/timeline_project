@@ -117,6 +117,8 @@
      qualquer cor de tag permaneça harmonica com o resto da UI. */
   --tag-lightness: 0.53;
   --tag-chroma: 0.09;
+  /* Cores por tipo de artefato (a cápsula de tipo): mesma regra das tags, com matiz
+     por tipo (a fonte dos matizes e `TYPE_HUES` em `lib/artifacts/artifact-model.ts`). */
   --kind-lightness: 0.53;
   --kind-chroma: 0.1;
   /* Status e prioridade de tarefa: apelidos dos tokens acima, para que a mesma
