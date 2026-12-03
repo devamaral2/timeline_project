@@ -144,7 +144,7 @@ function windowOf(before: number, after: number) {
 
 /** 10:00 em São Paulo: a linha que termina agora já passou, a que começou agora sem fim também. */
 const ROW_NOW = at(D, "10:00");
-const ROW_CARDS = [
+const ROW_CARDS: ReturnType<typeof card>[] = [
   card({ id: "row-running", name: "Em curso", startedAt: iso(D, "09:00"), estimatedFinishAt: iso(D, "10:30") }),
   card({ id: "row-past", name: "Já foi", startedAt: iso(D, "07:00"), estimatedFinishAt: iso(D, "08:00") }),
   card({ id: "row-ends-now", name: "Termina agora", startedAt: iso(D, "09:00"), estimatedFinishAt: iso(D, "10:00") }),
