@@ -7,11 +7,26 @@ set -uo pipefail
 
 # Roda na pasta de trabalho do chamador: o clone da origin/main, que nao tem este script.
 
-pnpm --filter @repo/mobile run lint || exit 1
+# O clone pula de commit em commit e o cache incremental do Kotlin as vezes fica velho: o gradle acusa
+# "Unresolved reference" em arquivos que existem. Uma falha de COMPILACAO do Kotlin limpa o build e repete UMA vez;
+# se o codigo estiver quebrado de verdade, a segunda tentativa falha igual.
+# Uso: gradle_step <arquivo-de-saida> <comando...>
+gradle_step() {
+  local log="$1"
+  shift
+  "$@" 2>&1 | tee "$log" && return 0
+  grep -qE 'Task :[^ ]*compile[A-Za-z]*Kotlin FAILED' "$log" || return 1
+  echo
+  echo "Falha de compilacao do Kotlin: pode ser cache incremental velho do clone. Limpando o build e repetindo uma vez."
+  (cd apps/mobile && ./gradlew clean) || return 1
+  "$@" 2>&1 | tee "$log"
+}
 
 out="$(mktemp)"
 trap 'rm -f "$out"' EXIT
-if pnpm --filter @repo/mobile run test 2>&1 | tee "$out"; then
+
+gradle_step "$out" pnpm --filter @repo/mobile run lint || exit 1
+if gradle_step "$out" pnpm --filter @repo/mobile run test; then
   exit 0
 fi
 
