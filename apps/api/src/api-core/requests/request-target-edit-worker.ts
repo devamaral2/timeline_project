@@ -134,7 +134,7 @@ export class RequestTargetEditWorker {
         return existing.revise({
           name: edit.name ?? undefined, tags: edit.tags ?? undefined,
           data: changed
-            ? { trackedSleepTime: edit.trackedSleepTime ?? data.trackedSleepTime, score: edit.score ?? data.score }
+            ? { ...data, trackedSleepTime: edit.trackedSleepTime ?? data.trackedSleepTime, score: edit.score ?? data.score }
             : undefined,
         });
       }));

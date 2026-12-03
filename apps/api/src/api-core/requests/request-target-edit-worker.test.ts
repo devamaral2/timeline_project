@@ -82,6 +82,15 @@ describe("sleep-edit", () => {
     expect(ctx.store.stepRecords[0]?.status).toBe("completed");
   });
 
+  test("mudar o tempo ou a nota preserva os campos detalhados da noite", async () => {
+    const ctx = setupRequest();
+    const night = { bedtime: "01:44", wakeTime: "05:01", deepMinutes: 80, restingHeartRateBpm: 52, awakenings: 3 };
+    const sleep = await seed(ctx, "sleep", { trackedSleepTime: 400, score: 70, ...night }, "Sono");
+    ctx.gateway.outputs.set("sleep_edit", { edits: [{ id: sleep.id, name: null, trackedSleepTime: 450, score: null, tags: null }] });
+    await ctx.targetEditWorker.run("sleep-edit", await stepFor(ctx, "sleep-edit", { entityType: "sleep_artifact", id: sleep.id, snapshot: {} }));
+    expect((await ctx.artifactRepository.findById(sleep.id))?.data).toEqual({ trackedSleepTime: 450, score: 70, ...night });
+  });
+
   test("valor fora do formato (score acima de 100) e recusado pelo schema do agente", async () => {
     const ctx = setupRequest();
     const sleep = await seed(ctx, "sleep", { trackedSleepTime: 400, score: 70 });
