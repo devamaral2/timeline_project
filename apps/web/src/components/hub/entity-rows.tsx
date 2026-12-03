@@ -1,6 +1,7 @@
-import { CalendarDays, ChevronRight, FileText, type ListChecks } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { RequestEntityDto } from "@repo/contracts";
+import { ArtifactTypeCapsule } from "@/components/notes/ArtifactTypeCapsule";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import styles from "@/components/shell/shell.module.css";
 
@@ -9,14 +10,9 @@ export const CHANGE_LABELS: Record<AgentChatEntityRef["kind"], Record<AgentChatE
   note: { created: "Nota criada", updated: "Nota alterada", deleted: "Nota apagada" },
 };
 
-const ENTITY_ICONS: Record<AgentChatEntityRef["kind"], typeof ListChecks> = {
-  task: CalendarDays,
-  note: FileText,
-};
-
 /**
  * A entidade que um pedido tocou, na forma da linha do chat (`Tarefa criada · Comprar faixa`). Um artefato
- * aparece como nota: a linha do chat só conhece esses três tipos.
+ * aparece como nota: a linha do chat só conhece esses três tipos, preservando `artifactType` para a cápsula.
  */
 export function requestEntityRef(entity: RequestEntityDto): AgentChatEntityRef {
   const change = entity.operation === "create" ? "created" : entity.operation === "delete" ? "deleted" : "updated";
@@ -25,6 +21,7 @@ export function requestEntityRef(entity: RequestEntityDto): AgentChatEntityRef {
     id: entity.id,
     change,
     label: entity.name,
+    ...(entity.artifactType ? { artifactType: entity.artifactType } : {}),
   };
 }
 
@@ -35,8 +32,8 @@ interface EntityRowsProps {
 }
 
 /**
- * A prévia de cada registro que um pedido criou, alterou ou apagou: o ícone do tipo, o que
- * aconteceu e o nome, com a seta quando abre a página dele. Serve ao chat e à caixa de processo.
+ * A prévia de cada registro que um pedido criou, alterou ou apagou na gramática Linha Pura: cápsula OKLCH para
+ * artefatos, glifo neutro para tarefas, título acima do rótulo da mudança em mono e seta quando abre a página dele.
  */
 export function EntityRows({ entities, entityHref, onOpenEntity }: EntityRowsProps) {
   if (entities.length === 0) return null;
@@ -44,10 +41,15 @@ export function EntityRows({ entities, entityHref, onOpenEntity }: EntityRowsPro
     <ul className={styles.chatEntities} aria-label="Registros desta resposta">
       {entities.map((entity) => {
         const href = entity.change === "deleted" ? undefined : entityHref?.(entity);
-        const Icon = ENTITY_ICONS[entity.kind];
         const content = (
           <>
-            <Icon aria-hidden />
+            {entity.kind === "note" ? (
+              <ArtifactTypeCapsule type={entity.artifactType ?? "text"} />
+            ) : (
+              <span className={styles.chatEntityMark} aria-hidden>
+                <CalendarDays />
+              </span>
+            )}
             <span className={styles.chatEntityText}>
               <span className={styles.chatEntityChange}>{CHANGE_LABELS[entity.kind][entity.change]}</span>
               {entity.label ? <span className={styles.chatEntityName}>{entity.label}</span> : null}
