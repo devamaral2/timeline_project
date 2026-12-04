@@ -32,19 +32,26 @@ declare -A SERVICE_INPUTS=(
 # Retorna 0 (precisa construir) quando algum arquivo mudado entre os dois commits e entrada da imagem, ou quando nao ha
 # como comparar (commit base ausente ou desconhecido): na duvida, constroi.
 service_needs_build() {
-  local service=$1 base=$2 head=$3 file path files
+  local service=$1 base=$2 head=$3 file path list changed=1
   local -a inputs
   read -r -a inputs <<<"${SERVICE_INPUTS[$service]:?servico desconhecido: $service}"
   [[ "$base" =~ ^[0-9a-f]{40}$ ]] || return 0
   git cat-file -e "$base^{commit}" 2>/dev/null || return 0
-  files=$(git diff --name-only "$base" "$head" 2>/dev/null) || return 0
-  while IFS= read -r file; do
-    [[ -n "$file" ]] || continue
+  # -z: nomes sem as aspas e escapes do core.quotePath (acentos). --no-renames: um arquivo movido para fora do servico
+  # aparece com a origem, que e o que sai da imagem. A saida vai para um arquivo porque a substituicao de comando do
+  # Bash nao guarda NUL, e assim o erro do git continua visivel (na duvida, constroi).
+  list=$(mktemp)
+  if ! git diff --name-only --no-renames -z "$base" "$head" >"$list" 2>/dev/null; then
+    rm -f "$list"
+    return 0
+  fi
+  while IFS= read -r -d '' file; do
     for path in "${SHARED_INPUTS[@]}" "${inputs[@]}"; do
-      if [[ "$file" == "$path" || "$file" == "$path"/* ]]; then return 0; fi
+      if [[ "$file" == "$path" || "$file" == "$path"/* ]]; then changed=0; break 2; fi
     done
-  done <<<"$files"
-  return 1
+  done <"$list"
+  rm -f "$list"
+  return "$changed"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

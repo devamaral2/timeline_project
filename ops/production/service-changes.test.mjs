@@ -76,6 +76,20 @@ describe("service-changes.sh num repositorio temporario", () => {
     assert.equal(decide("api", before, head), "reuse");
   });
 
+  test("mover um arquivo do web para fora dele conta como mudanca do web (o rename tem origem)", () => {
+    const before = commit({ "apps/web/src/app/retired/page.tsx": "pagina antiga" }, "pagina no web");
+    git(repo, "mv", "apps/web/src/app/retired/page.tsx", "docs/retired-page.tsx");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "move para fora");
+    assert.equal(decide("web", before, git(repo, "rev-parse", "HEAD")), "build");
+  });
+
+  test("nome de arquivo com acento nao escapa da comparacao (core.quotePath)", () => {
+    const before = git(repo, "rev-parse", "HEAD");
+    const head = commit({ "apps/web/src/app/ação/page.tsx": "1" }, "acento");
+    assert.equal(decide("web", before, head), "build");
+    assert.equal(decide("api", before, head), "reuse");
+  });
+
   test("na duvida constroi: commit base desconhecido ou invalido", () => {
     const head = git(repo, "rev-parse", "HEAD");
     assert.equal(decide("api", "0".repeat(40), head), "build");

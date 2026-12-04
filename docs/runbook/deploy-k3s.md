@@ -1421,6 +1421,14 @@ Mudanças que não passam por um commit não são vistas, em especial os valores
 echo web | sudo tee /opt/braid/force-rebuild   # ou "api auth", ou "all"
 ```
 
+Para pegar uma imagem base nova do Node, baixe-a antes: o `docker build` reaproveita a `node:24-bookworm-slim` que já
+está no Docker, e o `--no-cache` do web não a atualiza. Puxe a base e force todas as imagens:
+
+```bash
+sudo docker pull node:24-bookworm-slim
+echo all | sudo tee /opt/braid/force-rebuild
+```
+
 O arquivo vale para a próxima release que terminar e é apagado ao fim dela. `pnpm ops:test` (roda no job `checks` do CI) confere a tabela
 com os `package.json` do monorepo, de modo que um workspace novo do qual um app passa a depender e que não entre na linha
 dele falha o PR, e roda o `deploy-release.sh` contra stubs de `docker`, `kubectl` e `k3s` (escolha entre construir e
