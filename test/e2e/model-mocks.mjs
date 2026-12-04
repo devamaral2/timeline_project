@@ -11,13 +11,18 @@ import { http, HttpResponse } from "msw";
 // O provedor OpenRouter (modelo fixo dos agentes por passos, modo modelo) nao e chamado por essa rota: o simulador
 // dele entra aqui quando um cenario passar pelo JEV com `query`/`write`/`config`.
 //
-// FALHA: uma mensagem com a palavra FAILURE_WORD faz a execucao do Hermes terminar em `run.failed`.
+// FALHA: uma mensagem com a palavra FAILURE_WORD faz a execucao do Hermes terminar em `run.failed`, sempre.
+// FALHA SO NA PRIMEIRA VEZ: uma mensagem com FAILURE_ONCE_WORD falha na primeira vez que esse texto chega e responde
+// normalmente nas seguintes (cenario de "Tentar de novo"). A contagem e por texto de mensagem e vive no processo da
+// API durante a execucao inteira: use um texto diferente em cada cenario que dependa dela.
 // MAIS RESPOSTAS: acrescente um item a REPLIES (o primeiro cujo `match` casa com a mensagem vence; a ultima entrada
 // e a padrao). Mais modos de falha: um novo `if` em `POST /v1/runs` (por exemplo `503` para a fila tentar de novo)
 // ou um novo evento de falha em `eventsFor`.
 
 /** A palavra que, escrita na mensagem, faz o modelo simulado falhar. */
 export const FAILURE_WORD = "simularfalha";
+/** A palavra que faz so a primeira execucao de cada texto falhar; a nova tentativa do mesmo texto da certo. */
+export const FAILURE_ONCE_WORD = "falhaprimeiro";
 export const FAILURE_ERROR = "Falha simulada do modelo.";
 
 /** Quanto o passo em andamento fica a vista antes de a resposta chegar (o chat consulta o pedido a cada 1 s). */
@@ -42,7 +47,7 @@ export const REPLIES = [
 const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const hermesOrigin = () => new URL(process.env.HERMES_URL ?? "http://hermes.e2e.test").origin;
 
-/** run_id -> mensagem que o iniciou. */
+/** run_id -> { message, attempt } da execucao. */
 const runs = new Map();
 let counter = 0;
 
@@ -52,8 +57,8 @@ const sleep = (ms, signal) =>
     signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
   });
 
-function eventsFor(message) {
-  if (message.includes(FAILURE_WORD)) {
+function eventsFor(message, attempt) {
+  if (message.includes(FAILURE_WORD) || (message.includes(FAILURE_ONCE_WORD) && attempt === 1)) {
     return [{ after: 300, event: { event: "run.failed", error: FAILURE_ERROR } }];
   }
   const reply = REPLIES.find((candidate) => candidate.match.test(message)) ?? REPLIES.at(-1);
@@ -90,13 +95,16 @@ export const modelMockHandlers = () => [
     const { input } = await request.json();
     counter += 1;
     const runId = `run_e2e_${counter}`;
-    runs.set(runId, String(input));
+    const message = String(input);
+    // `attempt`: quantas vezes este texto ja chegou ao Hermes (1 = a primeira).
+    const attempt = [...runs.values()].filter((entry) => entry.message === message).length + 1;
+    runs.set(runId, { message, attempt });
     return HttpResponse.json({ run_id: runId });
   }),
   http.get(`${hermesOrigin()}/v1/runs/:runId/events`, ({ params, request }) => {
-    const message = runs.get(String(params.runId));
-    if (message === undefined) return new HttpResponse(null, { status: 404 });
-    return new HttpResponse(sseStream(eventsFor(message), request.signal), {
+    const run = runs.get(String(params.runId));
+    if (run === undefined) return new HttpResponse(null, { status: 404 });
+    return new HttpResponse(sseStream(eventsFor(run.message, run.attempt), request.signal), {
       headers: { "Content-Type": "text/event-stream" },
     });
   }),
