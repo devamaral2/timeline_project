@@ -48,11 +48,40 @@ pnpm pipeline --sha <sha>   # um commit específico que esteja na origin/main
 ```
 
 Roda num clone próprio (`~/.local/share/braid/pipeline`), sempre a partir da `origin/main`: o que está na sua
-pasta de trabalho não entra. Uma execução por vez na máquina (`flock`). Logs de cada etapa ficam em
+pasta de trabalho não entra. Uma execução por vez na máquina (`flock`). Logs de cada etapa (e o `run.json` do painel) ficam em
 `<git-common-dir>/braid-pipeline/logs/<sha>/`; o último commit implantado, em `braid-pipeline/implantado`.
 
 Variáveis: `BRAID_DEPLOY_HOST` (padrão `braid-deploy`, um `Host` do `~/.ssh/config` que entra como `gha-deploy`), `BRAID_PIPELINE_WORKERS`
 (workers do vitest, padrão 4; cada um chega a 2–4 GB), `BRAID_PIPELINE_DIR`.
+
+## Painel local
+
+Quando uma execução de verdade começa (não em `--dry-run`, e não quando o timer olha a `origin/main` e não há
+commit novo), o pipeline garante um painel no ar e o abre no navegador: <http://127.0.0.1:4747/>. Ele mostra a
+execução como a página do GitHub Actions: o commit e o status geral, os grupos de etapas (preparação, verificações,
+unit e build, integração, e2e, publicação e deploy), cada etapa com status e duração, e o log da etapa escolhida em
+tempo real, com as cores do terminal. A etapa que falhou (ou a que está rodando) vem selecionada sozinha; ao clicar
+em outra, o painel respeita a escolha até você usar "Seguir automaticamente". Rolar para cima pausa o
+acompanhamento do final do log ("Ir para o final" volta). As execuções recentes ficam listadas na lateral, com os
+logs que ficaram guardados.
+
+- **Só leitura e só local.** Responde apenas em `127.0.0.1` (recusa outro `Host`), não tem nenhuma ação.
+- **Não atrapalha o deploy.** O painel é um processo separado (`viewer-cli.mjs`): não segura a trava de execução
+  única e sobrevive ao fim do pipeline. Se ele não subir (porta ocupada, sem navegador, sem ambiente gráfico), o
+  pipeline só registra um aviso e segue. O endereço sai sempre no `journalctl --user -u braid-pipeline`.
+  No serviço do systemd o painel vira a unidade transiente `braid-pipeline-painel`, para não morrer junto com o
+  serviço.
+- **Encerra sozinho** depois de 30 minutos sem cliente conectado e sem execução rodando. Um painel já aberto é
+  reaproveitado pela execução seguinte (a página passa sozinha para a mais nova, se você não fixou uma com `?run=`),
+  e o navegador só é aberto de novo se ninguém estiver olhando.
+- **Execução interrompida.** Se o processo do pipeline morreu no meio (queda, reinício da máquina), a execução
+  aparece como "interrompida" em vez de ficar rodando para sempre.
+- **De onde vem.** Cada execução grava `logs/<sha>/run.json` (status de cada etapa, horários, o resultado final) ao
+  lado dos `.log`; a instalação das dependências agora tem log próprio (`install.log`). O painel só lê esses arquivos.
+
+Variáveis: `BRAID_PIPELINE_UI_PORT` (porta, padrão 4747), `BRAID_PIPELINE_OPEN=0` (não abre o navegador),
+`BRAID_PIPELINE_UI_IDLE_MINUTES` (ociosidade até encerrar, padrão 30). Para subir o painel à mão:
+`node scripts/pipeline/viewer-cli.mjs --state-dir <git-common-dir>/braid-pipeline --port 4747`.
 
 ## Automático
 

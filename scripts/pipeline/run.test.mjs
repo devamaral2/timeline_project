@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseArgs } from "./run.mjs";
+import { parseArgs, runGroups } from "./run.mjs";
 import { deployCommand, gateGroups, planFor } from "./plan.mjs";
 
 const SHA = "a".repeat(40);
@@ -68,4 +68,20 @@ test("parseArgs aceita as opcoes e recusa o que nao conhece", () => {
   assert.equal(parseArgs(["--sha", SHA]).sha, SHA);
   assert.throws(() => parseArgs(["--sha", "abc"]), /40 caracteres/);
   assert.throws(() => parseArgs(["--deploy-agora"]), /desconhecido/);
+});
+
+test("os grupos da execucao listam de antemao todas as etapas que o pipeline vai rodar, e so elas", () => {
+  const names = (options, plan = { mobileTests: false, extension: false }) =>
+    runGroups(plan, { gateOnly: false, noDeploy: false, noApp: false, ...options }, { workers: 3, scriptsDir: "/s" }).map((group) =>
+      group.steps.map((step) => step.name),
+    );
+  assert.deepEqual(names({}), [["install"], ["biome", "typecheck"], ["unit", "build"], ["integration"], ["e2e"], ["deploy", "apk-drive"]]);
+  assert.deepEqual(names({}, { mobileTests: true, extension: true }).flat(), [
+    "install", "biome", "typecheck", "mobile", "unit", "build", "integration", "e2e", "deploy", "apk-drive", "extensao",
+  ]);
+  assert.equal(names({ gateOnly: true }).length, 5, "sem publicacao em --gate-only");
+  assert.deepEqual(names({ noApp: true }).at(-1), ["deploy"]);
+  assert.deepEqual(names({ noDeploy: true }).at(-1), ["apk-drive"]);
+  const soft = runGroups({ mobileTests: false, extension: true }, { noApp: false }, { workers: 1 }).at(-1).steps;
+  assert.deepEqual(soft.map((step) => [step.name, Boolean(step.soft)]), [["deploy", false], ["apk-drive", true], ["extensao", true]]);
 });
