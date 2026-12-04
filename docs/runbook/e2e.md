@@ -1,8 +1,29 @@
 # E2E (Playwright): cenários, ordem aleatória, orçamento de tempo e diagnóstico
 
 O e2e fica em `test/e2e/` e sobe a pilha inteira (web, auth e API em SQLite temporário, serviços externos simulados por
-`external-mocks.mjs`). Perfis (`desktop` e `mobile`), rastro e o passo `e2e` do pipeline local estão em
-`docs/runbook/pipeline-local.md`; a skill `.agents/skills/running-tests/SKILL.md` resume os comandos.
+`external-mocks.mjs`). Este é o documento único do e2e: perfis, cenários, ordem aleatória, orçamento e rastro ficam
+aqui; `docs/runbook/pipeline-local.md` (passo `e2e` do pipeline) e `.agents/skills/running-tests/SKILL.md` só apontam
+para ele, e `.agents/skills/e2e-tests/SKILL.md` diz como escrever um cenário novo.
+
+## Perfis: desktop e celular
+
+O e2e tem dois projetos do Playwright (`test/e2e/playwright.config.ts`). `desktop` roda a suíte inteira, menos os
+cenários marcados `@mobile-only`. `mobile` (janela 390x844, `isMobile` e toque) roda só os cenários marcados com a tag
+`@mobile` ou `@mobile-only`: criar, abrir e editar tarefa, a agenda e a barra inferior de navegação. O `test:e2e` do
+pipeline e do CI roda os dois, e o `list` mostra o projeto antes de cada teste (`[mobile] › arquivo › título`). Para
+rodar só um perfil, o pnpm repassa a flag sem `--` (com `--` literal o Playwright ignora o filtro e roda tudo):
+
+```bash
+pnpm run test:e2e:ai --project=mobile
+pnpm run test:e2e:ai --project=desktop
+pnpm run test:e2e:ai --project=mobile test/e2e/mobile-navigation.e2e.spec.ts   # perfil + arquivo
+```
+
+Marcar um cenário para o celular: `test("título", MOBILE, async (...) => ...)`, com `MOBILE` de `test/e2e/profiles.ts`
+(`{ tag: "@mobile" }`); o título não muda e o perfil `desktop` continua rodando o cenário. Cenário que só faz sentido
+no celular leva `@mobile-only` (não roda no `desktop`). Mantenha o subconjunto do celular pequeno (criar, abrir e
+editar tarefa, barra inferior, agenda); não marque a suíte toda. Cada perfil cria os próprios usuários por arquivo,
+então os dois podem rodar na mesma execução.
 
 ## Cenários por arquivo
 
@@ -21,6 +42,12 @@ host externo. Uma linha por arquivo (70 cenários na execução completa, contan
 | `mobile-navigation` | barra inferior do celular (só no perfil `mobile`) |
 
 Para a lista exata de títulos: `pnpm exec playwright test --config test/e2e/playwright.config.ts --list`.
+
+Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-in-test.ts` (`signedInTest`: `page`,
+`owner`, `other` e `otherPage` já logados; `E2eUser`, de `create-file-user.ts`, é o tipo do usuário), `login-screen.ts`
+(login pela tela), `web-url.ts` (`webUrl`, para páginas e `/api/...`), `task-api.ts` (dados pela API), `task-form.ts`
+(`createTaskThroughForm`), `chat.ts` (`sendChatMessage`, `chat`, `chatStatus`), `timeline-day.ts` (`TIMELINE_ZONE`,
+`todayInTimeline`), `session-status.ts` (`browserGetStatus`) e `profiles.ts` (`MOBILE`).
 
 ## Rodar um só
 
@@ -89,15 +116,32 @@ Se estourar (passo acima da faixa de forma repetida), nesta ordem:
 
 ## Diagnóstico de falha pelo rastro
 
-Cada cenário que falha deixa `trace.zip` (ações, capturas, rede e console) e `error-context.md` (a árvore de acessibilidade
-na hora da falha, que costuma bastar para ver o que a tela mostrava). Onde fica o arquivo: `test/e2e/test-results/<cenário>/`
-(ou, no pipeline local, `logs/<sha>/e2e-results/<cenário>/`); no CI, o artefato `playwright-traces` do job `e2e`.
+Cada cenário que falha deixa `trace.zip` (ações, capturas, rede e console, para diagnosticar sem rodar de novo) e
+`error-context.md` (a árvore de acessibilidade na hora da falha, que costuma bastar para ver o que a tela mostrava).
+Onde fica o arquivo (`BRAID_E2E_OUTPUT_DIR` muda a pasta): fora do pipeline, `test/e2e/test-results/<cenário>/` (ignorado
+pelo git); no pipeline local, `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-results/<cenário>/` (na principal,
+`.git/braid-pipeline/logs/<sha>/`), fora do git e do clone de trabalho; o fim do log da etapa `e2e`, que o painel mostra,
+lista os arquivos e o comando para abri-los, e a pasta de uma execução some quando o mesmo commit roda de novo. Se a
+falha veio antes de algum cenário rodar (subida dos serviços), o log diz que não há `trace.zip` e o erro está no próprio
+log. No CI, o job `e2e` sobe a pasta como artefato `playwright-traces` (7 dias) quando falha.
 
 ```bash
 pnpm exec playwright show-trace test/e2e/test-results/<cenário>/trace.zip
 ```
 
-Sem ambiente gráfico, arraste o zip em <https://trace.playwright.dev>. Roteiro: (1) o log do cenário diz a linha e o que
+O comando abre uma janela e precisa de ambiente gráfico. Sem ele, arraste o zip em <https://trace.playwright.dev> (o
+arquivo é lido no próprio navegador, nada é enviado). Roteiro: (1) o log do cenário diz a linha e o que
 esperava; (2) `error-context.md` mostra a página; (3) no rastro, a aba Network diz se uma chamada à API falhou e a
 Console, se a página gritou; (4) reproduza só aquele cenário (seção "Rodar um só"); (5) se a falha só aparece em certa
 ordem, rode com a semente do log (`BRAID_E2E_SHUFFLE=<semente>`).
+
+## Limitações conhecidas
+
+- O cenário de erro 500 da API (com "Tentar de novo") cobre só `/tarefas`: no web, projetos e artefatos não têm estado
+  de erro com nova tentativa para provar.
+- A ordem aleatória embaralha só **entre** arquivos (e, com mais de um worker, espalha os cenários de um arquivo); não há
+  permutação dentro do arquivo.
+- A prova de que o passo `e2e` do CI cabe na faixa de tempo e passa em ordem aleatória só existe depois do primeiro run do
+  job com `BRAID_E2E_SHUFFLE=1`; até lá os números do orçamento são da máquina local.
+- O 403 que a API devolve para artefato de outro usuário (a documentação OpenAPI diz 404) está fixado pelo cenário de
+  `artifacts` até a issue #246 decidir o contrato; quando ela fechar, o teste muda junto.

@@ -25,42 +25,12 @@ termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle);
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
 
-### Perfis do e2e: desktop e celular
+### e2e: perfis, cenários e rastro
 
-O e2e tem dois projetos do Playwright (`test/e2e/playwright.config.ts`). `desktop` roda a suíte inteira, menos os
-cenários marcados `@mobile-only`. `mobile` (janela 390x844, `isMobile` e toque) roda só os cenários marcados com a tag
-`@mobile` ou `@mobile-only`: criar, abrir e editar tarefa, a agenda e a barra inferior de navegação. O `test:e2e` do
-pipeline e do CI roda os dois, e o `list` mostra o projeto antes de cada teste (`[mobile] › arquivo › título`). Para
-rodar só um perfil, o pnpm repassa a flag sem `--` (com `--` literal o Playwright ignora o filtro e roda tudo):
-
-```bash
-pnpm run test:e2e:ai --project=mobile
-pnpm run test:e2e:ai --project=desktop
-```
-
-Marcar um cenário para o celular: `test("título", { tag: "@mobile" }, async (...) => ...)`; o título não muda e o
-perfil `desktop` continua rodando o cenário. Cenário que só faz sentido no celular leva `@mobile-only` (não roda no
-`desktop`). Cada perfil cria os próprios usuários por arquivo, então os dois podem rodar na mesma execução.
-
-Cenários por arquivo, ordem aleatória, orçamento de tempo e diagnóstico: `docs/runbook/e2e.md`.
-
-### Rastro do Playwright (trace) quando o e2e falha
-
-Cada teste do e2e que falha deixa um `trace.zip` (ações, capturas, rede e console, para diagnosticar sem rodar de
-novo). O pipeline os grava em `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-results/<teste>/trace.zip`
-(a pasta de logs do commit, `.git/braid-pipeline/logs/<sha>/` na principal), fora do git e fora do clone de trabalho. O fim do log da
-etapa `e2e`, que o painel mostra, lista os arquivos e o comando para abri-los:
-
-```bash
-pnpm exec playwright show-trace <arquivo trace.zip>
-```
-
-O comando abre uma janela e precisa de ambiente gráfico. Sem ele, o mesmo arquivo abre em
-<https://trace.playwright.dev> (arrastar o zip; o arquivo é lido no próprio navegador). Se a falha veio antes de
-algum teste rodar (subida dos serviços do e2e), o log diz que não há `trace.zip` e o erro está no próprio log.
-Fora do pipeline o rastro fica em `test/e2e/test-results/` (ignorado pelo git); no CI, o job `e2e` sobe a pasta
-como artefato `playwright-traces` (7 dias) quando falha. A pasta de uma execução some quando o mesmo commit é
-executado de novo.
+O passo `e2e` roda os perfis `desktop` e `mobile` do Playwright (`pnpm run test:e2e:ai --project=mobile` roda só um) e,
+quando um cenário falha, grava o `trace.zip` em `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-results/<teste>/` e
+lista os caminhos no fim do log da etapa (abrir: `pnpm exec playwright show-trace <arquivo trace.zip>`). Perfis,
+cenários por arquivo, ordem aleatória, orçamento de tempo e diagnóstico pelo rastro: `docs/runbook/e2e.md`.
 
 Passando tudo, rodam juntos:
 
