@@ -1,0 +1,137 @@
+// service-changes.sh decide, por servico, se o deploy reaproveita a imagem que ja roda. Aqui o script roda de
+// verdade, num repositorio git temporario, e a tabela de entradas e conferida com os package.json do monorepo.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "../..");
+const SCRIPT = join(HERE, "service-changes.sh");
+
+const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+
+describe("service-changes.sh num repositorio temporario", () => {
+  let repo;
+  let base;
+
+  const commit = (files, message) => {
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(repo, path)), { recursive: true });
+      writeFileSync(join(repo, path), content);
+    }
+    git(repo, "add", "-A");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message);
+    return git(repo, "rev-parse", "HEAD");
+  };
+  const decide = (service, from, to) =>
+    execFileSync("bash", [SCRIPT, service, from, to], { cwd: repo, encoding: "utf8" }).trim();
+
+  before(() => {
+    repo = mkdtempSync(join(tmpdir(), "service-changes-"));
+    git(repo, "init", "-q");
+    base = commit({ "apps/api/a.ts": "1", "apps/web/w.ts": "1", "apps/mcp/m.ts": "1", "docs/x.md": "1" }, "base");
+  });
+  after(() => rmSync(repo, { recursive: true, force: true }));
+
+  test("sem mudanca nenhuma, todos reaproveitam", () => {
+    for (const service of ["api", "auth", "mcp", "web"]) assert.equal(decide(service, base, base), "reuse");
+  });
+
+  test("mudar so o web reconstroi o web e nada mais", () => {
+    const head = commit({ "apps/web/w.ts": "2" }, "web");
+    assert.equal(decide("web", base, head), "build");
+    for (const service of ["api", "auth", "mcp"]) assert.equal(decide(service, base, head), "reuse");
+  });
+
+  test("documentacao e outros apps nao reconstroem nada", () => {
+    const from = git(repo, "rev-parse", "HEAD");
+    const head = commit({ "docs/x.md": "2", "apps/extension/e.ts": "1", "apps/mobile/m.kt": "1" }, "docs");
+    for (const service of ["api", "auth", "mcp", "web"]) assert.equal(decide(service, from, head), "reuse");
+  });
+
+  test("um workspace compartilhado reconstroi so quem depende dele", () => {
+    const head = commit({ "packages/timeline/src/t.ts": "1" }, "timeline");
+    assert.equal(decide("api", base, head), "build");
+    assert.equal(decide("web", base, head), "build");
+    assert.equal(decide("auth", base, head), "reuse");
+    assert.equal(decide("mcp", base, head), "reuse");
+  });
+
+  test("lockfile e carregador do 1Password reconstroem todos", () => {
+    const lock = commit({ "pnpm-lock.yaml": "x" }, "lock");
+    const op = commit({ "scripts/onepassword/exec.mjs": "x" }, "op");
+    for (const service of ["api", "auth", "mcp", "web"]) {
+      assert.equal(decide(service, base, lock), "build");
+      assert.equal(decide(service, lock, op), "build");
+    }
+  });
+
+  test("um nome de pasta que so comeca igual nao conta (apps/api-docs nao e apps/api)", () => {
+    const before = git(repo, "rev-parse", "HEAD");
+    const head = commit({ "apps/api-docs/readme.md": "1" }, "parecido");
+    assert.equal(decide("api", before, head), "reuse");
+  });
+
+  test("na duvida constroi: commit base desconhecido ou invalido", () => {
+    const head = git(repo, "rev-parse", "HEAD");
+    assert.equal(decide("api", "0".repeat(40), head), "build");
+    assert.equal(decide("api", "nao-e-sha", head), "build");
+  });
+
+  test("servico desconhecido falha em vez de reaproveitar", () => {
+    assert.throws(() => decide("outro", base, base));
+  });
+});
+
+describe("a tabela de entradas cobre as dependencias reais", () => {
+  const readJson = (path) => JSON.parse(readFileSync(join(ROOT, path, "package.json"), "utf8"));
+  const table = () => {
+    const out = execFileSync(
+      "bash",
+      ["-c", `source "${SCRIPT}"; for s in "\${!SERVICE_INPUTS[@]}"; do echo "$s=\${SERVICE_INPUTS[$s]}"; done`],
+      { encoding: "utf8" },
+    );
+    return Object.fromEntries(out.trim().split("\n").map((line) => [line.split("=")[0], line.split("=")[1].split(" ")]));
+  };
+  // Fecho transitivo de dependencias @repo/* a partir de uma pasta de workspace.
+  const workspaceClosure = (dir, seen = new Set()) => {
+    const pkg = readJson(dir);
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies };
+    for (const name of Object.keys(deps).filter((n) => n.startsWith("@repo/"))) {
+      const folder = ["apps", "packages"].map((p) => `${p}/${name.slice("@repo/".length)}`).find((f) => {
+        try {
+          return readJson(f).name === name;
+        } catch {
+          return false;
+        }
+      });
+      assert.ok(folder, `workspace ${name} nao encontrado`);
+      if (!seen.has(folder)) {
+        seen.add(folder);
+        workspaceClosure(folder, seen);
+      }
+    }
+    return seen;
+  };
+
+  test("cada imagem lista o proprio app e todo workspace de que ele depende", () => {
+    const inputs = table();
+    assert.deepEqual(Object.keys(inputs).sort(), ["api", "auth", "mcp", "web"]);
+    for (const service of Object.keys(inputs)) {
+      const required = new Set([`apps/${service}`, ...workspaceClosure(`apps/${service}`)]);
+      for (const folder of required) assert.ok(inputs[service].includes(folder), `${service} deveria listar ${folder}`);
+    }
+  });
+
+  test("todo servico da tabela tem Dockerfile e o deploy-release.sh o constroi", () => {
+    const script = readFileSync(join(HERE, "deploy-release.sh"), "utf8");
+    for (const service of Object.keys(table())) {
+      assert.ok(readFileSync(join(ROOT, "apps", service, "Dockerfile"), "utf8"));
+      assert.match(script, new RegExp(`SERVICES=\\([^)]*\\b${service}\\b`));
+    }
+  });
+});

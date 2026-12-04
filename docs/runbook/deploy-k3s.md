@@ -1399,7 +1399,30 @@ Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
 Senha do PostgreSQL já inicializada exige também alterar a credencial
 no próprio serviço; editar apenas Secret não basta.
-Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12.
+Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
+
+### Quais imagens cada release reconstrói
+
+O `deploy-release.sh` só constrói a imagem do serviço cujas entradas mudaram. Para cada um de `api`, `auth`, `mcp` e
+`web` ele lê no cluster a tag da imagem que está no ar, compara os arquivos mudados entre esse commit e o novo e olha a
+tabela de `ops/production/service-changes.sh` (o app, os workspaces dos quais ele depende e o que é comum a todos:
+lockfile, `turbo.json`, `tsconfig.base.json`, `scripts/onepassword`). Mudou algo da tabela: constrói. Não mudou:
+
+- a imagem velha ganha também a tag do commit novo (`docker tag`), para que `braid-<serviço>:$SHA` exista para os quatro
+  e o rollback por SHA continue valendo;
+- o manifesto segue apontando para a tag que já roda, então o Kubernetes não recria o pod;
+- a limpeza de imagens preserva essas tags em uso, além das da release atual e da anterior.
+
+Na dúvida o script constrói: imagem ausente do Docker ou do k3s, commit base fora do clone, Deployment inexistente.
+Mudanças que não passam por um commit não são vistas, em especial os valores do 1Password que o web lê em build time
+(`NEXT_PUBLIC_*`, `BACKEND_URL`) e uma imagem base nova do Node. Para forçar a construção, antes do deploy:
+
+```bash
+echo web | sudo tee /opt/braid/force-rebuild   # ou "api auth", ou "all"
+```
+
+O arquivo vale para a próxima release que terminar e é apagado ao fim dela. `pnpm ops:test` confere a tabela com os
+`package.json` do monorepo: um workspace novo do qual um app passa a depender precisa entrar na linha dele.
 
 ## 22. Diagnóstico: onde olhar quando um passo não passa
 
