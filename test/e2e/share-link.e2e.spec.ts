@@ -2,20 +2,12 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
+import { todayInTimeline } from "./timeline-day";
 
 const { test } = signedInTest(__filename);
 
 const INVALID_LINK_MESSAGE = "Este link não vale mais. Peça um novo a quem o enviou.";
-const TIMELINE_ZONE = "America/Sao_Paulo";
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
-
-/** O dia civil de hoje em São Paulo: a agenda abre nele, então a tarefa de hoje aparece sem navegar. */
-function todayInTimeline(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIMELINE_ZONE }).format(new Date());
-}
 
 /** Uma tarefa de hoje (12:00 em São Paulo), com título único que nunca pode vazar para quem não tem o link. */
 async function createTaskForToday(page: Page, label: string): Promise<string> {

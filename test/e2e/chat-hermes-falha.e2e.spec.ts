@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { chat, sendChatMessage } from "./chat";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
@@ -40,7 +41,7 @@ test("the chat creates a chat task and the conversation stays linked to it", asy
   await expect(log.getByText("Resposta simulada do Hermes.")).toBeVisible();
 
   // E a tarefa de chat esta na lista de tarefas, na gaveta das finalizadas (a conversa nasce revisada).
-  await page.goto(`${process.env.E2E_WEB_URL}/${owner.id}/tarefas`);
+  await page.goto(webUrl(`/${owner.id}/tarefas`));
   await page.getByRole("button", { name: /^Finalizadas/ }).click();
   await expect(page.getByRole("link", { name: /Planeje minha semana de estudos/ })).toBeVisible();
 });

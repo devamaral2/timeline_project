@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
+import { fillLoginForm } from "./login-screen";
+import { browserGetStatus } from "./session-status";
+import { webUrl } from "./web-url";
 
 // Senha de teste que cumpre todos os requisitos (tamanho, maiuscula, numero, especial); nada de senha real.
 const NEW_PASSWORD = "Convite-e2e-Senha-42!";
@@ -33,12 +36,9 @@ test("aceitar um convite valido cria a conta e deixa entrar no produto", async (
 
   // A conta criada entra pelo login e chega ao produto.
   await page.getByRole("link", { name: "Continuar" }).click();
-  await page.getByLabel("E-mail").fill(invite.email);
-  await page.getByLabel("Senha").fill(NEW_PASSWORD);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await fillLoginForm(page, { email: invite.email, password: NEW_PASSWORD });
   await expect(page).toHaveURL(new RegExp(`/${invite.id}$`));
-  const status = await page.evaluate(async () => (await fetch("/api/tasks", { credentials: "same-origin" })).status);
-  expect(status).toBe(200);
+  expect(await browserGetStatus(page, "/api/tasks")).toBe(200);
 });
 
 test("convite ja usado e recusado com mensagem clara", async ({ page, browser }) => {
@@ -79,10 +79,8 @@ test("convite expirado e recusado com mensagem clara", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Aceitar convite" })).toHaveCount(0);
 
   // A conta nao foi ativada: o login com qualquer senha continua recusado.
-  await page.goto(process.env.E2E_WEB_URL!);
-  await page.getByLabel("E-mail").fill(invite.email);
-  await page.getByLabel("Senha").fill(NEW_PASSWORD);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.goto(webUrl());
+  await fillLoginForm(page, { email: invite.email, password: NEW_PASSWORD });
   await expect(page.getByText("E-mail ou senha incorretos.", { exact: true })).toBeVisible();
 });
 

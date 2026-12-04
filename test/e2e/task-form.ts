@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { webUrl } from "./web-url";
 
 // O projeto padrao de cada usuario (ADR 0022): o nome e sempre `diario`.
 const DEFAULT_PROJECT = "diario";
@@ -8,7 +9,7 @@ const DEFAULT_PROJECT = "diario";
  * `newProject` abre a escolha de projeto e cria o projeto pelo modal antes de salvar.
  */
 export async function createTaskThroughForm(page: Page, userId: string, title: string, newProject?: string) {
-  await page.goto(`${process.env.E2E_WEB_URL}/${userId}/tarefas/nova`);
+  await page.goto(webUrl(`/${userId}/tarefas/nova`));
   await page.getByRole("textbox", { name: "Título" }).fill(title);
   await page.getByRole("combobox", { name: "Status" }).click();
   await page.getByRole("option", { name: "A fazer" }).click();

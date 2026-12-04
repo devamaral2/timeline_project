@@ -1,12 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { readArtifactThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 /** Abre o formulário de nova nota, escreve o nome e o conteúdo e salva; devolve o id do artefato criado (a rota abre a leitura dele). */
 async function createNoteThroughForm(page: Page, userId: string, name: string, body: string): Promise<string> {

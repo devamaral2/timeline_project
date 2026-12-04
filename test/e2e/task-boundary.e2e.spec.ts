@@ -1,14 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 import { createTaskThroughApi, readTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
 const NOT_FOUND = "Tarefa não encontrada.";
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 /** Cria a tarefa do dono pela API, com texto que nunca deve aparecer para o outro usuário. */
 async function createSecretTask(page: Page) {

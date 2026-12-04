@@ -1,15 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import { createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
 const LOAD_FAILURE = "Não foi possível carregar as tarefas.";
 const EMPTY_TITLE = "Nenhuma tarefa por aqui";
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 /** A leitura da lista passa pelo mesmo origin do web (`/api/tasks/tracked`); o `*` final cobre a query. */
 const TRACKED_LIST = "**/api/tasks/tracked*";
