@@ -97,6 +97,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
       OPENROUTER_API_KEY: "e2e-mocked-key",
+      // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
+      AUTH_PASSWORD_IP_LIMIT: "100000",
       // O chat segue JEV -> Hermes; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
       JEV_API_KEY: "e2e-mocked-key",
       AI_AUTOMATION: "on",
