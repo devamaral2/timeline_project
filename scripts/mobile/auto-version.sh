@@ -23,12 +23,24 @@ if ! [[ "$current" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
 fi
 major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
 
+warn() { echo "! auto-version: $*" >&2; }
+
 extra=0
-# Com a versão do arquivo mexida e sem commit (bump manual pendente), ela já é a base certa.
-if git diff --quiet HEAD -- "$pkg" 2>/dev/null; then
-  base_commit="$(git log -1 --format=%H -G'^[[:space:]]*"version"' -- "$pkg" 2>/dev/null || true)"
-  if [ -n "$base_commit" ]; then
-    extra="$(git rev-list --count --no-merges "${base_commit}..HEAD" -- "${app_paths[@]}" 2>/dev/null || echo 0)"
+# Bump manual pendente: a linha "version" mexida e sem commit já é a base certa. Outra mudança no
+# arquivo (script, dependência, name) não conta, senão a soma dos commits sumiria sem aviso.
+diff_out="$(git diff -U0 HEAD -- "$pkg" 2>/dev/null)" || diff_out=""
+if ! grep -Eq '^[+-][[:space:]]*"version"' <<<"$diff_out"; then
+  # Sem histórico completo a contagem sai errada, e o APK repetiria a versão do arquivo.
+  if [ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo unknown)" != "false" ]; then
+    warn "não há um histórico git completo aqui; a versão fica em ${current} sem os commits do app."
+  elif base_commit="$(git log -1 --format=%H -G'^[[:space:]]*"version"' -- "$pkg" 2>/dev/null)" && [ -n "$base_commit" ]; then
+    if count="$(git rev-list --count --no-merges "${base_commit}..HEAD" -- "${app_paths[@]}" 2>/dev/null)"; then
+      extra="$count"
+    else
+      warn "git rev-list falhou; a versão fica em ${current} sem os commits do app."
+    fi
+  else
+    warn "não achei o commit da versão de $pkg; a versão fica em ${current} sem os commits do app."
   fi
 fi
 

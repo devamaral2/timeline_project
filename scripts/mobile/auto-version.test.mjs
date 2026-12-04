@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -78,5 +78,43 @@ test("versão fora de X.Y.Z passa direto, para o release.sh recusar o bump", () 
     commit(dir, "apps/mobile/package.json", pkg("0.1.13-beta"));
     commit(dir, "apps/mobile/a.kt");
     assert.equal(version(dir), "0.1.13-beta");
+  });
+});
+
+test("mexer em outro campo do package.json não apaga a soma dos commits", () => {
+  withRepo((dir) => {
+    commit(dir, "apps/mobile/package.json", pkg("0.1.13"));
+    commit(dir, "apps/mobile/a.kt");
+    write(dir, "apps/mobile/package.json", pkg("0.1.13").replace('"@repo/mobile"', '"@repo/outro"'));
+    assert.equal(version(dir), "0.1.14");
+  });
+});
+
+const run = (dir) => spawnSync("bash", [SCRIPT], { cwd: dir, encoding: "utf8" });
+
+test("sem histórico completo, avisa no stderr em vez de repetir a versão em silêncio", () => {
+  withRepo((origin) => {
+    commit(origin, "apps/mobile/package.json", pkg("0.1.13"));
+    commit(origin, "apps/mobile/a.kt");
+    commit(origin, "apps/mobile/b.kt");
+    const clone = `${origin}-raso`;
+    try {
+      execFileSync("git", ["clone", "-q", "--depth", "1", `file://${origin}`, clone]);
+      const result = run(clone);
+      assert.equal(result.stdout.trim(), "0.1.13");
+      assert.match(result.stderr, /histórico git completo/);
+    } finally {
+      rmSync(clone, { recursive: true, force: true });
+    }
+  });
+});
+
+test("clone completo não emite aviso", () => {
+  withRepo((dir) => {
+    commit(dir, "apps/mobile/package.json", pkg("0.1.13"));
+    commit(dir, "apps/mobile/a.kt");
+    const result = run(dir);
+    assert.equal(result.stdout.trim(), "0.1.14");
+    assert.equal(result.stderr, "");
   });
 });
