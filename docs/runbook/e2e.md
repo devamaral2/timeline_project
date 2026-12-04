@@ -1,0 +1,150 @@
+# E2E (Playwright): cenários, ordem aleatória, orçamento de tempo e diagnóstico
+
+O e2e fica em `test/e2e/` e sobe a pilha inteira (web, auth e API em SQLite temporário, serviços externos simulados por
+`external-mocks.mjs`). Este é o documento único do e2e: perfis, cenários, ordem aleatória, orçamento e rastro ficam
+aqui; `docs/runbook/pipeline-local.md` (passo `e2e` do pipeline) e `.agents/skills/running-tests/SKILL.md` só apontam
+para ele, e `.agents/skills/e2e-tests/SKILL.md` diz como escrever um cenário novo.
+
+## Perfis: desktop e celular
+
+O e2e tem dois projetos do Playwright (`test/e2e/playwright.config.ts`). `desktop` roda a suíte inteira, menos os
+cenários marcados `@mobile-only`. `mobile` (janela 390x844, `isMobile` e toque) roda só os cenários marcados com a tag
+`@mobile` ou `@mobile-only`: criar, abrir e editar tarefa, a agenda e a barra inferior de navegação. O `test:e2e` do
+pipeline e do CI roda os dois, e o `list` mostra o projeto antes de cada teste (`[mobile] › arquivo › título`). Para
+rodar só um perfil, o pnpm repassa a flag sem `--` (com `--` literal o Playwright ignora o filtro e roda tudo):
+
+```bash
+pnpm run test:e2e:ai --project=mobile
+pnpm run test:e2e:ai --project=desktop
+pnpm run test:e2e:ai --project=mobile test/e2e/mobile-navigation.e2e.spec.ts   # perfil + arquivo
+```
+
+Marcar um cenário para o celular: `test("título", MOBILE, async (...) => ...)`, com `MOBILE` de `test/e2e/profiles.ts`
+(`{ tag: "@mobile" }`); o título não muda e o perfil `desktop` continua rodando o cenário. Cenário que só faz sentido
+no celular leva `@mobile-only` (não roda no `desktop`). Mantenha o subconjunto do celular pequeno (criar, abrir e
+editar tarefa, barra inferior, agenda); não marque a suíte toda. Cada perfil cria os próprios usuários por arquivo,
+então os dois podem rodar na mesma execução.
+
+## Cenários por arquivo
+
+Um usuário por arquivo (`signedInTest(__filename)`), seletores por papel e rótulo acessível, navegador sem acesso a
+host externo. Uma linha por arquivo (70 cenários na execução completa, contando o perfil `mobile`):
+
+| Arquivo | O que prova |
+| --- | --- |
+| `login-flow` / `login-failure` / `session` | entrar no frontend e chegar à API; credencial errada não cria sessão; página protegida leva ao login e volta (`?next=`), destino externo é ignorado, sessão que expira avisa, sair não deixa dado ao voltar |
+| `invites` | convite válido cria a conta e entra; código ausente, inválido, expirado ou usado é recusado com mensagem |
+| `task-create` / `task-detail` / `task-subtasks` / `task-list-states` | criar tarefa (e recusar sem título), o que o detalhe mostra, editar, concluir e desfazer, conflito de edição e de status, subtarefas e contagem, lista vazia, com erro da API (com nova tentativa) e com muitas tarefas |
+| `task-boundary` / `projects` / `artifacts` / `share-link` | outro usuário não lê nem altera tarefa, projeto ou artefato (tela e API); projeto criado no formulário e projeto padrão; nota longa com acentos e emojis volta idêntica; link de compartilhamento gerado, inválido e revogado |
+| `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
+| `chat-hermes` / `chat-hermes-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
+| `pages-sweep` | toda página do web abre sem erro de página, `console.error` nem requisição externa, e toda rota nova precisa entrar na lista ou nas exceções |
+| `mobile-navigation` | barra inferior do celular (só no perfil `mobile`) |
+
+Para a lista exata de títulos: `pnpm exec playwright test --config test/e2e/playwright.config.ts --list`.
+
+Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-in-test.ts` (`signedInTest`: `page`,
+`owner`, `other` e `otherPage` já logados; `E2eUser`, de `create-file-user.ts`, é o tipo do usuário), `login-screen.ts`
+(login pela tela), `web-url.ts` (`webUrl`, para páginas e `/api/...`), `task-api.ts` (dados pela API), `task-form.ts`
+(`createTaskThroughForm`), `chat.ts` (`sendChatMessage`, `chat`, `chatStatus`), `timeline-day.ts` (`TIMELINE_ZONE`,
+`todayInTimeline`), `session-status.ts` (`browserGetStatus`) e `profiles.ts` (`MOBILE`).
+
+## Rodar um só
+
+O pnpm repassa flags e argumentos sem `--` (com `--` literal o Playwright ignora o filtro e roda tudo):
+
+```bash
+pnpm run test:e2e:ai test/e2e/agenda.e2e.spec.ts                       # um arquivo
+pnpm run test:e2e:ai -g "near UTC midnight"                            # um cenário pelo título (trecho ou regex)
+pnpm run test:e2e:ai --project=desktop test/e2e/agenda.e2e.spec.ts -g "months"   # perfil + arquivo + título
+```
+
+Cada execução faz `turbo build` e sobe `next dev`: uma por vez na máquina, nunca vitest/playwright em paralelo.
+
+## Ordem aleatória
+
+O Playwright não embaralha nada sozinho. `BRAID_E2E_SHUFFLE` liga o modo aleatório em `playwright.config.ts`:
+
+```bash
+BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai            # sorteia uma semente e a imprime: "[e2e] ordem aleatoria, semente N"
+BRAID_E2E_SHUFFLE=1807450918 pnpm run test:e2e:ai   # repete a ordem daquela semente
+BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai --workers=4   # mais workers: cenários do mesmo arquivo caem em workers diferentes
+```
+
+O que muda no modo aleatório: cada (perfil x arquivo) vira um projeto (`desktop:agenda.e2e.spec.ts`,
+`mobile:agenda.e2e.spec.ts`) e os projetos saem em ordem sorteada pela semente; `fullyParallel` liga, então cada
+cenário é um grupo próprio e, com mais de um worker, cenários do mesmo arquivo caem em workers diferentes, cada um com o
+`beforeAll` dele (usuários novos). Como os projetos mudam de nome, para filtrar um perfil use curinga:
+`--project='mobile*'`.
+
+Limites, ditos com franqueza: não há permutação **dentro** do arquivo (o Playwright não oferece); com 1 worker (o CI),
+os cenários de um arquivo seguem na ordem escrita. Dependência entre cenários do mesmo arquivo aparece quando há
+mais de um worker (outro worker, outros usuários), por isso rode também com `--workers=4`.
+
+Prova de que a suíte inteira passa em ordem aleatória (70 cenários, todas verdes): sementes 1807450918 (2 workers),
+517438572 (2 workers), 1073458539 (`--workers=4`) e 1437038371 (2 workers). O modo aleatório achou um defeito de
+`signedInTest`: `browser.newContext()` herda o `storageState` da fixture, então um worker que repetia o `beforeAll`
+abria o login já logado como o usuário anterior (a tela de login nem aparecia); `signIn` agora começa sem sessão.
+
+O job `e2e` do CI roda com `BRAID_E2E_SHUFFLE=1`: cada execução tem uma ordem de arquivos diferente, e a semente fica no
+log do passo. Falhou numa ordem? Rode local com a semente do log e abra o rastro (abaixo).
+
+## Orçamento de tempo
+
+Medido em 2026-12-04 (70 cenários, desktop + mobile, build do turbo já em cache):
+
+| Onde | Workers | Tempo |
+| --- | --- | --- |
+| máquina local | 2 | ~1,8 min de testes (~1m50 com subida e build) |
+| máquina local, ordem aleatória | 2 e 4 | 1,8 a 2,0 min de testes (3 execuções, ver abaixo) |
+| máquina local, 1 worker (como o CI) | 1 | ~2,8 min de testes (~2m50 com subida e build) |
+
+O CI roda com 1 worker. **Faixa esperada do passo `e2e` no CI: 4 a 8 minutos** (o 1 worker local leva ~3; o runner do GitHub tem 2 vCPU e o turbo
+sem cache, então conta-se 1,5x a 2,5x; o passo, com a suíte antiga de poucos cenários, levava 20 a 30 s). O passo tem `timeout-minutes: 15`
+em `.github/workflows/ci.yml` (o job tem 30 min e cobre também instalação, navegador e build): passou do teto, o passo
+falha em vez de o job inteiro ficar pendurado.
+
+Se estourar (passo acima da faixa de forma repetida), nesta ordem:
+
+1. Veja qual arquivo ou cenário engordou (o `list` mostra o tempo de cada cenário) e corte espera inútil antes de
+   aceitar lentidão; prepare dados pela API (`task-api.ts`) em vez de pela tela, e evite navegar por cliques onde um
+   `goto` serve (a agenda abre em "hoje" do servidor: use um dia âncora perto de hoje, não datas distantes).
+2. Divida por arquivos em paralelo: `--shard=1/2` e `--shard=2/2` em dois jobs do `ci.yml` (matriz). **Todos os jobs
+   da matriz precisam da mesma ordem**: com `BRAID_E2E_SHUFFLE=1` cada job sortearia a sua semente e os shards
+   se sobreporiam, deixando testes de fora. Use a mesma semente numerica em todos (por exemplo `BRAID_E2E_SHUFFLE=12345`)
+   ou `BRAID_E2E_SHUFFLE=0`, que mantem a ordem do config. Cada job com
+   `test/e2e/test-results` próprio no artefato de rastros. A suíte já é independente por arquivo (usuário por arquivo, portas
+   e SQLite por execução), então o shard não pede mudança nos cenários.
+3. Só depois de dividir, suba o teto do passo.
+
+## Diagnóstico de falha pelo rastro
+
+Cada cenário que falha deixa `trace.zip` (ações, capturas, rede e console, para diagnosticar sem rodar de novo) e
+`error-context.md` (a árvore de acessibilidade na hora da falha, que costuma bastar para ver o que a tela mostrava).
+Onde fica o arquivo (`BRAID_E2E_OUTPUT_DIR` muda a pasta): fora do pipeline, `test/e2e/test-results/<cenário>/` (ignorado
+pelo git); no pipeline local, `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-results/<cenário>/` (na principal,
+`.git/braid-pipeline/logs/<sha>/`), fora do git e do clone de trabalho; o fim do log da etapa `e2e`, que o painel mostra,
+lista os arquivos e o comando para abri-los, e a pasta de uma execução some quando o mesmo commit roda de novo. Se a
+falha veio antes de algum cenário rodar (subida dos serviços), o log diz que não há `trace.zip` e o erro está no próprio
+log. No CI, o job `e2e` sobe a pasta como artefato `playwright-traces` (7 dias) quando falha.
+
+```bash
+pnpm exec playwright show-trace test/e2e/test-results/<cenário>/trace.zip
+```
+
+O comando abre uma janela e precisa de ambiente gráfico. Sem ele, arraste o zip em <https://trace.playwright.dev> (o
+arquivo é lido no próprio navegador, nada é enviado). Roteiro: (1) o log do cenário diz a linha e o que
+esperava; (2) `error-context.md` mostra a página; (3) no rastro, a aba Network diz se uma chamada à API falhou e a
+Console, se a página gritou; (4) reproduza só aquele cenário (seção "Rodar um só"); (5) se a falha só aparece em certa
+ordem, rode com a semente do log (`BRAID_E2E_SHUFFLE=<semente>`).
+
+## Limitações conhecidas
+
+- O cenário de erro 500 da API (com "Tentar de novo") cobre só `/tarefas`: no web, projetos e artefatos não têm estado
+  de erro com nova tentativa para provar.
+- A ordem aleatória embaralha só **entre** arquivos (e, com mais de um worker, espalha os cenários de um arquivo); não há
+  permutação dentro do arquivo.
+- A prova de que o passo `e2e` do CI cabe na faixa de tempo e passa em ordem aleatória só existe depois do primeiro run do
+  job com `BRAID_E2E_SHUFFLE=1`; até lá os números do orçamento são da máquina local.
+- O 403 que a API devolve para artefato de outro usuário (a documentação OpenAPI diz 404) está fixado pelo cenário de
+  `artifacts` até a issue #246 decidir o contrato; quando ela fechar, o teste muda junto.

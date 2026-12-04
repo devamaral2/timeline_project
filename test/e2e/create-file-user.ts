@@ -2,6 +2,8 @@ import { ScryptPasswordHasher } from "../../apps/auth/src/auth-core/password/scr
 import { openAuthDatabase } from "../../apps/auth/src/db/client";
 import { createTestUserForFile } from "../../apps/auth/src/testing/test-user";
 
+export type E2eUser = Awaited<ReturnType<typeof createE2eUserForFile>>;
+
 export async function createE2eUserForFile(file: string) {
   const databasePath = process.env.E2E_AUTH_DATABASE_PATH;
   if (!databasePath) throw new Error("E2E database was not started by Playwright globalSetup");

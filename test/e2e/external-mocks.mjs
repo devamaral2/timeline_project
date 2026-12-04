@@ -1,5 +1,6 @@
 import { http, HttpResponse, passthrough } from "msw";
 import { setupServer } from "msw/node";
+import { modelMockHandlers } from "./model-mocks.mjs";
 
 // This file is preloaded only by the E2E Auth/API child processes.
 // Add explicit service-specific handlers here when a scenario needs them.
@@ -9,6 +10,7 @@ const internalOrigins = new Set(
     .map((value) => new URL(value).origin),
 );
 const server = setupServer(
+  ...modelMockHandlers(),
   http.get("https://api.pwnedpasswords.com/range/:prefix", () =>
     new HttpResponse("", { status: 200 }),
   ),

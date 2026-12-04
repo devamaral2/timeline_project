@@ -19,10 +19,18 @@ as outras (inclusive os workers do vitest e do gradle).
 
 Os logs mostram cada teste: `unit` e `integration` usam o reporter `verbose` do vitest (uma linha por teste, mais
 o resumo de arquivos, testes e tempo; o `console.log` dos testes fica de fora) e o `e2e`, o `list` do Playwright.
+O e2e mostra uma linha por teste, com o nome (`✓`/`✘`, arquivo e título), tanto no log do pipeline quanto no painel.
 Os scripts `:ai` (só `Tests pass`) continuam para agentes e para o CI, mas o pipeline não os usa. O passo do mobile
 termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle); se o gradle reaproveitou o resultado
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
+
+### e2e: perfis, cenários e rastro
+
+O passo `e2e` roda os perfis `desktop` e `mobile` do Playwright (`pnpm run test:e2e:ai --project=mobile` roda só um) e,
+quando um cenário falha, grava o `trace.zip` em `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-results/<teste>/` e
+lista os caminhos no fim do log da etapa (abrir: `pnpm exec playwright show-trace <arquivo trace.zip>`). Perfis,
+cenários por arquivo, ordem aleatória, orçamento de tempo e diagnóstico pelo rastro: `docs/runbook/e2e.md`.
 
 Passando tudo, rodam juntos:
 

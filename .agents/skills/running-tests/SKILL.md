@@ -24,6 +24,22 @@ pnpm run --silent test:integration:ai --project api-integration
 pnpm test:e2e                                   # full Playwright output
 ```
 
+### E2E
+
+Full runbook (single source): `docs/runbook/e2e.md` (desktop/mobile profiles, scenarios per file, random order, time
+budget, trace diagnosis). Run commands with no `--` (pnpm forwards flags; a literal `--` makes Playwright ignore the
+filter and run everything):
+
+```bash
+pnpm run test:e2e:ai test/e2e/agenda.e2e.spec.ts          # one file
+pnpm run test:e2e:ai -g "near UTC midnight"               # one scenario by title
+pnpm run test:e2e:ai --project=mobile                     # one profile (desktop | mobile)
+BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai                  # random file order (prints the seed); CI runs this way
+```
+
+A failing scenario leaves `trace.zip` under `test/e2e/test-results/<test>/` (the pipeline: `logs/<sha>/e2e-results/`;
+CI: artifact `playwright-traces`): `pnpm exec playwright show-trace <trace.zip>`.
+
 Use `test:integration` for API/Auth integration tests and `test:e2e` for the
 full Web → Auth → API flow.
 

@@ -1,0 +1,49 @@
+import { expect, type Page } from "@playwright/test";
+import { signedInTest } from "./signed-in-test";
+import { createTaskThroughForm } from "./task-form";
+import { MOBILE } from "./profiles";
+import { webUrl } from "./web-url";
+
+const { test } = signedInTest(__filename);
+
+function taskLink(page: Page, title: string) {
+  return page.getByRole("link", { name: title });
+}
+
+test("a task created on the new task screen is listed and survives a reload", MOBILE, async ({ page, owner }) => {
+  const title = `Pagar a luz ${Date.now()}`;
+  await createTaskThroughForm(page, owner.id, title);
+
+  await page.goto(webUrl(`/${owner.id}/tarefas`));
+  await expect(taskLink(page, title)).toBeVisible();
+  await page.reload();
+  await expect(taskLink(page, title)).toBeVisible();
+});
+
+test("a task without a title is refused with a visible error and nothing is saved", async ({ page, owner }) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/tasks") writes.push(request.url());
+  });
+  await page.goto(webUrl(`/${owner.id}/tarefas/nova`));
+  await page.getByRole("textbox", { name: "Título" }).fill("   ");
+  await page.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page.getByText("Dê um título à tarefa.", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/tarefas\/nova$/);
+  expect(writes).toEqual([]);
+});
+
+test("a task of one user is not listed for another user", async ({ page, otherPage, owner, other }) => {
+  const title = `Segredo do dono ${Date.now()}`;
+  await createTaskThroughForm(page, owner.id, title);
+  await page.goto(webUrl(`/${owner.id}/tarefas`));
+  await expect(taskLink(page, title)).toBeVisible();
+
+  // A lista do outro usuario ja carregou quando a tarefa dele aparece: so entao a ausencia da do dono vale.
+  const ownTitle = `Tarefa do outro ${Date.now()}`;
+  await createTaskThroughForm(otherPage, other.id, ownTitle);
+  await otherPage.goto(webUrl(`/${other.id}/tarefas`));
+  await expect(taskLink(otherPage, ownTitle)).toBeVisible();
+  await expect(taskLink(otherPage, title)).toHaveCount(0);
+});
