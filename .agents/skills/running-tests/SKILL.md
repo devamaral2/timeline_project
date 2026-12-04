@@ -24,6 +24,24 @@ pnpm run --silent test:integration:ai --project api-integration
 pnpm test:e2e                                   # full Playwright output
 ```
 
+### E2E profiles: desktop and mobile
+
+`test/e2e/playwright.config.ts` defines two Playwright projects over the same spec files: `desktop` (the whole suite,
+except scenarios tagged `@mobile-only`) and `mobile` (390x844, `isMobile`, touch; only scenarios tagged `@mobile` or
+`@mobile-only`). A plain `test:e2e` / `test:e2e:ai` runs both, and the `list` reporter prefixes each test with its
+project (`[mobile] › ...`). Select one profile with the flag and no `--` (pnpm forwards it; a literal `--` makes
+Playwright ignore the filter and run everything):
+
+```bash
+pnpm run test:e2e:ai --project=mobile
+pnpm run test:e2e:ai --project=desktop
+pnpm run test:e2e:ai --project=mobile test/e2e/mobile-navigation.e2e.spec.ts   # profile + file
+```
+
+Tag a scenario with `test("title", { tag: "@mobile" }, async (...) => ...)` (title unchanged, still runs on desktop);
+use `@mobile-only` for scenarios that only make sense on a phone (they skip `desktop`). Keep the mobile subset small
+(create, open and edit a task, bottom navigation bar, agenda); do not tag the whole suite.
+
 ### Playwright trace of a failed E2E test
 
 A failing E2E test leaves `trace.zip` (actions, screenshots, network, console) under

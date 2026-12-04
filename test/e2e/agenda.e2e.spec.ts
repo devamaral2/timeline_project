@@ -4,6 +4,9 @@ import { signedInTest } from "./signed-in-test";
 
 const { test } = signedInTest(__filename);
 
+// Roda tambem no perfil de celular (`mobile` em playwright.config.ts).
+const MOBILE = { tag: "@mobile" };
+
 // O navegador fica em UTC de propósito: a agenda tem que seguir o fuso da timeline (America/Sao_Paulo, UTC-3), e não o da máquina.
 test.use({ timezoneId: "UTC", locale: "pt-BR" });
 
@@ -147,7 +150,7 @@ test("a recurring task appears on the days its rule picks, at its Sao Paulo time
   }
 });
 
-test("switching months shows the tasks of each month", async ({ page, owner }) => {
+test("switching months shows the tasks of each month", MOBILE, async ({ page, owner }) => {
   await page.clock.setFixedTime(BROWSER_NOW);
   const stamp = Date.now();
   const inMarch = `Declarar o imposto ${stamp}`;
