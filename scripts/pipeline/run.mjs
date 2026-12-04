@@ -22,6 +22,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
+import { withE2eTrace } from "./e2e-trace.mjs";
 import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startPanel } from "./viewer-launch.mjs";
@@ -69,7 +70,7 @@ export function runStep(step, { cwd, env, logDir, signal, reporter }) {
   const log = join(logDir, `${step.name}.log`);
   return new Promise((resolve) => {
     const out = createWriteStream(log);
-    const child = spawn(step.command, step.args, { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(step.command, step.args, { cwd, env: { ...env, ...step.env }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     child.stdout.pipe(out, { end: false });
     child.stderr.pipe(out, { end: false });
     const kill = () => {
@@ -80,6 +81,12 @@ export function runStep(step, { cwd, env, logDir, signal, reporter }) {
     signal?.addEventListener("abort", kill, { once: true });
     const finish = (code, reason) => {
       signal?.removeEventListener("abort", kill);
+      // O que a etapa diz da propria falha (onde esta o rastro do e2e) entra no log, que o painel mostra.
+      if (code !== 0 && !signal?.aborted && step.afterFailure) {
+        try {
+          out.write(step.afterFailure());
+        } catch {}
+      }
       out.end();
       reporter?.stepFinished(step.name, { ok: code === 0, aborted: Boolean(signal?.aborted) });
       resolve({ name: step.name, ok: code === 0, code, ms: Date.now() - started, log, aborted: signal?.aborted, reason });
@@ -115,7 +122,7 @@ function tail(file, lines = 40) {
 }
 
 async function gate(plan, context, workers) {
-  for (const group of gateGroups(plan, { workers, scriptsDir: SCRIPT_DIR })) {
+  for (const group of gateGroups(plan, { workers, scriptsDir: SCRIPT_DIR }).map((steps) => steps.map((step) => withE2eTrace(step, context.logDir)))) {
     const results = await runGroup(group, context);
     const failed = results.find((result) => !result.ok && !result.aborted);
     if (failed) {

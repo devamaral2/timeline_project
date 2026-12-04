@@ -166,6 +166,14 @@ jobs:
         run: pnpm exec playwright install-deps chromium
       - name: E2E (isolated SQLite databases, mocked external services)
         run: pnpm run --silent test:e2e:ai
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   validate:
     # Mantém o nome de check `CI / validate` exigido pela proteção da branch `main`
