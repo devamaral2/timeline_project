@@ -7,6 +7,11 @@ date: 2026-11-27
 
 > Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o status final que não volta a ficar aberto tem a exceção da tarefa
 > `chat`, que reabre para o turno seguinte (`CHAT_REOPENABLE_AGENT_STATUSES`).
+>
+> Nota ([ADR 0031](./0031-tarefa-de-deploy-relatada-pelo-pipeline.md)): a tarefa de deploy (`deploy`) é de agente, **nunca tem
+> situação** (`KINDS_WITHOUT_SITUATION`) e, rodando, aparece na gaveta de execução (não está em
+> `KINDS_OUTSIDE_EXECUTION_DRAWER`); terminada (`completed`, `failed` ou `interrupted`), cai em Finalizadas. Só usa os
+> status `running`, `completed`, `failed` e `interrupted`.
 
 Spec 51. Esta ADR junta as decisões da tarefa de agente na spec; cada ticket acrescenta a sua seção. A primeira é a
 dos status de agente, que **substitui o item 3 da ADR 0011** no que diz respeito aos status de agente. Os tipos de

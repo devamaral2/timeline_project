@@ -43,3 +43,9 @@ página guardada com horário viraria um cartão na grade da agenda.
   da agenda.
 - O filtro `kind` da rota da agenda passa a recusar `save_content` e `save_content_with_transcription` (400), como já
   recusava `step`.
+
+## Nota: o deploy (ADR 0031)
+
+O tipo `deploy`, a execução do pipeline local de deploy, entra nos mesmos conjuntos: fica **fora da agenda**
+(`OFF_AGENDA_KINDS`, o índice parcial `tasks_agenda_idx`, o filtro `kind` da rota, o `isAgendaCard` do web e do Android),
+**sem situação** e na lista de tarefas, mas fora da lista de pedidos, como o passo.
