@@ -109,3 +109,30 @@ test("an Auth outage in the middle of use does not end the session", async () =>
   await act(() => loadSession());
   expect(result.current.user).toEqual(USER);
 });
+
+test("a later probe that still finds nobody keeps the reason the session ended", async () => {
+  const { result } = await signedInHook();
+
+  vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 401 }));
+  await act(() => loadSession());
+  expect(result.current).toEqual({ user: null, ready: true, ended: "expired" });
+
+  await act(() => loadSession());
+  expect(result.current).toEqual({ user: null, ready: true, ended: "expired" });
+
+  vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+  await act(() => loadSession());
+  expect(result.current).toEqual({ user: null, ready: true, ended: "expired" });
+});
+
+test("a read-only visitor whose link stopped working is not told the session expired", async () => {
+  const visitor = { ...USER, readOnly: true };
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(visitor)));
+  const { result } = renderHook(() => useSessionState());
+  await waitFor(() => expect(result.current.user).toEqual(visitor));
+
+  vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 401 }));
+  await act(() => loadSession());
+
+  expect(result.current).toEqual({ user: null, ready: true, ended: "signed_out" });
+});

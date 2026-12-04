@@ -88,7 +88,8 @@ test("another user can neither read, edit nor delete a project of the owner, and
   const edit = await otherPage.request.patch(webUrl(`/api/projects/${projectId}`), { data: { description: "Invadido pelo outro usuário." } });
   expect(edit.status()).toBe(404);
   const remove = await otherPage.request.delete(webUrl(`/api/projects/${projectId}`));
-  expect(remove.status()).toBeGreaterThanOrEqual(400);
+  // A API nao tem rota de apagar projeto: o 404 vale por isso (nao prova dono); o que prova e o projeto do dono intacto abaixo.
+  expect(remove.status()).toBe(404);
 
   // Pela interface: a página do projeto do dono, aberta pelo outro usuário, não mostra nada dele nem oferece edição.
   await otherPage.goto(webUrl(`/${other.id}/projetos/${projectId}`));

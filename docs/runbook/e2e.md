@@ -109,7 +109,10 @@ Se estourar (passo acima da faixa de forma repetida), nesta ordem:
 1. Veja qual arquivo ou cenário engordou (o `list` mostra o tempo de cada cenário) e corte espera inútil antes de
    aceitar lentidão; prepare dados pela API (`task-api.ts`) em vez de pela tela, e evite navegar por cliques onde um
    `goto` serve (a agenda abre em "hoje" do servidor: use um dia âncora perto de hoje, não datas distantes).
-2. Divida por arquivos em paralelo: `--shard=1/2` e `--shard=2/2` em dois jobs do `ci.yml` (matriz), cada um com
+2. Divida por arquivos em paralelo: `--shard=1/2` e `--shard=2/2` em dois jobs do `ci.yml` (matriz). **Todos os jobs
+   da matriz precisam da mesma ordem**: com `BRAID_E2E_SHUFFLE=1` cada job sortearia a sua semente e os shards
+   se sobreporiam, deixando testes de fora. Use a mesma semente numerica em todos (por exemplo `BRAID_E2E_SHUFFLE=12345`)
+   ou `BRAID_E2E_SHUFFLE=0`, que mantem a ordem do config. Cada job com
    `test/e2e/test-results` próprio no artefato de rastros. A suíte já é independente por arquivo (usuário por arquivo, portas
    e SQLite por execução), então o shard não pede mudança nos cenários.
 3. Só depois de dividir, suba o teto do passo.

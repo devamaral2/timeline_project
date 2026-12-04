@@ -41,7 +41,8 @@ export async function sendWithSession(path: string, init: RequestInit = {}): Pro
   const outcome = await refreshSessionOutcome();
   if (outcome !== "renewed") {
     // O refresh recusado e uma sessao que acabou no meio do uso; para o visitante, um 401 e o link que deixou de
-    // valer. Em ambos a sessao diz isso a tela. Auth fora do ar nao encerra nada.
+    // valer (a sessao o encerra sem o aviso de "sessao acabou", que e para quem tem conta). Auth fora do ar nao
+    // encerra nada.
     if (outcome === "rejected" || isReadOnly()) void loadSession();
     return response;
   }

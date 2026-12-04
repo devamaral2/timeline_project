@@ -2,6 +2,7 @@
 export const SESSION_ENDED_MESSAGE = "Sua sessão acabou. Entre de novo para continuar.";
 
 const NEXT_PARAM = "next";
+const PLACEHOLDER_ORIGIN = "http://local.invalid";
 const ENDED_PARAM = "sessao";
 const ENDED_VALUE = "acabou";
 
@@ -24,8 +25,10 @@ export function destinationAfterLogin(search: string, userId: string): string {
   const home = `/${userId}`;
   const next = new URLSearchParams(search).get(NEXT_PARAM);
   if (!next || hasUnsafeCharacter(next)) return home;
-  const own = next === home || next.startsWith(`${home}/`) || next.startsWith(`${home}?`) || next.startsWith(`${home}#`);
-  return own ? next : home;
+  // `/u1/../u2/x` e `/u1/%2e%2e/u2/x` passam pelo prefixo, mas o navegador os normaliza para a rota de outro usuario.
+  const resolved = new URL(next, PLACEHOLDER_ORIGIN);
+  const own = resolved.origin === PLACEHOLDER_ORIGIN && (resolved.pathname === home || resolved.pathname.startsWith(`${home}/`));
+  return own ? `${resolved.pathname}${resolved.search}${resolved.hash}` : home;
 }
 
 /** Controle e barra invertida: o navegador os trata como `/` ou os descarta, e `/\\host` viraria outro site. */

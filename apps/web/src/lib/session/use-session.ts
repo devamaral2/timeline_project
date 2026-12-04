@@ -42,7 +42,9 @@ function setState(next: SessionState): void {
 }
 
 function endSession(reason: "expired" | "signed_out"): void {
-  setState(state.user ? { user: null, ready: true, ended: reason } : { user: null, ready: true });
+  // Quem abriu um link somente leitura nao tem conta: o link que deixou de valer nao e "sua sessao acabou".
+  const ended = state.user ? (reason === "expired" && state.user.readOnly ? "signed_out" : reason) : state.ended;
+  setState(ended ? { user: null, ready: true, ended } : { user: null, ready: true });
 }
 
 function subscribe(listener: () => void): () => void {
@@ -72,7 +74,7 @@ export function loadSession(): Promise<void> {
       // No meio do uso, so a recusa do refresh encerra a sessao: uma queda do apps/auth nao desloga ninguem.
       else if (!state.user || (outcome !== "unavailable" && response.status === 401)) endSession("expired");
     } catch {
-      if (!state.user) setState({ user: null, ready: true });
+      if (!state.user) setState(state.ended ? { user: null, ready: true, ended: state.ended } : { user: null, ready: true });
     } finally {
       loading = null;
     }

@@ -79,7 +79,12 @@ export function runStep(step, { cwd, env, logDir, signal, reporter }) {
       } catch {}
     };
     signal?.addEventListener("abort", kill, { once: true });
+    // Falha ao lancar o comando emite `error` e depois `close`: so a primeira chamada finaliza a etapa.
+    out.on("error", () => {});
+    let finished = false;
     const finish = (code, reason) => {
+      if (finished) return;
+      finished = true;
       signal?.removeEventListener("abort", kill);
       // O que a etapa diz da propria falha (onde esta o rastro do e2e) entra no log, que o painel mostra.
       if (code !== 0 && !signal?.aborted && step.afterFailure) {
@@ -87,9 +92,11 @@ export function runStep(step, { cwd, env, logDir, signal, reporter }) {
           out.write(step.afterFailure());
         } catch {}
       }
-      out.end();
-      reporter?.stepFinished(step.name, { ok: code === 0, aborted: Boolean(signal?.aborted) });
-      resolve({ name: step.name, ok: code === 0, code, ms: Date.now() - started, log, aborted: signal?.aborted, reason });
+      // So resolve depois que o rodape chegou ao arquivo: quem le o log logo apos a etapa ver o rastro.
+      out.end(() => {
+        reporter?.stepFinished(step.name, { ok: code === 0, aborted: Boolean(signal?.aborted) });
+        resolve({ name: step.name, ok: code === 0, code, ms: Date.now() - started, log, aborted: signal?.aborted, reason });
+      });
     };
     child.on("error", (error) => finish(127, error.message));
     child.on("close", (code) => finish(code ?? 1));

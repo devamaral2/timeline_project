@@ -69,3 +69,15 @@ test("runStep passa o env da etapa e, quando ela falha, acrescenta ao log a mens
   assert.equal(passed.ok, true);
   assert.doesNotMatch(readFileSync(passed.log, "utf8"), /RASTRO AQUI/);
 });
+
+test("falha ao lancar o comando finaliza a etapa uma vez so, com o rodape no log quando o runStep resolve", async () => {
+  const logDir = tmp();
+  const step = { name: "e2e", command: "/nao/existe/braid-comando", args: [], afterFailure: () => "\nRASTRO AQUI\n" };
+  let finished = 0;
+  const reporter = { stepStarted() {}, stepFinished() { finished += 1; } };
+  const result = await runStep(step, { cwd: process.cwd(), env: process.env, logDir, reporter });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 127);
+  assert.equal(finished, 1);
+  assert.match(readFileSync(result.log, "utf8"), /RASTRO AQUI/);
+});

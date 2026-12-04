@@ -25,6 +25,14 @@ test.each([
   ["/u2/tarefas"],
   ["/u10/tarefas"],
   ["/u1\n/x"],
+  ["/u1/../u2/tarefas"],
+  ["/u1/%2e%2e/u2/tarefas"],
+  ["/u1/%2E%2E/u2"],
+  ["/u1/./../u2"],
 ])("ignores a destination that is not a route of the user: %s", (next) => {
   expect(destinationAfterLogin(`?next=${encodeURIComponent(next)}`, "u1")).toBe("/u1");
+});
+
+test("a destination with dot segments that stays inside the route is normalized", () => {
+  expect(destinationAfterLogin(`?next=${encodeURIComponent("/u1/tarefas/../agenda?a=1#x")}`, "u1")).toBe("/u1/agenda?a=1#x");
 });
