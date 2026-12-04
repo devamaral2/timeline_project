@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shell/app-shell";
+import { SessionGuard } from "@/components/shell/session-guard";
 
 export const metadata: Metadata = {
   title: "Agenda — Agente pessoal",
@@ -19,6 +20,7 @@ async function UserShell({ children, params }: { children: ReactNode; params: Pr
   const { userId } = await params;
   return (
     <AppShell live userId={userId}>
+      <SessionGuard />
       {children}
     </AppShell>
   );
