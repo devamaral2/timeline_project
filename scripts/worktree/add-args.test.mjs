@@ -55,3 +55,12 @@ test("sem -b, a branch implicita (nome da pasta) tambem parte da origin/main", (
 test("sem -b, uma branch que ja existe com o nome da pasta e usada como esta", () => {
   assert.deepEqual(resolve("../existe"), { fetch: false, args: [] });
 });
+
+test("operando colado de -b/-B conta como branch nova e nao recebe outro -b", () => {
+  assert.deepEqual(resolve("../fresh", "-Btopic"), { fetch: true, args: ["--no-track", "-Btopic", "origin/main"] });
+  assert.deepEqual(resolve("../fresh", "-btopic"), { fetch: true, args: ["--no-track", "-btopic", "origin/main"] });
+});
+
+test("-d agrupado (-fd) destaca o HEAD: origin/main, sem -b nem --no-track", () => {
+  assert.deepEqual(resolve("../fresh", "-fd"), { fetch: true, args: ["-fd", "origin/main"] });
+});

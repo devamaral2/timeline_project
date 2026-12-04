@@ -17,9 +17,12 @@ worktree_add_args() {
     if [ "$skip_next" -eq 1 ]; then skip_next=0; continue; fi
     case "$arg" in
       -b | -B) creates_branch=1; skip_next=1 ;;
+      -b?* | -B?*) creates_branch=1 ;; # operando colado (-Bnome): nao consome o proximo argumento
       -d | --detach) detach=1 ;;
       --reason) skip_next=1 ;; # o operando de --lock --reason nao e um commit
       -) has_start_point=1 ;;
+      --*) ;;
+      -?*d*) detach=1 ;; # opcoes curtas agrupadas (-fd)
       -*) ;;
       *) has_start_point=1 ;;
     esac
