@@ -327,3 +327,44 @@ test("log muito longo: o aviso diz que o comeco saiu da tela e 'Copiar log' avis
   await page.waitForFunction(() => document.querySelector("#copy").textContent === "Copiado só o que está na tela");
   await context.close();
 });
+
+test("as etapas e o histórico se escolhem pelo teclado, e o foco sobrevive às atualizações da lista", { skip }, async () => {
+  const folder = freshRoot();
+  const { dir, run } = makeRun(folder, "9");
+  writeFileSync(join(dir, "um.log"), "log um\n");
+  writeFileSync(join(dir, "dois.log"), "log dois\n");
+  run.stepStarted("um");
+  const started = await panel(folder);
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${started.port}/`);
+  await page.waitForSelector("button.step");
+
+  await page.focus("button.step[data-key=dois]");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("#out").textContent.includes("log dois"));
+  assert.equal(await page.getAttribute("button.step[data-key=dois]", "class"), "step sel");
+
+  // O painel refaz as listas a cada poucos segundos; o foco do teclado não pode voltar para o início da página.
+  await page.focus("button.run");
+  await page.evaluate(() => loadHistory());
+  assert.equal(await page.evaluate(() => document.activeElement.className.startsWith("run")), true);
+  await page.focus("button.step[data-key=dois]");
+  await page.evaluate(() => render());
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "dois");
+  await page.close();
+});
+
+test("se a primeira consulta ao histórico falha, a página tenta de novo sozinha", { skip }, async () => {
+  const folder = freshRoot();
+  const { dir, run } = makeRun(folder, "a");
+  writeFileSync(join(dir, "um.log"), "chegou\n");
+  run.stepStarted("um");
+  const started = await panel(folder);
+  const page = await browser.newPage();
+  let falhas = 2;
+  await page.route("**/api/runs", (route) => (falhas-- > 0 ? route.abort() : route.continue()));
+  await page.goto(`http://127.0.0.1:${started.port}/`);
+  await page.waitForFunction(() => document.querySelector("#out").textContent.includes("chegou"), null, { timeout: 15000 });
+  assert.equal(falhas < 0, true);
+  await page.close();
+});

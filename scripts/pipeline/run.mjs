@@ -127,22 +127,31 @@ async function gate(plan, context, workers) {
 }
 
 async function buildExtension(clone, mainRoot, state, sha, context) {
-  const build = await runStep(
-    { name: "extensao", command: "pnpm", args: ["--filter", "@repo/extension", "run", "build"] },
-    context,
-  );
-  if (!build.ok) throw new Error(`o build da extensao falhou (${build.log})`);
-  const built = join(clone, "apps/extension/dist");
-  // O Chrome do dia a dia carrega `apps/extension/dist` da principal (README da extensao); so se a pasta ja existe.
-  const target = join(mainRoot, "apps/extension/dist");
-  if (existsSync(target)) {
-    cpSync(built, target, { recursive: true, force: true });
-    console.log(`Extensao compilada em ${target}. Recarregue-a em chrome://extensions para valer.`);
-  } else {
-    console.log(`Extensao compilada em ${built}; ${target} nao existe, entao nada foi copiado.`);
+  // A etapa so conta como passada depois da copia: o runStep a marcaria ao fim do build, antes do cpSync.
+  const { reporter, ...runContext } = context;
+  reporter?.stepStarted("extensao");
+  try {
+    const build = await runStep(
+      { name: "extensao", command: "pnpm", args: ["--filter", "@repo/extension", "run", "build"] },
+      runContext,
+    );
+    if (!build.ok) throw new Error(`o build da extensao falhou (${build.log})`);
+    const built = join(clone, "apps/extension/dist");
+    // O Chrome do dia a dia carrega `apps/extension/dist` da principal (README da extensao); so se a pasta ja existe.
+    const target = join(mainRoot, "apps/extension/dist");
+    if (existsSync(target)) {
+      cpSync(built, target, { recursive: true, force: true });
+      console.log(`Extensao compilada em ${target}. Recarregue-a em chrome://extensions para valer.`);
+    } else {
+      console.log(`Extensao compilada em ${built}; ${target} nao existe, entao nada foi copiado.`);
+    }
+    mkdirSync(state.dir, { recursive: true });
+    writeFileSync(state.extension, `${sha}\n`);
+    reporter?.stepFinished("extensao", { ok: true });
+  } catch (error) {
+    reporter?.stepFinished("extensao", { ok: false, note: error.message });
+    throw error;
   }
-  mkdirSync(state.dir, { recursive: true });
-  writeFileSync(state.extension, `${sha}\n`);
 }
 
 function publishApp(clone, mainRoot, target, reporter) {

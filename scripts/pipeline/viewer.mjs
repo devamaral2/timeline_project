@@ -93,11 +93,17 @@ function readChunk(file, from, { final }) {
   if (size < 0 || from >= size) return { text: "", next: from, size };
   const length = Math.min(CHUNK, size - from);
   const buffer = Buffer.alloc(length);
-  const fd = openSync(file, "r");
+  // O pipeline apaga a pasta de logs ao repetir um commit: um log que some no meio da leitura vale como ainda
+  // sem texto, e a proxima leitura pega o arquivo recriado.
   try {
-    readSync(fd, buffer, 0, length, from);
-  } finally {
-    closeSync(fd);
+    const fd = openSync(file, "r");
+    try {
+      readSync(fd, buffer, 0, length, from);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return { text: "", next: from, size };
   }
   let end = length;
   const atEof = from + length >= size;
@@ -117,11 +123,15 @@ function resolveFrom(file, from) {
   const start = Math.max(0, size + from);
   if (start === 0) return 0;
   const probe = Buffer.alloc(Math.min(CHUNK, size - start));
-  const fd = openSync(file, "r");
   try {
-    readSync(fd, probe, 0, probe.length, start);
-  } finally {
-    closeSync(fd);
+    const fd = openSync(file, "r");
+    try {
+      readSync(fd, probe, 0, probe.length, start);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return start;
   }
   const newline = probe.indexOf(0x0a);
   return newline >= 0 ? start + newline + 1 : start;
@@ -224,7 +234,9 @@ export function startViewer({
     });
     response.write("retry: 1000\n\n");
 
-    const ultimoId = toInt(request.headers["last-event-id"], null);
+    // Um Last-Event-ID que nao seja um offset valido (negativo, enorme) cai no `from` normal, em vez de chegar ao readSync.
+    const retomado = toInt(request.headers["last-event-id"], null);
+    const ultimoId = Number.isSafeInteger(retomado) && retomado >= 0 ? retomado : null;
     let cursor = ultimoId ?? resolveFrom(file ?? "", toInt(url.searchParams.get("from"), -TAIL));
     let lastState = "";
     let seenStart = null;

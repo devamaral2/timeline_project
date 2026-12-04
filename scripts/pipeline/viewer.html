@@ -26,6 +26,8 @@
   main { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
   nav { border-right: 1px solid var(--line); overflow: auto; padding: 8px 0; }
   nav h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 16px 6px; font-weight: 600; }
+  button.step, button.run { width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+  button.step:focus-visible, button.run:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   .step { display: flex; align-items: center; gap: 8px; padding: 6px 16px; cursor: pointer; border-left: 3px solid transparent; }
   .step:hover { background: var(--panel); }
   .step.sel { background: var(--panel); border-left-color: var(--blue); }
@@ -327,13 +329,16 @@ function render() {
   }
 
   const groups = $("groups");
+  const focused = keyOf(groups);
   groups.textContent = "";
   for (const group of state.groups) {
     const heading = document.createElement("h2");
     heading.textContent = group.title;
     groups.append(heading);
     for (const step of group.steps) {
-      const row = document.createElement("div");
+      const row = document.createElement("button");
+      row.type = "button";
+      row.dataset.key = step.name;
       row.className = `step${step.name === selected ? " sel" : ""}`;
       row.title = STEP_TEXT[step.status] + (step.note ? ` — ${step.note}` : "");
       const icon = document.createElement("span");
@@ -350,6 +355,7 @@ function render() {
       groups.append(row);
     }
   }
+  restoreFocus(groups, focused);
   const step = allSteps().find((candidate) => candidate.name === selected);
   $("stepname").textContent = step ? step.name : "";
   $("stepnote").textContent = step ? STEP_TEXT[step.status] + (step.note ? ` — ${step.note}` : "") : "";
@@ -357,13 +363,25 @@ function render() {
   if (noLog) refreshNotice(); // o texto depende de a etapa ainda poder gerar log
 }
 
+// As listas são refeitas a cada atualização: sem isto o foco do teclado se perderia a cada três segundos.
+const keyOf = (container) => (container.contains(document.activeElement) ? document.activeElement.dataset.key ?? null : null);
+function restoreFocus(container, key) {
+  if (key === null) return;
+  for (const row of container.querySelectorAll("button")) {
+    if (row.dataset.key === key) return row.focus({ preventScroll: true });
+  }
+}
+
 async function loadHistory() {
   const response = await fetch("/api/runs");
   const runs = await response.json();
   const box = $("history");
+  const focused = keyOf(box);
   box.textContent = "";
   for (const run of runs) {
-    const row = document.createElement("div");
+    const row = document.createElement("button");
+    row.type = "button";
+    row.dataset.key = run.sha;
     row.className = `run${run.sha === runSha ? " sel" : ""}`;
     const icon = document.createElement("span");
     icon.className = `ico ${run.status === "interrupted" ? "stopped" : run.status}`;
@@ -389,6 +407,7 @@ async function loadHistory() {
     row.onclick = () => switchRun(run.sha, true);
     box.append(row);
   }
+  restoreFocus(box, focused);
   return runs;
 }
 
@@ -404,7 +423,14 @@ function switchRun(sha, byUser) {
 }
 
 async function start() {
-  const runs = await loadHistory();
+  let runs;
+  try {
+    runs = await loadHistory();
+  } catch {
+    // O painel pode estar subindo ou ter perdido a conexão por um instante: tenta de novo em vez de ficar parado.
+    $("summary").textContent = "Sem resposta do painel; tentando de novo…";
+    return setTimeout(start, 2000);
+  }
   if (!runs.length) {
     $("summary").innerHTML = '<div class="empty">Nenhuma execução ainda. O painel mostra a próxima quando o pipeline rodar.</div>';
   } else if (!runSha) {

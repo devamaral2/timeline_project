@@ -11,7 +11,7 @@ import { after, before, test } from "node:test";
 import { runGroup, runStep } from "./run.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startViewer } from "./viewer.mjs";
-import { probe, startPanel } from "./viewer-launch.mjs";
+import { openBrowser, probe, startPanel } from "./viewer-launch.mjs";
 
 const sha = (char) => char.repeat(40);
 const A = sha("a");
@@ -430,4 +430,41 @@ test("startPanel nunca lanca: se o painel nao sobe, o pipeline so recebe um avis
   assert.equal(url, null);
   assert.match(logs.join("\n"), /nao subiu/);
   assert.equal(await probe(port), null);
+});
+
+test("um Last-Event-ID invalido nao derruba o painel: a conexao volta ao ponto normal de partida", async () => {
+  freshState();
+  makeRun("a", { steps: { biome: { log: "primeira\nsegunda\n", finish: { ok: true } } } });
+  const { port } = await viewer();
+  for (const invalido of ["-2", "-1", "abc", "99999999999999999999"]) {
+    const cliente = sse(port, `/api/runs/${A}/stream?step=biome&from=0`, { "last-event-id": invalido });
+    await cliente.ready;
+    const log = await cliente.waitFor((mensagem) => mensagem.tipo === "log");
+    assert.equal(log.data.text, "primeira\nsegunda\n", invalido);
+    cliente.close();
+  }
+  assert.equal((await json(port, "/api/health")).status, 200);
+});
+
+test("a sonda do lançador responde null quando o serviço corta a resposta no meio", async () => {
+  const cortado = createServer((_pedido, resposta) => {
+    resposta.writeHead(200, { "content-type": "application/json", "content-length": "500" });
+    resposta.write('{"ok":');
+    setTimeout(() => resposta.socket.destroy(), 20);
+  });
+  await new Promise((resolve) => cortado.listen(0, "127.0.0.1", resolve));
+  try {
+    assert.equal(await probe(cortado.address().port, 3000), null);
+  } finally {
+    cortado.closeAllConnections();
+    await new Promise((resolve) => cortado.close(resolve));
+  }
+});
+
+test("quando o navegador não abre, o lançador avisa no log em vez de calar", async () => {
+  const linhas = [];
+  openBrowser("http://127.0.0.1:1/", { PATH: "/nada" }, (linha) => linhas.push(linha));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(linhas.length, 1);
+  assert.match(linhas[0], /Nao consegui abrir o navegador.*http:\/\/127\.0\.0\.1:1\//);
 });
