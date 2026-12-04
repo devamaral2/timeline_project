@@ -55,7 +55,7 @@ describe("titulo da conversa por codigo", () => {
   });
 
   test("a mensagem que cabe em 40 caracteres nao ganha reticencias", () => {
-    const text = "a".repeat(CHAT_TITLE_CHARS - 1) + "b";
+    const text = `${"a".repeat(CHAT_TITLE_CHARS - 1)}b`;
     expect(chatTitleOf(text)).toBe(text.replace(/^a/, "A"));
   });
 

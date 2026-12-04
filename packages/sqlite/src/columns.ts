@@ -122,6 +122,7 @@ export const c = {
   json,
 };
 
+// biome-ignore lint/suspicious/noExplicitAny: `Column<T>` é invariante em T (decodifica e codifica); só `any` aceita colunas de tipos diferentes no mesmo mapa.
 export type ColumnMap = Record<string, Column<any>>;
 export type RowOf<C extends ColumnMap> = { [K in keyof C]: C[K] extends Column<infer T> ? T : never };
 
@@ -170,8 +171,12 @@ export interface Table<C extends ColumnMap> extends RowDecoder<RowOf<C>> {
 export function defineTable<C extends ColumnMap>(name: string, columns: C): Table<C> {
   const decoder = rowDecoder(columns);
   const dbName = (key: string) => columns[key]?.dbName ?? snakeCase(key);
-  const encoded = (key: string, value: unknown): SqlFragment =>
-    isSqlFragment(value) ? value : sql`${columns[key]!.encode(value) as SqlParam}`;
+  const encoded = (key: string, value: unknown): SqlFragment => {
+    if (isSqlFragment(value)) return value;
+    const column = columns[key];
+    if (!column) throw new Error(`Unknown column "${key}" in table "${name}"`);
+    return sql`${column.encode(value) as SqlParam}`;
+  };
 
   return {
     name,

@@ -11,7 +11,8 @@ export async function upsertTagIds(tx: Tx, userId: string, names: readonly strin
       ${tags.insert({ id: ulid(), userId, name })}
       ON CONFLICT (user_id, name) DO UPDATE SET name = excluded.name
       RETURNING id`);
-    tagIds.push(row!.id);
+    if (!row) throw new Error(`o upsert da tag "${name}" não devolveu o id`);
+    tagIds.push(row.id);
   }
   return tagIds;
 }

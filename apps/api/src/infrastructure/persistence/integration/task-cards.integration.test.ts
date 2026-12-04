@@ -18,7 +18,6 @@ import {
   textArtifact,
   trackedTask,
 } from "../testing/fixtures";
-import { sql } from "@repo/sqlite";
 import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
 
 const uses = (artifactId: string): ArtifactLink => ({ artifactId, relation: "uses", fromRecurrence: false });
@@ -26,7 +25,6 @@ const idsOf = (cards: readonly TaskCard[]) => cards.map((card) => card.task.id);
 
 describe("SqliteTaskCardQuery", () => {
   let ctx: SqliteTestContext;
-  const run = (text: string, params: unknown[] = []) => ctx.db.execute(sql.unsafe(text, params));
   let cards: SqliteTaskCardQuery;
   let tasks: SqliteTaskRepository;
   let artifacts: SqliteArtifactRepository;
