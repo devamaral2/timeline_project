@@ -39,8 +39,9 @@ BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai                  # random file order (p
 
 A failing scenario leaves `trace.zip` under `test/e2e/test-results/<test>/` (the pipeline: `logs/<sha>/e2e-results/`): `pnpm exec playwright show-trace <trace.zip>`.
 
-No test runs on GitHub Actions: the CI workflow only lints, typechecks and builds. Tests run in the local
-pipeline (`pnpm pipeline --gate-only`, see `docs/runbook/pipeline-local.md`) and on your machine.
+No test runs on GitHub Actions: the CI workflow only lints, typechecks and builds. Tests run on your machine
+(run them in the worktree before merging) and in the local pipeline, which only tests `origin/main` after the
+merge (`docs/runbook/pipeline-local.md`).
 
 Use `test:integration` for API/Auth integration tests and `test:e2e` for the
 full Web → Auth → API flow.

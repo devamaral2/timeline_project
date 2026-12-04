@@ -126,11 +126,15 @@ workflow), como caminho manual se a máquina de casa estiver fora do ar. Assim o
 commit. O `ci.yml` continua em pull request, e o `deploy-production.yml` ainda o reaproveita nesse disparo manual.
 
 O `ci.yml` **não roda mais testes**: só lint (biome), typecheck, build, e no mobile o lint e o APK de debug. Os testes
-(unitários, integração, e2e, mobile e `ops`) rodam só no pipeline local (`pnpm pipeline --gate-only`), então um pull
-request com o `CI / validate` verde ainda não foi testado: rode `pnpm pipeline --gate-only` antes de mesclar, ou
-confie no pipeline, que testa o commit na `main` antes de implantar e o marca como falho se um teste quebrar. O job
-`validate` mantém o nome exigido pela proteção da branch `main`. Por isso o disparo manual do `deploy-production.yml`
-também não testa nada.
+(unitários, integração, e2e, mobile e `ops`) rodam só no pipeline local. O pipeline sempre testa a `origin/main` (o
+`--sha` também só aceita commit que já está nela), então **ele não testa um pull request**: um PR com `CI / validate`
+verde só passou em lint, tipos e build. Para testar o PR antes de mesclar, rode na pasta dele (a worktree):
+`pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` e, se mexeu em mobile, contratos, timeline ou theme,
+`pnpm --filter @repo/mobile run test`. Depois do merge, o pipeline testa o commit na `main` antes de implantar e o
+marca como falho se um teste quebrar. O job `validate` mantém o nome exigido pela proteção da branch `main`.
+
+O disparo manual do `deploy-production.yml` também não testa nada: antes de disparar, rode os mesmos comandos no
+checkout do commit que vai implantar.
 
 ## Pré-requisitos desta máquina
 
