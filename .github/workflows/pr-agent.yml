@@ -1,0 +1,61 @@
+name: PR Agent
+
+# Revisão automática de pull request com IA (https://github.com/The-PR-Agent/pr-agent). Roda a imagem oficial da
+# Action fixada por versão e digest; o comportamento fica em .pr_agent.toml e o passo a passo em
+# docs/runbook/pr-agent.md. Sem o secret ANTHROPIC_API_KEY o job só avisa e passa.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  pr_agent:
+    # Pull request que não é rascunho, ou comando (/review, /ask...) de quem tem acesso ao repositório num PR.
+    if: >-
+      github.event.sender.type != 'Bot' && (
+        (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
+        (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+          startsWith(github.event.comment.body, '/') &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Chave do modelo
+        id: chave
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "pronta=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronta=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=PR Agent desligado::O secret ANTHROPIC_API_KEY não está disponível (não foi criado, ou o PR vem de um fork)."
+          fi
+      - name: PR Agent
+        if: steps.chave.outputs.pronta == 'true'
+        # 0.51.0 (30/11/2026). Para atualizar: docker buildx imagetools inspect pragent/pr-agent:<versão>-github_action --format '{{.Manifest.Digest}}'
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC.KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Só a chave não troca de provedor: o modelo precisa ser dito (formato litellm).
+          config.model: "anthropic/claude-sonnet-5-5"
+          config.fallback_models: "[]"
+          # Garante o limite de contexto se o modelo ainda não estiver na lista interna do PR-Agent.
+          config.custom_model_max_tokens: "200000"
+          # Review automática ao abrir o PR. A descrição NÃO é gerada: ela substituiria o corpo escrito à mão
+          # (com os "Closes #N"). /describe continua valendo por comentário.
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"

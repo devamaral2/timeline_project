@@ -1,0 +1,24 @@
+# Configuração do PR-Agent (.github/workflows/pr-agent.yml). Só o que difere do padrão; a chave do modelo e o
+# provedor ficam no workflow, nunca aqui. O arquivo é lido da branch padrão: só vale depois do merge na main.
+
+[config]
+response_language = "pt-BR"
+
+[pr_reviewer]
+persistent_comment = true
+extra_instructions = """\
+- Responda em português do Brasil, direto ao ponto, citando arquivo e linha.
+- O que o biome e o typecheck já pegam (formatação, tipos) não precisa ser comentado.
+- Paridade web e mobile: toda mudança visível ao usuário em apps/web precisa da mudança equivalente em apps/mobile e de uma linha atualizada em docs/mobile-parity.md; aponte quando faltar.
+- Mudança em packages/contracts ou packages/theme pede os testes de contrato do mobile.
+- A API só aceita as credenciais do gateway Auth; o app mobile fala com o host do Auth, nunca com a API interna.
+- Prefira apontar risco real (dados, segurança, regressão, teste que não prova o que diz) a preferência de estilo.
+"""
+
+[ignore]
+glob = [
+  "pnpm-lock.yaml",
+  "skills-lock.json",
+  ".agents/skills/**",
+  ".claude/skills/**",
+]
