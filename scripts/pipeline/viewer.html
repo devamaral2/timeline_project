@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --green: #3fb950; --red: #f85149; --yellow: #d29922; --blue: #58a6ff; --orange: #db6d28;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  #conn { margin-left: auto; font-size: 12px; color: var(--muted); }
+  #conn.off { color: var(--yellow); }
+  #summary { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #summary .title { font-size: 16px; font-weight: 600; }
+  #summary .meta { color: var(--muted); font-size: 13px; }
+  #summary code { background: var(--panel); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); }
+  .badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+  .badge.running { color: var(--yellow); } .badge.passed { color: var(--green); } .badge.failed { color: var(--red); } .badge.interrupted { color: var(--orange); }
+  #conclusion { width: 100%; color: var(--muted); font-size: 13px; }
+  main { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+  nav { border-right: 1px solid var(--line); overflow: auto; padding: 8px 0; }
+  nav h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 16px 6px; font-weight: 600; }
+  .step { display: flex; align-items: center; gap: 8px; padding: 6px 16px; cursor: pointer; border-left: 3px solid transparent; }
+  .step:hover { background: var(--panel); }
+  .step.sel { background: var(--panel); border-left-color: var(--blue); }
+  .step .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .step .dur { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ico { width: 16px; text-align: center; font-weight: 700; flex: none; }
+  .ico.pending { color: var(--muted); } .ico.passed { color: var(--green); } .ico.failed { color: var(--red); }
+  .ico.warning { color: var(--yellow); } .ico.stopped, .ico.skipped { color: var(--muted); }
+  .ico.running { color: var(--yellow); animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #history .run { padding: 6px 16px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+  #history .run:hover, #history .run.sel { background: var(--panel); }
+  #history .run .msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #history .run .when, #history .run .dur { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  #history .run .dur { font-variant-numeric: tabular-nums; }
+  #history .run .latest { color: var(--blue); border: 1px solid currentColor; border-radius: 999px; font-size: 11px; padding: 0 6px; white-space: nowrap; }
+  #notice div + div { margin-top: 4px; }
+  section.log { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .toolbar .stepname { font-weight: 600; }
+  .toolbar .note { color: var(--muted); font-size: 12px; }
+  .toolbar .spacer { flex: 1; }
+  button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button[hidden] { display: none; }
+  #notice { padding: 6px 16px; background: #1f2937; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+  #notice[hidden] { display: none; }
+  #scroll { flex: 1; overflow: auto; min-height: 0; }
+  #out { margin: 0; padding: 12px 16px; font: 12.5px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+  .empty { padding: 40px 16px; color: var(--muted); }
+  .b { font-weight: 700; }
+  .c30{color:#6e7681}.c31{color:#ff7b72}.c32{color:#7ee787}.c33{color:#e3b341}.c34{color:#79c0ff}.c35{color:#d2a8ff}.c36{color:#56d4dd}.c37{color:#e6edf3}
+  .c90{color:#8b949e}.c91{color:#ffa198}.c92{color:#56d364}.c93{color:#f2cc60}.c94{color:#a5d6ff}.c95{color:#e2c5ff}.c96{color:#b3f0ff}.c97{color:#fff}
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pipeline</h1>
+  <span id="conn">conectando…</span>
+</header>
+<div id="summary"></div>
+<main>
+  <nav>
+    <div id="groups"></div>
+    <h2>Execuções recentes</h2>
+    <div id="history"></div>
+  </nav>
+  <section class="log">
+    <div class="toolbar">
+      <span class="stepname" id="stepname"></span>
+      <span class="note" id="stepnote"></span>
+      <span class="spacer"></span>
+      <button type="button" id="auto" hidden>Seguir automaticamente</button>
+      <button type="button" id="tail" hidden>Ir para o final</button>
+      <button type="button" id="copy">Copiar log</button>
+    </div>
+    <div id="notice" hidden></div>
+    <div id="scroll"><pre id="out"></pre></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const ICON = { pending: "○", running: "◐", passed: "✓", failed: "✕", warning: "!", stopped: "■", skipped: "–" };
+const STATUS_TEXT = { running: "rodando", passed: "passou", failed: "falhou", interrupted: "interrompida" };
+const STEP_TEXT = { pending: "aguardando", running: "rodando", passed: "passou", failed: "falhou", warning: "aviso", stopped: "parada", skipped: "não executada" };
+const MAX_CHUNKS = 4000;
+
+let pinned = new URLSearchParams(location.search).get("run"); // execução escolhida (pela URL ou pelo histórico); sem ela, segue a mais recente
+let runSha = pinned;
+let state = null;
+let selected = null;      // etapa mostrada
+let userPicked = false;   // o usuário escolheu a etapa; o modo automático fica em pausa
+let source = null;
+let follow = true;
+let ansi = { fg: null, bold: false };
+let chunks = 0;
+let trimmed = false;      // o começo do log saiu da tela (passou de MAX_CHUNKS pedaços)
+let omittedKb = 0;        // o stream começou pelo final do arquivo: este tanto ficou de fora
+let noLog = false;        // o arquivo do log da etapa não existe
+
+function fmt(ms) {
+  if (ms == null || ms < 0) return "";
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+}
+const elapsed = (step) => {
+  if (!step.startedAt) return null;
+  const end = step.finishedAt ? Date.parse(step.finishedAt) : Date.now();
+  return end - Date.parse(step.startedAt);
+};
+const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// ---- log: cores ANSI e retorno de carro ---------------------------------------------------------
+function renderAnsi(text) {
+  // O retorno de carro apaga o que veio antes na linha (barras de progresso); o \r do fim de um \r\n não conta.
+  const lines = text.split("\n").map((raw) => {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    return line.includes("\r") ? line.slice(line.lastIndexOf("\r") + 1) : line;
+  });
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: o ESC dos codigos ANSI e o proprio alvo
+  text = lines.join("\n").replace(/\x1b\[[0-9;?]*[A-Za-ln-z]/g, "");
+  let html = "";
+  let last = 0;
+  const open = () => {
+    const cls = [ansi.fg, ansi.bold ? "b" : null].filter(Boolean).join(" ");
+    return cls ? `<span class="${cls}">` : "";
+  };
+  let opened = open();
+  html += opened;
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: o ESC dos codigos ANSI e o proprio alvo
+  text.replace(/\x1b\[([0-9;]*)m/g, (match, codes, index) => {
+    html += esc(text.slice(last, index));
+    last = index + match.length;
+    if (opened) html += "</span>";
+    const params = (codes || "0").split(";").map(Number);
+    for (let i = 0; i < params.length; i++) {
+      const code = params[i];
+      if (code === 38 || code === 48) {
+        // Cor de 256 (38;5;n) ou RGB (38;2;r;g;b): consome os parâmetros; só as 16 primeiras viram classe.
+        const extra = params[i + 1] === 5 ? 2 : params[i + 1] === 2 ? 4 : 0;
+        const n = params[i + 2];
+        if (code === 38 && params[i + 1] === 5 && n < 16) ansi.fg = `c${n < 8 ? 30 + n : 90 + n - 8}`;
+        else if (code === 38 && extra) ansi.fg = null;
+        i += extra || params.length;
+      } else if (code === 0) ansi = { fg: null, bold: false };
+      else if (code === 1) ansi.bold = true;
+      else if (code === 22) ansi.bold = false;
+      else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) ansi.fg = `c${code}`;
+      else if (code === 39) ansi.fg = null;
+    }
+    opened = open();
+    html += opened;
+    return match;
+  });
+  html += esc(text.slice(last));
+  if (opened) html += "</span>";
+  return html;
+}
+
+function appendLog(text) {
+  const out = $("out");
+  const chunk = document.createElement("span");
+  chunk.innerHTML = renderAnsi(text);
+  out.appendChild(chunk);
+  if (++chunks > MAX_CHUNKS) {
+    out.removeChild(out.firstChild);
+    chunks--;
+    if (!trimmed) { trimmed = true; refreshNotice(); }
+  }
+  if (follow) $("scroll").scrollTop = $("scroll").scrollHeight;
+}
+
+function clearLog() {
+  $("out").textContent = "";
+  ansi = { fg: null, bold: false };
+  chunks = 0;
+  trimmed = false;
+  omittedKb = 0;
+  noLog = false;
+  refreshNotice();
+}
+
+// O aviso acima do log junta o que estiver valendo: sem log, só o final mostrado, começo cortado.
+function refreshNotice() {
+  const box = $("notice");
+  box.textContent = "";
+  const add = (text) => {
+    const line = document.createElement("div");
+    line.textContent = text;
+    box.append(line);
+    return line;
+  };
+  if (noLog) {
+    const step = allSteps().find((candidate) => candidate.name === selected);
+    add(step && (step.status === "pending" || step.status === "running") ? "Esta etapa ainda não tem log." : "Log não encontrado (apagado ou nunca gravado).");
+  }
+  if (omittedKb > 0) {
+    const line = add(`Mostrando só o final do log (${omittedKb} KB anteriores omitidos). `);
+    const all = document.createElement("a");
+    all.href = "#"; all.textContent = "Carregar tudo"; all.style.color = "var(--blue)";
+    all.onclick = (click) => { click.preventDefault(); openStep(selected, 0); };
+    line.append(all);
+  }
+  if (trimmed) add(`O começo do log saiu da tela por ser muito longo; o arquivo completo está na pasta de logs da execução (${selected}.log).`);
+  box.hidden = box.childNodes.length === 0;
+}
+
+$("scroll").addEventListener("scroll", () => {
+  const box = $("scroll");
+  follow = box.scrollTop + box.clientHeight >= box.scrollHeight - 8;
+  $("tail").hidden = follow;
+});
+$("tail").addEventListener("click", () => { follow = true; $("scroll").scrollTop = $("scroll").scrollHeight; $("tail").hidden = true; });
+$("copy").addEventListener("click", async () => {
+  const partial = trimmed || omittedKb > 0;
+  try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = partial ? "Copiado só o que está na tela" : "Copiado"; }
+  catch { $("copy").textContent = "Não foi possível copiar"; }
+  setTimeout(() => ($("copy").textContent = "Copiar log"), 3000);
+});
+$("auto").addEventListener("click", () => { userPicked = false; autoSelect(); render(); });
+
+// ---- seleção da etapa ---------------------------------------------------------------------------
+const allSteps = () => (state ? state.groups.flatMap((group) => group.steps) : []);
+
+function pickStep() {
+  const steps = allSteps();
+  return (
+    steps.find((step) => step.status === "failed") ||
+    steps.find((step) => step.status === "running") ||
+    [...steps].reverse().find((step) => step.status !== "pending" && step.status !== "skipped") ||
+    steps[0]
+  );
+}
+
+function autoSelect() {
+  const pick = pickStep();
+  if (pick && pick.name !== selected) openStep(pick.name);
+}
+
+function openStep(name, from) {
+  selected = name;
+  clearLog();
+  follow = true;
+  $("tail").hidden = true;
+  connect(from);
+}
+
+// ---- conexão em tempo real ----------------------------------------------------------------------
+function connect(from) {
+  if (source) source.close();
+  if (!runSha) return;
+  const query = new URLSearchParams();
+  if (selected) query.set("step", selected);
+  if (from !== undefined) query.set("from", String(from));
+  source = new EventSource(`/api/runs/${runSha}/stream?${query}`);
+  source.addEventListener("open", () => { $("conn").textContent = "ao vivo"; $("conn").className = ""; });
+  source.addEventListener("error", () => { $("conn").textContent = "reconectando…"; $("conn").className = "off"; });
+  // Cada mensagem traz o tipo (state, log ou reset) e os dados.
+  source.onmessage = (msg) => {
+    const { tipo, dados } = JSON.parse(msg.data);
+    if (tipo === "state") {
+      const previous = state && state.status;
+      // A mesma execução rodou de novo (run.json recriado, logs apagados): recomeça o log do início.
+      const restarted = state && state.sha === dados.sha && state.startedAt !== dados.startedAt;
+      state = dados;
+      if (restarted) {
+        const pick = userPicked ? selected : (pickStep() || {}).name;
+        if (!userPicked) selected = null;
+        if (pick) openStep(pick, 0);
+        else clearLog();
+      } else if (!userPicked) autoSelect();
+      render();
+      if (previous !== state.status) loadHistory();
+    } else if (tipo === "reset") {
+      clearLog();
+    } else if (tipo === "semlog") {
+      if (dados.step !== selected) return;
+      noLog = true;
+      refreshNotice();
+    } else if (tipo === "log") {
+      if (dados.step !== selected) return;
+      const first = $("out").childNodes.length === 0;
+      if (noLog || (first && dados.offset > 0)) {
+        noLog = false;
+        if (first && dados.offset > 0) omittedKb = Math.round(dados.offset / 1024);
+        refreshNotice();
+      }
+      appendLog(dados.text);
+    }
+  };
+}
+
+// ---- tela ---------------------------------------------------------------------------------------
+function render() {
+  if (!state) return;
+  const summary = $("summary");
+  summary.textContent = "";
+  const badge = document.createElement("span");
+  badge.className = `badge ${state.status}`;
+  badge.textContent = STATUS_TEXT[state.status] || state.status;
+  const title = document.createElement("span");
+  title.className = "title";
+  title.textContent = state.message || "(sem mensagem de commit)";
+  const meta = document.createElement("span");
+  meta.className = "meta";
+  const total = (state.finishedAt ? Date.parse(state.finishedAt) : Date.now()) - Date.parse(state.startedAt);
+  meta.append("commit ");
+  const code = document.createElement("code");
+  code.textContent = state.sha.slice(0, 9);
+  meta.append(code, ` · iniciada às ${new Date(state.startedAt).toLocaleTimeString("pt-BR")} · ${fmt(total)}`);
+  summary.append(badge, title, meta);
+  if (state.conclusion) {
+    const conclusion = document.createElement("div");
+    conclusion.id = "conclusion";
+    conclusion.textContent = state.conclusion;
+    summary.append(conclusion);
+  }
+
+  const groups = $("groups");
+  groups.textContent = "";
+  for (const group of state.groups) {
+    const heading = document.createElement("h2");
+    heading.textContent = group.title;
+    groups.append(heading);
+    for (const step of group.steps) {
+      const row = document.createElement("div");
+      row.className = `step${step.name === selected ? " sel" : ""}`;
+      row.title = STEP_TEXT[step.status] + (step.note ? ` — ${step.note}` : "");
+      const icon = document.createElement("span");
+      icon.className = `ico ${step.status}`;
+      icon.textContent = ICON[step.status];
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = step.name;
+      const dur = document.createElement("span");
+      dur.className = "dur";
+      dur.textContent = fmt(elapsed(step)) || "";
+      row.append(icon, name, dur);
+      row.onclick = () => { userPicked = true; if (step.name !== selected) openStep(step.name); render(); };
+      groups.append(row);
+    }
+  }
+  const step = allSteps().find((candidate) => candidate.name === selected);
+  $("stepname").textContent = step ? step.name : "";
+  $("stepnote").textContent = step ? STEP_TEXT[step.status] + (step.note ? ` — ${step.note}` : "") : "";
+  $("auto").hidden = !userPicked;
+  if (noLog) refreshNotice(); // o texto depende de a etapa ainda poder gerar log
+}
+
+async function loadHistory() {
+  const response = await fetch("/api/runs");
+  const runs = await response.json();
+  const box = $("history");
+  box.textContent = "";
+  for (const run of runs) {
+    const row = document.createElement("div");
+    row.className = `run${run.sha === runSha ? " sel" : ""}`;
+    const icon = document.createElement("span");
+    icon.className = `ico ${run.status === "interrupted" ? "stopped" : run.status}`;
+    icon.textContent = run.status === "running" ? ICON.running : run.status === "passed" ? ICON.passed : run.status === "failed" ? ICON.failed : ICON.stopped;
+    const msg = document.createElement("span");
+    msg.className = "msg";
+    msg.textContent = `${run.sha.slice(0, 7)} ${run.message || ""}`;
+    const dur = document.createElement("span");
+    dur.className = "dur";
+    const spent = run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : run.status === "running" ? Date.now() - Date.parse(run.startedAt) : null;
+    dur.textContent = fmt(spent);
+    const when = document.createElement("span");
+    when.className = "when";
+    when.textContent = new Date(run.startedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    row.append(icon, msg);
+    if (run === runs[0]) {
+      const latest = document.createElement("span");
+      latest.className = "latest";
+      latest.textContent = "mais recente";
+      row.append(latest);
+    }
+    row.append(dur, when);
+    row.onclick = () => switchRun(run.sha, true);
+    box.append(row);
+  }
+  return runs;
+}
+
+function switchRun(sha, byUser) {
+  runSha = sha;
+  if (byUser) {
+    pinned = sha; // uma execução escolhida no histórico fica: o painel não volta sozinho para a mais nova
+    history.replaceState(null, "", `?run=${sha}`);
+  }
+  state = null; selected = null; userPicked = false;
+  clearLog();
+  connect();
+}
+
+async function start() {
+  const runs = await loadHistory();
+  if (!runs.length) {
+    $("summary").innerHTML = '<div class="empty">Nenhuma execução ainda. O painel mostra a próxima quando o pipeline rodar.</div>';
+  } else if (!runSha) {
+    runSha = runs[0].sha;
+    connect();
+  } else connect();
+  // Sem uma execução fixada na URL, o painel passa sozinho para a execução mais nova (um painel serve várias).
+  setInterval(async () => {
+    const list = await loadHistory().catch(() => null);
+    if (!list || !list.length) return;
+    if (!pinned && list[0].sha !== runSha && (!state || state.status !== "running")) switchRun(list[0].sha, false);
+    else if (!runSha) { runSha = list[0].sha; connect(); }
+  }, 3000);
+  setInterval(() => state && state.status === "running" && render(), 1000);
+}
+start();
+</script>
+</body>
+</html>

@@ -17,12 +17,14 @@
 // trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
 
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
+import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseReason, stateFiles as androidState, syncClone } from "../worktree/android-release.mjs";
-import { deployCommand, gateGroups, planFor } from "./plan.mjs";
+import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
+import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
+import { createRunState } from "./run-state.mjs";
+import { startPanel } from "./viewer-launch.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
@@ -61,8 +63,9 @@ function stateOf(repo) {
  * Roda um comando num grupo de processo proprio, com a saida num arquivo. Matar o grupo mata os workers do
  * vitest e do gradle junto; so o pnpm morreria com um kill simples e eles ficariam adotados pelo systemd.
  */
-function runStep(step, { cwd, env, logDir, signal }) {
+export function runStep(step, { cwd, env, logDir, signal, reporter }) {
   const started = Date.now();
+  reporter?.stepStarted(step.name);
   const log = join(logDir, `${step.name}.log`);
   return new Promise((resolve) => {
     const out = createWriteStream(log);
@@ -78,6 +81,7 @@ function runStep(step, { cwd, env, logDir, signal }) {
     const finish = (code, reason) => {
       signal?.removeEventListener("abort", kill);
       out.end();
+      reporter?.stepFinished(step.name, { ok: code === 0, aborted: Boolean(signal?.aborted) });
       resolve({ name: step.name, ok: code === 0, code, ms: Date.now() - started, log, aborted: signal?.aborted, reason });
     };
     child.on("error", (error) => finish(127, error.message));
@@ -86,7 +90,7 @@ function runStep(step, { cwd, env, logDir, signal }) {
 }
 
 // Roda as etapas do grupo juntas; na primeira falha derruba as demais.
-async function runGroup(steps, context) {
+export async function runGroup(steps, context) {
   const controller = new AbortController();
   const results = await Promise.all(
     steps.map(async (step) => {
@@ -141,19 +145,52 @@ async function buildExtension(clone, mainRoot, state, sha, context) {
   writeFileSync(state.extension, `${sha}\n`);
 }
 
-function publishApp(clone, mainRoot, target) {
+function publishApp(clone, mainRoot, target, reporter) {
   // O android-release decide sozinho se o app mudou desde o ultimo APK publicado e compila no clone dele.
   const files = androidState(mainRoot);
   const reason = releaseReason(clone, readIfExists(files.published), target);
   if (!reason) {
     console.log("App: nada novo desde o ultimo APK publicado.");
+    reporter?.stepSkipped("apk-drive", "nada novo desde o último APK publicado");
     return Promise.resolve({ ok: true, skipped: true });
   }
   console.log(`App: publicando no Drive (${reason}).`);
   return runStep(
     { name: "apk-drive", command: "node", args: [join(SCRIPT_DIR, "../worktree/android-release.mjs")] },
-    { cwd: mainRoot, env: process.env, logDir: join(stateOf(mainRoot).logs, target) },
+    { cwd: mainRoot, env: process.env, logDir: join(stateOf(mainRoot).logs, target), reporter },
   );
+}
+
+// A execucao em andamento, para o tratamento de erro do fim do arquivo fechar o estado dela.
+let activeRun = null;
+
+function commitMessage(clone, sha) {
+  try {
+    return git(clone, "log", "-1", "--format=%s", sha);
+  } catch {
+    return "";
+  }
+}
+
+// Os grupos e etapas da execucao, todos conhecidos de antemao: o painel mostra o que falta como "aguardando".
+export function runGroups(plan, options, { workers, scriptsDir = SCRIPT_DIR }) {
+  const publish = [];
+  if (!options.gateOnly) {
+    if (!options.noDeploy) publish.push({ name: "deploy" });
+    if (!options.noApp) {
+      publish.push({ name: "apk-drive", soft: true });
+      if (plan.extension) publish.push({ name: "extensao", soft: true });
+    }
+  }
+  return [
+    { id: "setup", title: "Preparação", steps: [{ name: "install" }] },
+    ...gateGroups(plan, { workers, scriptsDir }).map((group, index) => ({
+      id: `gate-${index + 1}`,
+      title: GATE_GROUP_TITLES[index] ?? `Grupo ${index + 1}`,
+      steps: group.map((step) => ({ name: step.name })),
+    })),
+    ...(publish.length ? [{ id: "publish", title: "Publicação e deploy", steps: publish }] : []),
+  ];
 }
 
 async function main(args) {
@@ -206,27 +243,46 @@ async function main(args) {
     GRADLE_OPTS: "-Dorg.gradle.daemon=false",
     ANDROID_HOME: process.env.ANDROID_HOME || join(homedir(), "Android/Sdk"),
   };
-  const context = { cwd: clone, env, logDir };
+
+  // O estado da execucao que o painel local le (viewer.mjs). Tudo o que ele mostra sai daqui e dos logs.
+  const reporter = createRunState({
+    dir: logDir,
+    sha: target,
+    message: commitMessage(clone, target),
+    groups: runGroups(plan, options, { workers }),
+  });
+  activeRun = reporter;
+  // Sem await: subir o painel pode levar alguns segundos e nao pode atrasar o pipeline (o endereco sai no log quando ele sobe).
+  startPanel({ stateDir: state.dir }).catch(() => {});
+  const context = { cwd: clone, env, logDir, reporter };
 
   console.log("\nInstalando dependencias");
-  execFileSync("pnpm", ["install", "--frozen-lockfile"], { cwd: clone, env, stdio: "inherit" });
+  const install = await runStep({ name: "install", command: "pnpm", args: ["install", "--frozen-lockfile"] }, context);
+  if (!install.ok) {
+    reporter.finish("failed", "A instalação das dependências falhou.");
+    throw new Error(`pnpm install falhou (${install.log}). Fim do log:\n${tail(install.log)}`);
+  }
   console.log("\nTestes");
   if (!(await gate(plan, context, workers))) {
     mkdirSync(state.dir, { recursive: true });
     writeFileSync(state.failed, `${target}\n`);
     console.error("\nOs testes falharam: nada foi publicado nem implantado.");
+    reporter.finish("failed", "Os testes falharam: nada foi publicado nem implantado.");
     process.exit(1);
   }
-  if (options.gateOnly) return console.log("\nTestes passaram (--gate-only: nada publicado).");
+  if (options.gateOnly) {
+    reporter.finish("passed", "Testes passaram (--gate-only: nada publicado).");
+    return console.log("\nTestes passaram (--gate-only: nada publicado).");
+  }
 
   console.log("\nPublicacao e deploy");
   const jobs = [];
   if (!options.noDeploy) {
     jobs.push(
-      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir }).then((result) => ({ ...result, critical: true })),
+      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir, reporter }).then((result) => ({ ...result, critical: true })),
     );
   }
-  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target).then((result) => ({ ...result, name: "apk-drive" })));
+  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter).then((result) => ({ ...result, name: "apk-drive" })));
   if (plan.extension && !options.noApp) {
     jobs.push(
       buildExtension(clone, mainRoot, state, target, context)
@@ -245,12 +301,18 @@ async function main(args) {
     writeFileSync(state.deployed, `${target}\n`);
     rmSync(state.failed, { force: true });
     console.log(`\nImplantado: ${target.slice(0, 9)}.`);
+    reporter.finish("passed", `Implantado: ${target.slice(0, 9)}.`);
+  } else if (!deployResult) {
+    reporter.finish("passed", "Publicação concluída (--no-deploy: nada implantado).");
+  } else {
+    reporter.finish("failed", "O deploy falhou.");
   }
   if (deployResult && !deployResult.ok) process.exit(1);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   main(process.argv.slice(2)).catch((error) => {
+    activeRun?.finish("failed", error.message.split("\n")[0]);
     console.error(error.message);
     process.exit(1);
   });
