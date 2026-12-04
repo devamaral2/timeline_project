@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  DEPLOY_REPORT_BODY_LIMIT_BYTES,
   DEVICE_PERMISSIONS_HEADER,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
   TRANSCRIPTION_WORK_PERMISSION,
@@ -432,6 +433,24 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
         body: bodyOf("title", 200 * 1024),
       });
       expect(device.status).toBe(413);
+    });
+
+    it("aceita no relato de deploy até o teto próprio e recusa um byte acima", async () => {
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+
+      const atLimit = await fetch(`${proxy.base}/api/deploy-report/runs/run-1`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES),
+      });
+      expect(atLimit.status).toBe(401);
+
+      const aboveLimit = await fetch(`${proxy.base}/api/deploy-report/runs/run-1`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES + 1),
+      });
+      expect(aboveLimit.status).toBe(413);
     });
 
     it("aceita na entrega da transcrição até o teto e recusa um byte acima", async () => {

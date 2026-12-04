@@ -8,7 +8,7 @@ import { authenticateDeviceKey } from "../auth-core/security/device-key-authenti
 import type { SigningKeyService } from "../auth-core/security/signing-key.service";
 import { SECURITY_POLICY } from "../config/security-policy";
 import type { RuntimeEnv } from "../config/env";
-import { DEVICE_ROUTE_PREFIX, type DeviceKeyIdentity } from "../domain/device-keys/device-key";
+import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
 import { forwardToApi } from "../http/api-proxy/api-gateway.forward";
 import { policyFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
 import { AccessDeniedError } from "../common/errors";
@@ -28,8 +28,10 @@ export interface ApiProxyDependencies {
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
 }
 
-/** A porta exclusiva da chave de dispositivo; vence o proxy geral de `/api/*`. */
-export const DEVICE_PROXY_PATH = `/${DEVICE_ROUTE_PREFIX}/*`;
+/** A porta do serviço local de transcrição, só para a chave de dispositivo; vence o proxy geral de `/api/*`. */
+export const DEVICE_PROXY_PATH = "/api/transcription-worker/*";
+/** A porta do relato de deploy do pipeline local, com o teto de corpo próprio. */
+export const DEPLOY_REPORT_PROXY_PATH = "/api/deploy-report/*";
 /** A porta da Leitura diária, com o teto maior que o das rotas comuns. */
 export const DAILY_READING_PROXY_PATH = "/api/tasks/daily-reading";
 /** A porta da entrega do serviço local de transcrição. */
@@ -109,6 +111,10 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
 const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
     const key: DeviceKeyIdentity = await authenticateDeviceKey(headerCarrier(request), deps.deviceKeyAuthenticator);
+    // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber (com `..` resolvido).
+    if (!permissionAllowsPath(key.permission, new URL(request.url, deps.env.apiServiceUrl).pathname)) {
+      throw new AccessDeniedError("device key does not open this route");
+    }
     await forwardToApi(deps.env, request, reply, {
       "x-auth-user-id": key.userId,
       [DEVICE_PERMISSIONS_HEADER]: key.permission,
@@ -135,6 +141,12 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
       method: "ALL",
       path: DELIVERY_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxDeliveryBodyBytes,
+      handler: device,
+    },
+    {
+      method: "ALL",
+      path: DEPLOY_REPORT_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxDeployReportBodyBytes,
       handler: device,
     },
     {
