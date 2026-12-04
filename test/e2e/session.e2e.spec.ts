@@ -1,27 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
-import { createE2eUserForFile } from "./create-file-user";
+import { createE2eUserForFile, type E2eUser } from "./create-file-user";
+import { fillLoginForm, signInThroughScreen } from "./login-screen";
+import { browserGetStatus } from "./session-status";
+import { webUrl } from "./web-url";
 import { createTaskThroughApi } from "./task-api";
 
 // Um usuario so, mas cada cenario entra pela tela no proprio contexto: cada login e uma sessao propria no Auth,
 // entao sair ou revogar num cenario nao derruba os outros.
-let user: Awaited<ReturnType<typeof createE2eUserForFile>>;
+let user: E2eUser;
 test.beforeAll(async () => { user = await createE2eUserForFile(__filename); });
 
-const webUrl = (path = "") => `${process.env.E2E_WEB_URL}${path}`;
 const loginForm = (page: Page) => page.getByRole("region", { name: "Entrar na conta" });
-
-async function fillLogin(page: Page) {
-  await page.getByLabel("E-mail").fill(user.email);
-  await page.getByLabel("Senha").fill(user.password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-}
 
 async function signInThroughLogin(page: Page) {
   await blockExternalBrowserRequests(page);
-  await page.goto(webUrl());
-  await fillLogin(page);
-  await expect(page).toHaveURL(webUrl(`/${user.id}`));
+  await signInThroughScreen(page, user);
 }
 
 test("a protected page opened without a session leads to the login and returns to it after signing in", async ({ page }) => {
@@ -30,7 +24,7 @@ test("a protected page opened without a session leads to the login and returns t
 
   await expect(loginForm(page)).toBeVisible();
   await expect(page).not.toHaveURL(/\/tarefas/);
-  await fillLogin(page);
+  await fillLoginForm(page, user);
 
   await expect(page).toHaveURL(webUrl(`/${user.id}/tarefas`));
   await expect(page.getByRole("navigation", { name: "Navegação inferior" })).toBeVisible();
@@ -40,7 +34,7 @@ test("a login destination that points to another site is ignored", async ({ page
   await blockExternalBrowserRequests(page);
   await page.goto(webUrl("/?next=//example.com/roubo"));
   await expect(loginForm(page)).toBeVisible();
-  await fillLogin(page);
+  await fillLoginForm(page, user);
 
   await expect(page).toHaveURL(webUrl(`/${user.id}`));
 });
@@ -63,10 +57,8 @@ test("signing out ends the session and going back in the browser shows none of t
   await page.goBack();
   await expect(page.getByText(title)).toHaveCount(0);
   await expect(loginForm(page)).toBeVisible();
-  const status = await page.evaluate(async () => (await fetch("/api/tasks", { credentials: "same-origin" })).status);
-  expect(status).toBe(401);
-  const session = await page.evaluate(async () => (await fetch("/api/session", { credentials: "same-origin" })).status);
-  expect(session).toBe(401);
+  expect(await browserGetStatus(page, "/api/tasks")).toBe(401);
+  expect(await browserGetStatus(page, "/api/session")).toBe(401);
 });
 
 test("a session that expires in the middle of use leads to the login with a message", async ({ page, browser }) => {

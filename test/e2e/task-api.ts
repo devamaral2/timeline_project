@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { webUrl } from "./web-url";
 
 /**
  * Prepara e muda tarefas pela API, com a sessão do próprio usuário logado (o mesmo caminho que o app usa, pelo
@@ -29,20 +30,16 @@ export interface ApiTask {
   subtaskIds: string[];
 }
 
-function apiUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
-
 /** Cria um projeto do usuário e devolve o id. */
 export async function createProjectThroughApi(page: Page, name: string): Promise<string> {
-  const response = await page.request.post(apiUrl("/api/projects"), { data: { name } });
+  const response = await page.request.post(webUrl("/api/projects"), { data: { name } });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { id: string }).id;
 }
 
 /** Cria a tarefa e devolve o id. Com `status`, ela aparece na lista de tarefas; sem, é só agenda. */
 export async function createTaskThroughApi(page: Page, fields: ApiTaskFields): Promise<string> {
-  const response = await page.request.post(apiUrl("/api/tasks"), {
+  const response = await page.request.post(webUrl("/api/tasks"), {
     data: fields,
     headers: { "Idempotency-Key": crypto.randomUUID() },
   });
@@ -51,7 +48,7 @@ export async function createTaskThroughApi(page: Page, fields: ApiTaskFields): P
 }
 
 export async function readTaskThroughApi(page: Page, taskId: string): Promise<ApiTask> {
-  const response = await page.request.get(apiUrl(`/api/tasks/${taskId}`));
+  const response = await page.request.get(webUrl(`/api/tasks/${taskId}`));
   expect(response.status()).toBe(200);
   return (await response.json()) as ApiTask;
 }
@@ -59,7 +56,7 @@ export async function readTaskThroughApi(page: Page, taskId: string): Promise<Ap
 /** Muda a tarefa como outra aba faria: lê a revisão de agora e grava com ela. Devolve a revisão nova. */
 export async function editTaskThroughApi(page: Page, taskId: string, patch: Partial<ApiTaskFields>): Promise<number> {
   const current = await readTaskThroughApi(page, taskId);
-  const response = await page.request.patch(apiUrl(`/api/tasks/${taskId}`), {
+  const response = await page.request.patch(webUrl(`/api/tasks/${taskId}`), {
     data: { ...patch, expectedRevision: current.revision },
   });
   expect(response.status()).toBe(204);
@@ -86,7 +83,7 @@ export async function createRecurrenceThroughApi(
   rule: ApiRecurrenceRule,
   template: Pick<ApiTaskFields, "name" | "description" | "priority" | "status" | "tags" | "projectId">,
 ): Promise<string> {
-  const response = await page.request.post(apiUrl("/api/recurrences"), {
+  const response = await page.request.post(webUrl("/api/recurrences"), {
     data: { ...rule, template },
     headers: { "Idempotency-Key": crypto.randomUUID() },
   });
@@ -104,14 +101,14 @@ export interface ApiArtifact {
 }
 
 export async function readArtifactThroughApi(page: Page, artifactId: string): Promise<ApiArtifact> {
-  const response = await page.request.get(apiUrl(`/api/artifacts/${artifactId}`));
+  const response = await page.request.get(webUrl(`/api/artifacts/${artifactId}`));
   expect(response.status()).toBe(200);
   return (await response.json()) as ApiArtifact;
 }
 
 /** Cria uma nota de texto (artefato) do usuário e devolve o id. */
 export async function createNoteThroughApi(page: Page, name: string, body: string): Promise<string> {
-  const response = await page.request.post(apiUrl("/api/artifacts"), {
+  const response = await page.request.post(webUrl("/api/artifacts"), {
     data: { name, type: "text", data: { body } },
     headers: { "Idempotency-Key": crypto.randomUUID() },
   });

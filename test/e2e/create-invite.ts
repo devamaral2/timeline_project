@@ -5,6 +5,7 @@ import { openAuthDatabase } from "../../apps/auth/src/db/client";
 import { inviteLink } from "../../apps/auth/src/domain/invites/invite";
 import { ANONYMOUS_CONTEXT } from "../../apps/auth/src/common/request-context";
 import { createTestUserForFile } from "../../apps/auth/src/testing/test-user";
+import { webUrl } from "./web-url";
 
 /**
  * Convite pendente como fixture: o mesmo repositorio que o endpoint admin usa grava o convidado `pending_invite`, o
@@ -38,5 +39,5 @@ export async function createE2eInviteForFile(file: string, options: { expired?: 
   } finally {
     await database.close();
   }
-  return { ...user, token, link: inviteLink(new URL(process.env.E2E_WEB_URL!), token) };
+  return { ...user, token, link: inviteLink(new URL(webUrl()), token) };
 }

@@ -1,30 +1,20 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { createRecurrenceThroughApi, createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
+import { MOBILE } from "./profiles";
+import { TIMELINE_ZONE, todayInTimeline } from "./timeline-day";
 
 const { test } = signedInTest(__filename);
-
-// Roda tambem no perfil de celular (`mobile` em playwright.config.ts).
-const MOBILE = { tag: "@mobile" };
 
 // O navegador fica em UTC de propósito: a agenda tem que seguir o fuso da timeline (America/Sao_Paulo, UTC-3), e não o da máquina.
 test.use({ timezoneId: "UTC", locale: "pt-BR" });
 
-const TIMELINE_ZONE = "America/Sao_Paulo";
 // A agenda abre em "hoje" do servidor (a máquina), e o calendário só anda mês a mês: datas fixas de 2031 custavam ~50 cliques.
 // Os cenários usam um dia âncora a ~10 dias de hoje (SP), no meio do mês, e fixam o relógio do navegador nele.
 
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
-
 function shiftDay(dayKey: string, days: number): string {
   return new Date(Date.parse(`${dayKey}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-}
-
-/** O dia civil de hoje em São Paulo: o servidor da agenda abre nele, e é de onde o teste conta os meses até o dia que quer. */
-function todayInTimeline(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIMELINE_ZONE }).format(new Date());
 }
 
 function pt(dayKey: string, options: Intl.DateTimeFormatOptions): string {

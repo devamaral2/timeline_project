@@ -1,11 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import { createProjectThroughApi, createTaskThroughApi, editTaskThroughApi, readTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
+import { MOBILE } from "./profiles";
 
 const { test } = signedInTest(__filename);
-
-// Roda tambem no perfil de celular (`mobile` em playwright.config.ts).
-const MOBILE = { tag: "@mobile" };
 
 // 14:00 e 15:30 no fuso da timeline (America/Sao_Paulo, UTC-3), num sabado distante: nunca vira "atrasada".
 const STARTS_AT = "2031-03-15T17:00:00Z";
@@ -13,10 +12,6 @@ const ENDS_AT = "2031-03-15T18:30:00Z";
 
 const STALE_ON_DETAIL = "Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira e tente de novo.";
 const STALE_ON_EDIT = "Esta tarefa mudou em outro lugar. Carregamos a versão atual; confira o que você digitou e salve de novo.";
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 /** A linha "Início", "Término", "Projeto" ou "Tags" da seção Informações: o valor vem sempre ligado ao rótulo. */
 function fact(page: Page, label: string) {

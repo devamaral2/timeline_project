@@ -1,8 +1,7 @@
 import { test as base, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { blockExternalBrowserRequests } from "./browser-network";
-import { createE2eUserForFile } from "./create-file-user";
-
-type E2eUser = Awaited<ReturnType<typeof createE2eUserForFile>>;
+import { createE2eUserForFile, type E2eUser } from "./create-file-user";
+import { signInThroughScreen } from "./login-screen";
 type StorageState = Exclude<NonNullable<BrowserContextOptions["storageState"]>, string>;
 
 async function signIn(browser: Browser, user: E2eUser): Promise<StorageState> {
@@ -12,11 +11,7 @@ async function signIn(browser: Browser, user: E2eUser): Promise<StorageState> {
   try {
     const page = await context.newPage();
     await blockExternalBrowserRequests(page);
-    await page.goto(process.env.E2E_WEB_URL!);
-    await page.getByLabel("E-mail").fill(user.email);
-    await page.getByLabel("Senha").fill(user.password);
-    await page.getByRole("button", { name: "Entrar" }).click();
-    await page.waitForURL(new RegExp(`/${user.id}$`));
+    await signInThroughScreen(page, user);
     return await context.storageState();
   } finally {
     await context.close();

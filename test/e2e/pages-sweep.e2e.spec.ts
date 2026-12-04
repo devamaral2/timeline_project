@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page, type Request } from "@playwright/test";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 /**
  * Varredura de páginas: cada `page.tsx` do web abre sem erro de página, sem `console.error` e sem requisição para
@@ -14,10 +15,6 @@ import { signedInTest } from "./signed-in-test";
 const { test } = signedInTest(__filename);
 
 const APP_DIR = path.resolve(__dirname, "../../apps/web/src/app");
-
-function webUrl(pathname: string): string {
-  return `${process.env.E2E_WEB_URL}${pathname}`;
-}
 
 interface Seed {
   taskName: string;
@@ -148,10 +145,16 @@ const CASES: PageCase[] = [
 /** Páginas que não entram na varredura, cada uma com o motivo. Vazio de propósito: página nova entra em `CASES`. */
 const EXCEPTIONS: Record<string, string> = {};
 
-/** Um dado só de cada tipo por execução, criado pela API na primeira página que precisa (os testes do arquivo rodam em série). */
-let seeded: Promise<Seed> | undefined;
-function seedOnce(page: Page): Promise<Seed> {
-  seeded ??= (async () => {
+/**
+ * Um dado só de cada tipo por usuário, criado pela API na primeira página que precisa. A chave é o usuário: com a ordem
+ * aleatória e mais de um worker, o `beforeAll` de `signedInTest` pode rodar de novo no mesmo processo, com usuários
+ * novos, e o dado semeado para o anterior não existe para eles.
+ */
+const seeded = new Map<string, Promise<Seed>>();
+function seedOnce(page: Page, userId: string): Promise<Seed> {
+  const existing = seeded.get(userId);
+  if (existing) return existing;
+  const seed = (async () => {
     const stamp = Date.now();
     const projectName = `Projeto da varredura ${stamp}`;
     const projectId = await createProjectThroughApi(page, projectName);
@@ -167,19 +170,22 @@ function seedOnce(page: Page): Promise<Seed> {
     const noteId = await createNoteThroughApi(page, noteName, "Texto da nota para a varredura.");
     return { taskName, taskId, projectName, projectId, noteName, noteId };
   })();
-  return seeded;
+  seeded.set(userId, seed);
+  return seed;
 }
 
 interface Problems {
   pageErrors: string[];
   consoleErrors: string[];
   externalRequests: string[];
+  /** As requisições que a página já começou e ainda não terminaram (nem falharam). */
+  inFlight: Set<Request>;
 }
 
 /** Registra tudo o que uma página faz de errado desde já (antes da navegação). */
 function watchProblems(page: Page, expectedUnauthorized: string[] = []): Problems {
-  const problems: Problems = { pageErrors: [], consoleErrors: [], externalRequests: [] };
-  const appOrigin = new URL(process.env.E2E_WEB_URL!).origin;
+  const problems: Problems = { pageErrors: [], consoleErrors: [], externalRequests: [], inFlight: new Set() };
+  const appOrigin = new URL(webUrl()).origin;
   page.on("pageerror", (error) => problems.pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() !== "error") return;
@@ -191,10 +197,23 @@ function watchProblems(page: Page, expectedUnauthorized: string[] = []): Problem
   });
   // `blockExternalBrowserRequests` aborta o que sai da origem do app; aqui cada tentativa vira falha do teste.
   page.on("request", (request) => {
+    problems.inFlight.add(request);
     const url = new URL(request.url());
     if ((url.protocol === "http:" || url.protocol === "https:") && url.origin !== appOrigin) problems.externalRequests.push(request.url());
   });
+  page.on("requestfinished", (request) => problems.inFlight.delete(request));
+  page.on("requestfailed", (request) => problems.inFlight.delete(request));
   return problems;
+}
+
+/**
+ * Deixa chamadas e efeitos que vêm depois do primeiro conteúdo terminarem antes do veredito: espera a página não ter
+ * requisição em andamento, dá dois quadros de animação (efeitos que disparam outra chamada) e confere de novo.
+ */
+async function waitForPageToSettle(page: Page, problems: Problems) {
+  await expect.poll(() => problems.inFlight.size, { message: "requisições ainda em andamento" }).toBe(0);
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect.poll(() => problems.inFlight.size, { message: "requisições disparadas depois do primeiro conteúdo" }).toBe(0);
 }
 
 /** Abre o endereço em `target` e exige que a página apareça sem erro de página, sem `console.error` e sem requisição externa. */
@@ -202,8 +221,7 @@ async function expectCleanOpen(target: Page, label: string, address: string, rea
   const problems = watchProblems(target, expectedUnauthorized);
   await target.goto(webUrl(address));
   await ready();
-  // Deixa chamadas e efeitos que vêm depois do primeiro conteúdo terminarem antes do veredito.
-  await target.waitForLoadState("networkidle");
+  await waitForPageToSettle(target, problems);
 
   expect.soft(problems.pageErrors, `erros de página em ${label}`).toEqual([]);
   expect.soft(problems.consoleErrors, `console.error em ${label}`).toEqual([]);
@@ -224,7 +242,7 @@ async function withVisitorPage(browser: Browser, run: (page: Page) => Promise<vo
 
 for (const pageCase of CASES) {
   test(`the page ${pageCase.route} opens with no page error, no console error and no external request`, async ({ page, browser, owner }) => {
-    const scenario: Scenario = { userId: owner.id, seed: await seedOnce(page) };
+    const scenario: Scenario = { userId: owner.id, seed: await seedOnce(page, owner.id) };
     const sweep = (target: Page) => expectCleanOpen(target, pageCase.route, pageCase.open(scenario), () => pageCase.ready(target, scenario), pageCase.expectedUnauthorized);
     if (pageCase.as === "owner") await sweep(page);
     else await withVisitorPage(browser, sweep);

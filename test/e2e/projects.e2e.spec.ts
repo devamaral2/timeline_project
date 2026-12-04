@@ -2,15 +2,12 @@ import { expect, type Page } from "@playwright/test";
 import { createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
 import { createTaskThroughForm } from "./task-form";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
 // O projeto padrao de cada usuario (ADR 0022): o nome e sempre `diario`.
 const DEFAULT_PROJECT = "diario";
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 /** A linha "Projeto" da seção Informações dos detalhes da tarefa. */
 function projectFact(page: Page) {

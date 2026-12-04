@@ -1,12 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { createTaskThroughApi, readTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 /** O cabeçalho da gaveta da principal: o rótulo carrega o nome da principal e "N de M feitas". */
 function drawerToggle(page: Page, parent: string, progress: string) {

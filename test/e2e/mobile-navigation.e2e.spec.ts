@@ -1,15 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import { createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
 // So o perfil de celular roda este arquivo (`@mobile-only`): a barra inferior e a forma de navegar no celular.
 const MOBILE_ONLY = { tag: "@mobile-only" };
-
-function webUrl(path: string): string {
-  return `${process.env.E2E_WEB_URL}${path}`;
-}
 
 const bar = (page: Page) => page.getByRole("navigation", { name: "Navegação inferior" });
 const tab = (page: Page, name: string) => bar(page).getByRole("link", { name });
