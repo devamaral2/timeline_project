@@ -103,6 +103,20 @@ test "$API_STATUS" = 401
 
 printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
 
+# Limpeza de imagens: cada release deixava ~2 GB no Docker e no containerd do k3s (49 GB em ~90 releases), mais um
+# build cache sem teto. Mantém só a release atual e a anterior (rollback). Fica depois do release.env e com `|| true`:
+# falha aqui nunca derruba uma release que já está no ar.
+PREV=$(grep -oE '[0-9a-f]{40}' /opt/braid/previous-release.env 2>/dev/null | head -1 || true)
+docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^braid-' \
+  | grep -vE ":(${SHA}|${PREV:-none})$" | xargs -r docker rmi || true
+docker builder prune -f --keep-storage 10GB || true
+# No k3s só com todos os rollouts assentados (inclui o mcp): imagem de pod que ainda não subiu não pode sair.
+if [[ "$MCP_READY" == 1 ]]; then
+  k3s crictl images 2>/dev/null | awk 'NR>1 && $1 ~ /braid-/ {print $1 ":" $2}' \
+    | grep -vE ":(${SHA}|${PREV:-none})$" \
+    | xargs -r -n1 k3s crictl --timeout 10m rmi || true
+fi
+
 # Depois de registrar a release: uma falha aqui deixa o deploy vermelho, mas as
 # aplicacoes ja estao no ar na versao nova.
 bash ops/production/sync-hermes-skills.sh "$ROOT"
