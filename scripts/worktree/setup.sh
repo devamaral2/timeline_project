@@ -36,6 +36,27 @@ bash "$SCRIPT_DIR/hosts.sh" ready
 
 WORKTREE_PATH="$1"
 shift
+# Toda worktree nova parte da origin/main, nunca do HEAD de quem chamou. Se os
+# argumentos criam uma branch (-b/-B) ou destacam o HEAD (--detach) e nao trazem
+# ponto de partida, acrescenta origin/main. Um ponto de partida explicito (ou uma
+# branch ja existente, sem -b) vence.
+creates_branch=0
+has_start_point=0
+skip_next=0
+for arg in "$@"; do
+  if [ "$skip_next" -eq 1 ]; then skip_next=0; continue; fi
+  case "$arg" in
+    -b|-B) creates_branch=1; skip_next=1 ;;
+    --detach) creates_branch=1 ;;
+    -*) ;;
+    *) has_start_point=1 ;;
+  esac
+done
+if [ "$creates_branch" -eq 1 ] && [ "$has_start_point" -eq 0 ]; then
+  git fetch origin main || echo "Aviso: git fetch falhou; usando a origin/main ja baixada." >&2
+  set -- --no-track "$@" origin/main
+fi
+
 echo "[0/8] Criando a worktree (git worktree add)"
 git worktree add "$WORKTREE_PATH" "$@"
 
