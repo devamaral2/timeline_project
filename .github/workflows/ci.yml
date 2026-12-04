@@ -165,6 +165,10 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
       - name: E2E (isolated SQLite databases, mocked external services)
+        # Ordem aleatoria dos arquivos a cada execucao (a semente sai no log); orcamento e o que fazer se estourar: docs/runbook/e2e.md.
+        timeout-minutes: 15
+        env:
+          BRAID_E2E_SHUFFLE: "1"
         run: pnpm run --silent test:e2e:ai
       - name: Upload Playwright traces
         if: failure()
