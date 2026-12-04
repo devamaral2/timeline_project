@@ -23,7 +23,12 @@ export function sessionEndedNotice(search: string): string | null {
 export function destinationAfterLogin(search: string, userId: string): string {
   const home = `/${userId}`;
   const next = new URLSearchParams(search).get(NEXT_PARAM);
-  if (!next || /[\u0000-\u001f\\]/.test(next)) return home;
+  if (!next || hasUnsafeCharacter(next)) return home;
   const own = next === home || next.startsWith(`${home}/`) || next.startsWith(`${home}?`) || next.startsWith(`${home}#`);
   return own ? next : home;
+}
+
+/** Controle e barra invertida: o navegador os trata como `/` ou os descarta, e `/\\host` viraria outro site. */
+function hasUnsafeCharacter(path: string): boolean {
+  return [...path].some((char) => char === "\\" || char.charCodeAt(0) < 0x20);
 }
