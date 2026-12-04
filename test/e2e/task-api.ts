@@ -62,3 +62,31 @@ export async function editTaskThroughApi(page: Page, taskId: string, patch: Part
   expect(response.status()).toBe(204);
   return (await readTaskThroughApi(page, taskId)).revision;
 }
+
+/** A regra de uma série, como a API recebe: `byWeekday` é o bitmask (bit 0 = domingo); datas são dias civis `YYYY-MM-DD` no `timeZone`. */
+export interface ApiRecurrenceRule {
+  frequency: "daily" | "weekly" | "monthly" | "yearly";
+  interval: number;
+  byWeekday?: number;
+  byMonthDay?: number;
+  byMonth?: number;
+  timeOfDay: string;
+  durationMinutes?: number;
+  timeZone: string;
+  startsOn: string;
+  endsOn?: string;
+}
+
+/** Cria uma série (a regra e a tarefa que cada ocorrência copia) e devolve o id. As ocorrências nascem quando a agenda é lida. */
+export async function createRecurrenceThroughApi(
+  page: Page,
+  rule: ApiRecurrenceRule,
+  template: Pick<ApiTaskFields, "name" | "description" | "priority" | "status" | "tags" | "projectId">,
+): Promise<string> {
+  const response = await page.request.post(apiUrl("/api/recurrences"), {
+    data: { ...rule, template },
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });
+  expect(response.status()).toBe(201);
+  return ((await response.json()) as { recurrenceId: string }).recurrenceId;
+}
