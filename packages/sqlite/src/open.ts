@@ -24,8 +24,9 @@ export function openMigratedDatabase(path: string, options: OpenMigratedOptions)
         const { count } = database.handle.prepare("SELECT count(*) AS count FROM schema_migrations").get() as {
           count: number;
         };
+        if (count === 0) return;
         const [first] = pending;
-        if (count === 0 || !first) return;
+        if (!first) throw new Error("beforeApply foi chamado sem migrations pendentes");
         const base = `${path}.antes-de-${first.name.replace(/\.sql$/, "")}`;
         // `VACUUM INTO` nao sobrescreve: uma tentativa anterior que falhou ja deixou a copia dela.
         const target = existsSync(`${base}.sqlite`) ? `${base}-${Date.now()}.sqlite` : `${base}.sqlite`;
