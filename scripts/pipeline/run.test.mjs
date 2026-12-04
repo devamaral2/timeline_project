@@ -36,7 +36,7 @@ test("contratos mudam o mobile e a extensao", () => {
 test("o gate poe o barato antes e o e2e por ultimo", () => {
   const groups = gateGroups({ mobileTests: false }, { workers: 3, scriptsDir: "/s" });
   assert.deepEqual(groups.map((group) => group.map((step) => step.name)), [
-    ["biome", "typecheck"],
+    ["biome", "typecheck", "ops"],
     ["unit", "build"],
     ["integration"],
     ["e2e"],
@@ -49,12 +49,13 @@ test("os testes saem com reporter que lista cada teste, nao com os scripts quiet
   assert.match(steps.unit, /test:unit:log/);
   assert.match(steps.integration, /test:integration:log/);
   assert.match(steps.e2e, /\btest:e2e$/);
+  assert.match(steps.ops, /\bops:test$/);
   for (const text of Object.values(steps)) assert.doesNotMatch(text, /:ai\b/);
 });
 
 test("os testes do mobile entram no primeiro grupo so quando o mobile mudou", () => {
   const withMobile = gateGroups({ mobileTests: true }, { workers: 3, scriptsDir: "/s" })[0].map((step) => step.name);
-  assert.deepEqual(withMobile, ["biome", "typecheck", "mobile"]);
+  assert.deepEqual(withMobile, ["biome", "typecheck", "ops", "mobile"]);
 });
 
 test("o deploy e o mesmo ssh do Actions e recusa SHA que nao e um commit inteiro", () => {
@@ -83,9 +84,9 @@ test("os grupos da execucao listam de antemao todas as etapas que o pipeline vai
     runGroups(plan, { gateOnly: false, noDeploy: false, noApp: false, ...options }, { workers: 3, scriptsDir: "/s" }).map((group) =>
       group.steps.map((step) => step.name),
     );
-  assert.deepEqual(names({}), [["install"], ["biome", "typecheck"], ["unit", "build"], ["integration"], ["e2e"], ["deploy", "apk-drive"]]);
+  assert.deepEqual(names({}), [["install"], ["biome", "typecheck", "ops"], ["unit", "build"], ["integration"], ["e2e"], ["deploy", "apk-drive"]]);
   assert.deepEqual(names({}, { mobileTests: true, extension: true }).flat(), [
-    "install", "biome", "typecheck", "mobile", "unit", "build", "integration", "e2e", "deploy", "apk-drive", "extensao",
+    "install", "biome", "typecheck", "ops", "mobile", "unit", "build", "integration", "e2e", "deploy", "apk-drive", "extensao",
   ]);
   assert.equal(names({ gateOnly: true }).length, 5, "sem publicacao em --gate-only");
   assert.deepEqual(names({ noApp: true }).at(-1), ["deploy"]);

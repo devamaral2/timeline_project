@@ -34,11 +34,13 @@ filter and run everything):
 pnpm run test:e2e:ai test/e2e/agenda.e2e.spec.ts          # one file
 pnpm run test:e2e:ai -g "near UTC midnight"               # one scenario by title
 pnpm run test:e2e:ai --project=mobile                     # one profile (desktop | mobile)
-BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai                  # random file order (prints the seed); CI runs this way
+BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai                  # random file order (prints the seed); manual only
 ```
 
-A failing scenario leaves `trace.zip` under `test/e2e/test-results/<test>/` (the pipeline: `logs/<sha>/e2e-results/`;
-CI: artifact `playwright-traces`): `pnpm exec playwright show-trace <trace.zip>`.
+A failing scenario leaves `trace.zip` under `test/e2e/test-results/<test>/` (the pipeline: `logs/<sha>/e2e-results/`): `pnpm exec playwright show-trace <trace.zip>`.
+
+No test runs on GitHub Actions: the CI workflow only lints, typechecks and builds. Tests run in the local
+pipeline (`pnpm pipeline --gate-only`, see `docs/runbook/pipeline-local.md`) and on your machine.
 
 Use `test:integration` for API/Auth integration tests and `test:e2e` for the
 full Web → Auth → API flow.

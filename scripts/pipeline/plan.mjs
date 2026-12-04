@@ -57,11 +57,13 @@ export function gateGroups(plan, { workers, scriptsDir }) {
   const pnpm = (name, ...args) => ({ name, command: "pnpm", args });
   const lint = pnpm("biome", "lint", "--filter=!@repo/mobile");
   const typecheck = pnpm("typecheck", "typecheck", "--filter=!@repo/mobile");
+  // Os testes dos scripts de deploy (reuso de imagens) rodavam so no CI do GitHub; sem o CI, rodam aqui.
+  const ops = pnpm("ops", "run", "--silent", "ops:test");
   const mobile = plan.mobileTests
     ? [{ name: "mobile", command: "bash", args: [`${scriptsDir}/mobile.sh`] }]
     : [];
   return [
-    [lint, typecheck, ...mobile],
+    [lint, typecheck, ops, ...mobile],
     [
       {
         name: "unit",
