@@ -108,3 +108,13 @@ export async function readArtifactThroughApi(page: Page, artifactId: string): Pr
   expect(response.status()).toBe(200);
   return (await response.json()) as ApiArtifact;
 }
+
+/** Cria uma nota de texto (artefato) do usuário e devolve o id. */
+export async function createNoteThroughApi(page: Page, name: string, body: string): Promise<string> {
+  const response = await page.request.post(apiUrl("/api/artifacts"), {
+    data: { name, type: "text", data: { body } },
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });
+  expect(response.status()).toBe(201);
+  return ((await response.json()) as { artifactId: string }).artifactId;
+}
