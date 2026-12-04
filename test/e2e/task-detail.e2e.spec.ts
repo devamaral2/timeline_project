@@ -4,6 +4,9 @@ import { signedInTest } from "./signed-in-test";
 
 const { test } = signedInTest(__filename);
 
+// Roda tambem no perfil de celular (`mobile` em playwright.config.ts).
+const MOBILE = { tag: "@mobile" };
+
 // 14:00 e 15:30 no fuso da timeline (America/Sao_Paulo, UTC-3), num sabado distante: nunca vira "atrasada".
 const STARTS_AT = "2031-03-15T17:00:00Z";
 const ENDS_AT = "2031-03-15T18:30:00Z";
@@ -34,7 +37,7 @@ async function openStatusChoice(page: Page, current: string, title: string) {
   await page.getByRole("button", { name: `Status: ${current}. Trocar status de ${title}` }).click();
 }
 
-test("the task detail shows what was saved: title, times, tags, project and description", async ({ page, owner }) => {
+test("the task detail shows what was saved: title, times, tags, project and description", MOBILE, async ({ page, owner }) => {
   const title = `Reformar a cozinha ${Date.now()}`;
   const project = `Casa nova ${Date.now()}`;
   const projectId = await createProjectThroughApi(page, project);
@@ -61,7 +64,7 @@ test("the task detail shows what was saved: title, times, tags, project and desc
   await expect(page.getByRole("button", { name: `Prioridade: Alta. Trocar prioridade de ${title}` })).toBeVisible();
 });
 
-test("an edit shows in the detail and in the list", async ({ page, owner }) => {
+test("an edit shows in the detail and in the list", MOBILE, async ({ page, owner }) => {
   const stamp = Date.now();
   const title = `Revisar o contrato ${stamp}`;
   const newTitle = `Contrato assinado ${stamp}`;

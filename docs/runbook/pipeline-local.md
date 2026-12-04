@@ -25,6 +25,23 @@ termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle);
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
 
+### Perfis do e2e: desktop e celular
+
+O e2e tem dois projetos do Playwright (`test/e2e/playwright.config.ts`). `desktop` roda a suíte inteira, menos os
+cenários marcados `@mobile-only`. `mobile` (janela 390x844, `isMobile` e toque) roda só os cenários marcados com a tag
+`@mobile` ou `@mobile-only`: criar, abrir e editar tarefa, a agenda e a barra inferior de navegação. O `test:e2e` do
+pipeline e do CI roda os dois, e o `list` mostra o projeto antes de cada teste (`[mobile] › arquivo › título`). Para
+rodar só um perfil, o pnpm repassa a flag sem `--` (com `--` literal o Playwright ignora o filtro e roda tudo):
+
+```bash
+pnpm run test:e2e:ai --project=mobile
+pnpm run test:e2e:ai --project=desktop
+```
+
+Marcar um cenário para o celular: `test("título", { tag: "@mobile" }, async (...) => ...)`; o título não muda e o
+perfil `desktop` continua rodando o cenário. Cenário que só faz sentido no celular leva `@mobile-only` (não roda no
+`desktop`). Cada perfil cria os próprios usuários por arquivo, então os dois podem rodar na mesma execução.
+
 ### Rastro do Playwright (trace) quando o e2e falha
 
 Cada teste do e2e que falha deixa um `trace.zip` (ações, capturas, rede e console, para diagnosticar sem rodar de

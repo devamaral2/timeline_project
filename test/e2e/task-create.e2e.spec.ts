@@ -3,6 +3,9 @@ import { signedInTest } from "./signed-in-test";
 
 const { test } = signedInTest(__filename);
 
+// Roda tambem no perfil de celular (`mobile` em playwright.config.ts).
+const MOBILE = { tag: "@mobile" };
+
 /** Cria pela tela de nova tarefa, com status "A fazer" para a tarefa cair na lista. */
 async function createTaskThroughForm(page: Page, userId: string, title: string) {
   await page.goto(`${process.env.E2E_WEB_URL}/${userId}/tarefas/nova`);
@@ -17,7 +20,7 @@ function taskLink(page: Page, title: string) {
   return page.getByRole("link", { name: title });
 }
 
-test("a task created on the new task screen is listed and survives a reload", async ({ page, owner }) => {
+test("a task created on the new task screen is listed and survives a reload", MOBILE, async ({ page, owner }) => {
   const title = `Pagar a luz ${Date.now()}`;
   await createTaskThroughForm(page, owner.id, title);
 
