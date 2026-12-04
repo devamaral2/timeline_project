@@ -7,8 +7,7 @@ const resolve = (relativePath: string) =>
 /**
  * Os packages sao resolvidos direto do fonte TypeScript, e nao de `dist/`.
  * Assim `npm run --silent test:ai` continua sendo um unico `vitest run`, sem
- * precisar buildar nada antes — o contrato do AGENTS.md (imprimir exatamente
- * `Tests pass`) depende de a saida ser so a do Vitest.
+ * precisar buildar nada antes.
  */
 const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
