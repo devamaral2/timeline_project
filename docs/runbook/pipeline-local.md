@@ -13,9 +13,16 @@ as outras (inclusive os workers do vitest e do gradle).
 | Grupo | Etapas |
 | --- | --- |
 | 1 | `pnpm lint` (biome), `pnpm typecheck`; e, só se o mobile mudou, `lint` e `test` de `@repo/mobile` |
-| 2 | testes unitários (`test:unit:ai`, com `--maxWorkers`) e o build (`turbo run build`) |
-| 3 | testes de integração (`test:integration:ai`) |
-| 4 | e2e (`test:e2e:ai`) |
+| 2 | testes unitários (`test:unit:log`, com `--maxWorkers`) e o build (`turbo run build`) |
+| 3 | testes de integração (`test:integration:log`) |
+| 4 | e2e (`test:e2e`, reporter `list`) |
+
+Os logs mostram cada teste: `unit` e `integration` usam o reporter `verbose` do vitest (uma linha por teste, mais
+o resumo de arquivos, testes e tempo; o `console.log` dos testes fica de fora) e o `e2e`, o `list` do Playwright.
+Os scripts `:ai` (só `Tests pass`) continuam para agentes e para o CI, mas o pipeline não os usa. O passo do mobile
+termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle); se o gradle reaproveitou o resultado
+(`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
+`typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
 
 Passando tudo, rodam juntos:
 

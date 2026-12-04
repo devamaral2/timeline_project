@@ -23,8 +23,10 @@
     "test": "pnpm run test:unit",
     "test:ai": "pnpm run --silent test:unit:ai",
     "test:unit": "vitest run --workspace vitest.workspace.ts",
+    "test:unit:log": "cross-env VITE_CJS_IGNORE_WARNING=true NODE_NO_WARNINGS=1 vitest run --workspace vitest.workspace.ts --reporter=verbose --silent",
     "test:unit:ai": "cross-env VITE_CJS_IGNORE_WARNING=true vitest run --workspace vitest.workspace.ts --config vitest.quiet.config.ts",
     "test:integration": "vitest run --workspace vitest.integration.workspace.ts",
+    "test:integration:log": "cross-env VITE_CJS_IGNORE_WARNING=true NODE_NO_WARNINGS=1 vitest run --workspace vitest.integration.workspace.ts --reporter=verbose --silent",
     "test:integration:ai": "cross-env VITE_CJS_IGNORE_WARNING=true vitest run --workspace vitest.integration.workspace.ts --config vitest.quiet.config.ts",
     "test:e2e": "playwright test --config test/e2e/playwright.config.ts",
     "test:e2e:ai": "playwright test --config test/e2e/playwright.config.ts --reporter=./test/e2e/quiet-reporter.ts",
@@ -58,7 +60,7 @@
     "pipeline": "bash scripts/pipeline/run.sh",
     "pipeline:install": "bash scripts/pipeline/install.sh",
     "pipeline:bootstrap": "bash scripts/pipeline/vps-bootstrap.sh",
-    "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs"
+    "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs"
   },
   "dependencies": {
     "@1password/sdk": "^0.5.0",
