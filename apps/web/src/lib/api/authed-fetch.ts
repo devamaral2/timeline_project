@@ -1,7 +1,7 @@
 "use client";
 
 import { isReadOnly } from "@/lib/session/read-only-store";
-import { refreshSession } from "@/lib/session/refresh-session";
+import { refreshSessionOutcome } from "@/lib/session/refresh-session";
 import { loadSession } from "@/lib/session/use-session";
 
 /**
@@ -38,9 +38,11 @@ export async function sendWithSession(path: string, init: RequestInit = {}): Pro
   const send = () => fetch(path, { ...init, credentials: "same-origin" });
   const response = await send();
   if (response.status !== 401) return response;
-  if (!(await refreshSession())) {
-    // O visitante nao tem o que renovar: um 401 e o link que deixou de valer, e a sessao diz isso a tela.
-    if (isReadOnly()) void loadSession();
+  const outcome = await refreshSessionOutcome();
+  if (outcome !== "renewed") {
+    // O refresh recusado e uma sessao que acabou no meio do uso; para o visitante, um 401 e o link que deixou de
+    // valer. Em ambos a sessao diz isso a tela. Auth fora do ar nao encerra nada.
+    if (outcome === "rejected" || isReadOnly()) void loadSession();
     return response;
   }
   return send();

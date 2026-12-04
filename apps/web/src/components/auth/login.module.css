@@ -30,3 +30,4 @@
 .brand h1 { font-size: 48px; line-height: 48px; }
 .brand p { font-size: var(--font-size-md); line-height: 25px; }
 .access { flex: none; }
+.notice { margin: 0 0 12px; font-size: 13px; line-height: 20px; color: var(--muted-foreground); }

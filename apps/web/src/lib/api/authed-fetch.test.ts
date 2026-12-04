@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { dayTasksUrl } from "@repo/timeline";
 import { ApiError, authedFetch } from "./authed-fetch";
 
@@ -55,4 +55,27 @@ test("reads nothing from a 204 — there is no body to parse", async () => {
   vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }));
 
   await expect(authedFetch("/api/tasks/task-1", { method: "DELETE" })).resolves.toBeUndefined();
+});
+
+describe("when the access token is refused", () => {
+  const refresh = (status: number) => new Response(null, { status });
+  const sessionCalls = () => vi.mocked(fetch).mock.calls.filter(([path]) => path === "/api/session");
+
+  test("a rejected refresh asks the session again, so the guard can lead to the login", async () => {
+    vi.mocked(fetch).mockImplementation(async (path) =>
+      refresh(path === "/api/session/refresh" ? 401 : 401),
+    );
+
+    await expect(authedFetch("/api/tasks")).rejects.toBeInstanceOf(ApiError);
+
+    await vi.waitFor(() => expect(sessionCalls()).toHaveLength(1));
+  });
+
+  test("an Auth outage during the refresh leaves the session alone", async () => {
+    vi.mocked(fetch).mockImplementation(async (path) => refresh(path === "/api/session/refresh" ? 503 : 401));
+
+    await expect(authedFetch("/api/tasks")).rejects.toBeInstanceOf(ApiError);
+
+    expect(sessionCalls()).toHaveLength(0);
+  });
 });

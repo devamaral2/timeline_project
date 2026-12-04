@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { refreshSession } from "./refresh-session";
+import { refreshSession, refreshSessionOutcome } from "./refresh-session";
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
@@ -37,4 +37,18 @@ test("reports failure instead of throwing", async () => {
 
   vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }));
   await expect(refreshSession()).resolves.toBe(false);
+});
+
+test("tells a rejected refresh, which ends the session, from an outage, which does not", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await expect(refreshSessionOutcome()).resolves.toBe("rejected");
+
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(refreshSessionOutcome()).resolves.toBe("unavailable");
+
+  vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+  await expect(refreshSessionOutcome()).resolves.toBe("unavailable");
+
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
+  await expect(refreshSessionOutcome()).resolves.toBe("renewed");
 });

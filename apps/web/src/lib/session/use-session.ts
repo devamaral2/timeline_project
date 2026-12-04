@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { SessionUser } from "./auth-service";
 import { setReadOnly } from "./read-only-store";
-import { refreshSession } from "./refresh-session";
+import { refreshSessionOutcome, type RefreshOutcome } from "./refresh-session";
 
 export type { SessionUser };
 
@@ -18,6 +18,11 @@ export interface SessionState {
    * acusar de deslogado quem so esperou meio segundo.
    */
   ready: boolean;
+  /**
+   * Por que quem estava logado deixou de estar: `expired` quando a sessao acabou sem ele pedir, `signed_out` quando
+   * ele saiu. Sem valor, ninguem tinha entrado.
+   */
+  ended?: "expired" | "signed_out";
 }
 
 export type SignInResult =
@@ -34,6 +39,10 @@ function setState(next: SessionState): void {
   state = next;
   setReadOnly(next.user?.readOnly === true);
   for (const listener of listeners) listener();
+}
+
+function endSession(reason: "expired" | "signed_out"): void {
+  setState(state.user ? { user: null, ready: true, ended: reason } : { user: null, ready: true });
 }
 
 function subscribe(listener: () => void): () => void {
@@ -54,10 +63,16 @@ export function loadSession(): Promise<void> {
   loading ??= (async () => {
     try {
       let response = await fetchSessionUser();
-      if (response.status === 401 && (await refreshSession())) response = await fetchSessionUser();
-      setState({ user: response.ok ? ((await response.json()) as SessionUser) : null, ready: true });
+      let outcome: RefreshOutcome | null = null;
+      if (response.status === 401) {
+        outcome = await refreshSessionOutcome();
+        if (outcome === "renewed") response = await fetchSessionUser();
+      }
+      if (response.ok) setState({ user: (await response.json()) as SessionUser, ready: true });
+      // No meio do uso, so a recusa do refresh encerra a sessao: uma queda do apps/auth nao desloga ninguem.
+      else if (!state.user || (outcome !== "unavailable" && response.status === 401)) endSession("expired");
     } catch {
-      setState({ user: null, ready: true });
+      if (!state.user) setState({ user: null, ready: true });
     } finally {
       loading = null;
     }
@@ -106,7 +121,7 @@ export async function signOut(): Promise<void> {
   try {
     await fetch("/api/session/logout", { method: "POST", credentials: "same-origin" });
   } finally {
-    setState({ user: null, ready: true });
+    endSession("signed_out");
   }
 }
 
@@ -115,7 +130,7 @@ export async function leaveSharedView(): Promise<void> {
   try {
     await fetch("/api/session/share", { method: "DELETE", credentials: "same-origin" });
   } finally {
-    setState({ user: null, ready: true });
+    endSession("signed_out");
   }
 }
 
