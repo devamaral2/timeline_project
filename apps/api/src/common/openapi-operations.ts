@@ -7,6 +7,8 @@ import {
   createTaskInputSchema,
   createRecurrenceInputSchema,
   dailyReadingInputSchema,
+  deployRunReportResultSchema,
+  deployRunSnapshotSchema,
   dailyReadingResultSchema,
   sleepNightInputSchema,
   sleepNightResultSchema,
@@ -82,6 +84,8 @@ export const documentedSchemas = {
   TranscriptionLeaseResult: transcriptionLeaseResultSchema,
   TranscriptionDeliveryInput: transcriptionDeliveryInputSchema,
   TranscriptionDeliveryResult: transcriptionDeliveryResultSchema,
+  DeployRunSnapshot: deployRunSnapshotSchema,
+  DeployRunReportResult: deployRunReportResultSchema,
   TagSuggestion: tagSuggestionSchema,
   PlaceSuggestion: placeSuggestionSchema,
   Artifact: artifactSchema,
@@ -132,6 +136,10 @@ export const documentedTags = [
   {
     name: "Serviço local de transcrição",
     description: "As três operações do serviço que transcreve vídeos no computador do dono (spec #39). Só a chave de dispositivo com a permissão de transcrição as acessa; sessão comum recebe 403.",
+  },
+  {
+    name: "Relato de deploy",
+    description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
   { name: "Configuração do agente", description: "Skills e agentes do Hermes como arquivos (ADR 0005). Só o dono acessa." },
 ] as const;
@@ -286,6 +294,15 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "TranscriptionDeliveryInput",
     success: { status: 200, description: "Como o pedido ficou: `running`, ou `failed` com o código.", schema: "TranscriptionDeliveryResult" },
     errors: { 400: invalid, 409: "O lease não vale mais: venceu, foi trocado ou o pedido foi cancelado." },
+  },
+  "PUT /api/deploy-report/runs/{runId}": {
+    tag: "Relato de deploy",
+    summary: "Relata o estado da execução de deploy",
+    description:
+      "Recebe o instantâneo inteiro da execução do pipeline local (sessões e etapas com estado e tempos, status, conclusão, commit, mensagem, disparo, início e fim). A identidade da execução é a do pipeline (`runId`) e vale por dono. A primeira chamada cria a tarefa de agente `deploy` \"Deploy braid DD/MM/YYYY HH:MM:SS\" (início no fuso `America/Sao_Paulo`, nome fixo depois), no projeto padrão, fora da agenda e sem situação; as seguintes substituem o estado, então reenviar o mesmo instantâneo é seguro. O status da tarefa segue o do pipeline (`running`, `completed`, `failed`, `interrupted`) e uma execução que terminou não volta a rodar. Duas execuções do mesmo commit, com identidades diferentes, são duas tarefas. O corpo aceita até 64 KiB.",
+    body: "DeployRunSnapshot",
+    success: { status: 200, description: "A tarefa de deploy da execução, e se esta chamada a criou.", schema: "DeployRunReportResult" },
+    errors: { 400: invalid },
   },
   "GET /api/tasks/{taskId}": {
     tag: "Tarefas",

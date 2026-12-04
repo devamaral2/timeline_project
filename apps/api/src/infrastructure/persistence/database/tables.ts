@@ -1,3 +1,4 @@
+import type { DeployRunSnapshot } from "@repo/contracts";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
 import {
   ACTORS,
@@ -82,6 +83,16 @@ export const tasks = defineTable("tasks", {
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
   deletedAt: c.timestamp.nullable(),
+});
+
+/** O estado mais recente que o pipeline local relatou de uma execucao de deploy (ADR 0031), uma linha por tarefa de deploy. */
+export const deployRuns = defineTable("deploy_runs", {
+  userId: c.text,
+  runId: c.text,
+  taskId: c.text,
+  snapshot: c.json<DeployRunSnapshot>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
 });
 
 export const taskEntries = defineTable("task_entries", {

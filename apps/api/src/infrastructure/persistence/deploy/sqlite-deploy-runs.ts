@@ -1,0 +1,50 @@
+import type { DeployRunReportResult } from "@repo/contracts";
+import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
+import { ulid } from "ulid";
+import type { DeployRuns } from "../../../api-core/deploy/deploy-runs";
+import { before, onCloseSituation } from "../requests/agent-status-sql";
+import { deployRuns, tasks } from "../database/tables";
+import { resolveProjectId } from "../projects/resolve-project";
+import type { Db } from "../shared/tx";
+
+const existingRow = rowDecoder({ taskId: c.text });
+
+/**
+ * O estado da execucao de deploy no SQLite: uma linha em `deploy_runs` por execucao e a tarefa de agente `deploy`
+ * dela, gravadas juntas na mesma transacao do escritor unico.
+ */
+export class SqliteDeployRuns implements DeployRuns {
+  constructor(private readonly db: Db) {}
+
+  async report(input: Parameters<DeployRuns["report"]>[0]): Promise<DeployRunReportResult> {
+    const { userId, runId, snapshot } = input;
+    // Terminada, a execucao tem fim: o do instantaneo ou, se o pipeline o esqueceu, o do relato.
+    const closing = snapshot.status !== "running";
+    const finishedAt = snapshot.finishedAt ? new Date(snapshot.finishedAt) : closing ? NOW : undefined;
+    return this.db.transaction(async (tx) => {
+      const existing = await tx.get(
+        sql`SELECT task_id AS "taskId" FROM deploy_runs WHERE user_id = ${userId} AND run_id = ${runId}`,
+        existingRow,
+      );
+
+      if (!existing) {
+        const taskId = ulid();
+        const projectId = await resolveProjectId(tx, { userId });
+        await tx.execute(tasks.insert({
+          id: taskId, userId, projectId, actor: "agent", kind: "deploy", status: snapshot.status, name: input.taskName,
+          data: { runId, commit: snapshot.commit }, startedAt: new Date(snapshot.startedAt), ...(finishedAt ? { finishedAt } : {}),
+        }));
+        await tx.execute(deployRuns.insert({ userId, runId, taskId, snapshot }));
+        return { taskId, created: true };
+      }
+
+      await tx.execute(sql`UPDATE deploy_runs SET snapshot = ${sql.json(snapshot)}, updated_at = ${NOW} WHERE user_id = ${userId} AND run_id = ${runId}`);
+      // So caminha pela tabela de transicoes: a execucao que terminou nao volta a rodar por um instantaneo atrasado.
+      await tx.execute(sql`
+        UPDATE tasks SET status = ${snapshot.status}, situation = ${onCloseSituation(sql`${snapshot.status}`)},
+          finished_at = ${finishedAt ?? sql`finished_at`}, updated_at = ${NOW}
+        WHERE id = ${existing.taskId} AND actor = 'agent' AND kind = 'deploy' AND status IN ${before(snapshot.status)}`);
+      return { taskId: existing.taskId, created: false };
+    });
+  }
+}
