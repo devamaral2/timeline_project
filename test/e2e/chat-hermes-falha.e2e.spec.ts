@@ -1,17 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { chat, sendChatMessage } from "./chat";
 import { signedInTest } from "./signed-in-test";
 
 const { test } = signedInTest(__filename);
-
-// As respostas e as falhas simuladas vem de `model-mocks.mjs` (`falhaprimeiro` falha so a primeira vez de cada texto).
-const chat = (page: Page) => page.getByRole("dialog", { name: "Buscar e criar" });
-
-async function sendChatMessage(page: Page, userId: string, text: string) {
-  await page.goto(`${process.env.E2E_WEB_URL}/${userId}`);
-  await page.getByRole("button", { name: "Buscar e criar" }).click();
-  await page.getByRole("textbox", { name: "Mensagem para a IA" }).fill(text);
-  await page.getByRole("button", { name: "Enviar mensagem" }).click();
-}
 
 test("when the model fails the chat shows a clear message and trying again shows the answer", async ({ page, owner }) => {
   const message = "Qual é o meu plano de leitura falhaprimeiro";

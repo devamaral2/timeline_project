@@ -1,17 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { chatStatus, sendChatMessage } from "./chat";
 import { signedInTest } from "./signed-in-test";
 
 const { test } = signedInTest(__filename);
-
-// As respostas vem de `model-mocks.mjs` (a palavra de falha e as respostas fixas estao descritas la).
-const chatStatus = (page: Page) => page.getByRole("dialog", { name: "Buscar e criar" }).getByRole("status");
-
-async function sendChatMessage(page: Page, userId: string, text: string) {
-  await page.goto(`${process.env.E2E_WEB_URL}/${userId}`);
-  await page.getByRole("button", { name: "Buscar e criar" }).click();
-  await page.getByRole("textbox", { name: "Mensagem para a IA" }).fill(text);
-  await page.getByRole("button", { name: "Enviar mensagem" }).click();
-}
 
 test("a message sent in the chat shows the current step while the agent works and then the final answer", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Qual é o meu treino de hoje?");
