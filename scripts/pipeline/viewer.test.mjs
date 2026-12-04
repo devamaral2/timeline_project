@@ -63,9 +63,9 @@ const json = async (port, path) => {
   return { status: response.status, body: response.status === 204 ? null : await response.json().catch(() => null) };
 };
 
-// Um cliente SSE: junta os eventos recebidos e deixa esperar por um deles.
+// Um cliente SSE: junta as mensagens recebidas ({ id, tipo, data }) e deixa esperar por uma delas.
 function sse(port, path, headers = {}) {
-  const events = [];
+  const mensagens = [];
   let buffer = "";
   let request_;
   const waiters = [];
@@ -78,13 +78,16 @@ function sse(port, path, headers = {}) {
         for (let index = buffer.indexOf("\n\n"); index >= 0; index = buffer.indexOf("\n\n")) {
           const block = buffer.slice(0, index);
           buffer = buffer.slice(index + 2);
-          const event = { id: null, event: "message", data: null };
+          const mensagem = { id: null, tipo: null, data: null };
           for (const line of block.split("\n")) {
-            if (line.startsWith("id: ")) event.id = line.slice(4);
-            else if (line.startsWith("event: ")) event.event = line.slice(7);
-            else if (line.startsWith("data: ")) event.data = JSON.parse(line.slice(6));
+            if (line.startsWith("id: ")) mensagem.id = line.slice(4);
+            else if (line.startsWith("data: ")) {
+              const corpo = JSON.parse(line.slice(6));
+              mensagem.tipo = corpo.tipo;
+              mensagem.data = corpo.dados;
+            }
           }
-          if (event.data !== null) events.push(event);
+          if (mensagem.tipo !== null) mensagens.push(mensagem);
           for (const waiter of waiters.splice(0)) waiter();
         }
       });
@@ -92,19 +95,19 @@ function sse(port, path, headers = {}) {
     request_.on("error", () => {});
   });
   return {
-    events,
+    mensagens,
     ready,
     close: () => request_.destroy(),
     async waitFor(predicate, ms = 3000) {
       const deadline = Date.now() + ms;
-      while (!events.some(predicate)) {
-        if (Date.now() > deadline) throw new Error(`evento nao chegou: ${JSON.stringify(events).slice(0, 600)}`);
+      while (!mensagens.some(predicate)) {
+        if (Date.now() > deadline) throw new Error(`mensagem nao chegou: ${JSON.stringify(mensagens).slice(0, 600)}`);
         await new Promise((resolve) => {
           waiters.push(resolve);
           setTimeout(resolve, 25);
         });
       }
-      return events.find(predicate);
+      return mensagens.find(predicate);
     },
   };
 }
@@ -166,16 +169,16 @@ test("SSE: o estado vem primeiro, depois o log existente, depois as linhas acres
   freshState();
   const { dir } = makeRun("a", { steps: { biome: { log: "um\ndois\n" } } });
   const { port } = await viewer({ isAlive: () => true });
-  const client = sse(port, `/api/runs/${A}/events?step=biome&from=0`);
+  const client = sse(port, `/api/runs/${A}/stream?step=biome&from=0`);
   await client.ready;
 
-  const first = await client.waitFor((event) => event.event === "log");
-  assert.equal(client.events[0].event, "state");
+  const first = await client.waitFor((m) => m.tipo === "log");
+  assert.equal(client.mensagens[0].tipo, "state");
   assert.equal(first.data.text, "um\ndois\n");
   assert.equal(first.data.offset, 0);
 
   appendFileSync(join(dir, "biome.log"), "tres\n");
-  const second = await client.waitFor((event) => event.event === "log" && event.data.text === "tres\n");
+  const second = await client.waitFor((m) => m.tipo === "log" && m.data.text === "tres\n");
   assert.equal(second.data.offset, first.data.next);
   assert.equal(second.id, String(second.data.next));
   client.close();
@@ -185,18 +188,18 @@ test("SSE: uma linha incompleta espera o resto, e a etapa terminada entrega o qu
   freshState();
   const { dir, run } = makeRun("a", { steps: { biome: { log: "pronta\nmeia" } } });
   const { port } = await viewer({ isAlive: () => true });
-  const client = sse(port, `/api/runs/${A}/events?step=biome&from=0`);
+  const client = sse(port, `/api/runs/${A}/stream?step=biome&from=0`);
   await client.ready;
 
-  const first = await client.waitFor((event) => event.event === "log");
+  const first = await client.waitFor((m) => m.tipo === "log");
   assert.equal(first.data.text, "pronta\n");
   appendFileSync(join(dir, "biome.log"), " linha\n");
-  await client.waitFor((event) => event.event === "log" && event.data.text === "meia linha\n");
+  await client.waitFor((m) => m.tipo === "log" && m.data.text === "meia linha\n");
 
   appendFileSync(join(dir, "biome.log"), "sem quebra");
   run.stepFinished("biome", { ok: true });
-  await client.waitFor((event) => event.event === "log" && event.data.text === "sem quebra");
-  await client.waitFor((event) => event.event === "state" && event.data.groups[0].steps[0].status === "passed");
+  await client.waitFor((m) => m.tipo === "log" && m.data.text === "sem quebra");
+  await client.waitFor((m) => m.tipo === "state" && m.data.groups[0].steps[0].status === "passed");
   client.close();
 });
 
@@ -204,15 +207,15 @@ test("SSE: reconectar com o ultimo identificador continua sem perder nem repetir
   freshState();
   const { dir } = makeRun("a", { steps: { biome: { log: "a\nb\n" } } });
   const { port } = await viewer({ isAlive: () => true });
-  const one = sse(port, `/api/runs/${A}/events?step=biome&from=0`);
+  const one = sse(port, `/api/runs/${A}/stream?step=biome&from=0`);
   await one.ready;
-  const seen = await one.waitFor((event) => event.event === "log");
+  const seen = await one.waitFor((m) => m.tipo === "log");
   one.close();
 
   appendFileSync(join(dir, "biome.log"), "c\n");
-  const two = sse(port, `/api/runs/${A}/events?step=biome`, { "last-event-id": seen.id });
+  const two = sse(port, `/api/runs/${A}/stream?step=biome`, { "last-event-id": seen.id });
   await two.ready;
-  const resumed = await two.waitFor((event) => event.event === "log");
+  const resumed = await two.waitFor((m) => m.tipo === "log");
   assert.equal(resumed.data.text, "c\n");
   two.close();
 });
@@ -222,13 +225,13 @@ test("SSE: sem 'from' o log grande comeca pelo final, alinhado ao inicio de uma 
   const lines = Array.from({ length: 60000 }, (_, index) => `linha ${index}\n`).join("");
   makeRun("a", { steps: { biome: { log: lines, finish: { ok: true } } } });
   const { port } = await viewer();
-  const client = sse(port, `/api/runs/${A}/events?step=biome`);
+  const client = sse(port, `/api/runs/${A}/stream?step=biome`);
   await client.ready;
-  const first = await client.waitFor((event) => event.event === "log");
+  const first = await client.waitFor((m) => m.tipo === "log");
   assert.ok(first.data.offset > 0, "pulou o comeco");
   assert.match(first.data.text, /^linha \d+\n/, "comeca numa linha inteira");
   assert.ok(first.data.size - first.data.offset <= 300 * 1024, "so a janela do final, nao o arquivo inteiro");
-  await client.waitFor((event) => event.event === "log" && event.data.text.endsWith("linha 59999\n"));
+  await client.waitFor((m) => m.tipo === "log" && m.data.text.endsWith("linha 59999\n"));
   client.close();
 });
 
@@ -280,7 +283,7 @@ test("encerra por ociosidade, mas nao com cliente conectado nem com execucao rod
   const watched = await startViewer({ stateDir, idleMs: 100, idleTickMs: 20, onIdle: () => (firedClient = true) });
   viewers.push(watched);
   makeRun("b", { finish: ["passed", "ok"] });
-  const client = sse(watched.port, `/api/runs/${B}/events`);
+  const client = sse(watched.port, `/api/runs/${B}/stream`);
   await client.ready;
   await new Promise((resolve) => setTimeout(resolve, 400));
   assert.equal(firedClient, false);
@@ -343,7 +346,7 @@ test("startPanel reaproveita o painel que ja responde e abre o navegador so quan
   assert.match(logs[0], /Painel do pipeline: http/);
 
   // Com alguem olhando, nao abre outra aba.
-  const client = sse(port, `/api/runs/${A}/events`);
+  const client = sse(port, `/api/runs/${A}/stream`);
   await client.ready;
   await startPanel({ stateDir, env, log: () => {}, open: (target) => opened.push(target) });
   assert.equal(opened.length, 1);

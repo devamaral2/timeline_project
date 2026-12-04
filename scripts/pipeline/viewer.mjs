@@ -8,7 +8,7 @@
 //   GET /api/runs                      execucoes recentes, da mais nova para a mais antiga
 //   GET /api/runs/<sha|latest>         o estado de uma execucao
 //   GET /api/runs/<sha|latest>/logs/<etapa>?offset=N   uma janela do log: { offset, next, size, text }
-//   GET /api/runs/<sha|latest>/events?step=<etapa>&from=N   SSE: `state` e `log` (id = proximo offset)
+//   GET /api/runs/<sha|latest>/stream?step=<etapa>&from=N   SSE: mensagens { tipo: state|log|reset, dados } (id = proximo offset)
 
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -183,7 +183,7 @@ export function startViewer({
     }
     if (path === "/api/runs") return json(response, 200, listRuns(logsDir, isAlive).map(summary));
 
-    const match = path.match(/^\/api\/runs\/([^/]+)(?:\/(logs|events)(?:\/([^/]+))?)?$/);
+    const match = path.match(/^\/api\/runs\/([^/]+)(?:\/(logs|stream)(?:\/([^/]+))?)?$/);
     if (!match) return json(response, 404, { error: "nao encontrado" });
     const [, key, kind, stepName] = match;
     const run = resolveRun(key);
@@ -199,7 +199,7 @@ export function startViewer({
       return json(response, 200, { offset, next, size, text });
     }
 
-    // events (SSE)
+    // stream (SSE)
     const step = url.searchParams.get("step");
     if (step !== null && !STEP.test(step)) return json(response, 404, { error: "etapa invalida" });
     const file = step ? join(logsDir, run.sha, `${step}.log`) : null;
@@ -212,11 +212,11 @@ export function startViewer({
     });
     response.write("retry: 1000\n\n");
 
-    const lastEventId = toInt(request.headers["last-event-id"], null);
-    let cursor = lastEventId ?? resolveFrom(file ?? "", toInt(url.searchParams.get("from"), -TAIL));
+    const ultimoId = toInt(request.headers["last-event-id"], null);
+    let cursor = ultimoId ?? resolveFrom(file ?? "", toInt(url.searchParams.get("from"), -TAIL));
     let lastState = "";
-    const send = (event, data, id) => {
-      response.write(`${id === undefined ? "" : `id: ${id}\n`}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    const send = (tipo, dados, id) => {
+      response.write(`${id === undefined ? "" : `id: ${id}\n`}data: ${JSON.stringify({ tipo, dados })}\n\n`);
     };
     const tick = () => {
       lastActivity = Date.now();

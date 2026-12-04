@@ -205,30 +205,33 @@ function connect(from) {
   const query = new URLSearchParams();
   if (selected) query.set("step", selected);
   if (from !== undefined) query.set("from", String(from));
-  source = new EventSource(`/api/runs/${runSha}/events?${query}`);
+  source = new EventSource(`/api/runs/${runSha}/stream?${query}`);
   source.addEventListener("open", () => { $("conn").textContent = "ao vivo"; $("conn").className = ""; });
   source.addEventListener("error", () => { $("conn").textContent = "reconectando…"; $("conn").className = "off"; });
-  source.addEventListener("state", (event) => {
-    const previous = state && state.status;
-    state = JSON.parse(event.data);
-    if (!userPicked) autoSelect();
-    render();
-    if (previous !== state.status) loadHistory();
-  });
-  source.addEventListener("reset", clearLog);
-  source.addEventListener("log", (event) => {
-    const data = JSON.parse(event.data);
-    if (data.step !== selected) return;
-    if ($("out").childNodes.length === 0 && data.offset > 0) {
-      $("notice").hidden = false;
-      $("notice").innerHTML = `Mostrando só o final do log (${Math.round(data.offset / 1024)} KB anteriores omitidos). `;
-      const all = document.createElement("a");
-      all.href = "#"; all.textContent = "Carregar tudo"; all.style.color = "var(--blue)";
-      all.onclick = (click) => { click.preventDefault(); openStep(selected, 0); };
-      $("notice").appendChild(all);
+  // Cada mensagem traz o tipo (state, log ou reset) e os dados.
+  source.onmessage = (msg) => {
+    const { tipo, dados } = JSON.parse(msg.data);
+    if (tipo === "state") {
+      const previous = state && state.status;
+      state = dados;
+      if (!userPicked) autoSelect();
+      render();
+      if (previous !== state.status) loadHistory();
+    } else if (tipo === "reset") {
+      clearLog();
+    } else if (tipo === "log") {
+      if (dados.step !== selected) return;
+      if ($("out").childNodes.length === 0 && dados.offset > 0) {
+        $("notice").hidden = false;
+        $("notice").innerHTML = `Mostrando só o final do log (${Math.round(dados.offset / 1024)} KB anteriores omitidos). `;
+        const all = document.createElement("a");
+        all.href = "#"; all.textContent = "Carregar tudo"; all.style.color = "var(--blue)";
+        all.onclick = (click) => { click.preventDefault(); openStep(selected, 0); };
+        $("notice").appendChild(all);
+      }
+      appendLog(dados.text);
     }
-    appendLog(data.text);
-  });
+  };
 }
 
 // ---- tela ---------------------------------------------------------------------------------------

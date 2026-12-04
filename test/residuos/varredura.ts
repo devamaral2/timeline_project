@@ -108,8 +108,8 @@ export const EXCECOES: { motivo: string; palavra: RegExp }[] = [
     palavra: /audit|^AuthLogEvent$/i,
   },
   {
-    motivo: "text/event-stream: protocolo de Server-Sent Events, nao a entidade",
-    palavra: /^event-stream$/i,
+    motivo: "protocolo de Server-Sent Events, nao a entidade: o tipo text/event-stream e o cabecalho Last-Event-ID que o EventSource do navegador envia ao reconectar",
+    palavra: /^(event-stream|last-event-id)$/i,
   },
 ];
 
