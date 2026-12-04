@@ -25,10 +25,19 @@ gradle_step() {
 out="$(mktemp)"
 trap 'rm -f "$out"' EXIT
 
+# Lista cada classe de teste que o gradle registrou (o gradle em si so imprime as falhas).
+summary() {
+  local reused=()
+  grep -q 'testDebugUnitTest UP-TO-DATE' "$out" && reused=(--reaproveitado)
+  node "$(dirname "$0")/mobile-summary.mjs" apps/mobile/app/build/test-results/testDebugUnitTest "${reused[@]}"
+}
+
 gradle_step "$out" pnpm --filter @repo/mobile run lint || exit 1
 if gradle_step "$out" pnpm --filter @repo/mobile run test; then
+  summary
   exit 0
 fi
+summary
 
 # "ChatViewModelTest > nome do teste FAILED": so as classes. Sem essas linhas a falha foi de build, nao de teste.
 mapfile -t classes < <(grep -E ' > .* FAILED$' "$out" | sed -E 's/ > .*//' | sort -u)
@@ -38,4 +47,7 @@ args=()
 for class in "${classes[@]}"; do args+=(--tests "*$class"); done
 echo
 echo "Repetindo uma vez, com a maquina mais livre: ${classes[*]}"
-cd apps/mobile && ./gradlew testDebugUnitTest "${args[@]}"
+(cd apps/mobile && ./gradlew testDebugUnitTest "${args[@]}") || { echo "A repeticao tambem falhou."; exit 1; }
+echo
+echo "Depois da repeticao (so as classes repetidas):"
+node "$(dirname "$0")/mobile-summary.mjs" apps/mobile/app/build/test-results/testDebugUnitTest

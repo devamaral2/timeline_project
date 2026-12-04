@@ -45,7 +45,8 @@ export const GATE_GROUP_TITLES = ["Verificações", "Unit e build", "Integraçã
 /**
  * Grupos de etapas do gate, na ordem. Etapas do mesmo grupo rodam juntas; o grupo seguinte so comeca quando
  * todas as do anterior passaram. A ordem poe o que e barato (biome, typecheck) antes do que e caro, e o e2e
- * por ultimo porque precisa do build.
+ * por ultimo porque precisa do build. Os testes saem com um reporter que lista cada teste (os scripts `:ai` imprimem
+ * so "Tests pass", bom para um agente, ruim para quem le o log no painel).
  *
  * @param {{ mobileTests: boolean }} plan
  * @param {{ workers: number, scriptsDir: string }} options `workers` limita os workers do vitest (cada um
@@ -65,12 +66,12 @@ export function gateGroups(plan, { workers, scriptsDir }) {
       {
         name: "unit",
         command: "pnpm",
-        args: ["run", "--silent", "test:unit:ai", `--maxWorkers=${workers}`, "--minWorkers=1"],
+        args: ["run", "--silent", "test:unit:log", `--maxWorkers=${workers}`, "--minWorkers=1"],
       },
       pnpm("build", "exec", "turbo", "run", "build", "--filter=!@repo/mobile"),
     ],
-    [pnpm("integration", "run", "--silent", "test:integration:ai")],
-    [pnpm("e2e", "run", "--silent", "test:e2e:ai")],
+    [pnpm("integration", "run", "--silent", "test:integration:log")],
+    [pnpm("e2e", "run", "--silent", "test:e2e")],
   ];
 }
 

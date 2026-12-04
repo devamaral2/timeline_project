@@ -44,6 +44,14 @@ test("o gate poe o barato antes e o e2e por ultimo", () => {
   assert.ok(groups[1][0].args.includes("--maxWorkers=3"));
 });
 
+test("os testes saem com reporter que lista cada teste, nao com os scripts quietos que so imprimem 'Tests pass'", () => {
+  const steps = Object.fromEntries(gateGroups({ mobileTests: false }, { workers: 3, scriptsDir: "/s" }).flat().map((step) => [step.name, step.args.join(" ")]));
+  assert.match(steps.unit, /test:unit:log/);
+  assert.match(steps.integration, /test:integration:log/);
+  assert.match(steps.e2e, /\btest:e2e$/);
+  for (const text of Object.values(steps)) assert.doesNotMatch(text, /:ai\b/);
+});
+
 test("os testes do mobile entram no primeiro grupo so quando o mobile mudou", () => {
   const withMobile = gateGroups({ mobileTests: true }, { workers: 3, scriptsDir: "/s" })[0].map((step) => step.name);
   assert.deepEqual(withMobile, ["biome", "typecheck", "mobile"]);
