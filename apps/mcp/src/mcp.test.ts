@@ -67,6 +67,15 @@ describe("MCP over HTTP", () => {
     expect((await fetch(`${baseUrl}/other`)).status).toBe(404);
   });
 
+  test("list_tracked_tasks tells the model that the deploy of the app is a tracked agent task, and the agenda filter does not offer it", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+
+    expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("kind 'deploy'");
+    const kinds = (tools.find((tool) => tool.name === "list_agenda_tasks")?.inputSchema.properties?.kind as { enum: string[] }).enum;
+    expect(kinds).not.toContain("deploy");
+  });
+
   test("exposes creation, read and edit tools, none that delete", async () => {
     const client = await connect();
     const { tools } = await client.listTools();

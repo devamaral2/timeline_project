@@ -11,6 +11,7 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
+// Fora daqui, de proposito: `save_content*` e `deploy` ficam fora da agenda, e o filtro de tipo e o da agenda.
 const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request", "cron"] as const;
 const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
 // Nenhum status de agente e igual a um de pessoa: o filtro aceita os dois conjuntos.
@@ -333,7 +334,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_tracked_tasks",
     {
       description:
-        "List the owner's tracked tasks: the ones with a status (to-dos and requests to the agent), long-running ones included; a recurring series appears once, by its next open occurrence. All of them unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold'] (add 'preparing','queued','starting','running','waiting','awaiting_transcription' to include the agent's unfinished ones). 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
+        "List the owner's tracked tasks: the ones with a status (to-dos and requests to the agent), long-running ones included; a recurring series appears once, by its next open occurrence. The deploy of the app is one of them: an agent task of kind 'deploy' (named 'Deploy braid DD/MM/YYYY HH:MM:SS', one per run of the local pipeline) with status 'running', 'completed' (it is live), 'failed' or 'interrupted', so look for the latest one to answer whether the deploy passed. All of them unless filtered; filters combine with AND. Each task comes with its 'project'. For the tasks of a project that are not finished, take its id from list_projects and pass 'projectId' with status ['todo','toDefine','doing','inHold'] (add 'preparing','queued','starting','running','waiting','awaiting_transcription' to include the agent's unfinished ones). 'from'/'to' compare against the planned start, or the planned end when there is no start; tasks with neither date never match a window.",
       inputSchema: {
         status: z.array(z.enum([...HUMAN_STATUSES, ...AGENT_STATUSES])).min(1).optional().describe("Match any of these statuses."),
         priority: z.array(z.enum(PRIORITIES)).min(1).optional().describe("Match any of these priorities."),
