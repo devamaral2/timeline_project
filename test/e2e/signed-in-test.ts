@@ -47,6 +47,8 @@ export function signedInTest(file: string) {
 
   // Um login por usuario e por arquivo; os dois usuarios existem so como fixture no banco.
   test.beforeAll(async ({ browser }) => {
+    // O primeiro login de um worker compila as rotas do `next dev` (frio, com outros workers disputando CPU): estourava os 45 s do teste.
+    test.setTimeout(120_000);
     owner = await createE2eUserForFile(file);
     other = await createE2eUserForFile(file);
     [ownerState, otherState] = await Promise.all([signIn(browser, owner), signIn(browser, other)]);
