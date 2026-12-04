@@ -6,6 +6,7 @@ import type { CommandRunner } from "../executors/command-runner";
 import { createLogger } from "../logger";
 import { FakeWorkerApi, fixedTargets } from "../testing/fakes";
 import { combineTargets, LocalWorktreeTargets } from "./discover";
+import type { Mode } from "./mode";
 
 describe("destinos locais", () => {
   let root: string;
@@ -122,7 +123,7 @@ describe("destinos locais", () => {
 
     expect(await targets.list()).toEqual([production]);
     expect(await targets.list()).toEqual([production]);
-    expect(lines).toHaveLength(1);
+    expect(lines.filter((line) => line.includes("não consegui listar"))).toHaveLength(1);
   });
 
   it("junta a produção, quando há, com as locais", async () => {
@@ -132,5 +133,56 @@ describe("destinos locais", () => {
 
     expect(await combineTargets(production, fixedTargets(local), log).list()).toEqual([production, local]);
     expect(await combineTargets(null, fixedTargets(local), log).list()).toEqual([local]);
+  });
+
+  describe("modo", () => {
+    const production = { name: "produção", local: false, api: new FakeWorkerApi() };
+    const local = { name: "branch", local: true, api: new FakeWorkerApi() };
+    const withMode = (mode: Mode, prod: typeof production | null = production) => {
+      let current: { mode: Mode; invalid: string | null } = { mode, invalid: null };
+      const targets = combineTargets(prod, fixedTargets(local), createLogger((line) => lines.push(line)), async () => current);
+      return {
+        targets,
+        set: (next: Mode) => {
+          current = { mode: next, invalid: null };
+        },
+      };
+    };
+
+    it.each([
+      ["production", [production]],
+      ["local", [local]],
+      ["both", [production, local]],
+    ] as const)("%s atende só o que o modo diz", async (mode, expected) => {
+      expect(await withMode(mode).targets.list()).toEqual(expected);
+    });
+
+    it("a troca vale na volta seguinte, sem recriar nada, e vai ao log uma vez", async () => {
+      const { targets, set } = withMode("local");
+      expect(await targets.list()).toEqual([local]);
+      expect(await targets.list()).toEqual([local]);
+      set("production");
+      expect(await targets.list()).toEqual([production]);
+      expect(lines).toEqual(["INFO  modo: só as worktrees desta máquina", "INFO  modo: só a produção"]);
+    });
+
+    it("em modo produção o git nem é consultado", async () => {
+      const exploding = { list: async () => Promise.reject(new Error("não devia ser chamado")) };
+      const targets = combineTargets(production, exploding, createLogger((line) => lines.push(line)), async () => ({ mode: "production", invalid: null }));
+      expect(await targets.list()).toEqual([production]);
+      expect(lines.some((line) => line.includes("não consegui listar"))).toBe(false);
+    });
+
+    it("pedir a produção sem ela configurada não atende ninguém e o log diz por quê", async () => {
+      expect(await withMode("production", null).targets.list()).toEqual([]);
+      expect(lines[0]).toContain("a produção não está configurada");
+    });
+
+    it("um arquivo de modo inválido é avisado uma vez e vale o padrão", async () => {
+      const targets = combineTargets(production, fixedTargets(local), createLogger((line) => lines.push(line)), async () => ({ mode: "both", invalid: "lixo" }));
+      expect(await targets.list()).toEqual([production, local]);
+      await targets.list();
+      expect(lines.filter((line) => line.includes('"lixo"'))).toHaveLength(1);
+    });
   });
 });

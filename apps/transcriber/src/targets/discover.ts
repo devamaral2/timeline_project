@@ -5,6 +5,7 @@ import { errorMessage } from "../error-message";
 import type { CommandRunner } from "../executors/command-runner";
 import type { Logger } from "../logger";
 import type { Target, WorkerApi, WorkerTargets } from "../ports";
+import { DEFAULT_MODE, type Mode, type ModeReading, modeLabel } from "./mode";
 
 /** Onde cada checkout guarda a chave do transcritor (`pnpm worktree:transcriber-key`). A pasta é ignorada pelo Git. */
 const KEY_FILE = join(".agents", "runtime", "transcriber-key.json");
@@ -95,12 +96,32 @@ function deviceKeyIn(content: string): string | null {
   }
 }
 
-/** A produção, quando configurada, e as worktrees desta máquina. Se a descoberta falha, a produção segue atendida. */
-export function combineTargets(production: Target | null, local: WorkerTargets, log: Logger): WorkerTargets {
+/**
+ * Os destinos de agora, segundo o modo escolhido (`pnpm transcriber:mode`): a produção, quando configurada, e as worktrees
+ * desta máquina. Se a descoberta falha, a produção segue atendida (quando o modo a inclui).
+ */
+export function combineTargets(
+  production: Target | null,
+  local: WorkerTargets,
+  log: Logger,
+  readCurrentMode: () => Promise<ModeReading> = async () => ({ mode: DEFAULT_MODE, invalid: null }),
+): WorkerTargets {
   let lastFailure: string | null = null;
+  let lastMode: Mode | null = null;
+  let lastInvalid: string | null = null;
   return {
     async list() {
-      const fixed = production ? [production] : [];
+      const { mode, invalid } = await readCurrentMode();
+      if (invalid !== lastInvalid && invalid) log.warn(`o arquivo do modo diz "${invalid}", que não é um modo; vale ${mode}`);
+      lastInvalid = invalid;
+      if (mode !== lastMode) {
+        const missing = mode !== "local" && !production ? " (a produção não está configurada, então não há o que atender nela)" : "";
+        log.info(`modo: ${modeLabel(mode)}${missing}`);
+        lastMode = mode;
+      }
+
+      const fixed = mode !== "local" && production ? [production] : [];
+      if (mode === "production") return fixed;
       try {
         const found = await local.list();
         lastFailure = null;

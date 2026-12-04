@@ -62,6 +62,21 @@ na extensão, o endereço das opções dela.
 - **Um pedido por vez**, alternando entre os destinos. Um destino fora do ar não atrasa os outros, e a falha dele só
   aparece no log quando muda. O serviço só recua (até 5 min) quando nenhum destino responde e a produção é um deles.
 
+### Escolher onde ele atende
+
+Por padrão o serviço atende **os dois** (`both`). Para ficar só em um, troque o modo (ADR 0030):
+
+```bash
+pnpm transcriber:mode              # mostra o modo atual
+pnpm transcriber:mode production   # só a produção
+pnpm transcriber:mode local        # só as worktrees desta máquina
+pnpm transcriber:mode both         # os dois (padrão)
+```
+
+A escolha fica em `~/.config/braid-transcriber/mode` (ou em `TRANSCRIBER_MODE_FILE`) e o serviço a relê a cada volta:
+vale na próxima busca, sem reiniciar, e vai ao log (`modo: …`). Um pedido já reservado termina onde começou. Pedir
+`production` sem o par `TRANSCRIBER_API_URL`/`TRANSCRIBER_DEVICE_KEY` do 1Password não atende ninguém, e o log diz isso.
+
 ## Instalar
 
 Nada disto vem com o repositório. Faça uma vez, no computador de casa.
@@ -187,6 +202,7 @@ worktrees desta máquina.
 | --- | --- | --- |
 | `TRANSCRIBER_API_URL` | | Endereço do gateway de produção |
 | `TRANSCRIBER_DEVICE_KEY` | | Chave de dispositivo de produção (`bdk_…`) |
+| `TRANSCRIBER_MODE_FILE` | `~/.config/braid-transcriber/mode` | Arquivo do modo (`production`, `local` ou `both`) |
 | `TRANSCRIBER_MAX_DURATION_HOURS` | `4` | Teto de duração do vídeo |
 | `TRANSCRIBER_MAX_AUDIO_MB` | `500` | Teto de tamanho do áudio |
 | `TRANSCRIBER_CACHE_DIR` | `~/.cache/braid-transcriber` | Pasta do cache de áudio |
