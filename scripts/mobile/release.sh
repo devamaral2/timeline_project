@@ -107,11 +107,17 @@ sdk="${sdk:-$HOME/Android/Sdk}"
 build_tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -1)"
 [ -n "$build_tools" ] || fail "Não achei o build-tools do Android SDK em $sdk."
 
-# --- Versão: sempre maior que a anterior, sem editar arquivo nenhum. ---------------------------
+# --- Versão: sempre maior que a anterior, sem editar arquivo nenhum (salvo o --bump). -----------
 # versionCode = minutos desde 2024-01-01 UTC (cresce a cada build e fica abaixo do limite do Android por milênios).
 version_code=$(($(date -u +%s) / 60 - 28401120))
-current_version="$(grep -m1 '"version"' apps/mobile/package.json | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+# O arquivo guarda a base do último release manual; a base efetiva soma os commits do app desde então
+# (auto-version.sh). Sem isso o release automático, que não usa --bump, repetia a mesma versão para sempre.
+file_version="$(grep -m1 '"version"' apps/mobile/package.json | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+current_version="$(bash "$SCRIPT_DIR/auto-version.sh")"
 version_base="$current_version"
+if [ "$current_version" != "$file_version" ]; then
+  echo "→ Base ${file_version} + commits do app desde o último release = ${current_version}"
+fi
 if [ -n "$bump" ]; then
   [[ "$current_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] ||
     fail "A versão de apps/mobile/package.json ($current_version) não é X.Y.Z."
@@ -168,7 +174,7 @@ cp "$apk" "$out"
 cp "$apk" dist/mobile/braid-latest.apk
 echo "✓ $out ($(du -h "$out" | cut -f1)), também em dist/mobile/braid-latest.apk"
 
-if [ "$version_base" != "$current_version" ]; then
+if [ -n "$bump" ]; then
   sed -i -E "0,/\"version\": *\"[^\"]+\"/s//\"version\": \"${version_base}\"/" apps/mobile/package.json
   echo "✓ apps/mobile/package.json agora em ${version_base} (não commitado)"
 fi
