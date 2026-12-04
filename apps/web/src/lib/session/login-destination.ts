@@ -26,9 +26,19 @@ export function destinationAfterLogin(search: string, userId: string): string {
   const next = new URLSearchParams(search).get(NEXT_PARAM);
   if (!next || hasUnsafeCharacter(next)) return home;
   // `/u1/../u2/x` e `/u1/%2e%2e/u2/x` passam pelo prefixo, mas o navegador os normaliza para a rota de outro usuario.
-  const resolved = new URL(next, PLACEHOLDER_ORIGIN);
+  const resolved = parseDestination(next);
+  if (!resolved) return home;
   const own = resolved.origin === PLACEHOLDER_ORIGIN && (resolved.pathname === home || resolved.pathname.startsWith(`${home}/`));
   return own ? `${resolved.pathname}${resolved.search}${resolved.hash}` : home;
+}
+
+/** `new URL` lanca em enderecos malformados (`http://[`): quem navega depois do login cai na agenda em vez de quebrar. */
+function parseDestination(next: string): URL | null {
+  try {
+    return new URL(next, PLACEHOLDER_ORIGIN);
+  } catch {
+    return null;
+  }
 }
 
 /** Controle e barra invertida: o navegador os trata como `/` ou os descarta, e `/\\host` viraria outro site. */

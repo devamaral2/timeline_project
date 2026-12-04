@@ -29,6 +29,8 @@ test.each([
   ["/u1/%2e%2e/u2/tarefas"],
   ["/u1/%2E%2E/u2"],
   ["/u1/./../u2"],
+  ["http://["],
+  ["http://[::1"],
 ])("ignores a destination that is not a route of the user: %s", (next) => {
   expect(destinationAfterLogin(`?next=${encodeURIComponent(next)}`, "u1")).toBe("/u1");
 });
