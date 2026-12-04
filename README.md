@@ -71,8 +71,8 @@ desenvolvimento local.
 npm run --silent test:ai
 ```
 
-Roda a suite inteira numa unica execucao do Vitest, com saida minima:
-`Tests pass` quando verde. Para filtrar: `npm run --silent test:ai -- --project api`.
+Roda a suite inteira numa unica execucao do Vitest e lista cada teste (uma linha por teste, com o resumo
+de arquivos, testes e tempo no fim; o `console.log` dos testes e os avisos do Node ficam de fora). Para filtrar: `npm run --silent test:ai -- --project api`.
 
 ## Build e tipos
 
