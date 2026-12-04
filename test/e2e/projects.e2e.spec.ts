@@ -5,6 +5,9 @@ import { createTaskThroughForm } from "./task-form";
 
 const { test } = signedInTest(__filename);
 
+// O projeto padrao de cada usuario (ADR 0022): o nome e sempre `diario`.
+const DEFAULT_PROJECT = "diario";
+
 function webUrl(path: string): string {
   return `${process.env.E2E_WEB_URL}${path}`;
 }
