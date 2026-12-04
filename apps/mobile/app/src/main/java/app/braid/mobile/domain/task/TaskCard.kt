@@ -32,6 +32,9 @@ enum class TaskKind(
     InquiryRequest("inquiry_request"),
     ReviewRequest("review_request"),
     Cron("cron"),
+
+    /** A execução do pipeline local de deploy, relatada por ele (ADR 0031): fora da agenda e sem situação. */
+    Deploy("deploy"),
     Step("step"),
     ;
 

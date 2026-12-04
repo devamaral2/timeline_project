@@ -25,6 +25,14 @@ class SavedContentLabelsTest {
     }
 
     @Test
+    fun `the deploy kind keeps the code the contract uses and reads as an agent task`() {
+        assertEquals("deploy", TaskKind.Deploy.code)
+        assertEquals(TaskKind.Deploy, TaskKind.fromCode("deploy"))
+        assertEquals(TaskActor.Agent, TaskKind.Deploy.actor)
+        assertEquals("Deploy", app.braid.mobile.domain.task.taskKindName(TaskKind.Deploy))
+    }
+
+    @Test
     fun `every kind has an icon`() {
         for (kind in TaskKind.entries) assertTrue(kind.code, BraidIcons.taskKind(kind.code).isNotEmpty())
     }

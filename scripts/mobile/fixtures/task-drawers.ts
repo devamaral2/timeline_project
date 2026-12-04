@@ -54,6 +54,8 @@ const ruleCards = [
   // O conteúdo guardado (ADR 0021) não tem situação: terminado cai em Finalizadas; esperando a transcrição ou rodando, na execução.
   ...agentTaskStatusSchema.options.map((status) => card({ id: `saved-${status}`, name: `Guardado ${status}`, actor: "agent", kind: "save_content", status })),
   ...agentTaskStatusSchema.options.map((status) => card({ id: `video-${status}`, name: `Vídeo ${status}`, actor: "agent", kind: "save_content_with_transcription", status })),
+  // O deploy (ADR 0031) também não tem situação: rodando fica na execução; terminado, falho ou interrompido, em Finalizadas.
+  ...(["running", "completed", "failed", "interrupted"] as const).map((status) => card({ id: `deploy-${status}`, name: `Deploy ${status}`, actor: "agent", kind: "deploy", status })),
   card({ id: "reference", name: "Referência sem status" }),
 ];
 
