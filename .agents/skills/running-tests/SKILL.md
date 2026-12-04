@@ -24,6 +24,20 @@ pnpm run --silent test:integration:ai --project api-integration
 pnpm test:e2e                                   # full Playwright output
 ```
 
+### Playwright trace of a failed E2E test
+
+A failing E2E test leaves `trace.zip` (actions, screenshots, network, console) under
+`test/e2e/test-results/<test>/` (git-ignored); the failure output prints the path. Open it with:
+
+```bash
+pnpm exec playwright show-trace test/e2e/test-results/<test>/trace.zip
+```
+
+It needs a graphical session; without one, drop the zip on <https://trace.playwright.dev> (read in the browser, nothing
+uploaded). `BRAID_E2E_OUTPUT_DIR` moves that folder: the local pipeline sets it to `logs/<sha>/e2e-results/` and prints the
+trace paths at the end of the `e2e` step log (see `docs/runbook/pipeline-local.md`); CI uploads the folder as the
+`playwright-traces` artifact when the `e2e` job fails.
+
 Use `test:integration` for API/Auth integration tests and `test:e2e` for the
 full Web → Auth → API flow.
 

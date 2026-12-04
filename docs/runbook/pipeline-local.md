@@ -19,10 +19,29 @@ as outras (inclusive os workers do vitest e do gradle).
 
 Os logs mostram cada teste: `unit` e `integration` usam o reporter `verbose` do vitest (uma linha por teste, mais
 o resumo de arquivos, testes e tempo; o `console.log` dos testes fica de fora) e o `e2e`, o `list` do Playwright.
+O e2e mostra uma linha por teste, com o nome (`✓`/`✘`, arquivo e título), tanto no log do pipeline quanto no painel.
 Os scripts `:ai` (só `Tests pass`) continuam para agentes e para o CI, mas o pipeline não os usa. O passo do mobile
 termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle); se o gradle reaproveitou o resultado
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
+
+### Rastro do Playwright (trace) quando o e2e falha
+
+Cada teste do e2e que falha deixa um `trace.zip` (ações, capturas, rede e console, para diagnosticar sem rodar de
+novo). O pipeline os grava em `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-results/<teste>/trace.zip`
+(a pasta de logs do commit, `.git/braid-pipeline/logs/<sha>/` na principal), fora do git e fora do clone de trabalho. O fim do log da
+etapa `e2e`, que o painel mostra, lista os arquivos e o comando para abri-los:
+
+```bash
+pnpm exec playwright show-trace <arquivo trace.zip>
+```
+
+O comando abre uma janela e precisa de ambiente gráfico. Sem ele, o mesmo arquivo abre em
+<https://trace.playwright.dev> (arrastar o zip; o arquivo é lido no próprio navegador). Se a falha veio antes de
+algum teste rodar (subida dos serviços do e2e), o log diz que não há `trace.zip` e o erro está no próprio log.
+Fora do pipeline o rastro fica em `test/e2e/test-results/` (ignorado pelo git); no CI, o job `e2e` sobe a pasta
+como artefato `playwright-traces` (7 dias) quando falha. A pasta de uma execução some quando o mesmo commit é
+executado de novo.
 
 Passando tudo, rodam juntos:
 
