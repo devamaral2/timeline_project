@@ -11,8 +11,8 @@ const MOBILE = { tag: "@mobile" };
 test.use({ timezoneId: "UTC", locale: "pt-BR" });
 
 const TIMELINE_ZONE = "America/Sao_Paulo";
-// Relógio do navegador fixo (09:00 em São Paulo, sábado 15 de março de 2031): "passou" e "ainda vem" não dependem da máquina.
-const BROWSER_NOW = new Date("2031-03-15T12:00:00Z");
+// A agenda abre em "hoje" do servidor (a máquina), e o calendário só anda mês a mês: datas fixas de 2031 custavam ~50 cliques.
+// Os cenários usam um dia âncora a ~10 dias de hoje (SP), no meio do mês, e fixam o relógio do navegador nele.
 
 function webUrl(path: string): string {
   return `${process.env.E2E_WEB_URL}${path}`;
@@ -44,6 +44,24 @@ function dayLabel(dayKey: string): string {
 /** O título do calendário aberto: "março 2031". */
 function monthTitle(dayKey: string): string {
   return `${pt(dayKey, { month: "long" })} ${dayKey.slice(0, 4)}`;
+}
+
+/** Um dia a ~10 dias de hoje (SP) que não é a borda do mês: o dia anterior e o seguinte ficam no mesmo calendário. */
+function anchorDay(): string {
+  let day = shiftDay(todayInTimeline(), 10);
+  while (Number(day.slice(8, 10)) < 3 || Number(day.slice(8, 10)) > 26) day = shiftDay(day, 1);
+  return day;
+}
+
+/** Relógio do navegador fixo às 09:00 em São Paulo (12:00Z) do dia: "passou" e "ainda vem" não dependem da máquina. */
+function browserNowOn(dayKey: string): Date {
+  return new Date(`${dayKey}T12:00:00Z`);
+}
+
+/** O mês ("AAAA-MM") a `delta` meses do mês do dia. */
+function monthKey(dayKey: string, delta: number): string {
+  const index = Number(dayKey.slice(0, 4)) * 12 + Number(dayKey.slice(5, 7)) - 1 + delta;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
 function monthsBetween(from: string, to: string): number {
@@ -88,45 +106,48 @@ function agendaRow(page: Page, dayKey: string, title: string): Locator {
 }
 
 test("a task near UTC midnight shows on the Sao Paulo day, not on the UTC day", async ({ page, owner }) => {
-  await page.clock.setFixedTime(BROWSER_NOW);
+  const day = anchorDay();
+  const previousDay = shiftDay(day, -1);
+  const nextDay = shiftDay(day, 1);
+  await page.clock.setFixedTime(browserNowOn(day));
   const stamp = Date.now();
-  // À noite em SP já é o dia seguinte em UTC: 22:30 de sábado 15 = 01:30Z de domingo 16.
-  const lateSaturday = `Jantar de sábado ${stamp}`;
-  // 23:30 de sexta 14 = 02:30Z de sábado 15.
-  const lateFriday = `Ligar para a família ${stamp}`;
-  // O primeiro minuto do sábado em SP: 00:00 de sábado 15 = 03:00Z.
-  const midnightSharp = `Virada do sábado ${stamp}`;
-  // Antes do relógio fixo (09:00 em SP): 07:00 de sábado 15 = 10:00Z.
+  // À noite em SP já é o dia seguinte em UTC: 22:30 do dia âncora = 01:30Z do dia seguinte.
+  const lateOnDay = `Jantar do dia ${stamp}`;
+  // 23:30 do dia anterior = 02:30Z do dia âncora.
+  const lateOnPreviousDay = `Ligar para a família ${stamp}`;
+  // O primeiro minuto do dia âncora em SP: 00:00 = 03:00Z.
+  const midnightSharp = `Virada do dia ${stamp}`;
+  // Antes do relógio fixo (09:00 em SP): 07:00 do dia âncora = 10:00Z.
   const earlyMorning = `Café da manhã ${stamp}`;
 
-  await createTaskThroughApi(page, { name: lateSaturday, startedAt: "2031-03-16T01:30:00Z", estimatedFinishAt: "2031-03-16T02:15:00Z" });
-  await createTaskThroughApi(page, { name: lateFriday, startedAt: "2031-03-15T02:30:00Z", estimatedFinishAt: "2031-03-15T02:50:00Z" });
-  await createTaskThroughApi(page, { name: midnightSharp, startedAt: "2031-03-15T03:00:00Z", estimatedFinishAt: "2031-03-15T03:20:00Z" });
-  await createTaskThroughApi(page, { name: earlyMorning, startedAt: "2031-03-15T10:00:00Z", estimatedFinishAt: "2031-03-15T10:30:00Z" });
+  await createTaskThroughApi(page, { name: lateOnDay, startedAt: `${nextDay}T01:30:00Z`, estimatedFinishAt: `${nextDay}T02:15:00Z` });
+  await createTaskThroughApi(page, { name: lateOnPreviousDay, startedAt: `${day}T02:30:00Z`, estimatedFinishAt: `${day}T02:50:00Z` });
+  await createTaskThroughApi(page, { name: midnightSharp, startedAt: `${day}T03:00:00Z`, estimatedFinishAt: `${day}T03:20:00Z` });
+  await createTaskThroughApi(page, { name: earlyMorning, startedAt: `${day}T10:00:00Z`, estimatedFinishAt: `${day}T10:30:00Z` });
 
-  await openAgendaOnDay(page, owner.id, "2031-03-15");
+  await openAgendaOnDay(page, owner.id, day);
 
-  // Sábado 15 (SP): a virada, o café e o jantar; a ligação de sexta à noite fica na sexta.
-  await expect(agendaRow(page, "2031-03-15", midnightSharp)).toContainText("00:00");
-  await expect(agendaRow(page, "2031-03-15", earlyMorning)).toContainText("07:00");
-  await expect(agendaRow(page, "2031-03-15", lateSaturday)).toContainText("22:30");
-  await expect(agendaRow(page, "2031-03-15", lateFriday)).toHaveCount(0);
-  await expect(agendaRow(page, "2031-03-14", lateFriday)).toContainText("23:30");
-  await expect(agendaRow(page, "2031-03-14", midnightSharp)).toHaveCount(0);
+  // No dia âncora (SP): a virada, o café e o jantar; a ligação da noite anterior fica no dia anterior.
+  await expect(agendaRow(page, day, midnightSharp)).toContainText("00:00");
+  await expect(agendaRow(page, day, earlyMorning)).toContainText("07:00");
+  await expect(agendaRow(page, day, lateOnDay)).toContainText("22:30");
+  await expect(agendaRow(page, day, lateOnPreviousDay)).toHaveCount(0);
+  await expect(agendaRow(page, previousDay, lateOnPreviousDay)).toContainText("23:30");
+  await expect(agendaRow(page, previousDay, midnightSharp)).toHaveCount(0);
 
   // O relógio fixo decide o que já passou: às 09:00 de SP, o café ficou para trás e o jantar ainda vem.
-  await expect(agendaRow(page, "2031-03-15", earlyMorning)).toHaveAttribute("data-time-position", "past");
-  await expect(agendaRow(page, "2031-03-15", lateSaturday)).toHaveAttribute("data-time-position", "upcoming");
+  await expect(agendaRow(page, day, earlyMorning)).toHaveAttribute("data-time-position", "past");
+  await expect(agendaRow(page, day, lateOnDay)).toHaveAttribute("data-time-position", "upcoming");
 
-  // Domingo 16 (o dia em UTC do jantar) não tem o jantar.
+  // O dia seguinte (o dia em UTC do jantar) não tem o jantar.
   await openMonthPicker(page);
-  await monthPicker(page).getByRole("button", { name: longDate("2031-03-16"), exact: true }).click();
-  await expect(dayRegion(page, "2031-03-16")).toContainText("Um dia livre");
-  await expect(page.getByRole("link", { name: lateSaturday })).toHaveCount(0);
+  await monthPicker(page).getByRole("button", { name: longDate(nextDay), exact: true }).click();
+  await expect(dayRegion(page, nextDay)).toContainText("Um dia livre");
+  await expect(dayRegion(page, nextDay).getByRole("link", { name: lateOnDay })).toHaveCount(0);
 });
 
 test("a recurring task appears on the days its rule picks, at its Sao Paulo time", async ({ page, owner }) => {
-  await page.clock.setFixedTime(BROWSER_NOW);
+  await page.clock.setFixedTime(browserNowOn(anchorDay()));
   const title = `Alongar ${Date.now()}`;
   // A série materializa a partir de hoje no servidor, então as datas contam de hoje (SP); a hora é que a torna difícil:
   // 23:30 de SP já é o dia seguinte em UTC.
@@ -151,34 +172,37 @@ test("a recurring task appears on the days its rule picks, at its Sao Paulo time
 });
 
 test("switching months shows the tasks of each month", MOBILE, async ({ page, owner }) => {
-  await page.clock.setFixedTime(BROWSER_NOW);
+  const day = anchorDay();
+  const nextMonthDay = `${monthKey(day, 1)}-10`;
+  const earlierMonthDay = `${monthKey(day, -1)}-14`;
+  await page.clock.setFixedTime(browserNowOn(day));
   const stamp = Date.now();
-  const inMarch = `Declarar o imposto ${stamp}`;
-  const inApril = `Renovar o seguro ${stamp}`;
-  await createTaskThroughApi(page, { name: inMarch, startedAt: "2031-03-20T13:00:00Z", estimatedFinishAt: "2031-03-20T14:00:00Z" });
-  await createTaskThroughApi(page, { name: inApril, startedAt: "2031-04-10T13:00:00Z", estimatedFinishAt: "2031-04-10T14:00:00Z" });
+  const inThisMonth = `Declarar o imposto ${stamp}`;
+  const inNextMonth = `Renovar o seguro ${stamp}`;
+  await createTaskThroughApi(page, { name: inThisMonth, startedAt: `${day}T13:00:00Z`, estimatedFinishAt: `${day}T14:00:00Z` });
+  await createTaskThroughApi(page, { name: inNextMonth, startedAt: `${nextMonthDay}T13:00:00Z`, estimatedFinishAt: `${nextMonthDay}T14:00:00Z` });
 
-  await openAgendaOnDay(page, owner.id, "2031-03-20");
-  await expect(agendaRow(page, "2031-03-20", inMarch)).toContainText("10:00");
-  await expect(page.getByRole("link", { name: inApril })).toHaveCount(0);
+  await openAgendaOnDay(page, owner.id, day);
+  await expect(agendaRow(page, day, inThisMonth)).toContainText("10:00");
+  await expect(page.getByRole("link", { name: inNextMonth })).toHaveCount(0);
 
-  // Abril: o calendário avança um mês e o dia escolhido mostra a tarefa de abril, não a de março.
+  // Mês seguinte: o calendário avança um mês e o dia escolhido mostra a tarefa dele, não a do mês anterior.
   await openMonthPicker(page);
   await page.getByRole("button", { name: "Próximo mês" }).click();
-  await expect(monthPicker(page).getByRole("button", { name: /^abril 2031$/i })).toBeVisible();
-  await monthPicker(page).getByRole("button", { name: longDate("2031-04-10"), exact: true }).click();
-  await expect(agendaRow(page, "2031-04-10", inApril)).toContainText("10:00");
-  await expect(page.getByRole("link", { name: inMarch })).toHaveCount(0);
+  await expect(monthPicker(page).getByRole("button", { name: new RegExp(`^${monthTitle(nextMonthDay)}$`, "i") })).toBeVisible();
+  await monthPicker(page).getByRole("button", { name: longDate(nextMonthDay), exact: true }).click();
+  await expect(agendaRow(page, nextMonthDay, inNextMonth)).toContainText("10:00");
+  await expect(page.getByRole("link", { name: inThisMonth })).toHaveCount(0);
 
-  // De volta a março, duas vezes para trás e uma para frente: a tarefa de março reaparece no dia dela.
+  // De volta, duas vezes para trás (o mês anterior ao do dia) e uma para frente: a tarefa reaparece no dia dela.
   await openMonthPicker(page);
   await page.getByRole("button", { name: "Mês anterior" }).click();
   await page.getByRole("button", { name: "Mês anterior" }).click();
-  await expect(monthPicker(page).getByRole("button", { name: /^fevereiro 2031$/i })).toBeVisible();
-  await monthPicker(page).getByRole("button", { name: longDate("2031-02-14"), exact: true }).click();
-  await expect(dayRegion(page, "2031-02-14")).toContainText("Um dia livre");
+  await expect(monthPicker(page).getByRole("button", { name: new RegExp(`^${monthTitle(earlierMonthDay)}$`, "i") })).toBeVisible();
+  await monthPicker(page).getByRole("button", { name: longDate(earlierMonthDay), exact: true }).click();
+  await expect(dayRegion(page, earlierMonthDay)).toContainText("Um dia livre");
   await openMonthPicker(page);
   await page.getByRole("button", { name: "Próximo mês" }).click();
-  await monthPicker(page).getByRole("button", { name: longDate("2031-03-20"), exact: true }).click();
-  await expect(agendaRow(page, "2031-03-20", inMarch)).toContainText("10:00");
+  await monthPicker(page).getByRole("button", { name: longDate(day), exact: true }).click();
+  await expect(agendaRow(page, day, inThisMonth)).toContainText("10:00");
 });

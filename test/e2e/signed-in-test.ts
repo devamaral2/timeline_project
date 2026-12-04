@@ -6,7 +6,9 @@ type E2eUser = Awaited<ReturnType<typeof createE2eUserForFile>>;
 type StorageState = Exclude<NonNullable<BrowserContextOptions["storageState"]>, string>;
 
 async function signIn(browser: Browser, user: E2eUser): Promise<StorageState> {
-  const context = await browser.newContext();
+  // Sem sessao de proposito: `browser.newContext()` herda o `storageState` da fixture, e num worker que repete o `beforeAll`
+  // (modo aleatorio, `fullyParallel`) isso era a sessao do usuario do arquivo anterior: a tela de login nem aparecia.
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   try {
     const page = await context.newPage();
     await blockExternalBrowserRequests(page);

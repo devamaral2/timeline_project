@@ -42,6 +42,35 @@ Tag a scenario with `test("title", { tag: "@mobile" }, async (...) => ...)` (tit
 use `@mobile-only` for scenarios that only make sense on a phone (they skip `desktop`). Keep the mobile subset small
 (create, open and edit a task, bottom navigation bar, agenda); do not tag the whole suite.
 
+### E2E scenarios, one test, random order
+
+Full runbook: `docs/runbook/e2e.md` (scenarios, budget, shuffle, diagnosis). One line per spec file in `test/e2e/`
+(one user per file; exact titles with `pnpm exec playwright test --config test/e2e/playwright.config.ts --list`):
+
+- `login-flow`, `login-failure`, `session`: sign in reaches the API, bad credentials, `?next=` return, expired session, sign out.
+- `invites`: valid invite creates the account; missing, invalid, expired or used code is refused.
+- `task-create`, `task-detail`, `task-subtasks`, `task-list-states`: create, detail, edit, complete/undo, conflicts, subtasks, empty/error/long list.
+- `task-boundary`, `projects`, `artifacts`, `share-link`: another user sees and changes nothing (UI and API), projects, notes, share link (valid, invalid, revoked).
+- `agenda`: UTC-midnight tasks on the Sao Paulo day, recurrence time, month switching.
+- `chat-hermes`, `chat-hermes-falha`: chat status and answer, model failure with retry, chat task. Shared helpers: `chat.ts`; `task-form.ts` (`createTaskThroughForm`).
+- `pages-sweep`: every web page opens with no page error, `console.error` or external request.
+- `mobile-navigation`: bottom bar (`mobile` profile only).
+
+Run one file or one scenario, with no `--` (a literal `--` makes Playwright run everything):
+
+```bash
+pnpm run test:e2e:ai test/e2e/agenda.e2e.spec.ts
+pnpm run test:e2e:ai -g "near UTC midnight"
+```
+
+Random order: `BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai` shuffles the spec files (seed printed as
+`[e2e] ordem aleatoria, semente N`) and turns on `fullyParallel`; `BRAID_E2E_SHUFFLE=<N>` replays a seed. Playwright has
+no shuffle inside a file; use `--workers=4` to spread one file's scenarios over workers. In this mode projects are named
+`desktop:<file>`/`mobile:<file>`: filter with `--project='mobile*'`. CI runs with `BRAID_E2E_SHUFFLE=1`.
+
+Diagnosing a failure: open `test/e2e/test-results/<test>/trace.zip` (below); `error-context.md` next to it has the page
+accessibility tree at the failure; network and console tabs of the trace show API errors.
+
 ### Playwright trace of a failed E2E test
 
 A failing E2E test leaves `trace.zip` (actions, screenshots, network, console) under

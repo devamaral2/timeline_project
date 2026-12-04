@@ -42,6 +42,8 @@ Marcar um cenário para o celular: `test("título", { tag: "@mobile" }, async (.
 perfil `desktop` continua rodando o cenário. Cenário que só faz sentido no celular leva `@mobile-only` (não roda no
 `desktop`). Cada perfil cria os próprios usuários por arquivo, então os dois podem rodar na mesma execução.
 
+Cenários por arquivo, ordem aleatória, orçamento de tempo e diagnóstico: `docs/runbook/e2e.md`.
+
 ### Rastro do Playwright (trace) quando o e2e falha
 
 Cada teste do e2e que falha deixa um `trace.zip` (ações, capturas, rede e console, para diagnosticar sem rodar de
