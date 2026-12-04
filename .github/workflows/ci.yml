@@ -78,8 +78,6 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Lint (ktlint and Android lint)
         run: pnpm --filter @repo/mobile run lint
-      - name: Unit tests (generates the TypeScript fixtures first)
-        run: pnpm --filter @repo/mobile run test
       - name: Assemble debug APK
         run: pnpm --filter @repo/mobile run build
       - name: Upload debug APK
@@ -121,70 +119,12 @@ jobs:
         run: pnpm lint --filter=!@repo/mobile
       - name: Typecheck
         run: pnpm typecheck --filter=!@repo/mobile
-      - name: Unit tests
-        run: pnpm run --silent test:unit:ai
-      - name: Deploy scripts (reuse of unchanged images)
-        run: pnpm run ops:test
       - name: Build
         run: pnpm exec turbo run build --filter=!@repo/mobile
 
-  e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Cache Turbo
-        uses: actions/cache@v4
-        with:
-          path: .turbo/cache
-          key: turbo-e2e-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            turbo-e2e-${{ runner.os }}-
-            turbo-checks-${{ runner.os }}-
-      - name: Get Playwright version
-        id: playwright-version
-        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-      - name: Install Playwright browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
-      - name: E2E (isolated SQLite databases, mocked external services)
-        # Ordem aleatoria dos arquivos a cada execucao (a semente sai no log); orcamento e o que fazer se estourar: docs/runbook/e2e.md.
-        timeout-minutes: 15
-        env:
-          BRAID_E2E_SHUFFLE: "1"
-        run: pnpm run --silent test:e2e:ai
-      - name: Upload Playwright traces
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-traces
-          path: test/e2e/test-results
-          if-no-files-found: ignore
-          retention-days: 7
-
   validate:
-    # Mantém o nome de check `CI / validate` exigido pela proteção da branch `main`
-    # enquanto `checks` e `e2e` rodam em paralelo.
-    needs: [checks, e2e]
+    # Mantém o nome de check `CI / validate` exigido pela proteção da branch `main`.
+    needs: [checks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -192,10 +132,8 @@ jobs:
       - name: Verify validation jobs
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
-          E2E_RESULT: ${{ needs.e2e.result }}
         run: |
           echo "checks: $CHECKS_RESULT"
-          echo "e2e: $E2E_RESULT"
-          if [ "$CHECKS_RESULT" != "success" ] || [ "$E2E_RESULT" != "success" ]; then
+          if [ "$CHECKS_RESULT" != "success" ]; then
             exit 1
           fi

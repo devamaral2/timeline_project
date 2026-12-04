@@ -10,7 +10,7 @@ para ele, e `.agents/skills/e2e-tests/SKILL.md` diz como escrever um cenário no
 O e2e tem dois projetos do Playwright (`test/e2e/playwright.config.ts`). `desktop` roda a suíte inteira, menos os
 cenários marcados `@mobile-only`. `mobile` (janela 390x844, `isMobile` e toque) roda só os cenários marcados com a tag
 `@mobile` ou `@mobile-only`: criar, abrir e editar tarefa, a agenda e a barra inferior de navegação. O `test:e2e` do
-pipeline e do CI roda os dois, e o `list` mostra o projeto antes de cada teste (`[mobile] › arquivo › título`). Para
+pipeline roda os dois, e o `list` mostra o projeto antes de cada teste (`[mobile] › arquivo › título`). Para
 rodar só um perfil, o pnpm repassa a flag sem `--` (com `--` literal o Playwright ignora o filtro e roda tudo):
 
 ```bash
@@ -77,7 +77,7 @@ cenário é um grupo próprio e, com mais de um worker, cenários do mesmo arqui
 `beforeAll` dele (usuários novos). Como os projetos mudam de nome, para filtrar um perfil use curinga:
 `--project='mobile*'`.
 
-Limites, ditos com franqueza: não há permutação **dentro** do arquivo (o Playwright não oferece); com 1 worker (o CI),
+Limites, ditos com franqueza: não há permutação **dentro** do arquivo (o Playwright não oferece); com 1 worker (o pipeline local),
 os cenários de um arquivo seguem na ordem escrita. Dependência entre cenários do mesmo arquivo aparece quando há
 mais de um worker (outro worker, outros usuários), por isso rode também com `--workers=4`.
 
@@ -86,8 +86,9 @@ Prova de que a suíte inteira passa em ordem aleatória (70 cenários, todas ver
 `signedInTest`: `browser.newContext()` herda o `storageState` da fixture, então um worker que repetia o `beforeAll`
 abria o login já logado como o usuário anterior (a tela de login nem aparecia); `signIn` agora começa sem sessão.
 
-O job `e2e` do CI roda com `BRAID_E2E_SHUFFLE=1`: cada execução tem uma ordem de arquivos diferente, e a semente fica no
-log do passo. Falhou numa ordem? Rode local com a semente do log e abra o rastro (abaixo).
+O e2e não roda mais no GitHub Actions (só no pipeline local, ver `docs/runbook/pipeline-local.md`), e o pipeline roda
+na ordem do config. A ordem aleatória é manual: `BRAID_E2E_SHUFFLE=1 pnpm run test:e2e:ai` imprime a semente; falhou
+numa ordem? Rode com a mesma semente e abra o rastro (abaixo).
 
 ## Orçamento de tempo
 
@@ -97,23 +98,21 @@ Medido em 2026-12-04 (70 cenários, desktop + mobile, build do turbo já em cach
 | --- | --- | --- |
 | máquina local | 2 | ~1,8 min de testes (~1m50 com subida e build) |
 | máquina local, ordem aleatória | 2 e 4 | 1,8 a 2,0 min de testes (3 execuções, ver abaixo) |
-| máquina local, 1 worker (como o CI) | 1 | ~2,8 min de testes (~2m50 com subida e build) |
+| máquina local, 1 worker (como o pipeline, que roda com `CI=true`) | 1 | ~2,8 min de testes (~2m50 com subida e build) |
 
-O CI roda com 1 worker. **Faixa esperada do passo `e2e` no CI: 4 a 8 minutos** (o 1 worker local leva ~3; o runner do GitHub tem 2 vCPU e o turbo
-sem cache, então conta-se 1,5x a 2,5x; o passo, com a suíte antiga de poucos cenários, levava 20 a 30 s). O passo tem `timeout-minutes: 15`
-em `.github/workflows/ci.yml` (o job tem 30 min e cobre também instalação, navegador e build): passou do teto, o passo
-falha em vez de o job inteiro ficar pendurado.
+O pipeline local roda com 1 worker (`CI=true`): ~3 minutos de testes. **Faixa esperada do passo `e2e` no pipeline: 2 a 5
+minutos.** Antes de o e2e sair do GitHub Actions o passo levava 4 a 4,5 min no runner (2 vCPU, sem cache do turbo).
 
 Se estourar (passo acima da faixa de forma repetida), nesta ordem:
 
 1. Veja qual arquivo ou cenário engordou (o `list` mostra o tempo de cada cenário) e corte espera inútil antes de
    aceitar lentidão; prepare dados pela API (`task-api.ts`) em vez de pela tela, e evite navegar por cliques onde um
    `goto` serve (a agenda abre em "hoje" do servidor: use um dia âncora perto de hoje, não datas distantes).
-2. Divida por arquivos em paralelo: `--shard=1/2` e `--shard=2/2` em dois jobs do `ci.yml` (matriz). **Todos os jobs
-   da matriz precisam da mesma ordem**: com `BRAID_E2E_SHUFFLE=1` cada job sortearia a sua semente e os shards
+2. Divida por arquivos em paralelo: `--shard=1/2` e `--shard=2/2` em duas execuções (por exemplo, dois jobs de uma matriz, se o e2e voltar a um CI). **Todas as
+   execuções precisam da mesma ordem**: com `BRAID_E2E_SHUFFLE=1` cada job sortearia a sua semente e os shards
    se sobreporiam, deixando testes de fora. Use a mesma semente numerica em todos (por exemplo `BRAID_E2E_SHUFFLE=12345`)
-   ou `BRAID_E2E_SHUFFLE=0`, que mantem a ordem do config. Cada job com
-   `test/e2e/test-results` próprio no artefato de rastros. A suíte já é independente por arquivo (usuário por arquivo, portas
+   ou `BRAID_E2E_SHUFFLE=0`, que mantem a ordem do config. Cada execução com
+   `BRAID_E2E_OUTPUT_DIR` próprio para os rastros. A suíte já é independente por arquivo (usuário por arquivo, portas
    e SQLite por execução), então o shard não pede mudança nos cenários.
 3. Só depois de dividir, suba o teto do passo.
 
@@ -126,7 +125,7 @@ pelo git); no pipeline local, `<git-common-dir>/braid-pipeline/logs/<sha>/e2e-re
 `.git/braid-pipeline/logs/<sha>/`), fora do git e do clone de trabalho; o fim do log da etapa `e2e`, que o painel mostra,
 lista os arquivos e o comando para abri-los, e a pasta de uma execução some quando o mesmo commit roda de novo. Se a
 falha veio antes de algum cenário rodar (subida dos serviços), o log diz que não há `trace.zip` e o erro está no próprio
-log. No CI, o job `e2e` sobe a pasta como artefato `playwright-traces` (7 dias) quando falha.
+log.
 
 ```bash
 pnpm exec playwright show-trace test/e2e/test-results/<cenário>/trace.zip
@@ -144,7 +143,8 @@ ordem, rode com a semente do log (`BRAID_E2E_SHUFFLE=<semente>`).
   de erro com nova tentativa para provar.
 - A ordem aleatória embaralha só **entre** arquivos (e, com mais de um worker, espalha os cenários de um arquivo); não há
   permutação dentro do arquivo.
-- A prova de que o passo `e2e` do CI cabe na faixa de tempo e passa em ordem aleatória só existe depois do primeiro run do
-  job com `BRAID_E2E_SHUFFLE=1`; até lá os números do orçamento são da máquina local.
+- O e2e só roda no pipeline local e na máquina de quem o roda: nenhum pull request o executa. Falha de e2e só
+  aparece depois do merge, no pipeline da `main` (o commit fica marcado como falho e nada é implantado).
+  O pipeline roda na ordem do config; a ordem aleatória é manual.
 - O 403 que a API devolve para artefato de outro usuário (a documentação OpenAPI diz 404) está fixado pelo cenário de
   `artifacts` até a issue #246 decidir o contrato; quando ela fechar, o teste muda junto.

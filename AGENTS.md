@@ -103,10 +103,11 @@ campo, texto, cor ou comportamento — precisa da mudança equivalente em
 `docs/mobile-parity.md`.
 
 Mudanças em `packages/contracts` ou `packages/theme` exigem rodar os testes de
-contrato do mobile (`pnpm --filter @repo/mobile run test`).
+contrato do mobile (`pnpm --filter @repo/mobile run test`) **antes do merge**: o GitHub não
+roda testes e o pipeline local só testa a `main` depois dele.
 
-O CI roda o job `mobile` (lint, testes com o gerador de fixtures e APK de debug como
-artifact `braid-mobile-debug`) nos pull requests que mudam `apps/mobile`,
+O CI roda o job `mobile` (lint e APK de debug como artifact `braid-mobile-debug`; **sem testes**: nenhum teste roda no
+GitHub, ver `docs/runbook/pipeline-local.md`) nos pull requests que mudam `apps/mobile`,
 `packages/contracts`, `packages/timeline`, `packages/theme`, `scripts/mobile` ou o que o
 gerador de fixtures importa do web (`apps/web/src/lib/**`, as pastas de
 componentes `agenda`, `detail`, `hub`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e

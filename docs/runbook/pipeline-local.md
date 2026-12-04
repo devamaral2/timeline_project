@@ -1,8 +1,9 @@
 # Pipeline local: testes, app e deploy a partir do computador de casa
 
-Roda na máquina de desenvolvimento o que o GitHub Actions faz (`ci.yml` e `deploy-production.yml`) e acrescenta o
-que o Actions não faz: biome bloqueante, testes de integração, testes do mobile, publicação do APK no Drive e
-build da extensão. O deploy continua sendo o `braid-deploy` da VPS (`ops/production/braid-deploy-wrapper.sh`);
+Roda na máquina de desenvolvimento os testes e o deploy. O GitHub Actions (`ci.yml`) só confere lint, tipos, build e o
+APK de debug do mobile; **nenhum teste roda lá**: unitários, integração, e2e, testes do mobile e testes dos scripts
+de deploy rodam só aqui. O pipeline ainda acrescenta o biome bloqueante, a publicação do APK no Drive e o build da
+extensão. O deploy continua sendo o `braid-deploy` da VPS (`ops/production/braid-deploy-wrapper.sh`);
 o pipeline só o dispara por SSH, com o commit exato que testou.
 
 ## O que roda e em que ordem
@@ -12,7 +13,7 @@ as outras (inclusive os workers do vitest e do gradle).
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `pnpm lint` (biome), `pnpm typecheck`; e, só se o mobile mudou, `lint` e `test` de `@repo/mobile` |
+| 1 | `pnpm lint` (biome), `pnpm typecheck`, `ops` (testes dos scripts de deploy, `ops:test`); e, só se o mobile mudou, `lint` e `test` de `@repo/mobile` |
 | 2 | testes unitários (`test:unit:log`, com `--maxWorkers`) e o build (`turbo run build`) |
 | 3 | testes de integração (`test:integration:log`) |
 | 4 | e2e (`test:e2e`, reporter `list`) |
@@ -20,7 +21,7 @@ as outras (inclusive os workers do vitest e do gradle).
 Os logs mostram cada teste: `unit` e `integration` usam o reporter `verbose` do vitest (uma linha por teste, mais
 o resumo de arquivos, testes e tempo; o `console.log` dos testes fica de fora) e o `e2e`, o `list` do Playwright.
 O e2e mostra uma linha por teste, com o nome (`✓`/`✘`, arquivo e título), tanto no log do pipeline quanto no painel.
-Os scripts `:ai` (só `Tests pass`) continuam para agentes e para o CI, mas o pipeline não os usa. O passo do mobile
+Os scripts `:ai` (só `Tests pass`) continuam para agentes, mas o pipeline não os usa. O passo do mobile
 termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle); se o gradle reaproveitou o resultado
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
@@ -49,7 +50,8 @@ cache incremental do Kotlin às vezes fica velho (o gradle acusa "Unresolved ref
 `mobile.sh` roda `./gradlew clean` e repete UMA vez; código quebrado de verdade falha igual na segunda.
 
 Os testes do mobile entram quando algum arquivo mudou desde o último deploy numa das pastas do filtro `changes` de
-`ci.yml` (inclui as pastas do web que o gerador de fixtures importa). Sem deploy anterior, tudo roda.
+`ci.yml` (inclui as pastas do web que o gerador de fixtures importa; o filtro continua lá porque o job `mobile` do
+CI usa o mesmo, para lint e APK de debug). Sem deploy anterior, tudo roda.
 
 ## Usar
 
@@ -122,6 +124,17 @@ confirmação**, como no Actions. O serviço tem `MemoryHigh=22G`/`MemoryMax=26G
 O `deploy-production.yml` não reage mais ao push na `main`: só roda por `workflow_dispatch` (Actions > Run
 workflow), como caminho manual se a máquina de casa estiver fora do ar. Assim o timer é o único que implanta cada
 commit. O `ci.yml` continua em pull request, e o `deploy-production.yml` ainda o reaproveita nesse disparo manual.
+
+O `ci.yml` **não roda mais testes**: só lint (biome), typecheck, build, e no mobile o lint e o APK de debug. Os testes
+(unitários, integração, e2e, mobile e `ops`) rodam só no pipeline local. O pipeline sempre testa a `origin/main` (o
+`--sha` também só aceita commit que já está nela), então **ele não testa um pull request**: um PR com `CI / validate`
+verde só passou em lint, tipos e build. Para testar o PR antes de mesclar, rode na pasta dele (a worktree):
+`pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` e, se mexeu em mobile, contratos, timeline ou theme,
+`pnpm --filter @repo/mobile run test`. Depois do merge, o pipeline testa o commit na `main` antes de implantar e o
+marca como falho se um teste quebrar. O job `validate` mantém o nome exigido pela proteção da branch `main`.
+
+O disparo manual do `deploy-production.yml` também não testa nada: antes de disparar, rode os mesmos comandos no
+checkout do commit que vai implantar.
 
 ## Pré-requisitos desta máquina
 
