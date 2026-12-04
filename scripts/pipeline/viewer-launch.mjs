@@ -17,6 +17,10 @@ export function probe(port, timeoutMs = 500) {
   return new Promise((resolve) => {
     const request = get({ host: "127.0.0.1", port, path: "/api/health", timeout: timeoutMs }, (response) => {
       let body = "";
+      // Resposta cortada no meio (o servico caiu depois dos cabecalhos) nao emite "end": sem isto a sonda ficava pendente.
+      response.on("error", () => resolve(null));
+      response.on("aborted", () => resolve(null));
+      response.on("close", () => resolve(null));
       response.on("data", (chunk) => (body += chunk));
       response.on("end", () => {
         try {
@@ -27,7 +31,10 @@ export function probe(port, timeoutMs = 500) {
         }
       });
     });
-    request.on("timeout", () => request.destroy());
+    request.on("timeout", () => {
+      resolve(null);
+      request.destroy();
+    });
     request.on("error", () => resolve(null));
   });
 }
@@ -72,12 +79,17 @@ function graphicalEnv(env) {
   }
 }
 
-export function openBrowser(url, env = process.env) {
+export function openBrowser(url, env = process.env, log = console.log) {
   try {
     const child = spawn("xdg-open", [url], { detached: true, stdio: "ignore", env: graphicalEnv(env) });
-    child.on("error", () => {});
+    child.on("error", (error) => log(`Nao consegui abrir o navegador (${error.message}); o painel segue em ${url}`));
+    child.on("exit", (code) => {
+      if (code) log(`O xdg-open saiu com codigo ${code}; abra ${url} no navegador.`);
+    });
     child.unref();
-  } catch {}
+  } catch (error) {
+    log(`Nao consegui abrir o navegador (${error.message}); o painel segue em ${url}`);
+  }
 }
 
 /**
@@ -103,7 +115,7 @@ export async function startPanel({ stateDir, env = process.env, log = console.lo
       return null;
     }
     log(`Painel do pipeline: ${url}`);
-    if (env.BRAID_PIPELINE_OPEN !== "0" && health.clients === 0 && !health.viewing) open(url, env);
+    if (env.BRAID_PIPELINE_OPEN !== "0" && health.clients === 0 && !health.viewing) open(url, env, log);
     return url;
   } catch (error) {
     log(`Painel do pipeline indisponivel: ${error.message} (o deploy segue sem ele).`);
