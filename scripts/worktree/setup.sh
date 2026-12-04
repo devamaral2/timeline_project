@@ -36,8 +36,15 @@ bash "$SCRIPT_DIR/hosts.sh" ready
 
 WORKTREE_PATH="$1"
 shift
+# Toda worktree nova parte da origin/main (regras em add-args.sh).
+source "$SCRIPT_DIR/add-args.sh"
+worktree_add_args "$WORKTREE_PATH" "$@"
+if [ "$WORKTREE_ADD_FETCH" -eq 1 ]; then
+  git fetch origin main || echo "Aviso: git fetch falhou; usando a origin/main ja baixada." >&2
+fi
+
 echo "[0/8] Criando a worktree (git worktree add)"
-git worktree add "$WORKTREE_PATH" "$@"
+git worktree add "$WORKTREE_PATH" "${WORKTREE_ADD_ARGS[@]}"
 
 cd "$WORKTREE_PATH"
 # O carregador do 1Password (usado por `pnpm worktree:provision`) vive no

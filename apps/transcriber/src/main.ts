@@ -9,6 +9,7 @@ import { RealYtDlp } from "./executors/ytdlp";
 import { createLogger } from "./logger";
 import { TranscriberService } from "./service";
 import { combineTargets, LocalWorktreeTargets } from "./targets/discover";
+import { modeFilePath, readMode } from "./targets/mode";
 
 const log = createLogger();
 
@@ -39,7 +40,7 @@ async function main(): Promise<void> {
   const local = new LocalWorktreeTargets({ repoDir: process.cwd(), run: runCommand, createApi, log });
 
   const service = new TranscriberService({
-    targets: combineTargets(production, local, log),
+    targets: combineTargets(production, local, log, () => readMode(modeFilePath(process.env))),
     ytdlp: new RealYtDlp(runCommand, { bin: config.ytdlpBin, updateCommand: config.ytdlpUpdate, extraArgs: config.ytdlpExtraArgs }),
     whisper: new WhisperCpp(runCommand, {
       ffmpegBin: config.ffmpegBin,
@@ -73,6 +74,7 @@ async function main(): Promise<void> {
 
   for (const warning of config.warnings) log.warn(warning);
   if (config.production) log.info(`produção em ${config.production.apiUrl}`);
+  log.info(`o modo (produção, worktrees ou os dois) muda com pnpm transcriber:mode; arquivo: ${modeFilePath(process.env)}`);
   log.info(`buscando pedidos, um por vez, a cada ${config.service.pollMs / 1000} s quando as filas estão vazias`);
   await service.run(shutdown.signal);
 }

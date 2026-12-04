@@ -12,6 +12,8 @@
 
 Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm test`.
 Create an isolated worktree with `pnpm worktree:new <caminho> -b <branch>`.
+Toda worktree nova parte da `origin/main` (o comando faz `git fetch origin main` e a usa
+como ponto de partida quando você não passa outro commit; o hook do Claude Code faz o mesmo).
 Toda criação de worktree DEVE seguir esse comando e não pode pular nenhum passo
 (`scripts/worktree/provision-env.sh`): alias `<worktree>.braid.local` (Caddy +
 `/etc/hosts`), `node_modules` íntegros, os bancos SQLite da própria worktree
