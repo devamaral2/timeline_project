@@ -108,13 +108,27 @@ Crie estes Secrets no repositório, usando o mesmo item do 1Password:
 - `MOBILE_KEYSTORE_PASSWORD`
 - `MOBILE_KEY_ALIAS`
 - `MOBILE_KEY_PASSWORD`
-- `MOBILE_API_BASE_URL`: URL HTTPS real da API de produção
+- `MOBILE_API_BASE_URL`: URL HTTPS do **gateway Auth** de produção (a mesma de
+  `MOBILE_AUTH_BASE_URL`), não a do serviço da API; veja "Qual URL usar" abaixo
 - `MOBILE_AUTH_BASE_URL`: URL HTTPS real do auth de produção
 
 Quando uma alteração do mobile chegar à `main`, o job `mobile-release` decodifica
 o keystore apenas no diretório temporário do runner, executa `assembleRelease` e
 publica o APK assinado como artifact `braid-mobile-release`. Nenhum APK é
 publicado automaticamente na Play Store.
+
+## Qual URL usar
+
+O app manda o bearer do usuário em toda chamada, e quem valida esse bearer é o
+gateway Auth, que repassa `/api/*` à API com `x-auth-gateway-key` e
+`x-auth-user-id`. A API (`api.<domínio>`) só aceita esses dois headers: com o
+bearer do app ela responde 401. Por isso `MOBILE_API_BASE_URL` aponta para o
+mesmo host do Auth (`https://auth.<domínio>`).
+
+Em 2026-12-01 o Ingress de produção do host `api.` passou a apontar para o
+serviço certo (antes ia para o Auth, e o app só funcionava por isso). Os APKs
+feitos com `MOBILE_API_BASE_URL=https://api.…` pararam de conectar; o
+`release.sh` agora recusa esse host (confere o `/openapi.json` dele).
 
 ## Build local assinado
 
@@ -123,7 +137,7 @@ export MOBILE_KEYSTORE_PATH="$PWD/apps/mobile/.secrets/braid-release.jks"
 export MOBILE_KEYSTORE_PASSWORD='senha-do-keystore'
 export MOBILE_KEY_ALIAS='braid-release'
 export MOBILE_KEY_PASSWORD='senha-da-chave'
-export MOBILE_API_BASE_URL='https://api.seu-dominio.tld'
+export MOBILE_API_BASE_URL='https://auth.seu-dominio.tld'
 export MOBILE_AUTH_BASE_URL='https://auth.seu-dominio.tld'
 cd apps/mobile
 ./gradlew assembleRelease

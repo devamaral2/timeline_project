@@ -89,6 +89,15 @@ for key in MOBILE_API_BASE_URL MOBILE_AUTH_BASE_URL; do
   [[ "${!key}" == https://* ]] || fail "$key precisa começar com https://."
 done
 
+# O app manda o bearer do usuário; a API interna só aceita os headers do gateway Auth (esquema `gateway-key`
+# no openapi) e responderia 401 a tudo. A URL da API do app é a do gateway, que repassa /api/*.
+api_spec="$(curl -fsS -m 15 "${MOBILE_API_BASE_URL%/}/openapi.json" 2>/dev/null || true)"
+if [ -z "$api_spec" ]; then
+  echo "! Não consegui ler ${MOBILE_API_BASE_URL%/}/openapi.json: não conferi se esse host aceita o bearer do app."
+elif grep -q '"gateway-key"' <<<"$api_spec"; then
+  fail "MOBILE_API_BASE_URL ($MOBILE_API_BASE_URL) é a API interna, que só aceita os headers do gateway e rejeita o bearer do app. Use a URL do Auth (a mesma de MOBILE_AUTH_BASE_URL). Veja docs/mobile-release.md."
+fi
+
 # --- Android SDK ------------------------------------------------------------------------------
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [ -z "$sdk" ] && [ -f apps/mobile/local.properties ]; then
