@@ -12,7 +12,7 @@ the quiet unit-test command:
 pnpm run --silent test:unit:ai
 ```
 
-`test:ai` is an alias for the same unit-test suite. Every `:ai` script lists each test (one line per test, plus a summary); the tests' own `console.log` output and Node warnings are left out. Integration tests and E2E
+`test:ai` is an alias for the same unit-test suite. Every `:ai` script lists each test (one line per test, plus a summary). The unit and integration `:ai` scripts also leave out the tests' own `console.log` output and Node warnings; E2E output (the Playwright `list` reporter) is shown as is. Integration tests and E2E
 tests should run only after the corresponding flow is integrated.
 
 ## Test commands
