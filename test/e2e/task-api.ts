@@ -93,3 +93,18 @@ export async function createRecurrenceThroughApi(
   expect(response.status()).toBe(201);
   return ((await response.json()) as { recurrenceId: string }).recurrenceId;
 }
+
+export interface ApiArtifact {
+  id: string;
+  revision: number;
+  name: string;
+  type: string;
+  tags: string[];
+  data: { body: string };
+}
+
+export async function readArtifactThroughApi(page: Page, artifactId: string): Promise<ApiArtifact> {
+  const response = await page.request.get(apiUrl(`/api/artifacts/${artifactId}`));
+  expect(response.status()).toBe(200);
+  return (await response.json()) as ApiArtifact;
+}
