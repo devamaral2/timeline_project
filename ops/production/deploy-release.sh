@@ -10,7 +10,10 @@ test "$(git rev-parse HEAD)" = "$SHA"
 test -n "${OP_ENVIRONMENT_ID:-}" || { echo "OP_ENVIRONMENT_ID ausente" >&2; exit 1; }
 test -r /opt/braid/private/onepassword-token || { echo "Token do 1Password ausente" >&2; exit 1; }
 
-if [[ -f /opt/braid/release.env ]]; then
+# Só gira o registro quando a release pedida é outra: o retry da mesma release (ex.: o sync do Hermes falhou depois do
+# release.env) copiaria a atual para "anterior" e a limpeza apagaria as imagens da que serve de rollback.
+CURRENT=$(grep -oE '[0-9a-f]{40}' /opt/braid/release.env 2>/dev/null | head -1 || true)
+if [[ -f /opt/braid/release.env && "$CURRENT" != "$SHA" ]]; then
   cp /opt/braid/release.env /opt/braid/previous-release.env
 fi
 # O backup vem do proprio checkout: o script instalado em /opt/braid/bin fica para tras e e root, e o deploy
@@ -102,6 +105,28 @@ API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Hos
 test "$API_STATUS" = 401
 
 printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
+
+# Limpeza de imagens: cada release deixava ~2 GB no Docker e no containerd do k3s (49 GB em ~90 releases), mais um
+# build cache sem teto. Mantém só a release atual e a anterior (rollback). Fica depois do release.env e com `|| true`:
+# falha aqui nunca derruba uma release que já está no ar.
+PREV=$(grep -oE '[0-9a-f]{40}' /opt/braid/previous-release.env 2>/dev/null | head -1 || true)
+docker builder prune -f --keep-storage 10GB || true
+if [[ -z "$PREV" || "$PREV" == "$SHA" ]]; then
+  # Sem uma release anterior distinta não há como saber o que é rollback: apagar tudo menos a atual o destruiria.
+  echo "::warning title=Limpeza de imagens pulada::previous-release.env sem SHA anterior distinto de $SHA; nenhuma imagem foi removida." >&2
+else
+  # Só tags de SHA (40 hex) de imagens braid-*: latest, imagens auxiliares e de terceiros ficam.
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^braid-[a-z0-9-]+:[0-9a-f]{40}$' \
+    | grep -vE ":(${SHA}|${PREV})$" | xargs -r docker rmi || true
+  # No k3s só com todos os rollouts assentados (inclui o mcp): imagem de pod que ainda não subiu não pode sair.
+  # Remove por referência (ctr), não por imagem (crictl rmi): uma tag velha que divide o ID com a atual ou a anterior
+  # levaria as tags mantidas junto, e os pods usam imagePullPolicy: Never.
+  if [[ "$MCP_READY" == 1 ]]; then
+    k3s ctr -n k8s.io images list -q 2>/dev/null | grep -E '(^|/)braid-[a-z0-9-]+:[0-9a-f]{40}$' \
+      | grep -vE ":(${SHA}|${PREV})$" \
+      | xargs -r -n1 k3s ctr -n k8s.io images rm || true
+  fi
+fi
 
 # Depois de registrar a release: uma falha aqui deixa o deploy vermelho, mas as
 # aplicacoes ja estao no ar na versao nova.
