@@ -21,8 +21,11 @@ o que faltar com `apps/mobile/.secrets/release.env` (fora do Git, uma linha
 `CHAVE=valor` por variável; outro arquivo com `BRAID_MOBILE_RELEASE_ENV`). Cada
 execução recebe um `versionCode` maior que o anterior (minutos desde
 2024-01-01 UTC), então o APK instala por cima da versão já instalada, e um
-`versionName` com a data (`0.1.0-20261117.2338`, a base vem de
-`apps/mobile/package.json`). Depois do build ele confere a assinatura contra o
+`versionName` com a data (`0.1.0-20261117.2338`). A base é a versão de
+`apps/mobile/package.json` mais um patch por commit (sem merges) que mexeu em `apps/mobile`,
+`packages/contracts`, `packages/theme` ou `packages/timeline` desde o último commit que alterou
+essa versão (`scripts/mobile/auto-version.sh`): o release automático, que não usa `--bump`,
+também avança. Commitar o bump de um release manual zera a contagem. Depois do build ele confere a assinatura contra o
 keystore, a versão e as URLs de produção dentro do APK (e que não sobrou
 `localhost`), e copia o resultado para `dist/mobile/braid-<versão>.apk` e
 `dist/mobile/braid-latest.apk`. Mudanças não commitadas em `apps/mobile` ou
@@ -39,7 +42,8 @@ instala os dois; rodar a limpeza à mão não dispara o serviço.
   `packages/theme` ou `packages/timeline` desde o último APK automático. Sem APK
   automático anterior, gera.
 - Roda `release.sh --drive`, com testes e sem `--bump`: a base da versão é a de
-  `apps/mobile/package.json` e nada muda no repositório.
+  `apps/mobile/package.json` mais os commits do app desde então (`auto-version.sh`); nada muda
+  no repositório.
 - Compila num clone próprio, em `~/.local/share/braid/android-release`; o APK da
   última execução fica em `dist/mobile/` dele. A assinatura e as URLs vêm de
   `apps/mobile/.secrets/release.env` da principal.
