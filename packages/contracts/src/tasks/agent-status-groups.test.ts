@@ -83,8 +83,8 @@ describe("perguntas que servem aos dois executores", () => {
 });
 
 describe("tipos sem situacao e a gaveta de execucao", () => {
-  test("passo, execucao agendada e conteudo guardado nunca tem situacao", () => {
-    expect([...KINDS_WITHOUT_SITUATION]).toEqual(["step", "cron", "save_content", "save_content_with_transcription"]);
+  test("passo, execucao agendada, conteudo guardado e deploy nunca tem situacao", () => {
+    expect([...KINDS_WITHOUT_SITUATION]).toEqual(["step", "cron", "save_content", "save_content_with_transcription", "deploy"]);
     for (const kind of KINDS_WITHOUT_SITUATION) {
       for (const status of FINAL_AGENT_STATUSES) expect(acceptsSituation({ actor: "agent", kind, status })).toBe(false);
     }
@@ -95,6 +95,12 @@ describe("tipos sem situacao e a gaveta de execucao", () => {
     expect(isExecutionRun({ actor: "agent", kind: "save_content_with_transcription", status: "awaiting_transcription" })).toBe(true);
     expect(isExecutionRun({ actor: "agent", kind: "save_content", status: "running" })).toBe(true);
     expect(isExecutionRun({ actor: "agent", kind: "save_content", status: "completed" })).toBe(false);
+  });
+
+  test("o deploy em andamento aparece na gaveta de execucao e, terminado, sai dela", () => {
+    expect(isExecutionRun({ actor: "agent", kind: "deploy", status: "running" })).toBe(true);
+    expect(isExecutionRun({ actor: "agent", kind: "deploy", status: "completed" })).toBe(false);
+    expect(isExecutionRun({ actor: "agent", kind: "deploy", status: "failed" })).toBe(false);
   });
 
   test("passo e execucao agendada nunca entram na gaveta, mesmo em andamento", () => {
