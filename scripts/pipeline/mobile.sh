@@ -47,7 +47,12 @@ args=()
 for class in "${classes[@]}"; do args+=(--tests "*$class"); done
 echo
 echo "Repetindo uma vez, com a maquina mais livre: ${classes[*]}"
-(cd apps/mobile && ./gradlew testDebugUnitTest "${args[@]}") || { echo "A repeticao tambem falhou."; exit 1; }
+(cd apps/mobile && ./gradlew testDebugUnitTest "${args[@]}")
+retry_status=$?
 echo
 echo "Depois da repeticao (so as classes repetidas):"
 node "$(dirname "$0")/mobile-summary.mjs" apps/mobile/app/build/test-results/testDebugUnitTest
+if [ "$retry_status" -ne 0 ]; then
+  echo "A repeticao tambem falhou."
+  exit "$retry_status"
+fi

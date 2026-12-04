@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { format, summarize } from "./mobile-summary.mjs";
 
 const suite = (name, { tests, failures = 0, skipped = 0, time = "0.5", body = "" }) =>
@@ -63,4 +65,19 @@ test("quando o gradle reaproveitou o resultado, o resumo diz isso", () => {
 
 test("sem pasta ou sem XML o resumo avisa em vez de quebrar", () => {
   assert.equal(format(summarize("/nao/existe")), "Testes do mobile: nenhum resultado encontrado.");
+});
+
+test("a linha de comando imprime o resumo mesmo quando o script está num caminho com espaço e #", () => {
+  const root = mkdtempSync(join(tmpdir(), "braid-mobile-cli-"));
+  try {
+    const folder = join(root, "pasta com espaco #1");
+    mkdirSync(join(folder, "xml"), { recursive: true });
+    copyFileSync(fileURLToPath(new URL("./mobile-summary.mjs", import.meta.url)), join(folder, "mobile-summary.mjs"));
+    writeFileSync(join(folder, "xml", "TEST-app.E.xml"), suite("app.E", { tests: 4 }));
+    const out = execFileSync(process.execPath, [join(folder, "mobile-summary.mjs"), join(folder, "xml")], { encoding: "utf8" });
+    assert.match(out, /✓ app\.E \(4 testes\)/);
+    assert.match(out, /Total: 4 testes em 1 classes/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

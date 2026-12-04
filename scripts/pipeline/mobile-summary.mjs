@@ -7,6 +7,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const attr = (tag, name) => Number(tag.match(new RegExp(`\\b${name}="(\\d+)"`))?.[1] ?? 0);
 
@@ -50,7 +51,8 @@ export function format(classes, { reused = false } = {}) {
   return lines.join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL codifica espaco e "#" como o import.meta.url; comparar com `file://` + caminho cru falharia nesses caminhos.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [dir, flag] = process.argv.slice(2);
   console.log(format(summarize(dir), { reused: flag === "--reaproveitado" }));
 }
