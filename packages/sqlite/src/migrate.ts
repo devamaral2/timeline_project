@@ -75,7 +75,8 @@ export function pendingMigrations(db: DatabaseSync, migrations: readonly Migrati
     );
   }
   for (const row of applied) {
-    if (known.get(row.name) && checksum(known.get(row.name)!.sql) !== row.checksum) {
+    const migration = known.get(row.name);
+    if (migration && checksum(migration.sql) !== row.checksum) {
       throw new MigrationError(`Migration ${row.name} changed after it was applied; add a new migration instead.`);
     }
   }

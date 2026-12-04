@@ -45,7 +45,8 @@ describe("AgentFilesService (pasta do Hermes)", () => {
     await writeSkill("# v2");
     await service.reload();
     const [backup] = await service.listBackups(SKILL);
-    expect(await readFile(join(dir, ".backups", SKILL, backup!.id), "utf8")).toBe("# v1");
+    if (!backup) throw new Error("a recarga não guardou um backup");
+    expect(await readFile(join(dir, ".backups", SKILL, backup.id), "utf8")).toBe("# v1");
     await rm(join(dir, SKILL));
     await service.reload();
     expect(service.entries()[0]?.missing).toBe(true);
@@ -59,12 +60,13 @@ describe("AgentFilesService (pasta do Hermes)", () => {
     await writeSkill("# v2");
     await service.reload();
     const [first] = await service.listBackups(SKILL);
-    await service.restoreBackup(SKILL, first!.id);
+    if (!first) throw new Error("não há backup para restaurar");
+    await service.restoreBackup(SKILL, first.id);
     expect(await readFile(join(dir, SKILL), "utf8")).toBe("# v1");
     expect((await service.listBackups(SKILL)).length).toBe(2);
     await rm(join(dir, SKILL));
     await service.reload();
-    await service.restoreBackup(SKILL, first!.id);
+    await service.restoreBackup(SKILL, first.id);
     expect(await readFile(join(dir, SKILL), "utf8")).toBe("# v1");
     expect(service.entries()[0]?.missing).toBe(false);
   });
@@ -147,7 +149,9 @@ describe("parseFrontmatterDescription", () => {
       expect(heard).toHaveBeenCalledTimes(1);
       const backups = await service.listBackups(SKILL);
       expect(backups).toHaveLength(1);
-      expect(await readFile(join(dir, ".backups", SKILL, backups[0]!.id), "utf8")).toBe("# v1");
+      const [backup] = backups;
+      if (!backup) throw new Error("a recarga não guardou um backup");
+      expect(await readFile(join(dir, ".backups", SKILL, backup.id), "utf8")).toBe("# v1");
     });
 
     it("does nothing when the text is the same", async () => {

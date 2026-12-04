@@ -197,7 +197,8 @@ describe("jsonMerge", () => {
     const row = await db.get<{ v: string }>(
       sql`SELECT ${jsonMerge(sql`${'{"a":{"x":1,"y":2},"b":1,"c":"keep"}'}`, { a: { x: 9 }, b: null, "d\"q": [1] })} AS v`,
     );
-    expect(JSON.parse(row!.v)).toEqual({ a: { x: 9 }, b: null, c: "keep", 'd"q': [1] });
+    if (!row) throw new Error("o SELECT não devolveu linha");
+    expect(JSON.parse(row.v)).toEqual({ a: { x: 9 }, b: null, c: "keep", 'd"q': [1] });
     db.close();
   });
 });

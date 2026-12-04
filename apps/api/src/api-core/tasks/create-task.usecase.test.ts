@@ -4,7 +4,6 @@ import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,
   ArtifactValidationError,
-  EntityBatchConflictError,
   Task,
   TaskNotFoundError,
   TaskOwnershipError,

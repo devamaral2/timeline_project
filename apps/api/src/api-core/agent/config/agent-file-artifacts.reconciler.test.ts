@@ -59,7 +59,9 @@ describe("AgentFileArtifactsReconciler", () => {
     const { reconciler, stored } = setup();
     await reconciler.sync([skill("a", false, ["devops", "release"])]);
     expect(stored[0]?.tags).toEqual(["skill", "devops", "release"]);
-    stored[0] = stored[0]!.revise({ tags: ["skill", "meu"] });
+    const first = stored[0];
+    if (!first) throw new Error("o artefato do agente não foi gravado");
+    stored[0] = first.revise({ tags: ["skill", "meu"] });
     await reconciler.sync([skill("a", false, ["devops", "release", "ci"])]);
     expect(stored[0]?.tags).toEqual(["skill", "meu", "devops", "release", "ci"]);
   });

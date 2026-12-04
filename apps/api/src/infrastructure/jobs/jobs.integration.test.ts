@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { NOW, sql, type SqliteDatabase } from "@repo/sqlite";
+import { sql, type SqliteDatabase } from "@repo/sqlite";
 import type { JobsEnv } from "../../config/env";
 import { SqliteTaskRepository } from "../persistence/tasks/repositories/sqlite-task.repository";
 import { SqliteJobStore, type Job } from "../persistence/jobs/sqlite-job.store";

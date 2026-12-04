@@ -28,14 +28,12 @@ import {
   textArtifact,
   trackedTask,
 } from "../testing/fixtures";
-import { sql } from "@repo/sqlite";
 import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
 
 const uses = (artifactId: string, fromRecurrence = false): ArtifactLink => ({ artifactId, relation: "uses", fromRecurrence });
 
 describe("SqliteTaskRepository", () => {
   let ctx: SqliteTestContext;
-  const run = (text: string, params: unknown[] = []) => ctx.db.execute(sql.unsafe(text, params));
   let tasks: SqliteTaskRepository;
   let artifacts: SqliteArtifactRepository;
   let recurrences: SqliteRecurrenceRepository;

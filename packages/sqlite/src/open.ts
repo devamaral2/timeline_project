@@ -25,7 +25,9 @@ export function openMigratedDatabase(path: string, options: OpenMigratedOptions)
           count: number;
         };
         if (count === 0) return;
-        const base = `${path}.antes-de-${pending[0]!.name.replace(/\.sql$/, "")}`;
+        const [first] = pending;
+        if (!first) throw new Error("beforeApply foi chamado sem migrations pendentes");
+        const base = `${path}.antes-de-${first.name.replace(/\.sql$/, "")}`;
         // `VACUUM INTO` nao sobrescreve: uma tentativa anterior que falhou ja deixou a copia dela.
         const target = existsSync(`${base}.sqlite`) ? `${base}-${Date.now()}.sqlite` : `${base}.sqlite`;
         database.handle.prepare("VACUUM INTO ?").run(target);

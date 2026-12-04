@@ -304,7 +304,7 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
 
   test("tarefa que comeca de madrugada em UTC cai no dia anterior em Sao Paulo", async () => {
     ctx.database.handle.exec(`UPDATE tasks SET started_at = '2026-09-16T01:30:00.000Z' WHERE id = '${A_TRAINING}'`);
-    expect(await rows("SELECT started_on, date(started_at) FROM tasks WHERE id = '" + A_TRAINING + "'")).toEqual([["2026-09-15", "2026-09-16"]]);
+    expect(await rows(`SELECT started_on, date(started_at) FROM tasks WHERE id = '${A_TRAINING}'`)).toEqual([["2026-09-15", "2026-09-16"]]);
   });
 
   test("uma coluna que nao e do esquema falha com a mensagem do SQLite, sem valores de outros usuarios", async () => {
