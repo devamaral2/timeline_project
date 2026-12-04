@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
+import { createE2eInviteForFile } from "./create-invite";
 import { signedInTest } from "./signed-in-test";
 
 /**
@@ -196,31 +197,48 @@ function watchProblems(page: Page, expectedUnauthorized: string[] = []): Problem
   return problems;
 }
 
+/** Abre o endereço em `target` e exige que a página apareça sem erro de página, sem `console.error` e sem requisição externa. */
+async function expectCleanOpen(target: Page, label: string, address: string, ready: () => Promise<void>, expectedUnauthorized?: string[]) {
+  const problems = watchProblems(target, expectedUnauthorized);
+  await target.goto(webUrl(address));
+  await ready();
+  // Deixa chamadas e efeitos que vêm depois do primeiro conteúdo terminarem antes do veredito.
+  await target.waitForLoadState("networkidle");
+
+  expect.soft(problems.pageErrors, `erros de página em ${label}`).toEqual([]);
+  expect.soft(problems.consoleErrors, `console.error em ${label}`).toEqual([]);
+  expect.soft(problems.externalRequests, `requisições externas em ${label}`).toEqual([]);
+}
+
+/** Um navegador sem sessão: contexto novo com estado vazio (sem ele herdaria o storageState do dono). */
+async function withVisitorPage(browser: Browser, run: (page: Page) => Promise<void>) {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const visitorPage = await context.newPage();
+    await blockExternalBrowserRequests(visitorPage);
+    await run(visitorPage);
+  } finally {
+    await context.close();
+  }
+}
+
 for (const pageCase of CASES) {
   test(`the page ${pageCase.route} opens with no page error, no console error and no external request`, async ({ page, browser, owner }) => {
-    const seed = await seedOnce(page);
-    const scenario: Scenario = { userId: owner.id, seed };
-
-    // Visitante: contexto novo com estado vazio (sem ele herdaria o storageState do dono).
-    const visitor = pageCase.as === "visitor" ? await browser.newContext({ storageState: { cookies: [], origins: [] } }) : undefined;
-    try {
-      const target = visitor ? await visitor.newPage() : page;
-      if (visitor) await blockExternalBrowserRequests(target);
-      const problems = watchProblems(target, pageCase.expectedUnauthorized);
-
-      await target.goto(webUrl(pageCase.open(scenario)));
-      await pageCase.ready(target, scenario);
-      // Deixa chamadas e efeitos que vêm depois do primeiro conteúdo terminarem antes do veredito.
-      await target.waitForLoadState("networkidle");
-
-      expect.soft(problems.pageErrors, `erros de página em ${pageCase.route}`).toEqual([]);
-      expect.soft(problems.consoleErrors, `console.error em ${pageCase.route}`).toEqual([]);
-      expect.soft(problems.externalRequests, `requisições externas em ${pageCase.route}`).toEqual([]);
-    } finally {
-      await visitor?.close();
-    }
+    const scenario: Scenario = { userId: owner.id, seed: await seedOnce(page) };
+    const sweep = (target: Page) => expectCleanOpen(target, pageCase.route, pageCase.open(scenario), () => pageCase.ready(target, scenario), pageCase.expectedUnauthorized);
+    if (pageCase.as === "owner") await sweep(page);
+    else await withVisitorPage(browser, sweep);
   });
 }
+
+// O convite aceitável é a outra forma da mesma página (o formulário em vez do aviso de convite inválido).
+test("the page /convites/aceitar with a valid invite shows the form with no page error, no console error and no external request", async ({ browser }) => {
+  const invite = await createE2eInviteForFile(__filename);
+  await withVisitorPage(browser, (visitor) => {
+    const link = new URL(invite.link);
+    return expectCleanOpen(visitor, "/convites/aceitar (convite válido)", `${link.pathname}${link.hash}`, () => expect(visitor.getByRole("heading", { name: `Olá, ${invite.name}` })).toBeVisible());
+  });
+});
 
 /** Todas as rotas de página que o Next enxerga em `apps/web/src/app`, cada uma com o caminho do arquivo. */
 function pagesOnDisk(): { route: string; file: string }[] {
