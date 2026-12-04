@@ -13,6 +13,8 @@ export interface ApiTaskFields {
   status?: "todo" | "toDefine" | "doing" | "inHold" | "done" | "cancel" | "missed";
   tags?: string[];
   projectId?: string;
+  /** Cria a tarefa já como subtarefa desta. */
+  parentTaskId?: string;
   startedAt?: string;
   estimatedFinishAt?: string;
 }
@@ -24,6 +26,7 @@ export interface ApiTask {
   description?: string;
   status?: string;
   tags: string[];
+  subtaskIds: string[];
 }
 
 function apiUrl(path: string): string {
