@@ -39,7 +39,10 @@
   #history .run { padding: 6px 16px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
   #history .run:hover, #history .run.sel { background: var(--panel); }
   #history .run .msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #history .run .when { color: var(--muted); font-size: 12px; }
+  #history .run .when, #history .run .dur { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  #history .run .dur { font-variant-numeric: tabular-nums; }
+  #history .run .latest { color: var(--blue); border: 1px solid currentColor; border-radius: 999px; font-size: 11px; padding: 0 6px; white-space: nowrap; }
+  #notice div + div { margin-top: 4px; }
   section.log { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .toolbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
   .toolbar .stepname { font-weight: 600; }
@@ -92,7 +95,7 @@ const STATUS_TEXT = { running: "rodando", passed: "passou", failed: "falhou", in
 const STEP_TEXT = { pending: "aguardando", running: "rodando", passed: "passou", failed: "falhou", warning: "aviso", stopped: "parada", skipped: "não executada" };
 const MAX_CHUNKS = 4000;
 
-const pinned = new URLSearchParams(location.search).get("run"); // execução escolhida pela URL; sem ela, segue a mais recente
+let pinned = new URLSearchParams(location.search).get("run"); // execução escolhida (pela URL ou pelo histórico); sem ela, segue a mais recente
 let runSha = pinned;
 let state = null;
 let selected = null;      // etapa mostrada
@@ -101,6 +104,9 @@ let source = null;
 let follow = true;
 let ansi = { fg: null, bold: false };
 let chunks = 0;
+let trimmed = false;      // o começo do log saiu da tela (passou de MAX_CHUNKS pedaços)
+let omittedKb = 0;        // o stream começou pelo final do arquivo: este tanto ficou de fora
+let noLog = false;        // o arquivo do log da etapa não existe
 
 function fmt(ms) {
   if (ms == null || ms < 0) return "";
@@ -116,7 +122,11 @@ const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 
 // ---- log: cores ANSI e retorno de carro ---------------------------------------------------------
 function renderAnsi(text) {
-  const lines = text.split("\n").map((line) => (line.includes("\r") ? line.slice(line.lastIndexOf("\r") + 1) : line));
+  // O retorno de carro apaga o que veio antes na linha (barras de progresso); o \r do fim de um \r\n não conta.
+  const lines = text.split("\n").map((raw) => {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    return line.includes("\r") ? line.slice(line.lastIndexOf("\r") + 1) : line;
+  });
   // biome-ignore lint/suspicious/noControlCharactersInRegex: o ESC dos codigos ANSI e o proprio alvo
   text = lines.join("\n").replace(/\x1b\[[0-9;?]*[A-Za-ln-z]/g, "");
   let html = "";
@@ -132,8 +142,17 @@ function renderAnsi(text) {
     html += esc(text.slice(last, index));
     last = index + match.length;
     if (opened) html += "</span>";
-    for (const code of (codes || "0").split(";").map(Number)) {
-      if (code === 0) ansi = { fg: null, bold: false };
+    const params = (codes || "0").split(";").map(Number);
+    for (let i = 0; i < params.length; i++) {
+      const code = params[i];
+      if (code === 38 || code === 48) {
+        // Cor de 256 (38;5;n) ou RGB (38;2;r;g;b): consome os parâmetros; só as 16 primeiras viram classe.
+        const extra = params[i + 1] === 5 ? 2 : params[i + 1] === 2 ? 4 : 0;
+        const n = params[i + 2];
+        if (code === 38 && params[i + 1] === 5 && n < 16) ansi.fg = `c${n < 8 ? 30 + n : 90 + n - 8}`;
+        else if (code === 38 && extra) ansi.fg = null;
+        i += extra || params.length;
+      } else if (code === 0) ansi = { fg: null, bold: false };
       else if (code === 1) ansi.bold = true;
       else if (code === 22) ansi.bold = false;
       else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) ansi.fg = `c${code}`;
@@ -153,7 +172,11 @@ function appendLog(text) {
   const chunk = document.createElement("span");
   chunk.innerHTML = renderAnsi(text);
   out.appendChild(chunk);
-  if (++chunks > MAX_CHUNKS) { out.removeChild(out.firstChild); chunks--; }
+  if (++chunks > MAX_CHUNKS) {
+    out.removeChild(out.firstChild);
+    chunks--;
+    if (!trimmed) { trimmed = true; refreshNotice(); }
+  }
   if (follow) $("scroll").scrollTop = $("scroll").scrollHeight;
 }
 
@@ -161,7 +184,35 @@ function clearLog() {
   $("out").textContent = "";
   ansi = { fg: null, bold: false };
   chunks = 0;
-  $("notice").hidden = true;
+  trimmed = false;
+  omittedKb = 0;
+  noLog = false;
+  refreshNotice();
+}
+
+// O aviso acima do log junta o que estiver valendo: sem log, só o final mostrado, começo cortado.
+function refreshNotice() {
+  const box = $("notice");
+  box.textContent = "";
+  const add = (text) => {
+    const line = document.createElement("div");
+    line.textContent = text;
+    box.append(line);
+    return line;
+  };
+  if (noLog) {
+    const step = allSteps().find((candidate) => candidate.name === selected);
+    add(step && (step.status === "pending" || step.status === "running") ? "Esta etapa ainda não tem log." : "Log não encontrado (apagado ou nunca gravado).");
+  }
+  if (omittedKb > 0) {
+    const line = add(`Mostrando só o final do log (${omittedKb} KB anteriores omitidos). `);
+    const all = document.createElement("a");
+    all.href = "#"; all.textContent = "Carregar tudo"; all.style.color = "var(--blue)";
+    all.onclick = (click) => { click.preventDefault(); openStep(selected, 0); };
+    line.append(all);
+  }
+  if (trimmed) add(`O começo do log saiu da tela por ser muito longo; o arquivo completo está na pasta de logs da execução (${selected}.log).`);
+  box.hidden = box.childNodes.length === 0;
 }
 
 $("scroll").addEventListener("scroll", () => {
@@ -171,22 +222,28 @@ $("scroll").addEventListener("scroll", () => {
 });
 $("tail").addEventListener("click", () => { follow = true; $("scroll").scrollTop = $("scroll").scrollHeight; $("tail").hidden = true; });
 $("copy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = "Copiado"; }
+  const partial = trimmed || omittedKb > 0;
+  try { await navigator.clipboard.writeText($("out").textContent); $("copy").textContent = partial ? "Copiado só o que está na tela" : "Copiado"; }
   catch { $("copy").textContent = "Não foi possível copiar"; }
-  setTimeout(() => ($("copy").textContent = "Copiar log"), 1500);
+  setTimeout(() => ($("copy").textContent = "Copiar log"), 3000);
 });
 $("auto").addEventListener("click", () => { userPicked = false; autoSelect(); render(); });
 
 // ---- seleção da etapa ---------------------------------------------------------------------------
 const allSteps = () => (state ? state.groups.flatMap((group) => group.steps) : []);
 
-function autoSelect() {
+function pickStep() {
   const steps = allSteps();
-  const pick =
+  return (
     steps.find((step) => step.status === "failed") ||
     steps.find((step) => step.status === "running") ||
     [...steps].reverse().find((step) => step.status !== "pending" && step.status !== "skipped") ||
-    steps[0];
+    steps[0]
+  );
+}
+
+function autoSelect() {
+  const pick = pickStep();
   if (pick && pick.name !== selected) openStep(pick.name);
 }
 
@@ -213,21 +270,30 @@ function connect(from) {
     const { tipo, dados } = JSON.parse(msg.data);
     if (tipo === "state") {
       const previous = state && state.status;
+      // A mesma execução rodou de novo (run.json recriado, logs apagados): recomeça o log do início.
+      const restarted = state && state.sha === dados.sha && state.startedAt !== dados.startedAt;
       state = dados;
-      if (!userPicked) autoSelect();
+      if (restarted) {
+        const pick = userPicked ? selected : (pickStep() || {}).name;
+        if (!userPicked) selected = null;
+        if (pick) openStep(pick, 0);
+        else clearLog();
+      } else if (!userPicked) autoSelect();
       render();
       if (previous !== state.status) loadHistory();
     } else if (tipo === "reset") {
       clearLog();
+    } else if (tipo === "semlog") {
+      if (dados.step !== selected) return;
+      noLog = true;
+      refreshNotice();
     } else if (tipo === "log") {
       if (dados.step !== selected) return;
-      if ($("out").childNodes.length === 0 && dados.offset > 0) {
-        $("notice").hidden = false;
-        $("notice").innerHTML = `Mostrando só o final do log (${Math.round(dados.offset / 1024)} KB anteriores omitidos). `;
-        const all = document.createElement("a");
-        all.href = "#"; all.textContent = "Carregar tudo"; all.style.color = "var(--blue)";
-        all.onclick = (click) => { click.preventDefault(); openStep(selected, 0); };
-        $("notice").appendChild(all);
+      const first = $("out").childNodes.length === 0;
+      if (noLog || (first && dados.offset > 0)) {
+        noLog = false;
+        if (first && dados.offset > 0) omittedKb = Math.round(dados.offset / 1024);
+        refreshNotice();
       }
       appendLog(dados.text);
     }
@@ -288,6 +354,7 @@ function render() {
   $("stepname").textContent = step ? step.name : "";
   $("stepnote").textContent = step ? STEP_TEXT[step.status] + (step.note ? ` — ${step.note}` : "") : "";
   $("auto").hidden = !userPicked;
+  if (noLog) refreshNotice(); // o texto depende de a etapa ainda poder gerar log
 }
 
 async function loadHistory() {
@@ -304,10 +371,21 @@ async function loadHistory() {
     const msg = document.createElement("span");
     msg.className = "msg";
     msg.textContent = `${run.sha.slice(0, 7)} ${run.message || ""}`;
+    const dur = document.createElement("span");
+    dur.className = "dur";
+    const spent = run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : run.status === "running" ? Date.now() - Date.parse(run.startedAt) : null;
+    dur.textContent = fmt(spent);
     const when = document.createElement("span");
     when.className = "when";
     when.textContent = new Date(run.startedAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    row.append(icon, msg, when);
+    row.append(icon, msg);
+    if (run === runs[0]) {
+      const latest = document.createElement("span");
+      latest.className = "latest";
+      latest.textContent = "mais recente";
+      row.append(latest);
+    }
+    row.append(dur, when);
     row.onclick = () => switchRun(run.sha, true);
     box.append(row);
   }
@@ -316,7 +394,10 @@ async function loadHistory() {
 
 function switchRun(sha, byUser) {
   runSha = sha;
-  if (byUser) history.replaceState(null, "", `?run=${sha}`);
+  if (byUser) {
+    pinned = sha; // uma execução escolhida no histórico fica: o painel não volta sozinho para a mais nova
+    history.replaceState(null, "", `?run=${sha}`);
+  }
   state = null; selected = null; userPicked = false;
   clearLog();
   connect();

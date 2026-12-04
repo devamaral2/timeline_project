@@ -62,8 +62,9 @@ execução como a página do GitHub Actions: o commit e o status geral, os grupo
 unit e build, integração, e2e, publicação e deploy), cada etapa com status e duração, e o log da etapa escolhida em
 tempo real, com as cores do terminal. A etapa que falhou (ou a que está rodando) vem selecionada sozinha; ao clicar
 em outra, o painel respeita a escolha até você usar "Seguir automaticamente". Rolar para cima pausa o
-acompanhamento do final do log ("Ir para o final" volta). As execuções recentes ficam listadas na lateral, com os
-logs que ficaram guardados.
+acompanhamento do final do log ("Ir para o final" volta). As execuções recentes ficam listadas na lateral, com a duração
+de cada uma e a mais recente marcada; o painel avisa quando uma etapa não tem log e quando o começo de um log
+muito longo saiu da tela.
 
 - **Só leitura e só local.** Responde apenas em `127.0.0.1` (recusa outro `Host`), não tem nenhuma ação.
 - **Não atrapalha o deploy.** O painel é um processo separado (`viewer-cli.mjs`): não segura a trava de execução
@@ -73,7 +74,8 @@ logs que ficaram guardados.
   serviço.
 - **Encerra sozinho** depois de 30 minutos sem cliente conectado e sem execução rodando. Um painel já aberto é
   reaproveitado pela execução seguinte (a página passa sozinha para a mais nova, se você não fixou uma com `?run=`),
-  e o navegador só é aberto de novo se ninguém estiver olhando.
+  e o navegador só é aberto de novo se ninguém estiver olhando (nenhum stream aberto e nenhuma página que tenha
+  consultado o painel nos últimos ~10 s; uma página aberta, mesmo numa execução já terminada, conta).
 - **Execução interrompida.** Se o processo do pipeline morreu no meio (queda, reinício da máquina), a execução
   aparece como "interrompida" em vez de ficar rodando para sempre.
 - **De onde vem.** Cada execução grava `logs/<sha>/run.json` (status de cada etapa, horários, o resultado final) ao

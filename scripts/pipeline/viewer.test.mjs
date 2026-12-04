@@ -67,10 +67,10 @@ const json = async (port, path) => {
 function sse(port, path, headers = {}) {
   const mensagens = [];
   let buffer = "";
-  let request_;
+  let pedido;
   const waiters = [];
   const ready = new Promise((resolve) => {
-    request_ = get({ host: "127.0.0.1", port, path, headers }, (response) => {
+    pedido = get({ host: "127.0.0.1", port, path, headers }, (response) => {
       resolve(response);
       response.setEncoding("utf8");
       response.on("data", (chunk) => {
@@ -92,12 +92,12 @@ function sse(port, path, headers = {}) {
         }
       });
     });
-    request_.on("error", () => {});
+    pedido.on("error", () => {});
   });
   return {
     mensagens,
     ready,
-    close: () => request_.destroy(),
+    close: () => pedido.destroy(),
     async waitFor(predicate, ms = 3000) {
       const deadline = Date.now() + ms;
       while (!mensagens.some(predicate)) {
@@ -220,6 +220,41 @@ test("SSE: reconectar com o ultimo identificador continua sem perder nem repetir
   two.close();
 });
 
+test("SSE: a mesma execucao rodando de novo (outro startedAt) zera o cursor e manda 'reset', mesmo que o log novo seja maior", async () => {
+  freshState();
+  const { dir } = makeRun("a", { start: "2026-12-03T10:00:00Z", steps: { biome: { log: "um\ndois\n" } } });
+  const { port } = await viewer({ isAlive: () => true });
+  const client = sse(port, `/api/runs/${A}/stream?step=biome&from=0`);
+  await client.ready;
+  await client.waitFor((m) => m.tipo === "log" && m.data.text === "um\ndois\n");
+
+  // Como o pipeline faz: apaga a pasta, recria o run.json e so depois grava o log (maior que o cursor antigo).
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const again = createRunState({ dir, sha: A, message: "de novo", now: () => Date.parse("2026-12-03T12:00:00Z"), groups: GROUPS });
+  await client.waitFor((m) => m.tipo === "reset");
+  writeFileSync(join(dir, "biome.log"), "novinho em folha\nsegunda\n");
+  again.stepStarted("biome");
+  const fresh = await client.waitFor((m) => m.tipo === "log" && m.data.text === "novinho em folha\nsegunda\n");
+  assert.equal(fresh.data.offset, 0);
+  client.close();
+});
+
+test("SSE: etapa sem arquivo de log recebe UMA mensagem 'semlog', e o log que aparece depois chega normalmente", async () => {
+  freshState();
+  const { dir } = makeRun("a", { steps: {} });
+  const { port } = await viewer({ isAlive: () => true });
+  const client = sse(port, `/api/runs/${A}/stream?step=biome&from=0`);
+  await client.ready;
+  const missing = await client.waitFor((m) => m.tipo === "semlog");
+  assert.equal(missing.data.step, "biome");
+  await new Promise((resolve) => setTimeout(resolve, 150)); // varias leituras do painel sem o arquivo
+  writeFileSync(join(dir, "biome.log"), "agora tem\n");
+  await client.waitFor((m) => m.tipo === "log" && m.data.text === "agora tem\n");
+  assert.equal(client.mensagens.filter((m) => m.tipo === "semlog").length, 1);
+  client.close();
+});
+
 test("SSE: sem 'from' o log grande comeca pelo final, alinhado ao inicio de uma linha", async () => {
   freshState();
   const lines = Array.from({ length: 60000 }, (_, index) => `linha ${index}\n`).join("");
@@ -259,6 +294,24 @@ test("a pagina e servida na raiz", async () => {
   const response = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<title>Pipeline<\/title>/);
+});
+
+test("/api/health: 'viewing' vale por um tempo depois que uma pagina pede /api/runs, e o proprio /api/health nao o renova", async () => {
+  freshState();
+  const { port } = await viewer({ viewingMs: 300 });
+  assert.equal((await json(port, "/api/health")).body.viewing, false);
+
+  await json(port, "/api/runs");
+  assert.equal((await json(port, "/api/health")).body.viewing, true);
+
+  // Consultar a saude sem parar nao pode manter o carimbo vivo: ele expira.
+  const deadline = Date.now() + 5000;
+  let viewing = true;
+  while (viewing && Date.now() < deadline) {
+    viewing = (await json(port, "/api/health")).body.viewing;
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  assert.equal(viewing, false, "o /api/health renovou o carimbo");
 });
 
 test("encerra por ociosidade, mas nao com cliente conectado nem com execucao rodando", async () => {
@@ -351,6 +404,13 @@ test("startPanel reaproveita o painel que ja responde e abre o navegador so quan
   await startPanel({ stateDir, env, log: () => {}, open: (target) => opened.push(target) });
   assert.equal(opened.length, 1);
   client.close();
+
+  // Uma pagina aberta (mesmo sem execucao a seguir, sem stream) tambem conta: ela repete /api/runs.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const quiet = await viewer({ isAlive: () => true });
+  await json(quiet.port, "/api/runs");
+  await startPanel({ stateDir, env: { BRAID_PIPELINE_UI_PORT: String(quiet.port) }, log: () => {}, open: (target) => opened.push(target) });
+  assert.equal(opened.length, 1);
 
   // BRAID_PIPELINE_OPEN=0 desliga.
   await new Promise((resolve) => setTimeout(resolve, 50));

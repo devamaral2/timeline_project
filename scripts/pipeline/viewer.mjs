@@ -4,24 +4,25 @@
 //
 // Contrato (o unico ponto de acesso do navegador):
 //   GET /                              a pagina (viewer.html)
-//   GET /api/health                    { ok, clients, running }
-//   GET /api/runs                      execucoes recentes, da mais nova para a mais antiga
+//   GET /api/health                    { ok, clients, viewing, running }  (viewing: a pagina pediu /api/runs ha pouco)
+//   GET /api/runs                      execucoes recentes, da mais nova para a mais antiga (a pagina repete a cada 3 s: marca "alguem olhando")
 //   GET /api/runs/<sha|latest>         o estado de uma execucao
 //   GET /api/runs/<sha|latest>/logs/<etapa>?offset=N   uma janela do log: { offset, next, size, text }
-//   GET /api/runs/<sha|latest>/stream?step=<etapa>&from=N   SSE: mensagens { tipo: state|log|reset, dados } (id = proximo offset)
+//   GET /api/runs/<sha|latest>/stream?step=<etapa>&from=N   SSE: mensagens { tipo: state|log|reset|semlog, dados } (id = proximo offset)
 
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { RUN_FILE } from "./run-state.mjs";
 
 const PAGE = join(dirname(fileURLToPath(import.meta.url)), "viewer.html");
-const RUN_FILE = "run.json";
 const SHA = /^[0-9a-f]{40}$/;
 const STEP = /^[A-Za-z0-9._-]+$/;
 const CHUNK = 256 * 1024;
 const TAIL = 256 * 1024;
 const RECENT = 30;
+const VIEWING_MS = 10 * 1000;
 
 function pidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -138,8 +139,9 @@ function json(response, status, body) {
 
 /**
  * @param {{ stateDir: string, port?: number, host?: string, idleMs?: number, idleTickMs?: number,
- *   pollMs?: number, onIdle?: () => void, isAlive?: (pid: number) => boolean }} options
+ *   pollMs?: number, viewingMs?: number, onIdle?: () => void, isAlive?: (pid: number) => boolean }} options
  *   `stateDir` e a pasta braid-pipeline (logs/ fica dentro). `idleMs` 0 desliga o encerramento por ociosidade.
+ *   `viewingMs` e por quanto tempo um pedido de /api/runs conta como "alguem olhando" (/api/health).
  */
 export function startViewer({
   stateDir,
@@ -148,6 +150,7 @@ export function startViewer({
   idleMs = 30 * 60 * 1000,
   idleTickMs = 15 * 1000,
   pollMs = 250,
+  viewingMs = VIEWING_MS,
   onIdle,
   isAlive = pidAlive,
 }) {
@@ -155,6 +158,7 @@ export function startViewer({
   const page = readFileSync(PAGE);
   let clients = 0;
   let lastActivity = Date.now();
+  let lastView = Number.NEGATIVE_INFINITY; // o ultimo pedido de uma pagina (/api/runs); o /api/health nao conta
   const timers = new Set();
 
   const latest = () => listRuns(logsDir, isAlive)[0] ?? null;
@@ -179,9 +183,17 @@ export function startViewer({
       return response.end(page);
     }
     if (path === "/api/health") {
-      return json(response, 200, { ok: true, clients, running: latest()?.status === "running" });
+      return json(response, 200, {
+        ok: true,
+        clients,
+        viewing: Date.now() - lastView < viewingMs,
+        running: latest()?.status === "running",
+      });
     }
-    if (path === "/api/runs") return json(response, 200, listRuns(logsDir, isAlive).map(summary));
+    if (path === "/api/runs") {
+      lastView = Date.now();
+      return json(response, 200, listRuns(logsDir, isAlive).map(summary));
+    }
 
     const match = path.match(/^\/api\/runs\/([^/]+)(?:\/(logs|stream)(?:\/([^/]+))?)?$/);
     if (!match) return json(response, 404, { error: "nao encontrado" });
@@ -215,6 +227,8 @@ export function startViewer({
     const ultimoId = toInt(request.headers["last-event-id"], null);
     let cursor = ultimoId ?? resolveFrom(file ?? "", toInt(url.searchParams.get("from"), -TAIL));
     let lastState = "";
+    let seenStart = null;
+    let noLogSent = false;
     const send = (tipo, dados, id) => {
       response.write(`${id === undefined ? "" : `id: ${id}\n`}data: ${JSON.stringify({ tipo, dados })}\n\n`);
     };
@@ -227,15 +241,24 @@ export function startViewer({
         lastState = serialized;
         send("state", current);
       }
+      // A mesma execucao (mesmo sha) rodou de novo: o run.json foi recriado e os logs apagados.
+      const restarted = seenStart !== null && current.startedAt !== seenStart;
+      seenStart = current.startedAt;
       if (!file) return;
       const entry = current.groups.flatMap((group) => group.steps).find((candidate) => candidate.name === step);
       const final = !entry || (entry.status !== "pending" && entry.status !== "running");
       const size = fileSize(file);
-      if (size >= 0 && cursor > size) {
-        // O log foi recriado (a mesma execucao rodou de novo): recomeca do inicio.
+      if (restarted || (size >= 0 && cursor > size)) {
+        // O log foi recriado: recomeca do inicio.
         cursor = 0;
         send("reset", {});
       }
+      if (size < 0) {
+        if (!noLogSent) send("semlog", { step });
+        noLogSent = true;
+        return;
+      }
+      noLogSent = false;
       const { text, next, size: now } = readChunk(file, cursor, { final });
       if (text) {
         send("log", { step, offset: cursor, next, size: now, text }, next);

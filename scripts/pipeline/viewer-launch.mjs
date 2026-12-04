@@ -82,7 +82,7 @@ export function openBrowser(url, env = process.env) {
 
 /**
  * Garante o painel no ar, escreve o endereco no log e, uma vez por execucao, abre o navegador (so se ninguem
- * ja o esta olhando e BRAID_PIPELINE_OPEN nao for 0). Devolve o endereco, ou null se o painel nao subiu.
+ * ja o esta olhando (nenhum stream aberto e nenhuma pagina que consultou o painel ha pouco) e BRAID_PIPELINE_OPEN nao for 0). Devolve o endereco, ou null se o painel nao subiu.
  */
 export async function startPanel({ stateDir, env = process.env, log = console.log, open = openBrowser }) {
   try {
@@ -103,7 +103,7 @@ export async function startPanel({ stateDir, env = process.env, log = console.lo
       return null;
     }
     log(`Painel do pipeline: ${url}`);
-    if (env.BRAID_PIPELINE_OPEN !== "0" && health.clients === 0) open(url, env);
+    if (env.BRAID_PIPELINE_OPEN !== "0" && health.clients === 0 && !health.viewing) open(url, env);
     return url;
   } catch (error) {
     log(`Painel do pipeline indisponivel: ${error.message} (o deploy segue sem ele).`);

@@ -17,12 +17,12 @@
 // trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
 
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
+import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseReason, stateFiles as androidState, syncClone } from "../worktree/android-release.mjs";
-import { deployCommand, gateGroups, planFor } from "./plan.mjs";
+import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
+import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startPanel } from "./viewer-launch.mjs";
 
@@ -151,7 +151,7 @@ function publishApp(clone, mainRoot, target, reporter) {
   const reason = releaseReason(clone, readIfExists(files.published), target);
   if (!reason) {
     console.log("App: nada novo desde o ultimo APK publicado.");
-    reporter?.stepSkipped("apk-drive", "nada novo desde o ultimo APK publicado");
+    reporter?.stepSkipped("apk-drive", "nada novo desde o último APK publicado");
     return Promise.resolve({ ok: true, skipped: true });
   }
   console.log(`App: publicando no Drive (${reason}).`);
@@ -172,8 +172,6 @@ function commitMessage(clone, sha) {
   }
 }
 
-const GATE_TITLES = ["Verificacoes", "Unit e build", "Integracao", "E2E"];
-
 // Os grupos e etapas da execucao, todos conhecidos de antemao: o painel mostra o que falta como "aguardando".
 export function runGroups(plan, options, { workers, scriptsDir = SCRIPT_DIR }) {
   const publish = [];
@@ -185,13 +183,13 @@ export function runGroups(plan, options, { workers, scriptsDir = SCRIPT_DIR }) {
     }
   }
   return [
-    { id: "setup", title: "Preparacao", steps: [{ name: "install" }] },
+    { id: "setup", title: "Preparação", steps: [{ name: "install" }] },
     ...gateGroups(plan, { workers, scriptsDir }).map((group, index) => ({
       id: `gate-${index + 1}`,
-      title: GATE_TITLES[index] ?? `Grupo ${index + 1}`,
+      title: GATE_GROUP_TITLES[index] ?? `Grupo ${index + 1}`,
       steps: group.map((step) => ({ name: step.name })),
     })),
-    ...(publish.length ? [{ id: "publish", title: "Publicacao e deploy", steps: publish }] : []),
+    ...(publish.length ? [{ id: "publish", title: "Publicação e deploy", steps: publish }] : []),
   ];
 }
 
@@ -254,13 +252,14 @@ async function main(args) {
     groups: runGroups(plan, options, { workers }),
   });
   activeRun = reporter;
-  await startPanel({ stateDir: state.dir });
+  // Sem await: subir o painel pode levar alguns segundos e nao pode atrasar o pipeline (o endereco sai no log quando ele sobe).
+  startPanel({ stateDir: state.dir }).catch(() => {});
   const context = { cwd: clone, env, logDir, reporter };
 
   console.log("\nInstalando dependencias");
   const install = await runStep({ name: "install", command: "pnpm", args: ["install", "--frozen-lockfile"] }, context);
   if (!install.ok) {
-    reporter.finish("failed", "A instalacao das dependencias falhou.");
+    reporter.finish("failed", "A instalação das dependências falhou.");
     throw new Error(`pnpm install falhou (${install.log}). Fim do log:\n${tail(install.log)}`);
   }
   console.log("\nTestes");
@@ -304,7 +303,7 @@ async function main(args) {
     console.log(`\nImplantado: ${target.slice(0, 9)}.`);
     reporter.finish("passed", `Implantado: ${target.slice(0, 9)}.`);
   } else if (!deployResult) {
-    reporter.finish("passed", "Publicacao concluida (--no-deploy: nada implantado).");
+    reporter.finish("passed", "Publicação concluída (--no-deploy: nada implantado).");
   } else {
     reporter.finish("failed", "O deploy falhou.");
   }

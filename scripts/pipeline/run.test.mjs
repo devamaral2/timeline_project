@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
 import { parseArgs, runGroups } from "./run.mjs";
-import { deployCommand, gateGroups, planFor } from "./plan.mjs";
 
 const SHA = "a".repeat(40);
 
@@ -84,4 +84,15 @@ test("os grupos da execucao listam de antemao todas as etapas que o pipeline vai
   assert.deepEqual(names({ noDeploy: true }).at(-1), ["apk-drive"]);
   const soft = runGroups({ mobileTests: false, extension: true }, { noApp: false }, { workers: 1 }).at(-1).steps;
   assert.deepEqual(soft.map((step) => [step.name, Boolean(step.soft)]), [["deploy", false], ["apk-drive", true], ["extensao", true]]);
+});
+
+test("ha um titulo, com acento, para cada grupo do gate em todas as variacoes do plano", () => {
+  for (const mobileTests of [false, true]) {
+    const groups = gateGroups({ mobileTests }, { workers: 1, scriptsDir: "/s" });
+    assert.equal(GATE_GROUP_TITLES.length, groups.length, `mobileTests=${mobileTests}`);
+    const titles = runGroups({ mobileTests, extension: false }, { gateOnly: true }, { workers: 1 }).map((group) => group.title);
+    assert.deepEqual(titles, ["Preparação", "Verificações", "Unit e build", "Integração", "E2E"]);
+  }
+  const full = runGroups({ mobileTests: false, extension: false }, {}, { workers: 1 });
+  assert.equal(full.at(-1).title, "Publicação e deploy");
 });

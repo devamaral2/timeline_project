@@ -39,6 +39,9 @@ export function planFor({ files }) {
   };
 }
 
+// Um titulo por grupo de `gateGroups`, na mesma ordem (o painel os mostra; run.test.mjs confere a contagem).
+export const GATE_GROUP_TITLES = ["Verificações", "Unit e build", "Integração", "E2E"];
+
 /**
  * Grupos de etapas do gate, na ordem. Etapas do mesmo grupo rodam juntas; o grupo seguinte so comeca quando
  * todas as do anterior passaram. A ordem poe o que e barato (biome, typecheck) antes do que e caro, e o e2e
