@@ -62,12 +62,12 @@ describe("when the access token is refused", () => {
   const sessionCalls = () => vi.mocked(fetch).mock.calls.filter(([path]) => path === "/api/session");
 
   test("a rejected refresh asks the session again, so the guard can lead to the login", async () => {
-    vi.mocked(fetch).mockImplementation(async (path) =>
-      refresh(path === "/api/session/refresh" ? 401 : 401),
-    );
+    // Tudo responde 401: o pedido original e o refresh (o refresh recusado e o que encerra a sessao).
+    vi.mocked(fetch).mockImplementation(async () => refresh(401));
 
     await expect(authedFetch("/api/tasks")).rejects.toBeInstanceOf(ApiError);
 
+    expect(fetch).toHaveBeenCalledWith("/api/session/refresh", expect.objectContaining({ method: "POST" }));
     await vi.waitFor(() => expect(sessionCalls()).toHaveLength(1));
   });
 

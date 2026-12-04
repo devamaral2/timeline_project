@@ -1,8 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { RefreshOutcome } from "./refresh-session";
 import { loadSession, resetSessionForTests, signIn, signOut, useSessionState } from "./use-session";
 
-const { refreshSessionOutcome } = vi.hoisted(() => ({ refreshSessionOutcome: vi.fn(async () => "rejected" as string) }));
+const { refreshSessionOutcome } = vi.hoisted(() => ({ refreshSessionOutcome: vi.fn(async (): Promise<RefreshOutcome> => "rejected") }));
 vi.mock("./refresh-session", () => ({ refreshSessionOutcome }));
 
 const USER = { userId: "user-1", name: "Ana", email: "ana@example.com" };
