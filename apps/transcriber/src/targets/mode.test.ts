@@ -28,6 +28,10 @@ describe("modo do transcritor", () => {
     expect(parseMode("")).toBeNull();
   });
 
+  it("não aceita nomes herdados de Object como se fossem apelidos", () => {
+    for (const raw of ["constructor", "toString", "__proto__", "hasOwnProperty"]) expect(parseMode(raw)).toBeNull();
+  });
+
   it("sem arquivo, ou com ele vazio, vale `both`", async () => {
     expect(await readMode(join(dir, "nao-existe"))).toEqual({ mode: "both", invalid: null });
     await writeFile(join(dir, "vazio"), "\n");

@@ -130,7 +130,7 @@ export function combineTargets(
         const failure = errorMessage(cause);
         if (failure !== lastFailure) log.warn(`não consegui listar as worktrees desta máquina: ${failure}`);
         lastFailure = failure;
-        return production ? [production] : [];
+        return fixed;
       }
     },
   };

@@ -166,6 +166,14 @@ describe("destinos locais", () => {
       expect(lines).toEqual(["INFO  modo: só as worktrees desta máquina", "INFO  modo: só a produção"]);
     });
 
+    it("em modo local, se a descoberta das worktrees falha, a produção NÃO é atendida", async () => {
+      const broken = { list: async () => Promise.reject(new Error("não é um repositório git")) };
+      for (const [mode, expected] of [["local", []], ["both", [production]]] as const) {
+        const targets = combineTargets(production, broken, createLogger(() => {}), async () => ({ mode, invalid: null }));
+        expect(await targets.list()).toEqual(expected);
+      }
+    });
+
     it("em modo produção o git nem é consultado", async () => {
       const exploding = { list: async () => Promise.reject(new Error("não devia ser chamado")) };
       const targets = combineTargets(production, exploding, createLogger((line) => lines.push(line)), async () => ({ mode: "production", invalid: null }));

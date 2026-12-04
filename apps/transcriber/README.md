@@ -73,8 +73,10 @@ pnpm transcriber:mode local        # só as worktrees desta máquina
 pnpm transcriber:mode both         # os dois (padrão)
 ```
 
-A escolha fica em `~/.config/braid-transcriber/mode` (ou em `TRANSCRIBER_MODE_FILE`) e o serviço a relê a cada volta:
-vale na próxima busca, sem reiniciar, e vai ao log (`modo: …`). Um pedido já reservado termina onde começou. Pedir
+A escolha fica em `~/.config/braid-transcriber/mode` (ou em `TRANSCRIBER_MODE_FILE`) e o serviço a relê a cada volta.
+Se você definir `TRANSCRIBER_MODE_FILE` só na unidade do systemd, exporte a mesma variável no shell onde roda
+`pnpm transcriber:mode`: sem ela o comando grava no caminho padrão e o serviço continua lendo o outro arquivo, sem erro.
+A troca vale na próxima busca, sem reiniciar, e vai ao log (`modo: …`). Um pedido já reservado termina onde começou. Pedir
 `production` sem o par `TRANSCRIBER_API_URL`/`TRANSCRIBER_DEVICE_KEY` do 1Password não atende ninguém, e o log diz isso.
 
 ## Instalar

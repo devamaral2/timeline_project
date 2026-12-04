@@ -23,7 +23,7 @@ const ALIASES: Record<string, Mode> = {
 export function parseMode(raw: string): Mode | null {
   const value = raw.trim().toLowerCase();
   if ((MODES as readonly string[]).includes(value)) return value as Mode;
-  return ALIASES[value] ?? null;
+  return Object.hasOwn(ALIASES, value) ? (ALIASES[value] ?? null) : null;
 }
 
 export function modeLabel(mode: Mode): string {
