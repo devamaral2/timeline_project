@@ -123,6 +123,8 @@ jobs:
         run: pnpm typecheck --filter=!@repo/mobile
       - name: Unit tests
         run: pnpm run --silent test:unit:ai
+      - name: Deploy scripts (reuse of unchanged images)
+        run: pnpm run ops:test
       - name: Build
         run: pnpm exec turbo run build --filter=!@repo/mobile
 

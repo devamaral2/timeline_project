@@ -10,7 +10,10 @@ test "$(git rev-parse HEAD)" = "$SHA"
 test -n "${OP_ENVIRONMENT_ID:-}" || { echo "OP_ENVIRONMENT_ID ausente" >&2; exit 1; }
 test -r /opt/braid/private/onepassword-token || { echo "Token do 1Password ausente" >&2; exit 1; }
 
-if [[ -f /opt/braid/release.env ]]; then
+# Só gira o registro quando a release pedida é outra: o retry da mesma release (ex.: o sync do Hermes falhou depois do
+# release.env) copiaria a atual para "anterior" e a limpeza apagaria as imagens da que serve de rollback.
+CURRENT=$(grep -oE '[0-9a-f]{40}' /opt/braid/release.env 2>/dev/null | head -1 || true)
+if [[ -f /opt/braid/release.env && "$CURRENT" != "$SHA" ]]; then
   cp /opt/braid/release.env /opt/braid/previous-release.env
 fi
 # O backup vem do proprio checkout: o script instalado em /opt/braid/bin fica para tras e e root, e o deploy
@@ -18,13 +21,47 @@ fi
 bash ops/production/backup.sh
 bash ops/production/check-auth-schema.sh "$ROOT"
 
-docker build -f apps/api/Dockerfile -t "braid-api:$SHA" .
-docker build -f apps/auth/Dockerfile -t "braid-auth:$SHA" .
-docker build -f apps/mcp/Dockerfile -t "braid-mcp:$SHA" .
-docker build --no-cache \
-  --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
-  --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
-  -f apps/web/Dockerfile -t "braid-web:$SHA" .
+# Só reconstrói o serviço cujas entradas mudaram (ops/production/service-changes.sh). O que não mudou reaproveita a
+# imagem que já roda no cluster, e o manifesto continua apontando para ela: o pod não é recriado. Na dúvida (sem imagem
+# no Docker ou no k3s, commit base fora do clone, serviço novo) constrói. `/opt/braid/force-rebuild` com nomes de
+# serviços (ou `all`) força a construção deles nesta release: o web lê valores do 1Password em build time.
+source ops/production/service-changes.sh
+FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
+K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
+SERVICES=(api auth mcp web)
+declare -A TAG
+running_tag() {
+  local tag
+  tag=$(kubectl -n braid get deployment "$1" -o jsonpath="{.spec.template.spec.containers[?(@.name==\"$1\")].image}" 2>/dev/null \
+    | sed -n "s/^braid-$1://p" || true)
+  [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || return 0
+  docker image inspect "braid-$1:$tag" >/dev/null 2>&1 || return 0
+  grep -qE "(^|/)braid-$1:$tag\$" <<<"$K3S_IMAGES" || return 0
+  echo "$tag"
+}
+build_image() {
+  case "$1" in
+    web)
+      docker build --no-cache \
+        --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
+        --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
+        -f apps/web/Dockerfile -t "braid-web:$SHA" . ;;
+    *) docker build -f "apps/$1/Dockerfile" -t "braid-$1:$SHA" . ;;
+  esac
+}
+for svc in "${SERVICES[@]}"; do
+  BASE=$(running_tag "$svc")
+  if [[ -n "$BASE" && "$FORCE" != *" all "* && "$FORCE" != *" $svc "* ]] && ! service_needs_build "$svc" "$BASE" "$SHA"; then
+    echo "Imagem $svc: sem mudança desde ${BASE:0:9}; reaproveitada."
+    # Toda release tem braid-<servico>:$SHA para os quatro: o rollback e a limpeza dependem dessa tag.
+    [[ "$BASE" == "$SHA" ]] || docker tag "braid-$svc:$BASE" "braid-$svc:$SHA"
+    TAG[$svc]=$BASE
+  else
+    echo "Imagem $svc: construindo."
+    build_image "$svc"
+    TAG[$svc]=$SHA
+  fi
+done
 
 # A API e o auth migram o proprio arquivo SQLite na subida do pod (ADR 0024 e 0025), com uma copia antes de cada
 # mudanca de schema.
@@ -34,7 +71,9 @@ k3s ctr images import /opt/braid/images.tar
 rm -f /opt/braid/images.tar
 k3s ctr images list | grep -F "$SHA"
 
-sed "s/REPLACE_SHA/$SHA/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
+SED_ARGS=()
+for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$svc:${TAG[$svc]}|"); done
+sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 # Os Ingress tambem vem do checkout: a copia manual de /opt/braid/k8s ja apontou o host da API para o auth. O deploy
 # substitui o dominio e reaplica os tres, sem depender do que estiver no arquivo antigo.
@@ -102,6 +141,32 @@ API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Hos
 test "$API_STATUS" = 401
 
 printf 'export SHA=%q\n' "$SHA" > /opt/braid/release.env
+rm -f /opt/braid/force-rebuild
+
+# Limpeza de imagens: cada release deixava ~2 GB no Docker e no containerd do k3s (49 GB em ~90 releases), mais um
+# build cache sem teto. Mantém só a release atual e a anterior (rollback). Fica depois do release.env e com `|| true`:
+# falha aqui nunca derruba uma release que já está no ar.
+PREV=$(grep -oE '[0-9a-f]{40}' /opt/braid/previous-release.env 2>/dev/null | head -1 || true)
+docker builder prune -f --keep-storage 10GB || true
+if [[ -z "$PREV" || "$PREV" == "$SHA" ]]; then
+  # Sem uma release anterior distinta não há como saber o que é rollback: apagar tudo menos a atual o destruiria.
+  echo "::warning title=Limpeza de imagens pulada::previous-release.env sem SHA anterior distinto de $SHA; nenhuma imagem foi removida." >&2
+else
+  # Fica a release atual, a anterior e as tags que os pods usam (um serviço sem mudança segue na imagem de uma release
+  # mais velha). Só tags de SHA (40 hex) de imagens braid-*: latest, imagens auxiliares e de terceiros ficam.
+  KEEP="$SHA|$PREV"
+  for svc in "${SERVICES[@]}"; do KEEP+="|${TAG[$svc]}"; done
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^braid-[a-z0-9-]+:[0-9a-f]{40}$' \
+    | grep -vE ":(${KEEP})$" | xargs -r docker rmi || true
+  # No k3s só com todos os rollouts assentados (inclui o mcp): imagem de pod que ainda não subiu não pode sair.
+  # Remove por referência (ctr), não por imagem (crictl rmi): uma tag velha que divide o ID com a atual ou a anterior
+  # levaria as tags mantidas junto, e os pods usam imagePullPolicy: Never.
+  if [[ "$MCP_READY" == 1 ]]; then
+    k3s ctr -n k8s.io images list -q 2>/dev/null | grep -E '(^|/)braid-[a-z0-9-]+:[0-9a-f]{40}$' \
+      | grep -vE ":(${KEEP})$" \
+      | xargs -r -n1 k3s ctr -n k8s.io images rm || true
+  fi
+fi
 
 # Depois de registrar a release: uma falha aqui deixa o deploy vermelho, mas as
 # aplicacoes ja estao no ar na versao nova.

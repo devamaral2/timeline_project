@@ -1399,7 +1399,40 @@ Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
 Senha do PostgreSQL já inicializada exige também alterar a credencial
 no próprio serviço; editar apenas Secret não basta.
-Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12.
+Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
+
+### Quais imagens cada release reconstrói
+
+O `deploy-release.sh` só constrói a imagem do serviço cujas entradas mudaram. Para cada um de `api`, `auth`, `mcp` e
+`web` ele lê no cluster a tag da imagem que está no ar, compara os arquivos mudados entre esse commit e o novo e olha a
+tabela de `ops/production/service-changes.sh` (o app, os workspaces dos quais ele depende e o que é comum a todos:
+lockfile, `turbo.json`, `tsconfig.base.json`, `scripts/onepassword`). Mudou algo da tabela: constrói. Não mudou:
+
+- a imagem velha ganha também a tag do commit novo (`docker tag`), para que `braid-<serviço>:$SHA` exista para os quatro
+  e o rollback por SHA continue valendo;
+- o manifesto segue apontando para a tag que já roda, então o Kubernetes não recria o pod;
+- a limpeza de imagens preserva essas tags em uso, além das da release atual e da anterior.
+
+Na dúvida o script constrói: imagem ausente do Docker ou do k3s, commit base fora do clone, Deployment inexistente.
+Mudanças que não passam por um commit não são vistas, em especial os valores do 1Password que o web lê em build time
+(`NEXT_PUBLIC_*`, `BACKEND_URL`) e uma imagem base nova do Node. Para forçar a construção, antes do deploy:
+
+```bash
+echo web | sudo tee /opt/braid/force-rebuild   # ou "api auth", ou "all"
+```
+
+Para pegar uma imagem base nova do Node, baixe-a antes: o `docker build` reaproveita a `node:24-bookworm-slim` que já
+está no Docker, e o `--no-cache` do web não a atualiza. Puxe a base e force todas as imagens:
+
+```bash
+sudo docker pull node:24-bookworm-slim
+echo all | sudo tee /opt/braid/force-rebuild
+```
+
+O arquivo vale para a próxima release que terminar e é apagado ao fim dela. `pnpm ops:test` (roda no job `checks` do CI) confere a tabela
+com os `package.json` do monorepo, de modo que um workspace novo do qual um app passa a depender e que não entre na linha
+dele falha o PR, e roda o `deploy-release.sh` contra stubs de `docker`, `kubectl` e `k3s` (escolha entre construir e
+reaproveitar, tags do manifesto e o que a limpeza preserva).
 
 ## 22. Diagnóstico: onde olhar quando um passo não passa
 
