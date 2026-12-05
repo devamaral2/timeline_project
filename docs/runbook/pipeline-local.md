@@ -118,13 +118,18 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   `401` e `403` desligam o relato (a chave não vale), e `410` também: a API deu a execução como interrompida (10 minutos sem
   relato) e ela não reabre: o pipeline que volta depois de um 410 não retoma aquela execução, o relato dela fica desligado até
   o fim e a seguinte abre uma tarefa nova. Antes de sair, o pipeline espera o que falta enviar por até
-  5 minutos e então desiste com um aviso no log do serviço.
+  5 minutos (dentro do lock do pipeline: uma API do Braid fora pode adiar o próximo deploy em até esse tempo) e então desiste com um aviso no log do serviço. O log de uma execução cujo texto a retenção já apagou também
+  responde `410`.
 - **A chave.** Chave de dispositivo com a permissão `deploy:report`, que só abre `/api/deploy-report/*`. Em produção:
   `pnpm --filter @repo/auth run device-key issue --email EMAIL --permission deploy:report`, guardada no 1Password
-  (Environment `timeline-local`, escopo `pipeline-runtime`): `DEPLOY_REPORT_API_URL` (o endereço público do gateway) e
+  (Environment `timeline-local`, escopo `pipeline-runtime`): `DEPLOY_REPORT_API_URL` (o endereço público do gateway Auth, em
+  **HTTPS**: `http` só é aceito para `localhost`, `127.0.0.1` e `[::1]`, e o relator não segue redirecionamento, então
+  use o endereço final) e
   `DEPLOY_REPORT_DEVICE_KEY` (`bdk_...`). O pipeline lê as duas variáveis do ambiente e, na falta delas, do 1Password
   dentro do próprio processo, com prazo de 15 s: uma queda do 1Password só desliga o relato, nunca bloqueia o deploy, e
-  nada carregado entra no ambiente dos testes. Para o serviço do systemd chegar ao 1Password, crie
+  nada carregado entra no ambiente dos testes. O carregador usa o SDK do 1Password, que só existe depois do `pnpm install` do
+  clone: na primeira execução de um clone novo o relato fica desligado (o aviso diz isso) e volta na seguinte; para tê-lo
+  já na primeira, rode `pnpm install --frozen-lockfile` no clone antes de ligar o timer. Para o serviço do systemd chegar ao 1Password, crie
   `~/.config/braid-pipeline/op.env` (`chmod 600`) com `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`; o
   `install.sh` já aponta o serviço para ele, e depois de criar o arquivo basta reinstalar com `pnpm pipeline:install`.
   Em uma worktree, `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`, modo
@@ -139,25 +144,28 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   diz de onde reenviar). A fila do log é própria e ordenada, separada da do instantâneo. Cada pedaço corta na última
   linha inteira (a linha pela metade espera) e não passa de 64 KiB de texto. O instantâneo final só sai depois de o log
   inteiro subir, porque a API só o aceita com o log que ele declara; por isso a tarefa só vira `completed` depois que o
-  log do `braid-deploy` chegou. A API guarda até 1 MiB por etapa e 8 MiB por execução (começo e fim, com o corte
+  log do `braid-deploy` chegou. Se o primeiro instantâneo não chegou, o relator registra a execução (um `running`) antes de subir qualquer log. Um arquivo de log que não abre ou não lê recua e, sem se recuperar em 10 minutos, descarta o log daquela etapa com um aviso. A API guarda até 1 MiB por etapa e 8 MiB por execução (começo e fim, com o corte
   marcado); o teto da execução é aproximado: a etapa que passou dele guarda no mínimo 128 KiB e as anteriores não são
   podadas. Uma operação de log que a API recusa (`400`) ou que não responde em 10 minutos descarta o log daquela etapa
   com um aviso, e o resto segue.
 - **Segredos nos logs.** Antes de enviar, a chave (`bdk_...`), qualquer `Bearer <token>`, o token do 1Password e os
   valores de segredo que o 1Password carregou (as variáveis do escopo `pipeline-runtime` cujo nome diz chave, token,
   senha ou segredo) viram `***` no que sobe (mensagem do commit, conclusão, notas das etapas, o texto do log) e nos
-  avisos. O arquivo de log local não é alterado. A redação cobre só isso (a chave do dispositivo, o token do 1Password, `bdk_...`, `Bearer` e os valores carregados), não
+  avisos; status, identidades e nomes de etapa nunca são alterados. Um corte forçado de linha longa não parte uma credencial
+  (nem separa `Bearer` do token): o relator lê uma margem à frente e move o corte. O arquivo de log local não é alterado. A redação cobre só isso (a chave do dispositivo, o token do 1Password, `bdk_...`, `Bearer` e os valores carregados), não
   um segredo arbitrário que um comando imprima: ele sobe como está. As etapas rodam sem o 1Password, então não deveriam
   conhecê-lo.
 - **Interrupção.** `SIGTERM` e `SIGINT` (`systemctl stop`, desligamento, Ctrl-C) relatam a execução como `interrupted`
   (a etapa que rodava vira `stopped`; as que não rodaram ficam `pending`, "na fila" no Braid, e não `skipped`), esvaziam o
-  que falta dentro do prazo de 5 minutos e então saem com o próprio sinal; um segundo sinal sai na hora. Se o computador
-  cair sem avisar, a API interrompe a execução depois de 10 minutos sem relato.
+  que falta dentro do prazo de 30 s e então saem com o próprio sinal; o primeiro sinal também cancela o trabalho (as etapas em
+  andamento recebem SIGTERM e nenhuma etapa nova inicia), e um segundo sinal sai na hora. A unit gerada pelo `install.sh` tem
+  `TimeoutStopSec=60`, que cobre esse prazo (reinstale com `pnpm pipeline:install` para valer). Se o computador cair sem
+  avisar, a API interrompe a execução depois de 10 minutos sem relato.
 - **Como desligar.** Apague `DEPLOY_REPORT_API_URL`/`DEPLOY_REPORT_DEVICE_KEY` do ambiente e do 1Password, ou apague
   `~/.config/braid-pipeline/op.env` e reinicie o timer; a execução seguinte avisa uma vez que está sem relato. Para
   revogar a chave de vez, revogue-a no Auth.
 - **Ver o relato sem produção.** O relato só liga em execução que implanta, então o único teste de ponta a ponta contra a
-  API de uma worktree roda o gate inteiro. Aponte `DEPLOY_REPORT_API_URL` para a API da worktree e a chave local em
+  API de uma worktree roda o gate inteiro. Aponte `DEPLOY_REPORT_API_URL` para o gateway Auth da worktree (a chave de dispositivo é conferida por ele, não pela API) e a chave local em
   `DEPLOY_REPORT_DEVICE_KEY` e use `BRAID_DEPLOY_HOST=x.invalid pnpm pipeline --no-app`: o deploy falha na hora (o host
   não resolve), nada vai à VPS e a tarefa termina `failed`. Os testes automatizados (`pnpm pipeline:test`) usam uma API
   falsa e nunca implantam.
