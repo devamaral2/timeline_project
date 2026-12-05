@@ -4,6 +4,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.taskKindName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,6 +23,14 @@ class SavedContentLabelsTest {
         assertEquals(TaskKind.SaveContent, TaskKind.fromCode("save_content"))
         assertEquals(TaskKind.SaveContentWithTranscription, TaskKind.fromCode("save_content_with_transcription"))
         assertEquals(TaskStatus.AwaitingTranscription, TaskStatus.fromCode("awaiting_transcription"))
+    }
+
+    @Test
+    fun `the deploy kind keeps the code the contract uses and reads as an agent task`() {
+        assertEquals("deploy", TaskKind.Deploy.code)
+        assertEquals(TaskKind.Deploy, TaskKind.fromCode("deploy"))
+        assertEquals(TaskActor.Agent, TaskKind.Deploy.actor)
+        assertEquals("Deploy", taskKindName(TaskKind.Deploy))
     }
 
     @Test

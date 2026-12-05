@@ -4,6 +4,7 @@ import type { TaskDto } from "@repo/contracts";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
+import { DeployTaskDetailView } from "@/components/deploy-detail/DeployTaskDetailView";
 import { AgentTaskDetailView } from "@/components/task-detail/AgentTaskDetailView";
 import { ChatTaskDetailView } from "@/components/task-detail/ChatTaskDetailView";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
@@ -67,6 +68,23 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }, [taskId]);
 
   /**
+   * A releitura de fundo da execução de deploy em andamento (a cada batida): a falha NÃO troca a tela pela de erro, que
+   * desmontaria o detalhe e pararia a leitura. Fica a tarefa que está na tela, com o aviso não bloqueante, e a próxima
+   * batida tenta de novo. Só a tarefa que deixou de existir troca a tela.
+   */
+  const refresh = useCallback(async () => {
+    if (!taskId) return;
+    try {
+      setTask(await getTask(taskId));
+      setState("ready");
+      setRefreshNotice(null);
+    } catch (error) {
+      if (isMissing(error)) setState("missing");
+      else setRefreshNotice(REFRESH_FAILURE_MESSAGE);
+    }
+  }, [taskId]);
+
+  /**
    * Puxar a tela para baixo relê a tarefa e, na tarefa de agente, o pedido (`alsoRead`). A falha não joga fora o
    * que está na tela: fica o aviso, e o que foi digitado continua lá. Só a tarefa que deixou de existir troca a
    * tela. Na tela de erro, é o jeito de tentar de novo.
@@ -109,6 +127,8 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
 
   // A conversa (`chat`) tem o detalhe próprio: aponta para a conversa em vez de desenhá-la.
   if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
+  // O deploy não é um pedido: o detalhe dele lê o instantâneo do pipeline, antes do ramo genérico de agente.
+  if (task.actor === "agent" && task.kind === "deploy") return <DeployTaskDetailView userId={userId} task={task} onChanged={refresh} onPull={pull} notice={refreshNotice} />;
   if (task.actor === "agent") return <AgentTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }

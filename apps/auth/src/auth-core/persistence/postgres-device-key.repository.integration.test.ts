@@ -48,7 +48,14 @@ describeWithDatabase("PostgresDeviceKeyRepository", () => {
     await expect(repository.authenticate({ keyHash: "hash-1", now })).resolves.toBeNull();
   });
 
-  it("accepts nothing but the transcription permission", async () => {
+  it("issues a key with the deploy report permission and authenticates it with that permission", async () => {
+    const { repository } = await setup();
+    await repository.issue({ ...issue("key-deploy", "hash-deploy"), label: "pipeline", permission: "deploy:report" });
+
+    await expect(repository.authenticate({ keyHash: "hash-deploy", now })).resolves.toEqual({ keyId: "key-deploy", userId: "user", permission: "deploy:report" });
+  });
+
+  it("accepts nothing but the transcription and deploy report permissions", async () => {
     const { db } = await setup();
     await expect(db.query("INSERT INTO device_keys(id,user_id,label,permission,key_hash,created_at) VALUES('k','user','x','task:manage','h',$1)", [now])).rejects.toThrow();
   });

@@ -63,7 +63,11 @@ const SAVED_CONTENT_CARDS = [
   card({ id: "task-21", name: "Página guardada", actor: "agent", kind: "save_content", status: "completed", startedAt: "2026-09-14T13:30:00.000Z" }),
   card({ id: "task-22", name: "Vídeo guardado", actor: "agent", kind: "save_content_with_transcription", status: "awaiting_transcription", startedAt: "2026-09-14T14:10:00.000Z" }),
 ];
-const GROUPING_CARDS = [...cards, ...SAVED_CONTENT_CARDS];
+/** O deploy (ADR 0031) tem horário e também nunca entra na agenda. */
+const DEPLOY_CARDS = [
+  card({ id: "task-23", name: "Deploy braid 14/09/2026 11:00:00", actor: "agent", kind: "deploy", status: "running", startedAt: "2026-09-14T14:00:00.000Z" }),
+];
+const GROUPING_CARDS = [...cards, ...SAVED_CONTENT_CARDS, ...DEPLOY_CARDS];
 
 /** As tarefas que o servidor devolveria para a semana de 13 a 19 de setembro, em duas páginas com um cartão repetido. */
 const WEEK_CARDS = cards.filter((item) => item.id !== "task-12" && item.id !== "task-16" && item.id !== "task-11" && item.id !== "task-7");

@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { DEVICE_PERMISSIONS_HEADER, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
+import { DEPLOY_REPORT_PERMISSION, DEVICE_PERMISSIONS_HEADER, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
 import { HttpError } from "../../common/http-errors";
 import type { ApiAuthentication } from "../api-route";
@@ -46,15 +46,32 @@ export function authenticateGateway(
   return { userId, sessionId, shared: true };
 }
 
-/** O servico local de transcricao: a identidade do gateway com a permissao exclusiva dele. */
-export function authenticateTranscriptionDevice(
+/** A identidade do gateway com a permissao exclusiva de um servico local: a chave de outro servico e 403. */
+function authenticateDevice(
+  permission: typeof TRANSCRIPTION_WORK_PERMISSION | typeof DEPLOY_REPORT_PERMISSION,
   headers: Readonly<Record<string, HeaderValue>>,
   internalServiceKey: string | undefined,
 ): AuthenticatedUser {
   const actor = authenticateGateway(headers, internalServiceKey);
   const permissions = (headerReader(headers)(DEVICE_PERMISSIONS_HEADER) ?? "").split(",").map((value) => value.trim());
-  if (!permissions.includes(TRANSCRIPTION_WORK_PERMISSION)) throw new HttpError(403, "Forbidden");
-  return { ...actor, permissions: [TRANSCRIPTION_WORK_PERMISSION] };
+  if (!permissions.includes(permission)) throw new HttpError(403, "Forbidden");
+  return { ...actor, permissions: [permission] };
+}
+
+/** O servico local de transcricao: a identidade do gateway com a permissao exclusiva dele. */
+export function authenticateTranscriptionDevice(
+  headers: Readonly<Record<string, HeaderValue>>,
+  internalServiceKey: string | undefined,
+): AuthenticatedUser {
+  return authenticateDevice(TRANSCRIPTION_WORK_PERMISSION, headers, internalServiceKey);
+}
+
+/** O pipeline local de deploy: a identidade do gateway com a permissao exclusiva do relato (ADR 0031). */
+export function authenticateDeployDevice(
+  headers: Readonly<Record<string, HeaderValue>>,
+  internalServiceKey: string | undefined,
+): AuthenticatedUser {
+  return authenticateDevice(DEPLOY_REPORT_PERMISSION, headers, internalServiceKey);
 }
 
 /**
@@ -67,8 +84,10 @@ export function authenticateRequest(
   internalServiceKey: string | undefined,
   options: { sharedRead?: boolean } = {},
 ): AuthenticatedUser {
-  if (authentication === "transcription-device-key") {
-    const device = authenticateTranscriptionDevice(headers, internalServiceKey);
+  if (authentication === "transcription-device-key" || authentication === "deploy-device-key") {
+    const device = authentication === "deploy-device-key"
+      ? authenticateDeployDevice(headers, internalServiceKey)
+      : authenticateTranscriptionDevice(headers, internalServiceKey);
     if (device.shared) throw new HttpError(403, "Forbidden");
     return device;
   }

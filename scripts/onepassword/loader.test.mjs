@@ -230,6 +230,22 @@ test("the default scope loads the transcriber keys when present but does not req
   }
 });
 
+test("the pipeline scope carries the deploy report pair and requires nothing", () => {
+  assert.deepEqual(scopeKeys("pipeline-runtime").required, []);
+  for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {
+    assert.ok(scopeKeys("pipeline-runtime").optional.includes(key));
+  }
+});
+
+test("the default scope loads the deploy report keys when present but does not require them", () => {
+  const scope = defaultScope();
+
+  for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {
+    assert.ok(scope.optional.includes(key));
+    assert.ok(!scope.required.includes(key));
+  }
+});
+
 test("the default scope loads the Hermes key when present but does not require it", () => {
   const scope = defaultScope();
 

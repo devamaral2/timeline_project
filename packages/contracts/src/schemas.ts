@@ -9,7 +9,7 @@ import { acceptsSituation } from "./tasks/agent-status-groups";
 const taskActorSchema = z.enum(["human", "agent"]);
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
 const agentRequestKindSchema = z.enum([
-  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron",
+  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "deploy",
 ]);
 const taskKindSchema = z.enum([...humanTaskKindSchema.options, ...agentRequestKindSchema.options, "step"]);
 const humanTaskStatusSchema = z.enum(["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]);
@@ -410,6 +410,35 @@ export const transcriptionDeliveryResultSchema = z.discriminatedUnion("status", 
   z.object({ requestId: z.string(), status: z.literal("running") }).strict(),
   z.object({ requestId: z.string(), status: z.literal("failed"), code: transcriptionFailureCodeSchema }).strict(),
 ]);
+
+/** O relato de deploy do pipeline local (`/api/deploy-report/*`, ADR 0031). */
+const deployInstant = z.iso.datetime({ offset: true });
+export const deployStepStateSchema = z.enum(["pending", "running", "passed", "failed", "stopped", "warning", "skipped"]);
+export const deployRunStatusSchema = z.enum(["running", "completed", "failed", "interrupted"]);
+export const deployTriggerSchema = z.enum(["timer", "manual"]);
+
+export const deployStepSchema = z.object({
+  id: z.string().min(1), name: z.string().min(1), state: deployStepStateSchema, light: z.boolean(),
+  startedAt: deployInstant.nullable(), finishedAt: deployInstant.nullable(), note: z.string().nullable(), logBytes: z.number().int().min(0),
+}).strict();
+
+export const deploySessionSchema = z.object({ id: z.string().min(1), title: z.string().min(1), steps: z.array(deployStepSchema) }).strict();
+
+export const deployRunSnapshotSchema = z.object({
+  commit: z.string().min(1), message: z.string(), trigger: deployTriggerSchema, startedAt: deployInstant, finishedAt: deployInstant.nullable(),
+  status: deployRunStatusSchema, conclusion: z.string().nullable(), sessions: z.array(deploySessionSchema),
+}).strict();
+
+export const deployRunReportResultSchema = z.object({ taskId: z.string(), created: z.boolean() }).strict();
+
+export const deployLogChunkInputSchema = z.object({ offset: z.number().int().min(0), bytes: z.number().int().min(1), text: z.string() }).strict();
+export const deployLogAppendResultSchema = z.object({ size: z.number().int().min(0) }).strict();
+export const deployStepLogChunkSchema = z.object({
+  offset: z.number().int().min(0), bytes: z.number().int().min(1), text: z.string(), receivedAt: deployInstant,
+}).strict();
+export const deployStepLogReadSchema = z.object({
+  chunks: z.array(deployStepLogChunkSchema), nextOffset: z.number().int().min(0), cut: z.boolean(), running: z.boolean(), removed: z.boolean(),
+}).strict();
 
 /** `POST /api/artifacts`: o artefato e as tarefas em que ele ja nasce aparecendo. */
 export const createArtifactRequestSchema = z.union(createArtifactVariants({ taskIds: z.array(z.string()).optional() }));

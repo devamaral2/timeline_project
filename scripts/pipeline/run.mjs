@@ -15,8 +15,14 @@
 //
 // Variaveis: BRAID_DEPLOY_HOST (padrao braid-deploy, um Host do ~/.ssh/config que entra como gha-deploy), BRAID_PIPELINE_DIR (clone de
 // trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
+//
+// Relato: numa execucao que implanta, o andamento sobe para o Braid (report.mjs) quando DEPLOY_REPORT_API_URL e
+// DEPLOY_REPORT_DEVICE_KEY existem (no ambiente ou no 1Password, escopo pipeline-runtime). Nunca muda o resultado.
+// SIGTERM/SIGINT relatam a execucao como `interrupted` antes de sair (reportInterruptions): o primeiro sinal tambem cancela
+// o trabalho (as etapas em andamento recebem SIGTERM e nenhuma etapa nova inicia) e o segundo sai na hora.
 
 import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -24,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
 import { withE2eTrace } from "./e2e-trace.mjs";
 import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
+import { createDeployReporter, reportsRun, resolveReportTarget, triggerOf, withoutReportSecrets } from "./report.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startPanel } from "./viewer-launch.mjs";
 
@@ -64,8 +71,13 @@ function stateOf(repo) {
  * Roda um comando num grupo de processo proprio, com a saida num arquivo. Matar o grupo mata os workers do
  * vitest e do gradle junto; so o pnpm morreria com um kill simples e eles ficariam adotados pelo systemd.
  */
-export function runStep(step, { cwd, env, logDir, signal, reporter }) {
+export function runStep(step, { cwd, env, logDir, signal: groupSignal, reporter, interrupt }) {
   const started = Date.now();
+  // A interrupcao (SIGTERM/SIGINT) cancela o grupo como a falha de uma etapa irma, e nenhuma etapa nova inicia depois dela.
+  const signal = interrupt && groupSignal ? AbortSignal.any([groupSignal, interrupt]) : (groupSignal ?? interrupt);
+  if (interrupt?.aborted) {
+    return Promise.resolve({ name: step.name, ok: false, code: 130, ms: 0, log: join(logDir, `${step.name}.log`), aborted: true, reason: "interrompida" });
+  }
   reporter?.stepStarted(step.name);
   const log = join(logDir, `${step.name}.log`);
   return new Promise((resolve) => {
@@ -128,9 +140,23 @@ function tail(file, lines = 40) {
   }
 }
 
-async function gate(plan, context, workers) {
+/** O pipeline foi interrompido por SIGTERM/SIGINT: `main` para sem marcar falha nem sucesso; quem sai e o ouvinte do sinal. */
+export class PipelineInterrupted extends Error {
+  constructor() {
+    super("pipeline interrompido");
+    this.name = "PipelineInterrupted";
+  }
+}
+
+const stopIfInterrupted = (interrupt) => {
+  if (interrupt?.aborted) throw new PipelineInterrupted();
+};
+
+export async function gate(plan, context, workers) {
   for (const group of gateGroups(plan, { workers, scriptsDir: SCRIPT_DIR }).map((steps) => steps.map((step) => withE2eTrace(step, context.logDir)))) {
+    stopIfInterrupted(context.interrupt);
     const results = await runGroup(group, context);
+    stopIfInterrupted(context.interrupt);
     const failed = results.find((result) => !result.ok && !result.aborted);
     if (failed) {
       console.error(`\nEtapa ${failed.name} falhou (${failed.log}). Fim do log:\n${tail(failed.log)}`);
@@ -143,6 +169,7 @@ async function gate(plan, context, workers) {
 async function buildExtension(clone, mainRoot, state, sha, context) {
   // A etapa so conta como passada depois da copia: o runStep a marcaria ao fim do build, antes do cpSync.
   const { reporter, ...runContext } = context;
+  if (context.interrupt?.aborted) throw new Error("interrompida");
   reporter?.stepStarted("extensao");
   try {
     const build = await runStep(
@@ -168,7 +195,7 @@ async function buildExtension(clone, mainRoot, state, sha, context) {
   }
 }
 
-function publishApp(clone, mainRoot, target, reporter) {
+function publishApp(clone, mainRoot, target, reporter, env, interrupt) {
   // O android-release decide sozinho se o app mudou desde o ultimo APK publicado e compila no clone dele.
   const files = androidState(mainRoot);
   const reason = releaseReason(clone, readIfExists(files.published), target);
@@ -180,12 +207,65 @@ function publishApp(clone, mainRoot, target, reporter) {
   console.log(`App: publicando no Drive (${reason}).`);
   return runStep(
     { name: "apk-drive", command: "node", args: [join(SCRIPT_DIR, "../worktree/android-release.mjs")] },
-    { cwd: mainRoot, env: process.env, logDir: join(stateOf(mainRoot).logs, target), reporter },
+    { cwd: mainRoot, env, logDir: join(stateOf(mainRoot).logs, target), reporter, interrupt },
   );
 }
 
-// A execucao em andamento, para o tratamento de erro do fim do arquivo fechar o estado dela.
+// A execucao em andamento, para o tratamento de erro do fim do arquivo fechar o estado dela e esvaziar o relato.
 let activeRun = null;
+let activeReport = null;
+// O carregador do 1Password estourou o prazo e pode ter deixado algo pendurado: o processo precisa sair por conta propria.
+let reportLingering = false;
+
+const INTERRUPT_SIGNALS = ["SIGTERM", "SIGINT"];
+// O primeiro sinal aborta isto: as etapas em andamento recebem SIGTERM e `runStep`/`gate`/`main` nao iniciam nada novo.
+const interruption = new AbortController();
+// O esvaziamento do relato num sinal e curto: cabe no `TimeoutStopSec` do servico (install.sh), que o systemd honra antes do SIGKILL.
+// O relato que nao terminar aqui fica para a varredura da API, que fecha a execucao como interrompida em 10 minutos.
+export const INTERRUPT_DRAIN_MS = 30_000;
+
+/**
+ * SIGTERM e SIGINT (o `systemctl stop`, o desligamento, o Ctrl-C) fecham a execucao como `interrupted`: o estado ganha o
+ * fim, o trabalho e cancelado (`interrupt`: etapas em andamento recebem SIGTERM, nenhuma etapa nova inicia), o relator
+ * esvazia o que falta (ate `INTERRUPT_DRAIN_MS`) e so entao o processo sai com o proprio sinal, como sairia sem o ouvinte. Um segundo sinal durante a espera sai na hora; sem execucao em andamento, sai direto. Nada aqui
+ * lanca nem segura a saida: um estado ou relator que quebra so deixa o relato por fazer. `run`, `report` e `die` existem
+ * para o teste trocar o processo e a execucao; o ouvinte so e ligado pelo `main`.
+ */
+export function reportInterruptions({
+  proc = process,
+  run = () => activeRun,
+  report = () => activeReport,
+  interrupt = () => interruption.abort(),
+  die,
+} = {}) {
+  const leave = (signal) => {
+    for (const each of INTERRUPT_SIGNALS) proc.removeListener(each, listeners[each]);
+    // Sem ouvinte, o sinal volta a ter o efeito padrao: o processo sai por ele, com o codigo de sinal de sempre.
+    (die ?? ((again) => process.kill(process.pid, again)))(signal);
+  };
+  let interrupting = false;
+  const listeners = Object.fromEntries(
+    INTERRUPT_SIGNALS.map((signal) => [
+      signal,
+      async () => {
+        if (interrupting) return leave(signal);
+        interrupting = true;
+        try {
+          run()?.finish("interrupted", `O pipeline foi interrompido (${signal}).`);
+        } catch {}
+        // Depois de fechar o estado (o filho que morre nao reescreve etapa) e antes de esvaziar: o trabalho para ja.
+        try {
+          interrupt();
+        } catch {}
+        try {
+          await report()?.drain({ timeoutMs: INTERRUPT_DRAIN_MS });
+        } catch {}
+        leave(signal);
+      },
+    ]),
+  );
+  for (const signal of INTERRUPT_SIGNALS) proc.on(signal, listeners[signal]);
+}
 
 function commitMessage(clone, sha) {
   try {
@@ -214,6 +294,29 @@ export function runGroups(plan, options, { workers, scriptsDir = SCRIPT_DIR }) {
     })),
     ...(publish.length ? [{ id: "publish", title: "Publicação e deploy", steps: publish }] : []),
   ];
+}
+
+/**
+ * O relator da execucao (report.mjs), ou `null` quando ela nao implanta. Cada execucao tem identidade propria (dois
+ * deploys do mesmo commit sao duas tarefas). O destino resolve em segundo plano (o 1Password pode demorar) e o relator
+ * espera por ele sem segurar o pipeline; `logDir` e onde as etapas escrevem o log que ele sobe. `target` so existe para
+ * o teste trocar o destino por uma API falsa.
+ */
+export function startDeployReport(options, logDir, { target } = {}) {
+  if (!reportsRun(options)) return null;
+  return createDeployReporter({
+    target:
+      target ??
+      resolveReportTarget({
+        onLingering: () => {
+          reportLingering = true;
+        },
+      }),
+    runId: randomUUID(),
+    trigger: triggerOf(options),
+    secrets: [process.env.OP_SERVICE_ACCOUNT_TOKEN],
+    logDir,
+  });
 }
 
 async function main(args) {
@@ -258,8 +361,10 @@ async function main(args) {
   const logDir = join(state.logs, target);
   rmSync(logDir, { recursive: true, force: true });
   mkdirSync(logDir, { recursive: true });
+  // As etapas nao veem o 1Password nem a chave do relato: so o relator (report.mjs) as usa.
+  const stepEnv = withoutReportSecrets(process.env);
   const env = {
-    ...process.env,
+    ...stepEnv,
     CI: "true",
     VITE_CJS_IGNORE_WARNING: "true",
     // O gradle dos testes do mobile: sem daemon sobrando depois, e o SDK onde o android-release o procura.
@@ -267,20 +372,27 @@ async function main(args) {
     ANDROID_HOME: process.env.ANDROID_HOME || join(homedir(), "Android/Sdk"),
   };
 
+  // O relato ao Braid so liga aqui: depois do retorno do --dry-run e do --if-changed, e so em execucao que implanta.
+  const deployReport = startDeployReport(options, logDir);
+  activeReport = deployReport;
+
   // O estado da execucao que o painel local le (viewer.mjs). Tudo o que ele mostra sai daqui e dos logs.
   const reporter = createRunState({
     dir: logDir,
     sha: target,
     message: commitMessage(clone, target),
     groups: runGroups(plan, options, { workers }),
+    onChange: deployReport?.observe,
   });
   activeRun = reporter;
   // Sem await: subir o painel pode levar alguns segundos e nao pode atrasar o pipeline (o endereco sai no log quando ele sobe).
   startPanel({ stateDir: state.dir }).catch(() => {});
-  const context = { cwd: clone, env, logDir, reporter };
+  const interrupt = interruption.signal;
+  const context = { cwd: clone, env, logDir, reporter, interrupt };
 
   console.log("\nInstalando dependencias");
   const install = await runStep({ name: "install", command: "pnpm", args: ["install", "--frozen-lockfile"] }, context);
+  stopIfInterrupted(interrupt);
   if (!install.ok) {
     reporter.finish("failed", "A instalação das dependências falhou.");
     throw new Error(`pnpm install falhou (${install.log}). Fim do log:\n${tail(install.log)}`);
@@ -291,6 +403,7 @@ async function main(args) {
     writeFileSync(state.failed, `${target}\n`);
     console.error("\nOs testes falharam: nada foi publicado nem implantado.");
     reporter.finish("failed", "Os testes falharam: nada foi publicado nem implantado.");
+    await deployReport?.drain();
     process.exit(1);
   }
   if (options.gateOnly) {
@@ -298,14 +411,15 @@ async function main(args) {
     return console.log("\nTestes passaram (--gate-only: nada publicado).");
   }
 
+  stopIfInterrupted(interrupt);
   console.log("\nPublicacao e deploy");
   const jobs = [];
   if (!options.noDeploy) {
     jobs.push(
-      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir, reporter }).then((result) => ({ ...result, critical: true })),
+      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: stepEnv, logDir, reporter, interrupt }).then((result) => ({ ...result, critical: true })),
     );
   }
-  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter).then((result) => ({ ...result, name: "apk-drive" })));
+  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter, stepEnv, interrupt).then((result) => ({ ...result, name: "apk-drive" })));
   if (plan.extension && !options.noApp) {
     jobs.push(
       buildExtension(clone, mainRoot, state, target, context)
@@ -319,6 +433,8 @@ async function main(args) {
     if (!result.ok) console.error(result.log ? tail(result.log, 25) : result.reason);
   }
   const deployResult = results.find((result) => result.name === "deploy");
+  // O deploy que terminou bem e fato e fica registrado; interrompido no meio, nao ha resultado a marcar.
+  if (!deployResult?.ok) stopIfInterrupted(interrupt);
   if (deployResult?.ok) {
     mkdirSync(state.dir, { recursive: true });
     writeFileSync(state.deployed, `${target}\n`);
@@ -330,13 +446,23 @@ async function main(args) {
   } else {
     reporter.finish("failed", "O deploy falhou.");
   }
+  // O relato termina de subir (ate o prazo) antes de qualquer saida, inclusive a do `process.exit(1)` da falha.
+  await deployReport?.drain();
   if (deployResult && !deployResult.ok) process.exit(1);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
-  main(process.argv.slice(2)).catch((error) => {
-    activeRun?.finish("failed", error.message.split("\n")[0]);
-    console.error(error.message);
-    process.exit(1);
-  });
+  reportInterruptions();
+  main(process.argv.slice(2))
+    .then(() => {
+      if (reportLingering) process.exit(process.exitCode ?? 0);
+    })
+    .catch(async (error) => {
+      // Interrompido: o ouvinte do sinal esvazia o relato e sai pelo proprio sinal; aqui so se deixa de agir.
+      if (error instanceof PipelineInterrupted) return;
+      activeRun?.finish("failed", error.message.split("\n")[0]);
+      console.error(error.message);
+      await activeReport?.drain();
+      process.exit(1);
+    });
 }

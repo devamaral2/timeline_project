@@ -30,4 +30,4 @@ export async function checkReadiness(
  * metade. Cada migracao nova sobe este numero junto com o seu `UPDATE`. A 9 e
  * a primeira em SQLite (ADR 0025); ate a 8 foi o Postgres.
  */
-export const AUTH_SCHEMA_VERSION = 10;
+export const AUTH_SCHEMA_VERSION = 11;

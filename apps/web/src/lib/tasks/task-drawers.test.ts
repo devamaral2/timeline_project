@@ -163,3 +163,10 @@ test("a conversa do chat cai na gaveta pela situacao do ultimo turno, como o ped
   expect(drawerOf(chat("c", "completed", { situation: "to_review" }))).toBe(drawerOf(agent("r", "completed", { situation: "to_review" })));
   expect(drawerOf(chat("c", "completed", { situation: "reviewed" }))).toBe(drawerOf(agent("r", "completed", { situation: "reviewed" })));
 });
+
+test("o deploy rodando é execução, e o que terminou cai em Finalizadas, sem situação, em qualquer status final", () => {
+  expect(drawerOf(card({ id: "d", actor: "agent", kind: "deploy", status: "running" }))).toBe("execution");
+  for (const status of ["completed", "failed", "interrupted"]) {
+    expect(drawerOf(card({ id: "d", actor: "agent", kind: "deploy", status })), status).toBe("ended");
+  }
+});

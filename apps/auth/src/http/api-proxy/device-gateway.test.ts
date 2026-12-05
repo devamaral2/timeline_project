@@ -1,3 +1,4 @@
+import { request as httpRequest } from "node:http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ANONYMOUS_CONTEXT } from "../../common/request-context";
 import { CryptoSecretGenerator } from "../../common/secret-generator";
@@ -8,12 +9,14 @@ import { createTestApp, type TestApp } from "../../testing/create-test-app";
 import { startFakeHttpServer, type FakeHttpServer } from "../../testing/fake-http-server";
 
 const WORKER_ROUTE = "/api/transcription-worker/next";
+const DEPLOY_ROUTE = "/api/deploy-report/runs/run-1";
 
 describe("device key at the gateway", () => {
   let upstream: FakeHttpServer;
   let app: TestApp;
   let keys: InMemoryDeviceKeyRepository;
   let issued: { keyId: string; key: string };
+  let issueDeploy: () => Promise<{ keyId: string; key: string }>;
   let revoke: RevokeDeviceKeyUseCase;
 
   beforeEach(async () => {
@@ -26,6 +29,8 @@ describe("device key at the gateway", () => {
     issued = await new IssueDeviceKeyUseCase(users, keys, clock, new CryptoSecretGenerator())
       .execute({ email: "dono@example.test", label: "pc", context: ANONYMOUS_CONTEXT });
     revoke = new RevokeDeviceKeyUseCase(keys, clock);
+    issueDeploy = () => new IssueDeviceKeyUseCase(users, keys, clock, new CryptoSecretGenerator())
+      .execute({ email: "dono@example.test", label: "pipeline", permission: "deploy:report", context: ANONYMOUS_CONTEXT });
     app = await createTestApp({ API_SERVICE_URL: upstream.url }, { deviceKeys: keys });
   });
 
@@ -95,5 +100,70 @@ describe("device key at the gateway", () => {
   it("never accepts the key on the auth routes", async () => {
     expect((await call("/auth/logout-all", issued.key)).status).toBe(401);
     expect((await fetch(`${app.url}/auth/me`, { headers: { authorization: `Bearer ${issued.key}` } })).status).toBe(401);
+  });
+
+  describe("a chave do relato de deploy", () => {
+    const put = (path: string, key: string) =>
+      fetch(`${app.url}${path}`, { method: "PUT", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, body: "{}" });
+
+    it("chega à rota do relato com o dono e só a permissão de deploy", async () => {
+      const deploy = await issueDeploy();
+
+      const response = await put(DEPLOY_ROUTE, deploy.key);
+
+      expect(response.status).toBe(200);
+      expect(upstream.requests[0]).toMatchObject({ method: "PUT", path: DEPLOY_ROUTE });
+      const headers = upstream.requests[0]?.headers;
+      expect(headers?.["x-auth-user-id"]).toBe("user-1");
+      expect(headers?.["x-auth-permissions"]).toBe("deploy:report");
+      expect(headers?.["x-auth-device-key-id"]).toBe(deploy.keyId);
+      expect(headers?.authorization).toBeUndefined();
+    });
+
+    it("chega ao pedaço de log da etapa com a mesma permissão, e a chave de transcrição não o abre", async () => {
+      const deploy = await issueDeploy();
+      const logRoute = "/api/deploy-report/runs/run-1/steps/unit/log";
+
+      expect((await put(logRoute, deploy.key)).status).toBe(200);
+      expect((await put(logRoute, issued.key)).status).toBe(403);
+      expect(upstream.requests).toHaveLength(1);
+      expect(upstream.requests[0]).toMatchObject({ method: "PUT", path: logRoute });
+      expect(upstream.requests[0]?.headers["x-auth-permissions"]).toBe("deploy:report");
+    });
+
+    it("não abre o serviço local de transcrição, e a chave de transcrição não abre o relato", async () => {
+      const deploy = await issueDeploy();
+
+      expect((await call(WORKER_ROUTE, deploy.key)).status).toBe(403);
+      expect((await put(DEPLOY_ROUTE, issued.key)).status).toBe(403);
+      expect(upstream.requests).toHaveLength(0);
+    });
+
+    it("não abre as rotas de sessão", async () => {
+      const deploy = await issueDeploy();
+
+      for (const path of ["/api/tasks", "/api/tasks/t1/deploy", "/api/artifacts", "/api/requests"]) {
+        expect((await call(path, deploy.key)).status, path).toBe(401);
+      }
+      expect(upstream.requests).toHaveLength(0);
+    });
+
+    it("não passa para a rota do outro pelo caminho com `..`: vale o caminho que a API recebe", async () => {
+      const deploy = await issueDeploy();
+      const target = new URL(app.url);
+
+      const status = await new Promise<number>((resolve, reject) => {
+        const req = httpRequest(
+          { host: target.hostname, port: target.port, method: "POST", path: "/api/deploy-report/../transcription-worker/next",
+            headers: { authorization: `Bearer ${deploy.key}`, "content-type": "application/json" } },
+          (res) => { res.resume(); resolve(res.statusCode ?? 0); },
+        );
+        req.on("error", reject);
+        req.end("{}");
+      });
+
+      expect(status).toBe(403);
+      expect(upstream.requests).toHaveLength(0);
+    });
   });
 });

@@ -36,7 +36,7 @@ test("maps a card to the grid model, keeping the card for the row", () => {
   });
 });
 
-test.each(["step", "save_content", "save_content_with_transcription"] as const)(
+test.each(["step", "save_content", "save_content_with_transcription", "deploy"] as const)(
   "a %s task never enters the grid, even when the response carries it",
   (kind) => {
     const grouped = agendaTasksByDay([card({ id: "kept" }), card({ id: "left-out", actor: "agent", kind, status: "done" })]);
