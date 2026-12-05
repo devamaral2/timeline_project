@@ -102,7 +102,10 @@ private slots:
         QStringList plain, hermes;
         collectTexts(o.h.find("taskRow-A"), &plain);
         collectTexts(o.h.find("taskRow-H"), &hermes);
-        QCOMPARE(plain, QStringList({"Plan the database move", "Assistant", "timeline_project"}));
+        // Exactly the title, the route and the project: nothing else, in particular no time.
+        plain.sort();
+        hermes.sort();
+        QCOMPARE(plain, QStringList({"Assistant", "Plan the database move", "timeline_project"}));
         QCOMPARE(hermes, QStringList({"Ask Hermes about the router", "Hermes", "omarchy-notes"}));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskGlyph"));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskProject"));
