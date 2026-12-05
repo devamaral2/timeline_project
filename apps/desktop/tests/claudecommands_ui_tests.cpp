@@ -208,17 +208,33 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void theEffortChipCyclesTheLevelsTheModelSupports() {
+    void theEffortChipOpensTheLevelsTheModelSupportsAndPickingOneChangesTheSession() {
         Open o;
         QVERIFY(!o.h.shown("composerClaudeEffort")); // the models are not known yet
         o.h.click(o.h.find("composerClaudeModel"));
         QTRY_VERIFY(laidOut(o.h, "composerClaudeEffort"));
         QCOMPARE(textOf(o.h.find("composerClaudeEffort"), "composerClaudeEffortText"), QString("Effort"));
+        QTRY_VERIFY(laidOut(o.h, "claudeModelMenu"));
+        QTest::qWait(100); // a list opened a moment ago is drawn once before a click reaches its buttons
         o.h.click(o.h.find("composerClaudeEffort"));
-        QTRY_COMPARE(textOf(o.h.find("composerClaudeEffort"), "composerClaudeEffortText"), QString("Effort: low"));
-        o.h.click(o.h.find("composerClaudeEffort"));
+        // A list, not a cycle: the effort menu replaces the model menu and nothing was changed yet.
+        QTRY_VERIFY(laidOut(o.h, "claudeEffortMenu"));
+        QVERIFY(!o.h.shown("claudeModelMenu"));
+        QTRY_VERIFY(laidOut(o.h, "claudeEffortOption_low"));
+        QVERIFY(laidOut(o.h, "claudeEffortOption_medium"));
+        QVERIFY(laidOut(o.h, "claudeEffortOption_high"));
+        QCOMPARE(o.process()->requests("apply_flag_settings").size(), 0);
+        QCOMPARE(textOf(o.h.find("composerClaudeEffort"), "composerClaudeEffortText"), QString("Effort"));
+        QTest::qWait(100); // a list opened a moment ago is drawn once before a click reaches its buttons
+        o.h.click(o.h.find("claudeEffortOption_medium"));
+        QTRY_VERIFY(!o.h.shown("claudeEffortMenu"));
         QTRY_COMPARE(textOf(o.h.find("composerClaudeEffort"), "composerClaudeEffortText"), QString("Effort: medium"));
-        QTRY_COMPARE(o.process()->requests("apply_flag_settings").size(), 2);
+        QTRY_COMPARE(o.process()->requests("apply_flag_settings").size(), 1);
+        // Opened again, it marks the level in use and a click on the chip closes it.
+        o.h.click(o.h.find("composerClaudeEffort"));
+        QTRY_VERIFY(laidOut(o.h, "claudeEffortMenu"));
+        o.h.click(o.h.find("composerClaudeEffort"));
+        QTRY_VERIFY(!o.h.shown("claudeEffortMenu"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

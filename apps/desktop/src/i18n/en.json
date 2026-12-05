@@ -391,7 +391,7 @@
   "Loading the models of this session…": "Loading the models of this session…",
   "Model of this session (/model)": "Model of this session (/model)",
   "Effort": "Effort",
-  "Reasoning effort of this session (click to switch)": "Reasoning effort of this session (click to switch)",
+  "Reasoning effort of this session": "Reasoning effort of this session",
   "Reading the folder…": "Reading the folder…",
   "Files of the session's folder": "Files of the session's folder",
   "Remove the image": "Remove the image",
@@ -403,5 +403,6 @@
   "Or write your own answer": "Or write your own answer",
   "Use this answer": "Use this answer",
   "This session runs in bypass mode: Claude Code does everything without asking you.": "This session runs in bypass mode: Claude Code does everything without asking you.",
-  "Switch to Default": "Switch to Default"
+  "Switch to Default": "Switch to Default",
+  "This model has no effort levels": "This model has no effort levels"
 }

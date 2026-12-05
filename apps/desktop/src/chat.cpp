@@ -1742,11 +1742,3 @@ void Chat::chooseClaudeEffort(const QString &level) {
     emit composerChanged();
 }
 
-void Chat::cycleClaudeEffort() {
-    const QVariantMap info = claudeModelInfo();
-    const QStringList efforts = info.value("efforts").toStringList();
-    if (efforts.isEmpty())
-        return;
-    const int at = efforts.indexOf(info.value("effort").toString());
-    chooseClaudeEffort(efforts.at((at + 1) % efforts.size()));
-}

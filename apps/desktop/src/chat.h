@@ -283,7 +283,6 @@ public:
     // process, which is restarted resuming the same session when it does not take it.
     Q_INVOKABLE void chooseClaudeModel(const QString &value);
     Q_INVOKABLE void chooseClaudeEffort(const QString &level);
-    Q_INVOKABLE void cycleClaudeEffort();
 
     // ---- Turns ----
     Q_INVOKABLE void toggleTrace(const QString &turnId);

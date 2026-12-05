@@ -1,0 +1,91 @@
+import QtQuick
+import QtQuick.Layouts
+
+// A list of choices above the Claude composer (the models, the effort levels): rows of
+// `{value, name, description, current}`, the one in use marked. Picking a row emits
+// `picked(value)`. With no rows it says `emptyText` (the session has not announced them yet).
+// The objectNames of the parts are made from `kind`: `claude<Kind>Menu`, `...List`, `...Loading`,
+// `...Option_<value>` are set by the wrappers through `listName`, `loadingName` and `optionPrefix`.
+Rectangle {
+    id: root
+
+    property var choices: []
+    property string emptyText
+    property string listName
+    property string loadingName
+    property string optionPrefix
+    signal picked(string value)
+
+    height: choices.length === 0 ? 40 : Math.min(list.contentHeight, 250) + 12
+    radius: Math.min(8, theme.radius)
+    color: theme.surface
+    border.width: 1
+    border.color: theme.border
+
+    Text {
+        objectName: root.loadingName
+        visible: root.choices.length === 0
+        anchors.left: parent.left
+        anchors.leftMargin: 14
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.emptyText
+        color: theme.muted
+        font.pixelSize: theme.textBody
+    }
+
+    ListView {
+        id: list
+
+        objectName: root.listName
+        anchors.fill: parent
+        anchors.margins: 6
+        clip: true
+        model: root.choices
+        boundsBehavior: Flickable.StopAtBounds
+
+        delegate: Rectangle {
+            id: choice
+
+            required property var modelData
+
+            objectName: root.optionPrefix + modelData.value
+            width: list.width
+            height: 34
+            radius: Math.min(4, theme.radius)
+            color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 8
+
+                StatusDot {
+                    tone: choice.modelData.current ? theme.brand : "transparent"
+                }
+                Text {
+                    text: choice.modelData.name
+                    color: theme.fg
+                    font.pixelSize: theme.textLabel
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: Math.round(list.width * 0.5)
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: choice.modelData.description
+                    color: theme.muted
+                    font.pixelSize: theme.textSmall
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+            }
+            HoverHandler {
+                id: choiceHover
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                onTapped: root.picked(choice.modelData.value)
+            }
+        }
+    }
+}

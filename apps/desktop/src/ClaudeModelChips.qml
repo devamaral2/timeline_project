@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The model and effort chips of the Claude composer (ticket 275). The model chip opens
-// the list (`menuRequested`); the effort chip cycles the levels the model supports.
+// The model and effort chips of the Claude composer (ticket 275). Each opens its list
+// (`menuRequested`, `effortMenuRequested`): the models, the levels the model supports.
 // The session has to run to say which models there are: opening the list starts it.
 RowLayout {
     id: root
@@ -11,6 +11,7 @@ RowLayout {
     readonly property var info: chat.claudeModelInfo
 
     signal menuRequested
+    signal effortMenuRequested
 
     spacing: 6
 
@@ -72,10 +73,10 @@ RowLayout {
             cursorShape: Qt.PointingHandCursor
         }
         TapHandler {
-            onTapped: chat.cycleClaudeEffort()
+            onTapped: root.effortMenuRequested()
         }
         ToolTip.visible: effortHover.hovered
-        ToolTip.text: qsTr("Reasoning effort of this session (click to switch)")
+        ToolTip.text: qsTr("Reasoning effort of this session")
         ToolTip.delay: 700
     }
 }

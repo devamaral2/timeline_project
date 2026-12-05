@@ -22,6 +22,7 @@ Item {
     property bool modelOpen: false
     // Ticket 275: the Claude model list, and the `/` list of commands.
     property bool claudeModelOpen: false
+    property bool claudeEffortOpen: false
     readonly property bool slashOpen: claude && !readOnly && chat.claudeSlash.active
     readonly property string frontKey: chat.activeKey
     readonly property string chatDraft: chat.draft
@@ -116,6 +117,7 @@ Item {
         attachOpen = false;
         modelOpen = false;
         claudeModelOpen = false;
+        claudeEffortOpen = false;
         if (ready && !readOnly)
             input.forceActiveFocus();
     }
@@ -130,6 +132,7 @@ Item {
         function onClaudeModelPickerRequested() {
             root.attachOpen = false;
             root.modelOpen = false;
+            root.claudeEffortOpen = false;
             root.claudeModelOpen = true;
             chat.prepareClaude();
         }
@@ -157,6 +160,19 @@ Item {
         width: Math.round(380 * theme.textScale)
         onChosen: {
             root.claudeModelOpen = false;
+            input.forceActiveFocus();
+        }
+    }
+
+    ClaudeEffortMenu {
+        visible: root.claudeEffortOpen && root.claude
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        width: Math.round(240 * theme.textScale)
+        onChosen: {
+            root.claudeEffortOpen = false;
             input.forceActiveFocus();
         }
     }
@@ -865,9 +881,15 @@ Item {
                     visible: root.claude
                     onMenuRequested: {
                         root.attachOpen = false;
+                        root.claudeEffortOpen = false;
                         root.claudeModelOpen = !root.claudeModelOpen;
                         if (root.claudeModelOpen)
                             chat.prepareClaude();
+                    }
+                    onEffortMenuRequested: {
+                        root.attachOpen = false;
+                        root.claudeModelOpen = false;
+                        root.claudeEffortOpen = !root.claudeEffortOpen;
                     }
                 }
 

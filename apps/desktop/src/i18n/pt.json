@@ -396,7 +396,7 @@
   "Loading the models of this session…": "Carregando os modelos desta sessão…",
   "Model of this session (/model)": "Modelo desta sessão (/model)",
   "Effort": "Esforço",
-  "Reasoning effort of this session (click to switch)": "Esforço de raciocínio desta sessão (clique para trocar)",
+  "Reasoning effort of this session": "Esforço de raciocínio desta sessão",
   "Reading the folder…": "Lendo a pasta…",
   "Files of the session's folder": "Arquivos da pasta da sessão",
   "Remove the image": "Remover a imagem",
@@ -408,5 +408,6 @@
   "Or write your own answer": "Ou escreva a sua própria resposta",
   "Use this answer": "Usar esta resposta",
   "This session runs in bypass mode: Claude Code does everything without asking you.": "Esta sessão roda no modo sem permissões: o Claude Code faz tudo sem perguntar a você.",
-  "Switch to Default": "Voltar ao padrão"
+  "Switch to Default": "Voltar ao padrão",
+  "This model has no effort levels": "Este modelo não tem níveis de esforço"
 }
