@@ -65,7 +65,7 @@ int main(int argc, char *argv[]) {
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
     parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
-    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing).", "scene"});
+    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing, commands, models).", "scene"});
     parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");

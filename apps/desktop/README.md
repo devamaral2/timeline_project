@@ -29,8 +29,8 @@ The worktree and commits panels look for the project's repository (a folder name
 
 Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
 (it is never asked for a password or token: when it is missing or not signed in the composer shows the command to
-run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing` shows the
-writable tab with a made-up one.
+run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|commands|models` shows the
+writable tab with a made-up one (`commands`: the `/` list, `models`: the model list).
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
@@ -93,6 +93,16 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   runs it, `FakeClaudeCode` replays recorded fixtures and records what was sent. `ClaudeLiveSession` is one per
   tab: it starts the process on the first message, queues messages sent during a turn, interrupts (`Esc`),
   resumes the same session, forks (`Continue here`) and ends the turn with status, usage and cost.
+- `claudecommands`: the `/` list of a Claude tab. The session announces its commands, skills and agents on
+  `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
+  ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the
+  list (filter by what is typed, highlight, `slashMove`, `slashAccept`), `ClaudeSlashList.qml` draws it; Enter on a
+  command that takes no argument sends it as the message text, else `/name ` waits for the argument; `Esc` closes
+  the list before it would interrupt a turn. Typing `/` (or opening the model chip) starts the session's `claude`
+  without a message so it can announce itself (`chat.prepareClaude`). `chat.claudeModelInfo`, `chooseClaudeModel`,
+  `chooseClaudeEffort` and `ClaudeModelChips.qml` are the chips (also `/model`, `/effort <level>`): a running process is
+  asked (`set_model`, `apply_flag_settings`); when it refuses, `ClaudeLiveSession` closes it, waits for it to leave and
+  starts a new one resuming the same session. `/clear` swaps the session id inside the process: the tab follows it.
 - The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
   show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
   Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported

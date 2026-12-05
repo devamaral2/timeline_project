@@ -83,8 +83,9 @@ Rectangle {
             }
             TapHandler {
                 onTapped: {
-                    chat.chooseClaudeModel(choice.modelData.value);
+                    const value = choice.modelData.value;
                     root.chosen();
+                    chat.chooseClaudeModel(value);
                 }
             }
         }
