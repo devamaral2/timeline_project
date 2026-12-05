@@ -1,5 +1,5 @@
-import { deployRunSnapshotSchema } from "@repo/contracts/schemas";
-import type { DeployRunSnapshot, DeploySession, DeployStep } from "@repo/contracts";
+import { deployRunSnapshotSchema, deployStepLogReadSchema } from "@repo/contracts/schemas";
+import type { DeployRunSnapshot, DeploySession, DeployStep, DeployStepLogChunk } from "@repo/contracts";
 import type { FakeApi, FakeArea, FakeStore } from ".";
 
 /**
@@ -9,11 +9,22 @@ import type { FakeApi, FakeArea, FakeStore } from ".";
  */
 
 const RUNS = "deployRuns";
+const LOGS = "deployLogs";
 
 interface StoredRun {
   id: string;
   snapshot: DeployRunSnapshot;
 }
+
+/** O log guardado de uma etapa: a chave é `<taskId>/<stepId>`; `size` são os bytes do arquivo que a API já tem. */
+interface StoredLog {
+  id: string;
+  chunks: DeployStepLogChunk[];
+  size: number;
+  cut: boolean;
+}
+
+const logKey = (taskId: string, stepId: string) => `${taskId}/${stepId}`;
 
 /** Uma etapa de deploy com tudo por preencher, validada pelo contrato. */
 export function deployStepFixture(overrides: Partial<DeployStep> & { id: string }): DeployStep {
@@ -49,6 +60,42 @@ function runs(store: FakeStore) {
   return store.table<StoredRun>(RUNS);
 }
 
+function logs(store: FakeStore) {
+  return store.table<StoredLog>(LOGS);
+}
+
+/**
+ * A linha que `seed.deployLogs` espera: o log da etapa, em pedaços de texto que chegaram em sequência (cada um com os
+ * bytes que o texto tem). Um número no lugar do texto salta esses bytes, como o teto de tamanho faz ao cortar o meio.
+ */
+export function deployLogRow(taskId: string, stepId: string, texts: readonly (string | number)[], options: { cut?: boolean; receivedAt?: string } = {}): StoredLog {
+  const row: StoredLog = { id: logKey(taskId, stepId), chunks: [], size: 0, cut: options.cut ?? false };
+  for (const text of texts) {
+    if (typeof text === "number") row.size += text;
+    else pushChunk(row, text, options.receivedAt);
+  }
+  return row;
+}
+
+function pushChunk(row: StoredLog, text: string, receivedAt = "2026-12-04T13:01:30.000Z"): void {
+  const bytes = new TextEncoder().encode(text).length;
+  row.chunks.push({ offset: row.size, bytes, text, receivedAt });
+  row.size += bytes;
+}
+
+/** O pipeline manda mais um pedaço do log da etapa entre duas leituras. */
+export function appendDeployLog(api: FakeApi, taskId: string, stepId: string, text: string, receivedAt?: string): void {
+  const table = logs(api.store);
+  const row = table.get(logKey(taskId, stepId)) ?? { id: logKey(taskId, stepId), chunks: [], size: 0, cut: false };
+  pushChunk(row, text, receivedAt);
+  table.set(row.id, row);
+}
+
+/** Os bytes que a API tem do log da etapa (o que o instantâneo declara em `logBytes` quando o log chegou inteiro). */
+export function deployLogSize(api: FakeApi, taskId: string, stepId: string): number {
+  return logs(api.store).get(logKey(taskId, stepId))?.size ?? 0;
+}
+
 export const deployArea: FakeArea = {
   name: "deploy",
   routes: [
@@ -59,6 +106,30 @@ export const deployArea: FakeArea = {
       handle: (request, store) => {
         const found = runs(store).get(request.params.taskId ?? "");
         return found ? { status: 200, body: found.snapshot } : { status: 404 };
+      },
+    },
+    {
+      method: "GET",
+      path: "/api/tasks/:taskId/deploy/steps/:stepId/log",
+      output: deployStepLogReadSchema,
+      handle: (request, store) => {
+        const taskId = request.params.taskId ?? "";
+        const stepId = request.params.stepId ?? "";
+        const found = runs(store).get(taskId);
+        const step = found?.snapshot.sessions.flatMap((session) => session.steps).find((candidate) => candidate.id === stepId);
+        if (!found || !step) return { status: 404 };
+        const offset = Number(request.query.get("offset") ?? 0);
+        if (!Number.isInteger(offset) || offset < 0) return { status: 400 };
+        const log = logs(store).get(logKey(taskId, stepId));
+        return {
+          status: 200,
+          body: {
+            chunks: (log?.chunks ?? []).filter((chunk) => chunk.offset >= offset),
+            nextOffset: log?.size ?? 0,
+            cut: log?.cut ?? false,
+            running: found.snapshot.status === "running" && step.state === "running",
+          },
+        };
       },
     },
   ],

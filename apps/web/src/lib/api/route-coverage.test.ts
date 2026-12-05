@@ -6,7 +6,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
+import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
@@ -56,6 +56,7 @@ const otherClientRoutes: string[] = [
   "POST /api/transcription-worker/lease",
   "POST /api/transcription-worker/deliver",
   "PUT /api/deploy-report/runs/{runId}",
+  "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
 ];
 
@@ -133,6 +134,7 @@ const cases: Case[] = [
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
     getDeployRun: () => getDeployRun("ID"),
+    getDeployStepLog: () => getDeployStepLog("ID", "ID", 0),
     updateTask: () => updateTask("ID", anyBody()),
     deleteTask: () => deleteTask("ID"),
     setTaskSituation: () => setTaskSituation("ID", "reviewed"),

@@ -54,7 +54,7 @@ export function DeployTaskDetailView({ userId, task, onChanged, onPull, notice }
         <>
           <DeployProgressSection run={run} />
           <DeployInfoSection run={run} />
-          <DeploySessionsSection run={run} />
+          <DeploySessionsSection taskId={task.id} run={run} />
           <DeployFailureSection run={run} />
           <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} changing={isDeployRunning(run)} />
         </>
