@@ -27,6 +27,11 @@ CANDEIA_URL=http://127.0.0.1:3012 candeia
 The worktree and commits panels look for the project's repository (a folder named like the project) under
 `CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
 
+Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
+(it is never asked for a password or token: when it is missing or not signed in the composer shows the command to
+run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing` shows the
+writable tab with a made-up one.
+
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
 *Server* field and remembers the last address. The session (both tokens) is kept in the
@@ -57,10 +62,10 @@ the keyboard.
 | `Alt+2` | Artifacts |
 | `Alt+3` | Browser |
 | `Alt+4` | Terminal |
-| `Esc` | Close the topmost: shortcuts, expanded panel, panel, search |
+| `Esc` | Close the topmost: shortcuts, expanded panel, panel, search; with none open, interrupt the running Claude Code turn |
 | `?` | Show the shortcuts (single key) |
 | `F1`, `Ctrl+?` | Show the shortcuts, also while typing |
-| `Ctrl+Q` | Quit |
+| `Ctrl+Q` | Quit (asks first while a Claude Code turn is running) |
 
 ## Layout of the code
 
@@ -76,12 +81,18 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   read (never written) from `$CLAUDE_CONFIG_DIR` or `~/.claude`: the ones open now (the live `claude`
   processes' registry) and the saved ones (the transcripts). It follows the files with inotify, no timer.
   Tests and `--demo` give it a fake folder (`tests/claudefake.h`, `Demo::seedClaudeSessions`).
-- `claudeconversation`, `claudefollower`: a Claude Code Session as a tab of the chat (read only for now). The
+- `claudeconversation`, `claudefollower`: a Claude Code Session as a tab of the chat (read only only when it is open in another program). The
   conversation is a reducer that turns the lines of a transcript (or, later, of the live `claude`
   stream-json) into the same `Turn`s and trace entries the chat tasks use, with expandable results, diffs and
   subagent states; the follower keeps it in step with the file as another process appends to it. `chat`
   holds a tab `kind` ("task" or "claude"); `workspace.activeClaudeSessionId` says which session is in front.
   `--demo --open-claude` opens one.
+- `claudecode`, `processclaudecode`, `fakeclaudecode`, `claudelive`: talking to the local `claude`. `ClaudeCode` is
+  the interface (like `ApiClient`): `start(ClaudeStartOptions)` gives a `ClaudeProcess` (stream-json lines in,
+  lines and control requests out, generic `request`/`respond` for the control protocol); `ProcessClaudeCode`
+  runs it, `FakeClaudeCode` replays recorded fixtures and records what was sent. `ClaudeLiveSession` is one per
+  tab: it starts the process on the first message, queues messages sent during a turn, interrupts (`Esc`),
+  resumes the same session, forks (`Continue here`) and ends the turn with status, usage and cost.
 - The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
   show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
   Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported
