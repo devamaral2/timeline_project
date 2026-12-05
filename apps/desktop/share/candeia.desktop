@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Candeia
-Comment=One line on what it does
-Exec=candeia %f
+Comment=Chat tasks, agenda and artifacts of your Candeia server
+Comment[pt]=Tarefas de chat, agenda e artefatos do seu servidor Candeia
+Comment[pt_BR]=Tarefas de chat, agenda e artefatos do seu servidor Candeia
+Exec=candeia
 Icon=candeia
 Terminal=false
 Categories=Utility;
