@@ -36,6 +36,9 @@ public:
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
 
+    void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
+    void artifact(const QString &id, ApiCallback<Artifact> done) override;
+
 protected:
     // What an authenticated call hands back before a method parses it. Methods
     // added by later tickets are one `call(...)` plus a few lines of parsing.

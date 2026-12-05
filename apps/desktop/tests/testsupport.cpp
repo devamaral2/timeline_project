@@ -93,7 +93,8 @@ Harness::Harness()
       terminal(&runner, &worktree, &workspace),
       preview(&worktree),
       agenda(&api, &workspace, &session),
-      artifacts(&api, &workspace, &session) {
+      artifacts(&api, &workspace, &session),
+      inspector(&api, &workspace, &chat) {
     worktree.setPolling(false);
     preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     preview.setCopier([this](const QString &text) { copiedTexts << text; });
@@ -127,6 +128,7 @@ Harness::Harness()
     setContext("preview", &preview);
     setContext("agenda", &agenda);
     setContext("artifacts", &artifacts);
+    setContext("inspector", &inspector);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 

@@ -32,11 +32,12 @@ const char *const kFinished = R"json({
      "steps": [{"id": "s2", "agent": "query", "label": "Lendo as notas", "status": "completed"},
                {"id": "s3", "agent": "writer", "label": "Escrevendo o resumo", "status": "completed"}],
      "entities": [{"kind": "artifact", "id": "01DEMOARTIFACT00000000002", "name": "Resumo da semana", "artifactType": "text", "operation": "create", "linkedTo": []}],
-     "trace": {"route": "steps", "status": "done", "durationMs": 2200, "fields": [{"label": "Tokens de entrada", "value": "12.345"}],
+     "trace": {"route": "steps", "status": "done", "durationMs": 2200, "fields": [{"label": "Tokens de entrada", "value": "12.345"}, {"label": "Tokens lidos do cache", "value": "98.600"}, {"label": "Tokens de saída", "value": "1.480"}],
        "entries": [
          {"id": "e1", "kind": "routing", "label": "Escolheu o agente", "source": "router", "summary": "notas e escrita", "status": "done", "durationMs": 120},
          {"id": "e2", "kind": "tool", "label": "Leu um arquivo", "source": "read", "summary": "notas/semana-49.md", "status": "done", "durationMs": 80},
          {"id": "e3", "kind": "tool", "label": "Executou um comando", "source": "bash", "summary": "curl -sI https://demo.braid.local:8443", "status": "done", "durationMs": 340},
+         {"id": "e5", "kind": "agent", "label": "Subagente", "source": "claude-haiku-5-5", "summary": "Revisar as notas da semana em busca de repetições", "status": "done", "durationMs": 5400},
          {"id": "e4", "kind": "answer", "label": "Respondeu", "source": "claude-haiku-5-5", "summary": "resumo em três tópicos", "status": "done", "durationMs": 1600}]},
      "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5", "hermes": false}}
   ]
@@ -66,6 +67,35 @@ namespace Demo {
 const char *const kUrl = "http://demo.candeia.invalid";
 
 namespace {
+
+// What the Project panel shows for the demo conversation's project.
+void seedProject(FakeApiClient &api) {
+    ProjectDetails details;
+    details.project = {"01DEMOPROJECT0000000000002", "timeline_project", false};
+    details.description = "O app de linha do tempo e tarefas, com a web, o Android e este desktop.";
+    auto task = [](const QString &id, const QString &name, const QString &kind) {
+        TaskItem item;
+        item.id = id;
+        item.name = name;
+        item.kind = kind;
+        return item;
+    };
+    details.tasks = {task("01DEMOCHAT0000000000000002", "Refatorar a fila de turnos", "chat"),
+                     task("01DEMOCONVERSATION00000001", "Resumo da semana de estudos", "chat"),
+                     task("01DEMOTASK00000000000001", "Revisar o desenho do desktop", "common")};
+    details.tasksTotal = 14;
+    Artifact notes;
+    notes.id = "01DEMOARTIFACT00000000002";
+    notes.name = "Resumo da semana";
+    notes.type = "text";
+    Artifact checklist;
+    checklist.id = "01DEMOART00000000000000008";
+    checklist.name = "Release checklist";
+    checklist.type = "text";
+    details.artifacts = {notes, checklist};
+    details.artifactsTotal = 5;
+    api.setProjectDetails(details);
+}
 
 // Made-up chat tasks, one or more in every drawer and a few runs in progress.
 void seedChats(FakeApiClient &api) {
@@ -168,7 +198,21 @@ void seedArtifacts(FakeApiClient &api) {
         artifact.personal = project == "diario";
         return artifact;
     };
+    // The two artifacts the demo conversation points at (also what "@ Attach" lists).
+    auto linked = [](const QString &id, const QString &name, const QString &body) {
+        Artifact artifact;
+        artifact.id = id;
+        artifact.name = name;
+        artifact.type = "text";
+        artifact.body = body;
+        artifact.projectName = "timeline_project";
+        return artifact;
+    };
     api.setArtifacts({
+        linked("01DEMOARTIFACT00000000001", "Notas de estudo",
+               "# Notas de estudo\n\n- Delegates e modelos em C++\n- Autenticação por token\n- Cores derivadas da paleta"),
+        linked("01DEMOARTIFACT00000000002", "Resumo da semana",
+               "# Resumo da semana\n\nEsta semana foi de **três frentes**:\n\n1. **Qt Quick**: delegates, modelos em C++ e `TextEdit` para entrada de várias linhas.\n2. **Rede**: autenticação por token e atualização periódica.\n3. **Tema**: cores derivadas da paleta do Omarchy.\n\n## Próximos passos\n\n- Terminar a barra direita\n- Ligar o terminal ao worktree\n\n> Salvo pelo agente a partir das notas de estudo."),
         make("1", "Router firmware notes", "text",
              "# Firmware\n\nThe **router** runs a build from last spring. The [changelog](http://example.invalid) lists two fixes for the Wi-Fi drops.",
              "omarchy-notes"),
@@ -200,6 +244,7 @@ void seed(FakeApiClient &api, MemorySessionStore &store) {
         {"01DEMOPROJECT0000000000004", "casa", false},
     });
     seedChats(api);
+    seedProject(api);
     seedTasks(api);
     seedAgenda(api);
     seedArtifacts(api);

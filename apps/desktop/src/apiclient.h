@@ -118,6 +118,14 @@ public:
     // GET /api/artifacts?limit=N: newest first, bodies included.
     virtual void artifacts(int limit, ApiCallback<QList<Artifact>> done) = 0;
 
+    // ---- Right bar (ticket 264) ----
+
+    // GET /api/projects/{id}?taskLimit&artifactLimit.
+    virtual void projectDetails(const QString &id, int taskLimit, int artifactLimit,
+                                ApiCallback<ProjectDetails> done) = 0;
+    // GET /api/artifacts/{id}: one artifact with its markdown body.
+    virtual void artifact(const QString &id, ApiCallback<Artifact> done) = 0;
+
 signals:
     // The refresh token was refused: the session is gone and the user signs in
     // again. (Not emitted for a refresh that failed on the network.)

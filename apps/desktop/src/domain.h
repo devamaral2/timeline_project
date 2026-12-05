@@ -272,3 +272,22 @@ struct Artifact {
 
     static Artifact fromJson(const QJsonObject &object);
 };
+
+// ---- Right bar (ticket 264) ----
+
+// GET /api/projects/{id}?taskLimit&artifactLimit: a project with its
+// description and the newest tasks and artifacts (with the totals).
+struct ProjectDetails {
+    Project project;
+    QString description;
+    QList<TaskItem> tasks;
+    int tasksTotal = 0;
+    QList<Artifact> artifacts;
+    int artifactsTotal = 0;
+
+    bool isValid() const { return !project.id.isEmpty(); }
+    static ProjectDetails fromJson(const QJsonObject &object);
+    // {id, name, personal, description, tasks: [{id, name, kind, status,
+    // situation}], tasksTotal, artifacts: [{id, name, type}], artifactsTotal}
+    QVariantMap toVariant() const;
+};

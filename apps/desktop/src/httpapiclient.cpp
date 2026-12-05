@@ -334,3 +334,22 @@ void HttpApiClient::artifacts(int limit, ApiCallback<QList<Artifact>> done) {
         done({result.error, list});
     });
 }
+
+// ---- Right bar (ticket 264) ----
+
+void HttpApiClient::projectDetails(const QString &id, int taskLimit, int artifactLimit,
+                                   ApiCallback<ProjectDetails> done) {
+    call("GET",
+         "/api/projects/" + QString::fromLatin1(QUrl::toPercentEncoding(id)) + "?taskLimit=" + QString::number(taskLimit)
+             + "&artifactLimit=" + QString::number(artifactLimit),
+         QJsonValue(), [done](const Result &result) {
+             done({result.error, result.error.ok() ? ProjectDetails::fromJson(result.json.object()) : ProjectDetails()});
+         });
+}
+
+void HttpApiClient::artifact(const QString &id, ApiCallback<Artifact> done) {
+    call("GET", "/api/artifacts/" + QString::fromLatin1(QUrl::toPercentEncoding(id)), QJsonValue(),
+         [done](const Result &result) {
+             done({result.error, result.error.ok() ? Artifact::fromJson(result.json.object()) : Artifact()});
+         });
+}

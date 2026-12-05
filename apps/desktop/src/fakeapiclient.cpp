@@ -272,3 +272,30 @@ void FakeApiClient::artifacts(int limit, ApiCallback<QList<Artifact>> done) {
     answer<QList<Artifact>>("artifacts", {{"limit", limit}}, std::move(done),
                             [this, limit] { return m_artifacts.mid(0, limit); });
 }
+
+// ---- Right bar (ticket 264) ----
+
+void FakeApiClient::projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) {
+    respond<ProjectDetails>("projectDetails", {{"id", id}, {"taskLimit", taskLimit}, {"artifactLimit", artifactLimit}},
+                            std::move(done), [this, id] {
+                                ApiReply<ProjectDetails> reply;
+                                if (m_projectDetails.contains(id))
+                                    reply.value = m_projectDetails.value(id);
+                                else
+                                    reply.error = {ApiError::NotFound, 404, 0, {}};
+                                return reply;
+                            });
+}
+
+void FakeApiClient::artifact(const QString &id, ApiCallback<Artifact> done) {
+    respond<Artifact>("artifact", {{"id", id}}, std::move(done), [this, id] {
+        ApiReply<Artifact> reply;
+        reply.error = {ApiError::NotFound, 404, 0, {}};
+        for (const Artifact &candidate : m_artifacts)
+            if (candidate.id == id) {
+                reply.value = candidate;
+                reply.error = {};
+            }
+        return reply;
+    });
+}
