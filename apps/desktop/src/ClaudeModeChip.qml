@@ -22,13 +22,9 @@ Rectangle {
         return mode;
     }
 
-    // The mode list closes when another tab comes to the front.
-    Connections {
-        target: chat
-        function onActiveChanged() {
-            chip.open = false;
-        }
-    }
+    // The mode list closes when another tab comes to the front (not on every line of a streaming turn).
+    readonly property string frontKey: chat.activeKey
+    onFrontKeyChanged: open = false
 
     objectName: "composerMode"
     implicitWidth: modeRow.implicitWidth + 20

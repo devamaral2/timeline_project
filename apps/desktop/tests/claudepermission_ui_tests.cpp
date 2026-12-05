@@ -167,7 +167,7 @@ private slots:
         QVERIFY(laidOut(o.h, "composerModeOption_acceptEdits"));
         QVERIFY(laidOut(o.h, "composerModeOption_plan"));
         QVERIFY(!o.h.find("composerModeOption_bypassPermissions"));
-        QTest::qWait(300); // the composer settles (it is laid out again while the session loads) before a click lands
+        QTest::qWait(100); // a list opened a moment ago is drawn once before a click reaches its buttons
         o.h.click(o.h.find("composerModeOption_plan"));
         QTRY_COMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Plan"));
         QVERIFY(!o.h.shown("composerModePopover"));
@@ -175,6 +175,27 @@ private slots:
         o.type("hello");
         QTRY_VERIFY(o.process());
         QCOMPARE(o.process()->options().permissionMode, QString("plan"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void theModeListStaysOpenWhileATurnStreamsAndAClickAppliesTheMode() {
+        Open o;
+        o.type("hello");
+        QTRY_VERIFY(o.process());
+        QTRY_VERIFY(laidOut(o.h, "composerMode"));
+        o.h.click(o.h.find("composerMode"));
+        QTRY_VERIFY(laidOut(o.h, "composerModePopover"));
+        // The turn writes while the list is open: every commit redraws the turns.
+        o.process()->emitLine({{"type", "stream_event"},
+                               {"event", QJsonObject{{"type", "content_block_delta"},
+                                                     {"delta", QJsonObject{{"type", "text_delta"}, {"text", "Working on it"}}}}}});
+        QTRY_VERIFY(!o.h.chat.activeTurns().isEmpty() && o.h.chat.activeTurns().last().toMap().value("message").toString() == "Working on it");
+        QTest::qWait(100);
+        QVERIFY(laidOut(o.h, "composerModePopover"));
+        o.h.click(o.h.find("composerModeOption_acceptEdits"));
+        QTRY_COMPARE(o.process()->requests("set_permission_mode").size(), 1);
+        QCOMPARE(o.process()->requests("set_permission_mode").first().value("mode").toString(), QString("acceptEdits"));
+        QTRY_COMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Accept edits"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

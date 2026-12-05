@@ -59,7 +59,7 @@ bool ClaudeAsks::ask(const QString &requestId, const QJsonObject &request, const
     } else {
         card.kind = "permission";
         card.entry = claudeToolPreview(card.tool, card.input, cwd);
-        card.entry.id = card.toolUseId.isEmpty() ? QStringLiteral("ask-") + requestId : card.toolUseId;
+        card.entry.id = QStringLiteral("card-") + requestId; // not the tool use id: its head must not open the trace entry above
     }
     m_cards << card;
     emit changed();
