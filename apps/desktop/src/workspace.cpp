@@ -142,3 +142,17 @@ bool Workspace::escape() {
     }
     return true;
 }
+
+void Workspace::openArtifact(const QString &id) {
+    openTool("artifacts");
+    emit artifactRequested(id);
+}
+
+void Workspace::setActiveConversation(const QString &id, const QString &projectName, bool personal) {
+    if (id == m_activeConversationId && projectName == m_activeProjectName && personal == m_activeProjectPersonal)
+        return;
+    m_activeConversationId = id;
+    m_activeProjectName = projectName;
+    m_activeProjectPersonal = personal;
+    emit activeConversationChanged();
+}

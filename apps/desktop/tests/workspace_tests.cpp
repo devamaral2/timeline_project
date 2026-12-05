@@ -130,6 +130,64 @@ private slots:
         QCOMPARE(open.count(), 1);
         QCOMPARE(close.count(), 1);
     }
+
+    // The left bar, the agenda and the execution drawer ask for a conversation;
+    // the chat tabs answer. Neither side knows the other.
+    void openingAConversationIsForwardedToTheChat() {
+        Workspace w;
+        QSignalSpy spy(&w, &Workspace::conversationRequested);
+        w.openConversation("01KDQ4ABCDEFGHJKMNPQRSTVWX", "Planejar migracao");
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(0).toString(), QString("01KDQ4ABCDEFGHJKMNPQRSTVWX"));
+        QCOMPARE(spy.at(0).at(1).toString(), QString("Planejar migracao"));
+    }
+
+    void anyoneCanAskTheListsToRefresh() {
+        Workspace w;
+        QSignalSpy spy(&w, &Workspace::tasksChanged);
+        w.notifyTasksChanged();
+        QCOMPARE(spy.count(), 1);
+    }
+
+    void openingAnArtifactOpensTheArtifactsPanelOnIt() {
+        Workspace w;
+        QSignalSpy spy(&w, &Workspace::artifactRequested);
+        w.openArtifact("01KART");
+        QCOMPARE(w.drawerTool(), QString("artifacts"));
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(0).toString(), QString("01KART"));
+        // Opening it again keeps the panel open (it is not a toggle).
+        w.openArtifact("01KART2");
+        QCOMPARE(w.drawerTool(), QString("artifacts"));
+        QCOMPARE(spy.count(), 2);
+    }
+
+    void attachingAnArtifactIsForwardedToTheComposer() {
+        Workspace w;
+        QSignalSpy spy(&w, &Workspace::attachRequested);
+        w.attachArtifact("01KART", "notas.md");
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(0).toString(), QString("01KART"));
+        QCOMPARE(spy.at(0).at(1).toString(), QString("notas.md"));
+    }
+
+    // The chat says which conversation is in front; the right bar and the
+    // worktree follow it.
+    void theActiveConversationIsSharedState() {
+        Workspace w;
+        QSignalSpy spy(&w, &Workspace::activeConversationChanged);
+        QCOMPARE(w.activeConversationId(), QString());
+        w.setActiveConversation("01KCHAT", "timeline_project", false);
+        QCOMPARE(w.activeConversationId(), QString("01KCHAT"));
+        QCOMPARE(w.activeProjectName(), QString("timeline_project"));
+        QCOMPARE(w.activeProjectPersonal(), false);
+        QCOMPARE(spy.count(), 1);
+        w.setActiveConversation("01KCHAT", "timeline_project", false);
+        QCOMPARE(spy.count(), 1); // unchanged: no signal
+        w.setActiveConversation("", "", false); // empty tab
+        QCOMPARE(w.activeConversationId(), QString());
+        QCOMPARE(spy.count(), 2);
+    }
 };
 
 QTEST_MAIN(WorkspaceTests)

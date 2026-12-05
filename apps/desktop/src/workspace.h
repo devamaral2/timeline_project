@@ -21,6 +21,11 @@ class Workspace : public QObject {
     Q_PROPERTY(QString drawerTool READ drawerTool WRITE setDrawerTool NOTIFY drawerToolChanged)
     Q_PROPERTY(bool drawerExpanded READ drawerExpanded WRITE setDrawerExpanded NOTIFY drawerExpandedChanged)
     Q_PROPERTY(bool shortcutsOpen READ shortcutsOpen WRITE setShortcutsOpen NOTIFY shortcutsOpenChanged)
+    // The conversation in front (the active chat tab), set by the chat and
+    // followed by the right bar and the worktree. Empty for an empty tab.
+    Q_PROPERTY(QString activeConversationId READ activeConversationId NOTIFY activeConversationChanged)
+    Q_PROPERTY(QString activeProjectName READ activeProjectName NOTIFY activeConversationChanged)
+    Q_PROPERTY(bool activeProjectPersonal READ activeProjectPersonal NOTIFY activeConversationChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
@@ -73,6 +78,25 @@ public:
     Q_INVOKABLE void requestNewTab() { emit newTabRequested(); }
     Q_INVOKABLE void requestCloseTab() { emit closeTabRequested(); }
 
+    // A small bus between the parts of the window, so the left bar, the chat
+    // and the right bar never call each other directly:
+    // - the left bar, the agenda and the execution drawer ask for a
+    //   conversation, and the chat tabs open it;
+    Q_INVOKABLE void openConversation(const QString &id, const QString &title) { emit conversationRequested(id, title); }
+    // - whoever changed a task (a send, a finished turn) asks the lists to refresh;
+    Q_INVOKABLE void notifyTasksChanged() { emit tasksChanged(); }
+    // - the left bar, chat references and the panel open an artifact in the
+    //   Artifacts panel (always opens it, never toggles it closed);
+    Q_INVOKABLE void openArtifact(const QString &id);
+    // - "+ @ attach" anywhere puts an artifact chip in the composer.
+    Q_INVOKABLE void attachArtifact(const QString &id, const QString &name) { emit attachRequested(id, name); }
+
+    QString activeConversationId() const { return m_activeConversationId; }
+    QString activeProjectName() const { return m_activeProjectName; }
+    bool activeProjectPersonal() const { return m_activeProjectPersonal; }
+    // Set by the chat whenever the tab in front or its project changes.
+    Q_INVOKABLE void setActiveConversation(const QString &id, const QString &projectName, bool personal);
+
 signals:
     void sidebarOpenChanged();
     void sidebarModeChanged();
@@ -87,6 +111,11 @@ signals:
     void shortcutsOpenChanged();
     void newTabRequested();
     void closeTabRequested();
+    void conversationRequested(const QString &id, const QString &title);
+    void tasksChanged();
+    void artifactRequested(const QString &id);
+    void attachRequested(const QString &id, const QString &name);
+    void activeConversationChanged();
 
 private:
     bool m_sidebarOpen = true;
@@ -100,4 +129,7 @@ private:
     QString m_drawerTool;
     bool m_drawerExpanded = false;
     bool m_shortcutsOpen = false;
+    QString m_activeConversationId;
+    QString m_activeProjectName;
+    bool m_activeProjectPersonal = false;
 };
