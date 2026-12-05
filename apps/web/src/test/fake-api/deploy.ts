@@ -22,6 +22,7 @@ interface StoredLog {
   chunks: DeployStepLogChunk[];
   size: number;
   cut: boolean;
+  removed?: boolean;
 }
 
 const logKey = (taskId: string, stepId: string) => `${taskId}/${stepId}`;
@@ -68,8 +69,8 @@ function logs(store: FakeStore) {
  * A linha que `seed.deployLogs` espera: o log da etapa, em pedaços de texto que chegaram em sequência (cada um com os
  * bytes que o texto tem). Um número no lugar do texto salta esses bytes, como o teto de tamanho faz ao cortar o meio.
  */
-export function deployLogRow(taskId: string, stepId: string, texts: readonly (string | number)[], options: { cut?: boolean; receivedAt?: string } = {}): StoredLog {
-  const row: StoredLog = { id: logKey(taskId, stepId), chunks: [], size: 0, cut: options.cut ?? false };
+export function deployLogRow(taskId: string, stepId: string, texts: readonly (string | number)[], options: { cut?: boolean; removed?: boolean; receivedAt?: string } = {}): StoredLog {
+  const row: StoredLog = { id: logKey(taskId, stepId), chunks: [], size: 0, cut: options.cut ?? false, removed: options.removed ?? false };
   for (const text of texts) {
     if (typeof text === "number") row.size += text;
     else pushChunk(row, text, options.receivedAt);
@@ -127,6 +128,7 @@ export const deployArea: FakeArea = {
             chunks: (log?.chunks ?? []).filter((chunk) => chunk.offset >= offset),
             nextOffset: log?.size ?? 0,
             cut: log?.cut ?? false,
+            removed: log?.removed ?? false,
             running: found.snapshot.status === "running" && step.state === "running",
           },
         };

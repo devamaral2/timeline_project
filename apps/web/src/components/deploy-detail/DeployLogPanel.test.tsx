@@ -131,6 +131,39 @@ test("quando a etapa termina, uma última leitura traz o resto que o instantâne
   expect(logReads("unit")).toHaveLength(reads);
 });
 
+test("a etapa com o texto apagado pela retenção diz \"Log removido\" no lugar do texto e não lê mais", async () => {
+  const removed = deployLogRow("deploy-1", "unit", [20], { removed: true });
+  const finished = deployRunFixture({
+    status: "completed", finishedAt: at("13:09:00"), conclusion: "ok",
+    sessions: [session("unit-build", "Unit e build", [step("unit", "passed", { startedAt: at("13:01:20"), finishedAt: at("13:02:20"), logBytes: 20 })])],
+  });
+  view(seed(finished, [removed]));
+  fireEvent.click(await screen.findByRole("button", { name: /Unit e build/ }));
+
+  const region = await screen.findByRole("region", { name: "Log de unit" });
+
+  await waitFor(() => expect(region).toHaveTextContent("Log removido"));
+  expect(region.querySelector("pre")).toBeNull();
+  expect(region).not.toHaveTextContent("Sem log ainda");
+  const reads = logReads("unit").length;
+  await tick(10_000);
+  expect(logReads("unit")).toHaveLength(reads);
+});
+
+test("a etapa sem texto que nunca teve log continua dizendo \"Sem log ainda\", mesmo na execução já limpa", async () => {
+  const finished = deployRunFixture({
+    status: "completed", finishedAt: at("13:09:00"), conclusion: "ok",
+    sessions: [session("unit-build", "Unit e build", [step("unit", "passed", { startedAt: at("13:01:20"), finishedAt: at("13:02:20") })])],
+  });
+  view(seed(finished, []));
+  fireEvent.click(await screen.findByRole("button", { name: /Unit e build/ }));
+
+  const region = await screen.findByRole("region", { name: "Log de unit" });
+
+  await waitFor(() => expect(region).toHaveTextContent("Sem log ainda"));
+  expect(region).not.toHaveTextContent("Log removido");
+});
+
 test("o log cortado pelo teto mostra um aviso no lugar do trecho que falta", async () => {
   const cut = deployLogRow("deploy-1", "unit", ["começo\n", 5000, "fim\n"], { cut: true });
   view(seed(runningRun(), [cut]));
