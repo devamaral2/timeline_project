@@ -7,3 +7,166 @@
 .textarea { composes: textarea from "../edit/edit.module.css"; }
 .formActions { display: flex; justify-content: flex-end; gap: 12px; }
 .error { margin: 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
+
+.appearanceSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.appearanceSummaryValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground);
+}
+
+.appearancePreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.appearancePreviewName {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--foreground);
+}
+.appearancePreviewMeta {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  text-align: right;
+}
+
+.appearanceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.appearanceGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.appearanceGroupLabel {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.autoButton {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+.autoButton[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.autoButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.glyphGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.glyphButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.glyphButton:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.glyphButton[data-selected="true"] {
+  color: oklch(var(--tag-lightness) var(--tag-chroma) var(--project-hue));
+}
+.glyphButton[data-selected="true"][data-neutral="true"] {
+  color: var(--muted-foreground);
+}
+.glyphButton[data-selected="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 14px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.glyphButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.colorRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.colorButton {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.colorButton:hover:not(:disabled) {
+  background: var(--accent);
+}
+.colorButton[data-selected="true"] {
+  border-color: var(--foreground);
+}
+.colorButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.colorDot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: oklch(var(--tag-lightness) var(--tag-chroma) var(--swatch-hue));
+}
+.colorButton[data-neutral="true"] .colorDot {
+  background: var(--muted-foreground);
+}

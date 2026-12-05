@@ -1,4 +1,5 @@
 import type { TaskCardDto } from "@repo/contracts";
+import { PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TaskRow } from "./task-row";
@@ -45,7 +46,7 @@ describe("TaskRow", () => {
     expect(screen.getByText("Hoje, 09:00")).toBeInTheDocument();
     expect(screen.getByText("· 1h30")).toBeInTheDocument();
     expect(screen.getByText("#trabalho")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "diario" })).toHaveTextContent("D");
+    expect(screen.getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
   });
 
   it("não mostra prioridade nem o nome do projeto: a linha fica silenciosa", () => {
@@ -55,7 +56,10 @@ describe("TaskRow", () => {
 
     expect(screen.queryByRole("img", { name: /^Prioridade:/ })).not.toBeInTheDocument();
     expect(screen.queryByText("timeline_project")).not.toBeInTheDocument();
-    expect(within(container.querySelector("[data-row-aside]") as HTMLElement).getByRole("img", { name: "timeline_project" })).toHaveTextContent("TP");
+    expect(within(container.querySelector("[data-row-aside]") as HTMLElement).getByRole("img", { name: "timeline_project" })).toHaveAttribute(
+      "data-project-glyph",
+      projectGlyphId({ name: "timeline_project", personal: false }),
+    );
   });
 
   it("a tarefa de agente leva o tipo sem cor nem moldura e o status só como ícone, sem texto por extenso", () => {

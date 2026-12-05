@@ -1,7 +1,7 @@
 "use client";
 
 import type { ArtifactDto, ProjectDetailDto, TaskCardDto } from "@repo/contracts";
-import { Pencil } from "lucide-react";
+import { Palette, Pencil } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   BackLink, DetailFrame, DetailHeading, DetailMenu, DetailMessage, DetailNav, DetailSection, LinkList, LinkRow, MenuItem, Prose, detailIcon, detailStyles,
@@ -21,6 +21,7 @@ import { projectBackLink } from "@/lib/projects/project-origin";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardWhenLabel } from "@/lib/tasks/card-text";
 import { useNow } from "@/lib/tasks/use-now";
+import { ProjectAppearanceForm, projectAppearanceSummary } from "./ProjectAppearanceForm";
 import { ProjectDescriptionForm } from "./ProjectDescriptionForm";
 import styles from "./project-detail.module.css";
 
@@ -28,6 +29,7 @@ import styles from "./project-detail.module.css";
 export const PROJECT_LIST_SIZE = 10;
 
 type LoadState = "loading" | "ready" | "missing" | "error";
+type EditMode = "none" | "appearance" | "description";
 type ListName = "taskLimit" | "artifactLimit";
 type Limits = Record<ListName, number>;
 
@@ -35,8 +37,8 @@ const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o projeto. Tente n
 
 /**
  * Os detalhes de um projeto, no molde dos outros detalhes. No topo: voltar para a tarefa ou o artefato de onde se veio,
- * a marca com "Projeto" e o nome na serifa. Depois: a descrição, as tarefas, os artefatos e o Registro. Cada lista abre
- * com 10, da mexida mais recentemente para a mais antiga, e cresce de 10 em 10.
+ * a marca com "Projeto" e o nome na serifa. Depois: a aparência (glifo e cor), a descrição, as tarefas, os artefatos e
+ * o Registro. Cada lista abre com 10, da mexida mais recentemente para a mais antiga, e cresce de 10 em 10.
  *
  * Só se chega aqui pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato (`ProjectDetailLink`).
  */
@@ -46,7 +48,7 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
   const [project, setProject] = useState<ProjectDetailDto | null>(null);
   const [state, setState] = useState<LoadState>("loading");
   const [notice, setNotice] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<EditMode>("none");
   /** A lista que está crescendo; enquanto isso, nenhuma das duas pede mais. */
   const [growing, setGrowing] = useState<ListName | null>(null);
   /** Quantas linhas cada lista mostra. */
@@ -118,10 +120,13 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
     );
   }
 
-  const menu = readOnly || editing ? null : (
+  const menu = readOnly || editing !== "none" ? null : (
     <DetailMenu label="Mais ações">
       {(close) => (
-        <MenuItem icon={<Pencil {...detailIcon} />} onClick={() => { close(); setEditing(true); }}>Editar descrição</MenuItem>
+        <>
+          <MenuItem icon={<Palette {...detailIcon} />} onClick={() => { close(); setEditing("appearance"); }}>Editar aparência</MenuItem>
+          <MenuItem icon={<Pencil {...detailIcon} />} onClick={() => { close(); setEditing("description"); }}>Editar descrição</MenuItem>
+        </>
       )}
     </DetailMenu>
   );
@@ -194,15 +199,36 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
     >
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
 
+      <DetailSection title="Aparência" labelId="project-appearance">
+        {editing === "appearance" ? (
+          <ProjectAppearanceForm
+            project={project}
+            onCancel={() => setEditing("none")}
+            onSaved={(saved) => {
+              setProject((current) => (current ? { ...current, ...saved } : current));
+              setEditing("none");
+            }}
+          />
+        ) : (
+          <div className={styles.appearanceSummaryRow}>
+            <span className={styles.appearanceSummaryValue}>
+              <ProjectMark project={project} />
+              <span>{projectAppearanceSummary(project)}</span>
+            </span>
+            {readOnly ? null : <button type="button" className={detailStyles.readMore} onClick={() => setEditing("appearance")}>Alterar</button>}
+          </div>
+        )}
+      </DetailSection>
+
       <DetailSection title="Descrição" labelId="project-description">
-        {editing ? (
+        {editing === "description" ? (
           <ProjectDescriptionForm
             projectId={project.id}
             description={project.description}
-            onCancel={() => setEditing(false)}
+            onCancel={() => setEditing("none")}
             onSaved={(saved) => {
               setProject((current) => (current ? { ...current, ...saved } : current));
-              setEditing(false);
+              setEditing("none");
             }}
           />
         ) : project.description ? (
@@ -210,7 +236,7 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
         ) : (
           <div>
             <p className={styles.empty}>Este projeto ainda não tem descrição.</p>
-            {readOnly ? null : <button type="button" className={detailStyles.readMore} onClick={() => setEditing(true)}>Adicionar descrição</button>}
+            {readOnly ? null : <button type="button" className={detailStyles.readMore} onClick={() => setEditing("description")}>Adicionar descrição</button>}
           </div>
         )}
       </DetailSection>

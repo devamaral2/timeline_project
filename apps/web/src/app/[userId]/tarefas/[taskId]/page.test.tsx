@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { TaskDto } from "@repo/contracts";
+import { projectGlyphId } from "@repo/theme";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { requestFixture, requestsArea } from "@/test/fake-api/requests";
@@ -255,7 +256,10 @@ test("o detalhe da tarefa mostra o projeto, só para leitura", async () => {
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).getByText("Projeto")).toBeInTheDocument();
   expect(within(info).getByText("timeline_project")).toBeInTheDocument();
-  expect(within(info).getByText("TP")).toBeInTheDocument();
+  expect(info.querySelector("[data-project-mark]")).toHaveAttribute(
+    "data-project-glyph",
+    projectGlyphId({ name: "timeline_project", personal: false }),
+  );
   expect(within(info).queryByRole("button", { name: /projeto/i })).not.toBeInTheDocument();
 });
 

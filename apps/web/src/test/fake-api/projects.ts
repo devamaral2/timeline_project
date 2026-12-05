@@ -1,4 +1,4 @@
-import type { ProjectDto } from "@repo/contracts";
+import type { ProjectColorId, ProjectDto, ProjectGlyphId, UpdateProjectInput } from "@repo/contracts";
 import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import type { FakeArea, FakeStore } from ".";
@@ -16,22 +16,45 @@ export const FAKE_PERSONAL_PROJECT: ProjectDto = { id: "project-personal", name:
 
 const PROJECTS = "projects";
 const MAX_NAME_LENGTH = 60;
-const DESCRIPTIONS = "project-descriptions";
+const PROJECT_META = "project-descriptions";
 const EPOCH = "2026-09-01T12:00:00.000Z";
+
+interface StoredProjectMeta {
+  id: string;
+  description?: string;
+  glyph?: ProjectGlyphId | null;
+  color?: ProjectColorId | null;
+}
+
+function withMeta(store: FakeStore, project: ProjectDto): ProjectDto {
+  const stored = store.table<StoredProjectMeta>(PROJECT_META).get(project.id);
+  const glyph = stored?.glyph === null ? undefined : (stored?.glyph ?? project.glyph);
+  const color = stored?.color === null ? undefined : (stored?.color ?? project.color);
+  return {
+    id: project.id,
+    name: project.name,
+    personal: project.personal,
+    ...(glyph ? { glyph } : {}),
+    ...(color ? { color } : {}),
+  };
+}
 
 /** A descrição guardada de um projeto: para o seed (`{ "project-descriptions": [{ id, description }] }`). */
 function infoOf(store: FakeStore, project: ProjectDto) {
-  const stored = store.table<{ id: string; description: string }>(DESCRIPTIONS).get(project.id);
-  return { ...project, description: stored?.description ?? "", createdAt: EPOCH, updatedAt: EPOCH };
+  const stored = store.table<StoredProjectMeta>(PROJECT_META).get(project.id);
+  return { ...withMeta(store, project), description: stored?.description ?? "", createdAt: EPOCH, updatedAt: EPOCH };
 }
 
 function others(store: FakeStore): ProjectDto[] {
-  return [...store.table<ProjectDto>(PROJECTS).values()].filter((project) => !project.personal);
+  return [...store.table<ProjectDto>(PROJECTS).values()]
+    .filter((project) => !project.personal)
+    .map((project) => withMeta(store, project));
 }
 
 /** O projeto pelo id: o `diario` ou um criado (ou semeado) na API falsa. `undefined` quando não existe. */
 export function fakeProjectById(store: FakeStore, id: string): ProjectDto | undefined {
-  return id === FAKE_PERSONAL_PROJECT.id ? FAKE_PERSONAL_PROJECT : store.table<ProjectDto>(PROJECTS).get(id);
+  const found = id === FAKE_PERSONAL_PROJECT.id ? FAKE_PERSONAL_PROJECT : store.table<ProjectDto>(PROJECTS).get(id);
+  return found ? withMeta(store, found) : undefined;
 }
 
 export const projectsArea: FakeArea = {
@@ -64,8 +87,16 @@ export const projectsArea: FakeArea = {
       handle: (request, store) => {
         const project = fakeProjectById(store, request.params.projectId);
         if (!project) return { status: 404 };
-        const description = (request.body as { description: string }).description.trim();
-        store.table<{ id: string; description: string }>(DESCRIPTIONS).set(project.id, { id: project.id, description });
+        const body = request.body as UpdateProjectInput;
+        const table = store.table<StoredProjectMeta>(PROJECT_META);
+        const prev = table.get(project.id) ?? { id: project.id };
+        const next: StoredProjectMeta = {
+          ...prev,
+          ...(body.description !== undefined ? { description: body.description.trim() } : {}),
+          ...(body.glyph !== undefined ? { glyph: body.glyph } : {}),
+          ...(body.color !== undefined ? { color: body.color } : {}),
+        };
+        table.set(project.id, next);
         return { status: 200, body: infoOf(store, project) };
       },
     },
@@ -75,7 +106,7 @@ export const projectsArea: FakeArea = {
       output: z.array(projectSchema),
       handle: (_request, store) => {
         const rest = others(store).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-        return { status: 200, body: [FAKE_PERSONAL_PROJECT, ...rest] };
+        return { status: 200, body: [withMeta(store, FAKE_PERSONAL_PROJECT), ...rest] };
       },
     },
     {

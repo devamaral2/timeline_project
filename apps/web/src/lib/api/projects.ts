@@ -1,4 +1,4 @@
-import type { ProjectDetailDto, ProjectDto, ProjectInfoDto } from "@repo/contracts";
+import type { ProjectDetailDto, ProjectDto, ProjectInfoDto, UpdateProjectInput } from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
@@ -27,7 +27,12 @@ export function getProject(id: string, limits: { taskLimit: number; artifactLimi
   return apiRequest<ProjectDetailDto>("GET", `/api/projects/${encodeURIComponent(id)}`, { query: limits });
 }
 
+/** Atualiza descrição, glifo e/ou cor do projeto; `null` em `glyph`/`color` volta ao automático. */
+export function updateProject(id: string, patch: UpdateProjectInput): Promise<ProjectInfoDto> {
+  return apiRequest<ProjectInfoDto>("PATCH", `/api/projects/${encodeURIComponent(id)}`, { body: patch });
+}
+
 /** Troca a descrição do projeto; vazia apaga a que havia. */
 export function updateProjectDescription(id: string, description: string): Promise<ProjectInfoDto> {
-  return apiRequest<ProjectInfoDto>("PATCH", `/api/projects/${encodeURIComponent(id)}`, { body: { description } });
+  return updateProject(id, { description });
 }

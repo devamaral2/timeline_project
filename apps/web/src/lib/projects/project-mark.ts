@@ -1,13 +1,15 @@
 import type { CSSProperties } from "react";
 import type { ProjectDto } from "@repo/contracts";
-import { hueForTag } from "@repo/theme";
+import { projectHueOf } from "@repo/theme";
 
 /**
- * O estilo da marca de um projeto: só o matiz, que vem do nome pela mesma função das tags (`hueForTag`, em
- * `@repo/theme`), para web e Android pintarem o mesmo nome da mesma cor. A luminosidade, o croma e a cor do texto
- * ficam no CSS, por token. O `diario` não tem matiz: vale a cor neutra do CSS.
+ * O estilo da marca de um projeto: só o matiz (`--project-hue`), que vem da cor escolhida pelo usuário ou, quando
+ * ausente, do nome pela regra das tags (`hueForTag`, em `@repo/theme`), para web e Android pintarem igual.
+ * A luminosidade e o croma ficam no CSS, por token. Quando o resultado é neutro (`null`), não há matiz e vale a
+ * cor neutra do CSS.
  */
-export function projectMarkStyle(project: Pick<ProjectDto, "name" | "personal">): CSSProperties {
-  if (project.personal) return {};
-  return { "--project-hue": hueForTag(project.name) } as CSSProperties;
+export function projectMarkStyle(project: Pick<ProjectDto, "name" | "personal" | "color">): CSSProperties {
+  const hue = projectHueOf(project);
+  if (hue === null) return {};
+  return { "--project-hue": hue } as CSSProperties;
 }

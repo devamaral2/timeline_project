@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDto, RecurrenceDto, TaskCardDto, TaskDto } from "@repo/contracts";
+import { PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { setField } from "@/components/edit/edit-test-helpers";
 import { TaskRow } from "@/components/tasks/task-row";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -88,7 +89,7 @@ describe("criação", () => {
 
     const button = await screen.findByRole("button", { name: FIELD_NAME("diario") });
     expect(button).toHaveTextContent("diario");
-    expect(button.querySelector("[data-project-mark]")).toHaveTextContent("D");
+    expect(button.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
     expect(api.calls).toEqual([]);
   });
 
@@ -124,7 +125,7 @@ describe("criação", () => {
     expect(screen.queryByRole("dialog", { name: "Projeto" })).not.toBeInTheDocument();
     const button = projectField("braid");
     expect(button).toHaveTextContent("braid");
-    expect(button.querySelector("[data-project-mark]")).toHaveTextContent("B");
+    expect(button.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", projectGlyphId(BRAID));
 
     setField("Título", "Dentista");
     save();
@@ -148,7 +149,7 @@ describe("criação", () => {
 
     const mark = [...document.querySelectorAll("[data-project-mark]")].find((candidate) => candidate.getAttribute("aria-label") === "Alfa");
     expect(mark).toHaveAccessibleName("Alfa");
-    expect(mark).toHaveTextContent("A");
+    expect(mark).toHaveAttribute("data-project-glyph", projectGlyphId(ALFA));
   });
 
   it("a busca filtra pelo nome, sem distinguir maiúsculas nem acentos, e avisa quando nada serve", async () => {
@@ -176,7 +177,10 @@ describe("criação", () => {
     const created = [...api.store.table<ProjectDto>("projects").values()].find((project) => project.name === "timeline_project");
     expect(created).toBeDefined();
     expect(api.calls.find((call) => call.method === "POST")).toMatchObject({ pathname: "/api/projects", body: { name: "timeline_project" } });
-    expect(projectField("timeline_project").querySelector("[data-project-mark]")).toHaveTextContent("TP");
+    expect(projectField("timeline_project").querySelector("[data-project-mark]")).toHaveAttribute(
+      "data-project-glyph",
+      projectGlyphId({ name: "timeline_project", personal: false }),
+    );
 
     setField("Título", "Dentista");
     save();

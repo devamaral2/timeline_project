@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentTraceDto, TaskDto, RequestDto } from "@repo/contracts";
+import { projectGlyphId } from "@repo/theme";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
@@ -195,7 +196,10 @@ test("o detalhe do pedido mostra o projeto como primeira linha das Informações
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).getByText("Projeto")).toBeInTheDocument();
   expect(within(info).getByText("timeline_project")).toBeInTheDocument();
-  expect(within(info).getByText("TP")).toBeInTheDocument();
+  expect(info.querySelector("[data-project-mark]")).toHaveAttribute(
+    "data-project-glyph",
+    projectGlyphId({ name: "timeline_project", personal: false }),
+  );
   expect(within(info).getByText("Projeto").compareDocumentPosition(within(info).getByText("Início"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(within(info).queryByRole("button", { name: /timeline_project/ })).not.toBeInTheDocument();
   const top = screen.getByRole("region", { name: "Resumo da tarefa" });
