@@ -30,6 +30,7 @@ const val PROJECT_DESCRIPTION_MAX_LENGTH = 2000
 
 const val PROJECT_REFRESH_FAILURE = "Não foi possível atualizar o projeto. Tente novamente."
 const val PROJECT_SAVE_FAILURE = "Não foi possível salvar a descrição. Tente novamente."
+const val PROJECT_APPEARANCE_SAVE_FAILURE = "Não foi possível salvar a aparência. Tente novamente."
 
 enum class ProjectListName { Tasks, Artifacts }
 
@@ -48,6 +49,14 @@ data class ProjectListView<T>(
 /** A descrição sendo escrita na própria tela. */
 data class ProjectDescriptionEdit(
     val draft: String,
+    val saving: Boolean = false,
+    val error: String? = null,
+)
+
+/** O glifo e a cor predefinidos sendo escolhidos na própria tela (`null` volta ao automático). */
+data class ProjectAppearanceEdit(
+    val glyph: String?,
+    val color: String?,
     val saving: Boolean = false,
     val error: String? = null,
 )
@@ -74,8 +83,10 @@ sealed interface ProjectDetailUiState {
         val refreshing: Boolean = false,
         /** O aviso da última leitura que falhou, com o projeto mantido. */
         val notice: String? = null,
-        /** Nula fora da edição. */
+        /** Nula fora da edição da descrição. */
         val edit: ProjectDescriptionEdit? = null,
+        /** Nula fora da edição de glifo e cor. */
+        val appearanceEdit: ProjectAppearanceEdit? = null,
     ) : ProjectDetailUiState {
         val tasks: ProjectListView<TaskCard> = project.tasks.firstRows(taskLimit)
         val artifacts: ProjectListView<Artifact> = project.artifacts.firstRows(artifactLimit)
@@ -98,7 +109,7 @@ class ProjectDetailViewModel
 
         /**
          * Uma ida à rede por vez: cada leitura pede os limites que valem quando ela começa, e uma resposta antiga não
-         * desfaz a lista que cresceu nem a descrição que acabou de ser gravada.
+         * desfaz a lista que cresceu nem o que acabou de ser gravado.
          */
         private val network = Mutex()
         private var resumedOnce = false
@@ -226,7 +237,11 @@ class ProjectDetailViewModel
 
         fun startEdit() =
             updateReady {
-                if (it.edit != null) it else it.copy(edit = ProjectDescriptionEdit(it.project.info.description))
+                if (it.edit != null || it.appearanceEdit != null) {
+                    it
+                } else {
+                    it.copy(edit = ProjectDescriptionEdit(it.project.info.description))
+                }
             }
 
         fun changeDraft(text: String) =
@@ -257,11 +272,57 @@ class ProjectDetailViewModel
             }
         }
 
+        fun startAppearanceEdit() =
+            updateReady {
+                if (it.appearanceEdit != null || it.edit != null) {
+                    it
+                } else {
+                    val project = it.project.info.project
+                    it.copy(appearanceEdit = ProjectAppearanceEdit(glyph = project.glyph, color = project.color))
+                }
+            }
+
+        fun selectGlyph(glyph: String?) =
+            updateAppearanceEdit {
+                if (it.saving) it else it.copy(glyph = glyph)
+            }
+
+        fun selectColor(color: String?) =
+            updateAppearanceEdit {
+                if (it.saving) it else it.copy(color = color)
+            }
+
+        fun cancelAppearanceEdit() =
+            updateReady {
+                if (it.appearanceEdit?.saving == true) it else it.copy(appearanceEdit = null)
+            }
+
+        fun saveAppearance() {
+            val appearance = (mutableState.value as? ProjectDetailUiState.Ready)?.appearanceEdit ?: return
+            if (appearance.saving) return
+            updateAppearanceEdit { it.copy(saving = true, error = null) }
+            viewModelScope.launch {
+                network.withLock {
+                    try {
+                        val info = projects.updateAppearance(projectId, appearance.glyph, appearance.color)
+                        updateReady { it.copy(project = it.project.copy(info = info), now = clock.now(), appearanceEdit = null) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        updateAppearanceEdit { it.copy(saving = false, error = PROJECT_APPEARANCE_SAVE_FAILURE) }
+                    }
+                }
+            }
+        }
+
         private fun updateReady(transform: (ProjectDetailUiState.Ready) -> ProjectDetailUiState.Ready) =
             mutableState.update { (it as? ProjectDetailUiState.Ready)?.let(transform) ?: it }
 
         private fun updateEdit(transform: (ProjectDescriptionEdit) -> ProjectDescriptionEdit) =
             updateReady { ready -> ready.edit?.let { ready.copy(edit = transform(it)) } ?: ready }
+
+        private fun updateAppearanceEdit(transform: (ProjectAppearanceEdit) -> ProjectAppearanceEdit) =
+            updateReady { ready -> ready.appearanceEdit?.let { ready.copy(appearanceEdit = transform(it)) } ?: ready }
     }
 
 /** Corta no limite como o `maxlength` do navegador, sem partir um par substituto (um emoji) ao meio. */

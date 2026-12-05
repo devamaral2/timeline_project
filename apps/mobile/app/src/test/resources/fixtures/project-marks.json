@@ -1,402 +1,646 @@
 {
-  "projectInitials": [
+  "glyphs": [
     {
-      "args": [
-        "timeline_project"
-      ],
-      "result": "TP"
+      "id": "knot",
+      "label": "Nó / entrelaçado",
+      "paths": [
+        "M5.8 5.8v4.4M10.2 5.8v4.4M5.8 5.8h4.4M5.8 10.2h4.4",
+        "M5.8 5.8H4.1a1.6 1.6 0 1 1 1.7 -1.7V5.8ZM10.2 5.8h1.7a1.6 1.6 0 1 0 -1.7 -1.7V5.8ZM5.8 10.2H4.1a1.6 1.6 0 1 0 1.7 1.7v-1.7ZM10.2 10.2h1.7a1.6 1.6 0 1 1 -1.7 1.7v-1.7Z"
+      ]
     },
     {
-      "args": [
-        "agent-skills"
-      ],
-      "result": "AS"
+      "id": "tile",
+      "label": "Janela dividida / tiling",
+      "paths": [
+        "M4 2.5H12a1.5 1.5 0 0 1 1.5 1.5V12a1.5 1.5 0 0 1 -1.5 1.5H4a1.5 1.5 0 0 1 -1.5 -1.5V4a1.5 1.5 0 0 1 1.5 -1.5Z",
+        "M7.2 2.5L7.2 13.5",
+        "M7.2 8L13.5 8"
+      ]
     },
     {
-      "args": [
-        "t3code"
-      ],
-      "result": "T"
+      "id": "diamond",
+      "label": "Núcleo / cristal",
+      "paths": [
+        "M8 2L14 8L8 14L2 8Z",
+        "M8 5.6L10.4 8L8 10.4L5.6 8Z"
+      ]
     },
     {
-      "args": [
-        "diario"
-      ],
-      "result": "D"
+      "id": "benzene",
+      "label": "Estrutura molecular",
+      "paths": [
+        "M8 2L13 4.9L13 11.1L8 14L3 11.1L3 4.9Z",
+        "M8 4.4L11 6.1",
+        "M11 9.9L8 11.6",
+        "M5 6.1L5 9.9"
+      ]
     },
     {
-      "args": [
-        "a"
-      ],
-      "result": "A"
+      "id": "grid",
+      "label": "Grade / blocos",
+      "paths": [
+        "M4 2.5H12a1.5 1.5 0 0 1 1.5 1.5V12a1.5 1.5 0 0 1 -1.5 1.5H4a1.5 1.5 0 0 1 -1.5 -1.5V4a1.5 1.5 0 0 1 1.5 -1.5Z",
+        "M8 2.5L8 13.5",
+        "M2.5 8L13.5 8"
+      ]
     },
     {
-      "args": [
-        "7"
-      ],
-      "result": "7"
+      "id": "branch",
+      "label": "Bifurcação / rota",
+      "paths": [
+        "M2.5 5h3.2l4.2 6h3.6",
+        "M9.9 5h3.6"
+      ]
     },
     {
-      "args": [
-        "ágil"
-      ],
-      "result": "Á"
+      "id": "power",
+      "label": "Energia / máquina",
+      "paths": [
+        "M8 2.2L8 7.5",
+        "M4.6 4.4a5.2 5.2 0 1 0 6.8 0"
+      ]
     },
     {
-      "args": [
-        "órbita_ação"
-      ],
-      "result": "ÓA"
+      "id": "hourglass",
+      "label": "Fluxo / tempo",
+      "paths": [
+        "M4 2.5L12 2.5",
+        "M4 13.5L12 13.5",
+        "M4.8 2.5v2.2L8 8l3.2 -3.3V2.5M4.8 13.5v-2.2L8 8l3.2 3.3v2.2"
+      ]
     },
     {
-      "args": [
-        "meu projeto"
-      ],
-      "result": "MP"
+      "id": "house",
+      "label": "Casa / abrigo",
+      "paths": [
+        "M2.5 7.5L8 2.8l5.5 4.7",
+        "M4.2 6.3v6.9h7.6V6.3",
+        "M6.8 13.2V9.7h2.4v3.5"
+      ]
     },
     {
-      "args": [
-        "api.gateway"
-      ],
-      "result": "AG"
+      "id": "wave",
+      "label": "Pulso / movimento",
+      "paths": [
+        "M2 8.2c1.4 -3.4 3.2 -3.4 4.4 0s3 3.4 4.4 0 2.2 -2.2 3.2 -0.2"
+      ]
     },
     {
-      "args": [
-        "acme/web"
-      ],
-      "result": "AW"
+      "id": "sun",
+      "label": "Dia / ciclo solar",
+      "paths": [
+        "M5.4 8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z",
+        "M8 2L8 3.4",
+        "M8 12.6L8 14",
+        "M2 8L3.4 8",
+        "M12.6 8L14 8",
+        "M3.8 3.8L4.8 4.8",
+        "M11.2 11.2L12.2 12.2",
+        "M12.2 3.8L11.2 4.8",
+        "M4.8 11.2L3.8 12.2"
+      ]
     },
     {
-      "args": [
-        "timelineProject"
-      ],
-      "result": "TP"
+      "id": "currency",
+      "label": "Moeda / recurso",
+      "paths": [
+        "M4.9 8a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0Z",
+        "M3.4 3.4L5.6 5.6",
+        "M12.6 3.4L10.4 5.6",
+        "M3.4 12.6L5.6 10.4",
+        "M12.6 12.6L10.4 10.4"
+      ]
     },
     {
-      "args": [
-        "--lead--"
-      ],
-      "result": "L"
+      "id": "target",
+      "label": "Alvo / foco",
+      "paths": [
+        "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z",
+        "M6 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z"
+      ]
     },
     {
-      "args": [
-        "日本語"
-      ],
-      "result": "日"
+      "id": "cluster",
+      "label": "Quatro pontos / coleção",
+      "paths": [
+        "M8 2.2L9.6 3.8L8 5.4L6.4 3.8Z",
+        "M8 10.6L9.6 12.2L8 13.8L6.4 12.2Z",
+        "M3.8 6.4L5.4 8L3.8 9.6L2.2 8Z",
+        "M12.2 6.4L13.8 8L12.2 9.6L10.6 8Z"
+      ]
     },
     {
-      "args": [
-        "x1"
-      ],
-      "result": "X"
+      "id": "spark",
+      "label": "Faísca / estrela",
+      "paths": [
+        "M8 2L9.5 6.5L14 8L9.5 9.5L8 14L6.5 9.5L2 8L6.5 6.5Z"
+      ]
     },
     {
-      "args": [
-        "TP"
-      ],
-      "result": "T"
+      "id": "flag",
+      "label": "Marco / destino",
+      "paths": [
+        "M4 2.5L4 13.8",
+        "M4 3h8.4l-2 3l2 3H4"
+      ]
+    }
+  ],
+  "colors": [
+    {
+      "id": "teal",
+      "label": "Verde-água",
+      "hue": 185
     },
     {
-      "args": [
-        "😀proj"
-      ],
-      "result": "😀"
+      "id": "blue",
+      "label": "Azul",
+      "hue": 245
     },
     {
-      "args": [
-        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-      ],
-      "result": "X"
+      "id": "violet",
+      "label": "Violeta",
+      "hue": 288
+    },
+    {
+      "id": "rose",
+      "label": "Rosa",
+      "hue": 345
+    },
+    {
+      "id": "coral",
+      "label": "Coral",
+      "hue": 22
+    },
+    {
+      "id": "amber",
+      "label": "Âmbar",
+      "hue": 77
+    },
+    {
+      "id": "green",
+      "label": "Verde",
+      "hue": 140
+    },
+    {
+      "id": "neutral",
+      "label": "Neutro",
+      "hue": null
     }
   ],
   "light": [
     {
       "name": "timeline_project",
-      "initials": "TP",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "sun",
       "hue": 227,
-      "background": "#227694"
+      "color": "#227694"
     },
     {
       "name": "agent-skills",
-      "initials": "AS",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "cluster",
       "hue": 338,
-      "background": "#8d577e"
+      "color": "#8d577e"
     },
     {
       "name": "t3code",
-      "initials": "T",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "cluster",
       "hue": 188,
-      "background": "#0b7c75"
+      "color": "#0b7c75"
     },
     {
       "name": "diario",
-      "initials": "D",
       "personal": true,
-      "text": "#f1f5f6",
-      "background": "#586a70"
+      "glyph": "wave",
+      "color": "#586a70"
     },
     {
       "name": "a",
-      "initials": "A",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "currency",
       "hue": 97,
-      "background": "#7b6c27"
+      "color": "#7b6c27"
     },
     {
       "name": "7",
-      "initials": "7",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "spark",
       "hue": 55,
-      "background": "#945d36"
+      "color": "#945d36"
     },
     {
       "name": "ágil",
-      "initials": "Á",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "branch",
       "hue": 241,
-      "background": "#35729b"
+      "color": "#35729b"
     },
     {
       "name": "órbita_ação",
-      "initials": "ÓA",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "knot",
       "hue": 254,
-      "background": "#456e9f"
+      "color": "#456e9f"
     },
     {
       "name": "meu projeto",
-      "initials": "MP",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "spark",
       "hue": 312,
-      "background": "#7d5c92"
+      "color": "#7d5c92"
     },
     {
       "name": "api.gateway",
-      "initials": "AG",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "power",
       "hue": 256,
-      "background": "#486d9f"
+      "color": "#486d9f"
     },
     {
       "name": "acme/web",
-      "initials": "AW",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "diamond",
       "hue": 279,
-      "background": "#61669f"
+      "color": "#61669f"
     },
     {
       "name": "timelineProject",
-      "initials": "TP",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "tile",
       "hue": 120,
-      "background": "#657334"
+      "color": "#657334"
     },
     {
       "name": "--lead--",
-      "initials": "L",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "grid",
       "hue": 108,
-      "background": "#716f2b"
+      "color": "#716f2b"
     },
     {
       "name": "日本語",
-      "initials": "日",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "flag",
       "hue": 143,
-      "background": "#4b7948"
+      "color": "#4b7948"
     },
     {
       "name": "x1",
-      "initials": "X",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "spark",
       "hue": 169,
-      "background": "#287c63"
+      "color": "#287c63"
     },
     {
       "name": "TP",
-      "initials": "T",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "target",
       "hue": 164,
-      "background": "#2f7c5e"
+      "color": "#2f7c5e"
     },
     {
       "name": "😀proj",
-      "initials": "😀",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "house",
       "hue": 216,
-      "background": "#12788d"
+      "color": "#12788d"
     },
     {
       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "initials": "X",
       "personal": false,
-      "text": "#f1f5f6",
+      "glyph": "target",
       "hue": 352,
-      "background": "#935571"
+      "color": "#935571"
+    },
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "customGlyph": "knot",
+      "customColor": "teal",
+      "glyph": "knot",
+      "hue": 185,
+      "color": "#107c73"
+    },
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "customColor": "neutral",
+      "glyph": "sun",
+      "color": "#586a70"
+    },
+    {
+      "name": "diario",
+      "personal": true,
+      "customGlyph": "sun",
+      "customColor": "teal",
+      "glyph": "sun",
+      "hue": 185,
+      "color": "#107c73"
     }
   ],
   "dark": [
     {
       "name": "timeline_project",
-      "initials": "TP",
       "personal": false,
-      "text": "#171720",
+      "glyph": "sun",
       "hue": 227,
-      "background": "#85c9e6"
+      "color": "#85c9e6"
     },
     {
       "name": "agent-skills",
-      "initials": "AS",
       "personal": false,
-      "text": "#171720",
+      "glyph": "cluster",
       "hue": 338,
-      "background": "#e0aad0"
+      "color": "#e0aad0"
     },
     {
       "name": "t3code",
-      "initials": "T",
       "personal": false,
-      "text": "#171720",
+      "glyph": "cluster",
       "hue": 188,
-      "background": "#7ecfc7"
+      "color": "#7ecfc7"
     },
     {
       "name": "diario",
-      "initials": "D",
       "personal": true,
-      "text": "#171720",
-      "background": "#a0a7cb"
+      "glyph": "wave",
+      "color": "#a0a7cb"
     },
     {
       "name": "a",
-      "initials": "A",
       "personal": false,
-      "text": "#171720",
+      "glyph": "currency",
       "hue": 97,
-      "background": "#ccbe82"
+      "color": "#ccbe82"
     },
     {
       "name": "7",
-      "initials": "7",
       "personal": false,
-      "text": "#171720",
+      "glyph": "spark",
       "hue": 55,
-      "background": "#e7b18c"
+      "color": "#e7b18c"
     },
     {
       "name": "ágil",
-      "initials": "Á",
       "personal": false,
-      "text": "#171720",
+      "glyph": "branch",
       "hue": 241,
-      "background": "#8fc5ed"
+      "color": "#8fc5ed"
     },
     {
       "name": "órbita_ação",
-      "initials": "ÓA",
       "personal": false,
-      "text": "#171720",
+      "glyph": "knot",
       "hue": 254,
-      "background": "#9ac1f1"
+      "color": "#9ac1f1"
     },
     {
       "name": "meu projeto",
-      "initials": "MP",
       "personal": false,
-      "text": "#171720",
+      "glyph": "spark",
       "hue": 312,
-      "background": "#cfafe4"
+      "color": "#cfafe4"
     },
     {
       "name": "api.gateway",
-      "initials": "AG",
       "personal": false,
-      "text": "#171720",
+      "glyph": "power",
       "hue": 256,
-      "background": "#9cc0f1"
+      "color": "#9cc0f1"
     },
     {
       "name": "acme/web",
-      "initials": "AW",
       "personal": false,
-      "text": "#171720",
+      "glyph": "diamond",
       "hue": 279,
-      "background": "#b2b9f1"
+      "color": "#b2b9f1"
     },
     {
       "name": "timelineProject",
-      "initials": "TP",
       "personal": false,
-      "text": "#171720",
+      "glyph": "tile",
       "hue": 120,
-      "background": "#b7c68b"
+      "color": "#b7c68b"
     },
     {
       "name": "--lead--",
-      "initials": "L",
       "personal": false,
-      "text": "#171720",
+      "glyph": "grid",
       "hue": 108,
-      "background": "#c2c285"
+      "color": "#c2c285"
     },
     {
       "name": "日本語",
-      "initials": "日",
       "personal": false,
-      "text": "#171720",
+      "glyph": "flag",
       "hue": 143,
-      "background": "#a0cc9c"
+      "color": "#a0cc9c"
     },
     {
       "name": "x1",
-      "initials": "X",
       "personal": false,
-      "text": "#171720",
+      "glyph": "spark",
       "hue": 169,
-      "background": "#89cfb5"
+      "color": "#89cfb5"
     },
     {
       "name": "TP",
-      "initials": "T",
       "personal": false,
-      "text": "#171720",
+      "glyph": "target",
       "hue": 164,
-      "background": "#8dceb0"
+      "color": "#8dceb0"
     },
     {
       "name": "😀proj",
-      "initials": "😀",
       "personal": false,
-      "text": "#171720",
+      "glyph": "house",
       "hue": 216,
-      "background": "#7fcbdf"
+      "color": "#7fcbdf"
     },
     {
       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "initials": "X",
       "personal": false,
-      "text": "#171720",
+      "glyph": "target",
       "hue": 352,
-      "background": "#e7a9c3"
+      "color": "#e7a9c3"
+    },
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "customGlyph": "knot",
+      "customColor": "teal",
+      "glyph": "knot",
+      "hue": 185,
+      "color": "#7fcfc4"
+    },
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "customColor": "neutral",
+      "glyph": "sun",
+      "color": "#a0a7cb"
+    },
+    {
+      "name": "diario",
+      "personal": true,
+      "customGlyph": "sun",
+      "customColor": "teal",
+      "glyph": "sun",
+      "hue": 185,
+      "color": "#7fcfc4"
+    }
+  ],
+  "black": [
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "glyph": "sun",
+      "hue": 227,
+      "color": "#85c9e6"
+    },
+    {
+      "name": "agent-skills",
+      "personal": false,
+      "glyph": "cluster",
+      "hue": 338,
+      "color": "#e0aad0"
+    },
+    {
+      "name": "t3code",
+      "personal": false,
+      "glyph": "cluster",
+      "hue": 188,
+      "color": "#7ecfc7"
+    },
+    {
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "color": "#9394a1"
+    },
+    {
+      "name": "a",
+      "personal": false,
+      "glyph": "currency",
+      "hue": 97,
+      "color": "#ccbe82"
+    },
+    {
+      "name": "7",
+      "personal": false,
+      "glyph": "spark",
+      "hue": 55,
+      "color": "#e7b18c"
+    },
+    {
+      "name": "ágil",
+      "personal": false,
+      "glyph": "branch",
+      "hue": 241,
+      "color": "#8fc5ed"
+    },
+    {
+      "name": "órbita_ação",
+      "personal": false,
+      "glyph": "knot",
+      "hue": 254,
+      "color": "#9ac1f1"
+    },
+    {
+      "name": "meu projeto",
+      "personal": false,
+      "glyph": "spark",
+      "hue": 312,
+      "color": "#cfafe4"
+    },
+    {
+      "name": "api.gateway",
+      "personal": false,
+      "glyph": "power",
+      "hue": 256,
+      "color": "#9cc0f1"
+    },
+    {
+      "name": "acme/web",
+      "personal": false,
+      "glyph": "diamond",
+      "hue": 279,
+      "color": "#b2b9f1"
+    },
+    {
+      "name": "timelineProject",
+      "personal": false,
+      "glyph": "tile",
+      "hue": 120,
+      "color": "#b7c68b"
+    },
+    {
+      "name": "--lead--",
+      "personal": false,
+      "glyph": "grid",
+      "hue": 108,
+      "color": "#c2c285"
+    },
+    {
+      "name": "日本語",
+      "personal": false,
+      "glyph": "flag",
+      "hue": 143,
+      "color": "#a0cc9c"
+    },
+    {
+      "name": "x1",
+      "personal": false,
+      "glyph": "spark",
+      "hue": 169,
+      "color": "#89cfb5"
+    },
+    {
+      "name": "TP",
+      "personal": false,
+      "glyph": "target",
+      "hue": 164,
+      "color": "#8dceb0"
+    },
+    {
+      "name": "😀proj",
+      "personal": false,
+      "glyph": "house",
+      "hue": 216,
+      "color": "#7fcbdf"
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "personal": false,
+      "glyph": "target",
+      "hue": 352,
+      "color": "#e7a9c3"
+    },
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "customGlyph": "knot",
+      "customColor": "teal",
+      "glyph": "knot",
+      "hue": 185,
+      "color": "#7fcfc4"
+    },
+    {
+      "name": "timeline_project",
+      "personal": false,
+      "customColor": "neutral",
+      "glyph": "sun",
+      "color": "#9394a1"
+    },
+    {
+      "name": "diario",
+      "personal": true,
+      "customGlyph": "sun",
+      "customColor": "teal",
+      "glyph": "sun",
+      "hue": 185,
+      "color": "#7fcfc4"
     }
   ]
 }

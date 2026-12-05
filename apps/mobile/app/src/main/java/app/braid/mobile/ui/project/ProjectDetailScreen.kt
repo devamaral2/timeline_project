@@ -1,7 +1,11 @@
 package app.braid.mobile.ui.project
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -9,16 +13,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,10 +36,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,8 +59,17 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
+import app.braid.mobile.core.designsystem.LocalBraidBlackTheme
+import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
+import app.braid.mobile.core.designsystem.ProjectColorOptions
+import app.braid.mobile.core.designsystem.ProjectGlyphOptions
 import app.braid.mobile.core.designsystem.ProjectMark
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.core.designsystem.projectAppearanceSummary
+import app.braid.mobile.core.designsystem.projectColorOptionColor
+import app.braid.mobile.core.designsystem.projectGlyphParts
+import app.braid.mobile.core.designsystem.projectMarkColor
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.ui.documents.DocumentIcons
 import app.braid.mobile.ui.documents.IconLinkRow
@@ -61,7 +86,8 @@ import app.braid.mobile.ui.taskedit.TaskEditIcons
 
 /**
  * Os detalhes de um projeto (o `ProjectDetailScreen` do web), no molde dos outros detalhes: voltar para a tarefa ou o
- * artefato de onde se veio, a marca com "Projeto" e o nome; a descrição, as tarefas, os artefatos e o Registro.
+ * artefato de onde se veio, a marca com "Projeto" e o nome; a aparência, a descrição, as tarefas, os artefatos e o
+ * Registro.
  */
 @Composable
 fun ProjectDetailPage(
@@ -85,6 +111,14 @@ fun ProjectDetailPage(
         onRefresh = viewModel::pull,
         onShowMore = viewModel::showMore,
         onShowLess = viewModel::showLess,
+        appearance =
+            AppearanceActions(
+                onStart = viewModel::startAppearanceEdit,
+                onSelectGlyph = viewModel::selectGlyph,
+                onSelectColor = viewModel::selectColor,
+                onCancel = viewModel::cancelAppearanceEdit,
+                onSave = viewModel::saveAppearance,
+            ),
         edit =
             DescriptionActions(
                 onStart = viewModel::startEdit,
@@ -94,6 +128,15 @@ fun ProjectDetailPage(
             ),
     )
 }
+
+/** O que a pessoa faz com o glifo e a cor do projeto. */
+class AppearanceActions(
+    val onStart: () -> Unit,
+    val onSelectGlyph: (String?) -> Unit,
+    val onSelectColor: (String?) -> Unit,
+    val onCancel: () -> Unit,
+    val onSave: () -> Unit,
+)
 
 /** O que a pessoa faz com a descrição. */
 class DescriptionActions(
@@ -113,6 +156,7 @@ fun ProjectDetailContent(
     onRefresh: () -> Unit,
     onShowMore: (ProjectListName) -> Unit,
     onShowLess: (ProjectListName) -> Unit,
+    appearance: AppearanceActions,
     edit: DescriptionActions,
 ) {
     val ready = state as? ProjectDetailUiState.Ready
@@ -128,10 +172,17 @@ fun ProjectDetailContent(
             onBack = onBack,
             backDescription = backDescription,
             menu =
-                if (ready == null || ready.edit != null) {
+                if (ready == null || ready.edit != null || ready.appearanceEdit != null) {
                     null
                 } else {
                     { close ->
+                        DropdownMenuItem(
+                            text = { Text("Editar aparência", fontSize = 14.sp) },
+                            onClick = {
+                                close()
+                                appearance.onStart()
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text("Editar descrição", fontSize = 14.sp) },
                             leadingIcon = {
@@ -164,7 +215,7 @@ fun ProjectDetailContent(
                     ProjectDetailUiState.Loading -> Message("Carregando projeto…")
                     ProjectDetailUiState.Missing -> Message("Projeto não encontrado.", alert = true)
                     is ProjectDetailUiState.Failed -> Message("Não foi possível carregar o projeto. Tente novamente.", alert = true)
-                    is ProjectDetailUiState.Ready -> Body(state, onOpenTask, onOpenArtifact, onShowMore, onShowLess, edit)
+                    is ProjectDetailUiState.Ready -> Body(state, onOpenTask, onOpenArtifact, onShowMore, onShowLess, appearance, edit)
                 }
             }
         }
@@ -178,11 +229,39 @@ private fun Body(
     onOpenArtifact: (String) -> Unit,
     onShowMore: (ProjectListName) -> Unit,
     onShowLess: (ProjectListName) -> Unit,
+    appearance: AppearanceActions,
     edit: DescriptionActions,
 ) {
     val info = state.project.info
     Heading(info.project)
     state.notice?.let { NoticeLine(it) }
+    Section("Aparência") {
+        val editingAppearance = state.appearanceEdit
+        if (editingAppearance != null) {
+            AppearanceForm(info.project, editingAppearance, appearance)
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f, fill = false),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ProjectMark(info.project)
+                    Text(
+                        text = projectAppearanceSummary(info.project),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
+                }
+                UnderlinedAction("Alterar", onClick = appearance.onStart)
+            }
+        }
+    }
     Section("Descrição") {
         val editing = state.edit
         when {
@@ -262,6 +341,206 @@ private fun EmptyLine(text: String) {
         fontSize = 14.sp,
         lineHeight = 20.sp,
     )
+}
+
+/** Seletor de glifo (grade 4×4) e cor específica (8 opções), com prévia ao vivo e opção automática. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceForm(
+    project: Project,
+    form: ProjectAppearanceEdit,
+    actions: AppearanceActions,
+) {
+    val preview = project.copy(glyph = form.glyph, color = form.color)
+    val dark = LocalBraidDarkTheme.current
+    val black = LocalBraidBlackTheme.current
+    val previewColor = projectMarkColor(preview, dark, black)
+    val enabled = !form.saving
+    val cardShape = RoundedCornerShape(8.dp)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ProjectMark(preview)
+                Text(
+                    text = project.name,
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontFamily = BraidMonoFont,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                Text(
+                    text = projectAppearanceSummary(preview),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                )
+            }
+        }
+
+        GroupHeader("Glifo", autoSelected = form.glyph == null, autoLabel = "Automático", enabled = enabled) {
+            actions.onSelectGlyph(null)
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (row in ProjectGlyphOptions.chunked(4)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (option in row) {
+                            val isSelected = form.glyph == option.id
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .alpha(if (enabled) 1f else 0.6f)
+                                        .clickable(enabled = enabled, role = Role.Button) { actions.onSelectGlyph(option.id) }
+                                        .semantics {
+                                            contentDescription = option.label
+                                            selected = isSelected
+                                        },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SvgIcon(
+                                    parts = projectGlyphParts(option.id),
+                                    size = 16.dp,
+                                    color = if (isSelected) previewColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    strokeWidth = 1.4f,
+                                    grid = 16f,
+                                )
+                                if (isSelected) {
+                                    Box(
+                                        Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 5.dp)
+                                            .width(14.dp)
+                                            .height(2.dp)
+                                            .background(previewColor, CircleShape),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        GroupHeader("Cor", autoSelected = form.color == null, autoLabel = "Automática", enabled = enabled) {
+            actions.onSelectColor(null)
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            FlowRow(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (option in ProjectColorOptions) {
+                    val isSelected = form.color == option.id
+                    val swatch = projectColorOptionColor(option, dark, black)
+                    val selectedBorder =
+                        if (isSelected) {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .then(selectedBorder)
+                                .alpha(if (enabled) 1f else 0.6f)
+                                .clickable(enabled = enabled, role = Role.Button) { actions.onSelectColor(option.id) }
+                                .semantics {
+                                    contentDescription = option.label
+                                    selected = isSelected
+                                },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(18.dp).background(swatch, CircleShape))
+                    }
+                }
+            }
+        }
+
+        form.error?.let {
+            Text(
+                it,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BraidPill(text = "Cancelar", onClick = actions.onCancel, enabled = enabled)
+            SavePill(form.saving, actions.onSave)
+        }
+    }
+}
+
+@Composable
+private fun GroupHeader(
+    label: String,
+    autoSelected: Boolean,
+    autoLabel: String,
+    enabled: Boolean,
+    onAuto: () -> Unit,
+) {
+    val tokens = braidTokens()
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            lineHeight = 16.sp,
+        )
+        Surface(
+            onClick = onAuto,
+            enabled = enabled,
+            shape = RoundedCornerShape(5.dp),
+            color = if (autoSelected) tokens.brandSoft else Color.Transparent,
+            border = BorderStroke(1.dp, if (autoSelected) tokens.brand else MaterialTheme.colorScheme.outline),
+            modifier = Modifier.alpha(if (enabled) 1f else 0.6f),
+        ) {
+            Text(
+                text = autoLabel,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                color = if (autoSelected) tokens.brand else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
+    }
 }
 
 /** O campo da descrição na própria tela, com "Cancelar" e "Salvar". */

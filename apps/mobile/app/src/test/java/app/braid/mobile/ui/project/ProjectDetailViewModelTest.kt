@@ -451,4 +451,111 @@ class ProjectDetailViewModelTest {
             viewModel.changeDraft("a".repeat(1_999) + "😀")
             assertEquals("a".repeat(1_999), viewModel.ready().edit?.draft)
         }
+
+    @Test
+    fun `appearance edits send glyph and color, update the project, and allow resetting to automatic`() =
+        runTest {
+            serveByLimits()
+            backend.route("PATCH", PATH, fixture("project-detail-info-appearance-saved"), fixture("project-detail-info-saved"))
+            val viewModel = newViewModel()
+            viewModel.ready()
+
+            viewModel.startAppearanceEdit()
+            assertNull(viewModel.ready().appearanceEdit?.glyph)
+            assertNull(viewModel.ready().appearanceEdit?.color)
+            viewModel.selectGlyph("knot")
+            viewModel.selectColor("teal")
+            viewModel.saveAppearance()
+            val saved = viewModel.until { it.appearanceEdit == null }
+
+            assertEquals("knot", saved.project.info.project.glyph)
+            assertEquals("teal", saved.project.info.project.color)
+            assertEquals(
+                Fixtures.json("project-detail-appearance-input"),
+                Json.parseToJsonElement(
+                    backend
+                        .requestsTo("PATCH", PATH)
+                        .last()
+                        .body
+                        .readUtf8(),
+                ),
+            )
+
+            viewModel.startAppearanceEdit()
+            assertEquals("knot", viewModel.ready().appearanceEdit?.glyph)
+            assertEquals("teal", viewModel.ready().appearanceEdit?.color)
+            viewModel.selectGlyph(null)
+            viewModel.selectColor(null)
+            viewModel.saveAppearance()
+            val reset = viewModel.until { it.appearanceEdit == null }
+
+            assertNull(reset.project.info.project.glyph)
+            assertNull(reset.project.info.project.color)
+            assertEquals(
+                Fixtures.json("project-detail-appearance-reset-input"),
+                Json.parseToJsonElement(
+                    backend
+                        .requestsTo("PATCH", PATH)
+                        .last()
+                        .body
+                        .readUtf8(),
+                ),
+            )
+        }
+
+    @Test
+    fun `a failed appearance save keeps the selection and reports the error, and cancel discards it`() =
+        runTest {
+            serveByLimits()
+            backend.route("PATCH", PATH, status(500))
+            val viewModel = newViewModel()
+            val before = viewModel.ready()
+
+            viewModel.startAppearanceEdit()
+            viewModel.selectGlyph("sun")
+            viewModel.selectColor("amber")
+            viewModel.saveAppearance()
+            val failed = viewModel.until { it.appearanceEdit?.error != null }
+
+            assertEquals(PROJECT_APPEARANCE_SAVE_FAILURE, failed.appearanceEdit?.error)
+            assertEquals("sun", failed.appearanceEdit?.glyph)
+            assertEquals("amber", failed.appearanceEdit?.color)
+            assertFalse(failed.appearanceEdit?.saving ?: true)
+
+            viewModel.cancelAppearanceEdit()
+            val ready = viewModel.ready()
+            assertNull(ready.appearanceEdit)
+            assertEquals(before.project.info.project, ready.project.info.project)
+            assertEquals(1, backend.requestsTo("PATCH", PATH).size)
+        }
+
+    @Test
+    fun `while saving appearance, a second save or cancel does nothing`() =
+        runTest {
+            val gate = RequestGate()
+            serveByLimits()
+            backend.route("PATCH", PATH) { _ ->
+                gate.pass()
+                MockResponse()
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(Fixtures.text("project-detail-info-appearance-saved"))
+            }
+            val viewModel = newViewModel()
+            viewModel.ready()
+
+            gate.close()
+            viewModel.startAppearanceEdit()
+            viewModel.selectGlyph("knot")
+            viewModel.selectColor("teal")
+            viewModel.saveAppearance()
+            assertTrue(viewModel.ready().appearanceEdit?.saving == true)
+            viewModel.saveAppearance()
+            viewModel.cancelAppearanceEdit()
+            viewModel.selectColor("amber")
+            assertEquals("teal", viewModel.ready().appearanceEdit?.color)
+            gate.open()
+
+            viewModel.until { it.appearanceEdit == null }
+            assertEquals(1, backend.requestsTo("PATCH", PATH).size)
+        }
 }
