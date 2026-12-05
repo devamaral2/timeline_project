@@ -7,6 +7,7 @@ import { DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import {
   deployDurationLabel,
   deploySessionDurationMs,
+  deploySessionProgress,
   deploySessionState,
   deploySessionStateLabel,
   deployStepDurationMs,
@@ -24,7 +25,7 @@ const SESSION_GLYPH: Record<DeploySessionState, DeployStep["state"]> = { failed:
 
 /**
  * A seção "Sessões", `N/M` no título (as feitas e o total): uma gaveta por sessão do pipeline, com o glifo, o nome,
- * "estado · N etapas", a duração e a seta. Abre uma por vez; a que falhou, senão a que roda, vem aberta, até a
+ * "estado · feitas/total etapas", a duração e a seta. Abre uma por vez; a que falhou, senão a que roda, vem aberta, até a
  * pessoa escolher outra. Aberta, mostra as etapas como linhas escolhíveis, e a que falhou (senão a que roda, senão a
  * última) vem escolhida (`aria-pressed`, como no desenho), e abaixo da lista vem o log da etapa escolhida.
  */
@@ -62,7 +63,7 @@ function SessionDrawer({ taskId, session, now, open, onToggle, selected, onSelec
   const state = deploySessionState(session);
   const duration = deploySessionDurationMs(session, now);
   const bodyId = `deploy-session-${session.id}`;
-  const count = session.steps.length;
+  const progress = deploySessionProgress(session);
   const chosen = session.steps.find((step) => step.id === selected);
 
   return (
@@ -71,7 +72,7 @@ function SessionDrawer({ taskId, session, now, open, onToggle, selected, onSelec
         <DeployStepGlyph state={SESSION_GLYPH[state]} />
         <span className={styles.sessionText}>
           <span className={styles.sessionName}>{session.title}</span>
-          <span className={styles.sessionMeta}>{deploySessionStateLabel(state)} · {count} {count === 1 ? "etapa" : "etapas"}</span>
+          <span className={styles.sessionMeta}>{deploySessionStateLabel(state)} · {progress.done}/{progress.total} {progress.total === 1 ? "etapa" : "etapas"}</span>
         </span>
         <span className={styles.duration}>{duration === null ? "" : deployDurationLabel(duration)}</span>
         <ChevronDown {...detailIcon} className={styles.chevron} data-open={open || undefined} />

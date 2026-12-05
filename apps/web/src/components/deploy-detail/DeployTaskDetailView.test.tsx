@@ -109,6 +109,8 @@ test("a sessão que roda vem aberta, com as etapas que rodam juntas, e a primeir
 
   const running = await screen.findByRole("button", { name: /Unit e build/ });
   expect(running).toHaveAttribute("aria-expanded", "true");
+  expect(running).toHaveTextContent("executando · 0/2 etapas");
+  expect(screen.getByRole("button", { name: /Verificações/ })).toHaveTextContent("feito · 2/2 etapas");
   expect(screen.getByRole("button", { name: /Verificações/ })).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByRole("button", { name: /Publicação e deploy/ })).toHaveAttribute("aria-expanded", "false");
 
@@ -126,7 +128,7 @@ test("a sessão que falhou vem aberta e a etapa que falhou vem escolhida, com a 
 
   const failed = await screen.findByRole("button", { name: /Unit e build/ });
   expect(failed).toHaveAttribute("aria-expanded", "true");
-  expect(failed).toHaveTextContent("falhou · 2 etapas");
+  expect(failed).toHaveTextContent("falhou · 2/2 etapas");
 
   const steps = screen.getByRole("list", { name: "Etapas de Unit e build" });
   const unit = within(steps).getByRole("button", { name: /unit/ });
@@ -163,7 +165,7 @@ test("cada sessão e etapa anuncia nome, estado e duração", async () => {
 
   fireEvent.click(await screen.findByRole("button", { name: /Verificações/ }));
 
-  expect(screen.getByRole("button", { name: "Verificações feito · 2 etapas 1 min 05 s" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Verificações feito · 2/2 etapas 1 min 05 s" })).toBeInTheDocument();
   const steps = screen.getByRole("list", { name: "Etapas de Verificações" });
   expect(within(steps).getByRole("button", { name: "typecheck feito 1 min 05 s" })).toBeInTheDocument();
   expect(within(steps).getByRole("button", { name: "biome feito 30 s" })).toBeInTheDocument();
@@ -271,4 +273,16 @@ test("enquanto carrega, diz que carrega", async () => {
   view(seed(runningRun()));
   expect(screen.getByText("Carregando execução de deploy…")).toBeInTheDocument();
   await screen.findByRole("progressbar", { name: "2 de 6 etapas" });
+});
+
+test("a linha da sessão diz as etapas feitas sobre o total, e o total de uma etapa só fica no singular", async () => {
+  view(seed(deployRunFixture({
+    sessions: [
+      session("a", "Uma só", [step("x", "passed", { startedAt: at("13:00:10"), finishedAt: at("13:00:40") })]),
+      session("b", "Duas", [step("y", "passed", { startedAt: at("13:00:10"), finishedAt: at("13:00:40") }), step("z", "pending")]),
+    ],
+  })));
+
+  expect(await screen.findByRole("button", { name: /Uma só/ })).toHaveTextContent("feito · 1/1 etapa");
+  expect(screen.getByRole("button", { name: /Duas/ })).toHaveTextContent("na fila · 1/2 etapas");
 });
