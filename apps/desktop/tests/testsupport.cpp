@@ -89,10 +89,19 @@ Harness::Harness()
       chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),
+      files(&runner, &worktree),
+      terminal(&runner, &worktree, &workspace),
+      preview(&worktree),
       agenda(&api, &workspace, &session),
       artifacts(&api, &workspace, &session),
       inspector(&api, &workspace, &chat) {
     worktree.setPolling(false);
+    preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
+    preview.setCopier([this](const QString &text) { copiedTexts << text; });
+    preview.setOpener([this](const QUrl &url) {
+        openedUrls << url;
+        return true;
+    });
     worktree.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
@@ -114,6 +123,9 @@ Harness::Harness()
     setContext("chat", &chat);
     setContext("worktree", &worktree);
     setContext("tasks", &tasks);
+    setContext("files", &files);
+    setContext("terminal", &terminal);
+    setContext("preview", &preview);
     setContext("agenda", &agenda);
     setContext("artifacts", &artifacts);
     setContext("inspector", &inspector);

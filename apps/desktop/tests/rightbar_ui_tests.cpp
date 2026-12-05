@@ -254,9 +254,9 @@ private slots:
         QTest::newRow("project") << "project" << "projectPanel" << false;
         QTest::newRow("artifacts") << "artifacts" << "artifactsPanel" << false;
         QTest::newRow("subagents") << "subagents" << "subagentsPanel" << false;
-        QTest::newRow("context") << "context" << "contextUsagePanel" << false;
+        QTest::newRow("context") << "context" << "contextPanel" << false;
         QTest::newRow("project folded") << "project" << "projectPanel" << true;
-        QTest::newRow("context folded") << "context" << "contextUsagePanel" << true;
+        QTest::newRow("context folded") << "context" << "contextPanel" << true;
     }
     void clickingARowOpensItsPanelAndClickingItAgainOrEscapeClosesIt() {
         QFETCH(QString, tool);

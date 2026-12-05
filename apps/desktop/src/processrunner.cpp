@@ -11,6 +11,10 @@
 #include <QTimer>
 #include <memory>
 
+#include <csignal>
+#include <sys/types.h>
+#include <unistd.h>
+
 namespace {
 
 // git must never wait for a password or take locks a status call does not need.
@@ -45,22 +49,51 @@ public:
             end(status == QProcess::NormalExit ? code : -1,
                 status == QProcess::NormalExit ? QString() : QStringLiteral("crashed or killed"));
         });
+        // The program leads a session of its own, so everything it starts (a
+        // shell's children) shares its process group and can be stopped with it.
+        m_process.setChildProcessModifier([] { ::setsid(); });
+        connect(&m_process, &QProcess::started, this, [this] { m_group = pid_t(m_process.processId()); });
+        // A stopped program that ignores SIGTERM is killed a moment later.
+        m_grace.setSingleShot(true);
+        m_grace.setInterval(1500);
+        connect(&m_grace, &QTimer::timeout, this, [this] { signalGroup(SIGKILL); });
         // The locker is held while the program runs, so quitting waits for it.
         m_locker = std::make_unique<QEventLoopLocker>();
         m_process.start(program, args);
     }
+    ~Streaming() override {
+        // Never leave the program (or what it started) running behind the app.
+        if (!m_ended)
+            signalGroup(SIGKILL);
+    }
 
     void write(const QByteArray &data) override { m_process.write(data); }
+    // Asks the whole process group to stop (SIGTERM), then makes sure (SIGKILL).
     void kill() override {
-        if (m_process.state() != QProcess::NotRunning)
+        if (m_process.state() == QProcess::NotRunning || m_ended)
+            return;
+        if (m_group <= 0) {
             m_process.kill();
+            return;
+        }
+        m_killed = true;
+        signalGroup(SIGTERM);
+        m_grace.start();
     }
 
 private:
+    void signalGroup(int signal) {
+        if (m_group > 0)
+            ::kill(-m_group, signal);
+    }
     void end(int code, const QString &error) {
         if (m_ended)
             return;
         m_ended = true;
+        m_grace.stop();
+        // What the program left behind in its group goes with it, after a stop.
+        if (m_killed)
+            signalGroup(SIGKILL);
         m_locker.reset();
         emit finished(code, error);
         deleteLater();
@@ -68,6 +101,9 @@ private:
 
     QProcess m_process;
     std::unique_ptr<QEventLoopLocker> m_locker;
+    QTimer m_grace;
+    pid_t m_group = 0;
+    bool m_killed = false;
     bool m_ended = false;
 };
 

@@ -6,6 +6,9 @@
 #include "chat.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
+
+class FileTree;
+class Terminal;
 #include "sessionstore.h"
 
 // `candeia --demo`: the app on a FakeApiClient filled with made-up data, signed
@@ -32,5 +35,14 @@ void probe(const QUrl &url, std::function<void(bool)> done);
 // The conversation the demo shows when started with --open-tool.
 extern const char *const kConversationId;
 extern const char *const kConversationProject;
+
+// Ticket 266: made-up folders, files and git state under every demo worktree
+// (for the Files panel), and a console session played on the fake runner (for
+// the Terminal panel): it runs when the worktree of the conversation in front
+// is known.
+void seedTools(FakeLocalRunner &runner);
+void scriptTerminal(Terminal &terminal, FakeLocalRunner &runner);
+// Opens the folders down to a file and selects it, once the tree has a root.
+void scriptFiles(FileTree &tree);
 
 } // namespace Demo

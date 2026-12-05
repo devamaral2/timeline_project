@@ -24,6 +24,9 @@ Rectangle {
         {"keys": "Esc", "action": qsTr("Close the panel or this window")},
         {"keys": "?", "action": qsTr("Show the shortcuts")},
         {"keys": "F1", "action": qsTr("Show the shortcuts, also while typing")},
+        {"keys": "Ctrl + ?", "action": qsTr("Same as F1")},
+        {"keys": "Ctrl + C", "action": qsTr("Stop the running command (Terminal)")},
+        {"keys": "↑ / ↓", "action": qsTr("Previous or next command (Terminal)")},
         {"keys": "Ctrl + Q", "action": qsTr("Quit")}
     ]
 
@@ -34,7 +37,7 @@ Rectangle {
 
     Rectangle {
         anchors.centerIn: parent
-        width: Math.min(440, parent.width - 32)
+        width: Math.min(500, parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
         radius: Math.min(14, theme.radius)

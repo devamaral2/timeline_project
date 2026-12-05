@@ -8,7 +8,7 @@ import QtQuick.Layouts
 Item {
     id: root
 
-    objectName: "contextUsagePanel"
+    objectName: "contextPanel"
 
     readonly property var usage: inspector.context
     readonly property bool known: usage.known === true

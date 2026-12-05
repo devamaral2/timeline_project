@@ -20,12 +20,15 @@
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
+#include "filetree.h"
 #include "httpapiclient.h"
 #include "inspector.h"
+#include "preview.h"
 #include "processrunner.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "tasklist.h"
+#include "terminal.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
@@ -87,9 +90,12 @@ int main(int argc, char *argv[]) {
     // LocalRunner (a made-up computer with --demo), repositories searched under
     // CANDEIA_REPOS or ~/Documents/projects, ~/Work and ~/Projects.
     std::unique_ptr<LocalRunner> runner;
+    FakeLocalRunner *demoRunner = nullptr;
     if (demo) {
         auto fakeRunner = std::make_unique<FakeLocalRunner>();
         Demo::seedRunner(*fakeRunner);
+        Demo::seedTools(*fakeRunner);
+        demoRunner = fakeRunner.get();
         runner = std::move(fakeRunner);
     } else {
         runner = std::make_unique<ProcessRunner>();
@@ -102,6 +108,12 @@ int main(int argc, char *argv[]) {
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
     TaskList tasks(api.get(), &workspace, &session);
+    // Ticket 266: the file tree, the console and the browser preview follow the worktree.
+    FileTree files(runner.get(), &worktree);
+    Terminal terminal(runner.get(), &worktree, &workspace);
+    Preview preview(&worktree);
+    if (demo)
+        preview.setProbe(Demo::probe);
     Agenda agenda(api.get(), &workspace, &session);
     ArtifactList artifacts(api.get(), &workspace, &session);
     Chat chat(api.get(), &session, &workspace);
@@ -115,6 +127,9 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.rootContext()->setContextProperty("worktree", &worktree);
     engine.rootContext()->setContextProperty("tasks", &tasks);
+    engine.rootContext()->setContextProperty("files", &files);
+    engine.rootContext()->setContextProperty("terminal", &terminal);
+    engine.rootContext()->setContextProperty("preview", &preview);
     engine.rootContext()->setContextProperty("agenda", &agenda);
     engine.rootContext()->setContextProperty("artifacts", &artifacts);
     engine.rootContext()->setContextProperty("chat", &chat);
@@ -129,6 +144,10 @@ int main(int argc, char *argv[]) {
         Demo::openConversations(workspace, chat);
     if (demo && parser.isSet("open-tool")) {
         workspace.setActiveConversation(Demo::kConversationId, Demo::kConversationProject, false);
+        if (parser.value("open-tool") == "files")
+            Demo::scriptFiles(files);
+        if (parser.value("open-tool") == "terminal" && demoRunner)
+            Demo::scriptTerminal(terminal, *demoRunner);
         workspace.openTool(parser.value("open-tool"));
         workspace.setDrawerExpanded(parser.isSet("expand"));
     }

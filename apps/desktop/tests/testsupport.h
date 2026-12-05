@@ -22,6 +22,9 @@
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 #include "inspector.h"
+#include "filetree.h"
+#include "preview.h"
+#include "terminal.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "tasklist.h"
@@ -74,6 +77,14 @@ public:
     FakeLocalRunner runner;
     Worktree worktree;
     TaskList tasks; // ticket 261, as `tasks`
+    // Ticket 266: the file tree, the console and the browser preview of the
+    // worktree in front, on the same fake runner. The preview's probe answers
+    // false and its opener only remembers the address, so nothing leaves the test.
+    FileTree files;
+    Terminal terminal;
+    Preview preview;
+    QList<QUrl> openedUrls;
+    QStringList copiedTexts;
     Agenda agenda; // ticket 262, as `agenda`
     ArtifactList artifacts; // ticket 262, as `artifacts`
     Inspector inspector; // ticket 264, as `inspector`
