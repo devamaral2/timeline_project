@@ -91,6 +91,13 @@ public:
     void modelOptions(ApiCallback<ModelOptions> done) override;
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
 
+    // Ticket 264: GET /api/projects/{id} answers what was seeded for the id
+    // (404 otherwise); GET /api/artifacts/{id} looks the id up in the artifacts
+    // seeded with setArtifacts (404 otherwise).
+    void setProjectDetails(const ProjectDetails &details) { m_projectDetails.insert(details.project.id, details); }
+    void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
+    void artifact(const QString &id, ApiCallback<Artifact> done) override;
+
 protected:
     // Records the call, then answers with `make()` or with a failure set by
     // failNext(), honouring holdReplies().
@@ -128,6 +135,7 @@ private:
     QList<TaskItem> m_agenda;
     QHash<QString, QList<TaskRequestRef>> m_taskRequests;
     QList<Artifact> m_artifacts;
+    QHash<QString, ProjectDetails> m_projectDetails;
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

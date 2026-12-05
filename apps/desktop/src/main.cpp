@@ -21,6 +21,7 @@
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 #include "httpapiclient.h"
+#include "inspector.h"
 #include "processrunner.h"
 #include "session.h"
 #include "sessionstore.h"
@@ -103,6 +104,7 @@ int main(int argc, char *argv[]) {
     Agenda agenda(api.get(), &workspace, &session);
     ArtifactList artifacts(api.get(), &workspace, &session);
     Chat chat(api.get(), &session, &workspace);
+    Inspector inspector(api.get(), &workspace, &chat);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -115,6 +117,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("agenda", &agenda);
     engine.rootContext()->setContextProperty("artifacts", &artifacts);
     engine.rootContext()->setContextProperty("chat", &chat);
+    engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

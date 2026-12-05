@@ -90,7 +90,8 @@ Harness::Harness()
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),
       agenda(&api, &workspace, &session),
-      artifacts(&api, &workspace, &session) {
+      artifacts(&api, &workspace, &session),
+      inspector(&api, &workspace, &chat) {
     worktree.setPolling(false);
     worktree.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     // The style can be chosen once per process, before the first engine loads QML.
@@ -115,6 +116,7 @@ Harness::Harness()
     setContext("tasks", &tasks);
     setContext("agenda", &agenda);
     setContext("artifacts", &artifacts);
+    setContext("inspector", &inspector);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 

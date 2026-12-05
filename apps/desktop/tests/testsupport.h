@@ -21,6 +21,7 @@
 #include "chat.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
+#include "inspector.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "tasklist.h"
@@ -75,6 +76,7 @@ public:
     TaskList tasks; // ticket 261, as `tasks`
     Agenda agenda; // ticket 262, as `agenda`
     ArtifactList artifacts; // ticket 262, as `artifacts`
+    Inspector inspector; // ticket 264, as `inspector`
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

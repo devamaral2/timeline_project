@@ -301,3 +301,38 @@ Artifact Artifact::fromJson(const QJsonObject &object) {
     artifact.personal = project.value("personal").toBool();
     return artifact;
 }
+
+// ---- Right bar (ticket 264) ----
+
+ProjectDetails ProjectDetails::fromJson(const QJsonObject &object) {
+    ProjectDetails details;
+    details.project = Project::fromJson(object);
+    details.description = object.value("description").toString();
+    const QJsonObject tasks = object.value("tasks").toObject();
+    for (const QJsonValue &value : tasks.value("items").toArray())
+        details.tasks << TaskItem::fromJson(value.toObject());
+    details.tasksTotal = tasks.contains("total") ? tasks.value("total").toInt() : int(details.tasks.size());
+    const QJsonObject artifacts = object.value("artifacts").toObject();
+    for (const QJsonValue &value : artifacts.value("items").toArray())
+        details.artifacts << Artifact::fromJson(value.toObject());
+    details.artifactsTotal = artifacts.contains("total") ? artifacts.value("total").toInt() : int(details.artifacts.size());
+    return details;
+}
+
+QVariantMap ProjectDetails::toVariant() const {
+    QVariantList taskList;
+    for (const TaskItem &task : tasks)
+        taskList << QVariantMap{{"id", task.id}, {"name", task.name}, {"kind", task.kind},
+                                {"status", task.status}, {"situation", task.situation}};
+    QVariantList artifactList;
+    for (const Artifact &artifact : artifacts)
+        artifactList << QVariantMap{{"id", artifact.id}, {"name", artifact.name}, {"type", artifact.type}};
+    return {{"id", project.id},
+            {"name", project.name},
+            {"personal", project.personal},
+            {"description", description},
+            {"tasks", taskList},
+            {"tasksTotal", tasksTotal},
+            {"artifacts", artifactList},
+            {"artifactsTotal", artifactsTotal}};
+}
