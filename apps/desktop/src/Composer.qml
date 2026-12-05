@@ -47,15 +47,21 @@ Item {
         modelOpen = !modelOpen;
     }
 
+    property bool ready: false
+
+    // A tab brought up (a new one, or another picked) takes the keyboard.
     onFrontKeyChanged: {
         attachOpen = false;
         modelOpen = false;
-        input.forceActiveFocus();
+        if (ready)
+            input.forceActiveFocus();
     }
     onChatDraftChanged: if (input.text !== chatDraft) input.text = chatDraft
+    // No focus grab at startup: single-key shortcuts (`]`, `?`) work until the
+    // user clicks into the box or opens a tab.
     Component.onCompleted: {
         input.text = chat.draft;
-        input.forceActiveFocus();
+        ready = true;
     }
 
     // "@ Attach" and the model list open above the box.

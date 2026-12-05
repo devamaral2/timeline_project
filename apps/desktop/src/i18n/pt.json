@@ -69,6 +69,7 @@
   "The system keyring is not available: the session is kept only until you close the app.": "O chaveiro do sistema não está disponível: a sessão só é mantida até você fechar o app.",
   "Trace · %n steps": {
     "one": "Rastro · %n passo",
+    "many": "Rastro · %n passos",
     "other": "Rastro · %n passos"
   },
   "Try again in %1 s": "Tente de novo em %1 s",
