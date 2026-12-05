@@ -82,6 +82,11 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   subagent states; the follower keeps it in step with the file as another process appends to it. `chat`
   holds a tab `kind` ("task" or "claude"); `workspace.activeClaudeSessionId` says which session is in front.
   `--demo --open-claude` opens one.
+- The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
+  show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
+  Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported
+  (`ClaudeConversation::usage()`, fed by the transcript lines and by `applyResult` for the live `result`), with
+  the cost of the last turn and of the session. A chat task brings the old bar back.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.

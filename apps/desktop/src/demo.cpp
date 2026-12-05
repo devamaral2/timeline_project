@@ -338,10 +338,16 @@ const QString record(const DemoCommit &commit) {
 
 } // namespace
 
+// The repository of the demo Claude Code Sessions (ticket 273: the right bar follows their folder).
+const char *const kClaudeRepo = "/home/demo/projects/atlas";
+
 void seedRunner(FakeLocalRunner &runner) {
     const QString root = kReposRoot;
-    for (const char *project : {"timeline_project", "omarchy-notes", "casa"}) {
-        const QString repo = root + "/" + project;
+    QStringList repos;
+    for (const char *project : {"timeline_project", "omarchy-notes", "casa"})
+        repos << root + "/" + project;
+    repos << kClaudeRepo;
+    for (const QString &repo : repos) {
         runner.setDir(repo, {});
         runner.setExists(repo + "/.git");
         for (const DemoWorktree &worktree : worktreesOf(repo)) {
@@ -441,8 +447,12 @@ void seedCheckout(FakeLocalRunner &runner, const QString &path, bool agenda) {
 
 void seedTools(FakeLocalRunner &runner) {
     const QString root = kReposRoot;
+    QStringList repos;
     for (const char *project : {"timeline_project", "omarchy-notes", "casa"})
-        for (const DemoWorktree &worktree : worktreesOf(root + "/" + project))
+        repos << root + "/" + project;
+    repos << kClaudeRepo;
+    for (const QString &repo : repos)
+        for (const DemoWorktree &worktree : worktreesOf(repo))
             seedCheckout(runner, worktree.path, worktree.path.contains("agenda"));
 }
 
@@ -555,7 +565,16 @@ QByteArray demoConversation(const QString &id, const QString &cwd, const QDateTi
         lines += QJsonDocument(line).toJson(QJsonDocument::Compact) + "\n";
     };
     const auto assistant = [&](int secondsAgo, QJsonObject block) {
-        add("assistant", secondsAgo, {{"message", QJsonObject{{"model", "claude-sonnet-5-5"}, {"role", "assistant"}, {"content", QJsonArray{block}}}}});
+        // The size of each request grows with the turn, like a real session's.
+        const int cached = 38000 + (300 - secondsAgo) * 40;
+        add("assistant", secondsAgo,
+            {{"message", QJsonObject{{"model", "claude-sonnet-5-5"},
+                                     {"role", "assistant"},
+                                     {"content", QJsonArray{block}},
+                                     {"usage", QJsonObject{{"input_tokens", 6},
+                                                           {"cache_read_input_tokens", cached},
+                                                           {"cache_creation_input_tokens", 5800},
+                                                           {"output_tokens", 180}}}}}});
     };
     const auto call = [&](int secondsAgo, const QString &tool, const QString &name, QJsonObject input) {
         assistant(secondsAgo, {{"type", "tool_use"}, {"id", tool}, {"name", name}, {"input", input}});
@@ -649,6 +668,7 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
         if (session.id.startsWith("d0000001")) {
             lines = demoConversation(session.id, session.cwd, now);
             lines += QJsonDocument(QJsonObject{{"type", "custom-title"}, {"customTitle", session.title}}).toJson(QJsonDocument::Compact) + "\n";
+            lines += QJsonDocument(QJsonObject{{"type", "cost-state"}, {"sessionId", session.id}, {"totalCostUSD", 0.0842}}).toJson(QJsonDocument::Compact) + "\n";
         }
         const QString path = folder.dataDir + "/projects/" + demoSlug(session.cwd) + "/" + session.id + ".jsonl";
         writeFile(path, lines);
