@@ -89,6 +89,17 @@ test("a linha parcial antes do corte fecha, e o corte não aparece antes do prim
   expect(deployLogLines([chunkAt(500, "so o fim\n", T1)], hhmm)).toEqual([{ time: "13:00", segments: [{ text: "so o fim", tone: "plain" }] }]);
 });
 
+test("o salto de deslocamento é detectado pelos bytes, não pelas linhas visíveis: um prefixo só de escapes também recebe o corte e a cor volta ao padrão", () => {
+  const lines = deployLogLines([chunkAt(0, `${ESC}[31m`, T1), chunkAt(10, "OK\n", T2)], hhmm);
+
+  expect(lines).toEqual([
+    { time: null, cut: true, segments: [{ text: DEPLOY_LOG_CUT_MARK, tone: "dim" }] },
+    { time: "13:01", segments: [{ text: "OK", tone: "plain" }] },
+  ]);
+  // Contíguos, a cor continua.
+  expect(deployLogLines([chunkAt(0, `${ESC}[31m`, T1), chunkAt(5, "OK\n", T2)], hhmm)[0]?.segments).toEqual([{ text: "OK", tone: "failure" }]);
+});
+
 test("a mensagem do log sem texto depende do estado da etapa: na fila, pulada com a nota, rodando e já terminada", () => {
   expect(deployLogEmptyMessage({ state: "pending", note: null })).toBe("Sem log ainda. A etapa começa quando a anterior terminar.");
   expect(deployLogEmptyMessage({ state: "skipped", note: "O unit falhou" })).toBe("O unit falhou");

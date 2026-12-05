@@ -62,7 +62,7 @@ class DeployRunModelTest {
         for (case in cases) {
             assertEquals(case.toString(), case.resultString, deploySessionState(session(case.args[0])).code)
         }
-        assertEquals(setOf("failed", "running", "passed", "pending"), cases.map { it.resultString }.toSet())
+        assertEquals(setOf("failed", "running", "stopped", "passed", "pending"), cases.map { it.resultString }.toSet())
     }
 
     @Test

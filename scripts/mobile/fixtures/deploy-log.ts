@@ -95,6 +95,8 @@ const LOGS: Record<string, DeployStepLogChunk[]> = {
     ["13:01:40", `f${ESC}_carga partida`],
     ["13:01:50", `${ESC}\\g\n`],
   ]),
+  // Um prefixo só de escapes (nenhuma linha visível) seguido de um salto de deslocamento: o corte entra e a cor recomeça no padrão.
+  escapeOnlyThenGap: chunks([["13:01:30", `${ESC}[31m`], 5, ["13:01:40", "OK\n"]]),
   // A última linha ainda sem quebra aparece.
   openLine: chunks([["13:01:30", "pronta\nparcial"]]),
   // O teto cortou o meio: a linha de aviso entra sem hora e a cor recomeça no padrão.
