@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
+import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateProjectInputSchema, updateTaskInputSchema } from "./schemas";
 
 const food = {
   description: "arroz", items: [],
@@ -79,6 +79,20 @@ test("a task card carries its project, and a card without one is refused", () =>
   expect(taskCardSchema.safeParse(withoutProject).success).toBe(false);
   expect(taskCardSchema.safeParse({ ...card, project: { id: "project", name: "diario" } }).success).toBe(false);
   expect(projectSchema.safeParse({ ...card.project, color: "red" }).success).toBe(false);
+  expect(projectSchema.parse({ ...card.project, glyph: "knot", color: "teal" })).toEqual({
+    ...card.project,
+    glyph: "knot",
+    color: "teal",
+  });
+});
+
+test("updateProjectInputSchema accepts partial appearance or description updates and rejects empty or invalid values", () => {
+  expect(updateProjectInputSchema.safeParse({ description: "Nova" }).success).toBe(true);
+  expect(updateProjectInputSchema.safeParse({ glyph: "knot", color: "teal" }).success).toBe(true);
+  expect(updateProjectInputSchema.safeParse({ glyph: null, color: null }).success).toBe(true);
+  expect(updateProjectInputSchema.safeParse({}).success).toBe(false);
+  expect(updateProjectInputSchema.safeParse({ glyph: "invalid" }).success).toBe(false);
+  expect(updateProjectInputSchema.safeParse({ color: "red" }).success).toBe(false);
 });
 
 test("a request carries its project, and a request without one is refused", () => {
