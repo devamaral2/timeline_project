@@ -288,7 +288,7 @@ const RETRY_STATUSES = new Set([404, 409, 429]);
  *   relator. `secrets` sao valores a esconder, alem da chave do destino e dos que o 1Password entregou. `logDir` e a
  *   pasta dos arquivos de log das etapas (sem ela o relator nao manda log e declara `logBytes` zero); `logMs` e o
  *   compasso do log (~2 s) e `logWindowBytes` o quanto do arquivo cada pedaco le no maximo.
- * @returns {{ observe: (state: object) => void, drain: () => Promise<void>, runId: string }}
+ * @returns {{ observe: (state: object) => void, drain: (options?: { timeoutMs?: number }) => Promise<void>, runId: string }}
  */
 export function createDeployReporter({
   target,
@@ -642,19 +642,19 @@ export function createDeployReporter({
         sayOnce("observe", `nao foi possivel montar o instantaneo: ${error?.message ?? error}`);
       }
     },
-    /** Espera o que falta enviar por ate `drainMs`; estourado o prazo, avisa e desmonta tudo. Nunca lanca. */
-    async drain() {
+    /** Espera o que falta enviar por ate `timeoutMs` (padrao `drainMs`); estourado o prazo, avisa e desmonta tudo. Nunca lanca. */
+    async drain({ timeoutMs = drainMs } = {}) {
       try {
         if (!idle()) {
           let timer;
           const timedOut = await Promise.race([
             new Promise((resolve) => idleWaiters.push(() => resolve(false))),
             new Promise((resolve) => {
-              timer = setTimeout(resolve, drainMs, true);
+              timer = setTimeout(resolve, timeoutMs, true);
             }),
           ]);
           clearTimeout(timer);
-          if (timedOut) say(`prazo de esvaziamento estourado (${Math.round(drainMs / 1000)}s); o resultado do deploy nao muda.`);
+          if (timedOut) say(`prazo de esvaziamento estourado (${Math.round(timeoutMs / 1000)}s); o resultado do deploy nao muda.`);
         }
       } catch {}
       shutdown();

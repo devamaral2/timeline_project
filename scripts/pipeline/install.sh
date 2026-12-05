@@ -87,6 +87,9 @@ Nice=10
 MemoryHigh=22G
 MemoryMax=26G
 TimeoutStartSec=90min
+# SIGTERM/SIGINT esvaziam o relato do deploy por ate 30 s (INTERRUPT_DRAIN_MS em run.mjs) antes de sair: o prazo de
+# parada precisa cobri-lo, senao o SIGKILL do systemd (90 s por padrao no gerenciador de usuario) corta o relato.
+TimeoutStopSec=60
 EOT
 
 cat >"$UNIT_DIR/$NAME.timer" <<EOT

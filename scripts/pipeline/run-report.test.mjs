@@ -4,12 +4,13 @@
 // uma API falsa em `node:http` que so aceita o instantaneo final com o log inteiro.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { reportInterruptions, runGroups, runStep, startDeployReport } from "./run.mjs";
+import { gate, PipelineInterrupted, reportInterruptions, runGroups, runStep, startDeployReport } from "./run.mjs";
+import { planFor } from "./plan.mjs";
 import { createRunState } from "./run-state.mjs";
 
 const KEY = "bdk_PLANTED-secret_key0123456789";
@@ -97,7 +98,8 @@ test("uma execucao que implanta sobe o log de cada etapa, ja sem a chave, e o in
     state.finish("passed", "Implantado.");
     await report.drain();
 
-    assert.match(api.logs.get("unit").text, /^chave \*\*\*\n/);
+    // stdout e stderr vao ao mesmo arquivo por dois pipes: a ordem entre eles nao e garantida.
+    assert.ok(api.logs.get("unit").text.split("\n").includes("chave ***"));
     assert.ok(api.logs.get("unit").text.includes("\u001b[32mok\u001b[0m acao"));
     assert.ok(api.logs.get("unit").text.includes("erro no stderr"));
     assert.equal(api.logs.get("deploy").text, "Authorization: ***\nfim sem quebra");
@@ -226,4 +228,76 @@ test("um relator ou estado que quebram nao seguram a saida", async () => {
   });
   await broken.handlers.get("SIGTERM")("SIGTERM");
   assert.deepEqual(broken.deaths, ["SIGTERM"]);
+});
+
+// ---------------------------------------------------------------- a primeira interrupcao cancela o trabalho
+
+test("depois da interrupcao nenhuma etapa nova inicia, e a que roda recebe o sinal", async () => {
+  const root = mkdtempSync(join(tmpdir(), "braid-run-cancel-"));
+  try {
+    const { mkdirSync } = await import("node:fs");
+    const logDir = join(root, "logs");
+    mkdirSync(logDir, { recursive: true });
+    const marker = join(root, "iniciou");
+    const state = createRunState({ dir: logDir, sha: "e".repeat(40), groups: [{ id: "g", title: "G", steps: [{ name: "novo" }, { name: "longo" }] }] });
+
+    // Ja interrompida: o comando nem e lancado, e o estado nao ganha etapa.
+    const stopped = new AbortController();
+    stopped.abort();
+    const refused = await runStep(
+      { name: "novo", ...node(`require("node:fs").writeFileSync(${JSON.stringify(marker)}, "x")`) },
+      { cwd: root, env: { PATH: process.env.PATH }, logDir, reporter: state, interrupt: stopped.signal },
+    );
+    assert.equal(refused.ok, false);
+    assert.equal(refused.aborted, true);
+    assert.equal(existsSync(marker), false);
+    assert.equal(state.state.groups[0].steps[0].status, "pending");
+
+    // Interrompida no meio: o grupo de processos da etapa recebe SIGTERM e a etapa volta sem esperar o fim do comando.
+    const live = new AbortController();
+    const running = runStep(
+      { name: "longo", ...node("setInterval(() => {}, 1000)") },
+      { cwd: root, env: { PATH: process.env.PATH }, logDir, reporter: state, interrupt: live.signal },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    live.abort();
+    const started = Date.now();
+    const result = await running;
+    assert.ok(Date.now() - started < 5000);
+    assert.equal(result.ok, false);
+    assert.equal(result.aborted, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o gate interrompido nao inicia grupo nenhum: lanca a interrupcao em vez de falhar ou passar", async () => {
+  const root = mkdtempSync(join(tmpdir(), "braid-run-gate-"));
+  try {
+    const stopped = new AbortController();
+    stopped.abort();
+    await assert.rejects(
+      gate(planFor({ files: null }), { cwd: root, env: {}, logDir: root, interrupt: stopped.signal }, 1),
+      PipelineInterrupted,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o primeiro sinal fecha o estado, cancela o trabalho e so entao esvazia o relato, com o prazo curto da parada", async () => {
+  const fake = fakeProcess();
+  const order = [];
+  let deadline;
+  reportInterruptions({
+    proc: fake.proc,
+    run: () => ({ finish: () => order.push("finish") }),
+    report: () => ({ drain: (options) => { order.push("drain"); deadline = options?.timeoutMs; return Promise.resolve(); } }),
+    interrupt: () => order.push("cancel"),
+    die: fake.die,
+  });
+  await fake.handlers.get("SIGTERM")("SIGTERM");
+  assert.deepEqual(order, ["finish", "cancel", "drain"]);
+  assert.ok(deadline > 0 && deadline <= 60_000, `prazo ${deadline}`);
+  assert.deepEqual(fake.deaths, ["SIGTERM"]);
 });
