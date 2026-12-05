@@ -40,7 +40,14 @@ QString kindOf(const QString &assistantError, const QString &startupFailure, con
 
 ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conversation,
                                      const ClaudeStartOptions &options, QObject *parent)
-    : QObject(parent), m_code(code), m_conversation(conversation), m_options(options) {
+    : QObject(parent), m_code(code), m_conversation(conversation), m_options(options),
+      m_permissionMode(options.permissionMode) {
+    // What the user answers goes back to the process that asked.
+    connect(&m_asks, &ClaudeAsks::reply, this, [this](const QString &requestId, const QJsonObject &body) {
+        if (m_process && !m_process->hasFinished())
+            m_process->respond(requestId, body);
+    });
+    connect(&m_asks, &ClaudeAsks::changed, this, &ClaudeLiveSession::changed);
     m_commit.setSingleShot(true);
     m_commit.setInterval(kStreamCommitMs);
     connect(&m_commit, &QTimer::timeout, this, &ClaudeLiveSession::commitNow);
@@ -142,6 +149,7 @@ void ClaudeLiveSession::close() {
         return;
     m_closed = true;
     m_commit.stop();
+    m_asks.cancelAll();
     if (!m_process || m_process->hasFinished()) {
         setPid(0);
         return;
@@ -180,7 +188,8 @@ void ClaudeLiveSession::ensureProcess() {
     m_process = m_code->start(options);
     ClaudeProcess *process = m_process;
     connect(process, &ClaudeProcess::line, this, &ClaudeLiveSession::onLine);
-    connect(process, &ClaudeProcess::controlRequest, this, &ClaudeLiveSession::controlRequest);
+    connect(process, &ClaudeProcess::controlRequest, this, &ClaudeLiveSession::onControlRequest);
+    connect(process, &ClaudeProcess::controlCancelled, &m_asks, &ClaudeAsks::withdraw);
     connect(process, &ClaudeProcess::finished, this, &ClaudeLiveSession::onFinished);
     connect(process, &ClaudeProcess::started, this, [this](qint64 pid) { setPid(pid); });
     connect(process, &ClaudeProcess::stderrText, this, [this](const QString &text) {
@@ -192,11 +201,60 @@ void ClaudeLiveSession::ensureProcess() {
             return;
         m_initialize = reply.response;
         m_initialize.remove("account"); // the user's e-mail and plan: never kept
+        noteMode(m_initialize.value("current_permission_mode").toString());
         m_ready = true;
         emit initialized();
         emit changed();
     });
     emit changed();
+}
+
+void ClaudeLiveSession::onControlRequest(const QString &requestId, const QJsonObject &request) {
+    // A permission request, a question or a plan becomes a card in the turn that is running.
+    // Anything else the CLI asks of the host is refused, so the turn never waits for an answer
+    // nobody gives.
+    const QList<Turn> turns = m_conversation->turns();
+    if (!m_asks.ask(requestId, request, turns.isEmpty() ? QString() : turns.last().id, m_options.cwd)) {
+        if (m_process)
+            m_process->respondError(requestId, "unsupported_request");
+    }
+    emit controlRequest(requestId, request);
+}
+
+bool ClaudeLiveSession::isOfferedMode(const QString &mode) {
+    return mode == "default" || mode == "acceptEdits" || mode == "plan";
+}
+
+// The mode the CLI says the session is in: the chip follows it (a plan was approved, the user
+// allowed edits for the session); a restart resumes in it, when it is one the app offers.
+void ClaudeLiveSession::noteMode(const QString &mode) {
+    if (mode.isEmpty() || mode == m_permissionMode)
+        return;
+    m_permissionMode = mode;
+    if (isOfferedMode(mode))
+        m_options.permissionMode = mode;
+    emit changed();
+}
+
+bool ClaudeLiveSession::setPermissionMode(const QString &mode) {
+    if (!isOfferedMode(mode))
+        return false;
+    const QString previous = m_permissionMode;
+    const QString previousOption = m_options.permissionMode;
+    m_permissionMode = mode;
+    m_options.permissionMode = mode;
+    if (m_process && !m_process->hasFinished()) {
+        ClaudeProcess *process = m_process;
+        process->request("set_permission_mode", {{"mode", mode}}, [this, process, mode, previous, previousOption](const ClaudeControlReply &reply) {
+            if (reply.ok || m_process != process || m_permissionMode != mode)
+                return;
+            m_permissionMode = previous; // the process refused: the chip says what it really is
+            m_options.permissionMode = previousOption;
+            emit changed();
+        });
+    }
+    emit changed();
+    return true;
 }
 
 void ClaudeLiveSession::setPid(qint64 pid) {
@@ -240,6 +298,8 @@ void ClaudeLiveSession::onLine(const QJsonObject &line) {
                 m_confirmed = true;
                 emit sessionConfirmed(str(line.value("session_id")));
             }
+            if (subtype == "init" || subtype == "status")
+                noteMode(str(line.value("permissionMode")));
         }
         m_conversation->applyLine(line);
     }
@@ -324,6 +384,7 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
                    {"turnId", turns.isEmpty() ? QString() : turns.last().id},
                    {"retryable", kind != "notFound"}};
     }
+    m_asks.cancelAll(); // a request still open when the turn ended will not be answered
     m_conversation->endTurn(end);
     m_conversation->applyResult(line); // the cost and window the right bar shows
     m_turnOpen = false;
@@ -333,6 +394,7 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
         m_confirmed = true;
         emit sessionConfirmed(str(line.value("session_id")));
     }
+    emit turnFinished(end.failed, interrupted);
 }
 
 void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const QString &errorCode) {
@@ -353,6 +415,7 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     const bool startFailed = process && process->startFailed();
     m_ready = false;
     m_ended = true;
+    m_asks.cancelAll();
     const bool midTurn = m_turnOpen || !m_outbox.isEmpty() || !m_queue.isEmpty();
     if (midTurn) {
         if (startFailed)
@@ -363,6 +426,7 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
                 detail = error.isEmpty() ? QStringLiteral("exit code %1").arg(exitCode) : error;
             fail("process", detail, "process_exited");
         }
+        emit turnFinished(true, false);
     }
     m_turnOpen = false;
     m_startedSinceResult = false;

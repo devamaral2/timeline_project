@@ -8,6 +8,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "claudeasks.h"
 #include "claudecode.h"
 #include "claudeconversation.h"
 
@@ -30,6 +31,10 @@
 //   initializeInfo()   the answer to `initialize` (commands, models, agents, ...) without the
 //                      account; `initialized()` says it arrived
 //   usage()            of the last finished turn (see handleResult)
+//   asks               the permission, question and plan cards (ticket 274): `pending()`, `cards(turnId)`,
+//                      answered with `answer`, `chooseOption`, `submitQuestion`; the answer goes
+//                      to the process by itself
+//   permissionMode()   the mode of the session as the CLI last said it; `setPermissionMode`
 class ClaudeLiveSession : public QObject {
     Q_OBJECT
 
@@ -77,6 +82,16 @@ public:
     QVariantMap usage() const { return m_usage; }
     QJsonObject initializeInfo() const { return m_initialize; }
 
+    // ---- Permissions and questions (ticket 274) ----
+    ClaudeAsks *asks() { return &m_asks; }
+    // "default", "acceptEdits", "plan", or whatever else the CLI reported (a mode the user's own
+    // settings chose); "" until anybody said.
+    QString permissionMode() const { return m_permissionMode; }
+    // One of the three modes the app offers: applied to the live process (and taken back when it
+    // refuses) or, with none, to the next one. False for any other (`bypassPermissions` is never offered).
+    bool setPermissionMode(const QString &mode);
+    static bool isOfferedMode(const QString &mode);
+
 signals:
     void changed();
     // The pid of the process of this session (0: none any more), for the catalog's owned set.
@@ -85,6 +100,8 @@ signals:
     void controlRequest(const QString &requestId, const QJsonObject &request);
     void initialized();
     void sessionConfirmed(const QString &sessionId);
+    // A turn ended (the CLI's `result`): `interrupted` is the user's own stop.
+    void turnFinished(bool failed, bool interrupted);
 
 private:
     struct Outgoing {
@@ -100,6 +117,8 @@ private:
     void onFinished(int exitCode, const QString &error);
     void fail(const QString &kind, const QString &detail, const QString &errorCode);
     void setPid(qint64 pid);
+    void onControlRequest(const QString &requestId, const QJsonObject &request);
+    void noteMode(const QString &mode);
     void commitSoon();
     void commitNow();
 
@@ -116,6 +135,8 @@ private:
     QVariantMap m_error;
     QVariantMap m_usage;
     QJsonObject m_initialize;
+    ClaudeAsks m_asks;
+    QString m_permissionMode;
     qint64 m_pid = 0;
     double m_lastTotalCost = 0;
     double m_sessionCost = 0;

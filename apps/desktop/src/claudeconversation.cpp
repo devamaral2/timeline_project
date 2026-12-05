@@ -163,6 +163,27 @@ QString localOutput(QString text) {
 
 } // namespace
 
+TraceEntry claudeToolPreview(const QString &name, const QJsonObject &input, const QString &cwd) {
+    TraceEntry entry = entryFor(QStringLiteral("preview"), name, input, cwd);
+    entry.status = "pending";
+    if (isEditTool(name)) {
+        QString diff;
+        if (name == "Write")
+            diff = prefixed(str(input.value("content")), '+');
+        else if (name == "Edit")
+            diff = diffFromStrings(str(input.value("old_string")), str(input.value("new_string")));
+        else if (name == "MultiEdit")
+            for (const QJsonValue &edit : input.value("edits").toArray()) {
+                const QJsonObject item = edit.toObject();
+                const QString part = diffFromStrings(str(item.value("old_string")), str(item.value("new_string")));
+                diff += (diff.isEmpty() || part.isEmpty() ? QString() : QStringLiteral("\n")) + part;
+            }
+        if (!diff.isEmpty())
+            entry.sections << TraceSection{"diff", clip(diff), false, true};
+    }
+    return entry;
+}
+
 // ---- Operations ----
 
 void ClaudeConversation::reset() {

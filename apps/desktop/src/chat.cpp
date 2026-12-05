@@ -404,6 +404,7 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
         map.insert("usage", owner.conversation ? owner.conversation->usageOf(turn.id) : QVariantMap());
         map.insert("traceOpen", !owner.openTraces.contains(turn.id));
         map.insert("openEntries", opened);
+        map.insert("cards", owner.live ? owner.live->asks()->cards(turn.id) : QVariantList());
         return map;
     }
     QVariantList chips;
@@ -634,7 +635,11 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"error", t.live ? t.live->error() : QVariantMap()},
             {"usage", t.live ? t.live->usage() : QVariantMap()},
             {"setup", t.sending && !t.live ? QString("checking") : t.setupProblem},
-            {"forked", !t.forkFrom.isEmpty()}};
+            {"forked", !t.forkFrom.isEmpty()},
+            {"permissionMode", t.live ? (t.live->permissionMode().isEmpty() ? QString("default") : t.live->permissionMode())
+                                      : !t.permissionMode.isEmpty() ? t.permissionMode
+                                                                    : QString("default")},
+            {"pending", t.live ? t.live->asks()->pending() : QVariantList()}};
 }
 
 void Chat::refreshClaudeInfo() {
@@ -1040,6 +1045,7 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
     } else {
         options.resumeId = t.claudeId;
     }
+    options.permissionMode = t.permissionMode;
     auto *live = new ClaudeLiveSession(m_code, t.conversation, options, this);
     t.live = live;
     const QString key = t.key;
@@ -1051,6 +1057,16 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (activeKey() == key)
             refreshActive();
         emit composerChanged();
+    });
+    connect(live, &ClaudeLiveSession::turnFinished, this, [this, key](bool failed, bool interrupted) {
+        if (!interrupted)
+            notifyClaude(key, failed ? tr("The turn failed") : tr("The turn is done"));
+    });
+    connect(live->asks(), &ClaudeAsks::asked, this, [this, key](const QVariantMap &card) {
+        const QString kind = card.value("kind").toString();
+        notifyClaude(key, kind == "question" ? tr("Claude asks you a question")
+                          : kind == "plan"   ? tr("Claude waits for your approval of the plan")
+                                             : tr("Claude asks permission to use %1").arg(card.value("tool").toString()));
     });
     connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid, qint64 previous) {
         if (Tab *owner = tab(key); owner && pid)
@@ -1134,6 +1150,40 @@ void Chat::performClaudeSend(const QString &key, const QString &text) {
     emit composerChanged();
     changed();
     refreshActive();
+}
+
+void Chat::notifyClaude(const QString &key, const QString &body) {
+    if (!m_notifier || m_workspace->windowActive())
+        return;
+    if (const Tab *owner = tab(key))
+        m_notifier(owner->title.isEmpty() ? tr("Claude Code") : owner->title, body);
+}
+
+void Chat::answerClaudeAsk(const QString &requestId, const QString &choice) {
+    if (front() && front()->live)
+        front()->live->asks()->answer(requestId, choice);
+}
+
+void Chat::chooseClaudeOption(const QString &requestId, int question, const QString &label) {
+    if (front() && front()->live)
+        front()->live->asks()->chooseOption(requestId, question, label);
+}
+
+void Chat::submitClaudeQuestion(const QString &requestId) {
+    if (front() && front()->live)
+        front()->live->asks()->submitQuestion(requestId);
+}
+
+void Chat::setClaudePermissionMode(const QString &mode) {
+    Tab *current = front();
+    if (!current || current->kind != "claude" || !ClaudeLiveSession::isOfferedMode(mode))
+        return;
+    if (current->live)
+        current->live->setPermissionMode(mode); // the process answers for itself, and takes it back if it refuses
+    else
+        current->permissionMode = mode;
+    refreshClaudeInfo();
+    emit composerChanged();
 }
 
 void Chat::retryClaude() {

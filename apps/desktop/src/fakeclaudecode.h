@@ -33,6 +33,11 @@ public:
     bool terminated() const { return m_terminated; }
     // Play the next turn of the loaded recording after every user message written.
     void setAutoAnswer(bool on) { m_autoAnswer = on; }
+    // A replayed recording stops after a `can_use_tool` request of the CLI until the app
+    // answers it (or interrupts, which makes the CLI withdraw it), like the real process:
+    // what follows in the recording is the consequence of the answer it was recorded with.
+    // The id of the request the replay waits on, "" when none.
+    QString awaitingAnswer() const { return m_awaiting; }
 
     // ---- What the "CLI" says ----
     // One stdout line now.
@@ -79,6 +84,7 @@ protected:
 
 private:
     void rewrite(QJsonObject &object);
+    void releaseHold();
     void reply(const QJsonObject &request);
 
     ClaudeStartOptions m_options;
@@ -92,6 +98,7 @@ private:
     bool m_autoAnswer = false;
     bool m_inputClosed = false;
     bool m_terminated = false;
+    QString m_awaiting;
 };
 
 // A ClaudeCode with no computer behind it: for the offscreen tests and `--demo`.

@@ -99,6 +99,8 @@ public:
     // Ticket 272: the `claude` of the Claude Code Session tabs, a fake that records what
     // was written and plays recorded streams (tests/fixtures/claude-stream). Never the real one.
     FakeClaudeCode claudeCode;
+    // Ticket 274: what the chat would have sent to the desktop's notifications, as (title, body).
+    QList<QPair<QString, QString>> notifications;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

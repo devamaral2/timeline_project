@@ -16,9 +16,20 @@ void FakeClaudeProcess::write(const QByteArray &bytes) {
     if (object.isEmpty())
         return;
     m_sent << object;
-    if (object.value("type").toString() == "control_request" && m_answerControl)
+    const QString type = object.value("type").toString();
+    if (!m_awaiting.isEmpty()
+        && ((type == "control_response" && object.value("response").toObject().value("request_id").toString() == m_awaiting)
+            || (type == "control_request" && object.value("request").toObject().value("subtype").toString() == "interrupt")))
+        releaseHold();
+    if (type == "control_request" && m_answerControl)
         reply(object);
-    else if (object.value("type").toString() == "user" && m_autoAnswer)
+    else if (type == "user" && m_autoAnswer)
+        QTimer::singleShot(0, this, [this] { playThroughResult(); });
+}
+
+void FakeClaudeProcess::releaseHold() {
+    m_awaiting.clear();
+    if (m_autoAnswer)
         QTimer::singleShot(0, this, [this] { playThroughResult(); });
 }
 
@@ -137,20 +148,25 @@ void FakeClaudeProcess::rewrite(QJsonObject &object) {
 }
 
 void FakeClaudeProcess::play(int count) {
-    for (int i = 0; i < count && m_position < m_fixture.size(); ++i) {
+    for (int i = 0; i < count && m_position < m_fixture.size() && m_awaiting.isEmpty(); ++i) {
         QJsonObject object = m_fixture.at(m_position++);
         rewrite(object);
+        if (object.value("type").toString() == "control_request"
+            && object.value("request").toObject().value("subtype").toString() == "can_use_tool")
+            m_awaiting = object.value("request_id").toString();
         receiveLine(object);
     }
 }
 
 void FakeClaudeProcess::playUntilResult() {
-    while (m_position < m_fixture.size() && m_fixture.at(m_position).value("type").toString() != "result")
+    while (m_position < m_fixture.size() && m_awaiting.isEmpty() && m_fixture.at(m_position).value("type").toString() != "result")
         play(1);
 }
 
 void FakeClaudeProcess::playThroughResult() {
     playUntilResult();
+    if (!m_awaiting.isEmpty())
+        return;
     play(1);
     while (m_position < m_fixture.size()) {
         const QJsonObject &next = m_fixture.at(m_position);

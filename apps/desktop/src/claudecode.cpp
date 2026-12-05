@@ -27,7 +27,8 @@ QStringList claudeArguments(const ClaudeStartOptions &options) {
     if (!options.effort.isEmpty())
         args << "--effort" << options.effort;
     if (!options.permissionMode.isEmpty())
-        args << "--permission-mode" << options.permissionMode;
+        // The control request calls the ordinary mode `default`; the flag calls it `manual`.
+        args << "--permission-mode" << (options.permissionMode == "default" ? QStringLiteral("manual") : options.permissionMode);
     args << options.extraArgs;
     // Last: `-w` takes an optional name, which must not swallow another option.
     if (options.useWorktree) {

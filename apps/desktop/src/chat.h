@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
+#include <functional>
 
 #include "apiclient.h"
 #include "session.h"
@@ -206,6 +207,23 @@ public:
     Q_INVOKABLE void confirmClose();
     Q_INVOKABLE void dismissClose();
 
+    // ---- Permissions, questions and the mode of a Claude Code Session (ticket 274) ----
+    // `activeClaude.pending` lists the cards waiting for an answer and each turn carries its
+    // `cards` (see ClaudeAsks); `activeClaude.permissionMode` is the mode of the session
+    // ("default", "acceptEdits" or "plan"; whatever else the CLI reports is shown as it is).
+    // "once", "always" or "deny" for a permission or plan card (a plan approves with "once").
+    Q_INVOKABLE void answerClaudeAsk(const QString &requestId, const QString &choice);
+    // Picks an option of a question card; submits when the card is one single choice question.
+    Q_INVOKABLE void chooseClaudeOption(const QString &requestId, int question, const QString &label);
+    Q_INVOKABLE void submitClaudeQuestion(const QString &requestId);
+    // The mode of the session in front (default, acceptEdits, plan): before the first message it is
+    // what the process starts with, after it the live process is told. Any other mode is refused.
+    Q_INVOKABLE void setClaudePermissionMode(const QString &mode);
+    // How a turn that ends, or a request for an answer, reaches the user while the window is
+    // inactive: (title, body). main.cpp sends a desktop notification, tests record the calls.
+    using Notifier = std::function<void(const QString &title, const QString &body)>;
+    void setNotifier(Notifier notifier) { m_notifier = std::move(notifier); }
+
     // ---- Turns ----
     Q_INVOKABLE void toggleTrace(const QString &turnId);
     // Opens or closes one entry of a turn's trace (its result, diff or report).
@@ -278,6 +296,8 @@ private:
         qint64 ownedPid = 0; // the last pid of this tab's own process (it is not "elsewhere")
         QString forkFrom;    // the session a fork was made from, until the copy exists
         QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
+        // Ticket 274: chosen before the process exists ("" leaves the user's own default).
+        QString permissionMode;
     };
 
     Tab *tab(const QString &key);
@@ -311,6 +331,7 @@ private:
     void sendClaude(Tab &tab);
     void performClaudeSend(const QString &key, const QString &text);
     ClaudeLiveSession *ensureLive(Tab &tab);
+    void notifyClaude(const QString &key, const QString &body);
     void removeTab(const QString &key);
 
     ApiClient *m_api;
@@ -325,6 +346,7 @@ private:
     ClaudeSessions *m_claude = nullptr;
     ClaudeCode *m_code = nullptr;
     QVariantMap m_closeConfirm;
+    Notifier m_notifier;
     QString m_closeKey;
     QString m_setup = "unknown"; // unknown | ready (checked, until a start fails) | missing | notLoggedIn
     QVariantList m_activeTurns;

@@ -45,6 +45,11 @@
 // Known limits: the lines are shown in file order (a rewind leaves its old
 // branch in the list); messages queued mid-turn (`attachment/queued_command`)
 // and the text of a subagent are not shown.
+// What a tool call is about to do, as the trace entry it will become (a permission card
+// shows it before the tool runs): the same summary and sections, plus, for a Write, Edit
+// or MultiEdit, the diff it would make. `cwd` shortens the paths.
+TraceEntry claudeToolPreview(const QString &name, const QJsonObject &input, const QString &cwd);
+
 class ClaudeConversation : public QObject {
     Q_OBJECT
 

@@ -68,6 +68,18 @@ private slots:
         QCOMPARE(args.mid(args.size() - 2), QStringList({"-w", "wt"}));
     }
 
+    void theDefaultPermissionModeIsSpelledManualOnTheCommandLine() {
+        // `set_permission_mode` says `default`, but `--permission-mode default` is refused by the CLI.
+        ClaudeStartOptions o;
+        o.permissionMode = "default";
+        const QStringList args = claudeArguments(o);
+        QCOMPARE(args.at(args.indexOf("--permission-mode") + 1), QString("manual"));
+        o.permissionMode = "acceptEdits";
+        const QStringList edits = claudeArguments(o);
+        QCOMPARE(edits.at(edits.indexOf("--permission-mode") + 1), QString("acceptEdits"));
+        QVERIFY(!claudeArguments(ClaudeStartOptions()).contains("--permission-mode"));
+    }
+
     void theEnvironmentDropsWhatAClaudeSessionAroundTheAppLeaksIn() {
         QProcessEnvironment inherited;
         inherited.insert("PATH", "/usr/bin");
