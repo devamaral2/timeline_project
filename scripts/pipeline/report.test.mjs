@@ -55,6 +55,10 @@ async function fakeApi(handler = (_request, res) => reply(res, 200)) {
       const raw = Buffer.concat(chunks).toString("utf8");
       const record = { method: req.method, url: req.url, headers: req.headers, raw, body: raw ? JSON.parse(raw) : null };
       requests.push(record);
+      // O cliente que fecha o socket antes de a resposta sair (um pedido abortado) fica registrado.
+      res.on("close", () => {
+        record.closed = !res.writableFinished;
+      });
       handler(record, res, requests.length);
     });
   });
@@ -650,8 +654,28 @@ test("um pedido pendurado e abortado quando o prazo estoura", async () => {
   try {
     const { reporter, warnings } = makeReporter(api, { drainMs: 100, requestTimeoutMs: 60_000 });
     newState(dir, { onChange: reporter.observe });
+    // O servidor recebeu o pedido e nao responde: o drain estoura o prazo e o CLIENTE tem de fecha-lo (sem a limpeza do teste).
+    await waitFor(() => api.requests.length === 1);
     const started = Date.now();
     await reporter.drain();
+    assert.ok(Date.now() - started < 2000);
+    assert.ok(warnings.some((message) => /esvaziamento/.test(message)));
+    await waitFor(() => api.requests[0].closed === true, 2000);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("`drain` aceita um prazo proprio, menor que o do relator", async () => {
+  const api = await fakeApi((_request, res) => reply(res, 503));
+  const { dir, done } = scratch();
+  try {
+    const { reporter, warnings } = makeReporter(api, { drainMs: 60_000, retryWindowMs: 60_000 });
+    const run = newState(dir, { onChange: reporter.observe });
+    run.finish("failed", "x");
+    const started = Date.now();
+    await reporter.drain({ timeoutMs: 120 });
     assert.ok(Date.now() - started < 2000);
     assert.ok(warnings.some((message) => /esvaziamento/.test(message)));
   } finally {
