@@ -18,10 +18,13 @@ const iso = (ms) => new Date(ms).toISOString();
  *   pid?: number,
  *   now?: () => number,
  *   groups: { id: string, title: string, steps: { name: string, soft?: boolean }[] }[],
+ *   onChange?: (state: object) => void,
  * }} input `dir` e a pasta de logs do commit. Uma etapa `soft` que falha vira aviso (APK, extensao): nao
  *   desfaz o deploy. Uma etapa derrubada porque outra do grupo falhou fica `stopped`, nao `failed`.
+ *   `onChange` recebe o estado a cada gravacao (inclusive a primeira, do construtor): e o ponto em que o relator
+ *   do deploy (report.mjs) se liga. Um gancho que quebra e ignorado, como uma falha ao gravar.
  */
-export function createRunState({ dir, sha, message = "", pid = process.pid, now = Date.now, groups }) {
+export function createRunState({ dir, sha, message = "", pid = process.pid, now = Date.now, groups, onChange }) {
   const state = {
     version: 1,
     sha,
@@ -54,6 +57,9 @@ export function createRunState({ dir, sha, message = "", pid = process.pid, now 
       const temp = join(dir, `${RUN_FILE}.tmp`);
       writeFileSync(temp, JSON.stringify(state));
       renameSync(temp, join(dir, RUN_FILE));
+    } catch {}
+    try {
+      onChange?.(state);
     } catch {}
   };
   save();
