@@ -124,7 +124,7 @@ describe("os tetos de log do deploy", () => {
         if (property !== "get") return Reflect.get(target, property, target);
         return async (...args: Parameters<typeof target.get>) => {
           const row = await target.get(...args);
-          if (!appended && row && "received" in row) {
+          if (!appended && typeof row === "object" && row !== null && "received" in row) {
             appended = true;
             await put("unit", 4, "bbbb");
           }
