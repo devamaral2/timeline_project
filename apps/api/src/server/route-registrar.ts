@@ -125,7 +125,7 @@ export function registerApiRoutes(
     const message = error instanceof Error ? error.message : "Invalid request";
     if (status >= 500) logger.error(message, error instanceof Error ? error.stack : undefined);
     else logger.warn(`${status} — ${message}`);
-    reply.code(status).send({ error: message });
+    reply.code(status).send({ error: message, ...(error instanceof HttpError ? error.details : undefined) });
   });
 
   for (const route of routes) {

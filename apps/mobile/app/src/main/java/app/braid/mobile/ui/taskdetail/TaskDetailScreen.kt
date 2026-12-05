@@ -78,6 +78,7 @@ import app.braid.mobile.domain.task.RequestRelation
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDetail
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskRequest
 import app.braid.mobile.domain.task.TaskStatus
@@ -111,6 +112,11 @@ fun TaskDetailPage(
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // A tarefa de deploy não é um pedido: o detalhe dela lê o instantâneo que o pipeline relatou, antes do ramo de agente.
+    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Deploy) {
+        DeployTaskPage(onBack = onBack)
+        return
+    }
     // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
     if ((state as? TaskDetailUiState.Content)?.task?.actor == TaskActor.Agent) {
         AgentTaskPage(

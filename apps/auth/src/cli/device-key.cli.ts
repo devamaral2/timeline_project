@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   try {
     if (args.command === "issue") {
       const issued = await new IssueDeviceKeyUseCase(new PostgresUserRepository(database), keys, clock, new CryptoSecretGenerator())
-        .execute({ email: args.email, label: args.label, context });
+        .execute({ email: args.email, label: args.label, permission: args.permission, context });
       // A chave aparece uma unica vez: guarde-a no 1Password. So o hash fica no banco.
       process.stdout.write(`keyId=${issued.keyId}\nuserId=${issued.userId}\nkey=${issued.key}\n`);
     } else {

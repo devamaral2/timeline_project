@@ -63,6 +63,16 @@ const saved = [
 ];
 
 /**
+ * O deploy (ADR 0031) rodando entra na gaveta; o que terminou, falhou ou foi interrompido sai dela.
+ */
+const deploys = [
+  card({ id: "deploy-running", name: "Deploy braid 14/09/2026 11:00:00", kind: "deploy", status: "running", startedAt: "2026-09-14T14:00:00.000Z" }),
+  card({ id: "deploy-completed", name: "Deploy braid 14/09/2026 10:00:00", kind: "deploy", status: "completed", startedAt: "2026-09-14T13:00:00.000Z" }),
+  card({ id: "deploy-failed", name: "Deploy braid 14/09/2026 09:00:00", kind: "deploy", status: "failed", startedAt: "2026-09-14T12:00:00.000Z" }),
+  card({ id: "deploy-interrupted", name: "Deploy braid 14/09/2026 08:00:00", kind: "deploy", status: "interrupted", startedAt: "2026-09-14T11:00:00.000Z" }),
+];
+
+/**
  * A conversa do assistente (tarefa `chat`, spec 135) é uma linha de agente como as outras: em andamento entra na gaveta,
  * terminada sai. As duas em andamento são conversas diferentes, rodando juntas.
  */
@@ -83,6 +93,7 @@ export function executionFixtures(): Record<string, unknown> {
     "execution-list-empty": [],
     "execution-list-saved": saved,
     "execution-list-chat": chats,
+    "execution-list-deploy": deploys,
     /** As regras da gaveta, calculadas pelas funções do web sobre as listas acima. */
     "execution-rules": {
       peek: EXECUTION_PEEK,
@@ -93,6 +104,7 @@ export function executionFixtures(): Record<string, unknown> {
         empty: { input: "execution-list-empty", runs: executionRunsOf([]).map((item) => item.id) },
         saved: { input: "execution-list-saved", runs: executionRunsOf(saved).map((item) => item.id) },
         chat: { input: "execution-list-chat", runs: executionRunsOf(chats).map((item) => item.id) },
+        deploy: { input: "execution-list-deploy", runs: executionRunsOf(deploys).map((item) => item.id) },
       },
       shown: [0, 1, 2, 3, 4, 5, 9].flatMap((total) => MODES.map((mode) => ({ mode, total, shown: shownRowCount(mode, total) }))),
       grows: MODES.flatMap((from) => MODES.map((to) => ({ from, to, grows: drawerGrows(from, to) }))),

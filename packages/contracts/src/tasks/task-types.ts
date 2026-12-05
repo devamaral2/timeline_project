@@ -8,7 +8,7 @@ export type HumanTaskKind = "common" | "meal" | "sleep" | "training";
  * pedido da edicao por IA, da voz e do pedido de uma tarefa de agente; `chat` e a
  * conversa do assistente, uma tarefa que cresce a cada turno (ADR 0026);
  * `save_content` e a pagina de texto guardada pela extensao; `save_content_with_transcription` e o video do YouTube guardado
- * para transcrever.
+ * para transcrever; `deploy` e a tarefa que acompanha uma execucao do pipeline local de deploy (ADR 0031).
  */
 export type AgentRequestKind =
   | "request"
@@ -19,12 +19,14 @@ export type AgentRequestKind =
   | "build_request"
   | "inquiry_request"
   | "review_request"
-  | "cron";
+  | "cron"
+  | "deploy";
 
 /**
  * `step` e o passo em que um pedido se desdobra; nao aparece na agenda nem na
  * lista de pedidos. `save_content` e `save_content_with_transcription` tambem
- * ficam fora da agenda (ADR 0021), mas aparecem na lista de pedidos.
+ * ficam fora da agenda (ADR 0021), mas aparecem na lista de pedidos; `deploy` tambem fica fora da agenda e aparece na
+ * lista de tarefas e na gaveta de execucao enquanto roda.
  */
 export type AgentTaskKind = AgentRequestKind | "step";
 

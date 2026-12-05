@@ -57,8 +57,9 @@ export const stepRow = rowDecoder({
   finishedAt: tasks.columns.finishedAt,
 });
 
-// `tasks_requests_idx`: pedidos do usuario, nunca passos.
-export const REQUEST_FILTER = sql`e.actor = 'agent' AND e.kind <> 'step' AND e.deleted_at IS NULL`;
+// `tasks_requests_idx`: pedidos do usuario, nunca passos. O deploy e relatado pelo pipeline, nao pedido ao agente: fica
+// fora da lista e do cancelamento (o `kind <> 'step'` continua no filtro para o indice parcial valer).
+export const REQUEST_FILTER = sql`e.actor = 'agent' AND e.kind <> 'step' AND e.kind <> 'deploy' AND e.deleted_at IS NULL`;
 export const REQUEST_SELECT = sql`
   SELECT e.id AS id, e.user_id AS "userId", e.kind AS kind, e.status AS status, e.situation AS situation, e.name AS name,
     e.data AS data, e.created_at AS "createdAt", e.updated_at AS "updatedAt", e.finished_at AS "finishedAt",

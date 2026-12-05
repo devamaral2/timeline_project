@@ -1,7 +1,11 @@
-const USAGE = "usage: device-key issue --email EMAIL [--label LABEL] | device-key revoke --id KEY_ID";
+import { TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
+import { DEVICE_PERMISSIONS, type DevicePermission } from "../domain/device-keys/device-key";
+
+const USAGE =
+  "usage: device-key issue --email EMAIL [--label LABEL] [--permission PERMISSION] | device-key revoke --id KEY_ID";
 
 export type DeviceKeyCommand =
-  | { command: "issue"; email: string; label: string }
+  | { command: "issue"; email: string; label: string; permission: DevicePermission }
   | { command: "revoke"; keyId: string };
 
 function options(values: string[], allowed: readonly string[]): Record<string, string> {
@@ -18,9 +22,11 @@ function options(values: string[], allowed: readonly string[]): Record<string, s
 export function parseDeviceKeyArgs(argv: string[]): DeviceKeyCommand {
   const [command, ...rest] = argv;
   if (command === "issue") {
-    const given = options(rest, ["--email", "--label"]);
+    const given = options(rest, ["--email", "--label", "--permission"]);
     if (!given["--email"]) throw new Error(USAGE);
-    return { command, email: given["--email"], label: given["--label"] ?? "transcription-service" };
+    const permission = given["--permission"] ?? TRANSCRIPTION_WORK_PERMISSION;
+    if (!(DEVICE_PERMISSIONS as readonly string[]).includes(permission)) throw new Error(USAGE);
+    return { command, email: given["--email"], label: given["--label"] ?? "transcription-service", permission: permission as DevicePermission };
   }
   if (command === "revoke") {
     const given = options(rest, ["--id"]);

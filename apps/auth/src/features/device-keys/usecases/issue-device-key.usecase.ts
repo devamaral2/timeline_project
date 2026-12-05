@@ -5,6 +5,7 @@ import type { DeviceKeyRepository } from "../../../auth-core/persistence/postgre
 import type { UserReader } from "../../../auth-core/persistence/postgres-user.repository";
 import { hashSecretToken } from "../../../auth-core/security/secret-token";
 import { DEVICE_KEY_PREFIX, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
+import type { DevicePermission } from "../../../domain/device-keys/device-key";
 import { canSignIn, normalizeEmail } from "../../../domain/users/user";
 
 /** Emite uma chave para um usuario ativo. A chave em claro so existe neste retorno. */
@@ -16,7 +17,7 @@ export class IssueDeviceKeyUseCase {
     private readonly secrets: SecretGenerator,
   ) {}
 
-  async execute(input: { email: string; label: string; context: RequestContext }): Promise<{ keyId: string; userId: string; key: string }> {
+  async execute(input: { email: string; label: string; permission?: DevicePermission; context: RequestContext }): Promise<{ keyId: string; userId: string; key: string }> {
     const user = await this.users.findByEmail(normalizeEmail(input.email));
     if (!user || !canSignIn(user)) throw new Error("active user not found");
 
@@ -24,7 +25,7 @@ export class IssueDeviceKeyUseCase {
     const keyId = this.secrets.randomId();
     await this.keys.issue({
       id: keyId, userId: user.id, label: input.label, keyHash: hashSecretToken(key),
-      permission: TRANSCRIPTION_WORK_PERMISSION, now: this.clock.now(), context: input.context,
+      permission: input.permission ?? TRANSCRIPTION_WORK_PERMISSION, now: this.clock.now(), context: input.context,
     });
     return { keyId, userId: user.id, key };
   }

@@ -6,7 +6,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
+import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
@@ -46,7 +46,7 @@ const declaredRoutes: string[] = [
  * Rotas do catálogo que o web não chama: quem chama é outro cliente. A extensão do navegador
  * (`apps/extension/src/api.ts`) guarda a página lida por `daily-reading`; o serviço local de transcrição reserva,
  * renova e entrega os pedidos pelas três rotas `transcription-worker`, com a chave de dispositivo; o MCP (`apps/mcp`)
- * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`, e guarda a noite de sono lida do relógio pela `save_sleep_night`.
+ * põe a conversa num projeto, a pedido da pessoa no chat, pela ferramenta `set_conversation_project`, e guarda a noite de sono lida do relógio pela `save_sleep_night`; o pipeline local de deploy relata a execução por `deploy-report`, com a chave de dispositivo de deploy.
  */
 const otherClientRoutes: string[] = [
   "POST /api/tasks/daily-reading",
@@ -55,6 +55,8 @@ const otherClientRoutes: string[] = [
   "POST /api/transcription-worker/next",
   "POST /api/transcription-worker/lease",
   "POST /api/transcription-worker/deliver",
+  "PUT /api/deploy-report/runs/{runId}",
+  "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
 ];
 
@@ -131,6 +133,8 @@ const cases: Case[] = [
     listTrackedTasks: () => listTrackedTasks(),
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
+    getDeployRun: () => getDeployRun("ID"),
+    getDeployStepLog: () => getDeployStepLog("ID", "ID", 0),
     updateTask: () => updateTask("ID", anyBody()),
     deleteTask: () => deleteTask("ID"),
     setTaskSituation: () => setTaskSituation("ID", "reviewed"),

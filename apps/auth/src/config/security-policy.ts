@@ -1,4 +1,4 @@
-import { TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
+import { DEPLOY_LOG_BODY_LIMIT_BYTES, DEPLOY_REPORT_BODY_LIMIT_BYTES, TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
 
 /** Security durations and limits are deliberately not deployment knobs. */
 export const SECURITY_POLICY = {
@@ -21,4 +21,14 @@ export const SECURITY_POLICY = {
    */
   deliveryBodyPaths: ["/api/transcription-worker/deliver"],
   maxDeliveryBodyBytes: TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
+  /**
+   * O relato de deploy do pipeline local (`/api/deploy-report/*`): o instantaneo da execucao e pequeno, mas tem teto
+   * proprio, separado do das demais rotas de dispositivo (ADR 0031).
+   */
+  maxDeployReportBodyBytes: DEPLOY_REPORT_BODY_LIMIT_BYTES,
+  /**
+   * O pedaco de log da etapa (`PUT /api/deploy-report/runs/:runId/steps/:stepId/log`): o log tem bytes ESC, que viram 6
+   * bytes em JSON, entao o corpo chega a seis vezes o texto e tem teto proprio, acima do do instantaneo.
+   */
+  maxDeployLogBodyBytes: DEPLOY_LOG_BODY_LIMIT_BYTES,
 } as const;

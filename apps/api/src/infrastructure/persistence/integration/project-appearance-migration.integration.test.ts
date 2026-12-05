@@ -2,10 +2,10 @@ import { DatabaseSync, loadMigrations, migrateDatabase } from "@repo/sqlite";
 import { expect, test } from "vitest";
 import { API_MIGRATIONS_DIR } from "../database/api-database";
 
-/** A migration `0007_glifo_e_cor_do_projeto` acrescenta `glyph` e `color` opcionais em `projects`. */
+/** A migration `0010_glifo_e_cor_do_projeto` acrescenta `glyph` e `color` opcionais em `projects`. */
 test("a migration de glifo e cor do projeto preserva projetos existentes com NULL e valida os valores permitidos", () => {
   const migrations = loadMigrations(API_MIGRATIONS_DIR);
-  const index = migrations.findIndex((migration) => migration.name.startsWith("0007_"));
+  const index = migrations.findIndex((migration) => migration.name.startsWith("0010_"));
   expect(index).toBeGreaterThan(0);
   const db = new DatabaseSync(":memory:");
   migrateDatabase(db, { migrations: migrations.slice(0, index) });

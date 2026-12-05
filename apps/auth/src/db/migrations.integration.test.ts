@@ -59,3 +59,15 @@ it("rejects an unknown authentication method and a refresh token that is not val
   const row = (await db.query("SELECT amr, auth_time FROM sessions WHERE id = 's1'")).rows[0];
   expect(row).toEqual({ amr: ["pwd"], auth_time: at });
 });
+
+it("accepts a device key for the transcription service or the deploy report, and nothing else", async () => {
+  fixture = await createAuthTestDatabase();
+  const db = fixture.open();
+  const at = new Date("2026-12-04T00:00:00.000Z");
+  await db.query("INSERT INTO users (id, email, name, password_hash, status, created_at, updated_at) VALUES ('u', 'u@example.com', 'U', 'h', 'active', $1, $1)", [at]);
+  const insert = "INSERT INTO device_keys (id, user_id, label, permission, key_hash, created_at) VALUES ($1, 'u', 'pc', $2, $3, $4)";
+  await db.query(insert, ["k1", "transcription:work", "h1", at]);
+  await db.query(insert, ["k2", "deploy:report", "h2", at]);
+  await expect(db.query(insert, ["k3", "task:manage", "h3", at])).rejects.toThrow(/CHECK/);
+  await expect(db.query(insert, ["k4", "deploy:report", "h2", at])).rejects.toThrow(/UNIQUE/);
+});

@@ -9,6 +9,10 @@ import { updateProjectOperation } from "../features/update-project/update-projec
 import { createRecurrenceOperation } from "../features/create-recurrence/create-recurrence.route";
 import { createTaskOperation } from "../features/create-task/create-task.route";
 import { deliverTranscriptionOperation } from "../features/deliver-transcription/deliver-transcription.route";
+import { appendDeployLogOperation } from "../features/append-deploy-log/append-deploy-log.route";
+import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
+import { getDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
+import { reportDeployRunOperation } from "../features/report-deploy-run/report-deploy-run.route";
 import { deleteArtifactOperation } from "../features/delete-artifact/delete-artifact.route";
 import { deleteRecurrenceOperation } from "../features/delete-recurrence/delete-recurrence.route";
 import { deleteTaskOperation } from "../features/delete-task/delete-task.route";
@@ -64,6 +68,10 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   reserveTranscriptionOperation,
   renewTranscriptionLeaseOperation,
   deliverTranscriptionOperation,
+  reportDeployRunOperation,
+  getDeployRunOperation,
+  appendDeployLogOperation,
+  readDeployLogOperation,
   getTaskOperation,
   updateTaskOperation,
   setTaskSituationOperation,

@@ -28,6 +28,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "HERMES_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MCP_TOKEN", "MCP_OWNER_USER_ID",
   // Servico local de transcricao (apps/transcriber): roda no computador de casa, nao em `pnpm dev`.
   "TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN",
+  // Pipeline local (scripts/pipeline): o relato do deploy so liga quando o par existe; nao e de `pnpm dev`.
+  "DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY",
   // API e auth em SQLite (ADR 0024 e 0025): o Postgres antigo so serve a copia unica dos dados do auth e ao teardown
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
@@ -107,6 +109,13 @@ const SCOPES = Object.freeze({
       "TRANSCRIBER_CACHE_DAYS",
       "TRANSCRIBER_POLL_SECONDS",
     ],
+  },
+  // Relator do pipeline local (scripts/pipeline/report.mjs, ADR 0031): o endereco do gateway (Auth) e a chave de
+  // dispositivo com a permissao `deploy:report` formam o destino de producao. O pipeline carrega este escopo DENTRO do
+  // proprio processo (com prazo), nao por `secrets:exec`: uma queda do 1Password so desliga o relato.
+  "pipeline-runtime": {
+    required: [],
+    optional: ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"],
   },
   "web-build": {
     required: ["BACKEND_URL", "AUTH_SERVICE_URL"],

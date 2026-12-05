@@ -20,7 +20,7 @@ deterministicamente entre os outros 15 glifos pelo hash DJB2 do nome, mantendo a
 Em 2026-12-05 passou a ser possível editar o glifo e a cor de qualquer projeto na tela de detalhes do projeto (Web e
 Android) com opções predefinidas: 16 glifos (`PROJECT_GLYPHS`) e 8 cores específicas (`PROJECT_COLORS`: `teal`, `blue`,
 `violet`, `rose`, `coral`, `amber`, `green`, `neutral`), além de `null` para voltar à escolha automática. A migration
-`0007_glifo_e_cor_do_projeto` acrescenta as colunas opcionais `glyph` e `color` na tabela `projects`, expostas via
+`0010_glifo_e_cor_do_projeto` acrescenta as colunas opcionais `glyph` e `color` na tabela `projects`, expostas via
 `ProjectDto` e atualizadas via `PATCH /api/projects/{id}`.
 
 ## Contexto

@@ -20,11 +20,16 @@ export const AGENT_KINDS = [
   "inquiry_request",
   "review_request",
   "cron",
+  // A execucao do pipeline local de deploy, relatada por chave de dispositivo (ADR 0031).
+  "deploy",
   "step",
 ] as const;
 export const TASK_KINDS = [...HUMAN_KINDS, ...AGENT_KINDS] as const;
-/** Tarefas de agente que a agenda nunca mostra (ADR 0021); a lista de pedidos mostra as duas de conteudo, mas nao o passo. */
-export const OFF_AGENDA_KINDS = ["step", "save_content", "save_content_with_transcription"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
+/**
+ * Tarefas de agente que a agenda nunca mostra (ADR 0021, ADR 0031); a lista de pedidos mostra as duas de conteudo, mas
+ * nem o passo nem o deploy.
+ */
+export const OFF_AGENDA_KINDS = ["step", "save_content", "save_content_with_transcription", "deploy"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
 /** Os tipos que a agenda aceita como filtro. */
 export const AGENDA_KINDS = TASK_KINDS.filter((kind) => !(OFF_AGENDA_KINDS as readonly string[]).includes(kind));
 

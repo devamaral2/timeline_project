@@ -1,3 +1,4 @@
+import type { DeployRunSnapshot } from "@repo/contracts";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
 import {
   ACTORS,
@@ -86,6 +87,39 @@ export const tasks = defineTable("tasks", {
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
   deletedAt: c.timestamp.nullable(),
+});
+
+/** O estado mais recente que o pipeline local relatou de uma execucao de deploy (ADR 0031), uma linha por tarefa de deploy. */
+export const deployRuns = defineTable("deploy_runs", {
+  userId: c.text,
+  runId: c.text,
+  taskId: c.text,
+  snapshot: c.json<DeployRunSnapshot>(),
+  /** Quando a retencao apagou o texto dos logs da execucao; `null` enquanto o texto existe. */
+  logsRemovedAt: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+/** O log de uma etapa da execucao: quantos bytes do arquivo a API ja recebeu e se o teto de tamanho ja cortou o meio. */
+export const deployStepLogs = defineTable("deploy_step_logs", {
+  userId: c.text,
+  runId: c.text,
+  stepId: c.text,
+  received: c.integer,
+  cut: c.boolean,
+});
+
+/** Um pedaco guardado do log: onde comeca e quanto cobre no arquivo, o texto sem segredos e a hora em que chegou. */
+export const deployLogChunks = defineTable("deploy_log_chunks", {
+  userId: c.text,
+  runId: c.text,
+  stepId: c.text,
+  diskOffset: c.integer,
+  diskBytes: c.integer,
+  text: c.text,
+  textBytes: c.integer,
+  receivedAt: c.timestamp,
 });
 
 export const taskEntries = defineTable("task_entries", {

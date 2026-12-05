@@ -1,0 +1,1915 @@
+{
+  "deployLogLines": [
+    {
+      "name": "empty",
+      "args": [
+        []
+      ],
+      "result": []
+    },
+    {
+      "name": "plain",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 22,
+            "text": "> vitest run\n3 testes\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "> vitest run",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "3 testes",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "colors",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 257,
+            "text": "\u001b[32mverde\u001b[0m \u001b[92mverde claro\u001b[0m \u001b[33mamarelo\u001b[0m \u001b[93mamarelo claro\u001b[0m\n\u001b[31mvermelho\u001b[0m \u001b[91mvermelho claro\u001b[0m \u001b[2mesmaecido\u001b[22m normal \u001b[90mcinza\u001b[39m \u001b[30mpreto\u001b[0m\n\u001b[34mazul\u001b[0m \u001b[35mmagenta\u001b[0m \u001b[36mciano\u001b[0m \u001b[37mbranco\u001b[0m \u001b[94mazul claro\u001b[0m\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "verde",
+              "tone": "success"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "verde claro",
+              "tone": "success"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "amarelo",
+              "tone": "warning"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "amarelo claro",
+              "tone": "warning"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "vermelho",
+              "tone": "failure"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "vermelho claro",
+              "tone": "failure"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "esmaecido",
+              "tone": "dim"
+            },
+            {
+              "text": " normal ",
+              "tone": "plain"
+            },
+            {
+              "text": "cinza",
+              "tone": "dim"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "preto",
+              "tone": "dim"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "azul magenta ciano branco azul claro",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "extended",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 210,
+            "text": "\u001b[1;4;31;47mfalha negrito\u001b[0m\n\u001b[38;5;1mvermelho 256\u001b[0m \u001b[38;5;10mverde 256\u001b[0m \u001b[38;5;200mroxo 256\u001b[0m\n\u001b[38;2;31;2;32mrgb\u001b[0m \u001b[48;5;1;32mfundo e verde\u001b[0m \u001b[41mfundo\u001b[0m \u001b[2m\u001b[31mcor vence\u001b[39m esmaecido\u001b[0m\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "falha negrito",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "vermelho 256",
+              "tone": "failure"
+            },
+            {
+              "text": " ",
+              "tone": "plain"
+            },
+            {
+              "text": "verde 256",
+              "tone": "success"
+            },
+            {
+              "text": " roxo 256",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "rgb ",
+              "tone": "plain"
+            },
+            {
+              "text": "fundo e verde",
+              "tone": "success"
+            },
+            {
+              "text": " fundo ",
+              "tone": "plain"
+            },
+            {
+              "text": "cor vence",
+              "tone": "failure"
+            },
+            {
+              "text": " esmaecido",
+              "tone": "dim"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stripped",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 112,
+            "text": "a\u001b[2Kb\u001b[1;5Hc\u001b[?25ld\u001b[3Je\n\u001b]8;;https://exemplo.com\u001b\\link\u001b]8;;\u001b\\ fim\n\u001b]0;titulo\u0007texto\n\u001bctexto\u001b(Bmais\u001b7\na\u0007b\bc\u0000d\te\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "abcde",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "link fim",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "texto",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "textomais",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "abcd\te",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "escBeforeControl",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 18,
+            "text": "a\u001b\nb\n\u001b\u001b[31mx\n\u001b(\ny\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "a",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "b",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "x",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": []
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "y",
+              "tone": "failure"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "carriage",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 32,
+            "text": "10%\r50%\r100%\nlinha windows\r\nfim\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "100%",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "linha windows",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "fim",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "blanks",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 5,
+            "text": "a\n\nb\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 5,
+            "bytes": 3,
+            "text": "\nc\n",
+            "receivedAt": "2026-12-04T13:02:00.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "a",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": []
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "b",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": "10:02",
+          "segments": []
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "c",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twoChunks",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 4,
+            "text": "a\nb\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 4,
+            "bytes": 2,
+            "text": "c\n",
+            "receivedAt": "2026-12-04T13:05:10.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "a",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "b",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": "10:05",
+          "segments": [
+            {
+              "text": "c",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "colorCarries",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 12,
+            "text": "\u001b[31mfalhou\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 12,
+            "bytes": 12,
+            "text": "ainda falha\n",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "falhou",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "ainda falha",
+              "tone": "failure"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "midLine",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 10,
+            "text": "linha comp",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 10,
+            "bytes": 14,
+            "text": "rida\nseguinte\n",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "linha comprida",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "seguinte",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "splitEscape",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 6,
+            "text": "ok \u001b[3",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 6,
+            "bytes": 35,
+            "text": "2mverde\u001b[0m\u001b]8;;https://exemplo.com",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          },
+          {
+            "offset": 41,
+            "bytes": 6,
+            "text": "\u001b\\fim\n",
+            "receivedAt": "2026-12-04T13:01:50.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "ok ",
+              "tone": "plain"
+            },
+            {
+              "text": "verde",
+              "tone": "success"
+            },
+            {
+              "text": "fim",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stringControls",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 57,
+            "text": "a\u001b_carga apc\u001b\\b\u001bPcarga dcs\u001b\\c\u001bXcarga sos\u001b\\d\u001b^carga pm\u001b\\e\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 57,
+            "bytes": 16,
+            "text": "f\u001b_carga partida",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          },
+          {
+            "offset": 73,
+            "bytes": 4,
+            "text": "\u001b\\g\n",
+            "receivedAt": "2026-12-04T13:01:50.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "abcde",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "fg",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "escapeOnlyThenGap",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 5,
+            "text": "\u001b[31m",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 10,
+            "bytes": 3,
+            "text": "OK\n",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": null,
+          "cut": true,
+          "segments": [
+            {
+              "text": "[… trecho cortado pelo limite de tamanho do log …]",
+              "tone": "dim"
+            }
+          ]
+        },
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "OK",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "openLine",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 14,
+            "text": "pronta\nparcial",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "pronta",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "parcial",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cut",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 20,
+            "text": "\u001b[31mfim do começo\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 5020,
+            "bytes": 9,
+            "text": "retomada\n",
+            "receivedAt": "2026-12-04T13:09:00.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "fim do começo",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "cut": true,
+          "segments": [
+            {
+              "text": "[… trecho cortado pelo limite de tamanho do log …]",
+              "tone": "dim"
+            }
+          ]
+        },
+        {
+          "time": "10:09",
+          "segments": [
+            {
+              "text": "retomada",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cutAfterOpenLine",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 10,
+            "text": "sem quebra",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 110,
+            "bytes": 3,
+            "text": "fim",
+            "receivedAt": "2026-12-04T13:02:00.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "sem quebra",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "cut": true,
+          "segments": [
+            {
+              "text": "[… trecho cortado pelo limite de tamanho do log …]",
+              "tone": "dim"
+            }
+          ]
+        },
+        {
+          "time": "10:02",
+          "segments": [
+            {
+              "text": "fim",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "onlyTail",
+      "args": [
+        [
+          {
+            "offset": 5000,
+            "bytes": 9,
+            "text": "so o fim\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "so o fim",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accents",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 27,
+            "text": "✓ ação concluída 🚀\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "✓ ação concluída 🚀",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "deployLogEmptyMessage": [
+    {
+      "args": [
+        {
+          "state": "pending",
+          "note": null
+        }
+      ],
+      "result": "Sem log ainda. A etapa começa quando a anterior terminar."
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda. A etapa começa quando a anterior terminar."
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "Sem log ainda. A etapa começa quando a anterior terminar."
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "note": null
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "note": null
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "note": null
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "note": null
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "note": null
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "note": null
+        }
+      ],
+      "result": "Etapa pulada."
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "note": ""
+        }
+      ],
+      "result": "Etapa pulada."
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "note": "O unit falhou"
+        }
+      ],
+      "result": "O unit falhou"
+    }
+  ],
+  "isDeployLogLive": [
+    {
+      "args": [
+        {
+          "state": "pending"
+        },
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "pending"
+        },
+        true
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "pending"
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "running"
+        },
+        null
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running"
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running"
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "passed"
+        },
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "passed"
+        },
+        true
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "passed"
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "failed"
+        },
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "failed"
+        },
+        true
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "failed"
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "stopped"
+        },
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "stopped"
+        },
+        true
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "stopped"
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "warning"
+        },
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "warning"
+        },
+        true
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "warning"
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "skipped"
+        },
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "skipped"
+        },
+        true
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "skipped"
+        },
+        false
+      ],
+      "result": false
+    }
+  ],
+  "keepsReadingDeployLog": [
+    {
+      "args": [
+        {
+          "state": "pending",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "running",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "logBytes": 0
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "logBytes": 10
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        false
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "logBytes": 25
+        },
+        {
+          "chunks": [],
+          "nextOffset": 10,
+          "cut": false,
+          "removed": false
+        },
+        true
+      ],
+      "result": true
+    }
+  ]
+}
