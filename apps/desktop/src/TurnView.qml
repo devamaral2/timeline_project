@@ -45,14 +45,15 @@ Item {
     }
 
     objectName: "turnView"
-    x: ListView.view ? (ListView.view.width - width) / 2 : 0
-    width: contentWidth
+    // The row spans the list; the turn sits centred in it, at most 740 wide.
+    width: ListView.view ? ListView.view.width : contentWidth
     implicitHeight: column.implicitHeight
 
     ColumnLayout {
         id: column
 
-        width: parent.width
+        x: (root.width - width) / 2
+        width: root.contentWidth
         spacing: 14
 
         // The user's message, to the right.
@@ -65,8 +66,8 @@ Item {
                 Layout.fillWidth: true
             }
             Rectangle {
-                Layout.maximumWidth: root.width * 0.85
-                Layout.preferredWidth: Math.min(Math.max(measure.implicitWidth, chipRow.implicitWidth) + 32, root.width * 0.85)
+                Layout.maximumWidth: root.contentWidth * 0.85
+                Layout.preferredWidth: Math.min(Math.max(measure.implicitWidth, chipRow.implicitWidth) + 38, root.contentWidth * 0.85)
                 implicitHeight: bubble.implicitHeight + 24
                 radius: Math.min(10, theme.radius)
                 color: theme.surface
