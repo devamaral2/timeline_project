@@ -91,6 +91,22 @@ QStringList FakeClaudeProcess::userUuids() const {
     return out;
 }
 
+QList<QList<QJsonObject>> FakeClaudeProcess::userImages() const {
+    QList<QList<QJsonObject>> out;
+    for (const QJsonObject &object : m_sent) {
+        if (object.value("type").toString() != "user")
+            continue;
+        QList<QJsonObject> images;
+        const QJsonValue content = object.value("message").toObject().value("content");
+        if (content.isArray())
+            for (const QJsonValue &block : content.toArray())
+                if (block.toObject().value("type").toString() == "image")
+                    images << block.toObject().value("source").toObject();
+        out << images;
+    }
+    return out;
+}
+
 QJsonObject FakeClaudeProcess::responseTo(const QString &requestId) const {
     for (const QJsonObject &object : m_sent)
         if (object.value("type").toString() == "control_response"

@@ -307,7 +307,7 @@
   "Continue here": "Continuar aqui",
   "Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.": "O Claude Code não está instalado neste computador. Instale-o e rode `claude auth login` num terminal.",
   "Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.": "O Claude Code não está com login feito. Rode `claude auth login` num terminal e envie de novo.",
-  "Message Claude Code…": "Mensagem para o Claude Code…",
+  "Message Claude Code… (@ for files, paste an image)": "Mensagem para o Claude Code… (@ para arquivos, cole uma imagem)",
   "Claude Code is not signed in. Run `claude auth login` in a terminal, then try again.": "O Claude Code não está com login feito. Rode `claude auth login` num terminal e tente de novo.",
   "The usage limit of your Claude plan was reached. Try again when it resets.": "O limite de uso do seu plano do Claude foi atingido. Tente de novo quando ele renovar.",
   "The Claude servers are overloaded or failing. Try again in a moment.": "Os servidores do Claude estão sobrecarregados ou falhando. Tente de novo em instantes.",
@@ -327,5 +327,11 @@
   "Keep working": "Continuar trabalhando",
   "Stop and quit": "Parar e sair",
   "Stop and close": "Parar e fechar",
-  "Close the panel or this window, or stop the running Claude Code turn": "Fechar o painel ou esta janela, ou interromper o turno do Claude Code em andamento"
+  "Close the panel or this window, or stop the running Claude Code turn": "Fechar o painel ou esta janela, ou interromper o turno do Claude Code em andamento",
+  "Reading the folder…": "Lendo a pasta…",
+  "Files of the session's folder": "Arquivos da pasta da sessão",
+  "Remove the image": "Remover a imagem",
+  "At most 10 images go with one message": "No máximo 10 imagens por mensagem",
+  "That file is not an image Claude can read (png, jpeg, gif or webp)": "Esse arquivo não é uma imagem que o Claude lê (png, jpeg, gif ou webp)",
+  "Drop the image to attach it": "Solte a imagem para anexá-la"
 }

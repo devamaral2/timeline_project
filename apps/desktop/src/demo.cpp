@@ -3,7 +3,9 @@
 #include "filetree.h"
 #include "terminal.h"
 
+#include <QBuffer>
 #include <QDateTime>
+#include <QImage>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -363,6 +365,12 @@ void seedRunner(FakeLocalRunner &runner) {
         }
     }
     runner.setExists("/proc/4242");
+    // Ticket 276: what `git ls-files` lists in a Claude Code Session's folder, for the `@` list.
+    ProcessResult files;
+    files.exitCode = 0;
+    files.out = "README.md\npackage.json\nsrc/sync/index.ts\nsrc/sync/queue.ts\nsrc/sync/feed.ts\nsrc/login/redirect.ts\n"
+                "src/login/session.ts\ntests/sync/queue.test.ts\ntests/login/redirect.test.ts\ndocs/release notes.md\n";
+    runner.setResult("git -c core.quotepath=off ls-files --cached --others --exclude-standard", files);
     runner.setHandler([](const QString &, const QStringList &args, const QString &) {
         ProcessResult result;
         result.exitCode = 1;
@@ -712,6 +720,25 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
                                                  {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
     };
     workspace.openClaudeSession(closed);
+    if (scene == "mention") {
+        chat.setDraft("Look at @sy");
+        return;
+    }
+    if (scene == "images") {
+        // Two made-up pictures, as if pasted and dropped.
+        for (const QPair<QString, QColor> &picture : {QPair<QString, QColor>{"Screenshot 1.png", QColor("#3b82f6")},
+                                                       QPair<QString, QColor>{"error-dialog.png", QColor("#ef4444")}}) {
+            QImage image(640, 360, QImage::Format_RGB32);
+            image.fill(picture.second);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            chat.attachImageBytes(bytes, picture.first);
+        }
+        chat.setDraft("Why does this dialog show up after the rename?");
+        return;
+    }
     if (scene == "missing")
         code.setSetup(ClaudeSetup::Missing);
     else if (scene == "streaming")
