@@ -881,6 +881,14 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
                 delta(process, "So far the tests under `tests/sync` still pass, and the");
             });
         });
+    else if (scene == "bypass")
+        // The made-up CLI says it runs in the mode that skips every permission.
+        code.setOnStart([](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process] {
+                process->emitLine({{"type", "system"}, {"subtype", "status"}, {"status", QJsonValue::Null},
+                                   {"permissionMode", "bypassPermissions"}});
+            });
+        });
     else if (scene == "error")
         code.setOnStart([](FakeClaudeProcess *process) {
             QTimer::singleShot(250, process, [process] {
