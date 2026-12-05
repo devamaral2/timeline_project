@@ -140,7 +140,7 @@ Item {
                     font.pixelSize: 12
                     font.weight: kind === "cmd" ? Font.Medium : Font.Normal
                     font.italic: kind === "in"
-                    wrapMode: Text.WrapAnywhere
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
             }
 

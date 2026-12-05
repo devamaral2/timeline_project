@@ -1,5 +1,8 @@
 #include "demo.h"
 
+#include "filetree.h"
+#include "terminal.h"
+
 #include <QMap>
 #include <QTimer>
 
@@ -193,6 +196,132 @@ void seedRunner(FakeLocalRunner &runner) {
 
 void probe(const QUrl &url, std::function<void(bool)> done) {
     QTimer::singleShot(0, [done = std::move(done), answers = url.host() == "main.braid.local"] { done(answers); });
+}
+
+
+namespace {
+
+DirEntry folder(const QString &name) {
+    return {name, true, false, 0};
+}
+DirEntry doc(const QString &name, qint64 size = 1200) {
+    return {name, false, false, size};
+}
+
+// One made-up checkout: the folders Files lists, a few files with text, and
+// what `git status` says (one modified, one added, one untracked).
+void seedCheckout(FakeLocalRunner &runner, const QString &path, bool agenda) {
+    runner.setDir(path, {folder("apps"), folder("docs"), folder("node_modules"), folder("packages"), folder("scripts"),
+                         doc("AGENTS.md"), doc("package.json"), doc("pnpm-workspace.yaml"), doc("README.md")});
+    runner.setDir(path + "/apps", {folder("api"), folder("desktop"), folder("web")});
+    runner.setDir(path + "/apps/desktop", {folder("src"), folder("tests"), doc("CMakeLists.txt"), doc("README.md")});
+    runner.setDir(path + "/apps/desktop/src",
+                  {doc("FilesPanel.qml"), doc("Main.qml"), doc("filetree.cpp"), doc("filetree.h"), doc("logo.png", 4096)});
+    runner.setDir(path + "/apps/desktop/tests", {doc("tools_tests.cpp")});
+    runner.setDir(path + "/apps/api", {folder("src"), doc("package.json")});
+    runner.setDir(path + "/apps/web", {folder("src"), doc("package.json")});
+    runner.setDir(path + "/docs", {doc("runbook.md"), doc("mobile-parity.md")});
+    runner.setDir(path + "/packages", {folder("contracts"), folder("theme")});
+    runner.setDir(path + "/scripts", {doc("notes.md", 300), doc("release.sh")});
+    runner.setFile(path + "/README.md", "# Timeline\n\nA personal agent: chat tasks, agenda and artifacts.\n");
+    runner.setFile(path + "/package.json",
+                   "{\n  \"name\": \"timeline\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"turbo dev\",\n"
+                   "    \"build\": \"turbo build\",\n    \"test\": \"turbo test\"\n  }\n}\n");
+    runner.setFile(path + "/apps/desktop/src/Main.qml",
+                   "import QtQuick\nimport QtQuick.Controls\n\nApplicationWindow {\n    width: 1280\n    height: 800\n"
+                   "    visible: true\n    title: \"Candeia\"\n\n    Shortcut { sequence: \"Alt+1\"; onActivated: workspace.toggleTool(\"files\") }\n"
+                   "    Shortcut { sequence: \"Alt+4\"; onActivated: workspace.toggleTool(\"terminal\") }\n}\n");
+    runner.setFile(path + "/apps/desktop/src/filetree.h", "#pragma once\n\n// The folder tree of the worktree in front.\nclass FileTree;\n");
+    runner.setFile(path + "/apps/desktop/src/logo.png", QString("PNG") + QChar(0) + "binary");
+    runner.setFile(path + "/scripts/notes.md", "- check the deploy page\n- reply to the review\n");
+    const QString extra = agenda ? " M apps/desktop/src/filetree.h" : "";
+    runner.setResult("git -C " + path + " status --porcelain -z --untracked-files=normal",
+                     {true, false, 0,
+                      QString(" M apps/desktop/src/Main.qml") + QChar(0) + "A  apps/desktop/src/FilesPanel.qml" + QChar(0)
+                          + "?? scripts/notes.md" + QChar(0) + (extra.isEmpty() ? QString() : extra + QChar(0)),
+                      {}, {}});
+}
+
+} // namespace
+
+void seedTools(FakeLocalRunner &runner) {
+    const QString root = kReposRoot;
+    for (const char *project : {"timeline_project", "omarchy-notes", "casa"})
+        for (const DemoWorktree &worktree : worktreesOf(root + "/" + project))
+            seedCheckout(runner, worktree.path, worktree.path.contains("agenda"));
+}
+
+namespace {
+
+// Walks `paths` in order: opens a folder or selects a file, waiting for each
+// to be listed first.
+void reveal(FileTree *tree, QStringList paths, int tries = 0) {
+    if (paths.isEmpty())
+        return;
+    for (int row = 0; row < tree->rowCount(); ++row) {
+        if (tree->data(tree->index(row), FileTree::PathRole).toString() != paths.first())
+            continue;
+        paths.removeFirst();
+        if (tree->data(tree->index(row), FileTree::IsDirRole).toBool())
+            tree->toggle(row);
+        else
+            tree->select(row);
+        QTimer::singleShot(150, tree, [tree, paths] { reveal(tree, paths); });
+        return;
+    }
+    if (tries < 40)
+        QTimer::singleShot(100, tree, [tree, paths, tries] { reveal(tree, paths, tries + 1); });
+}
+
+} // namespace
+
+void scriptFiles(FileTree &tree) {
+    const QString root = QString(kReposRoot) + "/" + kConversationProject;
+    const QStringList paths = {root + "/apps", root + "/apps/desktop", root + "/apps/desktop/src",
+                               root + "/apps/desktop/src/Main.qml"};
+    if (!tree.root().isEmpty()) {
+        reveal(&tree, paths);
+        return;
+    }
+    auto *once = new QObject(&tree);
+    QObject::connect(&tree, &FileTree::rootChanged, once, [&tree, once, paths] {
+        if (tree.root().isEmpty())
+            return;
+        once->deleteLater();
+        reveal(&tree, paths);
+    });
+}
+
+void scriptTerminal(Terminal &terminal, FakeLocalRunner &runner) {
+    auto play = [&terminal, &runner](const QString &command, const QList<QPair<QString, bool>> &chunks, int exitCode) {
+        terminal.run(command);
+        FakeRunningProcess *process = runner.processes().last();
+        for (const auto &chunk : chunks)
+            process->emitOutput(chunk.first, chunk.second);
+        if (exitCode >= 0)
+            process->finish(exitCode);
+    };
+    auto begin = [&terminal, play] {
+        play("git status -sb", {{"## main...origin/main\n M apps/desktop/src/Main.qml\nA  apps/desktop/src/FilesPanel.qml\n?? scripts/notes.md\n", false}}, 0);
+        play("pnpm --filter @repo/contracts test", {{"> @repo/contracts@0.1.0 test\n> vitest run\n\n", false},
+                                                  {" ✓ src/tasks.test.ts (14 tests) 8ms\n ✓ src/agenda.test.ts (9 tests) 5ms\n\n", false},
+                                                  {" Test Files  2 passed (2)\n      Tests  23 passed (23)\n", false}}, 0);
+        play("ls apps/mobile", {{"ls: cannot access 'apps/mobile': No such file or directory\n", true}}, 2);
+        play("pnpm dev", {{"> turbo dev\n\n@repo/api:dev: listening on 127.0.0.1:3011\n@repo/web:dev:   Local:   http://localhost:3010/\n", false},
+                          {"@repo/api:dev: warning: slow query 412ms\n", true}}, -1);
+    };
+    // The worktree is found a moment after the conversation is set.
+    if (terminal.available()) {
+        begin();
+        return;
+    }
+    auto *once = new QObject(&terminal);
+    QObject::connect(&terminal, &Terminal::cwdChanged, once, [&terminal, once, begin] {
+        if (!terminal.available())
+            return;
+        once->deleteLater();
+        begin();
+    });
 }
 
 } // namespace Demo

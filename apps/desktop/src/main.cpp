@@ -85,9 +85,12 @@ int main(int argc, char *argv[]) {
     // LocalRunner (a made-up computer with --demo), repositories searched under
     // CANDEIA_REPOS or ~/Documents/projects, ~/Work and ~/Projects.
     std::unique_ptr<LocalRunner> runner;
+    FakeLocalRunner *demoRunner = nullptr;
     if (demo) {
         auto fakeRunner = std::make_unique<FakeLocalRunner>();
         Demo::seedRunner(*fakeRunner);
+        Demo::seedTools(*fakeRunner);
+        demoRunner = fakeRunner.get();
         runner = std::move(fakeRunner);
     } else {
         runner = std::make_unique<ProcessRunner>();
@@ -124,6 +127,10 @@ int main(int argc, char *argv[]) {
     session.restore();
     if (demo && parser.isSet("open-tool")) {
         workspace.setActiveConversation(Demo::kConversationId, Demo::kConversationProject, false);
+        if (parser.value("open-tool") == "files")
+            Demo::scriptFiles(files);
+        if (parser.value("open-tool") == "terminal" && demoRunner)
+            Demo::scriptTerminal(terminal, *demoRunner);
         workspace.openTool(parser.value("open-tool"));
         workspace.setDrawerExpanded(parser.isSet("expand"));
     }
