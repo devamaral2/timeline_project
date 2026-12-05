@@ -38,12 +38,17 @@ export class SqliteDeployRuns implements DeployRuns {
         return { taskId, created: true };
       }
 
-      await tx.execute(sql`UPDATE deploy_runs SET snapshot = ${sql.json(snapshot)}, updated_at = ${NOW} WHERE user_id = ${userId} AND run_id = ${runId}`);
       // So caminha pela tabela de transicoes: a execucao que terminou nao volta a rodar por um instantaneo atrasado.
       await tx.execute(sql`
         UPDATE tasks SET status = ${snapshot.status}, situation = ${onCloseSituation(sql`${snapshot.status}`)},
           finished_at = ${finishedAt ?? sql`finished_at`}, updated_at = ${NOW}
         WHERE id = ${existing.taskId} AND actor = 'agent' AND kind = 'deploy' AND status IN ${before(snapshot.status)}`);
+      // O instantaneo acompanha a tarefa: so o que concorda com o status dela substitui o guardado, para o atrasado
+      // nao deixar a sessao mostrando uma etapa rodando numa execucao ja terminada.
+      await tx.execute(sql`
+        UPDATE deploy_runs SET snapshot = ${sql.json(snapshot)}, updated_at = ${NOW}
+        WHERE user_id = ${userId} AND run_id = ${runId}
+          AND EXISTS (SELECT 1 FROM tasks WHERE id = ${existing.taskId} AND status = ${snapshot.status})`);
       return { taskId: existing.taskId, created: false };
     });
   }

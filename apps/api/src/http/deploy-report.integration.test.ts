@@ -169,6 +169,22 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect((await taskOf(user, taskId)).status).toBe("completed");
   });
 
+  test("o instantâneo atrasado também não substitui o guardado da execução que terminou", async () => {
+    const user = newUser();
+    const runId = newRun();
+    await report(user, runId, snapshot());
+    await report(user, runId, snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" }));
+
+    await report(user, runId, snapshot());
+
+    const stored = await ctx.query<{ snapshot: string | { status: string } }>(
+      "SELECT snapshot FROM deploy_runs WHERE user_id = $1 AND run_id = $2",
+      [user, runId],
+    );
+    const kept = typeof stored.rows[0]?.snapshot === "string" ? JSON.parse(stored.rows[0].snapshot) : stored.rows[0]?.snapshot;
+    expect(kept?.status).toBe("completed");
+  });
+
   test("duas execuções do mesmo commit, com identidades diferentes, viram duas tarefas", async () => {
     const user = newUser();
 
