@@ -181,6 +181,9 @@ void Inspector::recompute() {
     if (artifacts != m_artifacts) {
         m_artifacts = artifacts;
         emit artifactsChanged();
+        // The panel was opened before the conversation's turns arrived.
+        if (m_workspace->drawerTool() == "artifacts")
+            ensureArtifactSelected();
     }
     const QVariantList subagents = subagentsOf(turns);
     if (subagents != m_subagents) {

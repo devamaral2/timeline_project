@@ -349,6 +349,15 @@ private slots:
         QCOMPARE(rig.inspector.selectedArtifactId(), QString("01ART2"));
     }
 
+    void theFirstArtifactIsShownOnceTheConversationArrivesWhileThePanelIsOpen() {
+        Rig rig;
+        rig.workspace.openTool("artifacts");
+        QCOMPARE(rig.inspector.selectedArtifactId(), QString());
+        rig.front("01CHAT", "Planejar");
+        QTRY_COMPARE(rig.inspector.selectedArtifactId(), QString("01ART"));
+        QTRY_COMPARE(rig.inspector.artifactState(), QString("ready"));
+    }
+
     // ---- The two new HTTP calls ----
 
     void projectDetailsAndOneArtifactAreParsedFromTheServersJson() {

@@ -1,0 +1,454 @@
+#include <QAccessible>
+#include <QJsonDocument>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSignalSpy>
+#include <QtTest>
+
+#include "testsupport.h"
+
+using testsupport::Harness;
+
+namespace {
+
+// A finished Hermes conversation with an artifact, a finished and a running
+// subagent, and token usage: 12.345 + 80.000 of 200.000 is 46 %.
+const QByteArray kConversation = R"json({
+  "id": "01CHAT", "kind": "chat", "route": "hermes", "status": "completed", "title": "Planejar",
+  "project": {"id": "01PROJ", "name": "timeline_project", "personal": false}, "turnId": "t1",
+  "turns": [{
+    "id": "t1", "route": "hermes", "status": "completed", "text": "pesquise", "message": "feito",
+    "entities": [{"kind": "artifact", "id": "01ART", "name": "Resumo da semana", "artifactType": "text", "operation": "create"},
+                 {"kind": "artifact", "id": "01ART2", "name": "Plano", "artifactType": "news", "operation": "create"}],
+    "trace": {"status": "done", "fields": [{"label": "Tokens de entrada", "value": "12.345"}, {"label": "Tokens lidos do cache", "value": "80.000"}, {"label": "Tokens de saída", "value": "1.500"}],
+      "entries": [{"id": "e2", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Procurar o changelog", "status": "done", "durationMs": 4200},
+                  {"id": "e3", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Ler os testes", "status": "running"}]},
+    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5", "hermes": false}
+  }]
+})json";
+
+const QByteArray kOther = R"json({
+  "id": "01OTHER", "kind": "chat", "route": "steps", "status": "completed", "title": "Outra",
+  "project": {"id": "01PROJ2", "name": "casa", "personal": false}, "turnId": "t9",
+  "turns": [{"id": "t9", "route": "steps", "status": "completed", "text": "oi", "trace": {"status": "done", "fields": [], "entries": []}}]
+})json";
+
+Artifact artifactOf(const QString &id, const QString &name, const QString &body) {
+    Artifact artifact;
+    artifact.id = id;
+    artifact.name = name;
+    artifact.type = "text";
+    artifact.body = body;
+    artifact.projectName = "timeline_project";
+    return artifact;
+}
+
+// A git that knows one repository, /repos/proj, on feat/panel with four commits.
+ProcessResult gitOf(const QString &, const QStringList &args, const QString &) {
+    ProcessResult result;
+    if (args.size() < 3 || args[0] != "-C")
+        return result;
+    result.exitCode = 0;
+    if (args[2] == "worktree")
+        result.out = "worktree /repos/proj\nHEAD 0123456789abcdef0123456789abcdef01234567\nbranch refs/heads/feat/panel\n\n";
+    else if (args[2] == "rev-list")
+        result.out = "4\n";
+    else if (args[2] == "rev-parse")
+        result.exitCode = 0;
+    return result;
+}
+
+QString digits(const QString &text) {
+    QString only;
+    for (const QChar ch : text)
+        if (ch.isDigit())
+            only += ch;
+    return only;
+}
+
+QString accessibleName(QQuickItem *item) {
+    QAccessibleInterface *interface = QAccessible::queryAccessibleInterface(item);
+    return interface ? interface->text(QAccessible::Name) : QString();
+}
+
+} // namespace
+
+// The right bar and its four panels in the real window, against the fake server.
+class RightBarUiTests : public QObject {
+    Q_OBJECT
+
+    static bool open(Harness &h, bool withConversation = true) {
+        h.api.setRequests({RequestDto::fromJson(QJsonDocument::fromJson(kConversation).object()),
+                           RequestDto::fromJson(QJsonDocument::fromJson(kOther).object())});
+        h.api.setArtifacts({artifactOf("01ART", "Resumo da semana", "# Título do resumo\n\nCorpo com **destaque** e uma lista:\n\n- um\n- dois"),
+                            artifactOf("01ART2", "Plano", "outro texto")});
+        ProjectDetails details;
+        details.project = {"01PROJ", "timeline_project", false};
+        details.description = "O app do dia a dia";
+        details.tasksTotal = 12;
+        TaskItem task;
+        task.id = "01T";
+        task.name = "Migrar o banco";
+        task.kind = "chat";
+        details.tasks << task;
+        details.artifactsTotal = 3;
+        details.artifacts << artifactOf("01ART", "Resumo da semana", {});
+        h.api.setProjectDetails(details);
+        h.chat.setPollInterval(20);
+        if (!h.load() || !h.signIn())
+            return false;
+        if (withConversation) {
+            h.workspace.openConversation("01CHAT", "Planejar");
+            if (!QTest::qWaitFor([&] { return h.inspector.hasConversation() && h.inspector.contextPercent() >= 0; }, 5000))
+                return false;
+        }
+        if (!QTest::qWaitFor([&] { return h.shown("rightBarItem-project"); }, 5000))
+            return false;
+        QTest::qWait(80);
+        return true;
+    }
+
+    static QString text(Harness &h, const QString &name) { return h.find(name)->property("text").toString(); }
+
+    static void clickRow(Harness &h, const QString &tool) {
+        QQuickItem *row = h.find("rightBarItem-" + tool);
+        QVERIFY(row);
+        h.click(row);
+        QTest::qWait(80);
+    }
+
+private slots:
+    void initTestCase() { qputenv("QT_QUICK_CONTROLS_STYLE", "Material"); }
+
+    void thereAreFiveGroupsSplitByFourOnePixelLinesInBothWidths() {
+        Harness h;
+        QVERIFY(open(h));
+        for (bool folded : {false, true}) {
+            h.workspace.setRightBarCollapsed(folded);
+            QTRY_COMPARE(h.find("rightBar")->width(), folded ? 44.0 : 178.0);
+            QTest::qWait(80);
+            for (int group = 1; group <= 5; ++group)
+                QVERIFY2(h.shown(QString("rightBarGroup-%1").arg(group)), qPrintable(QString::number(group)));
+            for (int line = 1; line <= 4; ++line) {
+                const QString name = QString("rightBarDivider-%1").arg(line);
+                QVERIFY2(h.shown(name), qPrintable(name));
+                QCOMPARE(h.find(name)->height(), 1.0);
+            }
+            for (const char *tool : {"project", "worktree", "commits", "files", "artifacts", "browser", "terminal",
+                                     "subagents", "context"})
+                QVERIFY2(h.shown(QString("rightBarItem-") + tool), tool);
+        }
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void expandedRowsHaveLabelsAndFoldedRowsAreIconsWithTheLabelInTheTooltip() {
+        Harness h;
+        QVERIFY(open(h));
+        QVERIFY(h.shown("rightBarItem-files-label"));
+        QVERIFY(h.shown("rightBarItem-subagents-label"));
+        h.workspace.setRightBarCollapsed(true);
+        QTRY_COMPARE(h.find("rightBar")->width(), 44.0);
+        QTest::qWait(80);
+        for (const char *tool : {"project", "worktree", "commits", "files", "artifacts", "browser", "terminal", "subagents", "context"})
+            QVERIFY2(!h.shown(QString("rightBarItem-") + tool + "-label"), tool);
+        QCOMPARE(h.find("rightBarItem-files")->width(), 30.0);
+        QCOMPARE(h.find("rightBarItem-files")->height(), 30.0);
+        // The tooltip text is the row's accessible name.
+        QCOMPARE(accessibleName(h.find("rightBarItem-artifacts")), QString("2 artifacts (Alt+2)"));
+        QCOMPARE(accessibleName(h.find("rightBarItem-context")), QString("46% of context"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theToggleButtonAndTheRightBracketFoldAndUnfoldTheBar() {
+        Harness h;
+        QVERIFY(open(h));
+        h.click(h.find("rightBarToggle"));
+        QVERIFY(h.workspace.rightBarCollapsed());
+        QTRY_COMPARE(h.find("rightBar")->width(), 44.0);
+        h.type("]");
+        QVERIFY(!h.workspace.rightBarCollapsed());
+        QTRY_COMPARE(h.find("rightBar")->width(), 178.0);
+        h.type("]");
+        QVERIFY(h.workspace.rightBarCollapsed());
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void aRightBracketTypedInTheComposerIsTextAndDoesNotFoldTheBar() {
+        Harness h;
+        QVERIFY(open(h));
+        h.click(h.find("composerInput"));
+        QTRY_VERIFY(h.find("composerInput")->hasActiveFocus());
+        h.type("a]b");
+        QVERIFY(!h.workspace.rightBarCollapsed());
+        QVERIFY2(h.chat.draft().contains("]"), qPrintable(h.chat.draft()));
+        QCOMPARE(h.chat.draft(), QString("a]b"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void aReadOnlyArtifactBodyDoesNotCountAsTyping() {
+        Harness h;
+        QVERIFY(open(h));
+        h.workspace.openArtifact("01ART");
+        QTRY_VERIFY(h.shown("artifactBody"));
+        h.click(h.find("artifactBody"));
+        h.type("]");
+        QVERIFY(h.workspace.rightBarCollapsed());
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theRowsSayWhatTheConversationHasAndNeverShowTokens() {
+        Harness h;
+        QVERIFY(open(h));
+        QCOMPARE(text(h, "rightBarItem-project-label"), QString("timeline_project"));
+        QCOMPARE(text(h, "rightBarItem-artifacts-label"), QString("2 artifacts"));
+        QCOMPARE(text(h, "rightBarItem-subagents-label"), QString("2 subagents"));
+        QCOMPARE(text(h, "rightBarItem-context-label"), QString("46% of context"));
+        QVERIFY(!text(h, "rightBarItem-context-label").contains("k/"));
+        QVERIFY(!text(h, "rightBarItem-context-label").contains("200"));
+        // A subagent is running, so its dot breathes; a worktree that is not
+        // starting has none.
+        QVERIFY(h.shown("rightBarItem-subagents-pulse"));
+        QVERIFY(!h.shown("rightBarItem-worktree-pulse"));
+        // Another conversation: its own numbers.
+        h.workspace.openConversation("01OTHER", "Outra");
+        QTRY_COMPARE(text(h, "rightBarItem-project-label"), QString("casa"));
+        QCOMPARE(text(h, "rightBarItem-artifacts-label"), QString("0 artifacts"));
+        QCOMPARE(text(h, "rightBarItem-subagents-label"), QString("0 subagents"));
+        QCOMPARE(text(h, "rightBarItem-context-label"), QString("context"));
+        QVERIFY(!h.shown("rightBarItem-subagents-pulse"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void withNoConversationTheRowsAreQuietPlaceholders() {
+        Harness h;
+        QVERIFY(open(h, false));
+        QCOMPARE(text(h, "rightBarItem-project-label"), QString("—"));
+        QCOMPARE(text(h, "rightBarItem-worktree-label"), QString("worktree"));
+        QCOMPARE(text(h, "rightBarItem-commits-label"), QString("commits"));
+        QCOMPARE(text(h, "rightBarItem-artifacts-label"), QString("artifacts"));
+        QCOMPARE(text(h, "rightBarItem-subagents-label"), QString("subagents"));
+        QCOMPARE(text(h, "rightBarItem-context-label"), QString("context"));
+        QVERIFY(!h.shown("rightBarItem-subagents-pulse"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theWorktreeAndCommitRowsFollowTheWorktree() {
+        Harness h;
+        h.runner.setDir("/repos/proj", {});
+        h.runner.setExists("/repos/proj/.git");
+        h.runner.setHandler(gitOf);
+        h.runner.setFile("/repos/proj/.agents/runtime/dev.pid", "77\n");
+        h.runner.setExists("/proc/77"); // servers alive, preview not answering: starting
+        QVERIFY(open(h, false));
+        h.workspace.setActiveConversation("c1", "proj", false);
+        QTRY_COMPARE(text(h, "rightBarItem-worktree-label"), QString("feat/panel"));
+        QTRY_COMPARE(text(h, "rightBarItem-commits-label"), QString("4 commits"));
+        QTRY_VERIFY(h.shown("rightBarItem-worktree-pulse"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void clickingARowOpensItsPanelAndClickingItAgainOrEscapeClosesIt_data() {
+        QTest::addColumn<QString>("tool");
+        QTest::addColumn<QString>("panel");
+        QTest::addColumn<bool>("folded");
+        QTest::newRow("project") << "project" << "projectPanel" << false;
+        QTest::newRow("artifacts") << "artifacts" << "artifactsPanel" << false;
+        QTest::newRow("subagents") << "subagents" << "subagentsPanel" << false;
+        QTest::newRow("context") << "context" << "contextUsagePanel" << false;
+        QTest::newRow("project folded") << "project" << "projectPanel" << true;
+        QTest::newRow("context folded") << "context" << "contextUsagePanel" << true;
+    }
+    void clickingARowOpensItsPanelAndClickingItAgainOrEscapeClosesIt() {
+        QFETCH(QString, tool);
+        QFETCH(QString, panel);
+        QFETCH(bool, folded);
+        Harness h;
+        QVERIFY(open(h));
+        h.workspace.setRightBarCollapsed(folded);
+        QTest::qWait(100);
+        QQuickItem *row = h.find("rightBarItem-" + tool);
+        QVERIFY(!h.shown(panel));
+        clickRow(h, tool);
+        QCOMPARE(h.workspace.drawerTool(), tool);
+        QTRY_VERIFY(h.shown(panel));
+        // The active row is the highlighted one.
+        QCOMPARE(row->property("color").value<QColor>(), h.theme.brandSoft());
+        QVERIFY(h.find("rightBarItem-files")->property("color").value<QColor>() != h.theme.brandSoft());
+        clickRow(h, tool);
+        QCOMPARE(h.workspace.drawerTool(), QString());
+        QTRY_VERIFY(!h.shown(panel));
+        // Open again, and Esc closes.
+        clickRow(h, tool);
+        QTRY_VERIFY(h.shown(panel));
+        h.key(Qt::Key_Escape);
+        QCOMPARE(h.workspace.drawerTool(), QString());
+        QTRY_VERIFY(!h.shown(panel));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void anotherRowReplacesThePanel() {
+        Harness h;
+        QVERIFY(open(h));
+        clickRow(h, "project");
+        QTRY_VERIFY(h.shown("projectPanel"));
+        clickRow(h, "subagents");
+        QTRY_VERIFY(h.shown("subagentsPanel"));
+        QVERIFY(!h.shown("projectPanel"));
+    }
+
+    void theProjectPanelShowsTheProjectItsDescriptionTasksAndArtifacts() {
+        Harness h;
+        QVERIFY(open(h));
+        clickRow(h, "project");
+        QTRY_VERIFY(h.shown("projectDescription"));
+        QCOMPARE(text(h, "projectDescription"), QString("O app do dia a dia"));
+        QCOMPARE(text(h, "projectTasksTotal"), QString("12"));
+        QCOMPARE(text(h, "projectArtifactsTotal"), QString("3"));
+        QVERIFY(h.shown("projectTask-01T"));
+        QVERIFY(h.shown("projectArtifact-01ART"));
+        // A chat task opens its tab.
+        QSignalSpy conversation(&h.workspace, &Workspace::conversationRequested);
+        h.click(h.find("projectTask-01T"));
+        QCOMPARE(conversation.count(), 1);
+        QCOMPARE(conversation.first().first().toString(), QString("01T"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void anArtifactOfTheProjectOpensInTheArtifactsPanel() {
+        Harness h;
+        QVERIFY(open(h));
+        clickRow(h, "project");
+        QTRY_VERIFY(h.shown("projectArtifact-01ART"));
+        h.click(h.find("projectArtifact-01ART"));
+        QCOMPARE(h.workspace.drawerTool(), QString("artifacts"));
+        QTRY_VERIFY(h.shown("artifactBody"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theProjectPanelSaysWhenItCouldNotReadTheProjectAndRetries() {
+        Harness h;
+        QVERIFY(open(h));
+        h.api.failNext("projectDetails", {ApiError::Unavailable, 503, 0, {}});
+        clickRow(h, "project");
+        QTRY_VERIFY(h.shown("projectFailed"));
+        h.click(h.find("projectRetry"));
+        QTRY_VERIFY(h.shown("projectDescription"));
+        QVERIFY(!h.shown("projectFailed"));
+    }
+
+    void theProjectPanelAsksToOpenAConversationWhenThereIsNone() {
+        Harness h;
+        QVERIFY(open(h, false));
+        clickRow(h, "project");
+        QTRY_VERIFY(h.shown("projectEmpty"));
+    }
+
+    void theArtifactsPanelListsTheConversationsArtifactsAndReadsTheFirst() {
+        Harness h;
+        QVERIFY(open(h));
+        clickRow(h, "artifacts");
+        QTRY_VERIFY(h.shown("artifactsPanelRow-01ART"));
+        QVERIFY(h.shown("artifactsPanelRow-01ART2"));
+        QCOMPARE(text(h, "artifactsPanelCount"), QString("2"));
+        // With nothing chosen the first one is shown, formatted from markdown.
+        QTRY_VERIFY(h.shown("artifactBody"));
+        QCOMPARE(text(h, "artifactReaderTitle"), QString("Resumo da semana"));
+        QVERIFY(h.find("artifactBody")->property("textFormat").toInt() == Qt::MarkdownText);
+        QVERIFY(h.find("artifactBody")->property("text").toString().contains("**destaque**"));
+        // Choosing the other one reads that one.
+        h.click(h.find("artifactsPanelRow-01ART2"));
+        QTRY_COMPARE(text(h, "artifactReaderTitle"), QString("Plano"));
+        QCOMPARE(text(h, "artifactBody"), QString("outro texto"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void anArtifactOpenedFromTheLeftBarOrAChatReferenceOpensThePanelOnIt() {
+        Harness h;
+        QVERIFY(open(h));
+        QVERIFY(!h.shown("artifactsPanel"));
+        h.workspace.openArtifact("01ART2");
+        QCOMPARE(h.workspace.drawerTool(), QString("artifacts"));
+        QTRY_VERIFY(h.shown("artifactBody"));
+        QTRY_COMPARE(text(h, "artifactReaderTitle"), QString("Plano"));
+        // Asking for another while it is open replaces it.
+        h.workspace.openArtifact("01ART");
+        QTRY_COMPARE(text(h, "artifactReaderTitle"), QString("Resumo da semana"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void anArtifactWithoutTextSaysSo() {
+        Harness h;
+        QVERIFY(open(h));
+        Artifact meal = artifactOf("01MEAL", "Almoco", {});
+        meal.type = "food";
+        h.api.setArtifacts({meal});
+        h.workspace.openArtifact("01MEAL");
+        QTRY_VERIFY(h.shown("artifactNoText"));
+        QVERIFY(!h.shown("artifactBody"));
+    }
+
+    void anArtifactTheServerDoesNotHaveSaysSo() {
+        Harness h;
+        QVERIFY(open(h));
+        h.workspace.openArtifact("01GONE");
+        QTRY_VERIFY(h.shown("artifactFailed"));
+        QVERIFY(!h.shown("artifactContent"));
+    }
+
+    void plusAtSignAttachesTheArtifactToTheComposer() {
+        Harness h;
+        QVERIFY(open(h));
+        QSignalSpy attach(&h.workspace, &Workspace::attachRequested);
+        clickRow(h, "artifacts");
+        QTRY_VERIFY(h.shown("artifactAttach"));
+        h.click(h.find("artifactAttach"));
+        QCOMPARE(attach.count(), 1);
+        QCOMPARE(attach.first().at(0).toString(), QString("01ART"));
+        QCOMPARE(attach.first().at(1).toString(), QString("Resumo da semana"));
+        // The composer took the chip.
+        QTRY_COMPARE(h.chat.chips().size(), 1);
+        // The row's own button attaches that artifact, and does not select it.
+        h.click(h.find("artifactsPanelAttach-01ART2"));
+        QCOMPARE(attach.count(), 2);
+        QCOMPARE(attach.last().at(0).toString(), QString("01ART2"));
+        QCOMPARE(h.inspector.selectedArtifactId(), QString("01ART"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theSubagentsPanelListsThemWithTheRunningOneBreathing() {
+        Harness h;
+        QVERIFY(open(h));
+        clickRow(h, "subagents");
+        QTRY_VERIFY(h.shown("subagentsTotal"));
+        QCOMPARE(text(h, "subagentsTotal"), QString("2 total"));
+        QVERIFY(h.shown("subagentRow-t1:e2"));
+        QVERIFY(h.shown("subagentRow-t1:e3"));
+        QVERIFY(h.shown("subagentPulse-t1:e3"));
+        QVERIFY(!h.shown("subagentPulse-t1:e2"));
+        QVERIFY(!h.shown("subagentsEmpty"));
+        h.workspace.openConversation("01OTHER", "Outra");
+        QTRY_VERIFY(h.shown("subagentsEmpty"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theContextPanelBreaksTheFigureDownAndSaysItIsAnEstimate() {
+        Harness h;
+        QVERIFY(open(h));
+        clickRow(h, "context");
+        QTRY_VERIFY(h.shown("contextPercentLabel"));
+        QCOMPARE(text(h, "contextPercentLabel"), QString("about 46%"));
+        QCOMPARE(digits(text(h, "contextInput")), QString("12345"));
+        QCOMPARE(digits(text(h, "contextCache")), QString("80000"));
+        QCOMPARE(digits(text(h, "contextOutput")), QString("1500"));
+        QCOMPARE(digits(text(h, "contextUsed")), QString("92345"));
+        QCOMPARE(digits(text(h, "contextWindow")), QString("200000"));
+        QCOMPARE(text(h, "contextModel"), QString("claude-opus-5-5"));
+        QVERIFY(h.shown("contextNote"));
+        h.workspace.openConversation("01OTHER", "Outra");
+        QTRY_VERIFY(h.shown("contextUnknown"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+};
+
+QTEST_MAIN(RightBarUiTests)
+#include "rightbar_ui_tests.moc"
