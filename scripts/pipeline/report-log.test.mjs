@@ -3,7 +3,7 @@
 // final com o log inteiro). Nenhum teste toca a rede nem o 1Password.
 
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,6 +49,8 @@ async function fakeApi({ plan = () => false } = {}) {
       if (plan(record, requests.length, res)) return;
       const log = /\/steps\/([^/]+)\/log$/.exec(req.url);
       if (log) {
+        // Como a API de verdade: o log de uma execucao que nenhum instantaneo registrou ainda e 404.
+        if (snapshots.length === 0) return answer(res, 404, { error: "execucao desconhecida" });
         const step = decodeURIComponent(log[1]);
         const entry = logs.get(step) ?? { size: 0, chunks: [] };
         logs.set(step, entry);
@@ -458,6 +460,125 @@ test("um segredo carregado na borda da janela de uma linha longa nunca sai, nem 
     for (const piece of [secret, "valor-do", "segredo", "carregado"]) {
       assert.ok(!api.requests.some((request) => request.raw.includes(piece)), `${piece} nao pode sair`);
     }
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("uma credencial no corte forcado de uma linha longa sem espaco nunca sai, nem pela metade", async () => {
+  const { dir, done } = scratch();
+  const api = await fakeApi();
+  try {
+    const secret = "valor-do-segredo-carregado";
+    const { reporter, run } = setup(api, dir, {
+      logWindowBytes: 64,
+      target: { url: api.url, key: KEY, secrets: [secret] },
+    });
+    run.stepStarted("unit");
+    // Nenhum espaco: a janela de 64 bytes cairia no meio da chave (50 + 33) e, depois, no meio do segredo.
+    const content = `${"a".repeat(50)}${KEY}${"b".repeat(40)}${secret}${"c".repeat(70)}\n`;
+    writeFileSync(file(dir, "unit"), content);
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    await reporter.drain();
+
+    assert.equal(api.textOf("unit"), `${"a".repeat(50)}***${"b".repeat(40)}***${"c".repeat(70)}\n`);
+    assert.ok(api.logRequests("unit").length > 1);
+    assert.equal(api.logs.get("unit").size, Buffer.byteLength(content));
+    for (const piece of [KEY, "PLANTED", "secret_key", "valor-do", "segredo", "carregado"]) {
+      assert.ok(!api.requests.some((request) => request.raw.includes(piece)), `${piece} nao pode sair`);
+    }
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("o esquema Bearer e o token nao se separam entre dois pedacos", async () => {
+  const { dir, done } = scratch();
+  const api = await fakeApi();
+  try {
+    const { reporter, run } = setup(api, dir, { logWindowBytes: 48 });
+    run.stepStarted("unit");
+    // A janela de 48 bytes termina logo depois de "Bearer " (40 + 1 + 6 + 1): o token ficaria so no pedaco seguinte.
+    const content = `${"x".repeat(40)} Bearer abc.DEF-123_456~xyz fim\n`;
+    writeFileSync(file(dir, "unit"), content);
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    await reporter.drain();
+
+    assert.equal(api.textOf("unit"), `${"x".repeat(40)} *** fim\n`);
+    assert.ok(!api.requests.some((request) => request.raw.includes("abc.DEF-123_456~xyz")));
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("o arquivo de log que nao abre nem le e erro de E/S, nao linha incompleta: recua, para o log da etapa com aviso e declara so o confirmado", async () => {
+  const { dir, done } = scratch();
+  const api = await fakeApi();
+  try {
+    const { reporter, run, warnings } = setup(api, dir, { retryWindowMs: 120 });
+    run.stepStarted("unit");
+    // Um diretorio no lugar do arquivo: `stat` acha bytes, mas `read` falha (EISDIR) e continua falhando.
+    mkdirSync(file(dir, "unit"));
+    run.stepStarted("lint");
+    writeFileSync(file(dir, "lint"), "ok\n");
+    run.stepFinished("lint", { ok: true });
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    const started = Date.now();
+    await reporter.drain();
+
+    assert.ok(Date.now() - started < 3000);
+    assert.equal(api.logRequests("unit").length, 0);
+    assert.equal(api.textOf("lint"), "ok\n");
+    assert.ok(warnings.some((message) => /unit/.test(message) && /ler/.test(message)));
+    const last = api.snapshots.at(-1);
+    assert.equal(last.status, "completed");
+    assert.equal(last.sessions[0].steps[0].logBytes, 0);
+    assert.equal(last.sessions[0].steps[1].logBytes, 3);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("a execucao e registrada antes de qualquer log: o primeiro relato que falha nao deixa so o final para tras", async () => {
+  const { dir, done } = scratch();
+  let failures = 0;
+  const api = await fakeApi({
+    plan: (_request, _n, res) => {
+      if (failures < 2) {
+        failures++;
+        res.writeHead(503, { "content-type": "application/json" }).end("{}");
+        return true;
+      }
+      return false;
+    },
+  });
+  try {
+    const { reporter, run } = setup(api, dir, { retryWindowMs: 60_000 });
+    run.stepStarted("unit");
+    writeFileSync(file(dir, "unit"), "oi\nmais\n");
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    await reporter.drain();
+
+    assert.equal(failures, 2);
+    assert.equal(api.snapshots[0].status, "running");
+    assert.equal(api.snapshots.at(-1).status, "completed");
+    assert.equal(api.textOf("unit"), "oi\nmais\n");
+    assert.equal(api.snapshots.at(-1).sessions[0].steps[0].logBytes, 8);
+    // Nenhum log foi tentado antes de a API registrar a execucao.
+    const firstAccepted = api.requests.findIndex((request, index) => index >= 2 && !request.url.endsWith("/log"));
+    assert.ok(api.requests.slice(0, firstAccepted).every((request) => !request.url.endsWith("/log")));
   } finally {
     await api.close();
     done();
