@@ -1,9 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { expect, test } from "vitest";
 import {
   NAMED_PROJECT_GLYPH_IDS,
   PERSONAL_PROJECT_GLYPH_ID,
   PROJECT_COLOR_IDS,
   PROJECT_COLORS,
+  PROJECT_GLYPH_CATEGORIES,
   PROJECT_GLYPH_IDS,
   PROJECT_GLYPHS,
   projectColorById,
@@ -14,19 +16,45 @@ import {
 } from "./project-mark";
 import { hueForTag } from "./theme";
 
-test("defines 16 unique project glyphs with SVG path data", () => {
-  expect(PROJECT_GLYPHS).toHaveLength(16);
-  expect(PROJECT_GLYPH_IDS).toHaveLength(16);
+const ORIGINAL_16_IDS = [
+  "knot", "tile", "diamond", "benzene", "grid", "branch", "power", "hourglass",
+  "house", "wave", "sun", "currency", "target", "cluster", "spark", "flag",
+] as const;
+
+test("defines 132 unique project glyphs across 10 categories with unique SVG path data", () => {
+  expect(PROJECT_GLYPH_CATEGORIES).toHaveLength(10);
+  expect(PROJECT_GLYPHS).toHaveLength(132);
+  expect(PROJECT_GLYPH_IDS).toHaveLength(132);
+
   const ids = new Set(PROJECT_GLYPHS.map((glyph) => glyph.id));
-  expect(ids.size).toBe(16);
+  expect(ids.size).toBe(132);
+  for (const originalId of ORIGINAL_16_IDS) {
+    expect(ids.has(originalId)).toBe(true);
+  }
+
+  const categoryIds = new Set(PROJECT_GLYPH_CATEGORIES.map((category) => category.id));
+  expect(categoryIds.size).toBe(10);
+
   for (const glyph of PROJECT_GLYPHS) {
+    expect(categoryIds.has(glyph.category)).toBe(true);
     expect(glyph.paths.length).toBeGreaterThan(0);
+    expect(new Set(glyph.paths).size).toBe(glyph.paths.length);
     for (const path of glyph.paths) {
       expect(path.trim().length).toBeGreaterThan(0);
     }
   }
+
   expect(NAMED_PROJECT_GLYPH_IDS).toHaveLength(15);
   expect(NAMED_PROJECT_GLYPH_IDS).not.toContain(PERSONAL_PROJECT_GLYPH_ID);
+});
+
+test("keeps generated Android ProjectGlyphs.kt synchronized with packages/theme", () => {
+  expect(() =>
+    execFileSync("pnpm", ["exec", "tsx", "scripts/mobile/generate-project-glyphs.ts", "--check"], {
+      cwd: process.cwd(),
+      stdio: "pipe",
+    }),
+  ).not.toThrow();
 });
 
 test("defines 8 specific predefined project colors including neutral", () => {

@@ -1,7 +1,7 @@
 import { PROJECT_COLORS, PROJECT_GLYPHS, type ProjectColor, type ProjectGlyph } from "../../sets";
 import { ProjectValidationError } from "../errors/project.errors";
 
-/** Normaliza o glifo do projeto: aceita um dos 16 predefinidos ou `null` para voltar ao automatico. */
+/** Normaliza o glifo do projeto: aceita um dos glifos predefinidos ou `null` para voltar ao automatico. */
 export function normalizeProjectGlyph(raw: unknown): ProjectGlyph | null {
   if (raw === null) return null;
   if (typeof raw === "string" && (PROJECT_GLYPHS as readonly string[]).includes(raw)) {

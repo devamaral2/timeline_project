@@ -89,6 +89,8 @@ test("a task card carries its project, and a card without one is refused", () =>
 test("updateProjectInputSchema accepts partial appearance or description updates and rejects empty or invalid values", () => {
   expect(updateProjectInputSchema.safeParse({ description: "Nova" }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({ glyph: "knot", color: "teal" }).success).toBe(true);
+  expect(updateProjectInputSchema.safeParse({ glyph: "rocket", color: "blue" }).success).toBe(true);
+  expect(updateProjectInputSchema.safeParse({ glyph: "terminal" }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({ glyph: null, color: null }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({}).success).toBe(false);
   expect(updateProjectInputSchema.safeParse({ glyph: "invalid" }).success).toBe(false);

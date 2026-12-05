@@ -1,13 +1,24 @@
 "use client";
 
 import type { ProjectColorId, ProjectGlyphId, ProjectInfoDto } from "@repo/contracts";
-import { PROJECT_COLORS, PROJECT_GLYPHS, projectColorById, projectGlyphOf, projectHueOf } from "@repo/theme";
-import { type CSSProperties, type FormEvent, useState } from "react";
+import {
+  PROJECT_COLORS,
+  PROJECT_GLYPH_CATEGORIES,
+  PROJECT_GLYPHS,
+  projectColorById,
+  projectGlyphOf,
+  projectHueOf,
+} from "@repo/theme";
+import { type CSSProperties, type FormEvent, useMemo, useState } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { outlineButtonClass, primaryButtonClass } from "@/components/ui/button-styles";
 import { updateProject } from "@/lib/api/projects";
 import { projectMarkStyle } from "@/lib/projects/project-mark";
 import styles from "./project-detail.module.css";
+
+function normalizeSearch(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
 
 export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
   project: ProjectInfoDto;
@@ -16,6 +27,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
 }) {
   const [glyph, setGlyph] = useState<ProjectGlyphId | null>(project.glyph ?? null);
   const [color, setColor] = useState<ProjectColorId | null>(project.color ?? null);
+  const [glyphQuery, setGlyphQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +39,19 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
   const previewNeutral = projectHueOf(preview) === null;
   const previewGlyph = projectGlyphOf(preview);
   const previewColorLabel = color ? (projectColorById(color)?.label ?? color) : "Automática";
+
+  const filteredSections = useMemo(() => {
+    const query = normalizeSearch(glyphQuery);
+    return PROJECT_GLYPH_CATEGORIES.map((category) => {
+      const categoryMatches = query.length > 0 && normalizeSearch(category.label).includes(query);
+      const items = PROJECT_GLYPHS.filter((item) => {
+        if (item.category !== category.id) return false;
+        if (!query || categoryMatches) return true;
+        return normalizeSearch(item.label).includes(query) || normalizeSearch(item.id).includes(query);
+      });
+      return { category, items };
+    }).filter((section) => section.items.length > 0);
+  }, [glyphQuery]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -66,42 +91,64 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
             Automático
           </button>
         </div>
-        <fieldset className={styles.glyphGrid} aria-label="Escolher glifo do projeto">
-          {PROJECT_GLYPHS.map((item) => {
-            const selected = glyph === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={styles.glyphButton}
-                aria-label={item.label}
-                aria-pressed={selected}
-                data-glyph-option={item.id}
-                data-selected={selected ? "true" : undefined}
-                data-neutral={selected && previewNeutral ? "true" : undefined}
-                style={selected ? projectMarkStyle(preview) : undefined}
-                disabled={saving}
-                title={item.label}
-                onClick={() => setGlyph(item.id)}
-              >
-                <svg
-                  width={16}
-                  height={16}
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  {item.paths.map((d) => (
-                    <path key={d} d={d} />
-                  ))}
-                </svg>
-              </button>
-            );
-          })}
+        <fieldset className={styles.glyphCatalog} aria-label="Escolher glifo do projeto">
+          <input
+            type="search"
+            className={styles.glyphSearch}
+            aria-label="Buscar glifo"
+            placeholder="Buscar glifo…"
+            value={glyphQuery}
+            disabled={saving}
+            onChange={(event) => setGlyphQuery(event.target.value)}
+          />
+          <div className={styles.glyphScroll}>
+            {filteredSections.length === 0 ? (
+              <p className={styles.glyphEmpty}>Nenhum glifo encontrado.</p>
+            ) : (
+              filteredSections.map(({ category, items }) => (
+                <div key={category.id} className={styles.glyphSection}>
+                  <span className={styles.glyphSectionTitle}>{category.label}</span>
+                  <div className={styles.glyphGrid}>
+                    {items.map((item) => {
+                      const selected = glyph === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={styles.glyphButton}
+                          aria-label={item.label}
+                          aria-pressed={selected}
+                          data-glyph-option={item.id}
+                          data-selected={selected ? "true" : undefined}
+                          data-neutral={selected && previewNeutral ? "true" : undefined}
+                          style={selected ? projectMarkStyle(preview) : undefined}
+                          disabled={saving}
+                          title={item.label}
+                          onClick={() => setGlyph(item.id)}
+                        >
+                          <svg
+                            width={16}
+                            height={16}
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={1.4}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            {item.paths.map((d) => (
+                              <path key={d} d={d} />
+                            ))}
+                          </svg>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </fieldset>
       </div>
 

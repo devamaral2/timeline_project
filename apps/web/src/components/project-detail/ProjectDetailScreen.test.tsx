@@ -213,3 +213,30 @@ test("no modo somente leitura o ícone fica estático e não abre edição", asy
   const staticMark = heading.parentElement?.previousElementSibling?.querySelector("[data-project-mark]");
   expect(staticMark).not.toBeNull();
 });
+
+test("filtra glifos sem distinguir acentos, permite escolher novo glifo e avisa quando nada combina", async () => {
+  install();
+  renderProject();
+
+  await screen.findByRole("heading", { level: 1, name: "diario" });
+  fireEvent.click(screen.getByRole("button", { name: "Editar aparência" }));
+
+  const search = screen.getByRole("searchbox", { name: "Buscar glifo" });
+  fireEvent.change(search, { target: { value: "cafe" } });
+
+  const coffeeButton = screen.getByRole("button", { name: "Café" });
+  expect(coffeeButton).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Nó / entrelaçado" })).not.toBeInTheDocument();
+
+  fireEvent.change(search, { target: { value: "inexistente-xyz" } });
+  expect(screen.getByText("Nenhum glifo encontrado.")).toBeInTheDocument();
+
+  fireEvent.change(search, { target: { value: "foguete" } });
+  fireEvent.click(screen.getByRole("button", { name: "Foguete / lançamento" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument());
+  expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: "rocket", color: null } });
+  const headingMark = screen.getByRole("button", { name: "Editar aparência" }).querySelector("[data-project-mark]");
+  expect(headingMark).toHaveAttribute("data-project-glyph", "rocket");
+});

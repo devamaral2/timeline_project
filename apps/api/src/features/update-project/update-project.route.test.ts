@@ -1,5 +1,7 @@
+import { PROJECT_GLYPH_IDS } from "@repo/contracts/schemas";
 import { expect, test } from "vitest";
 import { InMemoryProjectRepository } from "../../api-core/projects/testing/in-memory-project.repository";
+import { PROJECT_GLYPHS } from "../../domain/sets";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { updateProjectRoute } from "./update-project.route";
@@ -63,6 +65,20 @@ test("PATCH /api/projects/:projectId recusa corpo vazio, valores fora da lista, 
   expect((await patch(app, created.id, { color: "red" })).status).toBe(400);
   expect((await patch(app, created.id, { name: "Outro" })).status).toBe(400);
   expect((await patch(app, "nao-existe", { glyph: "knot" })).status).toBe(404);
+
+  await app.close();
+});
+
+test("lista de glifos da API coincide com os contratos e aceita novos glifos", async () => {
+  expect(PROJECT_GLYPHS).toEqual(PROJECT_GLYPH_IDS);
+  const { app, repository } = setup();
+  const created = await repository.create("auth-user-1", "Braid");
+
+  for (const glyph of ["rocket", "terminal", "coffee"]) {
+    const res = await patch(app, created.id, { glyph });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: created.id, glyph });
+  }
 
   await app.close();
 });
