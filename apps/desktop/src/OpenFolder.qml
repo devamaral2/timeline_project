@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 
 // Ctrl+O: open a folder as a new Claude Code Session, over a dimmed window. Three steps,
@@ -22,14 +21,8 @@ Rectangle {
                : claudeOpen.error === "notFolder" ? qsTr("That is a file, not a folder") : "";
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            highlighted = -1;
-            pathField.text = "";
-            chooserLoader.source = "";
-            pathField.forceActiveFocus();
-        }
-    }
+    // Made when Ctrl+O opens it (Main.qml loads it only then, so a closed one holds no focus).
+    Component.onCompleted: pathField.forceActiveFocus()
     onStepChanged: {
         if (step === "choose")
             pathField.forceActiveFocus();

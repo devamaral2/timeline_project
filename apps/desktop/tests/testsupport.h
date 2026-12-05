@@ -25,6 +25,7 @@
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
 #include "fakerunner.h"
+#include "filementions.h"
 #include "inspector.h"
 #include "filetree.h"
 #include "preview.h"
@@ -104,6 +105,8 @@ public:
     // write it to make a folder known) and never the real one.
     QString claudeJson;
     ClaudeOpener claudeOpen;
+    // Ticket 276: the `@` file list of a Claude Code Session, on the fake `runner`, as `fileMentions`.
+    FileMentions fileMentions;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

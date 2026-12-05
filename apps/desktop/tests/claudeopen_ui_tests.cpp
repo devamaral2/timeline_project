@@ -246,8 +246,13 @@ private slots:
         QVERIFY(textOf(o.h.find("claudeStartStrip"), "claudeStartError").contains("could not make the worktree"));
         QVERIFY(textOf(o.h.find("claudeStartStrip"), "claudeStartDetail").contains("Falha ao preparar"));
         QVERIFY(!o.h.shown("claudeStartElapsed"));
-        o.h.click(o.h.find("claudeStartRetry"));
-        QTRY_COMPARE(o.h.claudeCode.processes().size(), 2);
+        QTRY_VERIFY(laidOut(o.h, "claudeStartDetail"));
+        // The strip grows as the detail appears: press the button again until it was where it was clicked.
+        QTRY_VERIFY([&] {
+            if (o.h.claudeCode.processes().size() < 2)
+                o.h.click(o.h.find("claudeStartRetry"));
+            return o.h.claudeCode.processes().size() == 2;
+        }());
         QTRY_VERIFY(!o.h.shown("claudeStartError"));
         QTRY_VERIFY(laidOut(o.h, "claudeStartText"));
         QVERIFY_NO_QML_WARNINGS(o.h);

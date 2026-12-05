@@ -4,7 +4,9 @@
 #include "filetree.h"
 #include "terminal.h"
 
+#include <QBuffer>
 #include <QDateTime>
+#include <QImage>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -364,6 +366,12 @@ void seedRunner(FakeLocalRunner &runner) {
         }
     }
     runner.setExists("/proc/4242");
+    // Ticket 276: what `git ls-files` lists in a Claude Code Session's folder, for the `@` list.
+    ProcessResult files;
+    files.exitCode = 0;
+    files.out = "README.md\npackage.json\nsrc/sync/index.ts\nsrc/sync/queue.ts\nsrc/sync/feed.ts\nsrc/login/redirect.ts\n"
+                "src/login/session.ts\ntests/sync/queue.test.ts\ntests/login/redirect.test.ts\ndocs/release notes.md\n";
+    runner.setResult("git -c core.quotepath=off ls-files --cached --others --exclude-standard", files);
     runner.setHandler([](const QString &, const QStringList &args, const QString &) {
         ProcessResult result;
         result.exitCode = 1;
@@ -741,6 +749,42 @@ bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode 
     return true;
 }
 
+// Ticket 275: what a made-up session announces on `initialize` (commands, agents, models).
+QJsonObject demoAnnouncement() {
+    const auto command = [](const QString &name, const QString &description, const QString &ending, const QString &hint,
+                            bool builtin = false) {
+        QJsonObject out{{"name", name}, {"description", description + ending}, {"argumentHint", hint}, {"descriptionEnding", ending}};
+        if (builtin)
+            out.insert("builtin", true);
+        return out;
+    };
+    const auto model = [](const QString &value, const QString &name, const QString &description) {
+        return QJsonObject{{"value", value},
+                           {"resolvedModel", "claude-" + value + "-5-5"},
+                           {"displayName", name},
+                           {"description", description},
+                           {"supportsEffort", true},
+                           {"supportedEffortLevels", QJsonArray{"low", "medium", "high", "xhigh", "max"}}};
+    };
+    return {{"commands",
+             QJsonArray{command("migrate", "Plan and run a database migration", " (project)", "<migration name>"),
+                        command("review-pr", "Review a pull request against the repository guide", " (project)", "[number]"),
+                        command("release-notes", "Write the notes of the next release", " (user)", ""),
+                        command("atlas:deploy", "Deploy the current branch to staging", "", "[environment]"),
+                        command("clear", "Start a new session with empty context", "", "[name]", true),
+                        command("compact", "Free up context by summarizing the conversation", "", "<instructions>", true),
+                        command("context", "Show current context usage", "", "", true),
+                        command("effort", "Set the model's effort level", "", "<low|medium|high|xhigh|max>", true),
+                        command("model", "Set the AI model for this session", "", "<model>", true),
+                        command("doctor", "Health-check the setup", "", "", true)}},
+            {"agents", QJsonArray{QJsonObject{{"name", "Explore"}, {"description", "Fast read-only search of the code"}},
+                                  QJsonObject{{"name", "Plan"}, {"description", "Designs an implementation plan"}}}},
+            {"models", QJsonArray{model("default", "Default (recommended)", "Opus 5.5 · Best for everyday, complex tasks"),
+                                  model("opus", "Opus 5.5", "For complex work and everyday tasks"),
+                                  model("sonnet", "Sonnet 5.5", "Most efficient for simpler tasks"),
+                                  model("haiku", "Haiku 5.5", "Fastest for quick answers")}}};
+}
+
 void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {
     const QString closed = "d0000005-0000-4000-8000-000000000005"; // "Rename the sync module", saved
     const QString terminal = "d0000001-0000-4000-8000-000000000001"; // open in a terminal, working
@@ -754,6 +798,33 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
                                                  {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
     };
     workspace.openClaudeSession(closed);
+    if (scene == "mention") {
+        chat.setDraft("Look at @sy");
+        return;
+    }
+    if (scene == "images") {
+        // Two made-up pictures, as if pasted and dropped.
+        for (const QPair<QString, QColor> &picture : {QPair<QString, QColor>{"Screenshot 1.png", QColor("#3b82f6")},
+                                                       QPair<QString, QColor>{"error-dialog.png", QColor("#ef4444")}}) {
+            QImage image(640, 360, QImage::Format_RGB32);
+            image.fill(picture.second);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            chat.attachImageBytes(bytes, picture.first);
+        }
+        chat.setDraft("Why does this dialog show up after the rename?");
+        return;
+    }
+    if (scene == "commands" || scene == "models") {
+        // The `/` list of the session (or its models), from what the made-up session announces.
+        code.setOnStart([](FakeClaudeProcess *process) { process->setControlReply("initialize", demoAnnouncement()); });
+        chat.setDraft(scene == "commands" ? "/" : "/model");
+        if (scene == "models")
+            QTimer::singleShot(400, &chat, [&chat] { chat.send(); });
+        return;
+    }
     if (scene == "missing")
         code.setSetup(ClaudeSetup::Missing);
     else if (scene == "streaming")

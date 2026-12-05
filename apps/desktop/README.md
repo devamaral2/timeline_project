@@ -29,8 +29,8 @@ The worktree and commits panels look for the project's repository (a folder name
 
 Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
 (it is never asked for a password or token: when it is missing or not signed in the composer shows the command to
-run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing` shows the
-writable tab with a made-up one.
+run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|mention|images|commands|models` shows the
+writable tab with a made-up one (`commands`: the `/` list, `models`: the model list).
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
@@ -56,6 +56,7 @@ the keyboard.
 | `Ctrl+Shift+A` | Cycle Agenda, Tasks, Artifacts, Claude |
 | `]` | Fold or expand the right bar (single key) |
 | `Alt+T` | New chat task |
+| `Ctrl+O` | Open a folder as a new Claude Code Session (recent folders, name, new git worktree) |
 | `Ctrl+W` | Close the tab |
 | `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab (chat tasks and Claude Code Sessions alike) |
 | `Alt+1` | Files |
@@ -93,6 +94,30 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   runs it, `FakeClaudeCode` replays recorded fixtures and records what was sent. `ClaudeLiveSession` is one per
   tab: it starts the process on the first message, queues messages sent during a turn, interrupts (`Esc`),
   resumes the same session, forks (`Continue here`) and ends the turn with status, usage and cost.
+- `claudecommands`: the `/` list of a Claude tab. The session announces its commands, skills and agents on
+  `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
+  ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the
+  list (filter by what is typed, highlight, `slashMove`, `slashAccept`), `ClaudeSlashList.qml` draws it; Enter on a
+  command that takes no argument sends it as the message text, else `/name ` waits for the argument; `Esc` closes
+  the list before it would interrupt a turn. Typing `/` (or opening the model chip) starts the session's `claude`
+  without a message so it can announce itself (`chat.prepareClaude`). `chat.claudeModelInfo`, `chooseClaudeModel`,
+  `chooseClaudeEffort` and `ClaudeModelChips.qml` are the chips (also `/model`, `/effort <level>`): a running process is
+  asked (`set_model`, `apply_flag_settings`); when it refuses, `ClaudeLiveSession` closes it, waits for it to leave and
+  starts a new one resuming the same session. `/clear` swaps the session id inside the process: the tab follows it.
+- `filementions`, `imageattach`: the composer of a Claude Code Session tab. `@` lists the files and folders of the session's
+  folder (`git ls-files --cached --others --exclude-standard` on the `LocalRunner`, so .gitignore is respected; a folder that
+  is not a repository is walked), narrows as the word grows and writes `@path` (`@"a path"` with spaces), which is how Claude Code
+  reads a file mention. A picture pasted (`Ctrl+V` with only an image on the clipboard, or image files copied) or dropped on the
+  box is attached (`chat.images`, at most 10, scaled down to 2000 px / 3.5 MB) and goes with the message as image blocks ahead
+  of the text, which carries `[Image #n]` markers. In a chat task `@` still attaches Artifacts.
+- `claudeopener` (`Ctrl+O`, context `claudeOpen`, `OpenFolder.qml`): open a folder as a new Claude Code Session. The
+  recent folders come from the saved sessions; the folder, an optional name (`-n`) and, inside a git repository, a new
+  worktree (`-w`, made by Claude Code itself so the repository's `WorktreeCreate` hook runs) are chosen; the session gets a
+  fresh id (`--session-id`) and its process starts at once, so it is "Open now" before any message. `-p` skips Claude
+  Code's trust question, so the app asks for a folder it does not know (not `hasTrustDialogAccepted` in `.claude.json`
+  for it or a parent, and not confirmed here before); it only ever reads `~/.claude.json`. While the hook runs the
+  process is silent: the tab says "Making the git worktree" with the elapsed time (wait up to 20 minutes), and shows the
+  hook's own words when it fails (`ClaudeStartStrip.qml`).
 - The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
   show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
   Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported

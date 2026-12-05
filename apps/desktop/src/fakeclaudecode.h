@@ -27,6 +27,9 @@ public:
     QStringList userTexts() const;
     // The uuids of the user messages, in order.
     QStringList userUuids() const;
+    // The image blocks of every user message (ticket 276): [{media_type, data}] per message, the
+    // data as it went on the wire (base64).
+    QList<QList<QJsonObject>> userImages() const;
     // The `control_response` the app gave to a request of the CLI, by request id.
     QJsonObject responseTo(const QString &requestId) const;
     bool inputClosed() const { return m_inputClosed; }

@@ -206,10 +206,15 @@ ApplicationWindow {
             visible: win.signedIn && workspace.shortcutsOpen
         }
 
-        // Ctrl+O: open a folder as a new Claude Code Session (ticket 277).
-        OpenFolder {
+        // Ctrl+O: open a folder as a new Claude Code Session (ticket 277). Loaded only while open:
+        // its text fields would otherwise hold the keyboard and the single-key shortcuts would give way.
+        Loader {
             anchors.fill: parent
-            visible: win.signedIn && workspace.openFolderOpen
+            active: win.signedIn && workspace.openFolderOpen
+            sourceComponent: OpenFolder {
+                anchors.fill: parent
+                visible: true
+            }
         }
 
         // A Claude Code turn is running and a tab or the app is closing (ticket 272).
