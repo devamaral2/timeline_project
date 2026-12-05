@@ -1,6 +1,7 @@
 #include "claudesessions.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -41,21 +42,21 @@ bool newer(const QVariantMap &a, const QVariantMap &b) {
 }
 
 QVariantList groupsOf(const QVariantList &rows) {
-    QVariantList groups;
-    QHash<QString, int> index;
+    QStringList order;
+    QHash<QString, QVariantList> members;
+    QHash<QString, QVariant> labels;
     for (const QVariant &value : rows) {
         const QVariantMap row = value.toMap();
         const QString folder = row.value("cwd").toString();
-        if (!index.contains(folder)) {
-            index.insert(folder, int(groups.size()));
-            groups << QVariantMap{{"folder", folder}, {"folderLabel", row.value("folderLabel")}, {"rows", QVariantList()}};
+        if (!members.contains(folder)) {
+            order << folder;
+            labels.insert(folder, row.value("folderLabel"));
         }
-        QVariantMap group = groups[index.value(folder)].toMap();
-        QVariantList members = group.value("rows").toList();
-        members << row;
-        group["rows"] = members;
-        groups[index.value(folder)] = group;
+        members[folder] << row;
     }
+    QVariantList groups;
+    for (const QString &folder : order)
+        groups << QVariantMap{{"folder", folder}, {"folderLabel", labels.value(folder)}, {"rows", members.value(folder)}};
     return groups;
 }
 
@@ -90,15 +91,31 @@ ClaudeSessions::ClaudeSessions(const QString &dataDir, const QString &procRoot, 
     m_chunkTimer.setInterval(0);
     connect(&m_scanTimer, &QTimer::timeout, this, &ClaudeSessions::scan);
     connect(&m_chunkTimer, &QTimer::timeout, this, &ClaudeSessions::processPending);
-    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { scheduleScan(); });
-    connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { scheduleScan(); });
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this](const QString &path) {
+        if (path == m_dataDir + "/sessions")
+            m_dirtyRegistry = true;
+        else if (path.startsWith(m_dataDir + "/projects/"))
+            m_dirtyFolders.insert(path);
+        else
+            m_dirtyAll = true;
+        scheduleScan();
+    });
+    connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
+        if (path.endsWith(".jsonl"))
+            m_touchedFiles.insert(path);
+        else
+            m_dirtyRegistry = true;
+        scheduleScan();
+    });
     if (m_workspace) {
         connect(m_workspace, &Workspace::sidebarSearchChanged, this, &ClaudeSessions::applyFilter);
         // Coming back to the window re-checks the processes (a registry file a
         // killed process left behind has no event; on /proc a pidfd covers it).
         connect(m_workspace, &Workspace::windowActiveChanged, this, [this] {
-            if (m_workspace->windowActive())
+            if (m_workspace->windowActive()) {
+                m_dirtyAll = true;
                 scheduleScan();
+            }
         });
     }
     m_scanTimer.start(0);
@@ -121,6 +138,7 @@ void ClaudeSessions::setClock(Clock clock) {
 }
 
 void ClaudeSessions::refresh() {
+    m_dirtyAll = true;
     scan();
 }
 
@@ -158,8 +176,24 @@ void ClaudeSessions::scheduleScan() {
 
 void ClaudeSessions::scan() {
     m_scanTimer.stop();
-    readRegistry();
-    listTranscripts();
+    // What the events said changed: a transcript appended to is one stat, a
+    // folder that got a file is one listing; everything only the first time, on
+    // returning to the window, and when the top folders change.
+    const bool all = m_dirtyAll || !m_firstScanDone;
+    if (all || m_dirtyRegistry)
+        readRegistry();
+    if (all) {
+        listTranscripts(QDir(m_dataDir + "/projects").entryList(QDir::Dirs | QDir::NoDotAndDotDot), true);
+    } else {
+        QStringList folders;
+        for (const QString &folder : std::as_const(m_dirtyFolders))
+            folders << QFileInfo(folder).fileName();
+        listTranscripts(folders, false);
+        collect(m_touchedFiles.values());
+    }
+    m_dirtyAll = m_dirtyRegistry = false;
+    m_dirtyFolders.clear();
+    m_touchedFiles.clear();
     m_firstScanDone = true;
     rebuild();
     syncWatches();
@@ -225,27 +259,53 @@ void ClaudeSessions::readRegistry() {
     }
 }
 
-void ClaudeSessions::listTranscripts() {
-    const QString projects = m_dataDir + "/projects";
-    QSet<QString> seen;
-    QList<QFileInfo> changed;
-    for (const QString &folder : QDir(projects).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        // One level only: `<slug>/<id>/subagents`, `<slug>/memory` and the like are not sessions.
-        for (const QFileInfo &info : QDir(projects + "/" + folder).entryInfoList({"*.jsonl"}, QDir::Files)) {
-            seen.insert(info.filePath());
-            const auto cached = m_saved.constFind(info.filePath());
-            if (cached == m_saved.constEnd() || cached->size != info.size()
-                || cached->modifiedMs != info.lastModified().toMSecsSinceEpoch())
-                changed << info;
+void ClaudeSessions::collect(const QStringList &paths) {
+    for (const QString &path : paths) {
+        const QFileInfo info(path);
+        if (!info.exists()) {
+            m_saved.remove(path);
+            m_pending.removeAll(path);
+            continue;
+        }
+        const auto cached = m_saved.constFind(path);
+        if (cached == m_saved.constEnd() || cached->size != info.size()
+            || cached->modifiedMs != info.lastModified().toMSecsSinceEpoch()) {
+            if (!m_pending.contains(path))
+                m_pending.prepend(path);
         }
     }
-    for (auto it = m_saved.begin(); it != m_saved.end();)
-        it = seen.contains(it.key()) ? std::next(it) : m_saved.erase(it);
-    std::sort(changed.begin(), changed.end(),
-              [](const QFileInfo &a, const QFileInfo &b) { return a.lastModified() > b.lastModified(); });
-    m_pending.clear();
-    for (const QFileInfo &info : changed)
-        m_pending << info.filePath();
+}
+
+void ClaudeSessions::listTranscripts(const QStringList &folders, bool pruneOthers) {
+    const QString projects = m_dataDir + "/projects";
+    QSet<QString> seen;
+        QList<QPair<qint64, QString>> changed;
+    for (const QString &folder : folders) {
+        // One level only: `<slug>/<id>/subagents`, `<slug>/memory` and the like are not sessions.
+        QDirIterator it(projects + "/" + folder, {"*.jsonl"}, QDir::Files);
+        while (it.hasNext()) {
+            it.next();
+            const QFileInfo info = it.fileInfo();
+            seen.insert(info.filePath());
+            const qint64 modified = info.lastModified().toMSecsSinceEpoch();
+            const auto cached = m_saved.constFind(info.filePath());
+            if (cached == m_saved.constEnd() || cached->size != info.size() || cached->modifiedMs != modified)
+                changed << qMakePair(modified, info.filePath());
+        }
+    }
+    // Forget what vanished: everywhere on a full listing, else in the folders listed.
+    for (auto it = m_saved.begin(); it != m_saved.end();) {
+        const bool inScope = pruneOthers || folders.contains(QFileInfo(it.key()).dir().dirName());
+        it = inScope && !seen.contains(it.key()) ? m_saved.erase(it) : std::next(it);
+    }
+    std::sort(changed.begin(), changed.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+    if (pruneOthers)
+        m_pending.clear();
+    for (auto it = changed.crbegin(); it != changed.crend(); ++it) {
+        m_pending.removeAll(it->second);
+        m_pending.prepend(it->second);
+    }
+    // Newest first even when prepended one by one in reverse.
 }
 
 void ClaudeSessions::processPending() {
@@ -482,13 +542,16 @@ void ClaudeSessions::syncWatches() {
         }
         const int fd = int(::syscall(SYS_pidfd_open, entry.pid, 0));
         if (fd < 0) {
-            if (errno == ESRCH)
+            if (errno == ESRCH) {
+                m_dirtyRegistry = true;
                 scheduleScan(); // it is already gone
+            }
             continue;
         }
         auto *notifier = new QSocketNotifier(fd, QSocketNotifier::Read, this);
         connect(notifier, &QSocketNotifier::activated, this, [this, notifier] {
             notifier->setEnabled(false);
+            m_dirtyRegistry = true;
             scheduleScan();
         });
         m_pidWatches.insert(entry.pid, {fd, notifier, entry.procStart});

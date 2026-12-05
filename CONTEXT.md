@@ -166,6 +166,10 @@ _Avoid_: conversa (como entidade), thread, chat
 Tarefa de agente do tipo `deploy` que acompanha uma execução do pipeline local de deploy (o que roda no computador de casa antes de implantar a `origin/main`). O pipeline a cria e a atualiza, com uma chave de dispositivo só de relato, mandando o estado inteiro da execução; o nome é "Deploy braid DD/MM/YYYY HH:MM:SS" (o início da execução em `America/Sao_Paulo`, fixo depois). Não aparece na agenda nem na lista de pedidos, não tem situação (não pede revisão) e usa só os status `running`, `completed` (no ar), `failed` e `interrupted`: rodando fica na gaveta de execução, terminada cai em Finalizadas. Duas execuções do mesmo commit são duas tarefas.
 _Avoid_: pedido de deploy, tarefa do pipeline, release
 
+**Sessão do Claude Code**:
+Uma conversa do Claude Code desta máquina, identificada pelo id que o próprio Claude Code dá (o nome do arquivo do histórico), com pasta (um repositório ou uma worktree), nome (o que a pessoa deu ou, sem ele, a primeira mensagem), branch e histórico em disco, na pasta de dados do Claude Code (`$CLAUDE_CONFIG_DIR`, senão `~/.claude`). Está **aberta agora** quando um processo `claude` vivo a registrou (no terminal, no app do Claude ou no Candeia), com o estado trabalhando, ociosa ou aguardando você, e **salva** (recente) quando só o histórico existe; um registro cujo processo morreu conta como salva. Só existe no app desktop, que a lê sem nunca escrever nela: não existe na API nem no web ou no Android. Não é a **Sessão** (a conversa de pedidos do chat antigo) nem a **Tarefa de chat** (a conversa com o assistente, o Hermes ou o modo modelo do Candeia, que mora na API).
+_Avoid_: sessão (sozinha), conversa do Claude, chat do Claude, tarefa do Claude
+
 **Sessão de deploy**:
 Um dos grupos do pipeline (Preparação, Verificações, Unit e build, Integração, e2e, Publicação e deploy) dentro de uma tarefa de deploy; agrupa **etapas de deploy** que rodam juntas. Não é a **Sessão** (a conversa de pedidos do chat antigo).
 _Avoid_: sessão (sozinha), fase, grupo

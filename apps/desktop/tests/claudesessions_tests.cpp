@@ -362,6 +362,21 @@ private slots:
         QCOMPARE(c.sessions->recentRows().value(0).toMap().value("id").toString(), kWorktree);
     }
 
+    void aTranscriptThatIsDeletedLeavesTheList() {
+        Catalog c;
+        const QString plain = c.folder.addTranscript("plain_two_turns", kPlain, "/home/user/project", at(15, 0));
+        c.folder.addTranscript("named_session_custom_title", kNamed, "/home/user/project", at(16, 0));
+        c.folder.addTranscript("worktree_session", kWorktree, "/home/user/other", at(17, 0));
+        c.open();
+        QVERIFY(c.loaded());
+        QCOMPARE(c.sessions->recentCount(), 3);
+        QVERIFY(QFile::remove(plain)); // a file of a folder that stays
+        QTRY_COMPARE(c.sessions->recentCount(), 2);
+        QVERIFY(QDir(c.folder.data() + "/projects/" + FakeClaudeFolder::slug("/home/user/other")).removeRecursively());
+        QTRY_COMPARE(c.sessions->recentCount(), 1); // and a whole folder
+        QCOMPARE(c.sessions->recentRows().value(0).toMap().value("id").toString(), kNamed);
+    }
+
     void aProcessThatDiesWithoutCleaningUpLeavesTheOpenList() {
         // The only case a file cannot announce: a SIGKILL leaves the file behind.
         // Uses the real /proc and a real child process.

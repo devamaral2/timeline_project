@@ -144,7 +144,11 @@ private:
     void scan();
     void readRegistry();
     bool isAlive(qint64 pid, const QString &procStart) const;
-    void listTranscripts();
+    // Lists the transcripts of these project folders (names under projects/)
+    // and queues the new or changed ones; `collect` does the same for known
+    // paths (a transcript an event named).
+    void listTranscripts(const QStringList &folders, bool pruneOthers);
+    void collect(const QStringList &paths);
     void processPending();
     void rebuild();
     void applyFilter();
@@ -175,4 +179,7 @@ private:
     int m_recentTotal = 0;
     bool m_loaded = false;
     bool m_firstScanDone = false;
+    // What the file events said changed since the last read.
+    bool m_dirtyAll = true, m_dirtyRegistry = true;
+    QSet<QString> m_dirtyFolders, m_touchedFiles;
 };
