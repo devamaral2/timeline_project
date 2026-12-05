@@ -93,8 +93,10 @@ export async function resolveReportTarget({
     timer = setTimeout(resolve, deadlineMs, DEADLINE);
   });
   const secrets = [env.OP_SERVICE_ACCOUNT_TOKEN];
+  // Copia agora: quem chamou pode mexer no ambiente enquanto o 1Password responde.
+  const source = { ...env, ONEPASSWORD_SCOPE: SCOPE };
   try {
-    const loaded = await Promise.race([Promise.resolve().then(() => loadEnvironment({ ...env, ONEPASSWORD_SCOPE: SCOPE })), deadline]);
+    const loaded = await Promise.race([Promise.resolve().then(() => loadEnvironment(source)), deadline]);
     if (loaded === DEADLINE) {
       try {
         onLingering?.();

@@ -102,6 +102,43 @@ Variáveis: `BRAID_PIPELINE_UI_PORT` (porta, padrão 4747), `BRAID_PIPELINE_OPEN
 `BRAID_PIPELINE_UI_IDLE_MINUTES` (ociosidade até encerrar, padrão 30). Para subir o painel à mão:
 `node scripts/pipeline/viewer-cli.mjs --state-dir <git-common-dir>/braid-pipeline --port 4747`.
 
+## Relato do deploy ao Braid
+
+Numa execução que implanta, o pipeline conta o andamento ao Braid e a tarefa de deploy (ADR 0031) sobe e se atualiza
+sozinha: é criada no começo da execução, acompanha cada transição de etapa e termina `completed` ou `failed`. O relato
+é só um espelho: nunca atrasa, derruba nem muda o resultado ou o código de saída do pipeline.
+
+- **Quando liga.** Só em execução que implanta e quando existe o par endereço da API mais chave de dispositivo.
+  Não liga em `--dry-run`, `--gate-only`, `--no-deploy` nem na volta do timer sem commit novo. Cada execução tem
+  identidade própria (um UUID, não o commit): dois deploys do mesmo commit são duas tarefas.
+- **O que envia.** O instantâneo da execução a cada transição de etapa e um batimento a cada 30 s, em segundo plano,
+  um pedido por vez (`PUT /api/deploy-report/runs/<runId>`, corpo de até 64 KiB). Só vai o último estado: se a API
+  demora, os intermediários se fundem. `5xx`, `429`, `404`, `409` e erro de rede repetem com recuo exponencial por até
+  10 minutos (a API reinicia no meio do `braid-deploy`); `400` e `413` descartam aquela atualização com um aviso;
+  `401` e `403` desligam o relato (a chave não vale). Antes de sair, o pipeline espera o que falta enviar por até
+  5 minutos e então desiste com um aviso no log do serviço.
+- **A chave.** Chave de dispositivo com a permissão `deploy:report`, que só abre `/api/deploy-report/*`. Em produção:
+  `pnpm --filter @repo/auth run device-key issue --email EMAIL --permission deploy:report`, guardada no 1Password
+  (Environment `timeline-local`, escopo `pipeline-runtime`): `DEPLOY_REPORT_API_URL` (o endereço público do gateway) e
+  `DEPLOY_REPORT_DEVICE_KEY` (`bdk_...`). O pipeline lê as duas variáveis do ambiente e, na falta delas, do 1Password
+  dentro do próprio processo, com prazo de 15 s: uma queda do 1Password só desliga o relato, nunca bloqueia o deploy, e
+  nada carregado entra no ambiente dos testes. Para o serviço do systemd chegar ao 1Password, crie
+  `~/.config/braid-pipeline/op.env` (`chmod 600`) com `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`; o
+  `install.sh` já aponta o serviço para ele, e depois de criar o arquivo basta reinstalar com `pnpm pipeline:install`.
+  Em uma worktree, `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`).
+- **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um único aviso. Se só uma das
+  duas variáveis existe, o aviso diz que a configuração está incompleta.
+- **Segredos nos logs.** Antes de enviar, a chave (`bdk_...`), qualquer `Bearer <token>` e o token do 1Password viram
+  `***` no que sobe (mensagem do commit, conclusão e notas das etapas) e nos avisos.
+- **Como desligar.** Apague `DEPLOY_REPORT_API_URL`/`DEPLOY_REPORT_DEVICE_KEY` do ambiente e do 1Password, ou apague
+  `~/.config/braid-pipeline/op.env` e reinicie o timer; a execução seguinte avisa uma vez que está sem relato. Para
+  revogar a chave de vez, revogue-a no Auth.
+- **Ver o relato sem produção.** O relato só liga em execução que implanta, então o único teste de ponta a ponta contra a
+  API de uma worktree roda o gate inteiro. Aponte `DEPLOY_REPORT_API_URL` para a API da worktree e a chave local em
+  `DEPLOY_REPORT_DEVICE_KEY` e use `BRAID_DEPLOY_HOST=x.invalid pnpm pipeline --no-app`: o deploy falha na hora (o host
+  não resolve), nada vai à VPS e a tarefa termina `failed`. Os testes automatizados (`pnpm pipeline:test`) usam uma API
+  falsa e nunca implantam.
+
 ## Automático
 
 ```bash

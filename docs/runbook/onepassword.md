@@ -46,6 +46,10 @@ Os scopes de produção são:
   `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e
   ajustes opcionais. É do serviço local de transcrição, que roda no computador de
   casa, não na VPS: ver [o README do app](../../apps/transcriber/README.md).
+- `pipeline-runtime`: `DEPLOY_REPORT_API_URL` (o endereço público do gateway) e
+  `DEPLOY_REPORT_DEVICE_KEY` (chave de dispositivo com a permissão `deploy:report`). É do
+  relator do pipeline local, que o carrega dentro do próprio processo: ver
+  [o runbook do pipeline local](./pipeline-local.md#relato-do-deploy-ao-braid).
 
 Não adicione ao ambiente de produção `AUTH_TEST_DATABASE_URL`, `ADMIN_PASSWORD`,
 portas locais ou o IP privado usado pelo mobile. O mobile continua fora do
