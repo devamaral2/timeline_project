@@ -18,6 +18,7 @@
 //
 // Relato: numa execucao que implanta, o andamento sobe para o Braid (report.mjs) quando DEPLOY_REPORT_API_URL e
 // DEPLOY_REPORT_DEVICE_KEY existem (no ambiente ou no 1Password, escopo pipeline-runtime). Nunca muda o resultado.
+// SIGTERM/SIGINT relatam a execucao como `interrupted` antes de sair (reportInterruptions).
 
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -194,6 +195,41 @@ let activeRun = null;
 let activeReport = null;
 // O carregador do 1Password estourou o prazo e pode ter deixado algo pendurado: o processo precisa sair por conta propria.
 let reportLingering = false;
+
+const INTERRUPT_SIGNALS = ["SIGTERM", "SIGINT"];
+
+/**
+ * SIGTERM e SIGINT (o `systemctl stop`, o desligamento, o Ctrl-C) fecham a execucao como `interrupted`: o estado ganha o
+ * fim, o relator esvazia o que falta (ate o prazo dele, nunca alem) e so entao o processo sai com o proprio sinal, como
+ * sairia sem o ouvinte. Um segundo sinal durante a espera sai na hora; sem execucao em andamento, sai direto. Nada aqui
+ * lanca nem segura a saida: um estado ou relator que quebra so deixa o relato por fazer. `run`, `report` e `die` existem
+ * para o teste trocar o processo e a execucao; o ouvinte so e ligado pelo `main`.
+ */
+export function reportInterruptions({ proc = process, run = () => activeRun, report = () => activeReport, die } = {}) {
+  const leave = (signal) => {
+    for (const each of INTERRUPT_SIGNALS) proc.removeListener(each, listeners[each]);
+    // Sem ouvinte, o sinal volta a ter o efeito padrao: o processo sai por ele, com o codigo de sinal de sempre.
+    (die ?? ((again) => process.kill(process.pid, again)))(signal);
+  };
+  let interrupting = false;
+  const listeners = Object.fromEntries(
+    INTERRUPT_SIGNALS.map((signal) => [
+      signal,
+      async () => {
+        if (interrupting) return leave(signal);
+        interrupting = true;
+        try {
+          run()?.finish("interrupted", `O pipeline foi interrompido (${signal}).`);
+        } catch {}
+        try {
+          await report()?.drain();
+        } catch {}
+        leave(signal);
+      },
+    ]),
+  );
+  for (const signal of INTERRUPT_SIGNALS) proc.on(signal, listeners[signal]);
+}
 
 function commitMessage(clone, sha) {
   try {
@@ -375,6 +411,7 @@ async function main(args) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  reportInterruptions();
   main(process.argv.slice(2))
     .then(() => {
       if (reportLingering) process.exit(process.exitCode ?? 0);

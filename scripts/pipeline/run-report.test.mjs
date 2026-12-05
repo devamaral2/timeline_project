@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { runGroups, runStep, startDeployReport } from "./run.mjs";
+import { reportInterruptions, runGroups, runStep, startDeployReport } from "./run.mjs";
 import { createRunState } from "./run-state.mjs";
 
 const KEY = "bdk_PLANTED-secret_key0123456789";
@@ -133,4 +133,97 @@ test("todo nome de etapa que o pipeline monta serve de identidade na rota do log
       }
     }
   }
+});
+
+// ---------------------------------------------------------------- SIGTERM e SIGINT
+
+/** O processo falso do teste: guarda os ouvintes, e o `die` registra com que sinal o pipeline saiu. */
+function fakeProcess() {
+  const handlers = new Map();
+  const deaths = [];
+  return {
+    handlers,
+    deaths,
+    proc: {
+      on: (signal, handler) => handlers.set(signal, handler),
+      removeListener: (signal) => handlers.delete(signal),
+    },
+    die: (signal) => deaths.push(signal),
+  };
+}
+
+test("SIGTERM e SIGINT fecham a execucao como interrompida, sobem o instantaneo com o log e so entao saem com o sinal", async () => {
+  const root = mkdtempSync(join(tmpdir(), "braid-run-interrupt-"));
+  const api = await fakeApi();
+  try {
+    const { mkdirSync } = await import("node:fs");
+    for (const signal of ["SIGTERM", "SIGINT"]) {
+      api.requests.length = 0;
+      api.logs.clear();
+      const logDir = join(root, signal);
+      mkdirSync(logDir, { recursive: true });
+      const report = startDeployReport({}, logDir, { target: { url: api.url, key: KEY } });
+      const state = createRunState({
+        dir: logDir,
+        sha: "d".repeat(40),
+        groups: [{ id: "gate", title: "Verificações", steps: [{ name: "unit" }, { name: "e2e" }, { name: "deploy" }] }],
+        onChange: report.observe,
+      });
+      const fake = fakeProcess();
+      reportInterruptions({ proc: fake.proc, run: () => state, report: () => report, die: fake.die });
+      await runStep({ name: "unit", ...node(`console.log("rodando ${signal}")`) }, { cwd: root, env: { PATH: process.env.PATH }, logDir, reporter: state });
+      state.stepStarted("e2e");
+
+      assert.deepEqual([...fake.handlers.keys()].sort(), ["SIGINT", "SIGTERM"]);
+      await fake.handlers.get(signal)(signal);
+
+      assert.deepEqual(fake.deaths, [signal]);
+      const finals = api.requests.filter((request) => request.body?.status === "interrupted");
+      assert.equal(finals.length, 1);
+      assert.match(finals[0].body.conclusion, new RegExp(signal));
+      const steps = finals[0].body.sessions[0].steps;
+      assert.deepEqual(steps.map((step) => step.state), ["passed", "stopped", "pending"]);
+      assert.ok(steps[0].logBytes > 0);
+      assert.equal(api.logs.get("unit").size, steps[0].logBytes);
+    }
+  } finally {
+    await api.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("um segundo sinal durante o esvaziamento sai na hora, e sem execucao ativa o sinal sai sem esperar nada", async () => {
+  const stuck = fakeProcess();
+  let finished = 0;
+  let drains = 0;
+  reportInterruptions({
+    proc: stuck.proc,
+    run: () => ({ finish: () => finished++ }),
+    report: () => ({ drain: () => new Promise(() => drains++) }),
+    die: stuck.die,
+  });
+  const first = stuck.handlers.get("SIGTERM")("SIGTERM");
+  await Promise.resolve();
+  assert.deepEqual(stuck.deaths, []);
+  await stuck.handlers.get("SIGINT")("SIGINT");
+  assert.deepEqual(stuck.deaths, ["SIGINT"]);
+  assert.deepEqual([finished, drains], [1, 1]);
+  void first;
+
+  const idle = fakeProcess();
+  reportInterruptions({ proc: idle.proc, run: () => null, report: () => null, die: idle.die });
+  await idle.handlers.get("SIGTERM")("SIGTERM");
+  assert.deepEqual(idle.deaths, ["SIGTERM"]);
+});
+
+test("um relator ou estado que quebram nao seguram a saida", async () => {
+  const broken = fakeProcess();
+  reportInterruptions({
+    proc: broken.proc,
+    run: () => ({ finish: () => { throw new Error("disco cheio"); } }),
+    report: () => ({ drain: () => Promise.reject(new Error("rede")) }),
+    die: broken.die,
+  });
+  await broken.handlers.get("SIGTERM")("SIGTERM");
+  assert.deepEqual(broken.deaths, ["SIGTERM"]);
 });

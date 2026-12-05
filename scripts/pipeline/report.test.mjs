@@ -340,6 +340,50 @@ test("`passed` vira `completed` e a identidade da etapa e o nome", () => {
   }
 });
 
+test("`interrupted` segue como `interrupted`; a etapa que rodava fica parada e a que nunca rodou continua na fila", () => {
+  const { dir, done } = scratch();
+  try {
+    let tick = Date.parse("2026-12-04T10:00:00.000Z");
+    const run = newState(dir, { now: () => (tick += 1000) });
+    run.stepStarted("install");
+    run.stepFinished("install", { ok: true });
+    run.stepStarted("deploy");
+    run.finish("interrupted", "O pipeline foi interrompido (SIGTERM).");
+
+    const snapshot = snapshotOf(run.state, { trigger: "timer" });
+    assert.equal(snapshot.status, "interrupted");
+    assert.equal(snapshot.conclusion, "O pipeline foi interrompido (SIGTERM).");
+    assert.equal(snapshot.finishedAt, "2026-12-04T10:00:05.000Z");
+    assert.deepEqual(
+      snapshot.sessions.flatMap((session) => session.steps).map((step) => [step.id, step.state, step.finishedAt]),
+      [
+        ["install", "passed", "2026-12-04T10:00:03.000Z"],
+        ["deploy", "stopped", "2026-12-04T10:00:05.000Z"],
+        ["apk-drive", "pending", null],
+      ],
+    );
+  } finally {
+    done();
+  }
+});
+
+test("depois de interrompida a execucao nao muda mais: o filho que morre tarde nao vira falha nem passou", () => {
+  const { dir, done } = scratch();
+  try {
+    const run = newState(dir);
+    run.stepStarted("deploy");
+    run.finish("interrupted", "O pipeline foi interrompido (SIGTERM).");
+
+    run.stepFinished("deploy", { ok: false });
+    run.stepStarted("apk-drive");
+    run.stepSkipped("apk-drive", "nada novo");
+
+    assert.deepEqual(run.state.groups[1].steps.map((step) => step.status), ["stopped", "pending"]);
+  } finally {
+    done();
+  }
+});
+
 // ---------------------------------------------------------------- redacao
 
 test("a redacao troca chave, Bearer e valores de segredo por ***", () => {
