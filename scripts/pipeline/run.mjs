@@ -15,8 +15,12 @@
 //
 // Variaveis: BRAID_DEPLOY_HOST (padrao braid-deploy, um Host do ~/.ssh/config que entra como gha-deploy), BRAID_PIPELINE_DIR (clone de
 // trabalho), BRAID_PIPELINE_WORKERS (workers do vitest, padrao 4).
+//
+// Relato: numa execucao que implanta, o andamento sobe para o Braid (report.mjs) quando DEPLOY_REPORT_API_URL e
+// DEPLOY_REPORT_DEVICE_KEY existem (no ambiente ou no 1Password, escopo pipeline-runtime). Nunca muda o resultado.
 
 import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -24,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
 import { withE2eTrace } from "./e2e-trace.mjs";
 import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
+import { createDeployReporter, reportsRun, resolveReportTarget, triggerOf, withoutReportSecrets } from "./report.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startPanel } from "./viewer-launch.mjs";
 
@@ -168,7 +173,7 @@ async function buildExtension(clone, mainRoot, state, sha, context) {
   }
 }
 
-function publishApp(clone, mainRoot, target, reporter) {
+function publishApp(clone, mainRoot, target, reporter, env) {
   // O android-release decide sozinho se o app mudou desde o ultimo APK publicado e compila no clone dele.
   const files = androidState(mainRoot);
   const reason = releaseReason(clone, readIfExists(files.published), target);
@@ -180,12 +185,15 @@ function publishApp(clone, mainRoot, target, reporter) {
   console.log(`App: publicando no Drive (${reason}).`);
   return runStep(
     { name: "apk-drive", command: "node", args: [join(SCRIPT_DIR, "../worktree/android-release.mjs")] },
-    { cwd: mainRoot, env: process.env, logDir: join(stateOf(mainRoot).logs, target), reporter },
+    { cwd: mainRoot, env, logDir: join(stateOf(mainRoot).logs, target), reporter },
   );
 }
 
-// A execucao em andamento, para o tratamento de erro do fim do arquivo fechar o estado dela.
+// A execucao em andamento, para o tratamento de erro do fim do arquivo fechar o estado dela e esvaziar o relato.
 let activeRun = null;
+let activeReport = null;
+// O carregador do 1Password estourou o prazo e pode ter deixado algo pendurado: o processo precisa sair por conta propria.
+let reportLingering = false;
 
 function commitMessage(clone, sha) {
   try {
@@ -258,8 +266,10 @@ async function main(args) {
   const logDir = join(state.logs, target);
   rmSync(logDir, { recursive: true, force: true });
   mkdirSync(logDir, { recursive: true });
+  // As etapas nao veem o 1Password nem a chave do relato: so o relator (report.mjs) as usa.
+  const stepEnv = withoutReportSecrets(process.env);
   const env = {
-    ...process.env,
+    ...stepEnv,
     CI: "true",
     VITE_CJS_IGNORE_WARNING: "true",
     // O gradle dos testes do mobile: sem daemon sobrando depois, e o SDK onde o android-release o procura.
@@ -267,12 +277,30 @@ async function main(args) {
     ANDROID_HOME: process.env.ANDROID_HOME || join(homedir(), "Android/Sdk"),
   };
 
+  // O relato ao Braid so liga aqui: depois do retorno do --dry-run e do --if-changed, e so em execucao que implanta.
+  // Cada execucao tem identidade propria (dois deploys do mesmo commit sao duas tarefas). O destino resolve em
+  // segundo plano (o 1Password pode demorar) e o relator espera por ele sem segurar o pipeline.
+  const deployReport = reportsRun(options)
+    ? createDeployReporter({
+        target: resolveReportTarget({
+          onLingering: () => {
+            reportLingering = true;
+          },
+        }),
+        runId: randomUUID(),
+        trigger: triggerOf(options),
+        secrets: [process.env.OP_SERVICE_ACCOUNT_TOKEN],
+      })
+    : null;
+  activeReport = deployReport;
+
   // O estado da execucao que o painel local le (viewer.mjs). Tudo o que ele mostra sai daqui e dos logs.
   const reporter = createRunState({
     dir: logDir,
     sha: target,
     message: commitMessage(clone, target),
     groups: runGroups(plan, options, { workers }),
+    onChange: deployReport?.observe,
   });
   activeRun = reporter;
   // Sem await: subir o painel pode levar alguns segundos e nao pode atrasar o pipeline (o endereco sai no log quando ele sobe).
@@ -291,6 +319,7 @@ async function main(args) {
     writeFileSync(state.failed, `${target}\n`);
     console.error("\nOs testes falharam: nada foi publicado nem implantado.");
     reporter.finish("failed", "Os testes falharam: nada foi publicado nem implantado.");
+    await deployReport?.drain();
     process.exit(1);
   }
   if (options.gateOnly) {
@@ -302,10 +331,10 @@ async function main(args) {
   const jobs = [];
   if (!options.noDeploy) {
     jobs.push(
-      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir, reporter }).then((result) => ({ ...result, critical: true })),
+      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: stepEnv, logDir, reporter }).then((result) => ({ ...result, critical: true })),
     );
   }
-  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter).then((result) => ({ ...result, name: "apk-drive" })));
+  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter, stepEnv).then((result) => ({ ...result, name: "apk-drive" })));
   if (plan.extension && !options.noApp) {
     jobs.push(
       buildExtension(clone, mainRoot, state, target, context)
@@ -330,13 +359,20 @@ async function main(args) {
   } else {
     reporter.finish("failed", "O deploy falhou.");
   }
+  // O relato termina de subir (ate o prazo) antes de qualquer saida, inclusive a do `process.exit(1)` da falha.
+  await deployReport?.drain();
   if (deployResult && !deployResult.ok) process.exit(1);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
-  main(process.argv.slice(2)).catch((error) => {
-    activeRun?.finish("failed", error.message.split("\n")[0]);
-    console.error(error.message);
-    process.exit(1);
-  });
+  main(process.argv.slice(2))
+    .then(() => {
+      if (reportLingering) process.exit(process.exitCode ?? 0);
+    })
+    .catch(async (error) => {
+      activeRun?.finish("failed", error.message.split("\n")[0]);
+      console.error(error.message);
+      await activeReport?.drain();
+      process.exit(1);
+    });
 }
