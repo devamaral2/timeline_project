@@ -2,8 +2,9 @@ import { DEPLOY_SWEEP_INTERVAL_MS, type SweepDeployRunsUseCase } from "../../api
 import type { LogSink } from "../../common/logger";
 
 /**
- * O relogio da varredura do ciclo de vida do deploy (ADR 0031): varre ao subir (o computador pode ter ficado fora por
- * horas com a API fora do ar) e a cada `DEPLOY_SWEEP_INTERVAL_MS`. Uma varredura por vez; uma que falha so e avisada,
+ * O relogio da varredura do ciclo de vida do deploy (ADR 0031): varre a cada `DEPLOY_SWEEP_INTERVAL_MS`, a primeira um
+ * intervalo depois de subir, e nao na hora: com a API fora do ar por mais que o prazo de silencio, uma execucao viva
+ * ainda nao teve tempo de reenviar o relato, e varrer ao subir a interromperia. Uma varredura por vez; uma que falha so e avisada,
  * porque a seguinte repete o trabalho. O `stop` espera a varredura em curso, para o banco nao fechar no meio dela.
  */
 export class DeploySweeper {
@@ -20,7 +21,6 @@ export class DeploySweeper {
     if (this.timer) return;
     this.timer = setInterval(() => void this.tick(), this.intervalMs);
     this.timer.unref();
-    void this.tick();
   }
 
   async stop(): Promise<void> {
