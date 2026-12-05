@@ -1,5 +1,7 @@
 #include "fakeapiclient.h"
 
+#include <QDateTime>
+
 FakeApiClient::FakeApiClient(const QString &baseUrl, QObject *parent)
     : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {
     m_user = {"01FAKEUSER00000000000000", "admin@admin.com", "Admin"};
@@ -88,4 +90,141 @@ void FakeApiClient::logout(ApiCallback<Unit> done) {
 
 void FakeApiClient::listProjects(ApiCallback<QList<Project>> done) {
     answer<QList<Project>>("listProjects", {}, std::move(done), [this] { return m_projects; });
+}
+
+// ---- Chat (ticket 263) ----
+
+void FakeApiClient::setRequests(const QList<RequestDto> &requests) {
+    m_requests = requests;
+}
+
+RequestDto FakeApiClient::request(const QString &id) const {
+    for (const RequestDto &request : m_requests)
+        if (request.id == id)
+            return request;
+    return {};
+}
+
+void FakeApiClient::finishRequest(const QString &id, const QString &message, const QList<TraceEntry> &entries,
+                                  const QList<TurnEntity> &entities) {
+    for (RequestDto &request : m_requests) {
+        if (request.id != id || request.turns.isEmpty())
+            continue;
+        Turn &turn = request.turns.last();
+        turn.status = "completed";
+        turn.message = message;
+        turn.finishedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        turn.traceStatus = "done";
+        turn.traceEntries = entries;
+        turn.entities = entities;
+        turn.answeredBy = {"anthropic", "claude-haiku-5-5", turn.route == "hermes"};
+        request.status = "completed";
+        request.message = message;
+        request.turnId = turn.id;
+        request.situation = "reviewed";
+    }
+}
+
+void FakeApiClient::sendRequest(const SendRequest &send, ApiCallback<RequestDto> done) {
+    QVariantMap args{{"route", send.route},       {"userId", send.userId},
+                     {"text", send.text},         {"sessionId", send.sessionId},
+                     {"clientMessageId", send.clientMessageId}, {"projectId", send.projectId}};
+    if (send.model.isValid())
+        args.insert("model", send.model.toVariant());
+    if (!send.contextScreen.isEmpty())
+        args.insert("context", QVariantMap{{"screen", send.contextScreen}, {"entityId", send.contextEntityId}});
+    respond<RequestDto>("sendRequest", args, std::move(done), [this, send] {
+        ApiReply<RequestDto> reply;
+        if (send.route == "model" && !m_modelOptions.isValid()) {
+            reply.error = {ApiError::NotFound, 404, 0, {}};
+            return reply;
+        }
+        // A message sent twice with the same id is the same message.
+        for (const RequestDto &existing : m_requests)
+            for (const Turn &turn : existing.turns)
+                if (turn.id == send.clientMessageId && !send.clientMessageId.isEmpty()) {
+                    reply.value = existing;
+                    return reply;
+                }
+        RequestDto *target = nullptr;
+        for (RequestDto &existing : m_requests)
+            if (!send.sessionId.isEmpty() && existing.id == send.sessionId && existing.route == send.route)
+                target = &existing;
+        if (!target) {
+            RequestDto created;
+            created.id = QStringLiteral("01FAKECHAT%1").arg(++m_requestCount, 6, 10, QChar('0'));
+            created.kind = "chat";
+            created.route = send.route;
+            created.title = send.text.left(60);
+            created.project = m_projects.isEmpty() ? Project{"01FAKEPROJECT", "diario", true} : m_projects.first();
+            m_requests << created;
+            target = &m_requests.last();
+        }
+        Turn turn;
+        turn.id = send.clientMessageId;
+        turn.route = send.route;
+        turn.status = "running";
+        turn.text = send.text;
+        turn.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        target->turns << turn;
+        target->status = "running";
+        target->text = send.text;
+        target->turnId = turn.id;
+        if (send.model.isValid())
+            target->model = send.model;
+        // The Assistente route hands back just the id.
+        if (send.route == "steps") {
+            reply.value.id = target->id;
+            return reply;
+        }
+        reply.value = *target;
+        return reply;
+    });
+}
+
+void FakeApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
+    respond<RequestDto>("getRequest", {{"id", id}}, std::move(done), [this, id] {
+        ApiReply<RequestDto> reply;
+        reply.value = request(id);
+        if (!reply.value.isValid())
+            reply.error = {ApiError::NotFound, 404, 0, {}};
+        return reply;
+    });
+}
+
+void FakeApiClient::cancelRequest(const QString &id, ApiCallback<RequestDto> done) {
+    respond<RequestDto>("cancelRequest", {{"id", id}}, std::move(done), [this, id] {
+        ApiReply<RequestDto> reply;
+        for (RequestDto &request : m_requests) {
+            if (request.id != id)
+                continue;
+            if (request.isOpen() && !request.turns.isEmpty()) {
+                Turn &turn = request.turns.last();
+                turn.status = "cancelled";
+                turn.errorCode = "cancelled";
+                turn.finishedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+                request.status = "cancelled";
+                request.situation = "to_review";
+            }
+            reply.value = request;
+            return reply;
+        }
+        reply.error = {ApiError::NotFound, 404, 0, {}};
+        return reply;
+    });
+}
+
+void FakeApiClient::modelOptions(ApiCallback<ModelOptions> done) {
+    respond<ModelOptions>("modelOptions", {}, std::move(done), [this] {
+        ApiReply<ModelOptions> reply;
+        if (m_modelOptions.isValid())
+            reply.value = m_modelOptions;
+        else
+            reply.error = {ApiError::NotFound, 404, 0, {}};
+        return reply;
+    });
+}
+
+void FakeApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) {
+    answer<QList<ArtifactChoice>>("listArtifactChoices", {}, std::move(done), [this] { return m_artifactChoices; });
 }

@@ -31,6 +31,17 @@ public:
     // The one account that can sign in.
     void setAccount(const UserInfo &user, const QString &password);
     void setProjects(const QList<Project> &projects) { m_projects = projects; }
+    // Chat (ticket 263): conversations the server already has; `std::nullopt`
+    // options answer 404 like a server with no provider key.
+    void setRequests(const QList<RequestDto> &requests);
+    void setModelOptions(const ModelOptions &options) { m_modelOptions = options; }
+    void setArtifactChoices(const QList<ArtifactChoice> &choices) { m_artifactChoices = choices; }
+    // A copy of the conversation as the server holds it now (invalid: none).
+    RequestDto request(const QString &id) const;
+    // Ends the running turn of a conversation the way the server does when the
+    // agent is done: the answer, the trace entries, the final status.
+    void finishRequest(const QString &id, const QString &message, const QList<TraceEntry> &entries = {},
+                       const QList<TurnEntity> &entities = {});
 
     // ---- Control ----
 
@@ -63,6 +74,12 @@ public:
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
 
+    void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void modelOptions(ApiCallback<ModelOptions> done) override;
+    void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
+
 protected:
     // Records the call, then answers with `make()` or with a failure set by
     // failNext(), honouring holdReplies().
@@ -92,6 +109,10 @@ private:
     UserInfo m_user;
     QString m_password;
     QList<Project> m_projects;
+    QList<RequestDto> m_requests;
+    ModelOptions m_modelOptions;
+    QList<ArtifactChoice> m_artifactChoices;
+    int m_requestCount = 0;
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

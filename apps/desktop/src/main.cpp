@@ -14,6 +14,7 @@
 #include <QCommandLineParser>
 #include <QSettings>
 
+#include "chat.h"
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "httpapiclient.h"
@@ -73,16 +74,23 @@ int main(int argc, char *argv[]) {
     Session session(api.get(), store.get(), &settings, url);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
 
+    Chat chat(api.get(), &session, &workspace);
+
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
+    engine.rootContext()->setContextProperty("chat", &chat);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
     session.restore();
+    // `--demo` opens two of the made-up conversations: one running, then a
+    // finished one with its trace open, so a look shows tabs, turns and trace.
+    if (demo)
+        Demo::openConversations(workspace, chat);
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chat.h"
 #include "fakeapiclient.h"
 #include "sessionstore.h"
 
@@ -12,5 +13,9 @@ namespace Demo {
 extern const char *const kUrl;
 
 void seed(FakeApiClient &api, MemorySessionStore &store);
+
+// Opens the demo conversations in the chat: the running one, then the finished
+// one in front with its trace open.
+void openConversations(Workspace &workspace, Chat &chat);
 
 } // namespace Demo

@@ -1,0 +1,727 @@
+#include "chat.h"
+
+#include <QDateTime>
+#include <QRegularExpression>
+#include <QUuid>
+
+#include "chatrefs.h"
+
+// ---- TurnModel ----
+
+QVariant TurnModel::data(const QModelIndex &index, int role) const {
+    if (!index.isValid() || index.row() >= m_turns.size() || role != Qt::UserRole)
+        return {};
+    return m_turns.at(index.row());
+}
+
+static QString idOf(const QVariant &turn) {
+    return turn.toMap().value("id").toString();
+}
+
+void TurnModel::setTurns(const QVariantList &turns) {
+    int common = 0;
+    while (common < m_turns.size() && common < turns.size() && idOf(m_turns[common]) == idOf(turns[common]))
+        ++common;
+    // Another conversation (the ids part ways): start over.
+    if (common < m_turns.size() && common < turns.size()) {
+        beginResetModel();
+        m_turns = turns;
+        endResetModel();
+        emit countChanged();
+        return;
+    }
+    for (int i = 0; i < common; ++i)
+        if (m_turns[i] != turns[i]) {
+            m_turns[i] = turns[i];
+            emit dataChanged(index(i), index(i));
+        }
+    if (common < m_turns.size()) {
+        beginRemoveRows({}, common, int(m_turns.size()) - 1);
+        m_turns = m_turns.mid(0, common);
+        endRemoveRows();
+        emit countChanged();
+    } else if (common < turns.size()) {
+        beginInsertRows({}, common, int(turns.size()) - 1);
+        m_turns = turns;
+        endInsertRows();
+        emit countChanged();
+    }
+}
+
+// ---- Chat ----
+
+namespace {
+
+const QStringList kRoutes = {"steps", "hermes", "model"};
+
+QString newMessageId() {
+    return QUuid::createUuid().toString(QUuid::WithoutBraces);
+}
+
+// "@Name (artefato:ID)": one line per chip, ahead of the text.
+QString chipLine(const QString &id, const QString &name) {
+    return QStringLiteral("@%1 (artefato:%2)").arg(name, id);
+}
+
+// The user's text of a turn split back into its chip lines and the message.
+void splitChips(const QString &text, QVariantList *chips, QString *body) {
+    static const QRegularExpression line("^@(.+) \\(artefato:([A-Za-z0-9_-]+)\\)$");
+    QStringList lines = text.split('\n');
+    while (!lines.isEmpty()) {
+        const auto match = line.match(lines.first());
+        if (!match.hasMatch())
+            break;
+        *chips << QVariantMap{{"id", match.captured(2)}, {"name", match.captured(1)}};
+        lines.removeFirst();
+    }
+    *body = lines.join('\n');
+}
+
+} // namespace
+
+Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *parent)
+    : QObject(parent), m_api(api), m_session(session), m_workspace(workspace) {
+    m_poll.setInterval(1000);
+    connect(&m_poll, &QTimer::timeout, this, &Chat::poll);
+
+    connect(m_workspace, &Workspace::newTabRequested, this, &Chat::newTab);
+    connect(m_workspace, &Workspace::closeTabRequested, this, &Chat::closeActiveTab);
+    connect(m_workspace, &Workspace::conversationRequested, this, &Chat::openConversation);
+    connect(m_workspace, &Workspace::attachRequested, this, &Chat::addChip);
+    connect(m_session, &Session::stateChanged, this, &Chat::ensureOptions);
+
+    addTab({}, {});
+    changed();
+    refreshActive();
+    ensureOptions();
+}
+
+// ---- Accessors of the front tab ----
+
+Chat::Tab *Chat::tab(const QString &key) {
+    for (Tab &candidate : m_tabs)
+        if (candidate.key == key)
+            return &candidate;
+    return nullptr;
+}
+
+Chat::Tab *Chat::front() {
+    return m_active >= 0 && m_active < m_tabs.size() ? &m_tabs[m_active] : nullptr;
+}
+
+const Chat::Tab *Chat::front() const {
+    return m_active >= 0 && m_active < m_tabs.size() ? &m_tabs[m_active] : nullptr;
+}
+
+QString Chat::activeKey() const {
+    return front() ? front()->key : QString();
+}
+
+QString Chat::activeConversationId() const {
+    return front() ? front()->id : QString();
+}
+
+bool Chat::activeRunning() const {
+    return front() && !front()->id.isEmpty() && front()->request.isOpen();
+}
+
+bool Chat::activeLoading() const {
+    return front() && !front()->id.isEmpty() && !front()->loaded && !front()->gaveUp;
+}
+
+int Chat::indexOfConversation(const QString &id) const {
+    if (id.isEmpty())
+        return -1;
+    for (int i = 0; i < m_tabs.size(); ++i)
+        if (m_tabs[i].id == id)
+            return i;
+    return -1;
+}
+
+// ---- Tabs ----
+
+Chat::Tab &Chat::addTab(const QString &id, const QString &title) {
+    Tab created;
+    created.key = QStringLiteral("t%1").arg(++m_counter);
+    created.id = id;
+    created.title = title;
+    created.request.id = id;
+    m_tabs << created;
+    return m_tabs.last();
+}
+
+bool Chat::pristine(const Tab &candidate) const {
+    return candidate.id.isEmpty() && candidate.draft.trimmed().isEmpty() && candidate.chips.isEmpty()
+           && !candidate.sending;
+}
+
+void Chat::activateIndex(int index) {
+    if (index < 0 || index >= m_tabs.size())
+        return;
+    const bool moved = index != m_active;
+    m_active = index;
+    Tab &now = m_tabs[index];
+    if (now.gaveUp && !now.id.isEmpty()) {
+        now.gaveUp = false;
+        now.failures = 0;
+    }
+    changed();
+    refreshActive();
+    if (moved)
+        emit draftChanged();
+    emit composerChanged();
+    if (!now.id.isEmpty() && !now.loaded)
+        fetch(now.key);
+    updatePolling();
+}
+
+void Chat::newTab() {
+    addTab({}, {});
+    ensureOptions();
+    activateIndex(int(m_tabs.size()) - 1);
+}
+
+void Chat::closeTab(const QString &key) {
+    int index = -1;
+    for (int i = 0; i < m_tabs.size(); ++i)
+        if (m_tabs[i].key == key)
+            index = i;
+    if (index < 0)
+        return;
+    const QString frontKey = activeKey();
+    m_tabs.removeAt(index);
+    if (m_tabs.isEmpty())
+        addTab({}, {});
+    // The tab that was in front stays in front; closing it brings its right
+    // neighbour (or the one before) up.
+    int next = m_active;
+    if (frontKey == key)
+        next = qMin(index, int(m_tabs.size()) - 1);
+    else
+        for (int i = 0; i < m_tabs.size(); ++i)
+            if (m_tabs[i].key == frontKey)
+                next = i;
+    m_active = -1; // force a full refresh even when the index is unchanged
+    activateIndex(next);
+}
+
+void Chat::closeActiveTab() {
+    if (front())
+        closeTab(front()->key);
+}
+
+void Chat::activate(const QString &key) {
+    for (int i = 0; i < m_tabs.size(); ++i)
+        if (m_tabs[i].key == key) {
+            if (i != m_active)
+                activateIndex(i);
+            return;
+        }
+}
+
+void Chat::openConversation(const QString &id, const QString &title) {
+    if (id.isEmpty())
+        return;
+    const int existing = indexOfConversation(id);
+    if (existing >= 0) {
+        activateIndex(existing);
+        return;
+    }
+    // An empty front tab nobody typed in is the place for it.
+    if (front() && pristine(*front())) {
+        front()->id = id;
+        front()->title = title;
+        front()->request.id = id;
+        const int index = m_active;
+        m_active = -1;
+        activateIndex(index);
+        return;
+    }
+    addTab(id, title);
+    activateIndex(int(m_tabs.size()) - 1);
+}
+
+// ---- What the window shows ----
+
+QString Chat::titleOf(const Tab &candidate) const {
+    return candidate.title;
+}
+
+QString Chat::effectiveRoute(const Tab &candidate) const {
+    if (!candidate.id.isEmpty())
+        return candidate.request.route;
+    return candidate.chosenRoute.isEmpty() ? m_defaultRoute : candidate.chosenRoute;
+}
+
+bool Chat::routeAvailable(const QString &route) const {
+    if (route == "hermes")
+        return !m_hermesOff;
+    if (route == "model")
+        return !m_modelOff;
+    return route == "steps";
+}
+
+QString Chat::route() const {
+    return front() ? effectiveRoute(*front()) : QString();
+}
+
+bool Chat::routeLocked() const {
+    return front() && !front()->id.isEmpty();
+}
+
+QVariantList Chat::routes() const {
+    QVariantList list;
+    for (const QString &route : kRoutes)
+        list << QVariantMap{{"id", route}, {"available", routeAvailable(route)}};
+    return list;
+}
+
+bool Chat::modelApplies() const {
+    return route() != "hermes" && m_options.isValid();
+}
+
+QVariantList Chat::modelChoices() const {
+    return m_options.choices();
+}
+
+QVariantMap Chat::modelChoice() const {
+    for (const QVariant &choice : m_options.choices()) {
+        const QVariantMap map = choice.toMap();
+        if (map.value("provider") == m_model.provider && map.value("model") == m_model.model)
+            return map;
+    }
+    return {};
+}
+
+QVariantList Chat::chips() const {
+    QVariantList list;
+    if (front())
+        for (const Chip &chip : front()->chips)
+            list << QVariantMap{{"id", chip.id}, {"name", chip.name}};
+    return list;
+}
+
+QString Chat::draft() const {
+    return front() ? front()->draft : QString();
+}
+
+QString Chat::sendError() const {
+    return front() ? front()->sendError : QString();
+}
+
+bool Chat::sending() const {
+    return front() && front()->sending;
+}
+
+bool Chat::canSend() const {
+    const Tab *current = front();
+    if (!current || current->sending || current->draft.trimmed().isEmpty())
+        return false;
+    const QString route = effectiveRoute(*current);
+    return !route.isEmpty() && routeAvailable(route);
+}
+
+void Chat::changed(bool tabsToo) {
+    if (!tabsToo)
+        return;
+    QVariantList list;
+    for (int i = 0; i < m_tabs.size(); ++i) {
+        const Tab &t = m_tabs[i];
+        list << QVariantMap{{"key", t.key},
+                            {"id", t.id},
+                            {"title", titleOf(t)},
+                            {"running", t.sending || (!t.id.isEmpty() && t.request.isOpen())},
+                            {"active", i == m_active},
+                            {"projectName", t.request.project.name},
+                            {"personal", t.request.project.personal},
+                            {"route", effectiveRoute(t)}};
+    }
+    if (list != m_tabsVariant) {
+        m_tabsVariant = list;
+        emit tabsChanged();
+    }
+}
+
+QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
+    QVariantMap map = turn.toVariant();
+    QVariantList refs;
+    for (const ChatRef &ref : ChatRefs::of(turn))
+        refs << ref.toVariant();
+    QVariantList chips;
+    QString body;
+    splitChips(turn.text, &chips, &body);
+    map.insert("refs", refs);
+    map.insert("userText", body);
+    map.insert("userChips", chips);
+    map.insert("traceOpen", owner.openTraces.contains(turn.id));
+    return map;
+}
+
+void Chat::refreshActive() {
+    QVariantMap request;
+    QVariantList turns;
+    if (const Tab *current = front()) {
+        request = current->request.toVariant();
+        request.insert("key", current->key);
+        for (const Turn &turn : current->request.turns)
+            turns << turnVariant(*current, turn);
+    }
+    const bool different = request != m_activeRequest || turns != m_activeTurns;
+    m_activeRequest = request;
+    m_activeTurns = turns;
+    m_turnsModel.setTurns(turns);
+    if (different)
+        emit activeChanged();
+    syncWorkspace();
+}
+
+void Chat::syncWorkspace() {
+    const Tab *current = front();
+    if (!current) {
+        m_workspace->setActiveConversation({}, {}, false);
+        return;
+    }
+    m_workspace->setActiveConversation(current->id, current->request.project.name, current->request.project.personal);
+}
+
+void Chat::toggleTrace(const QString &turnId) {
+    Tab *current = front();
+    if (!current || turnId.isEmpty())
+        return;
+    if (!current->openTraces.remove(turnId))
+        current->openTraces.insert(turnId);
+    refreshActive();
+}
+
+// ---- Reading conversations ----
+
+void Chat::setPollInterval(int milliseconds) {
+    m_poll.setInterval(milliseconds);
+}
+
+void Chat::fetch(const QString &key) {
+    Tab *t = tab(key);
+    if (!t || t->id.isEmpty() || t->fetching)
+        return;
+    t->fetching = true;
+    m_api->getRequest(t->id, [this, key](const ApiReply<RequestDto> &reply) {
+        Tab *t = tab(key);
+        if (!t)
+            return;
+        t->fetching = false;
+        if (!reply.ok()) {
+            if (reply.error.kind == ApiError::NotFound || reply.error.kind == ApiError::Unauthorized) {
+                // Not ours, not a chat, or signed out: nothing to wait for.
+                t->gaveUp = true;
+                t->loaded = true;
+            } else if (++t->failures >= 5) {
+                t->gaveUp = true;
+            }
+            changed();
+            refreshActive();
+            emit composerChanged();
+            updatePolling();
+            return;
+        }
+        t->failures = 0;
+        const bool wasOpen = t->loaded && t->request.isOpen();
+        applyRequest(key, reply.value);
+        if (wasOpen && !reply.value.isOpen())
+            m_workspace->notifyTasksChanged();
+    });
+}
+
+void Chat::applyRequest(const QString &key, const RequestDto &request) {
+    Tab *t = tab(key);
+    if (!t)
+        return;
+    RequestDto next = request;
+    // A reply that does not know the route (the Assistente's bare id) keeps
+    // what the tab already has.
+    if (next.route.isEmpty())
+        next.route = t->request.route;
+    if (next.project.name.isEmpty())
+        next.project = t->request.project;
+    t->request = next;
+    t->loaded = true;
+    if (t->id.isEmpty())
+        t->id = next.id;
+    if (!next.title.isEmpty())
+        t->title = next.title;
+    changed();
+    refreshActive();
+    emit composerChanged();
+    updatePolling();
+}
+
+void Chat::poll() {
+    for (const Tab &candidate : std::as_const(m_tabs))
+        if (!candidate.id.isEmpty() && !candidate.gaveUp && (candidate.request.isOpen() || !candidate.loaded))
+            fetch(candidate.key);
+}
+
+void Chat::updatePolling() {
+    bool needed = false;
+    for (const Tab &candidate : std::as_const(m_tabs))
+        needed = needed
+                 || (!candidate.id.isEmpty() && !candidate.gaveUp && (candidate.request.isOpen() || !candidate.loaded));
+    if (needed && !m_poll.isActive())
+        m_poll.start();
+    else if (!needed && m_poll.isActive())
+        m_poll.stop();
+}
+
+// ---- Composer ----
+
+void Chat::setDraft(const QString &text) {
+    Tab *current = front();
+    if (!current || current->draft == text)
+        return;
+    current->draft = text;
+    if (current->sendError == "tooLong")
+        current->sendError.clear();
+    emit draftChanged();
+    emit composerChanged();
+}
+
+void Chat::chooseRoute(const QString &route) {
+    Tab *current = front();
+    if (!current || !current->id.isEmpty() || !kRoutes.contains(route) || !routeAvailable(route))
+        return;
+    current->chosenRoute = route;
+    m_defaultRoute = route;
+    current->sendError.clear();
+    changed();
+    emit composerChanged();
+}
+
+void Chat::cycleRoute() {
+    const Tab *current = front();
+    if (!current || !current->id.isEmpty())
+        return;
+    const QString now = effectiveRoute(*current);
+    for (int step = 1; step <= kRoutes.size(); ++step) {
+        const QString candidate = kRoutes[(kRoutes.indexOf(now) + step) % kRoutes.size()];
+        if (routeAvailable(candidate)) {
+            chooseRoute(candidate);
+            return;
+        }
+    }
+}
+
+void Chat::cycleEffort() {
+    if (m_options.efforts.isEmpty())
+        return;
+    const int at = int(m_options.efforts.indexOf(m_effort));
+    m_effort = m_options.efforts[(at + 1) % m_options.efforts.size()];
+    emit composerChanged();
+}
+
+void Chat::chooseModel(const QString &provider, const QString &model) {
+    m_model.provider = provider;
+    m_model.model = model;
+    emit composerChanged();
+}
+
+void Chat::addChip(const QString &id, const QString &name) {
+    Tab *current = front();
+    if (!current || id.isEmpty())
+        return;
+    for (const Chip &chip : std::as_const(current->chips))
+        if (chip.id == id)
+            return;
+    QString clean = name;
+    clean.replace('\n', ' ');
+    current->chips << Chip{id, clean.trimmed()};
+    emit composerChanged();
+}
+
+void Chat::removeChip(const QString &id) {
+    Tab *current = front();
+    if (!current)
+        return;
+    for (int i = 0; i < current->chips.size(); ++i)
+        if (current->chips[i].id == id) {
+            current->chips.removeAt(i);
+            emit composerChanged();
+            return;
+        }
+}
+
+void Chat::loadAttachChoices() {
+    if (m_attachLoading)
+        return;
+    m_attachLoading = true;
+    emit attachChoicesChanged();
+    m_api->listArtifactChoices([this](const ApiReply<QList<ArtifactChoice>> &reply) {
+        m_attachLoading = false;
+        if (reply.ok()) {
+            m_attachChoices.clear();
+            for (const ArtifactChoice &choice : reply.value)
+                m_attachChoices << choice.toVariant();
+        }
+        emit attachChoicesChanged();
+    });
+}
+
+void Chat::ensureOptions() {
+    if (m_optionsLoaded || m_optionsLoading || m_modelOff || m_session->state() != "signedIn")
+        return;
+    m_optionsLoading = true;
+    m_api->modelOptions([this](const ApiReply<ModelOptions> &reply) {
+        m_optionsLoading = false;
+        if (reply.ok()) {
+            m_options = reply.value;
+            m_optionsLoaded = true;
+            if (!m_model.isValid())
+                m_model = m_options.defaults;
+            m_effort = !m_options.defaults.effort.isEmpty() ? m_options.defaults.effort
+                       : m_options.efforts.isEmpty()        ? QString()
+                                                            : m_options.efforts.first();
+        } else if (reply.error.kind == ApiError::NotFound || reply.error.kind == ApiError::Forbidden) {
+            m_modelOff = true;
+        }
+        emit composerChanged();
+        changed();
+    });
+}
+
+QString Chat::encodedText(const Tab &candidate) const {
+    QStringList lines;
+    for (const Chip &chip : candidate.chips)
+        lines << chipLine(chip.id, chip.name);
+    lines << candidate.draft.trimmed();
+    return lines.join('\n');
+}
+
+void Chat::send() {
+    Tab *current = front();
+    if (!current)
+        return;
+    if (!canSend())
+        return;
+    const QString key = current->key;
+    const QString route = effectiveRoute(*current);
+    const QString payload = encodedText(*current);
+    if (payload.size() > kMaxTextLength) {
+        current->sendError = "tooLong";
+        emit composerChanged();
+        return;
+    }
+
+    SendRequest request;
+    request.route = route;
+    request.userId = m_session->userId();
+    request.text = payload;
+    request.sessionId = current->id;
+    // The same message tried again keeps its id, so the server counts it once.
+    const QString signature = route + '\n' + payload;
+    if (current->pendingId.isEmpty() || current->pendingPayload != signature) {
+        current->pendingId = newMessageId();
+        current->pendingPayload = signature;
+    }
+    request.clientMessageId = current->pendingId;
+    if (route != "hermes" && m_options.isValid() && m_model.isValid()) {
+        request.model = m_model;
+        request.model.effort = m_effort;
+    }
+    if (route == "steps" && !current->chips.isEmpty()) {
+        request.contextScreen = "artifact";
+        request.contextEntityId = current->chips.first().id;
+    }
+
+    const QString sentDraft = current->draft;
+    const QList<Chip> sentChips = current->chips;
+    current->sending = true;
+    current->sendError.clear();
+    current->draft.clear();
+    current->chips.clear();
+    changed();
+    emit draftChanged();
+    emit composerChanged();
+
+    m_api->sendRequest(request, [this, key, route, payload, sentDraft, sentChips,
+                                 messageId = request.clientMessageId](const ApiReply<RequestDto> &reply) {
+        Tab *t = tab(key);
+        if (!reply.ok()) {
+            if (!t)
+                return;
+            t->sending = false;
+            if (route == "hermes" && reply.error.kind == ApiError::NotFound) {
+                m_hermesOff = true;
+                t->sendError = "hermesOff";
+            } else if (route == "model" && reply.error.kind == ApiError::NotFound) {
+                m_modelOff = true;
+                t->sendError = "modelOff";
+            } else if (reply.error.kind == ApiError::Forbidden) {
+                t->sendError = route == "model" ? "forbidden" : "unavailable";
+            } else if (reply.error.kind == ApiError::Invalid) {
+                t->sendError = "invalid";
+            } else {
+                t->sendError = "unavailable";
+            }
+            // The message goes back in the box, to be sent again.
+            if (t->draft.isEmpty() && t->chips.isEmpty()) {
+                t->draft = sentDraft;
+                t->chips = sentChips;
+            }
+            changed();
+            emit draftChanged();
+            emit composerChanged();
+            return;
+        }
+        if (t) {
+            t->sending = false;
+            t->pendingId.clear();
+            t->pendingPayload.clear();
+            RequestDto next;
+            if (!reply.value.turns.isEmpty())
+                next = reply.value;
+            else if (t->request.id == reply.value.id && !t->id.isEmpty())
+                next = t->request;
+            else {
+                next.id = reply.value.id;
+                next.kind = "chat";
+            }
+            next.id = reply.value.id;
+            next.route = route;
+            bool known = false;
+            for (const Turn &turn : std::as_const(next.turns))
+                known = known || turn.id == messageId;
+            if (!known) {
+                // The message shows at once, before the next read brings the real turn.
+                Turn local;
+                local.id = messageId;
+                local.route = route;
+                local.status = "running";
+                local.text = payload;
+                local.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+                next.turns << local;
+            }
+            if (!next.isOpen())
+                next.status = route == "steps" ? "preparing" : "queued";
+            t->id = next.id;
+            applyRequest(key, next);
+            if (next.title.isEmpty() && t->title.isEmpty()) {
+                t->title = payload.section('\n', -1).left(60);
+                changed();
+            }
+        }
+        m_workspace->notifyTasksChanged();
+        fetch(key);
+        updatePolling();
+    });
+}
+
+void Chat::cancel() {
+    const Tab *current = front();
+    if (!current || current->id.isEmpty() || !current->request.isOpen())
+        return;
+    const QString key = current->key;
+    m_api->cancelRequest(current->id, [this, key](const ApiReply<RequestDto> &reply) {
+        Q_UNUSED(reply);
+        // The cancel answer may carry no turns: read the conversation again.
+        m_workspace->notifyTasksChanged();
+        fetch(key);
+    });
+}

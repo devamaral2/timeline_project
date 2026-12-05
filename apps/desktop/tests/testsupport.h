@@ -16,6 +16,7 @@
 #include <functional>
 #include <memory>
 
+#include "chat.h"
 #include "fakeapiclient.h"
 #include "session.h"
 #include "sessionstore.h"
@@ -60,6 +61,7 @@ public:
     QSettings settings;
     Session session;
     Workspace workspace;
+    Chat chat; // ticket 263
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

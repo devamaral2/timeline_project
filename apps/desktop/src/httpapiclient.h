@@ -25,6 +25,12 @@ public:
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
 
+    void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void modelOptions(ApiCallback<ModelOptions> done) override;
+    void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
+
 protected:
     // What an authenticated call hands back before a method parses it. Methods
     // added by later tickets are one `call(...)` plus a few lines of parsing.
