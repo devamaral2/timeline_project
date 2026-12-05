@@ -128,8 +128,21 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   Em uma worktree, `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`).
 - **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um único aviso. Se só uma das
   duas variáveis existe, o aviso diz que a configuração está incompleta.
-- **Segredos nos logs.** Antes de enviar, a chave (`bdk_...`), qualquer `Bearer <token>` e o token do 1Password viram
-  `***` no que sobe (mensagem do commit, conclusão e notas das etapas) e nos avisos.
+- **O log das etapas.** Além do instantâneo, o relator sobe o log de cada etapa em pedaços
+  (`PUT /api/deploy-report/runs/<runId>/steps/<etapa>/log`), a cada ~2 s enquanto ela roda e ao fim dela, lendo o
+  arquivo de log da etapa (`logs/<sha>/<etapa>.log`) a partir do deslocamento em bytes que a API confirmou: o arquivo é a
+  fonte, então uma queda de rede só atrasa, e depois dela o relator retoma do deslocamento confirmado (um 409 de buraco
+  diz de onde reenviar). A fila do log é própria e ordenada, separada da do instantâneo. Cada pedaço corta na última
+  linha inteira (a linha pela metade espera) e não passa de 64 KiB de texto. O instantâneo final só sai depois de o log
+  inteiro subir, porque a API só o aceita com o log que ele declara; por isso a tarefa só vira `completed` depois que o
+  log do `braid-deploy` chegou. A API guarda até 1 MiB por etapa e 8 MiB por execução (começo e fim, com o corte
+  marcado). Uma operação de log que a API recusa (`400`) ou que não responde em 10 minutos descarta o log daquela etapa
+  com um aviso, e o resto segue.
+- **Segredos nos logs.** Antes de enviar, a chave (`bdk_...`), qualquer `Bearer <token>`, o token do 1Password e os
+  valores de segredo que o 1Password carregou (as variáveis do escopo `pipeline-runtime` cujo nome diz chave, token,
+  senha ou segredo) viram `***` no que sobe (mensagem do commit, conclusão, notas das etapas, o texto do log) e nos
+  avisos. O arquivo de log local não é alterado. Um segredo que o relator não conhece e que a etapa imprima sobe como
+  está: as etapas rodam sem o 1Password, então não deveriam conhecê-lo.
 - **Como desligar.** Apague `DEPLOY_REPORT_API_URL`/`DEPLOY_REPORT_DEVICE_KEY` do ambiente e do 1Password, ou apague
   `~/.config/braid-pipeline/op.env` e reinicie o timer; a execução seguinte avisa uma vez que está sem relato. Para
   revogar a chave de vez, revogue-a no Auth.

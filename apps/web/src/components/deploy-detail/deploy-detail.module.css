@@ -65,6 +65,13 @@
 .stepState[data-state="failed"] { color: var(--destructive); }
 .stepState[data-state="warning"] { color: var(--warning); }
 
+/* O log da etapa escolhida: texto em mono sobre `--secondary`, com teto de altura e rolagem (o polimento e o seguimento do fim são do ticket 254). */
+.log { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.logText { margin: 0; padding: 12px; max-height: 320px; overflow: auto; border-radius: 10px; background: var(--secondary); color: var(--ink); font-family: var(--font-mono); font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.logEmpty,
+.logNotice { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.logNotice { color: var(--warning); }
+
 /* Falha: a conclusão do pipeline, a etapa e o aviso do timer. */
 .failure { display: flex; flex-direction: column; gap: 8px; }
 .failure p { margin: 0; font-size: var(--font-size-sm); line-height: 20px; overflow-wrap: anywhere; }

@@ -120,6 +120,17 @@ describe("device key at the gateway", () => {
       expect(headers?.authorization).toBeUndefined();
     });
 
+    it("chega ao pedaço de log da etapa com a mesma permissão, e a chave de transcrição não o abre", async () => {
+      const deploy = await issueDeploy();
+      const logRoute = "/api/deploy-report/runs/run-1/steps/unit/log";
+
+      expect((await put(logRoute, deploy.key)).status).toBe(200);
+      expect((await put(logRoute, issued.key)).status).toBe(403);
+      expect(upstream.requests).toHaveLength(1);
+      expect(upstream.requests[0]).toMatchObject({ method: "PUT", path: logRoute });
+      expect(upstream.requests[0]?.headers["x-auth-permissions"]).toBe("deploy:report");
+    });
+
     it("não abre o serviço local de transcrição, e a chave de transcrição não abre o relato", async () => {
       const deploy = await issueDeploy();
 

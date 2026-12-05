@@ -431,6 +431,15 @@ export const deployRunSnapshotSchema = z.object({
 
 export const deployRunReportResultSchema = z.object({ taskId: z.string(), created: z.boolean() }).strict();
 
+export const deployLogChunkInputSchema = z.object({ offset: z.number().int().min(0), bytes: z.number().int().min(1), text: z.string() }).strict();
+export const deployLogAppendResultSchema = z.object({ size: z.number().int().min(0) }).strict();
+export const deployStepLogChunkSchema = z.object({
+  offset: z.number().int().min(0), bytes: z.number().int().min(1), text: z.string(), receivedAt: deployInstant,
+}).strict();
+export const deployStepLogReadSchema = z.object({
+  chunks: z.array(deployStepLogChunkSchema), nextOffset: z.number().int().min(0), cut: z.boolean(), running: z.boolean(),
+}).strict();
+
 /** `POST /api/artifacts`: o artefato e as tarefas em que ele ja nasce aparecendo. */
 export const createArtifactRequestSchema = z.union(createArtifactVariants({ taskIds: z.array(z.string()).optional() }));
 

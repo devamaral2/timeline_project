@@ -1,21 +1,34 @@
-import type { DeployRunReportResult, DeployRunSnapshot } from "@repo/contracts";
+import type { DeployRunReportResult, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { ulid } from "ulid";
-import type { DeployRuns } from "../../../api-core/deploy/deploy-runs";
+import { DEPLOY_LOG_CAPS, DeployLogIncompleteError, type DeployLogCaps, type DeployRuns } from "../../../api-core/deploy/deploy-runs";
 import { before, onCloseSituation } from "../requests/agent-status-sql";
-import { deployRuns, tasks } from "../database/tables";
+import { deployLogChunks, deployRuns, tasks } from "../database/tables";
 import { resolveProjectId } from "../projects/resolve-project";
-import type { Db } from "../shared/tx";
+import type { Db, Tx } from "../shared/tx";
 
 const existingRow = rowDecoder({ taskId: c.text });
 const ownedRow = rowDecoder({ userId: c.text, snapshot: c.json<DeployRunSnapshot>() });
+const ownedRunRow = rowDecoder({ userId: c.text, runId: c.text, snapshot: c.json<DeployRunSnapshot>() });
+const snapshotRow = rowDecoder({ snapshot: c.json<DeployRunSnapshot>() });
+const logRow = rowDecoder({ received: c.integer, cut: c.boolean });
+const receivedRow = rowDecoder({ stepId: c.text, received: c.integer });
+const totalRow = rowDecoder({ total: c.integer });
+const sizeRow = rowDecoder({ offset: c.integer, bytes: c.integer });
+const chunkRow = rowDecoder({ offset: c.integer, bytes: c.integer, text: c.text, receivedAt: c.timestamp });
+
+const stepsOf = (snapshot: DeployRunSnapshot) => snapshot.sessions.flatMap((session) => session.steps);
+const textBytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /**
  * O estado da execucao de deploy no SQLite: uma linha em `deploy_runs` por execucao e a tarefa de agente `deploy`
  * dela, gravadas juntas na mesma transacao do escritor unico.
  */
 export class SqliteDeployRuns implements DeployRuns {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly caps: DeployLogCaps = DEPLOY_LOG_CAPS,
+  ) {}
 
   async ofTask(taskId: string): Promise<{ userId: string; snapshot: DeployRunSnapshot } | undefined> {
     // O dono e o da tarefa (a leitura de tarefa decide por ele), e a tarefa apagada nao tem detalhe.
@@ -31,6 +44,9 @@ export class SqliteDeployRuns implements DeployRuns {
     const closing = snapshot.status !== "running";
     const finishedAt = snapshot.finishedAt ? new Date(snapshot.finishedAt) : closing ? NOW : undefined;
     return this.db.transaction(async (tx) => {
+      // O instantaneo que fecha a execucao so entra com o log inteiro que ele declara: a tarefa so vira concluida (ou
+      // falhou) depois que o log chegou. A interrompida nao espera: o pipeline que morreu nao completa o que faltou.
+      if (snapshot.status === "completed" || snapshot.status === "failed") await this.requireCompleteLogs(tx, userId, runId, snapshot);
       const existing = await tx.get(
         sql`SELECT task_id AS "taskId" FROM deploy_runs WHERE user_id = ${userId} AND run_id = ${runId}`,
         existingRow,
@@ -60,5 +76,100 @@ export class SqliteDeployRuns implements DeployRuns {
           AND EXISTS (SELECT 1 FROM tasks WHERE id = ${existing.taskId} AND status = ${snapshot.status})`);
       return { taskId: existing.taskId, created: false };
     });
+  }
+
+  private async requireCompleteLogs(tx: Tx, userId: string, runId: string, snapshot: DeployRunSnapshot): Promise<void> {
+    const declared = stepsOf(snapshot).filter((step) => step.logBytes > 0);
+    if (declared.length === 0) return;
+    const rows = await tx.all(sql`SELECT step_id AS "stepId", received FROM deploy_step_logs WHERE user_id = ${userId} AND run_id = ${runId}`, receivedRow);
+    const received = new Map(rows.map((row) => [row.stepId, row.received]));
+    const missing = declared.filter((step) => (received.get(step.id) ?? 0) < step.logBytes);
+    if (missing.length > 0) {
+      throw new DeployLogIncompleteError(`O log da etapa ${missing.map((step) => step.id).join(", ")} ainda nao chegou inteiro`);
+    }
+  }
+
+  async appendLog(input: Parameters<DeployRuns["appendLog"]>[0]): ReturnType<DeployRuns["appendLog"]> {
+    const { userId, runId, stepId, offset, bytes, text, receivedAt } = input;
+    return this.db.transaction(async (tx) => {
+      const run = await tx.get(sql`SELECT snapshot FROM deploy_runs WHERE user_id = ${userId} AND run_id = ${runId}`, snapshotRow);
+      if (!run || !stepsOf(run.snapshot).some((step) => step.id === stepId)) return { outcome: "unknown" } as const;
+
+      const where = sql`user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId}`;
+      await tx.execute(sql`INSERT OR IGNORE INTO deploy_step_logs (user_id, run_id, step_id) VALUES (${userId}, ${runId}, ${stepId})`);
+      const log = (await tx.get(sql`SELECT received, cut FROM deploy_step_logs WHERE ${where}`, logRow)) as { received: number; cut: boolean };
+      if (offset < log.received) return { outcome: "duplicate", size: log.received } as const;
+      if (offset > log.received) return { outcome: "gap", size: log.received } as const;
+
+      // O NUL nao cabe no texto do SQLite; o deslocamento conta o arquivo, entao tirar o NUL nao o desloca.
+      const stored = text.replaceAll("\u0000", "");
+      const size = log.received + bytes;
+      await tx.execute(deployLogChunks.insert({ userId, runId, stepId, diskOffset: offset, diskBytes: bytes, text: stored, textBytes: textBytes(stored), receivedAt }));
+      await tx.execute(sql`UPDATE deploy_step_logs SET received = ${size} WHERE ${where}`);
+      await this.trim(tx, userId, runId, stepId);
+      // O relato de log tambem e sinal de vida da execucao.
+      await tx.execute(sql`UPDATE deploy_runs SET updated_at = ${NOW} WHERE user_id = ${userId} AND run_id = ${runId}`);
+      return { outcome: "appended", size } as const;
+    });
+  }
+
+  /**
+   * Os tetos: a etapa guarda ate `stepBytes`, e a execucao ate `runBytes` somando as etapas (cada etapa guarda ao menos
+   * `floorBytes`, para nao ficar sem comeco e fim). Passando, o comeco (os primeiros pedacos, ate `headBytes`) fica, o
+   * ultimo pedaco fica, e se apagam os mais antigos do meio.
+   */
+  private async trim(tx: Tx, userId: string, runId: string, stepId: string): Promise<void> {
+    const others = (await tx.get(sql`
+      SELECT coalesce(sum(text_bytes), 0) AS total FROM deploy_log_chunks
+      WHERE user_id = ${userId} AND run_id = ${runId} AND step_id <> ${stepId}`, totalRow))?.total ?? 0;
+    const allowance = Math.min(this.caps.stepBytes, Math.max(this.caps.floorBytes, this.caps.runBytes - others));
+    const chunks = await tx.all(sql`
+      SELECT disk_offset AS "offset", text_bytes AS bytes FROM deploy_log_chunks
+      WHERE user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId} ORDER BY disk_offset`, sizeRow);
+    let total = chunks.reduce((sum, chunk) => sum + chunk.bytes, 0);
+    if (total <= allowance) return;
+
+    // O comeco: os primeiros pedacos, contiguos, enquanto a soma cabe em `headBytes` (sempre o primeiro).
+    let head = 0;
+    let headSum = 0;
+    while (head < chunks.length && (head === 0 || headSum + (chunks[head] as { bytes: number }).bytes <= this.caps.headBytes)) {
+      headSum += (chunks[head] as { bytes: number }).bytes;
+      head++;
+    }
+    const dropped: number[] = [];
+    for (let index = head; index < chunks.length - 1 && total > allowance; index++) {
+      const chunk = chunks[index] as { offset: number; bytes: number };
+      total -= chunk.bytes;
+      dropped.push(chunk.offset);
+    }
+    if (dropped.length === 0) return;
+    await tx.execute(sql`
+      DELETE FROM deploy_log_chunks
+      WHERE user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId} AND disk_offset IN ${sql.in(dropped)}`);
+    await tx.execute(sql`UPDATE deploy_step_logs SET cut = 1 WHERE user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId}`);
+  }
+
+  async readLog(input: Parameters<DeployRuns["readLog"]>[0]): ReturnType<DeployRuns["readLog"]> {
+    const { taskId, stepId, offset } = input;
+    const found = await this.db.get(sql`
+      SELECT t.user_id AS "userId", d.run_id AS "runId", d.snapshot AS snapshot
+      FROM tasks t JOIN deploy_runs d ON d.task_id = t.id
+      WHERE t.id = ${taskId} AND t.kind = 'deploy' AND t.deleted_at IS NULL`, ownedRunRow);
+    if (!found) return undefined;
+    const step = stepsOf(found.snapshot).find((candidate) => candidate.id === stepId);
+    if (!step) return { userId: found.userId, log: undefined };
+
+    const where = sql`user_id = ${found.userId} AND run_id = ${found.runId} AND step_id = ${stepId}`;
+    const log = await this.db.get(sql`SELECT received, cut FROM deploy_step_logs WHERE ${where}`, logRow);
+    const chunks = await this.db.all(sql`
+      SELECT disk_offset AS "offset", disk_bytes AS bytes, text, received_at AS "receivedAt" FROM deploy_log_chunks
+      WHERE ${where} AND disk_offset >= ${offset} ORDER BY disk_offset`, chunkRow);
+    const result: DeployStepLogRead = {
+      chunks: chunks.map((chunk) => ({ offset: chunk.offset, bytes: chunk.bytes, text: chunk.text, receivedAt: chunk.receivedAt.toISOString() })),
+      nextOffset: log?.received ?? 0,
+      cut: log?.cut ?? false,
+      running: found.snapshot.status === "running" && step.state === "running",
+    };
+    return { userId: found.userId, log: result };
   }
 }

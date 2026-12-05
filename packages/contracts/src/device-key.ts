@@ -31,3 +31,15 @@ export const DEPLOY_REPORT_ROUTE_PREFIX = "api/deploy-report";
 
 /** O teto do corpo do estado da execução (`PUT /api/deploy-report/runs/:runId`): o instantâneo tem uma dúzia de etapas. */
 export const DEPLOY_REPORT_BODY_LIMIT_BYTES = 64 * 1024;
+
+/**
+ * O teto do texto de um pedaço de log (`PUT /api/deploy-report/runs/:runId/steps/:stepId/log`), em bytes UTF-8 do
+ * texto já redigido. O relator corta o pedaço para caber, e a API recusa acima disto.
+ */
+export const DEPLOY_LOG_CHUNK_MAX_BYTES = 64 * 1024;
+
+/**
+ * O teto do corpo do pedaço de log no gateway. O log tem bytes ESC (`\u001b` vira 6 bytes em JSON), então o corpo
+ * chega a 6 vezes o texto: o teto do pedaço vezes seis, mais folga para o envelope.
+ */
+export const DEPLOY_LOG_BODY_LIMIT_BYTES = 512 * 1024;

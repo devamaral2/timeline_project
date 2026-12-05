@@ -2,6 +2,7 @@ import type {
   AgendaPageDto,
   CreateTaskInput,
   DeployRunSnapshot,
+  DeployStepLogRead,
   TaskCardDto,
   TaskDto,
   TaskPriority,
@@ -22,6 +23,7 @@ export const tasksRoutes = {
   createTask: "POST /api/tasks",
   getTask: "GET /api/tasks/{taskId}",
   getDeployRun: "GET /api/tasks/{taskId}/deploy",
+  getDeployStepLog: "GET /api/tasks/{taskId}/deploy/steps/{stepId}/log",
   updateTask: "PATCH /api/tasks/{taskId}",
   deleteTask: "DELETE /api/tasks/{taskId}",
   setTaskSituation: "PUT /api/tasks/{taskId}/situation",
@@ -96,6 +98,16 @@ export function getTask(taskId: string): Promise<TaskDto> {
 /** O detalhe de deploy da tarefa (ADR 0031): o último instantâneo que o pipeline relatou, sem texto de log. */
 export function getDeployRun(taskId: string): Promise<DeployRunSnapshot> {
   return apiRequest<DeployRunSnapshot>("GET", `/api/tasks/${encodeURIComponent(taskId)}/deploy`);
+}
+
+/**
+ * O log de uma etapa do deploy a partir de um deslocamento em bytes do arquivo (ADR 0031): só os pedaços novos, o
+ * próximo deslocamento, se o teto cortou e se a etapa ainda roda.
+ */
+export function getDeployStepLog(taskId: string, stepId: string, offset: number): Promise<DeployStepLogRead> {
+  return apiRequest<DeployStepLogRead>("GET", `/api/tasks/${encodeURIComponent(taskId)}/deploy/steps/${encodeURIComponent(stepId)}/log`, {
+    query: { offset },
+  });
 }
 
 export function updateTask(taskId: string, input: EditTaskInput): Promise<void> {

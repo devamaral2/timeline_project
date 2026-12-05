@@ -32,6 +32,8 @@ export interface ApiProxyDependencies {
 export const DEVICE_PROXY_PATH = "/api/transcription-worker/*";
 /** A porta do relato de deploy do pipeline local, com o teto de corpo próprio. */
 export const DEPLOY_REPORT_PROXY_PATH = "/api/deploy-report/*";
+/** O pedaço de log da etapa do deploy: o teto de corpo é maior que o do instantâneo (bytes ESC viram 6 em JSON). */
+export const DEPLOY_LOG_PROXY_PATH = "/api/deploy-report/runs/:runId/steps/:stepId/log";
 /** A porta da Leitura diária, com o teto maior que o das rotas comuns. */
 export const DAILY_READING_PROXY_PATH = "/api/tasks/daily-reading";
 /** A porta da entrega do serviço local de transcrição. */
@@ -141,6 +143,12 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
       method: "ALL",
       path: DELIVERY_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxDeliveryBodyBytes,
+      handler: device,
+    },
+    {
+      method: "ALL",
+      path: DEPLOY_LOG_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxDeployLogBodyBytes,
       handler: device,
     },
     {

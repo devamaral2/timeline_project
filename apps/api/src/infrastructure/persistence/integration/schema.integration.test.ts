@@ -81,7 +81,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
   const count = async (table: string) => (await rowsOf(`SELECT count(*) AS n FROM ${table}`))[0]?.n as number;
 
-  test("a migration cria exatamente as 15 tabelas", async () => {
+  test("a migration cria exatamente as 17 tabelas", async () => {
     const rows = await rowsOf(
       "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migrations' ORDER BY name",
     );
@@ -90,7 +90,9 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "artifact_artifact_relation",
       "artifact_tags",
       "artifacts",
+      "deploy_log_chunks",
       "deploy_runs",
+      "deploy_step_logs",
       "idempotency_keys",
       "jobs",
       "projects",

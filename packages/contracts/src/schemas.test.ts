@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { artifactSchema, deployRunSnapshotSchema, deployRunReportResultSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
+import { artifactSchema, deployLogAppendResultSchema, deployLogChunkInputSchema, deployStepLogReadSchema, deployRunSnapshotSchema, deployRunReportResultSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
 
 const food = {
   description: "arroz", items: [],
@@ -390,4 +390,18 @@ test("the deploy snapshot accepts only the four pipeline statuses and refuses wh
   expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, extra: 1 }).success).toBe(false);
   expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, startedAt: "ontem" }).success).toBe(false);
   expect(deployRunReportResultSchema.parse({ taskId: "t1", created: true })).toEqual({ taskId: "t1", created: true });
+});
+
+test("the deploy log chunk counts file bytes apart from its text, and the read carries chunks, next offset, cut and running", () => {
+  const chunk = { offset: 0, bytes: 11, text: "***" };
+  expect(deployLogChunkInputSchema.parse(chunk)).toEqual(chunk);
+  expect(deployLogChunkInputSchema.safeParse({ ...chunk, text: "" }).success).toBe(true);
+  expect(deployLogChunkInputSchema.safeParse({ ...chunk, bytes: 0 }).success).toBe(false);
+  expect(deployLogChunkInputSchema.safeParse({ ...chunk, offset: -1 }).success).toBe(false);
+  expect(deployLogChunkInputSchema.safeParse({ ...chunk, extra: 1 }).success).toBe(false);
+  expect(deployLogAppendResultSchema.parse({ size: 11 })).toEqual({ size: 11 });
+
+  const read = { chunks: [{ ...chunk, receivedAt: "2026-12-04T13:00:00.000Z" }], nextOffset: 11, cut: false, running: true };
+  expect(deployStepLogReadSchema.parse(read)).toEqual(read);
+  expect(deployStepLogReadSchema.safeParse({ ...read, cut: "sim" }).success).toBe(false);
 });

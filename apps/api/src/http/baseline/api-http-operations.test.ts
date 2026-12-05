@@ -31,8 +31,9 @@ describe("matriz HTTP da API", () => {
     ]);
     expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "deploy-device-key").map(operationKey)).toEqual([
       "PUT /api/deploy-report/runs/{runId}",
+      "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
     ]);
-    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(44);
+    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(45);
   });
 
   test("a documentação é pública e não entra na autenticação das operações", () => {

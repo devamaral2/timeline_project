@@ -65,6 +65,10 @@ import { renewTranscriptionLeaseRoute } from "../features/renew-transcription-le
 import { reserveTranscriptionRoute } from "../features/reserve-transcription/reserve-transcription.route";
 import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily-reading.route";
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
+import { appendDeployLogRoute } from "../features/append-deploy-log/append-deploy-log.route";
+import { AppendDeployLogUseCase } from "../features/append-deploy-log/append-deploy-log.usecase";
+import { readDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
+import { ReadDeployLogUseCase } from "../features/read-deploy-log/read-deploy-log.usecase";
 import { getDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
 import { GetDeployRunUseCase } from "../features/get-deploy-run/get-deploy-run.usecase";
 import { reportDeployRunRoute } from "../features/report-deploy-run/report-deploy-run.route";
@@ -246,6 +250,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const deployRuns = new SqliteDeployRuns(database);
     const reportDeployRun = new ReportDeployRunUseCase(deployRuns);
     const getDeployRun = new GetDeployRunUseCase(deployRuns);
+    const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
+    const readDeployLog = new ReadDeployLogUseCase(deployRuns);
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
@@ -287,6 +293,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       reportDeployRunRoute(reportDeployRun),
       // Mais especifica que `/api/tasks/:taskId`: o detalhe de deploy da tarefa.
       getDeployRunRoute(getDeployRun),
+      appendDeployLogRoute(appendDeployLog),
+      readDeployLogRoute(readDeployLog),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),
       setTaskSituationRoute(setTaskSituation),

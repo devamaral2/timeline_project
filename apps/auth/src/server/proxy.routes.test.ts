@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  DEPLOY_LOG_BODY_LIMIT_BYTES,
+  DEPLOY_LOG_CHUNK_MAX_BYTES,
   DEPLOY_REPORT_BODY_LIMIT_BYTES,
   DEVICE_PERMISSIONS_HEADER,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
@@ -451,6 +453,18 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
         body: bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES + 1),
       });
       expect(aboveLimit.status).toBe(413);
+    });
+
+    it("aceita no pedaço de log do deploy o texto máximo de bytes ESC (seis vezes o texto em JSON) e recusa um byte acima do teto próprio", async () => {
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const path = `${proxy.base}/api/deploy-report/runs/run-1/steps/unit/log`;
+      const headers = { "content-type": "application/json" };
+
+      const worstCase = JSON.stringify({ offset: 0, bytes: DEPLOY_LOG_CHUNK_MAX_BYTES, text: "\u001b".repeat(DEPLOY_LOG_CHUNK_MAX_BYTES) });
+      expect(worstCase.length).toBeGreaterThan(SECURITY_POLICY.maxDeployReportBodyBytes);
+      expect((await fetch(path, { method: "PUT", headers, body: worstCase })).status).toBe(401);
+      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES) })).status).toBe(401);
+      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES + 1) })).status).toBe(413);
     });
 
     it("aceita na entrega da transcrição até o teto e recusa um byte acima", async () => {

@@ -45,12 +45,32 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
 6. **Vocabulário.** "Sessão de deploy" é o grupo do pipeline e não é a **Sessão** do glossário; "Etapa de deploy" não é o
    **Passo**. A tela mantém "sessões" e "etapas".
 
+## O log da etapa (ticket #253)
+
+7. **Deslocamento em bytes do arquivo.** O relator manda o log da etapa em pedaços
+   (`PUT /api/deploy-report/runs/:runId/steps/:stepId/log`, corpo `{ offset, bytes, text }`). `offset` e `bytes` contam bytes
+   do ARQUIVO de log do pipeline, o mesmo espaço do `logBytes` do instantâneo; `text` é o que saiu do computador, já sem
+   segredos, então o tamanho dele não é `bytes` (a redação troca `bdk_...` por `***`). A API guarda por etapa quantos bytes
+   do arquivo recebeu (`received`) e só anexa quando `offset` é esse número; o pedaço repetido (`offset` menor) é
+   ignorado e responde `{ size }`; o buraco (`offset` maior) responde 409 com `{ size }`, e o relator reenvia dali. Execução
+   ou etapa que ainda não existem respondem 404 (o instantâneo vem antes). O texto de um pedaço vai até 64 KiB e o corpo até
+   512 KiB, com limite próprio no gateway (bytes ESC viram 6 em JSON); o NUL sai do texto guardado.
+8. **Tetos.** 1 MiB de texto guardado por etapa e 8 MiB por execução: passando, o começo (os primeiros pedaços, até 64 KiB)
+   e o último pedaço ficam, os do meio mais antigos saem e a etapa fica marcada como cortada; o `received` segue contando o
+   arquivo inteiro, para o instantâneo final não travar. Com a execução no teto, cada etapa ainda guarda ao menos 128 KiB,
+   então a soma pode passar de 8 MiB por esse mínimo vezes o número de etapas.
+9. **O instantâneo final espera o log.** `completed` e `failed` só entram quando a API recebeu, de cada etapa, ao menos o
+   `logBytes` que o instantâneo declara (409 antes); `interrupted` não espera, porque o pipeline que morreu não completa o
+   que faltou. O relator só manda o instantâneo final depois de o log inteiro subir e declara o tamanho do arquivo de cada
+   etapa (de uma etapa cujo log foi desistido, declara só o que chegou).
+10. **Leitura.** `GET /api/tasks/:taskId/deploy/steps/:stepId/log?offset=N` devolve os pedaços que começam em `N` ou depois
+    (cada um com a hora de chegada), `nextOffset` (de onde continuar), `cut` e `running`. Só o dono lê (a resposta de quem
+    não é dono é a da leitura de tarefa) e o visitante com o link da agenda não alcança a rota.
+
 ## Ainda por vir (outros tickets da spec)
 
-O pedaço de log por deslocamento em bytes, com 409 para buraco e a regra de só aceitar o instantâneo final com o log
-completo; os tetos de 1 MiB por etapa e 8 MiB por execução; o apagamento do texto aos 30 dias; o status `interrupted`
-quando a API fica 10 minutos sem relato; o relator no pipeline; e os detalhes web e Android. O instantâneo já traz o
-tamanho do log de cada etapa (`logBytes`) para a regra do fim.
+O apagamento do texto aos 30 dias; o status `interrupted` quando a API fica 10 minutos sem relato; o polimento do painel de
+log no web (cores do terminal, hora, "Ao vivo", seguir o fim); e o detalhe do Android.
 
 ## Alternativas rejeitadas
 
