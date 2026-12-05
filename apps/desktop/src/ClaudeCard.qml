@@ -38,44 +38,6 @@ Rectangle {
         visible: false
     }
 
-    component CardButton: Rectangle {
-        id: button
-
-        required property string label
-        property bool primary: false
-        property bool danger: false
-        property bool enabledButton: true
-        signal tapped
-
-        implicitWidth: buttonLabel.implicitWidth + 24
-        implicitHeight: 28
-        radius: Math.min(4, theme.radius)
-        color: primary ? theme.primary : buttonHover.hovered && enabledButton ? theme.hover : "transparent"
-        border.width: primary ? 0 : 1
-        border.color: danger ? theme.destructive : theme.border
-        opacity: enabledButton ? 1 : 0.4
-
-        Accessible.role: Accessible.Button
-        Accessible.name: label
-
-        Text {
-            id: buttonLabel
-            anchors.centerIn: parent
-            text: button.label
-            color: button.primary ? theme.primaryFg : button.danger ? theme.destructive : theme.fg
-            font.pixelSize: theme.textBody
-            font.weight: Font.Medium
-        }
-        HoverHandler {
-            id: buttonHover
-            cursorShape: button.enabledButton ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-        TapHandler {
-            enabled: button.enabledButton
-            onTapped: button.tapped()
-        }
-    }
-
     ColumnLayout {
         id: body
 
@@ -89,11 +51,8 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
 
-            Rectangle {
-                Layout.preferredWidth: 6
-                Layout.preferredHeight: 6
-                radius: Math.min(3, theme.radius)
-                color: root.pending ? theme.brand : theme.muted
+            StatusDot {
+                tone: root.pending ? theme.brand : theme.muted
             }
             Text {
                 objectName: "claudeCardTitle"
@@ -310,54 +269,54 @@ Rectangle {
             visible: root.pending
             spacing: 6
 
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardAllow_" + root.card.id
                 visible: root.permission
                 label: qsTr("Allow once")
                 primary: true
-                onTapped: chat.answerClaudeAsk(root.card.id, "once")
+                onClicked: chat.answerClaudeAsk(root.card.id, "once")
             }
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardAlways_" + root.card.id
                 visible: root.permission && root.card.canAlways
                 label: qsTr("Allow always in this session")
-                onTapped: chat.answerClaudeAsk(root.card.id, "always")
+                onClicked: chat.answerClaudeAsk(root.card.id, "always")
             }
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardDeny_" + root.card.id
                 visible: root.permission
                 label: qsTr("Deny")
                 danger: true
-                onTapped: chat.answerClaudeAsk(root.card.id, "deny")
+                onClicked: chat.answerClaudeAsk(root.card.id, "deny")
             }
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardApprove_" + root.card.id
                 visible: root.plan
                 label: qsTr("Approve the plan")
                 primary: true
-                onTapped: chat.answerClaudeAsk(root.card.id, "once")
+                onClicked: chat.answerClaudeAsk(root.card.id, "once")
             }
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardKeep_" + root.card.id
                 visible: root.plan
                 label: qsTr("Keep planning")
-                onTapped: chat.answerClaudeAsk(root.card.id, "deny")
+                onClicked: chat.answerClaudeAsk(root.card.id, "deny")
             }
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardSubmit_" + root.card.id
                 visible: root.question && root.card.questions.length > 0
                          && (root.card.questions.length > 1 || root.card.questions[0].multiSelect)
                 label: qsTr("Send the answer")
                 primary: true
-                enabledButton: root.card.submittable
-                onTapped: chat.submitClaudeQuestion(root.card.id)
+                enabled: root.card.submittable
+                onClicked: chat.submitClaudeQuestion(root.card.id)
             }
-            CardButton {
+            DialogButton {
                 objectName: "claudeCardDismiss_" + root.card.id
                 visible: root.question
                 label: qsTr("Dismiss")
                 danger: true
-                onTapped: chat.answerClaudeAsk(root.card.id, "deny")
+                onClicked: chat.answerClaudeAsk(root.card.id, "deny")
             }
         }
     }
