@@ -1,0 +1,78 @@
+#pragma once
+
+#include <QJsonDocument>
+#include <QNetworkAccessManager>
+#include <memory>
+
+#include "apiclient.h"
+
+// The real client: bearer tokens straight from the auth gateway, which also
+// proxies /api/*. A 401 renews the pair once for everybody waiting (a refresh
+// token dies the moment it is used, so two refreshes in a row sign the user
+// out) and retries the call once.
+class HttpApiClient : public ApiClient {
+    Q_OBJECT
+
+public:
+    explicit HttpApiClient(const QString &baseUrl, QObject *parent = nullptr);
+
+    QString baseUrl() const override { return m_baseUrl; }
+    void setBaseUrl(const QString &url) override { m_baseUrl = normaliseBaseUrl(url); }
+    SessionRecord session() const override { return m_session; }
+    void setSession(const SessionRecord &record) override { m_session = record; }
+
+    void login(const QString &email, const QString &password, ApiCallback<SessionRecord> done) override;
+    void me(ApiCallback<UserInfo> done) override;
+    void logout(ApiCallback<Unit> done) override;
+    void listProjects(ApiCallback<QList<Project>> done) override;
+    void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
+    void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
+    void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
+    void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
+
+    void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void modelOptions(ApiCallback<ModelOptions> done) override;
+    void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
+
+    void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
+    void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;
+    void artifact(const QString &id, ApiCallback<Artifact> done) override;
+
+protected:
+    // What an authenticated call hands back before a method parses it. Methods
+    // added by later tickets are one `call(...)` plus a few lines of parsing.
+    struct Result {
+        ApiError error;
+        QJsonDocument json;
+    };
+    // `body` is sent as JSON when it is not null (an empty object counts).
+    void call(const QByteArray &method, const QString &path, const QJsonValue &body,
+              std::function<void(const Result &)> done);
+
+private:
+    void agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
+                    std::shared_ptr<QList<TaskItem>> collected, ApiCallback<QList<TaskItem>> done);
+    struct Raw {
+        int status = 0;
+        QByteArray body;
+        QByteArray retryAfter;
+        bool network = false;
+        QString message;
+    };
+    void send(const QByteArray &method, const QString &path, const QJsonValue &body, const QString &token,
+              std::function<void(const Raw &)> done);
+    void authed(const QByteArray &method, const QString &path, const QJsonValue &body, int attempt,
+                std::function<void(const Result &)> done);
+    void renew(const QString &rejectedToken, std::function<void(const ApiError &)> done);
+    void finishRefresh(const ApiError &error);
+    static ApiError errorFor(const Raw &raw);
+    static Result resultFor(const Raw &raw);
+
+    QNetworkAccessManager m_net;
+    QString m_baseUrl;
+    SessionRecord m_session;
+    bool m_refreshing = false;
+    QList<std::function<void(const ApiError &)>> m_waiting;
+};

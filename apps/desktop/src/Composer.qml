@@ -1,0 +1,635 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// The message box under the conversation: `@` chips, the text (Enter sends,
+// Shift+Enter breaks the line), the route, model and effort of the message, an
+// "@ Attach" list of artifacts, Cancel while a turn runs, and Send. The state
+// is `chat`'s; this only draws it.
+Item {
+    id: root
+
+    objectName: "composer"
+    implicitHeight: box.implicitHeight + 24
+
+    property bool attachOpen: false
+    property bool modelOpen: false
+    readonly property string frontKey: chat.activeKey
+    readonly property string chatDraft: chat.draft
+
+    Wording {
+        id: wording
+    }
+
+    function errorText(code) {
+        switch (code) {
+        case "tooLong": return qsTr("Messages are limited to 4000 characters");
+        case "hermesOff": return qsTr("Hermes is off on this server");
+        case "modelOff": return qsTr("Model mode is not available on this server");
+        case "forbidden": return qsTr("Model mode is not allowed for this account");
+        case "invalid": return qsTr("The server refused this message");
+        default: return qsTr("Could not send. Try again");
+        }
+    }
+    function toggleAttach() {
+        modelOpen = false;
+        attachOpen = !attachOpen;
+        if (attachOpen)
+            chat.loadAttachChoices();
+    }
+    function toggleModel() {
+        attachOpen = false;
+        modelOpen = !modelOpen;
+    }
+
+    property bool ready: false
+
+    // A tab brought up (a new one, or another picked) takes the keyboard.
+    onFrontKeyChanged: {
+        attachOpen = false;
+        modelOpen = false;
+        if (ready)
+            input.forceActiveFocus();
+    }
+    onChatDraftChanged: if (input.text !== chatDraft) input.text = chatDraft
+    // No focus grab at startup: single-key shortcuts (`]`, `?`) work until the
+    // user clicks into the box or opens a tab.
+    Component.onCompleted: {
+        input.text = chat.draft;
+        ready = true;
+    }
+
+    // "@ Attach" and the model list open above the box.
+    Rectangle {
+        id: attachPopover
+
+        objectName: "attachPopover"
+        visible: root.attachOpen
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        width: Math.round(310 * theme.textScale)
+        implicitHeight: Math.min(attachList.contentHeight, 190) + attachHead.implicitHeight + 16
+        height: implicitHeight
+        radius: Math.min(8, theme.radius)
+        color: theme.surface
+        border.width: 1
+        border.color: theme.border
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 4
+
+            RowLayout {
+                id: attachHead
+                Layout.fillWidth: true
+                Layout.leftMargin: 6
+                Layout.rightMargin: 6
+
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Attach an artifact to the turn")
+                    color: theme.muted
+                    font.pixelSize: theme.textBody
+                    font.weight: Font.Medium
+                }
+                Text {
+                    text: "@"
+                    color: theme.muted
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
+                }
+            }
+            Divider {
+                Layout.fillWidth: true
+            }
+            Text {
+                visible: attachList.count === 0 && !chat.attachLoading
+                Layout.leftMargin: 6
+                text: qsTr("No artifacts yet")
+                color: theme.muted
+                font.pixelSize: theme.textBody
+            }
+            ListView {
+                id: attachList
+
+                objectName: "attachList"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: chat.attachChoices
+                boundsBehavior: Flickable.StopAtBounds
+
+                delegate: Rectangle {
+                    id: option
+
+                    required property var modelData
+
+                    objectName: "attachOption_" + modelData.id
+                    width: attachList.width
+                    height: 30
+                    radius: Math.min(4, theme.radius)
+                    color: optionHover.hovered ? theme.surfaceAlt : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: option.modelData.name
+                            color: theme.fg
+                            font.pixelSize: theme.textLabel
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            text: option.modelData.type
+                            color: theme.muted
+                            font.family: theme.mono
+                            font.pixelSize: theme.textSmall
+                        }
+                    }
+                    HoverHandler {
+                        id: optionHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: {
+                            chat.addChip(option.modelData.id, option.modelData.name);
+                            root.attachOpen = false;
+                            input.forceActiveFocus();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: modelPopover
+
+        objectName: "modelPopover"
+        visible: root.modelOpen
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        width: Math.round(310 * theme.textScale)
+        height: Math.min(modelList.contentHeight, 220) + 12
+        radius: Math.min(8, theme.radius)
+        color: theme.surface
+        border.width: 1
+        border.color: theme.border
+
+        ListView {
+            id: modelList
+
+            objectName: "modelList"
+            anchors.fill: parent
+            anchors.margins: 6
+            clip: true
+            model: chat.modelChoices
+            boundsBehavior: Flickable.StopAtBounds
+
+            delegate: Rectangle {
+                id: choice
+
+                required property var modelData
+                readonly property bool current: modelData.provider === chat.modelChoice.provider
+                                                && modelData.model === chat.modelChoice.model
+
+                objectName: "modelOption_" + modelData.model
+                width: modelList.width
+                height: 30
+                radius: Math.min(4, theme.radius)
+                color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    spacing: 8
+
+                    Rectangle {
+                        Layout.preferredWidth: 6
+                        Layout.preferredHeight: 6
+                        radius: Math.min(3, theme.radius)
+                        color: choice.current ? theme.brand : "transparent"
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: choice.modelData.name
+                        color: theme.fg
+                        font.pixelSize: theme.textLabel
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        text: choice.modelData.providerName
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                    }
+                }
+                HoverHandler {
+                    id: choiceHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: {
+                        chat.chooseModel(choice.modelData.provider, choice.modelData.model);
+                        root.modelOpen = false;
+                        input.forceActiveFocus();
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: box
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        width: Math.min(parent.width - 40, 740)
+        implicitHeight: boxColumn.implicitHeight + 16
+        radius: Math.min(10, theme.radius)
+        color: theme.surface
+        border.width: 1
+        border.color: input.activeFocus ? theme.brand : theme.border
+
+        ColumnLayout {
+            id: boxColumn
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 10
+            spacing: 6
+
+            // The attached artifacts, one chip each.
+            Flow {
+                objectName: "composerChips"
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                visible: chat.chips.length > 0
+                spacing: 6
+
+                Repeater {
+                    model: chat.chips
+
+                    Rectangle {
+                        id: chip
+
+                        required property var modelData
+
+                        objectName: "composerChip_" + modelData.id
+                        implicitWidth: chipRow.implicitWidth + 16
+                        implicitHeight: 24
+                        radius: Math.min(4, theme.radius)
+                        color: theme.surfaceAlt
+                        border.width: 1
+                        border.color: theme.border
+
+                        RowLayout {
+                            id: chipRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Text {
+                                text: "@" + chip.modelData.name
+                                color: theme.fg
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
+                            }
+                            Rectangle {
+                                objectName: "composerChipRemove_" + chip.modelData.id
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
+                                color: "transparent"
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove the attachment")
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "close"
+                                    size: 10
+                                    color: theme.fg
+                                }
+                                TapHandler {
+                                    onTapped: chat.removeChip(chip.modelData.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The text: grows to a few lines, then scrolls.
+            Flickable {
+                id: flick
+
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                Layout.preferredHeight: Math.min(170, Math.max(44, input.contentHeight + 4))
+                contentWidth: width
+                contentHeight: input.contentHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                TextEdit {
+                    id: input
+
+                    objectName: "composerInput"
+                    width: flick.width
+                    height: Math.max(contentHeight, flick.height)
+                    color: theme.fg
+                    selectionColor: theme.brandSoft
+                    selectedTextColor: theme.fg
+                    font.pixelSize: theme.textTitle
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+
+                    onTextChanged: chat.draft = text
+                    onCursorRectangleChanged: {
+                        if (cursorRectangle.y < flick.contentY)
+                            flick.contentY = cursorRectangle.y;
+                        else if (cursorRectangle.y + cursorRectangle.height > flick.contentY + flick.height)
+                            flick.contentY = cursorRectangle.y + cursorRectangle.height - flick.height;
+                    }
+
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            if (event.modifiers & Qt.ShiftModifier)
+                                input.insert(input.cursorPosition, "\n");
+                            else
+                                chat.send();
+                            event.accepted = true;
+                        } else if (event.text === "@"
+                                   && (input.cursorPosition === 0
+                                       || /\s/.test(input.getText(input.cursorPosition - 1, input.cursorPosition)))) {
+                            // "@" at the start of a word opens the artifact list.
+                            root.toggleAttach();
+                            event.accepted = true;
+                        }
+                    }
+
+                    Text {
+                        visible: input.text === "" && input.preeditText === ""
+                        width: parent.width
+                        text: qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
+                        color: theme.muted
+                        font.pixelSize: theme.textTitle
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            Text {
+                objectName: "composerError"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: chat.sendError !== ""
+                text: root.errorText(chat.sendError)
+                color: theme.destructive
+                font.pixelSize: theme.textBody
+                wrapMode: Text.Wrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                // Route: fixed once the conversation exists.
+                Rectangle {
+                    id: routeChip
+
+                    objectName: "composerRoute"
+                    implicitWidth: routeRow.implicitWidth + 20
+                    implicitHeight: 28
+                    radius: Math.min(4, theme.radius)
+                    color: !chat.routeLocked && routeHover.hovered ? theme.hover : theme.surfaceAlt
+                    border.width: 1
+                    border.color: theme.border
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: routeLabel.text
+
+                    RowLayout {
+                        id: routeRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Icon {
+                            visible: chat.route === "hermes"
+                            name: "robot"
+                            size: 13
+                            color: theme.fg
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 6
+                            Layout.preferredHeight: 6
+                            radius: Math.min(3, theme.radius)
+                            color: theme.brand
+                        }
+                        Text {
+                            id: routeLabel
+                            text: wording.routeName(chat.route)
+                            color: theme.fg
+                            font.pixelSize: theme.textBody
+                            font.weight: Font.Medium
+                        }
+                    }
+                    HoverHandler {
+                        id: routeHover
+                        cursorShape: chat.routeLocked ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        enabled: !chat.routeLocked
+                        onTapped: chat.cycleRoute()
+                    }
+                    ToolTip.visible: routeHover.hovered
+                    ToolTip.text: chat.routeLocked ? qsTr("The route is fixed for this conversation")
+                                                   : qsTr("Change the route (click to switch)")
+                    ToolTip.delay: 700
+                }
+
+                Rectangle {
+                    objectName: "composerModel"
+                    visible: chat.modelApplies
+                    implicitWidth: modelLabel.implicitWidth + 20
+                    implicitHeight: 28
+                    radius: Math.min(4, theme.radius)
+                    color: modelHover.hovered ? theme.hover : "transparent"
+                    border.width: 1
+                    border.color: theme.border
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelLabel.text
+
+                    Text {
+                        id: modelLabel
+                        anchors.centerIn: parent
+                        text: chat.modelChoice.name !== undefined ? chat.modelChoice.name : qsTr("Model")
+                        color: theme.muted
+                        font.pixelSize: theme.textBody
+                    }
+                    HoverHandler {
+                        id: modelHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: root.toggleModel()
+                    }
+                }
+
+                Rectangle {
+                    objectName: "composerEffort"
+                    visible: chat.modelApplies && chat.efforts.length > 0
+                    implicitWidth: effortLabel.implicitWidth + 20
+                    implicitHeight: 28
+                    radius: Math.min(4, theme.radius)
+                    color: effortHover.hovered ? theme.hover : "transparent"
+                    border.width: 1
+                    border.color: theme.border
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: effortLabel.text
+
+                    Text {
+                        id: effortLabel
+                        anchors.centerIn: parent
+                        text: qsTr("Effort: %1").arg(chat.effort)
+                        color: theme.muted
+                        font.pixelSize: theme.textBody
+                    }
+                    HoverHandler {
+                        id: effortHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: chat.cycleEffort()
+                    }
+                    ToolTip.visible: effortHover.hovered
+                    ToolTip.text: qsTr("Reasoning effort (click to switch)")
+                    ToolTip.delay: 700
+                }
+
+                Rectangle {
+                    objectName: "composerAttach"
+                    implicitWidth: attachRow.implicitWidth + 20
+                    implicitHeight: 28
+                    radius: Math.min(4, theme.radius)
+                    color: attachHover.hovered || root.attachOpen ? theme.hover : "transparent"
+                    border.width: 1
+                    border.color: theme.border
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Attach an artifact (@)")
+
+                    RowLayout {
+                        id: attachRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Text {
+                            text: "@"
+                            color: theme.muted
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
+                        }
+                        Text {
+                            text: qsTr("Attach")
+                            color: theme.muted
+                            font.pixelSize: theme.textBody
+                        }
+                    }
+                    HoverHandler {
+                        id: attachHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: root.toggleAttach()
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                Rectangle {
+                    objectName: "composerCancel"
+                    visible: chat.activeRunning
+                    implicitWidth: cancelLabel.implicitWidth + 24
+                    implicitHeight: 28
+                    radius: Math.min(4, theme.radius)
+                    color: cancelHover.hovered ? theme.hover : "transparent"
+                    border.width: 1
+                    border.color: theme.destructive
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: cancelLabel.text
+
+                    Text {
+                        id: cancelLabel
+                        anchors.centerIn: parent
+                        text: qsTr("Cancel")
+                        color: theme.destructive
+                        font.pixelSize: theme.textBody
+                        font.weight: Font.Medium
+                    }
+                    HoverHandler {
+                        id: cancelHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: chat.cancel()
+                    }
+                }
+
+                Rectangle {
+                    objectName: "composerSend"
+                    implicitWidth: sendRow.implicitWidth + 24
+                    implicitHeight: 28
+                    radius: Math.min(4, theme.radius)
+                    color: theme.primary
+                    opacity: chat.canSend ? 1 : 0.4
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Send")
+
+                    RowLayout {
+                        id: sendRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            text: qsTr("Send")
+                            color: theme.primaryFg
+                            font.pixelSize: theme.textBody
+                            font.weight: Font.Medium
+                        }
+                        Text {
+                            text: "↵"
+                            color: theme.primaryFg
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
+                        }
+                    }
+                    HoverHandler {
+                        cursorShape: chat.canSend ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    }
+                    TapHandler {
+                        enabled: chat.canSend
+                        onTapped: chat.send()
+                    }
+                }
+            }
+        }
+    }
+}

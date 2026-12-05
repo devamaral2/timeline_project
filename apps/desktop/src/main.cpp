@@ -1,0 +1,200 @@
+// candeia — the Candeia desktop app: chat tasks, agenda and artifacts of a Candeia server.
+
+#include <QGuiApplication>
+#include <memory>
+#include <QIcon>
+#include <QKeySequence>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QTimer>
+#include <QUrl>
+#include <QtWebEngineQuick/QtWebEngineQuick>
+
+#include <QCommandLineParser>
+#include <QSettings>
+
+#include "agenda.h"
+#include "artifactlist.h"
+#include "chat.h"
+#include "demo.h"
+#include "fakeapiclient.h"
+#include "fakerunner.h"
+#include "filetree.h"
+#include "httpapiclient.h"
+#include "inspector.h"
+#include "preview.h"
+#include "processrunner.h"
+#include "session.h"
+#include "sessionstore.h"
+#include "tasklist.h"
+#include "terminal.h"
+#include "theme.h"
+#include "translator.h"
+#include "workspace.h"
+#include "worktree.h"
+
+int main(int argc, char *argv[]) {
+    // Qt WebEngine must be initialised before the QGuiApplication, and only
+    // when a real window will show the page. This sets Qt attributes and does
+    // not start Chromium: that happens when BrowserWebView.qml makes its view.
+    QStringList arguments;
+    for (int i = 0; i < argc; ++i)
+        arguments << QString::fromLocal8Bit(argv[i]);
+    const bool embed = Preview::embedWanted(arguments, qEnvironmentVariable("QT_QPA_PLATFORM"));
+    if (embed)
+        QtWebEngineQuick::initialize();
+
+    QGuiApplication app(argc, argv);
+    app.setApplicationName("candeia");
+    app.setApplicationVersion("0.1.0");
+    app.setOrganizationName("candeia");
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription("Candeia desktop");
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addOption({"demo", "Open on made-up data, without a server."});
+    // Demo only, for `omarchy agent look`: open a panel on start (the demo
+    // conversation is then the one in front) and optionally expand it.
+    parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
+    parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
+    parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
+    parser.process(app);
+    const bool demo = parser.isSet("demo");
+
+    // Matches the window to candeia.desktop, so the compositor (Wayland app_id)
+    // and the launcher pick up the installed icon. The compiled-in copy covers
+    // a run from build/, and needs qt6-svg's icon engine.
+    app.setDesktopFileName("candeia");
+    app.setWindowIcon(QIcon::fromTheme("candeia", QIcon(":/candeia.svg")));
+
+    QQuickStyle::setStyle("Material");
+
+    // Installed before anything is translated, and every qsTr() binding is
+    // re-evaluated when the Omarchy language changes.
+    Translator translator;
+    app.installTranslator(&translator);
+
+    Theme theme;
+    Workspace workspace;
+
+    // The server address is CANDEIA_URL, else the last one used, else the main
+    // checkout's gateway. `--demo` swaps the server and the keyring for fakes.
+    QSettings settings;
+    std::unique_ptr<ApiClient> api;
+    std::unique_ptr<SessionStore> store;
+    QString url = qEnvironmentVariable("CANDEIA_URL");
+    if (demo) {
+        auto fake = std::make_unique<FakeApiClient>(Demo::kUrl);
+        auto memory = std::make_unique<MemorySessionStore>();
+        Demo::seed(*fake, *memory);
+        api = std::move(fake);
+        store = std::move(memory);
+        url = Demo::kUrl;
+    } else {
+        api = std::make_unique<HttpApiClient>(Session::kDefaultUrl);
+        store = std::make_unique<SecretToolSessionStore>();
+    }
+    // The worktree of the conversation in front: git and files through a
+    // LocalRunner (a made-up computer with --demo), repositories searched under
+    // CANDEIA_REPOS or ~/Documents/projects, ~/Work and ~/Projects.
+    std::unique_ptr<LocalRunner> runner;
+    FakeLocalRunner *demoRunner = nullptr;
+    if (demo) {
+        auto fakeRunner = std::make_unique<FakeLocalRunner>();
+        Demo::seedRunner(*fakeRunner);
+        Demo::seedTools(*fakeRunner);
+        demoRunner = fakeRunner.get();
+        runner = std::move(fakeRunner);
+    } else {
+        runner = std::make_unique<ProcessRunner>();
+    }
+    Worktree worktree(runner.get(), &workspace, &settings,
+                      demo ? QStringList{Demo::kReposRoot} : Worktree::defaultSearchRoots());
+    if (demo)
+        worktree.setProbe(Demo::probe);
+    Session session(api.get(), store.get(), &settings, url);
+    QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
+    QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
+    TaskList tasks(api.get(), &workspace, &session);
+    // Ticket 266: the file tree, the console and the browser preview follow the worktree.
+    FileTree files(runner.get(), &worktree);
+    Terminal terminal(runner.get(), &worktree, &workspace);
+    Preview preview(&worktree);
+    preview.setEmbedAvailable(embed);
+    if (demo)
+        preview.setProbe(Demo::probe);
+    Agenda agenda(api.get(), &workspace, &session);
+    ArtifactList artifacts(api.get(), &workspace, &session);
+    Chat chat(api.get(), &session, &workspace);
+    Inspector inspector(api.get(), &workspace, &chat);
+
+    QQmlApplicationEngine engine;
+    QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("translator", &translator);
+    engine.rootContext()->setContextProperty("theme", &theme);
+    engine.rootContext()->setContextProperty("session", &session);
+    engine.rootContext()->setContextProperty("workspace", &workspace);
+    engine.rootContext()->setContextProperty("worktree", &worktree);
+    engine.rootContext()->setContextProperty("tasks", &tasks);
+    engine.rootContext()->setContextProperty("files", &files);
+    engine.rootContext()->setContextProperty("terminal", &terminal);
+    engine.rootContext()->setContextProperty("preview", &preview);
+    engine.rootContext()->setContextProperty("agenda", &agenda);
+    engine.rootContext()->setContextProperty("artifacts", &artifacts);
+    engine.rootContext()->setContextProperty("chat", &chat);
+    engine.rootContext()->setContextProperty("inspector", &inspector);
+    engine.load(QUrl("qrc:/Main.qml"));
+    if (engine.rootObjects().isEmpty())
+        return 1;
+    session.restore();
+    // `--demo` opens two made-up conversations: one running, then a finished one
+    // with its trace open, so a look shows tabs, turns and trace.
+    if (demo)
+        Demo::openConversations(workspace, chat);
+    if (demo && parser.isSet("open-tool")) {
+        workspace.setActiveConversation(Demo::kConversationId, Demo::kConversationProject, false);
+        if (parser.value("open-tool") == "files")
+            Demo::scriptFiles(files);
+        if (parser.value("open-tool") == "terminal" && demoRunner)
+            Demo::scriptTerminal(terminal, *demoRunner);
+        workspace.openTool(parser.value("open-tool"));
+        workspace.setDrawerExpanded(parser.isSet("expand"));
+    }
+
+    if (demo && parser.isSet("fold-right-bar"))
+        workspace.setRightBarCollapsed(true);
+
+    // `omarchy agent look app` runs the app offscreen with these set, to see
+    // the window without a display: size it to OMARCHY_LOOK_SIZE when given,
+    // press the keys in OMARCHY_LOOK_KEYS through the window's Shortcuts,
+    // save it once it has settled, and quit.
+    if (const QString shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT"); !shot.isEmpty()) {
+        const QStringList size = qEnvironmentVariable("OMARCHY_LOOK_SIZE").split('x');
+        if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()); window && size.size() == 2)
+            window->resize(size[0].toInt(), size[1].toInt());
+        const QStringList keys = qEnvironmentVariable("OMARCHY_LOOK_KEYS").split(' ', Qt::SkipEmptyParts);
+        for (int i = 0; i < keys.size(); ++i) {
+            QTimer::singleShot(800 + i * 300, &app, [&engine, key = QKeySequence(keys[i])] {
+                for (QObject *shortcut : engine.rootObjects().constFirst()->findChildren<QObject *>()) {
+                    if (qstrcmp(shortcut->metaObject()->className(), "QQuickShortcut") == 0
+                        && shortcut->property("enabled").toBool()
+                        && QKeySequence(shortcut->property("sequence").toString()) == key) {
+                        QMetaObject::invokeMethod(shortcut, "activated");
+                        break;
+                    }
+                }
+            });
+        }
+        const int delay = qEnvironmentVariableIsSet("OMARCHY_LOOK_DELAY_MS") ? qEnvironmentVariableIntValue("OMARCHY_LOOK_DELAY_MS") : 1500;
+        QTimer::singleShot(800 + keys.size() * 300 + delay, &app, [&engine, shot] {
+            if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()))
+                window->grabWindow().save(shot);
+            QCoreApplication::quit();
+        });
+    }
+
+    return app.exec();
+}

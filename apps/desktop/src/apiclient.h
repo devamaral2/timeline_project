@@ -1,0 +1,143 @@
+#pragma once
+
+#include <QList>
+#include <QObject>
+#include <QString>
+#include <functional>
+
+#include "domain.h"
+
+// Why a call failed, in the terms the window needs: 401 and 429 and "nobody
+// answered" read differently to the user.
+struct ApiError {
+    enum Kind {
+        None,
+        Network,      // nobody answered (refused, DNS, timeout)
+        Unauthorized, // 401 (after a refresh, for authenticated calls)
+        Forbidden,    // 403
+        NotFound,     // 404
+        Conflict,     // 409
+        Invalid,      // 400, 422
+        RateLimited,  // 429, see retryAfterSeconds
+        Unavailable,  // 5xx and anything unexpected
+    };
+    Kind kind = None;
+    int status = 0;
+    int retryAfterSeconds = 0;
+    QString message; // the server's "error" text when it sent one
+
+    bool ok() const { return kind == None; }
+};
+
+template <typename T>
+struct ApiReply {
+    ApiError error;
+    T value{};
+
+    bool ok() const { return error.ok(); }
+};
+
+// "  localhost:3012/ " -> "http://localhost:3012": what every part of the app
+// compares and stores as the server's address.
+QString normaliseBaseUrl(const QString &url);
+
+// A call with no body to give back (logout, a PUT).
+struct Unit {};
+
+template <typename T>
+using ApiCallback = std::function<void(const ApiReply<T> &)>;
+
+// Everything the app asks of the Candeia server, behind one interface so the
+// offscreen tests and `--demo` run on FakeApiClient. Every method is
+// asynchronous: it returns at once and calls `done` later, on the GUI thread,
+// exactly once. New tickets append their methods under their own heading, in
+// the same style (`void tasksTracked(..., ApiCallback<QList<TaskItem>> done)`),
+// and implement them in both HttpApiClient and FakeApiClient.
+class ApiClient : public QObject {
+    Q_OBJECT
+
+public:
+    explicit ApiClient(QObject *parent = nullptr) : QObject(parent) {}
+
+    // ---- Server and session (ticket 260) ----
+
+    // The one gateway URL for /auth/* and /api/*, no trailing slash.
+    virtual QString baseUrl() const = 0;
+    virtual void setBaseUrl(const QString &url) = 0;
+    // The tokens in use. An invalid record means signed out.
+    virtual SessionRecord session() const = 0;
+    virtual void setSession(const SessionRecord &record) = 0;
+
+    // POST /auth/login then GET /auth/me. On success the client holds the
+    // session and `done` gets the full record. A failing /auth/me after a
+    // good login is reported as Unavailable and nothing is kept.
+    virtual void login(const QString &email, const QString &password, ApiCallback<SessionRecord> done) = 0;
+    virtual void me(ApiCallback<UserInfo> done) = 0;
+    // Best effort: tells the server, forgets the session whatever it answers.
+    virtual void logout(ApiCallback<Unit> done) = 0;
+
+    // Called after a refresh gave a new token pair and before any call is
+    // retried with it, so the pair is stored first (a refresh token dies the
+    // moment it is used). `proceed` must be called once the pair is safe.
+    using RenewalSink = std::function<void(const SessionRecord &, std::function<void()> proceed)>;
+    void setRenewalSink(RenewalSink sink) { m_renewalSink = std::move(sink); }
+
+    // ---- Projects (ticket 260) ----
+
+    virtual void listProjects(ApiCallback<QList<Project>> done) = 0;
+
+    // ---- Chat (ticket 263) ----
+
+    // POST /api/requests, /api/requests/hermes or /api/requests/model by
+    // `request.route`. The answer carries the conversation's id (the steps
+    // route answers with nothing else); 404 on Hermes or the model route means
+    // the route is off on this server.
+    virtual void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) = 0;
+    // GET /api/requests/{id}: the conversation with all its turns.
+    virtual void getRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
+    // POST /api/requests/{id}/cancel (no body): stops the running turn.
+    virtual void cancelRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
+    // GET /api/requests/model/options: 404 when no provider has a key.
+    virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
+    // GET /api/artifacts?limit=20: what "@ Anexar" lists.
+    virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
+    // ---- Tasks (ticket 261) ----
+
+    // GET /api/tasks/tracked?actor=<actor> (empty: both): every tracked task
+    // card, in the server's order. There is no limit and no cursor.
+    virtual void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) = 0;
+
+    // ---- Agenda and artifacts (ticket 262) ----
+
+    // GET /api/tasks?from&to, following `nextCursor` until it is gone: the blocks
+    // that touch the window (ISO instants), in the server's order (newest start
+    // first). Any failing page fails the whole request.
+    virtual void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) = 0;
+    // GET /api/tasks/{id}: the chat/request tasks that created or changed it.
+    virtual void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) = 0;
+    // GET /api/artifacts?limit=N: newest first, bodies included.
+    virtual void artifacts(int limit, ApiCallback<QList<Artifact>> done) = 0;
+
+    // ---- Right bar (ticket 264) ----
+
+    // GET /api/projects/{id}?taskLimit&artifactLimit.
+    virtual void projectDetails(const QString &id, int taskLimit, int artifactLimit,
+                                ApiCallback<ProjectDetails> done) = 0;
+    // GET /api/artifacts/{id}: one artifact with its markdown body.
+    virtual void artifact(const QString &id, ApiCallback<Artifact> done) = 0;
+
+    // ---- Review fixes ----
+
+    // PUT /api/requests/{id}/project {"project": <name or id>}: moves a
+    // conversation to another project. 200 either way: `moved` says which.
+    virtual void moveConversationProject(const QString &requestId, const QString &project,
+                                         ApiCallback<ProjectMove> done) = 0;
+
+signals:
+    // The refresh token was refused: the session is gone and the user signs in
+    // again. (Not emitted for a refresh that failed on the network.)
+    void sessionExpired();
+
+protected:
+    RenewalSink m_renewalSink;
+};

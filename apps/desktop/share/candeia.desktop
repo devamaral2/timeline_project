@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Candeia
+Comment=Chat tasks, agenda and artifacts of your Candeia server
+Comment[pt]=Tarefas de chat, agenda e artefatos do seu servidor Candeia
+Comment[pt_BR]=Tarefas de chat, agenda e artefatos do seu servidor Candeia
+Exec=candeia
+Icon=candeia
+Terminal=false
+Categories=Utility;
+StartupWMClass=candeia

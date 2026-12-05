@@ -1,0 +1,379 @@
+import QtQuick
+import QtQuick.Layouts
+
+// One turn: what the user sent, then the answer with its collapsible trace,
+// the references it points at and who answered. `turn` is a row of
+// `chat.turnsModel` (Chat::turnVariant).
+Item {
+    id: root
+
+    required property var turn
+
+    readonly property real contentWidth: ListView.view ? Math.min(ListView.view.width - 48, 740) : 600
+    readonly property bool failed: turn.status === "failed" || turn.status === "interrupted" || turn.status === "cancelled"
+    readonly property var entries: turn.trace.entries
+    readonly property bool hasTrace: turn.traceCount > 0
+    readonly property bool hasAnswer: turn.message !== ""
+
+    Wording {
+        id: wording
+    }
+
+    function toolName(tool) {
+        switch (tool) {
+        case "terminal": return qsTr("Terminal");
+        case "files": return qsTr("Files");
+        case "worktree": return qsTr("Worktree / deploy");
+        case "browser": return qsTr("Browser");
+        default: return qsTr("Artifacts");
+        }
+    }
+    function statusColor(status) {
+        if (status === "failed")
+            return theme.destructive;
+        if (status === "running" || status === "pending")
+            return theme.brand;
+        return theme.muted;
+    }
+
+    objectName: "turnView"
+    // The row spans the list; the turn sits centred in it, at most 740 wide.
+    width: ListView.view ? ListView.view.width : contentWidth
+    implicitHeight: column.implicitHeight
+
+    ColumnLayout {
+        id: column
+
+        x: (root.width - width) / 2
+        width: root.contentWidth
+        spacing: 14
+
+        // The user's message, to the right.
+        RowLayout {
+            objectName: "turnUser"
+            Layout.fillWidth: true
+            visible: root.turn.userText !== "" || root.turn.userChips.length > 0
+
+            Item {
+                Layout.fillWidth: true
+            }
+            Rectangle {
+                Layout.maximumWidth: root.contentWidth * 0.85
+                Layout.preferredWidth: Math.min(Math.max(measure.implicitWidth, chipRow.implicitWidth) + 38, root.contentWidth * 0.85)
+                implicitHeight: bubble.implicitHeight + 24
+                radius: Math.min(10, theme.radius)
+                color: theme.surface
+                border.width: 1
+                border.color: theme.border
+
+                // The natural width of the text, to size the bubble.
+                Text {
+                    id: measure
+                    visible: false
+                    text: root.turn.userText
+                    font.pixelSize: theme.textTitle
+                }
+
+                ColumnLayout {
+                    id: bubble
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 16
+                    anchors.topMargin: 12
+                    spacing: 8
+
+                    Flow {
+                        id: chipRow
+                        Layout.fillWidth: true
+                        visible: root.turn.userChips.length > 0
+                        spacing: 6
+
+                        Repeater {
+                            model: root.turn.userChips
+
+                            Rectangle {
+                                required property var modelData
+
+                                implicitWidth: chipLabel.implicitWidth + 16
+                                implicitHeight: 22
+                                radius: Math.min(4, theme.radius)
+                                color: theme.surfaceAlt
+                                border.width: 1
+                                border.color: theme.border
+
+                                Text {
+                                    id: chipLabel
+                                    anchors.centerIn: parent
+                                    text: "@" + parent.modelData.name
+                                    color: theme.fg
+                                    font.family: theme.mono
+                                    font.pixelSize: theme.textBody
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        text: root.turn.userText
+                        color: theme.fg
+                        font.pixelSize: theme.textTitle
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                    }
+                }
+            }
+        }
+
+        // The answer.
+        ColumnLayout {
+            id: article
+
+            objectName: "turnAnswer"
+            Layout.fillWidth: true
+            spacing: 10
+            visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed
+
+            Rectangle {
+                id: traceButton
+
+                objectName: "turnTraceToggle"
+                visible: root.hasTrace
+                implicitWidth: traceRow.implicitWidth + 20
+                implicitHeight: 26
+                radius: Math.min(4, theme.radius)
+                color: traceHover.hovered ? theme.surfaceAlt : theme.surface
+                border.width: 1
+                border.color: theme.border
+
+                Accessible.role: Accessible.Button
+                Accessible.name: traceLabel.text
+
+                RowLayout {
+                    id: traceRow
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Rectangle {
+                        Layout.preferredWidth: 6
+                        Layout.preferredHeight: 6
+                        radius: Math.min(3, theme.radius)
+                        color: theme.brand
+                    }
+                    Text {
+                        id: traceLabel
+                        text: qsTr("Trace · %n steps", "", root.turn.traceCount)
+                        color: theme.muted
+                        font.pixelSize: theme.textBody
+                    }
+                    Text {
+                        visible: wording.duration(root.turn.durationMs) !== ""
+                        text: wording.duration(root.turn.durationMs)
+                        color: theme.muted
+                        font.family: theme.mono
+                        font.pixelSize: theme.textBody
+                    }
+                    Text {
+                        text: root.turn.traceOpen ? "▴" : "▾"
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                    }
+                }
+                HoverHandler {
+                    id: traceHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: chat.toggleTrace(root.turn.id)
+                }
+            }
+
+            Rectangle {
+                objectName: "turnTrace"
+                Layout.fillWidth: true
+                visible: root.hasTrace && root.turn.traceOpen
+                implicitHeight: traceColumn.implicitHeight + 20
+                radius: Math.min(6, theme.radius)
+                color: theme.surface
+                border.width: 1
+                border.color: theme.hairline
+
+                ColumnLayout {
+                    id: traceColumn
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: 6
+
+                    // The trace's own entries; the Assistente route shows its steps.
+                    Repeater {
+                        model: root.entries.length > 0 ? root.entries : root.turn.steps
+
+                        RowLayout {
+                            id: traceLine
+
+                            required property var modelData
+
+                            objectName: "traceLine"
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Rectangle {
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: 5
+                                Layout.preferredWidth: 6
+                                Layout.preferredHeight: 6
+                                radius: Math.min(3, theme.radius)
+                                color: root.statusColor(traceLine.modelData.status)
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    const entry = traceLine.modelData;
+                                    return entry.summary ? entry.label + " · " + entry.summary : entry.label;
+                                }
+                                color: theme.muted
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                visible: text !== ""
+                                text: wording.duration(traceLine.modelData.durationMs)
+                                color: theme.muted
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Still working: the server's one-line progress.
+            RowLayout {
+                objectName: "turnWorking"
+                visible: root.turn.open && !root.hasAnswer
+                spacing: 8
+
+                Rectangle {
+                    id: workingDot
+                    Layout.preferredWidth: 8
+                    Layout.preferredHeight: 8
+                    radius: Math.min(4, theme.radius)
+                    color: theme.brand
+
+                    SequentialAnimation on opacity {
+                        running: workingDot.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.3; duration: 600 }
+                        NumberAnimation { to: 1; duration: 600 }
+                    }
+                }
+                Text {
+                    text: root.turn.progress !== "" ? root.turn.progress : qsTr("Working…")
+                    color: theme.muted
+                    font.pixelSize: theme.textLabel
+                }
+            }
+
+            Text {
+                objectName: "turnMessage"
+                Layout.fillWidth: true
+                visible: root.hasAnswer
+                text: root.turn.message
+                color: theme.fg
+                font.pixelSize: theme.textLead
+                wrapMode: Text.Wrap
+                textFormat: Text.MarkdownText
+                linkColor: theme.brand
+                onLinkActivated: link => Qt.openUrlExternally(link)
+            }
+
+            Text {
+                objectName: "turnFailure"
+                visible: root.failed
+                text: root.turn.status === "cancelled" ? qsTr("Cancelled")
+                      : root.turn.status === "interrupted" ? qsTr("Interrupted") : qsTr("Failed")
+                color: theme.destructive
+                font.pixelSize: theme.textLabel
+            }
+
+            // What the turn points at: its artifacts and the panels that show more.
+            Flow {
+                objectName: "turnRefs"
+                Layout.fillWidth: true
+                visible: root.turn.refs.length > 0
+                spacing: 6
+
+                Repeater {
+                    model: root.turn.refs
+
+                    Rectangle {
+                        id: refButton
+
+                        required property var modelData
+                        readonly property bool isArtifact: modelData.kind === "artifact"
+
+                        objectName: "turnRef_" + (isArtifact ? modelData.id : modelData.tool)
+                        implicitWidth: refRow.implicitWidth + 20
+                        implicitHeight: 26
+                        radius: Math.min(4, theme.radius)
+                        color: refHover.hovered ? theme.surfaceAlt : theme.surface
+                        border.width: 1
+                        border.color: theme.border
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: refText.text
+
+                        RowLayout {
+                            id: refRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Icon {
+                                name: refButton.isArtifact ? "artifacts" : refButton.modelData.tool
+                                size: 13
+                                color: theme.fg
+                            }
+                            Text {
+                                id: refText
+                                text: refButton.isArtifact ? refButton.modelData.name : root.toolName(refButton.modelData.tool)
+                                color: theme.fg
+                                font.pixelSize: theme.textBody
+                            }
+                        }
+                        HoverHandler {
+                            id: refHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                        TapHandler {
+                            onTapped: refButton.isArtifact ? workspace.openArtifact(refButton.modelData.id)
+                                                           : workspace.openTool(refButton.modelData.tool)
+                        }
+                    }
+                }
+            }
+
+            // Who answered: the route, the model and how long it took.
+            Text {
+                objectName: "turnAuthor"
+                visible: root.hasAnswer && text !== ""
+                text: {
+                    const parts = [wording.routeName(root.turn.route)];
+                    if (root.turn.answeredBy.model !== "")
+                        parts.push(root.turn.answeredBy.model);
+                    const took = wording.duration(root.turn.durationMs);
+                    if (took !== "")
+                        parts.push(took);
+                    return parts.join(" · ");
+                }
+                color: theme.muted
+                font.pixelSize: theme.textBody
+            }
+        }
+    }
+}
