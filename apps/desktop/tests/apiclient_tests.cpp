@@ -1,0 +1,260 @@
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QtTest>
+
+#include "httpapiclient.h"
+#include "testsupport.h"
+
+using testsupport::HttpStub;
+
+namespace {
+
+HttpStub::Response json(int status, const QJsonObject &object) {
+    return {status, QJsonDocument(object).toJson(QJsonDocument::Compact), {}};
+}
+
+QByteArray bearer(const HttpStub::Request &request) {
+    return request.headers.value("authorization");
+}
+
+SessionRecord oldSession(const QString &base) {
+    return {"old-access", "old-refresh", "01USER", "me@x.io", "Me", base};
+}
+
+} // namespace
+
+// The HTTP client against a stub server whose answers are canned from
+// api-notes.md: the real auth and API are never touched.
+class ApiClientTests : public QObject {
+    Q_OBJECT
+
+private slots:
+    void loginAsksLoginThenMe() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path == "/auth/login")
+                return json(201, {{"accessToken", "access-1"}, {"refreshToken", "refresh-1"},
+                                  {"accessTokenExpiresInSeconds", 900}, {"extra", true}});
+            if (request.path == "/auth/me")
+                return json(200, {{"userId", "01USER"}, {"email", "me@x.io"}, {"name", "Me"}, {"roles", QJsonArray()}});
+            return HttpStub::Response{404, {}, {}};
+        });
+        HttpApiClient client(server.url());
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("me@x.io", "secret", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+
+        QVERIFY(reply->ok());
+        QCOMPARE(reply->value.accessToken, QString("access-1"));
+        QCOMPARE(reply->value.refreshToken, QString("refresh-1"));
+        QCOMPARE(reply->value.userId, QString("01USER"));
+        QCOMPARE(reply->value.name, QString("Me"));
+        QCOMPARE(reply->value.baseUrl, server.url());
+        QCOMPARE(client.session(), reply->value);
+
+        const auto login = server.requestsTo("/auth/login").value(0);
+        QCOMPARE(login.method, QByteArray("POST"));
+        QVERIFY(login.headers.value("content-type").startsWith("application/json"));
+        // The body is strict on the server: exactly these two keys.
+        QCOMPARE(QJsonDocument::fromJson(login.body).object(),
+                 (QJsonObject{{"email", "me@x.io"}, {"password", "secret"}}));
+        QCOMPARE(bearer(server.requestsTo("/auth/me").value(0)), QByteArray("Bearer access-1"));
+    }
+
+    void loginSaysWhyItFailed() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) { return HttpStub::Response{401, {}, {}}; });
+        HttpApiClient client(server.url());
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("a@b.c", "wrong", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Unauthorized);
+        QVERIFY(!client.session().isValid());
+
+        reply.reset();
+        server.setHandler([](const HttpStub::Request &) {
+            return HttpStub::Response{429, {}, {{"Retry-After", "37"}}};
+        });
+        client.login("a@b.c", "wrong", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::RateLimited);
+        QCOMPARE(reply->error.retryAfterSeconds, 37);
+    }
+
+    void loginWithNobodyListeningIsANetworkError() {
+        QString url;
+        {
+            HttpStub gone;
+            url = gone.url();
+        }
+        HttpApiClient client(url);
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("a@b.c", "x", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY_WITH_TIMEOUT(reply.has_value(), 10000);
+        QCOMPARE(reply->error.kind, ApiError::Network);
+    }
+
+    void aFailingMeAfterLoginKeepsNothing() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path == "/auth/login")
+                return json(201, {{"accessToken", "a"}, {"refreshToken", "r"}});
+            return HttpStub::Response{503, {}, {}};
+        });
+        HttpApiClient client(server.url());
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("a@b.c", "x", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Unavailable);
+        QVERIFY(!client.session().isValid());
+    }
+
+    void anExpiredTokenIsRefreshedAndTheCallRetried() {
+        HttpStub server;
+        QStringList order;
+        server.setHandler([&](const HttpStub::Request &request) {
+            if (request.path == "/auth/token/refresh") {
+                order << "refresh";
+                return json(200, {{"accessToken", "new-access"}, {"refreshToken", "new-refresh"}});
+            }
+            order << "me:" + QString::fromLatin1(bearer(request));
+            if (bearer(request) != "Bearer new-access")
+                return HttpStub::Response{401, {}, {}};
+            return json(200, {{"userId", "01USER"}, {"email", "me@x.io"}, {"name", "Me"}});
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        // The new pair is stored before the call is retried with it.
+        client.setRenewalSink([&](const SessionRecord &record, std::function<void()> proceed) {
+            order << "stored:" + record.refreshToken;
+            proceed();
+        });
+        std::optional<ApiReply<UserInfo>> reply;
+        client.me([&](const ApiReply<UserInfo> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(reply->ok());
+        QCOMPARE(reply->value.email, QString("me@x.io"));
+        QCOMPARE(order, (QStringList{"me:Bearer old-access", "refresh", "stored:new-refresh", "me:Bearer new-access"}));
+        QCOMPARE(client.session().refreshToken, QString("new-refresh"));
+        QCOMPARE(client.session().userId, QString("01USER"));
+        // The refresh sent the old refresh token, in a strict body.
+        QCOMPARE(QJsonDocument::fromJson(server.requestsTo("/auth/token/refresh").value(0).body).object(),
+                 (QJsonObject{{"refreshToken", "old-refresh"}}));
+    }
+
+    void concurrentCallsShareOneRefresh() {
+        HttpStub server;
+        server.setHandler([&](const HttpStub::Request &request) {
+            if (request.path == "/auth/token/refresh")
+                return json(200, {{"accessToken", "new-access"}, {"refreshToken", "new-refresh"}});
+            if (bearer(request) != "Bearer new-access")
+                return HttpStub::Response{401, {}, {}};
+            return HttpStub::Response{200, "[]", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        int done = 0, ok = 0;
+        for (int i = 0; i < 4; ++i)
+            client.listProjects([&](const ApiReply<QList<Project>> &r) { ++done; ok += r.ok(); });
+        QTRY_COMPARE(done, 4);
+        QCOMPARE(ok, 4);
+        // A second refresh would have used a token already consumed.
+        QCOMPARE(server.requestsTo("/auth/token/refresh").size(), 1);
+    }
+
+    void aRefusedRefreshSignsOut() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) { return HttpStub::Response{401, {}, {}}; });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        QSignalSpy expired(&client, &ApiClient::sessionExpired);
+        std::optional<ApiReply<UserInfo>> reply;
+        client.me([&](const ApiReply<UserInfo> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Unauthorized);
+        QCOMPARE(expired.count(), 1);
+        QVERIFY(!client.session().isValid());
+    }
+
+    void aRefreshThatCouldNotBeAskedKeepsTheSession() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path == "/auth/token/refresh")
+                return HttpStub::Response{503, {}, {}};
+            return HttpStub::Response{401, {}, {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        QSignalSpy expired(&client, &ApiClient::sessionExpired);
+        std::optional<ApiReply<UserInfo>> reply;
+        client.me([&](const ApiReply<UserInfo> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Unavailable);
+        QCOMPARE(expired.count(), 0);
+        QCOMPARE(client.session().refreshToken, QString("old-refresh"));
+    }
+
+    void aCallIsRetriedOnlyOnce() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path == "/auth/token/refresh")
+                return json(200, {{"accessToken", "new-access"}, {"refreshToken", "new-refresh"}});
+            return HttpStub::Response{401, {}, {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<UserInfo>> reply;
+        client.me([&](const ApiReply<UserInfo> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Unauthorized);
+        QCOMPARE(server.requestsTo("/auth/token/refresh").size(), 1);
+        QCOMPARE(server.requestsTo("/auth/me").size(), 2);
+    }
+
+    void logoutTellsTheServerAndForgetsEvenOnFailure() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) { return HttpStub::Response{500, {}, {}}; });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<Unit>> reply;
+        client.logout([&](const ApiReply<Unit> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(!client.session().isValid());
+        QCOMPARE(QJsonDocument::fromJson(server.requestsTo("/auth/logout").value(0).body).object(),
+                 (QJsonObject{{"refreshToken", "old-refresh"}}));
+    }
+
+    void projectsAreParsedLeniently() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path != "/api/projects")
+                return HttpStub::Response{404, {}, {}};
+            return HttpStub::Response{200,
+                R"([{"id":"01A","name":"diario","personal":true,"x":1},{"id":"01B","name":"timeline_project","personal":false}])", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<QList<Project>>> reply;
+        client.listProjects([&](const ApiReply<QList<Project>> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(reply->ok());
+        QCOMPARE(reply->value.size(), 2);
+        QVERIFY(reply->value[0].personal);
+        QCOMPARE(reply->value[1].name, QString("timeline_project"));
+        QCOMPARE(bearer(server.requestsTo("/api/projects").value(0)), QByteArray("Bearer old-access"));
+    }
+
+    void theBaseUrlIsNormalised() {
+        HttpApiClient client("http://127.0.0.1:3002/");
+        QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));
+        client.setBaseUrl("  localhost:3012 ");
+        QCOMPARE(client.baseUrl(), QString("http://localhost:3012"));
+        client.setBaseUrl("https://auth.example.com//");
+        QCOMPARE(client.baseUrl(), QString("https://auth.example.com"));
+    }
+};
+
+QTEST_MAIN(ApiClientTests)
+#include "apiclient_tests.moc"

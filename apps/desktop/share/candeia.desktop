@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Candeia
+Comment=One line on what it does
+Exec=candeia %f
+Icon=candeia
+Terminal=false
+Categories=Utility;
+StartupWMClass=candeia

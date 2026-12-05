@@ -1,0 +1,68 @@
+cmake_minimum_required(VERSION 3.21)
+project(candeia LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
+
+# Everything but main.cpp, shared by the app and the tests, so each source
+# compiles once and a new file in src/ needs no line here.
+file(GLOB candeia_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
+list(REMOVE_ITEM candeia_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
+add_library(candeia_core STATIC ${candeia_sources})
+target_include_directories(candeia_core PUBLIC src)
+target_link_libraries(candeia_core PUBLIC
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+target_compile_options(candeia_core PUBLIC -Wall -Wextra)
+
+# The resource file is generated from what is in src/, so a new QML file or
+# catalog needs no line anywhere (tickets add files without touching a shared
+# qrc). Aliases drop the src/ prefix: qrc:/Main.qml, :/i18n/en.json.
+file(GLOB candeia_resources CONFIGURE_DEPENDS
+  RELATIVE ${CMAKE_SOURCE_DIR}/src src/*.qml src/i18n/*.json)
+set(candeia_qrc "<RCC>\n  <qresource prefix=\"/\">\n")
+foreach(resource ${candeia_resources})
+  string(APPEND candeia_qrc
+    "    <file alias=\"${resource}\">${CMAKE_SOURCE_DIR}/src/${resource}</file>\n")
+endforeach()
+string(APPEND candeia_qrc
+  "    <file alias=\"candeia.svg\">${CMAKE_SOURCE_DIR}/share/candeia.svg</file>\n"
+  "  </qresource>\n</RCC>\n")
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/resources.qrc CONTENT "${candeia_qrc}" @ONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/share/candeia.svg)
+qt_add_resources(candeia_resource_sources ${CMAKE_BINARY_DIR}/resources.qrc)
+add_library(candeia_resources OBJECT ${candeia_resource_sources})
+target_link_libraries(candeia_resources PRIVATE Qt6::Core)
+
+add_executable(candeia src/main.cpp $<TARGET_OBJECTS:candeia_resources>)
+target_link_libraries(candeia PRIVATE candeia_core)
+
+# Every tests/*_tests.cpp is its own executable and its own ctest entry, so a
+# ticket adds its file and never edits another's. They all carry the resources
+# (the window tests load qrc:/Main.qml) and tests/testsupport.cpp.
+enable_testing()
+file(GLOB candeia_test_sources CONFIGURE_DEPENDS tests/*_tests.cpp)
+add_library(candeia_testsupport STATIC tests/testsupport.cpp tests/testsupport.h)
+target_include_directories(candeia_testsupport PUBLIC tests)
+target_link_libraries(candeia_testsupport PUBLIC candeia_core Qt6::Test)
+foreach(test_source ${candeia_test_sources})
+  get_filename_component(test_name ${test_source} NAME_WE)
+  add_executable(${test_name} ${test_source} $<TARGET_OBJECTS:candeia_resources>)
+  target_link_libraries(${test_name} PRIVATE candeia_testsupport)
+  add_test(NAME ${test_name} COMMAND ${test_name})
+  set_tests_properties(${test_name} PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
+endforeach()
+
+# `cmake --install build --prefix ~/.local` puts the app in the launcher
+# before it is packaged; a package installs the same files under /usr.
+include(GNUInstallDirs)
+install(TARGETS candeia RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES share/candeia.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES share/candeia.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
