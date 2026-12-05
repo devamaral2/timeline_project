@@ -80,9 +80,10 @@ QVariantList ClaudeLiveSession::queue() const {
 
 // ---- Sending ----
 
-QString ClaudeLiveSession::send(const QString &text) {
+QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &images) {
     const QString uuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_lastText = text;
+    m_lastImages = images;
     m_error.clear();
     m_closed = false;
     const bool idle = !running();
@@ -95,9 +96,9 @@ QString ClaudeLiveSession::send(const QString &text) {
         m_turnErrorCode.clear();
         m_conversation->setRunning(true);
     } else {
-        m_queue << Outgoing{uuid, text};
+        m_queue << Outgoing{uuid, text, images};
     }
-    m_outbox << Outgoing{uuid, text};
+    m_outbox << Outgoing{uuid, text, images};
     ensureProcess();
     deliver();
     commitNow();
@@ -105,8 +106,8 @@ QString ClaudeLiveSession::send(const QString &text) {
 }
 
 void ClaudeLiveSession::retry() {
-    if (!m_lastText.isEmpty())
-        send(m_lastText);
+    if (!m_lastText.isEmpty() || !m_lastImages.isEmpty())
+        send(m_lastText, m_lastImages);
 }
 
 void ClaudeLiveSession::setHeld(bool held) {
@@ -119,8 +120,22 @@ void ClaudeLiveSession::deliver() {
         return;
     const QList<Outgoing> out = m_outbox;
     m_outbox.clear();
-    for (const Outgoing &message : out)
-        m_process->sendUser(message.text, message.uuid);
+    for (const Outgoing &message : out) {
+        if (message.images.isEmpty()) {
+            m_process->sendUser(message.text, message.uuid);
+            continue;
+        }
+        // The Messages API content array: the pictures, then the text.
+        QJsonArray blocks;
+        for (const ClaudeImage &image : message.images)
+            blocks << QJsonObject{{"type", "image"},
+                                  {"source", QJsonObject{{"type", "base64"},
+                                                         {"media_type", image.mediaType},
+                                                         {"data", QString::fromLatin1(image.data.toBase64())}}}};
+        if (!message.text.isEmpty())
+            blocks << QJsonObject{{"type", "text"}, {"text", message.text}};
+        m_process->sendUser(blocks, message.uuid);
+    }
 }
 
 void ClaudeLiveSession::interrupt() {

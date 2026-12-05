@@ -12,6 +12,12 @@
 #include "claudecode.h"
 #include "claudeconversation.h"
 
+// A picture sent with a message (ticket 276): the bytes of a png, jpeg, gif or webp.
+struct ClaudeImage {
+    QString mediaType;
+    QByteArray data;
+};
+
 // The live `claude` of one Claude Code Session tab (ticket 272), between the client
 // (ClaudeCode / ClaudeProcess) and the conversation the chat draws: it starts the
 // process when the first message is sent (and again after the process ended, resuming
@@ -45,7 +51,9 @@ public:
 
     // A message to the session: shown as a turn at once when the session is idle, else
     // queued until the CLI takes it. Starts the process when there is none. Returns its uuid.
-    QString send(const QString &text);
+    // `images` go with it as image blocks ahead of the text (ticket 276); the text then carries
+    // their "[Image #n]" markers, which the caller writes.
+    QString send(const QString &text, const QList<ClaudeImage> &images = {});
     // The text of the last message again (after an error), as a new message.
     void retry();
     // Stops the running turn; the process stays. Queued messages run next.
@@ -107,6 +115,7 @@ private:
     struct Outgoing {
         QString uuid;
         QString text;
+        QList<ClaudeImage> images;
     };
 
     void ensureProcess();
@@ -130,6 +139,7 @@ private:
     QList<Outgoing> m_queue;        // written (or about to be), waiting for the CLI to take them
     QStringList m_shown;            // uuids already drawn as a turn
     QString m_lastText;
+    QList<ClaudeImage> m_lastImages;
     QString m_turnErrorCode;        // the `error` of the assistant lines of the turn
     QString m_stderr;               // the end of what the process said on stderr
     QVariantMap m_error;

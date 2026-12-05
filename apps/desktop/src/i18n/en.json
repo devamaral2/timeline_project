@@ -334,7 +334,7 @@
   "Continue here": "Continue here",
   "Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.": "Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.",
   "Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.": "Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.",
-  "Message Claude Code…": "Message Claude Code…",
+  "Message Claude Code… (@ for files, paste an image)": "Message Claude Code… (@ for files, paste an image)",
   "Claude Code is not signed in. Run `claude auth login` in a terminal, then try again.": "Claude Code is not signed in. Run `claude auth login` in a terminal, then try again.",
   "The usage limit of your Claude plan was reached. Try again when it resets.": "The usage limit of your Claude plan was reached. Try again when it resets.",
   "The Claude servers are overloaded or failing. Try again in a moment.": "The Claude servers are overloaded or failing. Try again in a moment.",
@@ -354,5 +354,11 @@
   "Keep working": "Keep working",
   "Stop and quit": "Stop and quit",
   "Stop and close": "Stop and close",
-  "Close the panel or this window, or stop the running Claude Code turn": "Close the panel or this window, or stop the running Claude Code turn"
+  "Close the panel or this window, or stop the running Claude Code turn": "Close the panel or this window, or stop the running Claude Code turn",
+  "Reading the folder…": "Reading the folder…",
+  "Files of the session's folder": "Files of the session's folder",
+  "Remove the image": "Remove the image",
+  "At most 10 images go with one message": "At most 10 images go with one message",
+  "That file is not an image Claude can read (png, jpeg, gif or webp)": "That file is not an image Claude can read (png, jpeg, gif or webp)",
+  "Drop the image to attach it": "Drop the image to attach it"
 }

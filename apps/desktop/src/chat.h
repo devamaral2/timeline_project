@@ -10,7 +10,12 @@
 #include <QVariantMap>
 #include <functional>
 
+#include <QImage>
+#include <QUrl>
+#include <functional>
+
 #include "apiclient.h"
+#include "imageattach.h"
 #include "session.h"
 #include "workspace.h"
 
@@ -112,6 +117,11 @@ class Chat : public QObject {
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
     Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
     Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
+    // Ticket 276: the pictures attached to the message of a Claude Code Session being written,
+    // [{id, name, preview (a data: URL), width, height}], and why the last one was refused
+    // ("" | "notAnImage" | "tooMany").
+    Q_PROPERTY(QVariantList images READ images NOTIFY composerChanged)
+    Q_PROPERTY(QString imageError READ imageError NOTIFY composerChanged)
 
 public:
     static constexpr int kMaxTextLength = 4000;
@@ -241,6 +251,22 @@ public:
     Q_INVOKABLE void loadAttachChoices();
     // Sends the draft (with the chips) as a new turn.
     Q_INVOKABLE void send();
+    // Ticket 276. Pictures for the message of a writable Claude Code Session tab: files (local
+    // urls or paths, from a drop), the clipboard (Ctrl+V; false when it holds text, so the text
+    // pastes), or bytes. Each returns whether at least one picture was attached.
+    Q_INVOKABLE bool attachImageFiles(const QVariantList &urls);
+    Q_INVOKABLE bool pasteImage();
+    bool attachImageBytes(const QByteArray &bytes, const QString &name);
+    Q_INVOKABLE void removeImage(const QString &id);
+    QVariantList images() const;
+    QString imageError() const { return m_imageError; }
+    // What the clipboard holds (the real one, or a test's).
+    struct ClipboardContent {
+        QImage image;
+        QList<QUrl> urls;
+        bool hasText = false;
+    };
+    void setClipboardReader(std::function<ClipboardContent()> reader) { m_clipboard = std::move(reader); }
     // Stops the running turn of the front conversation.
     Q_INVOKABLE void cancel();
     // Reads the model options once the user is signed in (also called by the
@@ -259,6 +285,11 @@ signals:
     void quitApproved();
 
 private:
+    struct ImageAttachment {
+        QString id;
+        QString name;
+        PreparedImage image;
+    };
     struct Chip {
         QString id;
         QString name;
@@ -274,6 +305,7 @@ private:
         int failures = 0;
         QString draft;
         QList<Chip> chips;
+        QList<ImageAttachment> images;
         QString chosenRoute; // a tab with no conversation chooses
         QSet<QString> openTraces;
         bool sending = false;
@@ -328,8 +360,9 @@ private:
     void refreshClaudeInfo();
     bool openElsewhere(const Tab &tab) const;
     bool claudeWritable(const Tab &tab) const;
+    bool addImage(const PreparedImage &image, const QString &name);
     void sendClaude(Tab &tab);
-    void performClaudeSend(const QString &key, const QString &text);
+    void performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images);
     ClaudeLiveSession *ensureLive(Tab &tab);
     void notifyClaude(const QString &key, const QString &body);
     void removeTab(const QString &key);
@@ -365,4 +398,6 @@ private:
     QString m_effort;
     QVariantList m_attachChoices;
     bool m_attachLoading = false;
+    QString m_imageError;
+    std::function<ClipboardContent()> m_clipboard;
 };

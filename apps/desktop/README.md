@@ -29,7 +29,7 @@ The worktree and commits panels look for the project's repository (a folder name
 
 Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
 (it is never asked for a password or token: when it is missing or not signed in the composer shows the command to
-run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|permission|question|plan` shows the
+run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|mention|images|permission|question|plan` shows the
 writable tab with a made-up one.
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
@@ -100,6 +100,12 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   (`ClaudeModeChip`) offers default, accept edits and plan for the session (never the mode that skips every
   permission); a window that is inactive gets a desktop notification when a turn ends or a card waits
   (`Chat::setNotifier`, `notify-send` in `main.cpp`).
+- `filementions`, `imageattach`: the composer of a Claude Code Session tab. `@` lists the files and folders of the session's
+  folder (`git ls-files --cached --others --exclude-standard` on the `LocalRunner`, so .gitignore is respected; a folder that
+  is not a repository is walked), narrows as the word grows and writes `@path` (`@"a path"` with spaces), which is how Claude Code
+  reads a file mention. A picture pasted (`Ctrl+V` with only an image on the clipboard, or image files copied) or dropped on the
+  box is attached (`chat.images`, at most 10, scaled down to 2000 px / 3.5 MB) and goes with the message as image blocks ahead
+  of the text, which carries `[Image #n]` markers. In a chat task `@` still attaches Artifacts.
 - The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
   show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
   Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported

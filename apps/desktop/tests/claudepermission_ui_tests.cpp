@@ -167,6 +167,7 @@ private slots:
         QVERIFY(laidOut(o.h, "composerModeOption_acceptEdits"));
         QVERIFY(laidOut(o.h, "composerModeOption_plan"));
         QVERIFY(!o.h.find("composerModeOption_bypassPermissions"));
+        QTest::qWait(300); // the composer settles (it is laid out again while the session loads) before a click lands
         o.h.click(o.h.find("composerModeOption_plan"));
         QTRY_COMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Plan"));
         QVERIFY(!o.h.shown("composerModePopover"));

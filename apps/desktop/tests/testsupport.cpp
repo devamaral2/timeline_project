@@ -96,7 +96,8 @@ Harness::Harness()
       artifacts(&api, &workspace, &session),
       inspector(&api, &workspace, &chat),
       claudeFolder(dir.path()),
-      claudeSessions(claudeFolder.data(), claudeFolder.proc(), &workspace) {
+      claudeSessions(claudeFolder.data(), claudeFolder.proc(), &workspace),
+      fileMentions(&runner) {
     chat.setClaudeSessions(&claudeSessions); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274
@@ -139,6 +140,7 @@ Harness::Harness()
     setContext("artifacts", &artifacts);
     setContext("inspector", &inspector);
     setContext("claudeSessions", &claudeSessions);
+    setContext("fileMentions", &fileMentions);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 

@@ -24,6 +24,7 @@
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
 #include "fakerunner.h"
+#include "filementions.h"
 #include "inspector.h"
 #include "filetree.h"
 #include "preview.h"
@@ -101,6 +102,8 @@ public:
     FakeClaudeCode claudeCode;
     // Ticket 274: what the chat would have sent to the desktop's notifications, as (title, body).
     QList<QPair<QString, QString>> notifications;
+    // Ticket 276: the `@` file list of a Claude Code Session, on the fake `runner`, as `fileMentions`.
+    FileMentions fileMentions;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

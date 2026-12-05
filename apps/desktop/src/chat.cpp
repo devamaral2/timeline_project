@@ -1,6 +1,11 @@
 #include "chat.h"
 
+#include <QClipboard>
 #include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QMimeData>
 #include <QRegularExpression>
 #include <QUuid>
 
@@ -352,7 +357,8 @@ bool Chat::canSend() const {
     // A Claude Code Session is read only here (ticket 271); the live process of
     // ticket 272 lifts this for the ones it can write to.
     if (current && current->kind == "claude")
-        return claudeWritable(*current) && !current->sending && !current->draft.trimmed().isEmpty();
+        return claudeWritable(*current) && !current->sending
+               && (!current->draft.trimmed().isEmpty() || !current->images.isEmpty());
     if (!current || current->sending || current->draft.trimmed().isEmpty())
         return false;
     const QString route = effectiveRoute(*current);
@@ -823,6 +829,99 @@ void Chat::removeChip(const QString &id) {
         }
 }
 
+// ---- Pictures for a Claude Code Session (ticket 276) ----
+
+namespace {
+constexpr int kMaxImages = 10;
+constexpr qint64 kMaxImageFile = 40'000'000;
+const QStringList kImageSuffixes = {"png", "jpg", "jpeg", "gif", "webp"};
+} // namespace
+
+QVariantList Chat::images() const {
+    QVariantList list;
+    if (front())
+        for (const ImageAttachment &image : front()->images)
+            list << QVariantMap{{"id", image.id},
+                                {"name", image.name},
+                                {"preview", image.image.preview},
+                                {"width", image.image.width},
+                                {"height", image.image.height}};
+    return list;
+}
+
+bool Chat::addImage(const PreparedImage &image, const QString &name) {
+    Tab *current = front();
+    if (!current || current->kind != "claude" || !claudeWritable(*current))
+        return false;
+    if (!image.ok || current->images.size() >= kMaxImages) {
+        m_imageError = image.ok ? QStringLiteral("tooMany") : image.error;
+        emit composerChanged();
+        return false;
+    }
+    current->images << ImageAttachment{newMessageId(), name, image};
+    m_imageError.clear();
+    emit composerChanged();
+    return true;
+}
+
+bool Chat::attachImageBytes(const QByteArray &bytes, const QString &name) {
+    return addImage(prepareImage(bytes), name);
+}
+
+bool Chat::attachImageFiles(const QVariantList &urls) {
+    bool any = false;
+    for (const QVariant &value : urls) {
+        const QString text = value.toString();
+        const QString path = value.userType() == QMetaType::QUrl ? value.toUrl().toLocalFile()
+                             : text.startsWith("file:")          ? QUrl(text).toLocalFile()
+                                                                 : text;
+        QFile file(path);
+        if (path.isEmpty() || !file.exists() || file.size() > kMaxImageFile || !file.open(QIODevice::ReadOnly)) {
+            m_imageError = "notAnImage";
+            emit composerChanged();
+            continue;
+        }
+        any = attachImageBytes(file.readAll(), QFileInfo(path).fileName()) || any;
+    }
+    return any;
+}
+
+bool Chat::pasteImage() {
+    ClipboardContent content;
+    if (m_clipboard) {
+        content = m_clipboard();
+    } else if (const QMimeData *mime = QGuiApplication::clipboard()->mimeData()) {
+        content.hasText = mime->hasText();
+        content.urls = mime->urls();
+        if (mime->hasImage())
+            content.image = qvariant_cast<QImage>(mime->imageData());
+    }
+    // Files copied in a file manager come as urls with their names as text: they are the pictures.
+    QVariantList files;
+    for (const QUrl &url : std::as_const(content.urls))
+        if (url.isLocalFile() && kImageSuffixes.contains(QFileInfo(url.toLocalFile()).suffix().toLower()))
+            files << url;
+    if (!files.isEmpty())
+        return attachImageFiles(files);
+    // A picture copied from a page comes with its text; only a bare one is attached.
+    if (content.image.isNull() || content.hasText)
+        return false;
+    return addImage(prepareImage(content.image), QStringLiteral("image.png"));
+}
+
+void Chat::removeImage(const QString &id) {
+    Tab *current = front();
+    if (!current)
+        return;
+    for (int i = 0; i < current->images.size(); ++i)
+        if (current->images[i].id == id) {
+            current->images.removeAt(i);
+            m_imageError.clear();
+            emit composerChanged();
+            return;
+        }
+}
+
 void Chat::loadAttachChoices() {
     if (m_attachLoading)
         return;
@@ -1110,24 +1209,25 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
 void Chat::sendClaude(Tab &t) {
     const QString key = t.key;
     const QString text = t.draft.trimmed();
+    const QList<ImageAttachment> images = t.images;
     t.sendError.clear();
     t.setupProblem.clear();
     if (m_setup == "ready") {
-        performClaudeSend(key, text);
+        performClaudeSend(key, text, images);
         return;
     }
     // Is `claude` there, and signed in? Asked once, and again after a failure that says it is not.
     t.sending = true;
     emit composerChanged();
     refreshClaudeInfo();
-    m_code->checkSetup([this, key, text](const ClaudeSetup &setup) {
+    m_code->checkSetup([this, key, text, images](const ClaudeSetup &setup) {
         Tab *owner = tab(key);
         if (!owner)
             return;
         owner->sending = false;
         if (setup.state == ClaudeSetup::Ready) {
             m_setup = "ready";
-            performClaudeSend(key, text);
+            performClaudeSend(key, text, images);
             return;
         }
         m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
@@ -1137,7 +1237,7 @@ void Chat::sendClaude(Tab &t) {
     });
 }
 
-void Chat::performClaudeSend(const QString &key, const QString &text) {
+void Chat::performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images) {
     Tab *owner = tab(key);
     if (!owner)
         return;
@@ -1145,8 +1245,21 @@ void Chat::performClaudeSend(const QString &key, const QString &text) {
     if (!live)
         return;
     owner->draft.clear();
+    owner->images.clear();
+    m_imageError.clear();
     emit draftChanged();
-    live->send(text);
+    if (images.isEmpty()) {
+        live->send(text);
+    } else {
+        // Like the terminal: "[Image #1]" in the text says where each picture belongs.
+        QStringList markers;
+        QList<ClaudeImage> blocks;
+        for (const ImageAttachment &image : images) {
+            markers << QStringLiteral("[Image #%1]").arg(markers.size() + 1);
+            blocks << ClaudeImage{image.image.mediaType, image.image.data};
+        }
+        live->send(text.isEmpty() ? markers.join(' ') : markers.join(' ') + ' ' + text, blocks);
+    }
     emit composerChanged();
     changed();
     refreshActive();
