@@ -69,7 +69,7 @@ Item {
         anchors.left: box.left
         anchors.bottom: box.top
         anchors.bottomMargin: 8
-        width: 310
+        width: Math.round(310 * theme.textScale)
         implicitHeight: Math.min(attachList.contentHeight, 190) + attachHead.implicitHeight + 16
         height: implicitHeight
         radius: Math.min(8, theme.radius)
@@ -178,7 +178,7 @@ Item {
         anchors.left: box.left
         anchors.bottom: box.top
         anchors.bottomMargin: 8
-        width: 310
+        width: Math.round(310 * theme.textScale)
         height: Math.min(modelList.contentHeight, 220) + 12
         radius: Math.min(8, theme.radius)
         color: theme.surface

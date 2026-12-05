@@ -184,7 +184,7 @@ Rectangle {
                     font.pixelSize: theme.textBody
                     font.family: theme.mono
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 100
+                    Layout.maximumWidth: Math.round(100 * theme.textScale)
                 }
             }
         }

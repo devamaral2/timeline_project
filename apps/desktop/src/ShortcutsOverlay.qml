@@ -37,7 +37,7 @@ Rectangle {
 
     Rectangle {
         anchors.centerIn: parent
-        width: Math.min(500, parent.width - 32)
+        width: Math.min(Math.round(500 * theme.textScale), parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
         radius: Math.min(14, theme.radius)

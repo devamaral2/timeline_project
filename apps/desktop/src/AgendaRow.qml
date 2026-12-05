@@ -44,7 +44,7 @@ Rectangle {
 
         // The time column.
         ColumnLayout {
-            Layout.preferredWidth: 42
+            Layout.preferredWidth: Math.round(42 * theme.textScale)
             Layout.alignment: Qt.AlignTop
             spacing: 1
 

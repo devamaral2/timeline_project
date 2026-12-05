@@ -101,17 +101,17 @@ Item {
                         columnSpacing: 12
                         rowSpacing: 6
 
-                        Label { text: qsTr("Input tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { text: qsTr("Input tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextInput"; text: root.count(root.usage.input); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
-                        Label { text: qsTr("Read from cache"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { text: qsTr("Read from cache"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextCache"; text: root.count(root.usage.cacheRead); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
-                        Label { text: qsTr("Output tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { text: qsTr("Output tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextOutput"; text: root.count(root.usage.output); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
-                        Label { text: qsTr("In the window (input + cache)"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { text: qsTr("In the window (input + cache)"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextUsed"; text: root.count(root.usage.used); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
-                        Label { text: qsTr("Model window"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { text: qsTr("Model window"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextWindow"; text: root.count(root.usage.window); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
-                        Label { text: qsTr("Model"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { text: qsTr("Model"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label {
                             objectName: "contextModel"
                             text: root.usage.model ? root.usage.model : "—"
@@ -119,7 +119,7 @@ Item {
                             font.family: theme.mono
                             font.pixelSize: theme.textBody
                             elide: Text.ElideRight
-                            Layout.maximumWidth: 180
+                            Layout.maximumWidth: Math.round(180 * theme.textScale)
                         }
                     }
                 }

@@ -144,7 +144,7 @@ Item {
                             }
                             Label {
                                 Layout.alignment: Qt.AlignRight
-                                Layout.maximumWidth: 120
+                                Layout.maximumWidth: Math.round(120 * theme.textScale)
                                 visible: text !== ""
                                 text: row.modelData.model
                                 color: theme.muted

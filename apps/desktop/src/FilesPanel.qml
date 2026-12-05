@@ -265,7 +265,7 @@ Item {
                         spacing: 8
 
                         Label {
-                            width: 36
+                            width: Math.round(36 * theme.textScale)
                             horizontalAlignment: Text.AlignRight
                             text: line.index + 1
                             color: theme.muted

@@ -134,7 +134,7 @@ Rectangle {
                                 elide: Text.ElideRight
                             }
                             Text {
-                                Layout.maximumWidth: 90
+                                Layout.maximumWidth: Math.round(90 * theme.textScale)
                                 text: runRow.modelData.projectName
                                 color: theme.muted
                                 font.pixelSize: theme.textBody
