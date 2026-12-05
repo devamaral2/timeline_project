@@ -178,16 +178,20 @@ export class SqliteDeployRuns implements DeployRuns {
 
     const where = sql`user_id = ${found.userId} AND run_id = ${found.runId} AND step_id = ${stepId}`;
     const log = await this.db.get(sql`SELECT received, cut FROM deploy_step_logs WHERE ${where}`, logRow);
+    // O leitor nao e o escritor: um anexo pode cair entre a leitura do tamanho e a dos pedacos. So entram os que comecam
+    // antes do tamanho lido (o escritor unico anexa sempre em `received` ou depois), para que `nextOffset` seja de fato
+    // onde o cliente continua e nenhum pedaco chegue duas vezes.
+    const received = log?.received ?? 0;
     const chunks = await this.db.all(sql`
       SELECT disk_offset AS "offset", disk_bytes AS bytes, text, received_at AS "receivedAt" FROM deploy_log_chunks
-      WHERE ${where} AND disk_offset >= ${offset} ORDER BY disk_offset`, chunkRow);
+      WHERE ${where} AND disk_offset >= ${offset} AND disk_offset < ${received} ORDER BY disk_offset`, chunkRow);
     const result: DeployStepLogRead = {
       chunks: chunks.map((chunk) => ({ offset: chunk.offset, bytes: chunk.bytes, text: chunk.text, receivedAt: chunk.receivedAt.toISOString() })),
-      nextOffset: log?.received ?? 0,
+      nextOffset: received,
       cut: log?.cut ?? false,
       running: found.snapshot.status === "running" && step.state === "running",
       // Removido so a etapa que tinha texto: a que nunca recebeu log nao tem o que mostrar nem o que ter perdido.
-      removed: found.logsRemoved && (log?.received ?? 0) > 0,
+      removed: found.logsRemoved && received > 0,
     };
     return { userId: found.userId, log: result };
   }
