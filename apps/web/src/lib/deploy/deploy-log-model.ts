@@ -97,7 +97,7 @@ export function deployLogEmptyMessage(step: Pick<DeployStep, "state" | "note">):
     case "pending":
       return "Sem log ainda. A etapa começa quando a anterior terminar.";
     case "skipped":
-      return step.note ?? "Etapa pulada.";
+      return step.note || "Etapa pulada.";
     case "running":
       return "Sem log ainda.";
     default:

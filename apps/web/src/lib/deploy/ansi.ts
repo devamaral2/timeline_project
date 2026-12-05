@@ -165,13 +165,15 @@ export function readAnsi(state: AnsiState, text: string): { pieces: AnsiPiece[];
         }
         index = end + 1;
       } else {
-        // `ESC c`, `ESC 7`: um byte; `ESC ( B` (escolha de conjunto de caracteres): dois.
-        const extra = "()*+-./#% ".includes(next) ? 2 : 1;
-        if (index + 1 + extra > input.length) {
+        // `ESC c`, `ESC 7`: um byte; `ESC ( B` (escolha de conjunto de caracteres): dois. Só um byte imprimível é consumido:
+        // depois de um ESC, um controle (quebra de linha, outro ESC) segue pelo caminho normal.
+        const printable = (at: number) => at < input.length && input.charCodeAt(at) >= 0x20 && input.charCodeAt(at) <= 0x7e;
+        const wide = printable(index + 1) && "()*+-./#% ".includes(next);
+        if (wide && index + 2 >= input.length) {
           flush();
           return { pieces, state: carry(index) };
         }
-        index += 1 + extra;
+        index += 1 + (printable(index + 1) ? 1 : 0) + (wide && printable(index + 2) ? 1 : 0);
       }
     } else {
       index += 1; // controle de texto (sino, backspace, nulo, DEL): descartado

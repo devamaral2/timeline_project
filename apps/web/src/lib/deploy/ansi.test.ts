@@ -67,6 +67,13 @@ test("os demais escapes somem: CSI que não é cor, OSC (hiperlink) e o ESC solt
   expect(read(`x${ESC}`)).toEqual(["plain:x"]);
 });
 
+test("um ESC seguido de controle ou de outro ESC descarta só o ESC: a quebra de linha fica e o escape seguinte se lê inteiro", () => {
+  expect(read(`a${ESC}\nb`)).toEqual(["plain:a", "newline", "plain:b"]);
+  expect(read(`${ESC}${ESC}[31mx`)).toEqual(["failure:x"]);
+  expect(read(`a${ESC}\rb`)).toEqual(["plain:a", "return", "plain:b"]);
+  expect(read(`${ESC}(\nb`)).toEqual(["newline", "plain:b"]);
+});
+
 test("controles de texto (sino, backspace, nulo) são descartados, a tabulação fica", () => {
   expect(read("a\u0007b\u0008c\u0000d\te\u007f")).toEqual(["plain:abcd\te"]);
 });

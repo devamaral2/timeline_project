@@ -269,6 +269,61 @@
       ]
     },
     {
+      "name": "escBeforeControl",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 18,
+            "text": "a\u001b\nb\n\u001b\u001b[31mx\n\u001b(\ny\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "a",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "b",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "x",
+              "tone": "failure"
+            }
+          ]
+        },
+        {
+          "time": null,
+          "segments": []
+        },
+        {
+          "time": null,
+          "segments": [
+            {
+              "text": "y",
+              "tone": "failure"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "carriage",
       "args": [
         [
@@ -730,6 +785,15 @@
       "args": [
         {
           "state": "pending",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda. A etapa começa quando a anterior terminar."
+    },
+    {
+      "args": [
+        {
+          "state": "pending",
           "note": "O unit falhou"
         }
       ],
@@ -748,6 +812,15 @@
       "args": [
         {
           "state": "running",
+          "note": ""
+        }
+      ],
+      "result": "Sem log ainda."
+    },
+    {
+      "args": [
+        {
+          "state": "running",
           "note": "O unit falhou"
         }
       ],
@@ -766,6 +839,15 @@
       "args": [
         {
           "state": "passed",
+          "note": ""
+        }
+      ],
+      "result": "Esta etapa não deixou log."
+    },
+    {
+      "args": [
+        {
+          "state": "passed",
           "note": "O unit falhou"
         }
       ],
@@ -776,6 +858,15 @@
         {
           "state": "failed",
           "note": null
+        }
+      ],
+      "result": "Esta etapa não deixou log."
+    },
+    {
+      "args": [
+        {
+          "state": "failed",
+          "note": ""
         }
       ],
       "result": "Esta etapa não deixou log."
@@ -794,6 +885,15 @@
         {
           "state": "stopped",
           "note": null
+        }
+      ],
+      "result": "Esta etapa não deixou log."
+    },
+    {
+      "args": [
+        {
+          "state": "stopped",
+          "note": ""
         }
       ],
       "result": "Esta etapa não deixou log."
@@ -812,6 +912,15 @@
         {
           "state": "warning",
           "note": null
+        }
+      ],
+      "result": "Esta etapa não deixou log."
+    },
+    {
+      "args": [
+        {
+          "state": "warning",
+          "note": ""
         }
       ],
       "result": "Esta etapa não deixou log."
@@ -830,6 +939,15 @@
         {
           "state": "skipped",
           "note": null
+        }
+      ],
+      "result": "Etapa pulada."
+    },
+    {
+      "args": [
+        {
+          "state": "skipped",
+          "note": ""
         }
       ],
       "result": "Etapa pulada."

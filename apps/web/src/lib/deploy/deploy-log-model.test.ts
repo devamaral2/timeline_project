@@ -93,6 +93,7 @@ test("a mensagem do log sem texto depende do estado da etapa: na fila, pulada co
   expect(deployLogEmptyMessage({ state: "pending", note: null })).toBe("Sem log ainda. A etapa começa quando a anterior terminar.");
   expect(deployLogEmptyMessage({ state: "skipped", note: "O unit falhou" })).toBe("O unit falhou");
   expect(deployLogEmptyMessage({ state: "skipped", note: null })).toBe("Etapa pulada.");
+  expect(deployLogEmptyMessage({ state: "skipped", note: "" })).toBe("Etapa pulada.");
   expect(deployLogEmptyMessage({ state: "running", note: null })).toBe("Sem log ainda.");
   expect(deployLogEmptyMessage({ state: "passed", note: null })).toBe("Esta etapa não deixou log.");
   expect(deployLogEmptyMessage({ state: "failed", note: "falhou" })).toBe("Esta etapa não deixou log.");

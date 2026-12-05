@@ -58,6 +58,8 @@ const LOGS: Record<string, DeployStepLogChunk[]> = {
         `${ESC}]8;;https://exemplo.com${ESC}\\link${ESC}]8;;${ESC}\\ fim\n${ESC}]0;titulo\u0007texto\n${ESC}ctexto${ESC}(Bmais${ESC}7\na\u0007b\u0008c\u0000d\te\n`,
     ],
   ]),
+  // Um ESC antes de controle ou de outro ESC descarta só o ESC: a quebra de linha fica e o escape seguinte se lê inteiro.
+  escBeforeControl: chunks([["13:01:30", `a${ESC}\nb\n${ESC}${ESC}[31mx\n${ESC}(\ny\n`]]),
   // Barra de progresso (só o último trecho fica) e fim de linha do Windows.
   carriage: chunks([["13:01:30", "10%\r50%\r100%\nlinha windows\r\nfim\n"]]),
   // O \n final não cria linha vazia; uma linha em branco no meio vale; começar por \n dá uma linha vazia com hora.
@@ -98,7 +100,7 @@ const LOGS: Record<string, DeployStepLogChunk[]> = {
 };
 
 export function deployLogFixtures(): Record<string, unknown> {
-  const stepNotes = [null, "O unit falhou"];
+  const stepNotes = [null, "", "O unit falhou"];
   return {
     "deploy-log-model": {
       deployLogLines: Object.entries(LOGS).map(([name, input]) => ({ name, args: [input], result: deployLogLines(input, formatTime) })),
