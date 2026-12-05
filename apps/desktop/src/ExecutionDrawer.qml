@@ -6,17 +6,22 @@ import QtQuick.Layouts
 // mode: one line and "+N" when collapsed, every run when expanded. It takes no
 // room while nothing runs. A chat run opens its tab; other runs (a deploy, a
 // transcription) only show their title. The Claude Code Sessions that are
-// working (not the ones waiting for you) join the runs, after them, and open
-// as a Claude session.
+// working join the runs, after them, and open as a Claude session; the ones
+// waiting for you come first of all, marked "Waiting for you".
 Rectangle {
     id: root
 
     objectName: "executionDrawer"
-    // The runs of the API, then the working Claude Code Sessions (same fields,
-    // `kind: "claude"`, the folder where a project would be).
-    readonly property var allRows: tasks.runRows.concat(claudeSessions.workingRows.map(function (row) {
-        return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true};
+    // The sessions that wait for you, then the runs of the API, then the working Claude Code
+    // Sessions (same fields, `kind: "claude"`, the folder where a project would be).
+    readonly property var allRows: claudeSessions.waitingRows.map(function (row) {
+        return claudeRow(row, true);
+    }).concat(tasks.runRows, claudeSessions.workingRows.map(function (row) {
+        return claudeRow(row, false);
     }))
+    function claudeRow(row, waiting) {
+        return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true, "waiting": waiting};
+    }
     readonly property int total: allRows.length
     readonly property var shownRows: workspace.execDrawerExpanded ? allRows : allRows.slice(0, 1)
     readonly property int extra: total - shownRows.length
@@ -143,6 +148,14 @@ Rectangle {
                                 font.pixelSize: theme.textLabel
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
+                            }
+                            Text {
+                                objectName: "executionWaiting"
+                                visible: runRow.modelData.waiting === true
+                                text: qsTr("Waiting for you")
+                                color: theme.warning
+                                font.pixelSize: theme.textBody
+                                font.weight: Font.Medium
                             }
                             Text {
                                 Layout.maximumWidth: Math.round(90 * theme.textScale)

@@ -165,11 +165,17 @@ private slots:
         Open o;
         o.h.workspace.setSidebarMode("tasks");
         QTRY_VERIFY(laidOut(o.h, "executionDrawer"));
-        // One working (kLogin); the one waiting for you does not count.
-        QCOMPARE(o.h.find("executionCount")->property("text").toString(), QString("1"));
-        QVERIFY(o.h.shown("executionRow-claude-" + kLogin));
-        QVERIFY(!o.h.find("executionRow-claude-" + kReview));
-        QVERIFY(!o.h.shown("executionMore"));
+        // The one waiting for you (kReview) and the working one (kLogin): the waiting one first.
+        QCOMPARE(o.h.find("executionCount")->property("text").toString(), QString("2"));
+        QVERIFY(o.h.shown("executionRow-claude-" + kReview));
+        QVERIFY(!o.h.find("executionRow-claude-" + kLogin)); // collapsed: one line
+        QCOMPARE(o.h.find("executionMore")->property("text").toString(), QString("+1"));
+        QCOMPARE(textOf(o.h.find("executionRow-claude-" + kReview), "executionWaiting"), QString("Waiting for you"));
+        o.h.click(o.h.find("executionToggle"));
+        QTRY_VERIFY(laidOut(o.h, "executionRow-claude-" + kLogin));
+        QVERIFY(o.h.find("executionRow-claude-" + kReview)->y() < o.h.find("executionRow-claude-" + kLogin)->y());
+        QQuickItem *notMarked = testsupport::item(o.h.find("executionRow-claude-" + kLogin), "executionWaiting");
+        QVERIFY(notMarked && !notMarked->isVisible()); // only the waiting one is marked
         for (const char *mode : {"agenda", "artifacts", "claude"}) {
             o.h.workspace.setSidebarMode(mode);
             QVERIFY2(o.h.shown("executionRow-claude-" + kLogin), mode);

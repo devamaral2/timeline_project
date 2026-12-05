@@ -293,6 +293,9 @@ private slots:
 
         QCOMPARE(c.sessions->openCount(), 2);
         QCOMPARE(c.sessions->workingCount(), 0); // the newer entry of the shared session is idle; waiting is not working
+        // The one that waits for you is listed apart, for the execution drawer to put above the working ones.
+        QCOMPARE(c.sessions->waitingCount(), 1);
+        QCOMPARE(c.sessions->waitingRows().value(0).toMap().value("status").toString(), QString("waiting"));
         c.folder.replaceRegistry("4242", 4243, {{"status", "busy"}, {"updatedAt", 3000}});
         QTRY_COMPARE(c.sessions->workingCount(), 1);
         const QVariantMap working = c.sessions->workingRows().value(0).toMap();

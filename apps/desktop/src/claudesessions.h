@@ -59,6 +59,9 @@ class ClaudeSessions : public QObject {
     // working), without the search: the execution drawer adds them to the tasks.
     Q_PROPERTY(QVariantList workingRows READ workingRows NOTIFY rowsChanged)
     Q_PROPERTY(int workingCount READ workingCount NOTIFY rowsChanged)
+    // Open sessions that wait for the user (a permission, a question), never filtered by the search.
+    Q_PROPERTY(QVariantList waitingRows READ waitingRows NOTIFY rowsChanged)
+    Q_PROPERTY(int waitingCount READ waitingCount NOTIFY rowsChanged)
     // The folders of the sessions, open or saved, newest first (Ctrl+O's recent folders).
     Q_PROPERTY(QStringList recentFolders READ recentFolders NOTIFY rowsChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY rowsChanged)
@@ -98,6 +101,8 @@ public:
     int recentHidden() const { return m_recentTotal - int(m_recentRows.size()); }
     QVariantList workingRows() const { return m_workingRows; }
     int workingCount() const { return int(m_workingRows.size()); }
+    QVariantList waitingRows() const { return m_waitingRows; }
+    int waitingCount() const { return int(m_waitingRows.size()); }
     QStringList recentFolders() const { return m_recentFolders; }
     bool searching() const { return !query().isEmpty(); }
     bool noMatches() const { return m_loaded && searching() && m_openRows.isEmpty() && m_recentTotal == 0 && !empty(); }
@@ -174,7 +179,7 @@ private:
     };
     QHash<qint64, PidWatch> m_pidWatches;
     QList<QVariantMap> m_openAll, m_savedAll;  // every row, newest first
-    QVariantList m_openRows, m_openGroups, m_recentRows, m_recentGroups, m_workingRows;
+    QVariantList m_openRows, m_openGroups, m_recentRows, m_recentGroups, m_workingRows, m_waitingRows;
     QStringList m_recentFolders;
     int m_recentTotal = 0;
     bool m_loaded = false;

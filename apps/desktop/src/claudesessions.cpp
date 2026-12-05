@@ -444,13 +444,15 @@ void ClaudeSessions::applyFilter() {
                || row.value("cwd").toString().toLower().contains(needle)
                || row.value("branch").toString().toLower().contains(needle);
     };
-    QVariantList open, recent, working;
+    QVariantList open, recent, working, waiting;
     int recentTotal = 0;
     for (const QVariantMap &row : std::as_const(m_openAll)) {
         if (matches(row))
             open << row;
         if (row.value("status").toString() == "busy")
             working << row;
+        else if (row.value("status").toString() == "waiting")
+            waiting << row;
     }
     for (const QVariantMap &row : std::as_const(m_savedAll)) {
         if (!matches(row))
@@ -469,7 +471,7 @@ void ClaudeSessions::applyFilter() {
             folders << cwd;
     }
     const QVariantList openGroups = groupsOf(open), recentGroups = groupsOf(recent);
-    if (open == m_openRows && recent == m_recentRows && working == m_workingRows && folders == m_recentFolders
+    if (open == m_openRows && recent == m_recentRows && working == m_workingRows && waiting == m_waitingRows && folders == m_recentFolders
         && recentTotal == m_recentTotal && openGroups == m_openGroups && recentGroups == m_recentGroups)
         return;
     m_openRows = open;
@@ -477,6 +479,7 @@ void ClaudeSessions::applyFilter() {
     m_recentRows = recent;
     m_recentGroups = recentGroups;
     m_workingRows = working;
+    m_waitingRows = waiting;
     m_recentFolders = folders;
     m_recentTotal = recentTotal;
     emit rowsChanged(); // rows arrive as they are read; `loaded` says when it is complete
