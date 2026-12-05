@@ -1,4 +1,4 @@
-import type { DeployRunSnapshot, DeploySession, DeployStep, DeployStepState } from "@repo/contracts";
+import type { DeployRunSnapshot, DeployRunStatus, DeploySession, DeployStep, DeployStepState } from "@repo/contracts";
 
 /**
  * As regras do detalhe da tarefa de deploy (ADR 0031), sem CSS nem React: o estado da sessão a partir das etapas, a
@@ -27,6 +27,13 @@ const SESSION_STATE_LABELS: Record<DeploySessionState, string> = {
 
 /** Os estados em que a etapa terminou sem falha: o aviso é feito, e a pulada não precisou rodar. */
 const FINISHED_WITHOUT_FAILURE: ReadonlySet<DeployStepState> = new Set(["passed", "warning", "skipped"]);
+
+const RUN_STATUS_LABELS: Record<DeployRunStatus, string> = { running: "Executando", completed: "Concluído", failed: "Falhou", interrupted: "Interrompido" };
+
+/** O status do agente no cabeçalho. É o do agente, mas "Executando" no lugar de "Trabalhando": o pipeline executa. */
+export function deployRunStatusLabel(status: DeployRunStatus): string {
+  return RUN_STATUS_LABELS[status];
+}
 
 /** A palavra da etapa: "na fila", "executando", "feito", "falhou", "interrompida", "aviso" ou "pulada". */
 export function deployStepStateLabel(state: DeployStepState): string {

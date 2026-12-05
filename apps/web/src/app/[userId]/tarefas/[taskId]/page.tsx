@@ -4,6 +4,7 @@ import type { TaskDto } from "@repo/contracts";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
+import { DeployTaskDetailView } from "@/components/deploy-detail/DeployTaskDetailView";
 import { AgentTaskDetailView } from "@/components/task-detail/AgentTaskDetailView";
 import { ChatTaskDetailView } from "@/components/task-detail/ChatTaskDetailView";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
@@ -109,6 +110,8 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
 
   // A conversa (`chat`) tem o detalhe próprio: aponta para a conversa em vez de desenhá-la.
   if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
+  // O deploy não é um pedido: o detalhe dele lê o instantâneo do pipeline, antes do ramo genérico de agente.
+  if (task.actor === "agent" && task.kind === "deploy") return <DeployTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
   if (task.actor === "agent") return <AgentTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }

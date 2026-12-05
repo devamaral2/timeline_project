@@ -6,7 +6,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
+import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
@@ -132,6 +132,7 @@ const cases: Case[] = [
     listTrackedTasks: () => listTrackedTasks(),
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
+    getDeployRun: () => getDeployRun("ID"),
     updateTask: () => updateTask("ID", anyBody()),
     deleteTask: () => deleteTask("ID"),
     setTaskSituation: () => setTaskSituation("ID", "reviewed"),

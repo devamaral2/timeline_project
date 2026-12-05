@@ -4,6 +4,7 @@ import {
   deployDurationLabel,
   deployFailure,
   deployProgress,
+  deployRunStatusLabel,
   deployRunFacts,
   deploySessionDurationMs,
   deploySessionState,
@@ -39,6 +40,12 @@ describe("rótulos dos estados", () => {
 
   it("a sessão tem quatro estados", () => {
     expect((["failed", "running", "passed", "pending"] as const).map(deploySessionStateLabel)).toEqual(["falhou", "executando", "feito", "na fila"]);
+  });
+});
+
+describe("status da execução no cabeçalho", () => {
+  it("o status do agente solto à direita: Executando, Concluído, Falhou e Interrompido", () => {
+    expect((["running", "completed", "failed", "interrupted"] as const).map(deployRunStatusLabel)).toEqual(["Executando", "Concluído", "Falhou", "Interrompido"]);
   });
 });
 
