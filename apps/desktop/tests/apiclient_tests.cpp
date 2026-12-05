@@ -246,6 +246,63 @@ private slots:
         QCOMPARE(bearer(server.requestsTo("/api/projects").value(0)), QByteArray("Bearer old-access"));
     }
 
+    void movingAConversationToAProjectSendsItsNameAndReadsTheMovedAnswer() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path != "/api/requests/01CHAT/project")
+                return HttpStub::Response{404, {}, {}};
+            return HttpStub::Response{200,
+                R"({"moved":true,"project":{"id":"01B","name":"timeline_project","personal":false},"message":"Movi para timeline_project."})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<ProjectMove>> reply;
+        client.moveConversationProject("01CHAT", "timeline_project", [&](const ApiReply<ProjectMove> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(reply->ok());
+        QVERIFY(reply->value.moved);
+        QCOMPARE(reply->value.project.id, QString("01B"));
+        QCOMPARE(reply->value.project.name, QString("timeline_project"));
+        QVERIFY(!reply->value.project.personal);
+        QCOMPARE(reply->value.message, QString("Movi para timeline_project."));
+        QVERIFY(reply->value.projects.isEmpty());
+        const HttpStub::Request sent = server.requestsTo("/api/requests/01CHAT/project").value(0);
+        QCOMPARE(sent.method, QByteArray("PUT"));
+        QCOMPARE(QJsonDocument::fromJson(sent.body).object(), (QJsonObject{{"project", "timeline_project"}}));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+    }
+
+    void aProjectTheServerDoesNotKnowComesBackWithTheListAndTheMessage() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) {
+            return HttpStub::Response{200,
+                R"({"moved":false,"projects":[{"id":"01A","name":"diario","personal":true},{"id":"01B","name":"casa","personal":false}],"message":"Nao achei esse projeto."})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<ProjectMove>> reply;
+        client.moveConversationProject("01CHAT", "nada", [&](const ApiReply<ProjectMove> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(reply->ok());
+        QVERIFY(!reply->value.moved);
+        QVERIFY(reply->value.project.id.isEmpty());
+        QCOMPARE(reply->value.projects.size(), 2);
+        QCOMPARE(reply->value.projects[1].name, QString("casa"));
+        QCOMPARE(reply->value.message, QString("Nao achei esse projeto."));
+    }
+
+    void aRefusedMoveIsAnError() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) { return HttpStub::Response{404, {}, {}}; });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<ProjectMove>> reply;
+        client.moveConversationProject("01GONE", "casa", [&](const ApiReply<ProjectMove> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::NotFound);
+        QVERIFY(!reply->value.moved);
+    }
+
     void theBaseUrlIsNormalised() {
         HttpApiClient client("http://127.0.0.1:3002/");
         QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));

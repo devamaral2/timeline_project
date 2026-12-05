@@ -37,6 +37,7 @@ public:
     void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
 
     void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
+    void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;
     void artifact(const QString &id, ApiCallback<Artifact> done) override;
 
 protected:

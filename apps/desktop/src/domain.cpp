@@ -304,6 +304,16 @@ Artifact Artifact::fromJson(const QJsonObject &object) {
 
 // ---- Right bar (ticket 264) ----
 
+ProjectMove ProjectMove::fromJson(const QJsonObject &object) {
+    ProjectMove move;
+    move.moved = object.value("moved").toBool();
+    move.project = Project::fromJson(object.value("project").toObject());
+    for (const QJsonValue &value : object.value("projects").toArray())
+        move.projects << Project::fromJson(value.toObject());
+    move.message = object.value("message").toString();
+    return move;
+}
+
 ProjectDetails ProjectDetails::fromJson(const QJsonObject &object) {
     ProjectDetails details;
     details.project = Project::fromJson(object);

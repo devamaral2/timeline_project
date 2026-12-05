@@ -12,6 +12,16 @@ Item {
 
     readonly property var details: inspector.projectDetails
     readonly property string loadState: inspector.projectState
+    // The list of other projects is open (the conversation can be moved to one).
+    property bool picking: false
+
+    // Another conversation, or a finished move, closes the list.
+    Connections {
+        target: inspector
+        function onProjectChanged() {
+            root.picking = false
+        }
+    }
 
     PanelEmpty {
         objectName: "projectEmpty"
@@ -40,13 +50,83 @@ Item {
             width: flick.width - 28 - 10
             spacing: 14
 
-            ProjectMark {
-                objectName: "projectHeader"
+            RowLayout {
                 Layout.fillWidth: true
-                projectName: inspector.projectName
-                personal: inspector.projectPersonal
-                size: 18
-                nameSize: 16
+                spacing: 10
+
+                ProjectMark {
+                    objectName: "projectHeader"
+                    Layout.fillWidth: true
+                    projectName: inspector.projectName
+                    personal: inspector.projectPersonal
+                    size: 18
+                    nameSize: 16
+                }
+                PanelButton {
+                    objectName: "projectChange"
+                    text: qsTr("Move")
+                    enabled: inspector.moveState !== "moving"
+                    onClicked: root.picking = !root.picking
+                }
+            }
+
+            // The projects the conversation can move to (the server's list).
+            ColumnLayout {
+                objectName: "projectPicker"
+                Layout.fillWidth: true
+                visible: root.picking
+                spacing: 2
+
+                Label {
+                    text: qsTr("Move this conversation to")
+                    color: theme.muted
+                    font.pixelSize: 12
+                }
+                Repeater {
+                    model: inspector.projects
+
+                    delegate: Rectangle {
+                        id: pickRow
+
+                        required property var modelData
+
+                        objectName: "projectPick-" + modelData.id
+                        Layout.fillWidth: true
+                        implicitHeight: 32
+                        visible: modelData.id !== inspector.projectId
+                        radius: Math.min(4, theme.radius)
+                        color: pickHover.hovered ? theme.surface : "transparent"
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.name
+
+                        ProjectMark {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            projectName: pickRow.modelData.name
+                            personal: pickRow.modelData.personal
+                            nameBold: false
+                            nameSize: 13
+                        }
+                        HoverHandler {
+                            id: pickHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                        TapHandler {
+                            onTapped: inspector.moveToProject(pickRow.modelData.id)
+                        }
+                    }
+                }
+            }
+
+            Label {
+                objectName: "projectMoveMessage"
+                Layout.fillWidth: true
+                visible: inspector.moveState === "refused" || inspector.moveState === "failed"
+                text: inspector.moveState === "failed" ? qsTr("Could not move the conversation.") : inspector.moveMessage
+                color: theme.destructive
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
             }
 
             Label {

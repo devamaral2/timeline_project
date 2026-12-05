@@ -119,6 +119,9 @@ public:
 
     // How often the open, running conversations are read (1 s; tests shorten it).
     void setPollInterval(int milliseconds);
+    // The conversation's project changed (the server moved it): the tab, the
+    // tab strip and the workspace follow at once, without waiting for a poll.
+    void setConversationProject(const QString &conversationId, const Project &project);
     int pollInterval() const { return m_poll.interval(); }
     // While the window is inactive a running turn is still followed, only
     // slower (5 s; tests shorten it), and read again at once on return.

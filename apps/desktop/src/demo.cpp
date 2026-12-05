@@ -19,7 +19,7 @@ const char *const kRunningId = "01DEMOCHAT0000000000000002";
 const char *const kFinished = R"json({
   "id": "01DEMOCONVERSATION00000001", "kind": "chat", "route": "steps", "status": "completed",
   "title": "Resumo da semana de estudos", "project": {"id": "01DEMOPROJECT0000000000002", "name": "timeline_project", "personal": false},
-  "situation": "reviewed", "turnId": "demo-turn-2",
+  "situation": "to_review", "turnId": "demo-turn-2",
   "turns": [
     {"id": "demo-turn-1", "route": "steps", "status": "completed", "text": "O que tenho na agenda de quinta?",
      "message": "Quinta-feira tem **dois blocos**: revisão de notas às 9h e um bloco livre à tarde.",
@@ -127,9 +127,11 @@ void seedTasks(FakeApiClient &api) {
         task.startedAt = startedAt;
         return task;
     };
-    TaskItem hermesReview = chat("1", "Plan the SQLite migration for the API", "completed", "to_review", "timeline_project");
-    hermesReview.hermes = true;
-    TaskItem modelReview = chat("2", "Compare Qt Quick Controls styles for the desktop app", "completed", "to_review", "omarchy-notes");
+    // The first and the last in-progress task are the two demo conversations
+    // (same id, title and project), so a click shows their real turns.
+    TaskItem finished = chat("1", "Resumo da semana de estudos", "completed", "to_review", "timeline_project");
+    finished.id = kFinishedId;
+    TaskItem modelReview = chat("12", "Compare Qt Quick Controls styles for the desktop app", "completed", "to_review", "omarchy-notes");
     modelReview.modelProvider = "anthropic";
     TaskItem waiting = chat("3", "Which calendar should the reminders use?", "waiting", {}, "casa");
     TaskItem laterOne = chat("4", "Draft the weekly review", "completed", "bookmarked", "diario");
@@ -140,13 +142,14 @@ void seedTasks(FakeApiClient &api) {
     doneOne.modelProvider = "openrouter";
     TaskItem doneTwo = chat("7", "Morning summary", "completed", "reviewed", "diario");
     TaskItem doneThree = chat("8", "Rename the worktree helpers and check every caller in the repository", "completed", "reviewed", "timeline_project");
-    TaskItem runOne = chat("9", "Write the tests for the task drawers", "running", {}, "timeline_project", "2026-12-05T11:00:00.000Z");
+    TaskItem runOne = chat("9", "Refatorar a fila de turnos", "running", {}, "timeline_project", "2026-12-05T11:00:00.000Z");
+    runOne.id = kRunningId;
     runOne.modelProvider = "anthropic";
     TaskItem runTwo = chat("10", "Check the grocery list against the pantry", "queued", {}, "casa", "2026-12-05T10:30:00.000Z");
     runTwo.hermes = true;
     TaskItem deploy = chat("11", "Deploy the preview", "running", {}, "timeline_project", "2026-12-05T10:00:00.000Z");
     deploy.kind = "deploy";
-    api.setTasks({hermesReview, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy});
+    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy});
 }
 
 // Made-up blocks for today (Sao Paulo), one of them running at this very moment
@@ -172,8 +175,8 @@ void seedAgenda(FakeApiClient &api) {
         block.estimatedFinishAt = finish;
         return block;
     };
-    TaskItem chat = make("5", "Plan the SQLite migration for the API", at(16, 0), at(17, 30), "timeline_project", "chat");
-    chat.id = "01DEMOCHAT" + QString("1").rightJustified(16, '0');
+    TaskItem chat = make("5", "Resumo da semana de estudos", at(16, 0), at(17, 30), "timeline_project", "chat");
+    chat.id = kFinishedId;
     chat.situation = "to_review";
     api.setAgendaBlocks({make("1", "Pay the rent", at(0, 0), {}, "casa"),
                          make("2", "Morning run", at(6, 30), at(7, 30), "diario"),

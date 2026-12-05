@@ -299,3 +299,32 @@ void FakeApiClient::artifact(const QString &id, ApiCallback<Artifact> done) {
         return reply;
     });
 }
+
+// ---- Review fixes ----
+
+void FakeApiClient::moveConversationProject(const QString &requestId, const QString &project,
+                                            ApiCallback<ProjectMove> done) {
+    respond<ProjectMove>("moveConversationProject", {{"id", requestId}, {"project", project}}, std::move(done),
+                         [this, requestId, project] {
+        ApiReply<ProjectMove> reply;
+        RequestDto *target = nullptr;
+        for (RequestDto &request : m_requests)
+            if (request.id == requestId)
+                target = &request;
+        if (!target) {
+            reply.error = {ApiError::NotFound, 404, 0, {}};
+            return reply;
+        }
+        for (const Project &candidate : std::as_const(m_projects))
+            if (candidate.id == project || candidate.name.compare(project, Qt::CaseInsensitive) == 0) {
+                target->project = candidate;
+                reply.value.moved = true;
+                reply.value.project = candidate;
+                reply.value.message = "Moved to " + candidate.name + ".";
+                return reply;
+            }
+        reply.value.projects = m_projects;
+        reply.value.message = "No project matches that name.";
+        return reply;
+    });
+}

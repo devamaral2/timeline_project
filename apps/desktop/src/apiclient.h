@@ -126,6 +126,13 @@ public:
     // GET /api/artifacts/{id}: one artifact with its markdown body.
     virtual void artifact(const QString &id, ApiCallback<Artifact> done) = 0;
 
+    // ---- Review fixes ----
+
+    // PUT /api/requests/{id}/project {"project": <name or id>}: moves a
+    // conversation to another project. 200 either way: `moved` says which.
+    virtual void moveConversationProject(const QString &requestId, const QString &project,
+                                         ApiCallback<ProjectMove> done) = 0;
+
 signals:
     // The refresh token was refused: the session is gone and the user signs in
     // again. (Not emitted for a refresh that failed on the network.)

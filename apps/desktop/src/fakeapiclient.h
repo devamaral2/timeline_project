@@ -97,6 +97,10 @@ public:
     void setProjectDetails(const ProjectDetails &details) { m_projectDetails.insert(details.project.id, details); }
     void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
     void artifact(const QString &id, ApiCallback<Artifact> done) override;
+    // PUT /api/requests/{id}/project: matches the project by id or by name
+    // (case-insensitive) among setProjects; no match answers moved:false with
+    // the whole list; an unknown conversation is a 404.
+    void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by

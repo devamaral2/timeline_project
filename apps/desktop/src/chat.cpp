@@ -405,6 +405,14 @@ void Chat::setPollInterval(int milliseconds) {
     applyPollInterval();
 }
 
+void Chat::setConversationProject(const QString &conversationId, const Project &project) {
+    for (Tab &candidate : m_tabs)
+        if (candidate.id == conversationId)
+            candidate.request.project = project;
+    changed(true);
+    refreshActive();
+}
+
 void Chat::setInactivePollInterval(int milliseconds) {
     m_inactivePollMs = milliseconds;
     applyPollInterval();

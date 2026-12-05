@@ -347,6 +347,28 @@ private slots:
         QVERIFY(h.find("sidebarFooter"));
         QVERIFY_NO_QML_WARNINGS(h);
     }
+
+    void aDemoTaskOnTheLeftBarOpensARealConversation() {
+        Harness h;
+        Demo::seed(h.api, h.store);
+        QVERIFY(h.load());
+        h.session.restore();
+        QTRY_VERIFY(h.shown("shell"));
+        // The finished one, in the list.
+        QTRY_VERIFY(h.shown("taskRow-01DEMOCONVERSATION00000001"));
+        QTRY_VERIFY(h.find("taskRow-01DEMOCONVERSATION00000001")->width() > 0); // laid out
+        h.click(h.find("taskRow-01DEMOCONVERSATION00000001"));
+        QTRY_COMPARE(h.chat.activeConversationId(), QString("01DEMOCONVERSATION00000001"));
+        QTRY_COMPARE(h.chat.activeTurns().size(), 2);
+        // The running one, in the execution drawer.
+        QTRY_VERIFY(h.shown("executionRow-01DEMOCHAT0000000000000002"));
+        QTRY_VERIFY(h.find("executionRow-01DEMOCHAT0000000000000002")->width() > 0);
+        h.click(h.find("executionRow-01DEMOCHAT0000000000000002"));
+        QTRY_COMPARE(h.chat.activeConversationId(), QString("01DEMOCHAT0000000000000002"));
+        QTRY_VERIFY(h.chat.activeRunning());
+        QTRY_VERIFY(!h.chat.activeTurns().isEmpty());
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
 };
 
 QTEST_MAIN(ShellUiTests)

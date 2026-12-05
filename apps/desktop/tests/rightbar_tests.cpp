@@ -302,6 +302,88 @@ private slots:
         QVERIFY(rig.inspector.projectDetails().isEmpty());
     }
 
+    // ---- Moving the conversation to another project ----
+
+    static QList<Project> someProjects() {
+        return {{"01DIARIO", "diario", true}, {"01PROJ", "timeline_project", false}, {"01PROJ2", "casa", false}};
+    }
+
+    void theProjectsToPickFromAreReadWhenThePanelOpens() {
+        Rig rig;
+        rig.api.setProjects(someProjects());
+        rig.front("01CHAT", "Planejar");
+        QCOMPARE(rig.api.callCount("listProjects"), 0);
+        rig.workspace.openTool("project");
+        QTRY_COMPARE(rig.inspector.projects().size(), 3);
+        QCOMPARE(rig.inspector.projects().at(2).toMap().value("name").toString(), QString("casa"));
+        QCOMPARE(rig.api.callCount("listProjects"), 1);
+    }
+
+    void pickingAnotherProjectMovesTheConversationEverywhere() {
+        Rig rig;
+        rig.api.setProjects(someProjects());
+        rig.front("01CHAT", "Planejar");
+        rig.workspace.openTool("project");
+        QTRY_COMPARE(rig.inspector.projectState(), QString("ready"));
+        QSignalSpy lists(&rig.workspace, &Workspace::tasksChanged);
+        rig.inspector.moveToProject("01PROJ2");
+        QCOMPARE(rig.inspector.moveState(), QString("moving"));
+        QTRY_COMPARE(rig.inspector.projectName(), QString("casa"));
+        QCOMPARE(rig.inspector.moveState(), QString("idle"));
+        QCOMPARE(rig.inspector.projectId(), QString("01PROJ2"));
+        QCOMPARE(rig.chat.tabs().first().toMap().value("projectName").toString(), QString("casa"));
+        QCOMPARE(rig.workspace.activeProjectName(), QString("casa"));
+        QCOMPARE(rig.workspace.activeConversationId(), QString("01CHAT"));
+        QCOMPARE(lists.count(), 1); // the lists read again
+        const auto &call = rig.api.calls();
+        const auto move = std::find_if(call.begin(), call.end(), [](const auto &c) { return c.method == "moveConversationProject"; });
+        QVERIFY(move != call.end());
+        QCOMPARE(move->args.value("id").toString(), QString("01CHAT"));
+        QCOMPARE(move->args.value("project").toString(), QString("01PROJ2"));
+        // The open Project panel reads the new project.
+        QTRY_COMPARE(rig.api.calls().last().args.value("id").toString(), QString("01PROJ2"));
+    }
+
+    void aProjectTheServerRefusesLeavesEverythingAndShowsItsMessage() {
+        Rig rig;
+        rig.api.setProjects(someProjects());
+        rig.front("01CHAT", "Planejar");
+        rig.workspace.openTool("project");
+        QTRY_COMPARE(rig.inspector.projectState(), QString("ready"));
+        QSignalSpy lists(&rig.workspace, &Workspace::tasksChanged);
+        rig.inspector.moveToProject("01NOWHERE");
+        QTRY_COMPARE(rig.inspector.moveState(), QString("refused"));
+        QCOMPARE(rig.inspector.moveMessage(), QString("No project matches that name."));
+        QCOMPARE(rig.inspector.projectName(), QString("timeline_project"));
+        QCOMPARE(rig.workspace.activeProjectName(), QString("timeline_project"));
+        QCOMPARE(lists.count(), 0);
+        // Picking again clears the message.
+        rig.inspector.moveToProject("01PROJ2");
+        QTRY_COMPARE(rig.inspector.projectName(), QString("casa"));
+        QCOMPARE(rig.inspector.moveMessage(), QString());
+    }
+
+    void aMoveThatFailsOnTheNetworkSaysSo() {
+        Rig rig;
+        rig.api.setProjects(someProjects());
+        rig.front("01CHAT", "Planejar");
+        rig.api.failNext("moveConversationProject", {ApiError::Network, 0, 0, "down"});
+        rig.inspector.moveToProject("01PROJ2");
+        QTRY_COMPARE(rig.inspector.moveState(), QString("failed"));
+        QCOMPARE(rig.inspector.moveMessage(), QString()); // the panel says it in its own words
+        QCOMPARE(rig.inspector.projectName(), QString("timeline_project"));
+    }
+
+    void nothingMovesWithoutAConversationOrWhenItIsAlreadyThere() {
+        Rig rig;
+        rig.api.setProjects(someProjects());
+        rig.inspector.moveToProject("01PROJ2"); // an empty tab
+        rig.front("01CHAT", "Planejar");
+        rig.inspector.moveToProject("01PROJ"); // its own project
+        QTest::qWait(30);
+        QCOMPARE(rig.api.callCount("moveConversationProject"), 0);
+    }
+
     // ---- The artifact being read ----
 
     void anArtifactRequestedOnTheBusIsFetchedAndShown() {

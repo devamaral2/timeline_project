@@ -93,6 +93,13 @@ public:
     // Re-read on a timer: 3 s while a panel of ours is open or the environment
     // is starting, 30 s otherwise. Off in tests.
     void setPolling(bool on);
+    // What opens the full dev log (default: QDesktopServices::openUrl), replaceable for tests and --demo.
+    using Opener = std::function<bool(const QUrl &)>;
+    void setLogOpener(Opener opener) { m_logOpener = std::move(opener); }
+    // <worktree>/.agents/runtime/dev.log, "" without a worktree. `logText` is only its last kMaxLogBytes.
+    QString logPath() const;
+    // Opens the whole log with the system's default app. False without a worktree or when it failed.
+    Q_INVOKABLE bool openFullLog();
     // The timer's interval while it runs, 0 while polling is paused (window inactive, no repository).
     int pollInterval() const { return m_timer.isActive() ? m_timer.interval() : 0; }
 
@@ -179,6 +186,7 @@ private:
     QSettings *m_settings;
     QStringList m_roots;
     Probe m_probe;
+    Opener m_logOpener;
 
     QTimer m_timer;
     bool m_polling = true;

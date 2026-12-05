@@ -199,8 +199,65 @@ void Inspector::recompute() {
 }
 
 void Inspector::panelChanged() {
-    if (m_workspace->drawerTool() == "project")
-        loadProject();
+    if (m_workspace->drawerTool() != "project")
+        return;
+    loadProjects();
+    loadProject();
+}
+
+void Inspector::loadProjects() {
+    QPointer<Inspector> self(this);
+    m_api->listProjects([self](const ApiReply<QList<Project>> &reply) {
+        if (!self || !reply.ok())
+            return;
+        QVariantList list;
+        for (const Project &project : reply.value)
+            list << project.toVariant();
+        if (list != self->m_projects) {
+            self->m_projects = list;
+            emit self->projectsChanged();
+        }
+    });
+}
+
+void Inspector::setMove(const QString &state, const QString &message) {
+    if (state == m_moveState && message == m_moveMessage)
+        return;
+    m_moveState = state;
+    m_moveMessage = message;
+    emit moveChanged();
+}
+
+void Inspector::moveToProject(const QString &projectId) {
+    const QString conversation = m_chat->activeConversationId();
+    if (conversation.isEmpty() || projectId.isEmpty() || projectId == m_projectId || m_moveState == "moving")
+        return;
+    setMove("moving");
+    QPointer<Inspector> self(this);
+    m_api->moveConversationProject(conversation, projectId, [self, conversation](const ApiReply<ProjectMove> &reply) {
+        if (!self)
+            return;
+        if (!reply.ok()) {
+            self->setMove("failed");
+        } else if (!reply.value.moved) {
+            if (!reply.value.projects.isEmpty()) {
+                QVariantList list;
+                for (const Project &project : reply.value.projects)
+                    list << project.toVariant();
+                if (list != self->m_projects) {
+                    self->m_projects = list;
+                    emit self->projectsChanged();
+                }
+            }
+            self->setMove("refused", reply.value.message);
+        } else {
+            self->setMove("idle");
+            // The tab, the workspace and (through the chat's own signal) this
+            // object take the new project; then every list asks again.
+            self->m_chat->setConversationProject(conversation, reply.value.project);
+            self->m_workspace->notifyTasksChanged();
+        }
+    });
 }
 
 void Inspector::refreshProject() {

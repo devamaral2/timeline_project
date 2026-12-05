@@ -275,6 +275,17 @@ struct Artifact {
 
 // ---- Right bar (ticket 264) ----
 
+// PUT /api/requests/{id}/project: the conversation moved to the project, or
+// not (the name matched none), in which case `projects` lists the choices.
+struct ProjectMove {
+    bool moved = false;
+    Project project; // the new project, when moved
+    QList<Project> projects; // the choices, when not moved
+    QString message; // the server's sentence, in its language
+
+    static ProjectMove fromJson(const QJsonObject &object);
+};
+
 // GET /api/projects/{id}?taskLimit&artifactLimit: a project with its
 // description and the newest tasks and artifacts (with the totals).
 struct ProjectDetails {

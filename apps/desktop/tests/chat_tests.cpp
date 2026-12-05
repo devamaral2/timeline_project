@@ -160,17 +160,35 @@ private slots:
         QTest::newRow("file tool")
             << R"j({"trace":{"entries":[{"kind":"tool","label":"Leu um arquivo","source":"read","summary":"a.md"}]}})j"
             << QStringList{"files"};
-        QTest::newRow("worktree words")
-            << R"j({"message":"A branch esta pronta e o deploy terminou."})j" << QStringList{"worktree"};
-        QTest::newRow("local url")
-            << R"j({"message":"Abra https://demo.braid.local:8443 para ver."})j" << QStringList{"browser"};
-        QTest::newRow("localhost url")
-            << R"j({"message":"Veja http://localhost:3000/x"})j" << QStringList{"browser"};
+        QTest::newRow("a git command in the trace")
+            << R"j({"trace":{"entries":[{"kind":"tool","label":"Executou um comando","source":"bash","summary":"git worktree add ../x -b feat/x"}]}})j"
+            << QStringList{"terminal", "worktree"};
+        QTest::newRow("a deploy command in the trace")
+            << R"j({"trace":{"entries":[{"kind":"tool","label":"Executou um comando","source":"bash","summary":"pnpm dev"}]}})j"
+            << QStringList{"terminal", "worktree"};
+        QTest::newRow("the dev log read as a file")
+            << R"j({"trace":{"entries":[{"kind":"tool","label":"Leu um arquivo","source":"read","summary":".agents/runtime/dev.log"}]}})j"
+            << QStringList{"files", "worktree"};
+        QTest::newRow("worktree words in the answer do not count")
+            << R"j({"message":"A branch esta pronta e o deploy terminou."})j" << QStringList{};
+        QTest::newRow("worktree words in a thought do not count")
+            << R"j({"trace":{"entries":[{"kind":"thought","label":"Pensando","summary":"vou criar a branch e fazer o deploy"}]}})j"
+            << QStringList{};
+        QTest::newRow("a user message about a branch has no worktree button")
+            << R"j({"text":"crie uma branch para o deploy do preview","message":"Feito."})j" << QStringList{};
+        QTest::newRow("local url in tool output")
+            << R"j({"trace":{"entries":[{"kind":"tool","label":"Executou um comando","source":"bash","summary":"curl -I","sections":[{"title":"Resultado","text":"Abra https://demo.braid.local:8443 para ver.","code":true}]}]}})j"
+            << QStringList{"terminal", "browser"};
+        QTest::newRow("localhost url in a tool summary")
+            << R"j({"trace":{"entries":[{"kind":"tool","label":"Executou um comando","source":"bash","summary":"curl http://localhost:3000/x"}]}})j"
+            << QStringList{"terminal", "browser"};
+        QTest::newRow("a url only in the answer does not count")
+            << R"j({"message":"Veja http://localhost:3000/x"})j" << QStringList{};
         QTest::newRow("artifact mention without entity")
             << R"j({"message":"Guardei nos artefatos."})j" << QStringList{"artifacts"};
         QTest::newRow("a plain answer has none") << R"j({"message":"Ola, tudo bem?"})j" << QStringList{};
         QTest::newRow("everything, in order")
-            << R"j({"message":"Preview em http://localhost:3000 na branch x","entities":[{"kind":"artifact","id":"a2","name":"N"}],"trace":{"entries":[{"kind":"tool","label":"x","source":"bash"},{"kind":"tool","label":"y","source":"edit"}]}})j"
+            << R"j({"entities":[{"kind":"artifact","id":"a2","name":"N"}],"trace":{"entries":[{"kind":"tool","label":"x","source":"bash","summary":"git switch -c x && curl http://localhost:3000"},{"kind":"tool","label":"y","source":"edit"}]}})j"
             << QStringList{"artifact:a2", "terminal", "files", "worktree", "browser"};
     }
 

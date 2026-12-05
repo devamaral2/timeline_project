@@ -18,7 +18,7 @@ Rectangle {
     readonly property bool folded: workspace.rightBarCollapsed
     readonly property bool conversation: inspector.hasConversation
     readonly property int percent: inspector.contextPercent
-    readonly property string contextText: percent >= 0 ? qsTr("%1% of context").arg(percent) : qsTr("context")
+    readonly property string contextText: percent >= 0 ? qsTr("≈%1% of context").arg(percent) : qsTr("context")
 
     Divider {
         anchors.left: parent.left
@@ -72,7 +72,7 @@ Rectangle {
             RailItem {
                 tool: "project"
                 Layout.rightMargin: root.folded ? 0 : 26
-                label: inspector.projectName !== "" ? inspector.projectName : "—"
+                label: inspector.projectName !== "" ? inspector.projectName : root.conversation ? "—" : qsTr("No conversation")
                 tip: inspector.projectName !== "" ? qsTr("Project: %1").arg(inspector.projectName) : qsTr("Project")
                 icon: inspector.projectName === "" ? "tasks" : ""
                 bold: true
@@ -109,7 +109,14 @@ Rectangle {
             RailItem {
                 tool: "commits"
                 icon: "commits"
-                label: worktree.available ? qsTr("%n commits", "", worktree.commitCount) : qsTr("commits")
+                // Which count it is: commits ahead of the base branch, or the
+                // last two weeks when there is no base (or on main).
+                label: !worktree.available ? qsTr("commits")
+                       : worktree.commitsScope === "recent" ? qsTr("%n commits · %1d", "", worktree.commitCount).arg(worktree.recentDays)
+                                                            : qsTr("%n commits ahead", "", worktree.commitCount)
+                tip: !worktree.available ? qsTr("Commits")
+                     : worktree.commitsScope === "recent" ? qsTr("Commits of the last %n days", "", worktree.recentDays)
+                                                          : qsTr("Commits not yet in %1").arg(worktree.commitsBase)
             }
         }
 

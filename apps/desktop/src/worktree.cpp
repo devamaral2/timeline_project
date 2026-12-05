@@ -1,5 +1,6 @@
 #include "worktree.h"
 
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QNetworkAccessManager>
@@ -73,7 +74,8 @@ Worktree::Probe Worktree::networkProbe(QObject *owner) {
 
 Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *settings, QStringList roots, QObject *parent)
     : QObject(parent), m_runner(runner), m_workspace(workspace), m_settings(settings), m_roots(std::move(roots)),
-      m_probe(networkProbe(this)) {
+      m_probe(networkProbe(this)),
+      m_logOpener([](const QUrl &url) { return QDesktopServices::openUrl(url); }) {
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, [this] {
         if (m_available && !m_loading)
@@ -95,6 +97,15 @@ Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *setting
     });
     if (!workspace->activeProjectName().isEmpty())
         reload();
+}
+
+QString Worktree::logPath() const {
+    return m_path.isEmpty() ? QString() : m_path + "/.agents/runtime/dev.log";
+}
+
+bool Worktree::openFullLog() {
+    const QString path = logPath();
+    return !path.isEmpty() && m_logOpener(QUrl::fromLocalFile(path));
 }
 
 void Worktree::setPolling(bool on) {

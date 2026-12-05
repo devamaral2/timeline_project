@@ -36,6 +36,14 @@ class Inspector : public QObject {
     Q_PROPERTY(QString projectState READ projectState NOTIFY projectDetailsChanged)
     Q_PROPERTY(QVariantMap projectDetails READ projectDetails NOTIFY projectDetailsChanged)
 
+    // The projects a conversation can be moved to ([{id, name, personal}],
+    // read when the Project panel opens), and the state of the last move:
+    // "idle" | "moving" | "refused" (the server found no such project; its
+    // sentence is in moveMessage) | "failed" (the call did not get through).
+    Q_PROPERTY(QVariantList projects READ projects NOTIFY projectsChanged)
+    Q_PROPERTY(QString moveState READ moveState NOTIFY moveChanged)
+    Q_PROPERTY(QString moveMessage READ moveMessage NOTIFY moveChanged)
+
     // [{id, name, type, operation}]: each artifact the conversation created or
     // changed, once, in the order it first appeared.
     Q_PROPERTY(QVariantList artifacts READ artifacts NOTIFY artifactsChanged)
@@ -88,6 +96,9 @@ public:
     bool projectPersonal() const { return m_projectPersonal; }
     QString projectState() const { return m_projectState; }
     QVariantMap projectDetails() const { return m_projectDetails; }
+    QVariantList projects() const { return m_projects; }
+    QString moveState() const { return m_moveState; }
+    QString moveMessage() const { return m_moveMessage; }
     QVariantList artifacts() const { return m_artifacts; }
     int artifactsCount() const { return int(m_artifacts.size()); }
     QVariantList subagents() const { return m_subagents; }
@@ -105,11 +116,19 @@ public:
     Q_INVOKABLE void ensureArtifactSelected();
     // Reads the project's details again (the panel's retry).
     Q_INVOKABLE void refreshProject();
+    // Moves the conversation in front to the project with this id (the choice
+    // from `projects`). On success the chat tab, the workspace and this object
+    // follow and the lists refresh; if the server finds no such project its
+    // message is kept in moveMessage. Ignored without a conversation, for its
+    // own project, or while a move is on its way.
+    Q_INVOKABLE void moveToProject(const QString &projectId);
 
 signals:
     void conversationChanged();
     void projectChanged();
     void projectDetailsChanged();
+    void projectsChanged();
+    void moveChanged();
     void artifactsChanged();
     void subagentsChanged();
     void contextChanged();
@@ -119,6 +138,8 @@ private:
     void recompute();
     void panelChanged();
     void loadProject();
+    void loadProjects();
+    void setMove(const QString &state, const QString &message = {});
     void setProjectState(const QString &state, const QVariantMap &details = {});
 
     ApiClient *m_api;
@@ -132,6 +153,9 @@ private:
     QString m_projectState = "idle";
     QVariantMap m_projectDetails;
     quint64 m_projectGeneration = 0;
+    QVariantList m_projects;
+    QString m_moveState = "idle";
+    QString m_moveMessage;
     QVariantList m_artifacts;
     QVariantList m_subagents;
     int m_running = 0;

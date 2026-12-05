@@ -353,3 +353,13 @@ void HttpApiClient::artifact(const QString &id, ApiCallback<Artifact> done) {
              done({result.error, result.error.ok() ? Artifact::fromJson(result.json.object()) : Artifact()});
          });
 }
+
+// ---- Review fixes ----
+
+void HttpApiClient::moveConversationProject(const QString &requestId, const QString &project,
+                                            ApiCallback<ProjectMove> done) {
+    call("PUT", "/api/requests/" + QString::fromUtf8(QUrl::toPercentEncoding(requestId)) + "/project",
+         QJsonObject{{"project", project}}, [done](const Result &result) {
+             done({result.error, result.error.ok() ? ProjectMove::fromJson(result.json.object()) : ProjectMove()});
+         });
+}

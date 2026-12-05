@@ -388,8 +388,20 @@ Item {
                     visible: !root.wide
                     spacing: 8
 
-                    SectionTitle {
-                        text: qsTr("Recent logs")
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        SectionTitle {
+                            text: qsTr("Recent logs")
+                            Layout.fillWidth: true
+                        }
+                        // The panel keeps only the last 256 KB; this opens the whole file.
+                        PanelButton {
+                            objectName: "worktreeOpenLog"
+                            text: qsTr("Open full log")
+                            enabled: worktree.logText !== ""
+                            onClicked: worktree.openFullLog()
+                        }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -422,8 +434,19 @@ Item {
                 visible: root.wide
                 spacing: 8
 
-                SectionTitle {
-                    text: qsTr("Log")
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    SectionTitle {
+                        text: qsTr("Log")
+                        Layout.fillWidth: true
+                    }
+                    PanelButton {
+                        objectName: "worktreeOpenLogWide"
+                        text: qsTr("Open full log")
+                        enabled: worktree.logText !== ""
+                        onClicked: worktree.openFullLog()
+                    }
                 }
                 Rectangle {
                     Layout.fillWidth: true

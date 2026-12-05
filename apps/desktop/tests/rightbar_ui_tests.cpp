@@ -155,7 +155,7 @@ private slots:
         QCOMPARE(h.find("rightBarItem-files")->height(), 30.0);
         // The tooltip text is the row's accessible name.
         QCOMPARE(accessibleName(h.find("rightBarItem-artifacts")), QString("2 artifacts (Alt+2)"));
-        QCOMPARE(accessibleName(h.find("rightBarItem-context")), QString("46% of context"));
+        QCOMPARE(accessibleName(h.find("rightBarItem-context")), QString("≈46% of context"));
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
@@ -202,7 +202,7 @@ private slots:
         QCOMPARE(text(h, "rightBarItem-project-label"), QString("timeline_project"));
         QCOMPARE(text(h, "rightBarItem-artifacts-label"), QString("2 artifacts"));
         QCOMPARE(text(h, "rightBarItem-subagents-label"), QString("2 subagents"));
-        QCOMPARE(text(h, "rightBarItem-context-label"), QString("46% of context"));
+        QCOMPARE(text(h, "rightBarItem-context-label"), QString("≈46% of context"));
         QVERIFY(!text(h, "rightBarItem-context-label").contains("k/"));
         QVERIFY(!text(h, "rightBarItem-context-label").contains("200"));
         // A subagent is running, so its dot breathes; a worktree that is not
@@ -219,10 +219,50 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
+    void theProjectPanelMovesTheConversationToTheProjectThatIsPicked() {
+        Harness h;
+        h.api.setProjects({{"01DIARIO", "diario", true}, {"01PROJ", "timeline_project", false}, {"01PROJ2", "casa", false}});
+        QVERIFY(open(h));
+        h.workspace.openTool("project");
+        QTRY_VERIFY(h.shown("projectPanel"));
+        QTRY_COMPARE(h.inspector.projects().size(), 3);
+        QVERIFY(!h.shown("projectPicker"));
+        QTRY_VERIFY(h.shown("projectChange") && h.find("projectChange")->width() > 0); // laid out
+        // A click that lands while the panel is still being placed can miss: ask again until the list is open.
+        for (int attempt = 0; attempt < 5 && !h.find("projectPanel")->property("picking").toBool(); ++attempt) {
+            h.click(h.find("projectChange"));
+            QTest::qWait(100);
+        }
+        QTRY_VERIFY(h.shown("projectPicker"));
+        QVERIFY(h.shown("projectPick-01DIARIO"));
+        QVERIFY(h.shown("projectPick-01PROJ2"));
+        QVERIFY(!h.shown("projectPick-01PROJ")); // already there
+        QTRY_VERIFY(h.find("projectPick-01PROJ2")->width() > 0); // laid out
+        h.click(h.find("projectPick-01PROJ2"));
+        QTRY_COMPARE(text(h, "rightBarItem-project-label"), QString("casa"));
+        QTRY_COMPARE(h.workspace.activeProjectName(), QString("casa"));
+        QTRY_VERIFY(!h.shown("projectPicker")); // the list closes by itself
+        QCOMPARE(h.chat.tabs().first().toMap().value("projectName").toString(), QString("casa"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void aRefusedMoveShowsTheServersMessageInThePanel() {
+        Harness h;
+        h.api.setProjects({{"01PROJ", "timeline_project", false}, {"01PROJ2", "casa", false}});
+        QVERIFY(open(h));
+        h.workspace.openTool("project");
+        QTRY_COMPARE(h.inspector.projects().size(), 2);
+        h.inspector.moveToProject("01NOWHERE");
+        QTRY_VERIFY(h.shown("projectMoveMessage"));
+        QCOMPARE(text(h, "projectMoveMessage"), QString("No project matches that name."));
+        QCOMPARE(text(h, "rightBarItem-project-label"), QString("timeline_project"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void withNoConversationTheRowsAreQuietPlaceholders() {
         Harness h;
         QVERIFY(open(h, false));
-        QCOMPARE(text(h, "rightBarItem-project-label"), QString("—"));
+        QCOMPARE(text(h, "rightBarItem-project-label"), QString("No conversation"));
         QCOMPARE(text(h, "rightBarItem-worktree-label"), QString("worktree"));
         QCOMPARE(text(h, "rightBarItem-commits-label"), QString("commits"));
         QCOMPARE(text(h, "rightBarItem-artifacts-label"), QString("artifacts"));
@@ -242,8 +282,27 @@ private slots:
         QVERIFY(open(h, false));
         h.workspace.setActiveConversation("c1", "proj", false);
         QTRY_COMPARE(text(h, "rightBarItem-worktree-label"), QString("feat/panel"));
-        QTRY_COMPARE(text(h, "rightBarItem-commits-label"), QString("4 commits"));
+        // A branch worktree counts what is ahead of the base branch, and says so.
+        QTRY_COMPARE(text(h, "rightBarItem-commits-label"), QString("4 commits ahead"));
+        QCOMPARE(accessibleName(h.find("rightBarItem-commits")), QString("Commits not yet in origin/main"));
         QTRY_VERIFY(h.shown("rightBarItem-worktree-pulse"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void withNoBaseBranchTheCommitRowCountsTheLastTwoWeeks() {
+        Harness h;
+        h.runner.setDir("/repos/proj", {});
+        h.runner.setExists("/repos/proj/.git");
+        h.runner.setHandler([](const QString &program, const QStringList &args, const QString &dir) {
+            ProcessResult result = gitOf(program, args, dir);
+            if (args.size() > 2 && args[2] == "rev-parse")
+                result.exitCode = 1; // neither origin/main nor main exists
+            return result;
+        });
+        QVERIFY(open(h, false));
+        h.workspace.setActiveConversation("c1", "proj", false);
+        QTRY_COMPARE(text(h, "rightBarItem-commits-label"), QString("4 commits · 14d"));
+        QCOMPARE(accessibleName(h.find("rightBarItem-commits")), QString("Commits of the last 14 days"));
         QVERIFY_NO_QML_WARNINGS(h);
     }
 

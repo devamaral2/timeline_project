@@ -491,6 +491,27 @@ private slots:
         QCOMPARE(f.worktree->logText(), QString("ready in 3s\nerror: oops\nplain\n"));
     }
 
+    void theFullLogOpensInTheSystemDefaultApp() {
+        Fixture f;
+        QList<QUrl> opened;
+        f.worktree->setLogOpener([&opened](const QUrl &url) {
+            opened << url;
+            return true;
+        });
+        QVERIFY(!f.worktree->openFullLog()); // no worktree yet: nothing to open
+        QVERIFY(opened.isEmpty());
+        f.runner.setFile(kRepo + "/.agents/runtime/dev.log", "ready\n");
+        f.open();
+        QVERIFY(f.settle());
+        QCOMPARE(f.worktree->logPath(), kRepo + "/.agents/runtime/dev.log");
+        QVERIFY(f.worktree->openFullLog());
+        QCOMPARE(opened, QList<QUrl>{QUrl::fromLocalFile(kRepo + "/.agents/runtime/dev.log")});
+        f.worktree->chooseWorktree(kFeature);
+        QTRY_COMPARE(f.worktree->path(), kFeature);
+        QVERIFY(f.worktree->openFullLog());
+        QCOMPARE(opened.last(), QUrl::fromLocalFile(kFeature + "/.agents/runtime/dev.log"));
+    }
+
     void theLogReadIsBoundedToItsTail() {
         Fixture f;
         f.runner.setFile(kRepo + "/.agents/runtime/dev.log", "x");
@@ -683,6 +704,24 @@ private slots:
         QCOMPARE(h.workspace.drawerTool(), QString("worktree"));
         QTRY_VERIFY(h.shown("chatStream"));
         QTRY_VERIFY(!h.find("worktreeLog")->property("text").toString().contains("log line 1\n"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theOpenFullLogActionHandsTheLogFileToTheSystem() {
+        Harness h;
+        h.runner.setDir("/repos/proj", {});
+        h.runner.setExists("/repos/proj/.git");
+        FakeGit git;
+        git.add("/repos/proj", {"main", 0, {}});
+        h.runner.setHandler(std::ref(git));
+        h.runner.setFile("/repos/proj/.agents/runtime/dev.log", "log line 1\n");
+        QVERIFY(h.load());
+        QVERIFY(h.signIn());
+        h.workspace.setActiveConversation("c1", "proj", false);
+        h.workspace.openTool("worktree");
+        QTRY_VERIFY(h.shown("worktreeOpenLog"));
+        h.click(h.find("worktreeOpenLog"));
+        QCOMPARE(h.openedUrls, QList<QUrl>{QUrl::fromLocalFile("/repos/proj/.agents/runtime/dev.log")});
         QVERIFY_NO_QML_WARNINGS(h);
     }
 

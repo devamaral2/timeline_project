@@ -103,6 +103,10 @@ Harness::Harness()
         return true;
     });
     worktree.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
+    worktree.setLogOpener([this](const QUrl &url) {
+        openedUrls << url;
+        return true;
+    });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
     Q_UNUSED(styled);
