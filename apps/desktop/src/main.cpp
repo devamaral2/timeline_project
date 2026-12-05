@@ -16,12 +16,15 @@
 
 #include "demo.h"
 #include "fakeapiclient.h"
+#include "fakerunner.h"
 #include "httpapiclient.h"
+#include "processrunner.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
+#include "worktree.h"
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
@@ -34,6 +37,10 @@ int main(int argc, char *argv[]) {
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addOption({"demo", "Open on made-up data, without a server."});
+    // Demo only, for `omarchy agent look`: open a panel on start (the demo
+    // conversation is then the one in front) and optionally expand it.
+    parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
+    parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
 
@@ -70,8 +77,24 @@ int main(int argc, char *argv[]) {
         api = std::make_unique<HttpApiClient>(Session::kDefaultUrl);
         store = std::make_unique<SecretToolSessionStore>();
     }
+    // The worktree of the conversation in front: git and files through a
+    // LocalRunner (a made-up computer with --demo), repositories searched under
+    // CANDEIA_REPOS or ~/Documents/projects, ~/Work and ~/Projects.
+    std::unique_ptr<LocalRunner> runner;
+    if (demo) {
+        auto fakeRunner = std::make_unique<FakeLocalRunner>();
+        Demo::seedRunner(*fakeRunner);
+        runner = std::move(fakeRunner);
+    } else {
+        runner = std::make_unique<ProcessRunner>();
+    }
+    Worktree worktree(runner.get(), &workspace, &settings,
+                      demo ? QStringList{Demo::kReposRoot} : Worktree::defaultSearchRoots());
+    if (demo)
+        worktree.setProbe(Demo::probe);
     Session session(api.get(), store.get(), &settings, url);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
+    QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -79,10 +102,16 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
+    engine.rootContext()->setContextProperty("worktree", &worktree);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
     session.restore();
+    if (demo && parser.isSet("open-tool")) {
+        workspace.setActiveConversation(Demo::kConversationId, Demo::kConversationProject, false);
+        workspace.openTool(parser.value("open-tool"));
+        workspace.setDrawerExpanded(parser.isSet("expand"));
+    }
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

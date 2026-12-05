@@ -17,11 +17,13 @@
 #include <memory>
 
 #include "fakeapiclient.h"
+#include "fakerunner.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
+#include "worktree.h"
 
 class QQuickItem;
 class QQuickWindow;
@@ -60,6 +62,11 @@ public:
     QSettings settings;
     Session session;
     Workspace workspace;
+    // Ticket 265: the worktree of the conversation in front, on a runner with
+    // no computer behind it (seed `runner`; its search root is /repos), no
+    // polling and no real preview probe. Registered as `worktree`.
+    FakeLocalRunner runner;
+    Worktree worktree;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.
