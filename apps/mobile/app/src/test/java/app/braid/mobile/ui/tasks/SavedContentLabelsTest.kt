@@ -4,6 +4,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.taskKindName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,7 +30,7 @@ class SavedContentLabelsTest {
         assertEquals("deploy", TaskKind.Deploy.code)
         assertEquals(TaskKind.Deploy, TaskKind.fromCode("deploy"))
         assertEquals(TaskActor.Agent, TaskKind.Deploy.actor)
-        assertEquals("Deploy", app.braid.mobile.domain.task.taskKindName(TaskKind.Deploy))
+        assertEquals("Deploy", taskKindName(TaskKind.Deploy))
     }
 
     @Test
