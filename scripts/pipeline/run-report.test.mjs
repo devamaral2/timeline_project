@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { runStep, startDeployReport } from "./run.mjs";
+import { runGroups, runStep, startDeployReport } from "./run.mjs";
 import { createRunState } from "./run-state.mjs";
 
 const KEY = "bdk_PLANTED-secret_key0123456789";
@@ -108,7 +108,7 @@ test("uma execucao que implanta sobe o log de cada etapa, ja sem a chave, e o in
     assert.ok(unitStep.logBytes > 0 && deployStep.logBytes > 0);
     assert.equal(api.logs.get("unit").size, unitStep.logBytes);
     assert.equal(api.logs.get("deploy").size, deployStep.logBytes);
-    assert.ok(api.requests.findLastIndex((request) => request.url.endsWith("/log")) < api.requests.findIndex((request) => request === finals[0]));
+    assert.ok(api.requests.findLastIndex((request) => request.url.endsWith("/log")) < api.requests.indexOf(finals[0]));
   } finally {
     await api.close();
     rmSync(root, { recursive: true, force: true });
@@ -118,5 +118,19 @@ test("uma execucao que implanta sobe o log de cada etapa, ja sem a chave, e o in
 test("os modos que nao implantam nao tem relator", () => {
   for (const options of [{ dryRun: true }, { gateOnly: true }, { noDeploy: true }]) {
     assert.equal(startDeployReport(options, "/nao-importa", { target: { url: "http://127.0.0.1:1", key: KEY } }), null);
+  }
+});
+
+test("todo nome de etapa que o pipeline monta serve de identidade na rota do log (a rota recusa o resto com 400)", () => {
+  // O mesmo padrao do id da etapa na rota `PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log`.
+  const stepIdPattern = /^[A-Za-z0-9._:-]{1,128}$/;
+  for (const mobileTests of [true, false]) {
+    for (const extension of [true, false]) {
+      for (const options of [{}, { noApp: true }, { noDeploy: true }, { gateOnly: true }]) {
+        const names = runGroups({ mobileTests, extension }, options, { workers: 4 }).flatMap((group) => group.steps.map((step) => step.name));
+        assert.ok(names.length > 0);
+        for (const name of names) assert.match(name, stepIdPattern);
+      }
+    }
   }
 });

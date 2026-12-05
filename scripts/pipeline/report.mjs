@@ -168,6 +168,24 @@ const STATUS = { running: "running", passed: "completed", failed: "failed" };
  * vira `commit`, `passed` vira `completed`, `soft` vira `light`, a identidade da etapa e o nome. Copia tudo: o estado
  * continua mudando depois. `logBytes(nome)` e o tamanho do arquivo de log da etapa (zero por padrao).
  */
+/**
+ * Onde cortar uma linha maior que a janela (sem quebra de linha nos `length` bytes lidos). Corta depois do ultimo
+ * espaco ou tab: um segredo nao tem espaco em branco, entao nao e partido entre dois pedacos (a redacao age por
+ * pedaco), e um byte ASCII e sempre limite de caractere. Sem espaco na janela, recua do fim ate um limite de
+ * caractere UTF-8, sem partir uma sequencia multibyte.
+ */
+export function forcedCut(buffer, length) {
+  for (let index = length - 1; index >= 0; index--) {
+    if (buffer[index] === 0x20 || buffer[index] === 0x09) return index + 1;
+  }
+  let lead = length - 1;
+  while (lead > 0 && length - lead < 4 && (buffer[lead] & 0xc0) === 0x80) lead--;
+  const first = buffer[lead];
+  const sequence = first >= 0xf0 ? 4 : first >= 0xe0 ? 3 : first >= 0xc0 ? 2 : 1;
+  if (lead + sequence > length && lead > 0) return lead;
+  return length;
+}
+
 export function snapshotOf(state, { trigger, logBytes = () => 0 }) {
   return {
     commit: state.sha,
@@ -466,9 +484,7 @@ export function createDeployReporter({
             entry.stalledAt = size;
             return null;
           } else {
-            // Linha maior que a janela: corta num limite de caractere UTF-8.
-            while (usable > 0 && usable < bytesRead && (buffer[usable] & 0xc0) === 0x80) usable--;
-            if (usable === 0) usable = bytesRead;
+            usable = forcedCut(buffer, bytesRead);
           }
         }
         const text = redact(new TextDecoder("utf-8").decode(buffer.subarray(0, usable)).replaceAll("\0", ""), allSecrets());

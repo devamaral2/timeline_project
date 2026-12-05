@@ -393,7 +393,7 @@ test("acento e emoji não são cortados no meio quando a linha é maior que a ja
   const { dir, done } = scratch();
   const api = await fakeApi();
   try {
-    const { reporter, run } = setup(api, dir, { logWindowBytes: 64 });
+    const { reporter, run } = setup(api, dir, { logWindowBytes: 61 });
     run.stepStarted("unit");
     const content = `${"ação ✓ 🚀 ".repeat(40)}\n\u0000fim\n`;
     writeFileSync(file(dir, "unit"), content);
@@ -406,6 +406,58 @@ test("acento e emoji não são cortados no meio quando a linha é maior que a ja
     assert.equal(api.logs.get("unit").size, Buffer.byteLength(content));
     assert.ok(!api.textOf("unit").includes("�"));
     assert.ok(api.logRequests("unit").length > 1);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("uma linha sem espaço maior que a janela não parte acento nem emoji, mesmo com a janela desalinhada", async () => {
+  const { dir, done } = scratch();
+  const api = await fakeApi();
+  try {
+    const { reporter, run } = setup(api, dir, { logWindowBytes: 61 });
+    run.stepStarted("unit");
+    const content = `x${"ação✓🚀".repeat(60)}\nfim\n`;
+    writeFileSync(file(dir, "unit"), content);
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    await reporter.drain();
+
+    assert.equal(api.textOf("unit"), content);
+    assert.equal(api.logs.get("unit").size, Buffer.byteLength(content));
+    assert.ok(api.logRequests("unit").length > 2);
+    for (const request of api.logRequests("unit")) assert.ok(!request.body.text.includes("�"));
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("um segredo carregado na borda da janela de uma linha longa nunca sai, nem pela metade", async () => {
+  const { dir, done } = scratch();
+  const api = await fakeApi();
+  try {
+    const secret = "valor-do-segredo-carregado";
+    const { reporter, run } = setup(api, dir, {
+      logWindowBytes: 64,
+      target: { url: api.url, key: KEY, secrets: [secret] },
+    });
+    run.stepStarted("unit");
+    // A janela de 64 bytes termina no meio do segredo (40 + 1 + 23).
+    const content = `${"a".repeat(40)} ${secret} ${"b".repeat(40)}\n`;
+    writeFileSync(file(dir, "unit"), content);
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    await reporter.drain();
+
+    assert.equal(api.textOf("unit"), `${"a".repeat(40)} *** ${"b".repeat(40)}\n`);
+    assert.ok(api.logRequests("unit").length > 1);
+    for (const piece of [secret, "valor-do", "segredo", "carregado"]) {
+      assert.ok(!api.requests.some((request) => request.raw.includes(piece)), `${piece} nao pode sair`);
+    }
   } finally {
     await api.close();
     done();
