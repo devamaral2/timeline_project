@@ -116,6 +116,17 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect(await tasksOfKind(user)).toHaveLength(1);
   });
 
+  test("o usuário não edita nem apaga a tarefa de deploy pelas rotas de tarefa humana", async () => {
+    const user = newUser();
+    const { taskId } = (await report(user, newRun(), snapshot())).json as { taskId: string };
+
+    const patched = await call("PATCH", `/api/tasks/${taskId}`, { headers: session(user), body: { taskId, name: "x", expectedRevision: 1 } });
+    expect(patched.status).toBe(400);
+    expect((await call("DELETE", `/api/tasks/${taskId}`, { headers: session(user) })).status).toBe(404);
+
+    expect((await tasksOfKind(user)).map((card) => card.id)).toEqual([taskId]);
+  });
+
   test("o nome é fixo: os instantâneos seguintes não o mudam, nem se o início vier diferente", async () => {
     const user = newUser();
     const runId = newRun();

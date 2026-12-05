@@ -40,6 +40,8 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
    pedido o ignoram (404), como o passo. O MCP não o oferece no filtro de tipo da agenda (a rota o recusa com 400, como
    `save_content`), mas `list_tracked_tasks` o devolve, e a descrição da ferramenta diz isso para o agente responder "o
    deploy passou?".
+   O usuário também não a edita nem a apaga: como toda tarefa de agente, `PATCH /api/tasks/:taskId` a recusa (400) e
+   `DELETE /api/tasks/:taskId` não a encontra (404). Só o pipeline muda a tarefa, pelo relato.
 6. **Vocabulário.** "Sessão de deploy" é o grupo do pipeline e não é a **Sessão** do glossário; "Etapa de deploy" não é o
    **Passo**. A tela mantém "sessões" e "etapas".
 
