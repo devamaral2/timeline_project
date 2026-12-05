@@ -11,6 +11,7 @@ RowLayout {
     property bool showName: true
     property int nameSize: 14
     property bool nameBold: true
+    property color nameColor: theme.fg
 
     spacing: 8
 
@@ -23,7 +24,7 @@ RowLayout {
         visible: root.showName
         Layout.fillWidth: true
         text: root.projectName
-        color: theme.fg
+        color: root.nameColor
         font.pixelSize: root.nameSize
         font.weight: root.nameBold ? Font.DemiBold : Font.Normal
         elide: Text.ElideRight
