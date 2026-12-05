@@ -1,4 +1,4 @@
-import type { RefObject, UIEventHandler } from "react";
+import type { RefObject } from "react";
 import type { DeployLogLine } from "@/lib/deploy/deploy-log-model";
 import styles from "./deploy-detail.module.css";
 
@@ -11,7 +11,7 @@ export function DeployLogBody({ lines, message, bodyRef, onScroll }: {
   lines: readonly DeployLogLine[];
   message: string | null;
   bodyRef: RefObject<HTMLDivElement | null>;
-  onScroll: UIEventHandler<HTMLDivElement>;
+  onScroll: () => void;
 }) {
   return (
     <div className={styles.logBody} ref={bodyRef} onScroll={onScroll} data-log-body>
