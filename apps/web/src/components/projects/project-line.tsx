@@ -1,5 +1,6 @@
 import type { ProjectDto } from "@repo/contracts";
 import { projectGlyphOf, projectHueOf } from "@repo/theme";
+import type { CSSProperties } from "react";
 import { projectMarkStyle } from "@/lib/projects/project-mark";
 import styles from "./project-line.module.css";
 
@@ -7,15 +8,20 @@ import styles from "./project-line.module.css";
  * A marca do projeto: o glifo em traço puro na cor dele, sem caixa nem borda. A cor e o glifo vêm da escolha do
  * usuário ou, quando ausente, do nome pela regra de `@repo/theme`, compartilhada com o Android (`diario` nasce
  * neutro em `wave`). `labelled` serve para a marca sozinha, sem o nome ao lado: ela passa a ter o nome do projeto
- * como nome acessível.
+ * como nome acessível. `size` permite ajustar o tamanho do glifo (padrão 16 px).
  */
-export function ProjectMark({ project, labelled = false }: { project: ProjectDto; labelled?: boolean }) {
+export function ProjectMark({ project, labelled = false, size }: { project: ProjectDto; labelled?: boolean; size?: number }) {
   const glyph = projectGlyphOf(project);
   const neutral = projectHueOf(project) === null;
+  const markSize = size ?? 16;
+  const baseStyle = projectMarkStyle(project);
+  const style: CSSProperties | undefined = size
+    ? { ...baseStyle, "--project-mark-size": `${size}px` } as CSSProperties
+    : baseStyle;
   return (
     <span
       className={styles.mark}
-      style={projectMarkStyle(project)}
+      style={style}
       data-project-mark
       data-project-glyph={glyph.id}
       data-personal={project.personal ? "true" : "false"}
@@ -24,8 +30,8 @@ export function ProjectMark({ project, labelled = false }: { project: ProjectDto
     >
       <svg
         className={styles.glyph}
-        width={16}
-        height={16}
+        width={markSize}
+        height={markSize}
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"

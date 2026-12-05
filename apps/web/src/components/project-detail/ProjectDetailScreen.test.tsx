@@ -53,7 +53,15 @@ test("abre com 10 tarefas e 10 artefatos, os mexidos por último, e o total de c
   install({ tasks: 23, artifacts: 12 });
   renderProject();
 
-  expect(await screen.findByRole("heading", { level: 1, name: "diario" })).toBeInTheDocument();
+  const heading = await screen.findByRole("heading", { level: 1, name: "diario" });
+  expect(heading).toBeInTheDocument();
+  expect(heading.parentElement?.querySelector("p")).toBeNull();
+  const markButton = screen.getByRole("button", { name: "Editar aparência" });
+  expect(markButton.nextElementSibling).toBe(heading.parentElement);
+  expect(markButton.querySelector("[data-project-mark]")).not.toBeNull();
+  expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Alterar" })).not.toBeInTheDocument();
+
   expect(rows("Tarefas")).toHaveLength(10);
   expect(rows("Tarefas")[0]).toBe("/user-1/tarefas/task-id-23");
   expect(within(section("Tarefas")).getByText("23")).toBeInTheDocument();
@@ -136,24 +144,27 @@ test("projeto que não existe, ou que não é do usuário, diz só que não há 
   expect(await screen.findByRole("alert")).toHaveTextContent("Projeto não encontrado.");
 });
 
-test("permite editar o glifo predefinido e a cor específica na própria tela, e voltar ao automático", async () => {
+test("permite editar o glifo predefinido e a cor específica clicando no ícone ou pelo menu, e voltar ao automático", async () => {
   install();
   renderProject();
 
-  expect(await screen.findByText("Automático")).toBeInTheDocument();
+  await screen.findByRole("heading", { level: 1, name: "diario" });
+  expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Alterar" })).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "Alterar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Editar aparência" }));
+  expect(screen.getByRole("region", { name: "Aparência" })).toBeInTheDocument();
+
   fireEvent.click(screen.getByRole("button", { name: "Nó / entrelaçado" }));
   fireEvent.click(screen.getByRole("button", { name: "Verde-água" }));
   expect(screen.getByText("Nó / entrelaçado · Verde-água")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-  await waitFor(() => expect(screen.queryByRole("group", { name: "Escolher glifo do projeto" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument());
   expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: "knot", color: "teal" } });
-  expect(screen.getByText("Nó / entrelaçado · Verde-água")).toBeInTheDocument();
 
-  const headingMark = screen.getByRole("heading", { level: 1, name: "diario" }).parentElement?.querySelector("[data-project-mark]");
+  const headingMark = screen.getByRole("button", { name: "Editar aparência" }).querySelector("[data-project-mark]");
   expect(headingMark).toHaveAttribute("data-project-glyph", "knot");
   expect(headingMark).toHaveAttribute("data-neutral", "false");
 
@@ -163,15 +174,19 @@ test("permite editar o glifo predefinido e a cor específica na própria tela, e
   fireEvent.click(screen.getByRole("button", { name: "Automática" }));
   fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-  await waitFor(() => expect(screen.getByText("Automático")).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument());
   expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: null, color: null } });
+  const resetMark = screen.getByRole("button", { name: "Editar aparência" }).querySelector("[data-project-mark]");
+  expect(resetMark).toHaveAttribute("data-project-glyph", "wave");
+  expect(resetMark).toHaveAttribute("data-neutral", "true");
 });
 
 test("falha ao salvar aparência avisa e cancelar descarta sem gravar", async () => {
   install();
   renderProject();
 
-  fireEvent.click(await screen.findByRole("button", { name: "Alterar" }));
+  await screen.findByRole("heading", { level: 1, name: "diario" });
+  fireEvent.click(screen.getByRole("button", { name: "Editar aparência" }));
   fireEvent.click(screen.getByRole("button", { name: "Nó / entrelaçado" }));
   fireEvent.click(screen.getByRole("button", { name: "Âmbar" }));
 
@@ -182,6 +197,19 @@ test("falha ao salvar aparência avisa e cancelar descarta sem gravar", async ()
   expect(screen.getByRole("group", { name: "Escolher glifo do projeto" })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-  expect(screen.queryByRole("group", { name: "Escolher glifo do projeto" })).not.toBeInTheDocument();
-  expect(screen.getByText("Automático")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument();
+  const headingMark = screen.getByRole("button", { name: "Editar aparência" }).querySelector("[data-project-mark]");
+  expect(headingMark).toHaveAttribute("data-project-glyph", "wave");
+  expect(headingMark).toHaveAttribute("data-neutral", "true");
+});
+
+test("no modo somente leitura o ícone fica estático e não abre edição", async () => {
+  setReadOnly(true);
+  install();
+  renderProject();
+
+  const heading = await screen.findByRole("heading", { level: 1, name: "diario" });
+  expect(screen.queryByRole("button", { name: "Editar aparência" })).not.toBeInTheDocument();
+  const staticMark = heading.parentElement?.previousElementSibling?.querySelector("[data-project-mark]");
+  expect(staticMark).not.toBeNull();
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ArtifactDto, ProjectDetailDto, TaskCardDto } from "@repo/contracts";
+import type { ArtifactDto, ProjectDetailDto, ProjectInfoDto, TaskCardDto } from "@repo/contracts";
 import { Palette, Pencil } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -21,7 +21,7 @@ import { projectBackLink } from "@/lib/projects/project-origin";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardWhenLabel } from "@/lib/tasks/card-text";
 import { useNow } from "@/lib/tasks/use-now";
-import { ProjectAppearanceForm, projectAppearanceSummary } from "./ProjectAppearanceForm";
+import { ProjectAppearanceForm } from "./ProjectAppearanceForm";
 import { ProjectDescriptionForm } from "./ProjectDescriptionForm";
 import styles from "./project-detail.module.css";
 
@@ -36,9 +36,10 @@ type Limits = Record<ListName, number>;
 const REFRESH_FAILURE_MESSAGE = "Não foi possível atualizar o projeto. Tente novamente.";
 
 /**
- * Os detalhes de um projeto, no molde dos outros detalhes. No topo: voltar para a tarefa ou o artefato de onde se veio,
- * a marca com "Projeto" e o nome na serifa. Depois: a aparência (glifo e cor), a descrição, as tarefas, os artefatos e
- * o Registro. Cada lista abre com 10, da mexida mais recentemente para a mais antiga, e cresce de 10 em 10.
+ * Os detalhes de um projeto, no molde dos outros detalhes. No topo: voltar para a tarefa ou o artefato de onde se veio
+ * e a marca à esquerda do nome na serifa (clicar nela ou escolher no menu abre a edição de aparência). Depois: a
+ * aparência (apenas enquanto edita), a descrição, as tarefas, os artefatos e o Registro. Cada lista abre com 10, da
+ * mexida mais recentemente para a mais antiga, e cresce de 10 em 10.
  *
  * Só se chega aqui pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato (`ProjectDetailLink`).
  */
@@ -187,38 +188,48 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
     );
   }
 
+  function applySaved(saved: ProjectInfoDto) {
+    setProject((current) => (current ? { ...saved, tasks: current.tasks, artifacts: current.artifacts } : current));
+    setEditing("none");
+  }
+
   return (
     <DetailFrame
       {...frame}
       lead={
         <>
           {nav(menu)}
-          <DetailHeading eyebrow={<span className={styles.eyebrow}><ProjectMark project={project} />Projeto</span>}>{project.name}</DetailHeading>
+          <div className={styles.titleRow}>
+            {readOnly ? (
+              <span className={styles.titleMark}><ProjectMark project={project} size={24} /></span>
+            ) : (
+              <button
+                type="button"
+                className={styles.titleMarkButton}
+                aria-label="Editar aparência"
+                aria-expanded={editing === "appearance"}
+                disabled={editing !== "none"}
+                onClick={() => setEditing("appearance")}
+              >
+                <ProjectMark project={project} size={24} />
+              </button>
+            )}
+            <DetailHeading>{project.name}</DetailHeading>
+          </div>
         </>
       }
     >
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
 
-      <DetailSection title="Aparência" labelId="project-appearance">
-        {editing === "appearance" ? (
+      {editing === "appearance" ? (
+        <DetailSection title="Aparência" labelId="project-appearance">
           <ProjectAppearanceForm
             project={project}
             onCancel={() => setEditing("none")}
-            onSaved={(saved) => {
-              setProject((current) => (current ? { ...current, ...saved } : current));
-              setEditing("none");
-            }}
+            onSaved={applySaved}
           />
-        ) : (
-          <div className={styles.appearanceSummaryRow}>
-            <span className={styles.appearanceSummaryValue}>
-              <ProjectMark project={project} />
-              <span>{projectAppearanceSummary(project)}</span>
-            </span>
-            {readOnly ? null : <button type="button" className={detailStyles.readMore} onClick={() => setEditing("appearance")}>Alterar</button>}
-          </div>
-        )}
-      </DetailSection>
+        </DetailSection>
+      ) : null}
 
       <DetailSection title="Descrição" labelId="project-description">
         {editing === "description" ? (
@@ -226,10 +237,7 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
             projectId={project.id}
             description={project.description}
             onCancel={() => setEditing("none")}
-            onSaved={(saved) => {
-              setProject((current) => (current ? { ...current, ...saved } : current));
-              setEditing("none");
-            }}
+            onSaved={applySaved}
           />
         ) : project.description ? (
           <div className={detailStyles.descriptionBlock}><Prose clamp>{project.description}</Prose></div>

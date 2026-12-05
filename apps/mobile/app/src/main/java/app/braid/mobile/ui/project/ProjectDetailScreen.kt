@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -86,8 +85,8 @@ import app.braid.mobile.ui.taskedit.TaskEditIcons
 
 /**
  * Os detalhes de um projeto (o `ProjectDetailScreen` do web), no molde dos outros detalhes: voltar para a tarefa ou o
- * artefato de onde se veio, a marca com "Projeto" e o nome; a aparência, a descrição, as tarefas, os artefatos e o
- * Registro.
+ * artefato de onde se veio e a marca à esquerda do nome (tocar nela ou escolher no menu abre a edição de aparência); a
+ * aparência (apenas enquanto edita), a descrição, as tarefas, os artefatos e o Registro.
  */
 @Composable
 fun ProjectDetailPage(
@@ -233,33 +232,15 @@ private fun Body(
     edit: DescriptionActions,
 ) {
     val info = state.project.info
-    Heading(info.project)
+    Heading(
+        project = info.project,
+        canEditAppearance = state.edit == null && state.appearanceEdit == null,
+        onEditAppearance = appearance.onStart,
+    )
     state.notice?.let { NoticeLine(it) }
-    Section("Aparência") {
-        val editingAppearance = state.appearanceEdit
-        if (editingAppearance != null) {
+    state.appearanceEdit?.let { editingAppearance ->
+        Section("Aparência") {
             AppearanceForm(info.project, editingAppearance, appearance)
-        } else {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f, fill = false),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ProjectMark(info.project)
-                    Text(
-                        text = projectAppearanceSummary(info.project),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                    )
-                }
-                UnderlinedAction("Alterar", onClick = appearance.onStart)
-            }
         }
     }
     Section("Descrição") {
@@ -309,20 +290,31 @@ private fun Body(
     TaskRecordSection(info.createdAt, info.updatedAt, state.now)
 }
 
-/** A marca do projeto com "Projeto" sobre o nome. */
+/** A marca do projeto à esquerda do nome; tocar nela abre a edição de aparência. */
 @Composable
-private fun Heading(project: Project) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProjectMark(project)
-            Text(
-                "PROJETO",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = BraidMonoFont,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 0.08.em,
-            )
+private fun Heading(
+    project: Project,
+    canEditAppearance: Boolean,
+    onEditAppearance: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        enabled = canEditAppearance,
+                        role = Role.Button,
+                        onClickLabel = "Editar aparência",
+                        onClick = onEditAppearance,
+                    ).semantics { contentDescription = "Editar aparência" },
+            contentAlignment = Alignment.Center,
+        ) {
+            ProjectMark(project, size = 24.dp)
         }
         Text(
             text = project.name,
