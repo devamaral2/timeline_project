@@ -75,8 +75,10 @@ Rectangle {
                 label: inspector.projectName !== "" ? inspector.projectName : root.conversation ? "—" : qsTr("No conversation")
                 tip: inspector.projectName !== "" ? qsTr("Project: %1").arg(inspector.projectName) : qsTr("Project")
                 icon: inspector.projectName === "" ? "tasks" : ""
-                bold: true
-                labelColor: theme.fg
+                // The project's name is the row's title; without a conversation
+                // the plain muted label is shorter and fits beside the toggle.
+                bold: root.conversation
+                labelColor: root.conversation ? theme.fg : theme.muted
 
                 ProjectGlyph {
                     anchors.centerIn: parent
