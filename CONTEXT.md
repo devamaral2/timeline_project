@@ -170,6 +170,10 @@ _Avoid_: pedido de deploy, tarefa do pipeline, release
 Uma conversa do Claude Code desta máquina, identificada pelo id que o próprio Claude Code dá (o nome do arquivo do histórico), com pasta (um repositório ou uma worktree), nome (o que a pessoa deu ou, sem ele, a primeira mensagem), branch e histórico em disco, na pasta de dados do Claude Code (`$CLAUDE_CONFIG_DIR`, senão `~/.claude`). Está **aberta agora** quando um processo `claude` vivo a registrou (no terminal, no app do Claude ou no Candeia), com o estado trabalhando, ociosa ou aguardando você, e **salva** (recente) quando só o histórico existe; um registro cujo processo morreu conta como salva. Só existe no app desktop, que a lê sem nunca escrever nela: não existe na API nem no web ou no Android. Não é a **Sessão** (a conversa de pedidos do chat antigo) nem a **Tarefa de chat** (a conversa com o assistente, o Hermes ou o modo modelo do Candeia, que mora na API).
 _Avoid_: sessão (sozinha), conversa do Claude, chat do Claude, tarefa do Claude
 
+**Cartão do Claude**:
+O que o Claude Code pede à pessoa no meio de um Turno de uma **Sessão do Claude Code**, desenhado no próprio Turno do app desktop: de **permissão** (a ferramenta e o que ela vai fazer, com "Permitir uma vez", "Permitir sempre nesta sessão" e "Negar"), de **pergunta** de múltipla escolha (botões) ou do **plano** do modo plano (aprovar ou continuar planejando). A resposta volta pelo canal de controle do processo `claude`; "sempre" vale só para a sessão (uma regra, nunca o modo da sessão nem um arquivo do repositório), e o modo que ignora todas as permissões não é oferecido. O **modo de permissão** da sessão (padrão, aceitar edições, plano) é escolhido num chip do compositor e vale para a sessão inteira. Só existe no app desktop.
+_Avoid_: diálogo de permissão, popup, confirmação
+
 **Sessão de deploy**:
 Um dos grupos do pipeline (Preparação, Verificações, Unit e build, Integração, e2e, Publicação e deploy) dentro de uma tarefa de deploy; agrupa **etapas de deploy** que rodam juntas. Não é a **Sessão** (a conversa de pedidos do chat antigo).
 _Avoid_: sessão (sozinha), fase, grupo

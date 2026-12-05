@@ -29,7 +29,7 @@ The worktree and commits panels look for the project's repository (a folder name
 
 Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
 (it is never asked for a password or token: when it is missing or not signed in the composer shows the command to
-run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing` shows the
+run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|permission|question|plan` shows the
 writable tab with a made-up one.
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
@@ -93,6 +93,13 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   runs it, `FakeClaudeCode` replays recorded fixtures and records what was sent. `ClaudeLiveSession` is one per
   tab: it starts the process on the first message, queues messages sent during a turn, interrupts (`Esc`),
   resumes the same session, forks (`Continue here`) and ends the turn with status, usage and cost.
+- `claudeasks`: what the CLI asks the host in the middle of a turn. A `can_use_tool` request becomes a card in the
+  turn (permission with the tool and what it will do, a multiple choice question as buttons, the plan of plan mode) and
+  its answer becomes the control response: allow once, allow always for the session (only an `addRules` rule with the
+  destination `session`, never the mode or a file of the repository), deny. The composer's mode chip
+  (`ClaudeModeChip`) offers default, accept edits and plan for the session (never the mode that skips every
+  permission); a window that is inactive gets a desktop notification when a turn ends or a card waits
+  (`Chat::setNotifier`, `notify-send` in `main.cpp`).
 - The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
   show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
   Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported

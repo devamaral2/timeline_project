@@ -4,6 +4,7 @@
 #include <memory>
 #include <QIcon>
 #include <QKeySequence>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -65,7 +66,7 @@ int main(int argc, char *argv[]) {
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
     parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
-    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing).", "scene"});
+    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing, permission, question, plan).", "scene"});
     parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
@@ -154,6 +155,12 @@ int main(int argc, char *argv[]) {
     ProcessClaudeCode realClaude;
     FakeClaudeCode fakeClaude;
     chat.setClaudeCode(demo ? static_cast<ClaudeCode *>(&fakeClaude) : &realClaude);
+    // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
+    // through the desktop's notifications (`--demo` shows none).
+    if (!demo)
+        chat.setNotifier([](const QString &title, const QString &body) {
+            QProcess::startDetached("notify-send", {"--app-name=Candeia", "--icon=candeia", "--", title, body});
+        });
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);

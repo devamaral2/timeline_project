@@ -326,7 +326,8 @@ Item {
                     }
                 }
                 Text {
-                    text: root.turn.progress !== "" ? root.turn.progress : qsTr("Working…")
+                    text: root.cards.some(card => card.state === "pending") ? qsTr("Waiting for your answer…")
+                          : root.turn.progress !== "" ? root.turn.progress : qsTr("Working…")
                     color: theme.muted
                     font.pixelSize: theme.textLabel
                 }

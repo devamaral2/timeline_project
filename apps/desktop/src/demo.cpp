@@ -712,6 +712,53 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
                                                  {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
     };
     workspace.openClaudeSession(closed);
+    // Ticket 274: the turn stops at a card the user has to answer.
+    const auto askTool = [](FakeClaudeProcess *process, const QString &tool, const QJsonObject &input, const QJsonObject &extra) {
+        process->emitLine({{"type", "assistant"},
+                           {"message", QJsonObject{{"model", "claude-sonnet-5-5"},
+                                                   {"content", QJsonArray{QJsonObject{{"type", "text"},
+                                                                                    {"text", "I will make the change now."}},
+                                                                          QJsonObject{{"type", "tool_use"}, {"id", "toolu_demo_ask"},
+                                                                                      {"name", tool}, {"input", input}}}}}}});
+        QJsonObject request{{"subtype", "can_use_tool"}, {"tool_name", tool}, {"input", input}, {"tool_use_id", "toolu_demo_ask"}};
+        for (auto it = extra.begin(); it != extra.end(); ++it)
+            request.insert(it.key(), it.value());
+        process->askHost(request);
+    };
+    if (scene == "permission")
+        code.setOnStart([askTool](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, askTool] {
+                askTool(process, "Edit",
+                        {{"file_path", "/home/demo/projects/atlas/src/sync/index.ts"},
+                         {"old_string", "export { SyncQueue } from \"./queue\";"},
+                         {"new_string", "export { FeedQueue } from \"./queue\";"}},
+                        {{"description", "index.ts"}});
+            });
+        });
+    else if (scene == "question")
+        code.setOnStart([askTool](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, askTool] {
+                const QJsonArray options{QJsonObject{{"label", "feed"}, {"description", "Short, matches the product name."}},
+                                         QJsonObject{{"label", "inbox"}, {"description", "Describes what it holds."}},
+                                         QJsonObject{{"label", "sync"}, {"description", "Keep the current name."}}};
+                askTool(process, "AskUserQuestion",
+                        {{"questions", QJsonArray{QJsonObject{{"question", "Which name should the module get?"}, {"header", "Name"},
+                                                              {"options", options}, {"multiSelect", false}}}}},
+                        {{"requires_user_interaction", true}});
+            });
+        });
+    else if (scene == "plan")
+        code.setOnStart([askTool](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, askTool] {
+                askTool(process, "ExitPlanMode",
+                        {{"plan", "## Rename the sync module\n\n1. Move `src/sync` to `src/feed` with `git mv`.\n2. Update the imports "
+                                  "in `src/app` and `tests/sync`.\n3. Run the tests and the type check.\n\nNothing outside `src` changes."},
+                         {"planFilePath", "/home/demo/.claude/plans/rename-sync.md"}},
+                        {{"requires_user_interaction", true}});
+            });
+        });
+    if (scene == "plan")
+        chat.setClaudePermissionMode("plan");
     if (scene == "missing")
         code.setSetup(ClaudeSetup::Missing);
     else if (scene == "streaming")

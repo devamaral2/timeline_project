@@ -119,7 +119,7 @@ Rectangle {
         Text {
             objectName: "claudeCardDescription"
             Layout.fillWidth: true
-            visible: root.permission && text !== "" && text !== root.card.entry.summary
+            visible: root.permission && text !== "" && !root.card.entry.summary.endsWith(text)
             text: root.card.description
             color: theme.muted
             font.pixelSize: theme.textBody

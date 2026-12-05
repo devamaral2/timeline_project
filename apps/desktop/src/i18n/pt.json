@@ -301,6 +301,7 @@
   "This session has no folder, so there is no repository to look at.": "Esta sessão não tem pasta, então não há repositório para consultar.",
   "The folder %1 of this session is not inside a git repository.": "A pasta %1 desta sessão não está dentro de um repositório git.",
   "Queued": "Na fila",
+  "Waiting for your answer…": "Esperando a sua resposta…",
   "Allowed once": "Permitido uma vez",
   "Allowed for this session": "Permitido nesta sessão",
   "Plan approved": "Plano aprovado",
