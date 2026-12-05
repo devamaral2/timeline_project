@@ -228,6 +228,30 @@ private slots:
             QVERIFY(!turn.text.startsWith("This session is being continued"));
     }
 
+    void aRecordedSubagentSessionGivesADoneAgentEntryWithItsReport() {
+        ClaudeConversation conversation;
+        feed(conversation, fixture("subagent_parent"));
+        const Turn turn = conversation.turns().first();
+        const TraceEntry agent = entryOf(turn, "toolu_01ViYayLfTzbhgcXSEtaiMKt");
+        QCOMPARE(agent.kind, QString("agent"));
+        QCOMPARE(agent.label, QString("general-purpose"));
+        QCOMPARE(agent.summary, QString("Sub-pong reply test"));
+        QCOMPARE(agent.status, QString("done"));
+        QCOMPARE(sectionOf(agent, "report").text, QString("sub-pong"));
+        QVERIFY(turn.message.startsWith("The subagent replied"));
+    }
+
+    void aRecordedWriteSessionShowsTheWrittenFileAsAnAddedLine() {
+        ClaudeConversation conversation;
+        feed(conversation, fixture("tool_use_write_with_permission"));
+        QCOMPARE(conversation.turnCount(), 2);
+        const Turn turn = conversation.turns().first();
+        const TraceEntry write = entryOf(turn, "toolu_01Uyj3YVNfXyFYbFnGc9PjSc");
+        QCOMPARE(write.summary, QString("c1.txt"));
+        QCOMPARE(sectionOf(write, "diff").text, QString("+one"));
+        QCOMPARE(turn.message, QString("done"));
+    }
+
     void aToolResultInTheLiveStreamUsesItsOwnKeyName() {
         ClaudeConversation conversation;
         feed(conversation, fixture("live_stream_edit"));
