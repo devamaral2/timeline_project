@@ -10,6 +10,7 @@
 #include <QQuickWindow>
 #include <QTimer>
 #include <QUrl>
+#include <QtWebEngineQuick/QtWebEngineQuick>
 
 #include <QCommandLineParser>
 #include <QSettings>
@@ -34,6 +35,16 @@
 #include "worktree.h"
 
 int main(int argc, char *argv[]) {
+    // Qt WebEngine must be initialised before the QGuiApplication, and only
+    // when a real window will show the page. This sets Qt attributes and does
+    // not start Chromium: that happens when BrowserWebView.qml makes its view.
+    QStringList arguments;
+    for (int i = 0; i < argc; ++i)
+        arguments << QString::fromLocal8Bit(argv[i]);
+    const bool embed = Preview::embedWanted(arguments, qEnvironmentVariable("QT_QPA_PLATFORM"));
+    if (embed)
+        QtWebEngineQuick::initialize();
+
     QGuiApplication app(argc, argv);
     app.setApplicationName("candeia");
     app.setApplicationVersion("0.1.0");
@@ -110,6 +121,7 @@ int main(int argc, char *argv[]) {
     FileTree files(runner.get(), &worktree);
     Terminal terminal(runner.get(), &worktree, &workspace);
     Preview preview(&worktree);
+    preview.setEmbedAvailable(embed);
     if (demo)
         preview.setProbe(Demo::probe);
     Agenda agenda(api.get(), &workspace, &session);

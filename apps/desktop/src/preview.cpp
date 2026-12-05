@@ -15,6 +15,23 @@ Preview::Preview(Worktree *worktree, QObject *parent)
     syncUrl();
 }
 
+bool Preview::embedWanted(const QStringList &arguments, const QString &platformEnvironment) {
+    if (arguments.contains("--demo"))
+        return false;
+    // The platform comes from `-platform name[:options]` (also --platform and
+    // the =name form) before QT_QPA_PLATFORM, as Qt itself picks it.
+    QString platform = platformEnvironment;
+    for (int i = 1; i < arguments.size(); ++i) {
+        const QString &argument = arguments[i];
+        if ((argument == "-platform" || argument == "--platform") && i + 1 < arguments.size())
+            platform = arguments[i + 1];
+        else if (argument.startsWith("-platform=") || argument.startsWith("--platform="))
+            platform = argument.section('=', 1);
+    }
+    platform = platform.section(':', 0, 0).trimmed().toLower();
+    return platform != "offscreen" && platform != "minimal";
+}
+
 void Preview::syncUrl() {
     const QString url = m_worktree->previewUrl();
     if (url == m_url)

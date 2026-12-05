@@ -805,6 +805,78 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
+    // ---- the page in the browser panel (Qt WebEngine) ----
+
+    void embeddingIsWantedOnlyForARealWindowOutsideDemo() {
+        // A normal start, with or without a platform set.
+        QVERIFY(Preview::embedWanted({"candeia"}, ""));
+        QVERIFY(Preview::embedWanted({"candeia"}, "wayland"));
+        QVERIFY(Preview::embedWanted({"candeia"}, "xcb"));
+        // The tests and `omarchy agent look` run offscreen: no Chromium there.
+        QVERIFY(!Preview::embedWanted({"candeia"}, "offscreen"));
+        QVERIFY(!Preview::embedWanted({"candeia"}, "Offscreen"));
+        QVERIFY(!Preview::embedWanted({"candeia"}, "offscreen:fontconfig"));
+        QVERIFY(!Preview::embedWanted({"candeia"}, "minimal"));
+        // --demo shows made-up data and never starts it.
+        QVERIFY(!Preview::embedWanted({"candeia", "--demo"}, ""));
+        QVERIFY(!Preview::embedWanted({"candeia", "--demo", "--open-tool", "browser"}, "wayland"));
+        // -platform on the command line wins over QT_QPA_PLATFORM, as in Qt.
+        QVERIFY(!Preview::embedWanted({"candeia", "-platform", "offscreen"}, "wayland"));
+        QVERIFY(!Preview::embedWanted({"candeia", "--platform=minimal"}, ""));
+        QVERIFY(Preview::embedWanted({"candeia", "-platform", "wayland"}, "offscreen"));
+        // Off until main.cpp says Qt WebEngine is running.
+        FakeLocalRunner runner;
+        Workspace workspace;
+        QTemporaryDir temp;
+        QSettings settings(temp.filePath("s.ini"), QSettings::IniFormat);
+        Worktree worktree(&runner, &workspace, &settings, {"/repos"});
+        worktree.setPolling(false);
+        Preview preview(&worktree);
+        QVERIFY(!preview.embedAvailable());
+        preview.setEmbedAvailable(true);
+        QVERIFY(preview.embedAvailable());
+    }
+
+    void withoutWebEngineTheBrowserPanelKeepsItsCardAndNeverMakesTheView() {
+        Harness h;
+        seedWorktree(h.runner);
+        h.runner.setFile(kRepo + "/.env.local", "WORKTREE_SLUG=feat\n");
+        h.preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(true); });
+        QVERIFY(!h.preview.embedAvailable());
+        QVERIFY(h.load());
+        QVERIFY(h.signIn());
+        h.workspace.setActiveConversation("c1", "proj", false);
+        h.key(Qt::Key_3, Qt::AltModifier);
+        QTRY_VERIFY(h.shown("browserUrl"));
+        QTRY_COMPARE(h.find("browserState")->property("text").toString(), QString("The preview is answering"));
+        QVERIFY(!h.preview.url().isEmpty());
+
+        // The address is there, the loader is not: no WebEngine import was resolved.
+        QQuickItem *loader = h.find("browserWebLoader");
+        QVERIFY(loader);
+        QVERIFY(!loader->property("active").toBool());
+        QVERIFY(!loader->property("item").value<QObject *>());
+        QVERIFY(!h.find("browserWebView"));
+        QVERIFY(!h.find("browserPage"));
+        QVERIFY(!h.find("browserPanel")->property("embedded").toBool());
+
+        // The card and every action are still there, and Reload still works
+        // with no page to reload.
+        QVERIFY(h.shown("browserState"));
+        QVERIFY(h.shown("browserHint"));
+        QVERIFY(!h.find("browserHint")->property("text").toString().isEmpty());
+        for (const char *name : {"browserReload", "browserCopy", "browserOpen", "browserWidth"})
+            QVERIFY2(h.shown(name), name);
+        QTRY_VERIFY(h.find("contextDrawer")->width() > 300);
+        h.preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
+        h.click(h.find("browserReload"));
+        QTRY_COMPARE(h.find("browserState")->property("text").toString(), QString("The preview is not answering"));
+        h.click(h.find("browserWidth"));
+        QVERIFY(h.workspace.drawerExpanded());
+        QVERIFY(!h.find("browserWebView"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     // ---- the shortcuts overlay ----
 
     void theOverlayOpensAndClosesWithTheQuestionMarkF1AndCtrlQuestionMark() {

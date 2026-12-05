@@ -3,15 +3,21 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // The preview address of the worktree in front: whether it answers (an HTTP
-// probe), and the actions on it: reload the check, copy the address, open it
-// in the system browser, widen the panel over the chat. The page is not
-// embedded in this window (see decisions-266.md), so this is a status card.
+// probe), and the actions on it: reload, copy the address, open it in the
+// system browser, widen the panel over the chat. Under the card the page itself
+// shows in BrowserWebView.qml when Qt WebEngine is running (preview.embedAvailable:
+// a real window, not --demo or offscreen); the loader keeps that import unresolved
+// otherwise, and the card is then all the panel has (see decisions-266.md).
 Item {
     id: root
 
     objectName: "browserPanel"
 
     property bool copied: false
+    // The BrowserWebView, when there is one (a var: its type needs WebEngine).
+    readonly property var page: webLoader.item
+    // The page is shown under the card.
+    readonly property bool embedded: webLoader.active
     readonly property color stateColor: preview.state === "reachable" ? theme.brand
         : preview.state === "unreachable" ? theme.destructive : theme.muted
     readonly property string stateTitle: {
@@ -28,7 +34,7 @@ Item {
     readonly property string stateHint: {
         switch (preview.state) {
         case "reachable":
-            return qsTr("Open it in your browser: the page is not embedded in this window.");
+            return root.embedded ? "" : qsTr("Open it in your browser: the page is not embedded in this window.");
         case "unreachable":
             return qsTr("The dev servers of this worktree look stopped. Check the Worktree panel, then reload.");
         case "none":
@@ -53,11 +59,18 @@ Item {
     }
 
     Flickable {
-        anchors.fill: parent
+        id: statusArea
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        // Alone it fills the panel; over a page it takes what the card needs,
+        // at most 40% of the panel.
+        height: root.embedded ? Math.min(contentHeight, Math.max(96, root.height * 0.4)) : root.height
         visible: worktree.available
         clip: true
         contentWidth: width
-        contentHeight: column.implicitHeight + 32
+        contentHeight: column.implicitHeight + (root.embedded ? 16 : 32)
         interactive: contentHeight > height
         ScrollBar.vertical: ScrollBar {
         }
@@ -66,7 +79,7 @@ Item {
             id: column
 
             x: Math.max(16, (parent.width - width) / 2)
-            y: 16
+            y: root.embedded ? 8 : 16
             width: Math.min(560, parent.width - 32)
             spacing: 12
 
@@ -111,7 +124,11 @@ Item {
                     objectName: "browserReload"
                     enabled: preview.url !== ""
                     text: qsTr("Reload")
-                    onClicked: preview.reload()
+                    onClicked: {
+                        preview.reload();
+                        if (root.page)
+                            root.page.reload();
+                    }
                 }
                 PanelButton {
                     objectName: "browserCopy"
@@ -141,7 +158,7 @@ Item {
             // The state, as a card.
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: card.implicitHeight + 40
+                implicitHeight: card.implicitHeight + (root.embedded ? 20 : 40)
                 radius: Math.min(6, theme.radius)
                 color: theme.bg
                 border.width: 1
@@ -150,11 +167,12 @@ Item {
                 ColumnLayout {
                     id: card
                     anchors.fill: parent
-                    anchors.margins: 20
+                    anchors.margins: root.embedded ? 10 : 20
                     spacing: 10
 
                     Icon {
                         Layout.alignment: Qt.AlignHCenter
+                        visible: !root.embedded
                         name: "browser"
                         size: 24
                         color: root.stateColor
@@ -182,5 +200,19 @@ Item {
                 }
             }
         }
+    }
+
+    // The page, under the card. Active only with Qt WebEngine running, a worktree
+    // and an address; the panel itself exists only while it is open.
+    Loader {
+        id: webLoader
+
+        objectName: "browserWebLoader"
+        anchors.top: statusArea.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        active: preview.embedAvailable && worktree.available && preview.url !== ""
+        source: "BrowserWebView.qml"
     }
 }

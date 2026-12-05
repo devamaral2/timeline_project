@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test WebEngineQuick)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -46,7 +46,9 @@ add_library(candeia_resources OBJECT ${candeia_resource_sources})
 target_link_libraries(candeia_resources PRIVATE Qt6::Core)
 
 add_executable(candeia src/main.cpp $<TARGET_OBJECTS:candeia_resources>)
-target_link_libraries(candeia PRIVATE candeia_core)
+# Only the app links WebEngine (main.cpp initialises it); the tests never load
+# it, so BrowserWebView.qml's import is resolved only in a real window.
+target_link_libraries(candeia PRIVATE candeia_core Qt6::WebEngineQuick)
 
 # Every tests/*_tests.cpp is its own executable and its own ctest entry, so a
 # ticket adds its file and never edits another's. They all carry the resources
