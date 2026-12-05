@@ -114,6 +114,29 @@ test("um OSC que não fecha dentro do trecho espera o fim no próximo, e um reto
   expect(lineEnd.pieces.map(label)).toEqual(["newline", "plain:y"]);
 });
 
+test("APC, DCS, SOS e PM são controles de texto: a carga some até o terminador, e o BEL só fecha o OSC", () => {
+  for (const introducer of ["_", "P", "X", "^"]) {
+    expect(read(`antes${ESC}${introducer}carga secreta${ESC}\\depois`)).toEqual(["plain:antesdepois"]);
+    // BEL não é terminador destes: a carga segue até o `ESC \\`.
+    expect(read(`a${ESC}${introducer}x\u0007y${ESC}\\b`)).toEqual(["plain:ab"]);
+    // Não atravessam a linha.
+    expect(read(`a${ESC}${introducer}carga\nb`)).toEqual(["plain:a", "newline", "plain:b"]);
+  }
+  expect(read(`a${ESC}]0;titulo\u0007b`)).toEqual(["plain:ab"]);
+});
+
+test("um controle de texto partido entre trechos (no meio da carga ou entre o ESC e a barra) espera o resto", () => {
+  for (const introducer of ["_", "P", "X", "^"]) {
+    const first = readAnsi(INITIAL_ANSI_STATE, `antes${ESC}${introducer}car`);
+    const second = readAnsi(first.state, `ga${ESC}`);
+    const third = readAnsi(second.state, "\\depois");
+    expect(first.pieces.map(label)).toEqual(["plain:antes"]);
+    expect(second.pieces).toEqual([]);
+    expect(third.pieces.map(label)).toEqual(["plain:depois"]);
+    expect(third.state.rest).toBe("");
+  }
+});
+
 test("um escape que nunca fecha não cresce sem limite", () => {
   const huge = readAnsi(INITIAL_ANSI_STATE, `${ESC}]8;;${"a".repeat(10_000)}`);
 
