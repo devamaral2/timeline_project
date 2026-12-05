@@ -22,6 +22,13 @@ class QNetworkAccessManager;
 // repository under the search roots, lists its worktrees, and remembers the
 // worktree chosen for each conversation (the main checkout until chosen).
 //
+// With a Claude Code Session in front (`Workspace::activeClaudeSessionId`) the
+// worktree is the one that holds the session's folder instead (ticket 273): git
+// is asked from that folder, and the worktree it sits in is the one shown (its
+// own folder if it is a linked worktree, its checkout if it is a subfolder).
+// Everything after that is the same: branch, commits, preview, and the files and
+// the terminal rooted at `path`.
+//
 // All reads go through a LocalRunner (git, files), none of it on the GUI
 // thread. Every refresh is stamped with a generation, so the late answer of a
 // conversation that is no longer in front is dropped.
@@ -29,7 +36,8 @@ class Worktree : public QObject {
     Q_OBJECT
     // False when no worktree is associated; then errorCode / errorText say why.
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
-    // "" | "noProject" | "repoNotFound" | "notGitRepo" | "gitFailed"
+    // "" | "noProject" | "repoNotFound" | "notGitRepo" | "gitFailed" ("noProject" is
+    // also a session with no folder, "notGitRepo" its folder outside any repository)
     Q_PROPERTY(QString errorCode READ errorCode NOTIFY errorChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorChanged)
     // True from the start of a (re)load until the first git answers arrive.
@@ -174,6 +182,9 @@ private:
     void updateChecks(const std::function<void(Checks &)> &change);
     void run(const QString &path, const QStringList &args, int generation, std::function<void(const ProcessResult &)> done);
     void clearWorktree();
+    void claudeChanged();
+    // The entry holding `folder` (the deepest one): the worktree a session's folder is in.
+    QString containing(const QString &folder) const;
     QString choice() const;
     void remember(const QString &path);
     // Wraps a callback so it is dropped when this object is gone or a newer
@@ -212,4 +223,7 @@ private:
     Checks m_checks;
     QString m_log;
     QHash<QString, QString> m_choices;
+    // The Claude Code Session this load follows ("" for a chat task) and its folder.
+    QString m_claudeId;
+    QString m_claudeCwd;
 };
