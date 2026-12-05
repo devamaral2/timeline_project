@@ -1,0 +1,77 @@
+/*
+ * As seções próprias da tarefa de deploy (Andamento, Sessões e Falha). O topo e as Informações vêm de
+ * `task-detail.module.css` e de `components/detail`. Cor só por token, para o tema trocar junto; a cor de cada estado
+ * segue a seção "Cor" do design system: aviso em `--warning`, falha em `--destructive`, o resto em `--muted-foreground`.
+ */
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* O título serifado do desenho aprovado (o detalhe de agente o troca por Sans; o do deploy, não). */
+.title { composes: display from "../ui/page.module.css"; }
+
+/* A linha mono do cabeçalho: o commit e a mensagem dele. */
+.commitLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-family: var(--font-mono); font-size: var(--font-size-xs); letter-spacing: .02em; color: var(--muted); }
+.commit { color: var(--ink); }
+.message { min-width: 0; overflow-wrap: anywhere; }
+
+/* Andamento: a contagem, o tempo em mono tabular e a barra de uma fatia por etapa. */
+.progress { display: flex; flex-direction: column; gap: 10px; }
+.progressHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.progressCount { font-size: var(--font-size-sm); font-weight: 500; color: var(--ink); }
+.progressElapsed { font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; height: 8px; }
+.slice { flex: 1 1 0; min-width: 2px; border-radius: 2px; background: var(--hairline); }
+/* Executando na cor do glifo de agente que ele leva (brand-accent). */
+.slice[data-state="running"] { background: var(--brand-accent); }
+.slice[data-state="passed"] { background: var(--success); }
+.slice[data-state="failed"] { background: var(--destructive); }
+.slice[data-state="warning"] { background: var(--warning); }
+.slice[data-state="stopped"] { background: var(--muted-foreground); }
+.slice[data-state="skipped"] { background: var(--muted-foreground); opacity: .4; }
+.startedLine { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+
+/* O glifo de status de agente: as cores do ícone são do estado de agente; interrompida e aviso levam a do design system. */
+.glyph { display: inline-flex; flex: none; }
+.glyph[data-state="stopped"] svg { color: var(--muted-foreground); }
+.glyph[data-state="warning"] svg { color: var(--warning); }
+
+/* Sessões: uma gaveta por sessão, com fio embaixo, no lugar de cartões. */
+.sessions { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.session { border-bottom: 1px solid var(--hairline); }
+.sessionHead { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sessionHead:focus-visible,
+.step:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sessionText { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.sessionName { font-size: var(--font-size-sm); font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
+.sessionMeta { font-size: 13px; line-height: 18px; color: var(--muted); }
+.session[data-state="failed"] .sessionMeta { color: var(--destructive); }
+.duration { flex: none; font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chevron { flex: none; width: 16px; height: 16px; color: var(--muted); transition: transform var(--duration-fast) ease; }
+.chevron[data-open] { transform: rotate(180deg); }
+
+/* As etapas da sessão aberta: linhas escolhíveis; a escolhida com fundo `--brand-soft` e borda `--brand`. */
+.steps { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 12px; list-style: none; }
+.step { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 12px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.step:hover { background: var(--secondary); }
+.step[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); }
+.step[data-state="skipped"] .stepName,
+.step[data-state="stopped"] .stepName { color: var(--muted); }
+.stepText { display: flex; flex-direction: column; min-width: 0; }
+.stepName { font-family: var(--font-mono); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.stepNote { font-size: 12px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere; }
+.stepState { font-size: 13px; line-height: 20px; color: var(--muted-foreground); white-space: nowrap; }
+.stepState[data-state="running"] { color: var(--brand-accent); }
+.stepState[data-state="passed"] { color: var(--success); }
+.stepState[data-state="failed"] { color: var(--destructive); }
+.stepState[data-state="warning"] { color: var(--warning); }
+
+/* Falha: a conclusão do pipeline, a etapa e o aviso do timer. */
+.failure { display: flex; flex-direction: column; gap: 8px; }
+.failure p { margin: 0; font-size: var(--font-size-sm); line-height: 20px; overflow-wrap: anywhere; }
+.failureConclusion { color: var(--destructive); font-weight: 500; }
+.failureStep,
+.failureNotice { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}

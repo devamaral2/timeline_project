@@ -1,6 +1,7 @@
 import type {
   AgendaPageDto,
   CreateTaskInput,
+  DeployRunSnapshot,
   TaskCardDto,
   TaskDto,
   TaskPriority,
@@ -20,6 +21,7 @@ export const tasksRoutes = {
   listTrackedTasks: "GET /api/tasks/tracked",
   createTask: "POST /api/tasks",
   getTask: "GET /api/tasks/{taskId}",
+  getDeployRun: "GET /api/tasks/{taskId}/deploy",
   updateTask: "PATCH /api/tasks/{taskId}",
   deleteTask: "DELETE /api/tasks/{taskId}",
   setTaskSituation: "PUT /api/tasks/{taskId}/situation",
@@ -89,6 +91,11 @@ export async function createTask(
 
 export function getTask(taskId: string): Promise<TaskDto> {
   return apiRequest<TaskDto>("GET", `/api/tasks/${encodeURIComponent(taskId)}`);
+}
+
+/** O detalhe de deploy da tarefa (ADR 0031): o último instantâneo que o pipeline relatou, sem texto de log. */
+export function getDeployRun(taskId: string): Promise<DeployRunSnapshot> {
+  return apiRequest<DeployRunSnapshot>("GET", `/api/tasks/${encodeURIComponent(taskId)}/deploy`);
 }
 
 export function updateTask(taskId: string, input: EditTaskInput): Promise<void> {
