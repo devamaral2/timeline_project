@@ -170,6 +170,26 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect(task.situation).toBeUndefined();
   });
 
+  test("o interrupted que o pipeline relata entra sem esperar o log (o pipeline que morreu não o completa), e repeti-lo segue 200", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    const interrupted = snapshot({
+      status: "interrupted", conclusion: "O pipeline foi interrompido.", finishedAt: "2026-12-04T13:05:00.000Z",
+      sessions: [{ id: "gate", title: "Verificações", steps: [step("lint", "stopped", { logBytes: 500 }), step("typecheck", "pending")] }],
+    });
+
+    expect((await report(user, runId, interrupted)).status).toBe(200);
+    expect((await report(user, runId, interrupted)).status).toBe(200);
+
+    expect(await taskOf(user, taskId)).toMatchObject({ status: "interrupted", finishedAt: "2026-12-04T13:05:00.000Z" });
+    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as {
+      status: string; sessions: { steps: { id: string; state: string }[] }[];
+    };
+    expect(detail.status).toBe("interrupted");
+    expect(detail.sessions[0]?.steps.map((each) => [each.id, each.state])).toEqual([["lint", "stopped"], ["typecheck", "pending"]]);
+  });
+
   test("a execução que terminou não volta a rodar por um instantâneo atrasado", async () => {
     const user = newUser();
     const runId = newRun();
