@@ -305,7 +305,8 @@ public:
     // pastes), or bytes. Each returns whether at least one picture was attached.
     Q_INVOKABLE bool attachImageFiles(const QVariantList &urls);
     Q_INVOKABLE bool pasteImage();
-    bool attachImageBytes(const QByteArray &bytes, const QString &name);
+    // `bytes` is a whole picture file (png, jpeg, gif or webp), like a dropped image of a page.
+    Q_INVOKABLE bool attachImageBytes(const QByteArray &bytes, const QString &name);
     Q_INVOKABLE void removeImage(const QString &id);
     QVariantList images() const;
     QString imageError() const { return m_imageError; }

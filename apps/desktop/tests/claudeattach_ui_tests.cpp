@@ -267,6 +267,36 @@ private slots:
         delete mime;
     }
 
+    void aDropOfRawImageDataAttachesThePictureToo() {
+        Open o;
+        // A picture dragged out of a web page: image bytes, no file behind them.
+        auto *mime = new QMimeData;
+        mime->setData("image/png", pngOf(16, 16, Qt::cyan));
+        const QPointF at = o.h.find("composerInput")->mapToScene(QPointF(20, 10));
+        QDragEnterEvent enter(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QCoreApplication::sendEvent(o.h.window(), &enter);
+        QTRY_VERIFY(laidOut(o.h, "composerDropHint"));
+        QDropEvent drop(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QCoreApplication::sendEvent(o.h.window(), &drop);
+        QTRY_COMPARE(o.h.chat.images().size(), 1);
+        QVERIFY(!o.h.shown("composerDropHint"));
+        delete mime;
+    }
+
+    void aDropOfSomethingThatIsNotAPictureIsNotTaken() {
+        Open o;
+        auto *mime = new QMimeData;
+        mime->setText("just words");
+        const QPointF at = o.h.find("composerInput")->mapToScene(QPointF(20, 10));
+        QDragEnterEvent enter(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QCoreApplication::sendEvent(o.h.window(), &enter);
+        QVERIFY(!o.h.shown("composerDropHint"));
+        QDropEvent drop(at, Qt::CopyAction, mime, Qt::LeftButton, {});
+        QCoreApplication::sendEvent(o.h.window(), &drop);
+        QCOMPARE(o.h.chat.images().size(), 0);
+        delete mime;
+    }
+
     void aBigPictureIsScaledDownAndANonPictureIsRefused() {
         Open o;
         QVERIFY(o.h.chat.attachImageBytes(pngOf(4000, 1000, Qt::magenta), "wide.png"));

@@ -403,5 +403,6 @@
   "At most 10 images go with one message": "No máximo 10 imagens por mensagem",
   "That file is not an image Claude can read (png, jpeg, gif or webp)": "Esse arquivo não é uma imagem que o Claude lê (png, jpeg, gif ou webp)",
   "Drop the image to attach it": "Solte a imagem para anexá-la",
-  "List the commands of the Claude Code Session (first character of the message)": "Listar os comandos da sessão do Claude Code (primeiro caractere da mensagem)"
+  "List the commands of the Claude Code Session (first character of the message)": "Listar os comandos da sessão do Claude Code (primeiro caractere da mensagem)",
+  "Dropped picture": "Imagem solta"
 }

@@ -989,24 +989,38 @@ Item {
         }
     }
 
-    // A picture dragged from a file manager onto the box of a Claude Code Session.
+    // A picture dragged onto the box of a Claude Code Session: files from a file manager (urls), or
+    // the image bytes of a page (an `image/*` format with no file behind it).
     DropArea {
         id: pictureDrop
 
         property bool hot: false
 
+        // The first dragged format that is a picture the CLI takes, "" for none.
+        function imageFormat(formats) {
+            for (const format of formats)
+                if (/^image\/(png|jpeg|gif|webp)$/.test(format))
+                    return format;
+            return "";
+        }
+
         objectName: "composerDrop"
         anchors.fill: box
         onEntered: drag => {
-            hot = root.claude && !root.readOnly && drag.hasUrls;
+            hot = root.claude && !root.readOnly && (drag.hasUrls || imageFormat(drag.formats) !== "");
             if (!hot)
                 drag.accepted = false;
         }
         onExited: hot = false
         onDropped: drop => {
             hot = false;
-            if (root.claude && !root.readOnly && drop.hasUrls) {
+            if (!root.claude || root.readOnly)
+                return;
+            if (drop.hasUrls) {
                 chat.attachImageFiles(drop.urls);
+                drop.accept();
+            } else if (imageFormat(drop.formats) !== "") {
+                chat.attachImageBytes(drop.getDataAsArrayBuffer(imageFormat(drop.formats)), qsTr("Dropped picture"));
                 drop.accept();
             }
         }
