@@ -3,6 +3,7 @@
 #include <QAbstractListModel>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QTimer>
 #include <QVariantList>
@@ -11,6 +12,10 @@
 #include "apiclient.h"
 #include "session.h"
 #include "workspace.h"
+
+class ClaudeConversation;
+class ClaudeSessions;
+class ClaudeTranscriptFollower;
 
 // The turns of the conversation in front, one row each. The rows are updated
 // in place while a turn runs, so the stream keeps its delegates and scroll
@@ -62,6 +67,15 @@ class Chat : public QObject {
     // True while the front conversation is being read for the first time.
     Q_PROPERTY(bool activeLoading READ activeLoading NOTIFY activeChanged)
     Q_PROPERTY(QObject *turnsModel READ turnsModel CONSTANT)
+    // What the tab in front is: "task" (a chat task of the Candeia, from the API)
+    // or "claude" (a Claude Code Session read from this machine, ticket 271).
+    Q_PROPERTY(QString activeKind READ activeKind NOTIFY activeChanged)
+    // The Claude Code Session of the tab in front ({} for a task): id, title, cwd,
+    // folderLabel, branch, open, status (busy|idle|waiting), origin
+    // (terminal|claudeApp|candeia|sdk|other), pid, known (the catalog has it),
+    // loading (the history is still being read), banner (open somewhere that
+    // is not this app: the strip says where), readOnly (always true for now).
+    Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
 
     // Composer (of the front tab).
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
@@ -99,6 +113,8 @@ public:
     bool activeRunning() const;
     bool activeLoading() const;
     QObject *turnsModel() { return &m_turnsModel; }
+    QString activeKind() const;
+    QVariantMap activeClaude() const { return m_activeClaude; }
 
     QString draft() const;
     void setDraft(const QString &text);
@@ -136,8 +152,27 @@ public:
     // Opens that conversation's tab, or brings it to the front.
     Q_INVOKABLE void openConversation(const QString &id, const QString &title);
 
+    // The next / previous tab, wrapping round (Ctrl+Tab, Ctrl+Shift+Tab).
+    Q_INVOKABLE void nextTab();
+    Q_INVOKABLE void previousTab();
+    // ---- Claude Code Sessions (ticket 271) ----
+    // The catalog the tabs of Claude Code Sessions read their name, state and
+    // origin from; set once by main.cpp (and the test Harness) before any tab.
+    void setClaudeSessions(ClaudeSessions *sessions);
+    // Opens that session's tab (read only for now), or brings it to the front;
+    // an id the catalog does not know opens nothing. Workspace::openClaudeSession
+    // lands here.
+    Q_INVOKABLE void openClaudeSession(const QString &id);
+    // The conversation of a Claude Code Session tab, for the live process of
+    // ticket 272 to feed (the same operations the transcript follower uses).
+    ClaudeConversation *claudeConversation(const QString &claudeId) const;
+    // The tab's key for a Claude Code Session, "" when none is open.
+    QString claudeTabKey(const QString &claudeId) const;
+
     // ---- Turns ----
     Q_INVOKABLE void toggleTrace(const QString &turnId);
+    // Opens or closes one entry of a turn's trace (its result, diff or report).
+    Q_INVOKABLE void toggleEntry(const QString &turnId, const QString &entryId);
 
     // ---- Composer ----
     // Cycles through the routes that are available (a tab with a conversation
@@ -163,6 +198,7 @@ signals:
     void draftChanged();
     void composerChanged();
     void attachChoicesChanged();
+    void claudeChanged();
 
 private:
     struct Chip {
@@ -188,6 +224,15 @@ private:
         // same message (the server dedupes by id).
         QString pendingId;
         QString pendingPayload;
+        // Ticket 271: a tab is a chat task ("task") or a Claude Code Session
+        // ("claude"; `id` stays empty, so nothing asks the API about it).
+        QString kind = "task";
+        QString claudeId;
+        QString claudeCwd;
+        QPointer<ClaudeConversation> conversation;
+        QPointer<ClaudeTranscriptFollower> follower;
+        // "<turn id>\n<entry id>" of the trace entries opened.
+        QSet<QString> openEntries;
     };
 
     Tab *tab(const QString &key);
@@ -211,6 +256,11 @@ private:
     void updatePolling();
     void applyPollInterval();
     void markGone(const QString &key);
+    void startClaudeTab(Tab &tab, const QVariantMap &row);
+    void releaseClaudeTab(Tab &tab);
+    void claudeRowsChanged();
+    QVariantMap claudeInfo(const Tab &tab) const;
+    void refreshClaudeInfo();
 
     ApiClient *m_api;
     Session *m_session;
@@ -220,6 +270,8 @@ private:
     int m_counter = 0;
     QVariantList m_tabsVariant;
     QVariantMap m_activeRequest;
+    QVariantMap m_activeClaude;
+    ClaudeSessions *m_claude = nullptr;
     QVariantList m_activeTurns;
     TurnModel m_turnsModel;
     QTimer m_poll;

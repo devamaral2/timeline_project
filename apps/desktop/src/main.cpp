@@ -143,6 +143,8 @@ int main(int argc, char *argv[]) {
     }
     ClaudeSessions claudeSessions(demo ? demoClaude.dataDir : ClaudeSessions::defaultDataDir(),
                                   demo ? demoClaude.procRoot : QString("/proc"), &workspace);
+    // Ticket 271: the chat opens Claude Code Sessions as tabs, named and placed by the catalog.
+    chat.setClaudeSessions(&claudeSessions);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);

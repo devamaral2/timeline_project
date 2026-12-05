@@ -5,6 +5,9 @@
 #include <QUuid>
 
 #include "chatrefs.h"
+#include "claudeconversation.h"
+#include "claudefollower.h"
+#include "claudesessions.h"
 
 // ---- TurnModel ----
 
@@ -93,6 +96,9 @@ Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *pare
     connect(m_workspace, &Workspace::closeTabRequested, this, &Chat::closeActiveTab);
     connect(m_workspace, &Workspace::conversationRequested, this, &Chat::openConversation);
     connect(m_workspace, &Workspace::attachRequested, this, &Chat::addChip);
+    connect(m_workspace, &Workspace::claudeSessionRequested, this, &Chat::openClaudeSession);
+    connect(m_workspace, &Workspace::nextTabRequested, this, &Chat::nextTab);
+    connect(m_workspace, &Workspace::previousTabRequested, this, &Chat::previousTab);
     connect(m_session, &Session::stateChanged, this, &Chat::ensureOptions);
 
     addTab({}, {});
@@ -126,11 +132,19 @@ QString Chat::activeConversationId() const {
     return front() ? front()->id : QString();
 }
 
+QString Chat::activeKind() const {
+    return front() ? front()->kind : QString("task");
+}
+
 bool Chat::activeRunning() const {
+    if (front() && front()->kind == "claude")
+        return front()->conversation && front()->conversation->running();
     return front() && !front()->id.isEmpty() && front()->request.isOpen();
 }
 
 bool Chat::activeLoading() const {
+    if (front() && front()->kind == "claude")
+        return front()->follower && !front()->follower->loaded();
     return front() && !front()->id.isEmpty() && !front()->loaded && !front()->gaveUp;
 }
 
@@ -156,7 +170,7 @@ Chat::Tab &Chat::addTab(const QString &id, const QString &title) {
 }
 
 bool Chat::pristine(const Tab &candidate) const {
-    return candidate.id.isEmpty() && candidate.draft.trimmed().isEmpty() && candidate.chips.isEmpty()
+    return candidate.kind == "task" && candidate.id.isEmpty() && candidate.draft.trimmed().isEmpty() && candidate.chips.isEmpty()
            && !candidate.sending;
 }
 
@@ -194,6 +208,7 @@ void Chat::closeTab(const QString &key) {
     if (index < 0)
         return;
     const QString frontKey = activeKey();
+    releaseClaudeTab(m_tabs[index]);
     m_tabs.removeAt(index);
     if (m_tabs.isEmpty())
         addTab({}, {});
@@ -320,7 +335,9 @@ bool Chat::sending() const {
 
 bool Chat::canSend() const {
     const Tab *current = front();
-    if (!current || current->sending || current->draft.trimmed().isEmpty())
+    // A Claude Code Session is read only here (ticket 271); the live process of
+    // ticket 272 lifts this for the ones it can write to.
+    if (!current || current->kind == "claude" || current->sending || current->draft.trimmed().isEmpty())
         return false;
     const QString route = effectiveRoute(*current);
     return !route.isEmpty() && routeAvailable(route);
@@ -332,14 +349,17 @@ void Chat::changed(bool tabsToo) {
     QVariantList list;
     for (int i = 0; i < m_tabs.size(); ++i) {
         const Tab &t = m_tabs[i];
+        const bool claude = t.kind == "claude";
         list << QVariantMap{{"key", t.key},
                             {"id", t.id},
                             {"title", titleOf(t)},
-                            {"running", t.sending || (!t.id.isEmpty() && t.request.isOpen())},
+                            {"running", claude ? (t.conversation && t.conversation->running())
+                                               : (t.sending || (!t.id.isEmpty() && t.request.isOpen()))},
                             {"active", i == m_active},
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
-                            {"route", effectiveRoute(t)}};
+                            {"route", claude ? QString("claude") : effectiveRoute(t)},
+                            {"kind", t.kind}};
     }
     if (list != m_tabsVariant) {
         m_tabsVariant = list;
@@ -352,10 +372,26 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
     QVariantList refs;
     for (const ChatRef &ref : ChatRefs::of(turn))
         refs << ref.toVariant();
+    map.insert("refs", refs);
+    if (owner.kind == "claude") {
+        // A Claude turn's text is what was typed, whole; its trace is open until
+        // the reader folds it (the set holds the folded ones), and each entry
+        // opens on its own.
+        QStringList opened;
+        const QString prefix = turn.id + '\n';
+        for (const QString &key : owner.openEntries)
+            if (key.startsWith(prefix))
+                opened << key.mid(prefix.size());
+        opened.sort();
+        map.insert("userText", turn.text);
+        map.insert("userChips", QVariantList());
+        map.insert("traceOpen", !owner.openTraces.contains(turn.id));
+        map.insert("openEntries", opened);
+        return map;
+    }
     QVariantList chips;
     QString body;
     splitChips(turn.text, &chips, &body);
-    map.insert("refs", refs);
     map.insert("userText", body);
     map.insert("userChips", chips);
     map.insert("traceOpen", owner.openTraces.contains(turn.id));
@@ -365,7 +401,14 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
 void Chat::refreshActive() {
     QVariantMap request;
     QVariantList turns;
-    if (const Tab *current = front()) {
+    if (const Tab *current = front(); current && current->kind == "claude") {
+        const bool working = current->conversation && current->conversation->running();
+        request = {{"id", QString()},     {"key", current->key},         {"kind", "claude"}, {"route", "claude"},
+                   {"title", current->title}, {"status", working ? "running" : "completed"}, {"open", working}};
+        if (current->conversation)
+            for (const Turn &turn : current->conversation->turns())
+                turns << turnVariant(*current, turn);
+    } else if (current) {
         request = current->request.toVariant();
         request.insert("key", current->key);
         for (const Turn &turn : current->request.turns)
@@ -378,14 +421,24 @@ void Chat::refreshActive() {
     if (different)
         emit activeChanged();
     syncWorkspace();
+    refreshClaudeInfo();
 }
 
 void Chat::syncWorkspace() {
     const Tab *current = front();
     if (!current) {
         m_workspace->setActiveConversation({}, {}, false);
+        m_workspace->setActiveClaudeSession({}, {}, {});
         return;
     }
+    if (current->kind == "claude") {
+        // A Claude Code Session is not a conversation of the API: the task panels see none.
+        m_workspace->setActiveConversation({}, {}, false);
+        const QVariantMap info = claudeInfo(*current);
+        m_workspace->setActiveClaudeSession(current->claudeId, info.value("cwd").toString(), current->title);
+        return;
+    }
+    m_workspace->setActiveClaudeSession({}, {}, {});
     m_workspace->setActiveConversation(current->id, current->request.project.name, current->request.project.personal);
 }
 
@@ -396,6 +449,157 @@ void Chat::toggleTrace(const QString &turnId) {
     if (!current->openTraces.remove(turnId))
         current->openTraces.insert(turnId);
     refreshActive();
+}
+
+void Chat::toggleEntry(const QString &turnId, const QString &entryId) {
+    Tab *current = front();
+    if (!current || turnId.isEmpty() || entryId.isEmpty())
+        return;
+    const QString key = turnId + '\n' + entryId;
+    if (!current->openEntries.remove(key))
+        current->openEntries.insert(key);
+    refreshActive();
+}
+
+void Chat::nextTab() {
+    if (m_tabs.size() > 1)
+        activateIndex((m_active + 1) % int(m_tabs.size()));
+}
+
+void Chat::previousTab() {
+    if (m_tabs.size() > 1)
+        activateIndex((m_active + int(m_tabs.size()) - 1) % int(m_tabs.size()));
+}
+
+// ---- Claude Code Sessions (ticket 271) ----
+
+void Chat::setClaudeSessions(ClaudeSessions *sessions) {
+    if (m_claude)
+        disconnect(m_claude, nullptr, this, nullptr);
+    m_claude = sessions;
+    if (m_claude)
+        connect(m_claude, &ClaudeSessions::rowsChanged, this, &Chat::claudeRowsChanged);
+}
+
+QString Chat::claudeTabKey(const QString &claudeId) const {
+    for (const Tab &candidate : m_tabs)
+        if (candidate.kind == "claude" && candidate.claudeId == claudeId)
+            return candidate.key;
+    return {};
+}
+
+ClaudeConversation *Chat::claudeConversation(const QString &claudeId) const {
+    for (const Tab &candidate : m_tabs)
+        if (candidate.kind == "claude" && candidate.claudeId == claudeId)
+            return candidate.conversation;
+    return nullptr;
+}
+
+void Chat::openClaudeSession(const QString &id) {
+    if (id.isEmpty() || !m_claude)
+        return;
+    if (const QString key = claudeTabKey(id); !key.isEmpty()) {
+        activate(key);
+        return;
+    }
+    const QVariantMap row = m_claude->session(id);
+    if (row.isEmpty())
+        return;
+    if (front() && pristine(*front())) {
+        startClaudeTab(*front(), row);
+        const int index = m_active;
+        m_active = -1;
+        activateIndex(index);
+        return;
+    }
+    Tab &created = addTab({}, {});
+    startClaudeTab(created, row);
+    activateIndex(int(m_tabs.size()) - 1);
+}
+
+void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
+    t.kind = "claude";
+    t.claudeId = row.value("id").toString();
+    t.claudeCwd = row.value("cwd").toString();
+    t.title = row.value("title").toString();
+    t.conversation = new ClaudeConversation(this);
+    t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
+    const QString key = t.key;
+    connect(t.conversation, &ClaudeConversation::changed, this, [this, key] {
+        changed();
+        if (activeKey() == key)
+            refreshActive();
+    });
+    t.follower = new ClaudeTranscriptFollower(row.value("transcriptPath").toString(), t.conversation, this);
+    connect(t.follower, &ClaudeTranscriptFollower::loadedChanged, this, [this, key] {
+        if (activeKey() == key)
+            refreshActive();
+    });
+}
+
+void Chat::releaseClaudeTab(Tab &t) {
+    if (t.follower)
+        t.follower->deleteLater();
+    if (t.conversation)
+        t.conversation->deleteLater();
+    t.follower = nullptr;
+    t.conversation = nullptr;
+}
+
+// The catalog changed (a session opened, closed, started or stopped working, was
+// renamed): the tabs follow it.
+void Chat::claudeRowsChanged() {
+    bool any = false;
+    for (Tab &t : m_tabs) {
+        if (t.kind != "claude")
+            continue;
+        const QVariantMap row = m_claude->session(t.claudeId);
+        if (row.isEmpty())
+            continue;
+        any = true;
+        if (const QString title = row.value("title").toString(); !title.isEmpty())
+            t.title = title;
+        if (!row.value("cwd").toString().isEmpty())
+            t.claudeCwd = row.value("cwd").toString();
+        if (t.conversation) {
+            t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
+            t.conversation->commit();
+        }
+    }
+    if (!any)
+        return;
+    changed();
+    refreshActive();
+}
+
+QVariantMap Chat::claudeInfo(const Tab &t) const {
+    if (t.kind != "claude")
+        return {};
+    const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
+    const bool open = row.value("open").toBool();
+    const QString origin = row.value("origin").toString();
+    const QString cwd = !row.value("cwd").toString().isEmpty() ? row.value("cwd").toString() : t.claudeCwd;
+    return {{"id", t.claudeId},
+            {"title", t.title},
+            {"cwd", cwd},
+            {"folderLabel", row.value("folderLabel").toString()},
+            {"branch", row.value("branch").toString()},
+            {"open", open},
+            {"status", row.value("status").toString()},
+            {"origin", origin},
+            {"pid", row.value("pid").toLongLong()},
+            {"known", !row.isEmpty()},
+            {"loading", t.follower && !t.follower->loaded()},
+            {"banner", open && origin != "candeia"},
+            {"readOnly", true}};
+}
+
+void Chat::refreshClaudeInfo() {
+    const QVariantMap info = front() ? claudeInfo(*front()) : QVariantMap();
+    if (info == m_activeClaude)
+        return;
+    m_activeClaude = info;
+    emit claudeChanged();
 }
 
 // ---- Reading conversations ----

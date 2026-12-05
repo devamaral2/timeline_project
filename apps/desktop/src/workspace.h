@@ -33,6 +33,13 @@ class Workspace : public QObject {
     // The two drawers of the Claude mode of the left bar ("Open now", "Recent"), drawn open.
     Q_PROPERTY(bool claudeOpenDrawerOpen READ claudeOpenDrawerOpen WRITE setClaudeOpenDrawerOpen NOTIFY claudeDrawersChanged)
     Q_PROPERTY(bool claudeRecentDrawerOpen READ claudeRecentDrawerOpen WRITE setClaudeRecentDrawerOpen NOTIFY claudeDrawersChanged)
+    // The Claude Code Session in front (ticket 271): set by the chat when the tab
+    // in front is one, empty when it is a chat task or an empty tab. The right bar
+    // (ticket 273) follows it: its folder is the project, the worktree, the files
+    // and the terminal. `activeConversationId` is empty while this is set.
+    Q_PROPERTY(QString activeClaudeSessionId READ activeClaudeSessionId NOTIFY activeClaudeSessionChanged)
+    Q_PROPERTY(QString activeClaudeCwd READ activeClaudeCwd NOTIFY activeClaudeSessionChanged)
+    Q_PROPERTY(QString activeClaudeTitle READ activeClaudeTitle NOTIFY activeClaudeSessionChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
@@ -116,6 +123,15 @@ public:
     // one is a chat task of the API.
     Q_INVOKABLE void openClaudeSession(const QString &id) { emit claudeSessionRequested(id); }
 
+    QString activeClaudeSessionId() const { return m_activeClaudeSessionId; }
+    QString activeClaudeCwd() const { return m_activeClaudeCwd; }
+    QString activeClaudeTitle() const { return m_activeClaudeTitle; }
+    // Set by the chat whenever the tab in front changes, or its folder or name does.
+    Q_INVOKABLE void setActiveClaudeSession(const QString &id, const QString &cwd, const QString &title);
+    // Ctrl+Tab / Ctrl+Shift+Tab: the chat tabs (ticket 263) listen for these.
+    Q_INVOKABLE void requestNextTab() { emit nextTabRequested(); }
+    Q_INVOKABLE void requestPreviousTab() { emit previousTabRequested(); }
+
 signals:
     void sidebarOpenChanged();
     void sidebarModeChanged();
@@ -138,6 +154,9 @@ signals:
     void windowActiveChanged();
     void claudeDrawersChanged();
     void claudeSessionRequested(const QString &id);
+    void activeClaudeSessionChanged();
+    void nextTabRequested();
+    void previousTabRequested();
 
 private:
     bool m_sidebarOpen = true;
@@ -157,4 +176,7 @@ private:
     bool m_activeProjectPersonal = false;
     bool m_claudeOpenDrawerOpen = true;
     bool m_claudeRecentDrawerOpen = true;
+    QString m_activeClaudeSessionId;
+    QString m_activeClaudeCwd;
+    QString m_activeClaudeTitle;
 };

@@ -177,3 +177,12 @@ void Workspace::setClaudeRecentDrawerOpen(bool value) {
     m_claudeRecentDrawerOpen = value;
     emit claudeDrawersChanged();
 }
+
+void Workspace::setActiveClaudeSession(const QString &id, const QString &cwd, const QString &title) {
+    if (id == m_activeClaudeSessionId && cwd == m_activeClaudeCwd && title == m_activeClaudeTitle)
+        return;
+    m_activeClaudeSessionId = id;
+    m_activeClaudeCwd = cwd;
+    m_activeClaudeTitle = title;
+    emit activeClaudeSessionChanged();
+}
