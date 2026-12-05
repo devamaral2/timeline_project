@@ -24,6 +24,7 @@
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
+#include "filementions.h"
 #include "filetree.h"
 #include "httpapiclient.h"
 #include "inspector.h"
@@ -65,7 +66,7 @@ int main(int argc, char *argv[]) {
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
     parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
-    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing, commands, models).", "scene"});
+    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing, mention, images, commands, models).", "scene"});
     parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
@@ -154,6 +155,8 @@ int main(int argc, char *argv[]) {
     ProcessClaudeCode realClaude;
     FakeClaudeCode fakeClaude;
     chat.setClaudeCode(demo ? static_cast<ClaudeCode *>(&fakeClaude) : &realClaude);
+    // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
+    FileMentions fileMentions(runner.get());
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -171,6 +174,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("chat", &chat);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("claudeSessions", &claudeSessions);
+    engine.rootContext()->setContextProperty("fileMentions", &fileMentions);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

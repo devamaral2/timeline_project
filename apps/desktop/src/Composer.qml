@@ -54,6 +54,61 @@ Item {
         modelOpen = !modelOpen;
     }
 
+    // Ticket 276: in a Claude Code Session, `@` cites a file of its folder (fileMentions) and a
+    // picture can be pasted or dropped (chat.images).
+    function updateMentions() {
+        fileMentions.update(input.text, input.cursorPosition,
+                            root.claude && !root.readOnly && chat.activeClaude.cwd !== undefined ? chat.activeClaude.cwd : "");
+    }
+    function pickMention(index) {
+        const picked = fileMentions.accept(input.text, input.cursorPosition, index);
+        if (picked.text !== undefined) {
+            input.text = picked.text;
+            input.cursorPosition = picked.cursor;
+        }
+        input.forceActiveFocus();
+    }
+    // The keys of the open file list and of Ctrl+V with a picture; true when handled.
+    function claudeKey(event) {
+        if (!root.claude)
+            return false;
+        if (event.matches(StandardKey.Paste))
+            return chat.pasteImage();
+        if (!fileMentions.visible || fileMentions.results.length === 0)
+            return false;
+        switch (event.key) {
+        case Qt.Key_Up:
+            fileMentions.move(-1);
+            return true;
+        case Qt.Key_Down:
+            fileMentions.move(1);
+            return true;
+        case Qt.Key_Tab:
+            pickMention(-1);
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            if (event.modifiers & Qt.ShiftModifier)
+                return false;
+            pickMention(-1);
+            return true;
+        case Qt.Key_Escape:
+            fileMentions.close();
+            return true;
+        }
+        return false;
+    }
+
+    // The keys of the open `/` list (ticket 275): the arrows pick, Enter and Tab choose.
+    function slashKey(event) {
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+            chat.slashMove(event.key === Qt.Key_Down ? 1 : -1);
+            return true;
+        }
+        const enter = (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier);
+        return (enter || event.key === Qt.Key_Tab) && chat.slashAccept(event.key === Qt.Key_Tab);
+    }
+
     property bool ready: false
 
     // A tab brought up (a new one, or another picked) takes the keyboard.
@@ -64,9 +119,11 @@ Item {
         if (ready && !readOnly)
             input.forceActiveFocus();
     }
-    onChatDraftChanged: if (input.text !== chatDraft) {
-        input.text = chatDraft;
-        input.cursorPosition = input.length;
+    onChatDraftChanged: {
+        if (input.text !== chatDraft) {
+            input.text = chatDraft;
+            input.cursorPosition = input.length;
+        }
     }
     Connections {
         target: chat
@@ -214,6 +271,16 @@ Item {
         }
     }
 
+    FileMentionPopup {
+        id: mentionPopup
+
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        onPicked: index => root.pickMention(index)
+    }
+
     Rectangle {
         id: modelPopover
 
@@ -304,7 +371,7 @@ Item {
         radius: Math.min(10, theme.radius)
         color: theme.surface
         border.width: 1
-        border.color: input.activeFocus ? theme.brand : theme.border
+        border.color: input.activeFocus || pictureDrop.hot ? theme.brand : theme.border
 
         ColumnLayout {
             id: boxColumn
@@ -372,6 +439,96 @@ Item {
                         }
                     }
                 }
+            }
+
+            // The pictures to send with the message of a Claude Code Session.
+            Flow {
+                objectName: "composerImages"
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                visible: root.claude && chat.images.length > 0
+                spacing: 6
+
+                Repeater {
+                    model: root.claude ? chat.images : []
+
+                    Rectangle {
+                        id: picture
+
+                        required property var modelData
+
+                        objectName: "composerImage_" + modelData.id
+                        implicitWidth: pictureRow.implicitWidth + 12
+                        implicitHeight: 40
+                        radius: Math.min(4, theme.radius)
+                        color: theme.surfaceAlt
+                        border.width: 1
+                        border.color: theme.border
+
+                        RowLayout {
+                            id: pictureRow
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            Image {
+                                objectName: "composerImageThumb_" + picture.modelData.id
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                source: picture.modelData.preview
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: false
+                            }
+                            Text {
+                                text: picture.modelData.name
+                                color: theme.fg
+                                font.pixelSize: theme.textBody
+                                elide: Text.ElideMiddle
+                                Layout.maximumWidth: Math.round(160 * theme.textScale)
+                            }
+                            Rectangle {
+                                objectName: "composerImageRemove_" + picture.modelData.id
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
+                                color: "transparent"
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove the image")
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "close"
+                                    size: 10
+                                    color: theme.fg
+                                }
+                                TapHandler {
+                                    onTapped: chat.removeImage(picture.modelData.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                objectName: "composerImageError"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: root.claude && chat.imageError !== ""
+                text: chat.imageError === "tooMany" ? qsTr("At most 10 images go with one message")
+                                                    : qsTr("That file is not an image Claude can read (png, jpeg, gif or webp)")
+                color: theme.destructive
+                font.pixelSize: theme.textBody
+                wrapMode: Text.Wrap
+            }
+
+            Text {
+                objectName: "composerDropHint"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: pictureDrop.hot
+                text: qsTr("Drop the image to attach it")
+                color: theme.brand
+                font.pixelSize: theme.textBody
             }
 
             // The messages sent while a turn runs, until the CLI takes them.
@@ -517,7 +674,11 @@ Item {
                     wrapMode: TextEdit.Wrap
                     textFormat: TextEdit.PlainText
 
-                    onTextChanged: chat.draft = text
+                    onTextChanged: {
+                        chat.draft = text;
+                        root.updateMentions();
+                    }
+                    onCursorPositionChanged: root.updateMentions()
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < flick.contentY)
                             flick.contentY = cursorRectangle.y;
@@ -525,23 +686,16 @@ Item {
                             flick.contentY = cursorRectangle.y + cursorRectangle.height - flick.height;
                     }
 
+                    // The file list takes Esc before the shortcut that interrupts the turn does.
+                    Keys.onShortcutOverride: event => {
+                        event.accepted = event.key === Qt.Key_Escape && root.claude && fileMentions.visible;
+                    }
                     Keys.onPressed: event => {
-                        if (root.slashOpen) {
-                            // The `/` list is open: the arrows pick, Enter and Tab choose.
-                            if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
-                                chat.slashMove(event.key === Qt.Key_Down ? 1 : -1);
-                                event.accepted = true;
-                                return;
-                            }
-                            if (((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-                                 && !(event.modifiers & Qt.ShiftModifier)) || event.key === Qt.Key_Tab) {
-                                if (chat.slashAccept(event.key === Qt.Key_Tab)) {
-                                    event.accepted = true;
-                                    return;
-                                }
-                            }
-                        }
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        if (root.slashOpen && root.slashKey(event)) {
+                            event.accepted = true;
+                        } else if (root.claudeKey(event)) {
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             if (event.modifiers & Qt.ShiftModifier)
                                 input.insert(input.cursorPosition, "\n");
                             else
@@ -559,7 +713,7 @@ Item {
                     Text {
                         visible: input.text === "" && input.preeditText === ""
                         width: parent.width
-                        text: root.claude ? qsTr("Message Claude Code…")
+                        text: root.claude ? qsTr("Message Claude Code… (@ for files, paste an image)")
                                           : qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
                         color: theme.muted
                         font.pixelSize: theme.textTitle
@@ -833,6 +987,29 @@ Item {
                         onTapped: chat.send()
                     }
                 }
+            }
+        }
+    }
+
+    // A picture dragged from a file manager onto the box of a Claude Code Session.
+    DropArea {
+        id: pictureDrop
+
+        property bool hot: false
+
+        objectName: "composerDrop"
+        anchors.fill: box
+        onEntered: drag => {
+            hot = root.claude && !root.readOnly && drag.hasUrls;
+            if (!hot)
+                drag.accepted = false;
+        }
+        onExited: hot = false
+        onDropped: drop => {
+            hot = false;
+            if (root.claude && !root.readOnly && drop.hasUrls) {
+                chat.attachImageFiles(drop.urls);
+                drop.accept();
             }
         }
     }
