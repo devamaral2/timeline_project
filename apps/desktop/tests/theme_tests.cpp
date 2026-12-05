@@ -150,6 +150,98 @@ private slots:
         QCOMPARE(theme.brand(), QColor("#FFD60A"));
         QVERIFY(theme.surface() != theme.bg());
     }
+
+    // Text follows the desktop's size: the user's shell.toml `[font] base-size`
+    // wins, then the theme's own shell.toml, then 12.
+    void textSizeFallsBackToTwelve() {
+        QTemporaryDir dir;
+        Theme theme(dir.path());
+        QCOMPARE(theme.baseSize(), 12);
+        QCOMPARE(theme.textScale(), 1.0);
+        QCOMPARE(theme.textBody(), 12);
+        QCOMPARE(theme.textLabel(), 13);
+        QCOMPARE(theme.textMicro(), 9);
+        QCOMPARE(theme.textHero(), 26);
+    }
+
+    void textSizeReadsTheUsersShellToml() {
+        QTemporaryDir dir;
+        QVERIFY(write(dir.filePath("user.toml"), "[bar]\nsize = 30\n\n[font]\n# the rem root\nbase-size = 16 # px\n"
+                                                 "[other]\nbase-size = 99\n"));
+        Theme theme(dir.path(), nullptr, {}, {}, dir.filePath("user.toml"));
+        QCOMPARE(theme.baseSize(), 16);
+        QCOMPARE(theme.textScale(), 16.0 / 12.0);
+        QCOMPARE(theme.textBody(), 16);
+        QCOMPARE(theme.textLabel(), 17); // 13 * 4/3 = 17.33
+        QCOMPARE(theme.textSmall(), 15); // 11 * 4/3 = 14.67
+        QCOMPARE(theme.textTitle(), 19); // 14 * 4/3 = 18.67
+        QCOMPARE(theme.textHero(), 35);  // 26 * 4/3 = 34.67
+    }
+
+    void textSizeFallsBackToTheThemesShellToml() {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("theme"));
+        QVERIFY(write(dir.path() + "/theme/shell.toml", "[font]\nbase-size = 14\n"));
+        {
+            // The user's file has no base-size, so the theme's applies.
+            QVERIFY(write(dir.filePath("user.toml"), "[bar]\nsize = 30\n"));
+            Theme theme(dir.path(), nullptr, {}, {}, dir.filePath("user.toml"));
+            QCOMPARE(theme.baseSize(), 14);
+        }
+        // And the user's wins over the theme's.
+        QVERIFY(write(dir.filePath("user.toml"), "[font]\nbase-size = 18\n"));
+        Theme theme(dir.path(), nullptr, {}, {}, dir.filePath("user.toml"));
+        QCOMPARE(theme.baseSize(), 18);
+    }
+
+    void textSizeIgnoresNonsense() {
+        QTemporaryDir dir;
+        QVERIFY(write(dir.filePath("user.toml"), "[font]\nbase-size = \"big\"\n"));
+        Theme theme(dir.path(), nullptr, {}, {}, dir.filePath("user.toml"));
+        QCOMPARE(theme.baseSize(), 12);
+        QVERIFY(write(dir.filePath("user.toml"), "[font]\nbase-size = 0\n"));
+        Theme floored(dir.path(), nullptr, {}, {}, dir.filePath("user.toml"));
+        QCOMPARE(floored.baseSize(), 12);
+    }
+
+    void textSizeFollowsTheFileLiveAcrossAnAtomicReplace() {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("config"));
+        const QString user = dir.filePath("config/shell.toml");
+        QVERIFY(write(user, "[font]\nbase-size = 12\n"));
+        Theme theme(dir.path(), nullptr, {}, {}, user);
+        QSignalSpy resized(&theme, &Theme::textSizeChanged);
+        QCOMPARE(theme.baseSize(), 12);
+
+        // `omarchy display text size` may rewrite the file in place...
+        QVERIFY(write(user, "[font]\nbase-size = 15\n"));
+        QTRY_COMPARE(theme.baseSize(), 15);
+        QCOMPARE(resized.count(), 1);
+
+        // ...and an editor replaces it atomically: a new inode under the same
+        // name, after which the old watch is gone and must be re-added.
+        for (int size : {18, 20}) {
+            QVERIFY(write(user + ".tmp", QByteArray("[font]\nbase-size = ") + QByteArray::number(size) + "\n"));
+            QVERIFY(QFile::remove(user));
+            QVERIFY(QFile::rename(user + ".tmp", user));
+            QTRY_COMPARE(theme.baseSize(), size);
+        }
+        // The file created from nothing is followed too.
+        QVERIFY(QFile::remove(user));
+        QTRY_COMPARE(theme.baseSize(), 12);
+        QVERIFY(write(user, "[font]\nbase-size = 16\n"));
+        QTRY_COMPARE(theme.baseSize(), 16);
+        QCOMPARE(theme.textBody(), 16);
+    }
+
+    void textSizeFollowsTheThemesShellTomlWhenTheThemeSwitches() {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("theme"));
+        Theme theme(dir.path(), nullptr, {}, {}, dir.filePath("user.toml"));
+        QCOMPARE(theme.baseSize(), 12);
+        QVERIFY(write(dir.path() + "/theme/shell.toml", "[font]\nbase-size = 13\n"));
+        QTRY_COMPARE(theme.baseSize(), 13);
+    }
 };
 
 QTEST_MAIN(ThemeTests)
