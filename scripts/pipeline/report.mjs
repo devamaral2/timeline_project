@@ -30,6 +30,8 @@ const LOG_WINDOW_BYTES = 48 * 1024;
 // Quanto alem da janela o relator le so para ver se uma credencial atravessa o corte (um segredo nao e partido entre
 // dois pedacos). Uma credencial maior que isso, de uma linha sem espaco, ainda pode vazar a cauda: limite documentado.
 const LOG_LOOKAHEAD_BYTES = 4096;
+// Tentativas de ler um log que falha (erro de E/S): com o recuo de 1, 2, 4 e 8 s, cerca de 15 s.
+const READ_FAILURE_ATTEMPTS = 4;
 const LOG_SEGMENT = "steps";
 
 export const defaultWarn = (message) => console.warn(`[relato de deploy] ${message}`);
@@ -450,7 +452,10 @@ export function createDeployReporter({
         if (closed) break;
         if (outcome === "disable") return shutdown();
         if (outcome === "retry") {
-          if (now() - track.windowStart < retryWindowMs) {
+          // Falha de leitura do arquivo local nao some esperando a API: tem orcamento proprio e curto (~15 s com o recuo
+          // normal), senao o log quebrado seguraria o instantaneo final ate o esvaziamento desistir.
+          const readFailure = work.kind === "log" && work.entry.readFailed;
+          if (readFailure ? track.attempt < READ_FAILURE_ATTEMPTS : now() - track.windowStart < retryWindowMs) {
             await sleep(Math.min(backoff.maxMs, backoff.initialMs * 2 ** track.attempt++));
             continue;
           }

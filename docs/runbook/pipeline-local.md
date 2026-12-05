@@ -144,7 +144,7 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   diz de onde reenviar). A fila do log é própria e ordenada, separada da do instantâneo. Cada pedaço corta na última
   linha inteira (a linha pela metade espera) e não passa de 64 KiB de texto. O instantâneo final só sai depois de o log
   inteiro subir, porque a API só o aceita com o log que ele declara; por isso a tarefa só vira `completed` depois que o
-  log do `braid-deploy` chegou. Se o primeiro instantâneo não chegou, o relator registra a execução (um `running`) antes de subir qualquer log. Um arquivo de log que não abre ou não lê recua e, sem se recuperar em 10 minutos, descarta o log daquela etapa com um aviso. A API guarda até 1 MiB por etapa e 8 MiB por execução (começo e fim, com o corte
+  log do `braid-deploy` chegou. Se o primeiro instantâneo não chegou, o relator registra a execução (um `running`) antes de subir qualquer log. Um arquivo de log que não abre ou não lê recua por um orçamento curto (4 tentativas, cerca de 15 s) e, sem se recuperar, descarta o log daquela etapa com um aviso. A API guarda até 1 MiB por etapa e 8 MiB por execução (começo e fim, com o corte
   marcado); o teto da execução é aproximado: a etapa que passou dele guarda no mínimo 128 KiB e as anteriores não são
   podadas. Uma operação de log que a API recusa (`400`) ou que não responde em 10 minutos descarta o log daquela etapa
   com um aviso, e o resto segue.
@@ -165,7 +165,7 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   `~/.config/braid-pipeline/op.env` e reinicie o timer; a execução seguinte avisa uma vez que está sem relato. Para
   revogar a chave de vez, revogue-a no Auth.
 - **Ver o relato sem produção.** O relato só liga em execução que implanta, então o único teste de ponta a ponta contra a
-  API de uma worktree roda o gate inteiro. Aponte `DEPLOY_REPORT_API_URL` para o gateway Auth da worktree (a chave de dispositivo é conferida por ele, não pela API) e a chave local em
+  API de uma worktree roda o gate inteiro. Aponte `DEPLOY_REPORT_API_URL` para o gateway Auth da worktree, em `http://localhost:<AUTH_PORT do .env.local>` (a chave de dispositivo é conferida por ele, não pela API; só endereço de loopback aceita `http:`, e o alias `https://<slug>.braid.local:8443` não serve porque o Node não confia na CA do Caddy sem `NODE_EXTRA_CA_CERTS`) e a chave local em
   `DEPLOY_REPORT_DEVICE_KEY` e use `BRAID_DEPLOY_HOST=x.invalid pnpm pipeline --no-app`: o deploy falha na hora (o host
   não resolve), nada vai à VPS e a tarefa termina `failed`. Os testes automatizados (`pnpm pipeline:test`) usam uma API
   falsa e nunca implantam.

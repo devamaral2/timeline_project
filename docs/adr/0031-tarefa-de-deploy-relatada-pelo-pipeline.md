@@ -134,8 +134,9 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
     que a API não aceita, até o esvaziamento desistir sem tarefa nenhuma. Desistir do registro (400, janela esgotada) encerra
     a espera e o fluxo segue como antes.
 22. **Erro de E/S do log não é linha incompleta.** `readChunk` lança quando o arquivo não abre ou não lê; o envio recua com o
-    mesmo recuo do restante e, se não se recupera na janela de 10 minutos, descarta o log daquela etapa com um aviso e o
-    instantâneo declara só os bytes confirmados.
+    mesmo recuo do restante, mas com orçamento próprio e curto (4 tentativas, cerca de 15 s) em vez da janela de 10 minutos da
+    API: um arquivo ilegível não melhora esperando a rede, e esperar mais seguraria o instantâneo final até o esvaziamento
+    desistir. Esgotado o orçamento, descarta o log daquela etapa com um aviso e o instantâneo declara só os bytes confirmados.
 23. **O instantâneo terminal aceito não é substituído.** Com a tarefa `completed` ou `failed`, um relato posterior (até o de
     mesmo status terminal) responde 200 com a mesma tarefa e não regrava o instantâneo: o detalhe não volta a um estado mais
     velho. O 410 da interrompida segue igual.
@@ -143,8 +144,9 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
     deslocamento atual) de uma execução com `logs_removed_at` responde 410 e nada é guardado nem lido; para o relator o 410
     é definitivo, como o da interrompida. A operação de relato documenta também o 409 (log declarado ainda incompleto: o
     relator manda o que falta e repete).
-25. **O teto do log não relê os pedaços a cada anexo.** `trim` soma `text_bytes` por agregação no SQLite e só lê a lista de
-    pedaços quando a etapa passa do teto; a execução comum nunca passa. Com a etapa já no teto, cada anexo ainda lê a lista
+25. **O teto do log não carrega os pedaços no JavaScript a cada anexo.** `trim` soma `text_bytes` por agregação no SQLite e só
+    lê a lista de pedaços quando a etapa passa do teto; a execução comum nunca passa. A soma ainda visita as linhas de
+    pedaço da etapa a cada anexo (custo linear, com constante menor). Com a etapa já no teto, cada anexo ainda lê a lista
     (no máximo 1 MiB de texto, algumas centenas de linhas): custo limitado, aceito; guardar o total em `deploy_step_logs`
     exigiria outra migration e fica para quando isso doer.
 26. **O esvaziamento fica dentro do lock do pipeline.** O relator termina de subir (até 5 minutos na saída normal, 30 s num

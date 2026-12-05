@@ -522,7 +522,7 @@ test("o arquivo de log que nao abre nem le e erro de E/S, nao linha incompleta: 
   const { dir, done } = scratch();
   const api = await fakeApi();
   try {
-    const { reporter, run, warnings } = setup(api, dir, { retryWindowMs: 120 });
+    const { reporter, run, warnings } = setup(api, dir);
     run.stepStarted("unit");
     // Um diretorio no lugar do arquivo: `stat` acha bytes, mas `read` falha (EISDIR) e continua falhando.
     mkdirSync(file(dir, "unit"));
