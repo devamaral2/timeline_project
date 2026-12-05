@@ -10,14 +10,20 @@ export const updateProjectOperation = {
   authentication: "gateway-session",
 } as const satisfies ApiRouteOperation;
 
-/** `PATCH /api/projects/:projectId`: troca a descricao do projeto. */
+/** `PATCH /api/projects/:projectId`: troca a descricao, o glifo e/ou a cor do projeto. */
 export function updateProjectRoute(updateProject: UpdateProjectUseCase): ApiRoute {
   return {
     ...updateProjectOperation,
     handler: ({ params, body, actor }): Promise<ProjectInfoDto> => {
       assertUpdateProjectFields(body as Record<string, unknown>);
+      const input = body as UpdateProjectInput;
       return updateProject.execute(
-        { projectId: params.projectId as string, description: (body as UpdateProjectInput).description },
+        {
+          projectId: params.projectId as string,
+          description: input.description,
+          glyph: input.glyph,
+          color: input.color,
+        },
         actor,
       );
     },

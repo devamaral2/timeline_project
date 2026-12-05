@@ -75,6 +75,15 @@ export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancel
 
 export const RECURRENCE_FREQS = ["daily", "weekly", "monthly", "yearly"] as const;
 
+export const PROJECT_GLYPHS = [
+  "knot", "tile", "diamond", "benzene", "grid", "branch", "power", "hourglass",
+  "house", "wave", "sun", "currency", "target", "cluster", "spark", "flag",
+] as const;
+
+export const PROJECT_COLORS = [
+  "teal", "blue", "violet", "rose", "coral", "amber", "green", "neutral",
+] as const;
+
 export type Actor = (typeof ACTORS)[number];
 export type HumanTaskKind = (typeof HUMAN_KINDS)[number];
 export type AgentTaskKind = (typeof AGENT_KINDS)[number];
@@ -90,3 +99,5 @@ export type ArtifactType = (typeof ARTIFACT_TYPES)[number];
 export type TaskTaskRelationKind = (typeof TASK_TASK_RELATIONS)[number];
 export type TaskArtifactRelationKind = (typeof TASK_ARTIFACT_RELATIONS)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
+export type ProjectGlyph = (typeof PROJECT_GLYPHS)[number];
+export type ProjectColor = (typeof PROJECT_COLORS)[number];

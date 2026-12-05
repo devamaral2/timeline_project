@@ -20,7 +20,7 @@ import type {
   StepThought,
 } from "../../../../api-core/requests/request-store";
 import { isChatKind } from "../../../../domain/agent-status";
-import type { Situation } from "../../../../domain";
+import { PROJECT_COLORS, PROJECT_GLYPHS, type Situation } from "../../../../domain";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import { tasks } from "../../database/tables";
 import { type EntryRow } from "./request-entries";
@@ -42,6 +42,8 @@ export const requestRow = rowDecoder({
   projectId: c.text,
   projectName: c.text,
   projectPersonal: c.boolean,
+  projectGlyph: c.oneOf(PROJECT_GLYPHS).nullable(),
+  projectColor: c.oneOf(PROJECT_COLORS).nullable(),
 });
 export type RequestRow = ReturnType<typeof requestRow.decode>;
 export type StepRow = ReturnType<typeof stepRow.decode>;
@@ -60,7 +62,8 @@ export const REQUEST_FILTER = sql`e.actor = 'agent' AND e.kind <> 'step' AND e.d
 export const REQUEST_SELECT = sql`
   SELECT e.id AS id, e.user_id AS "userId", e.kind AS kind, e.status AS status, e.situation AS situation, e.name AS name,
     e.data AS data, e.created_at AS "createdAt", e.updated_at AS "updatedAt", e.finished_at AS "finishedAt",
-    s.from_task_id AS "sessionId", p.id AS "projectId", p.name AS "projectName", p.personal AS "projectPersonal"
+    s.from_task_id AS "sessionId", p.id AS "projectId", p.name AS "projectName", p.personal AS "projectPersonal",
+    p.glyph AS "projectGlyph", p.color AS "projectColor"
   FROM tasks e
   JOIN projects p ON p.id = e.project_id
   LEFT JOIN task_task_relation s ON s.to_task_id = e.id AND s.relation = 'follow_up'`;
@@ -138,7 +141,13 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     route: data.route ?? "steps",
     status,
     title: row.name,
-    project: { id: row.projectId, name: row.projectName, personal: row.projectPersonal },
+    project: {
+      id: row.projectId,
+      name: row.projectName,
+      personal: row.projectPersonal,
+      ...(row.projectGlyph ? { glyph: row.projectGlyph } : {}),
+      ...(row.projectColor ? { color: row.projectColor } : {}),
+    },
     ...(situation ? { situation: situation as Situation } : {}),
     ...(isChatKind(row.kind) ? { skipReview, bookmarked } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",

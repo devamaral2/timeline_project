@@ -2,6 +2,7 @@ import { isChatKind, type Artifact, type ProjectRef, type Task, type Recurrence 
 import type { TaskCard, TaskRequestLink } from "../../domain/ports";
 import type { ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
+import { toProjectDto } from "./project.dto";
 
 function recurrenceOf(task: Task, recurrence: Recurrence | undefined): TaskRecurrenceDto | undefined {
   if (!task.occurrence || !recurrence) return undefined;
@@ -62,7 +63,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     priority: task.priority,
     name: task.name,
     description: task.description,
-    project: { id: project.id, name: project.name, personal: project.personal },
+    project: toProjectDto(project),
     ...(task.situation ? { situation: task.situation } : {}),
     ...(task.location ? { location: task.location } : {}),
     startedAt: task.startedAt?.toISOString(),
