@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMap>
@@ -536,6 +537,58 @@ QString demoSlug(const QString &cwd) {
     return slug;
 }
 
+// What the first demo session did (made-up): searched, read, edited a file,
+// ran the tests, and sent a subagent that is still working, so a look shows a
+// diff, a command with its output, a subagent and the working state.
+QByteArray demoConversation(const QString &id, const QString &cwd, const QDateTime &now) {
+    QByteArray lines;
+    int n = 0;
+    QString previous;
+    const auto stamp = [&](int secondsAgo) { return now.addSecs(-secondsAgo).toString(Qt::ISODateWithMs); };
+    const auto add = [&](const QString &type, int secondsAgo, QJsonObject extra) {
+        QJsonObject line{{"type", type}, {"uuid", QString("d1000000-0000-4000-8000-%1").arg(++n, 12, 10, QChar('0'))},
+                         {"parentUuid", previous.isEmpty() ? QJsonValue() : QJsonValue(previous)}, {"sessionId", id},
+                         {"cwd", cwd}, {"gitBranch", "fix/login-redirect"}, {"timestamp", stamp(secondsAgo)}};
+        for (auto it = extra.begin(); it != extra.end(); ++it)
+            line[it.key()] = it.value();
+        previous = line["uuid"].toString();
+        lines += QJsonDocument(line).toJson(QJsonDocument::Compact) + "\n";
+    };
+    const auto assistant = [&](int secondsAgo, QJsonObject block) {
+        add("assistant", secondsAgo, {{"message", QJsonObject{{"model", "claude-sonnet-5-5"}, {"role", "assistant"}, {"content", QJsonArray{block}}}}});
+    };
+    const auto call = [&](int secondsAgo, const QString &tool, const QString &name, QJsonObject input) {
+        assistant(secondsAgo, {{"type", "tool_use"}, {"id", tool}, {"name", name}, {"input", input}});
+    };
+    const auto result = [&](int secondsAgo, const QString &tool, const QString &text, QJsonObject structured = {}) {
+        QJsonObject extra{{"message", QJsonObject{{"role", "user"},
+                                                  {"content", QJsonArray{QJsonObject{{"type", "tool_result"}, {"tool_use_id", tool}, {"content", text}}}}}}};
+        if (!structured.isEmpty())
+            extra["toolUseResult"] = structured;
+        add("user", secondsAgo, extra);
+    };
+    add("user", 300, {{"message", QJsonObject{{"role", "user"}, {"content", "The login redirect loops after the session expires"}}}});
+    assistant(296, {{"type", "text"}, {"text", "I'll find where the redirect after login is built."}});
+    call(295, "toolu_demo_grep", "Grep", {{"pattern", "redirectTo"}, {"path", cwd + "/src"}});
+    result(294, "toolu_demo_grep", "src/auth/redirect.ts\nsrc/auth/session.ts\nsrc/pages/login.tsx");
+    call(290, "toolu_demo_read", "Read", {{"file_path", cwd + "/src/auth/redirect.ts"}});
+    result(289, "toolu_demo_read", "     1\texport function nextUrl(req: Request) {\n     2\t  const target = req.query.redirectTo;\n     3\t  return target ?? \"/login\";\n     4\t}\n");
+    assistant(285, {{"type", "text"}, {"text", "An expired session sends people back to `/login`, which sends them to the same redirect again. The target has to leave the login page out."}});
+    call(280, "toolu_demo_edit", "Edit",
+         {{"file_path", cwd + "/src/auth/redirect.ts"}, {"old_string", "  return target ?? \"/login\";"}, {"new_string", "  return target && target !== \"/login\" ? target : \"/\";"}});
+    result(278, "toolu_demo_edit", "The file has been updated successfully.",
+           {{"filePath", cwd + "/src/auth/redirect.ts"},
+            {"structuredPatch", QJsonArray{QJsonObject{{"oldStart", 1}, {"oldLines", 4}, {"newStart", 1}, {"newLines", 4},
+                                                       {"lines", QJsonArray{"export function nextUrl(req: Request) {", "  const target = req.query.redirectTo;",
+                                                                            "-  return target ?? \"/login\";", "+  return target && target !== \"/login\" ? target : \"/\";", "}"}}}}}});
+    call(270, "toolu_demo_bash", "Bash", {{"command", "pnpm test auth"}, {"description", "Run the auth tests"}});
+    result(255, "toolu_demo_bash", "PASS src/auth/redirect.test.ts\nTests: 6 passed, 6 total");
+    assistant(250, {{"type", "text"}, {"text", "The tests pass. I'll ask a subagent to check the other places that build a redirect."}});
+    call(245, "toolu_demo_agent", "Agent",
+         {{"description", "Find other redirect builders"}, {"subagent_type", "general-purpose"}, {"prompt", "List every place that builds a redirect URL"}});
+    return lines;
+}
+
 struct DemoSession {
     QString id, cwd, branch, title, firstPrompt;
     int minutesAgo;
@@ -593,6 +646,10 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
         if (!session.title.isEmpty())
             line({{"type", "custom-title"}, {"customTitle", session.title}});
         line({{"type", "last-prompt"}, {"lastPrompt", session.firstPrompt}});
+        if (session.id.startsWith("d0000001")) {
+            lines = demoConversation(session.id, session.cwd, now);
+            lines += QJsonDocument(QJsonObject{{"type", "custom-title"}, {"customTitle", session.title}}).toJson(QJsonDocument::Compact) + "\n";
+        }
         const QString path = folder.dataDir + "/projects/" + demoSlug(session.cwd) + "/" + session.id + ".jsonl";
         writeFile(path, lines);
         QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);

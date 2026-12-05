@@ -91,7 +91,7 @@ Item {
                         Rectangle {
                             id: pulse
 
-                            visible: tabItem.modelData.running
+                            visible: tabItem.modelData.running && tabItem.modelData.kind !== "claude"
                             anchors.centerIn: parent
                             width: 8
                             height: 8
@@ -108,11 +108,19 @@ Item {
                         // A Claude Code Session wears the Claude mark (never a project glyph).
                         Icon {
                             objectName: "chatTabClaude_" + tabItem.index
-                            visible: tabItem.modelData.kind === "claude" && !tabItem.modelData.running
+                            visible: tabItem.modelData.kind === "claude"
                             anchors.centerIn: parent
                             name: "claude"
                             size: 13
                             color: tabItem.modelData.active ? theme.brand : theme.muted
+
+                            // It breathes while the session works.
+                            SequentialAnimation on opacity {
+                                running: tabItem.modelData.kind === "claude" && tabItem.modelData.running
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 0.35; duration: 700 }
+                                NumberAnimation { to: 1; duration: 700 }
+                            }
                         }
                         ProjectGlyph {
                             visible: !tabItem.modelData.running && tabItem.modelData.kind !== "claude" && tabItem.modelData.projectName !== ""

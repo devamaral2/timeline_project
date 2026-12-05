@@ -62,6 +62,7 @@ int main(int argc, char *argv[]) {
     // conversation is then the one in front) and optionally expand it.
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
+    parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
     parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
@@ -180,6 +181,19 @@ int main(int argc, char *argv[]) {
         workspace.setDrawerExpanded(parser.isSet("expand"));
     }
 
+    if (demo && parser.isSet("open-claude")) {
+        // The catalog reads the folder a few slices at a time: ask once it is done.
+        // With the edit and the test run open, so a look shows a diff and a command's output.
+        const auto openDemoSession = [&workspace, &chat] {
+            workspace.openClaudeSession("d0000001-0000-4000-8000-000000000001");
+            chat.toggleEntry("d1000000-0000-4000-8000-000000000001", "toolu_demo_edit");
+            chat.toggleEntry("d1000000-0000-4000-8000-000000000001", "toolu_demo_bash");
+        };
+        if (claudeSessions.loaded())
+            openDemoSession();
+        else
+            QObject::connect(&claudeSessions, &ClaudeSessions::loadedChanged, &claudeSessions, openDemoSession, Qt::SingleShotConnection);
+    }
     if (demo && parser.isSet("fold-right-bar"))
         workspace.setRightBarCollapsed(true);
 

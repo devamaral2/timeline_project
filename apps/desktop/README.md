@@ -52,6 +52,7 @@ the keyboard.
 | `]` | Fold or expand the right bar (single key) |
 | `Alt+T` | New chat task |
 | `Ctrl+W` | Close the tab |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab (chat tasks and Claude Code Sessions alike) |
 | `Alt+1` | Files |
 | `Alt+2` | Artifacts |
 | `Alt+3` | Browser |
@@ -75,6 +76,12 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   read (never written) from `$CLAUDE_CONFIG_DIR` or `~/.claude`: the ones open now (the live `claude`
   processes' registry) and the saved ones (the transcripts). It follows the files with inotify, no timer.
   Tests and `--demo` give it a fake folder (`tests/claudefake.h`, `Demo::seedClaudeSessions`).
+- `claudeconversation`, `claudefollower`: a Claude Code Session as a tab of the chat (read only for now). The
+  conversation is a reducer that turns the lines of a transcript (or, later, of the live `claude`
+  stream-json) into the same `Turn`s and trace entries the chat tasks use, with expandable results, diffs and
+  subagent states; the follower keeps it in step with the file as another process appends to it. `chat`
+  holds a tab `kind` ("task" or "claude"); `workspace.activeClaudeSessionId` says which session is in front.
+  `--demo --open-claude` opens one.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.
