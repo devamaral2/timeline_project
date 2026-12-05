@@ -78,6 +78,9 @@ WorkingDirectory=$MAIN_ROOT
 Environment="PATH=${SERVICE_PATH%:}"
 Environment="BRAID_MAIN_ROOT=$MAIN_ROOT"
 Environment="BRAID_PIPELINE_DIR=$CLONE"
+# Opcional: OP_SERVICE_ACCOUNT_TOKEN e OP_ENVIRONMENT_ID (chmod 600), com que o relator do deploy busca no 1Password o
+# endereco da API e a chave de dispositivo (escopo pipeline-runtime). Sem o arquivo, o pipeline roda sem relato.
+EnvironmentFile=-%h/.config/braid-pipeline/op.env
 ExecStart="$RUN" --if-changed
 # Os testes sobem varios workers (2 a 4 GB cada) e o gradle: o teto protege o resto da maquina.
 Nice=10
