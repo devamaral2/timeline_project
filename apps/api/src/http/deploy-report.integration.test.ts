@@ -118,6 +118,31 @@ describe("a tarefa de deploy nasce e se atualiza pelo relato", () => {
     expect(await tasksOfKind(user)).toHaveLength(1);
   });
 
+  test("o instantâneo terminal já aceito não é substituído, nem por um atrasado com o mesmo status; o repetido idêntico segue 200", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    const accepted = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "Implantado." });
+    await report(user, runId, accepted);
+
+    const detailOf = async () =>
+      (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as { status: string; conclusion: string; finishedAt: string };
+    const delayed = await report(user, runId, snapshot({ status: "completed", finishedAt: "2026-12-04T13:05:00.000Z", conclusion: "atrasado" }));
+    expect(delayed.status).toBe(200);
+    expect(delayed.json).toEqual({ taskId, created: false });
+    expect(await detailOf()).toMatchObject({ status: "completed", conclusion: "Implantado.", finishedAt: "2026-12-04T13:09:00.000Z" });
+
+    const failedLate = await report(user, runId, snapshot({ status: "failed", finishedAt: "2026-12-04T13:10:00.000Z", conclusion: "falhou" }));
+    expect(failedLate.status).toBe(200);
+    expect(await detailOf()).toMatchObject({ status: "completed", conclusion: "Implantado." });
+
+    const repeated = await report(user, runId, accepted);
+    expect(repeated.status).toBe(200);
+    expect(repeated.json).toEqual({ taskId, created: false });
+    expect(await detailOf()).toMatchObject({ status: "completed", conclusion: "Implantado.", finishedAt: "2026-12-04T13:09:00.000Z" });
+    expect((await taskOf(user, taskId)).status).toBe("completed");
+  });
+
   test("o usuário não edita nem apaga a tarefa de deploy pelas rotas de tarefa humana", async () => {
     const user = newUser();
     const { taskId } = (await report(user, newRun(), snapshot())).json as { taskId: string };
@@ -454,6 +479,25 @@ describe("a execução parada vira interrompida e fica final", () => {
 });
 
 describe("a retenção do texto dos logs", () => {
+  test("o pedaço novo de uma execução cujo log já foi removido é 410 e nada é guardado nem lido", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    const logUrl = `/api/deploy-report/runs/${runId}/steps/typecheck/log`;
+    await call("PUT", logUrl, { headers: device(user), body: { offset: 0, bytes: 3, text: "abc" } });
+    const done = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" });
+    done.sessions[0]?.steps.splice(0, 2, step("lint", "passed", { finishedAt: "2026-12-04T13:00:40.000Z" }), step("typecheck", "passed", { logBytes: 3 }));
+    await report(user, runId, done);
+    await sweepAt(new Date(Date.parse("2026-12-04T13:09:00.000Z") + DEPLOY_LOG_RETENTION_MS + 60_000));
+
+    const late = await call("PUT", logUrl, { headers: device(user), body: { offset: 3, bytes: 3, text: "def" } });
+
+    expect(late.status).toBe(410);
+    expect(late.json).toMatchObject({ error: expect.stringMatching(/removid/) });
+    const read = (await call("GET", `/api/tasks/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) })).json;
+    expect(read).toEqual({ chunks: [], nextOffset: 3, cut: false, running: false, removed: true });
+  });
+
   test("passados 30 dias do fim a leitura diz removido, e a tarefa e o instantâneo seguem", async () => {
     const user = newUser();
     const runId = newRun();

@@ -5,7 +5,7 @@ import {
   LlmUnavailableError,
 } from "../api-core/agent/errors/agent.errors";
 import { DeployRunInterruptedError } from "../api-core/deploy/deploy-lifecycle";
-import { DeployLogIncompleteError } from "../api-core/deploy/deploy-runs";
+import { DeployLogIncompleteError, DeployLogRemovedError } from "../api-core/deploy/deploy-runs";
 import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-requests";
 import {
   ArtifactNotFoundError,
@@ -43,6 +43,7 @@ export function httpStatusFor(error: unknown): number {
   if (error instanceof TranscriptionLeaseLostError) return 409;
   if (error instanceof DeployLogIncompleteError) return 409;
   if (error instanceof DeployRunInterruptedError) return 410;
+  if (error instanceof DeployLogRemovedError) return 410;
   if (error instanceof ArtifactValidationError) return 400;
   if (error instanceof ArtifactOwnershipError) return 403;
   if (error instanceof ArtifactNotFoundError) return 404;

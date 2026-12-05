@@ -14,7 +14,7 @@ const ownedRunRow = rowDecoder({ userId: c.text, runId: c.text, snapshot: c.json
 const runKeyRow = rowDecoder({ userId: c.text, runId: c.text });
 const staleRow = rowDecoder({ taskId: c.text, snapshot: c.json<DeployRunSnapshot>(), updatedAt: c.timestamp });
 const statusRow = rowDecoder({ status: c.text });
-const appendRunRow = rowDecoder({ snapshot: c.json<DeployRunSnapshot>(), status: c.text });
+const appendRunRow = rowDecoder({ snapshot: c.json<DeployRunSnapshot>(), status: c.text, logsRemoved: c.boolean });
 const logRow = rowDecoder({ received: c.integer, cut: c.boolean });
 const receivedRow = rowDecoder({ stepId: c.text, received: c.integer });
 const totalRow = rowDecoder({ total: c.integer });
@@ -62,6 +62,9 @@ export class SqliteDeployRuns implements DeployRuns {
           if (snapshot.status !== "interrupted") throw new DeployRunInterruptedError();
           return { taskId: existing.taskId, created: false };
         }
+        // O que terminou ja tem o instantaneo final aceito: o atrasado, ate o do mesmo status, nao o substitui (o detalhe
+        // nao volta a um estado mais velho) e o repetido idêntico segue 200.
+        if (current?.status === "completed" || current?.status === "failed") return { taskId: existing.taskId, created: false };
       }
       if (snapshot.status === "completed" || snapshot.status === "failed") await this.requireCompleteLogs(tx, userId, runId, snapshot);
 
@@ -106,11 +109,14 @@ export class SqliteDeployRuns implements DeployRuns {
     const { userId, runId, stepId, offset, bytes, text, receivedAt } = input;
     return this.db.transaction(async (tx) => {
       const run = await tx.get(sql`
-        SELECT d.snapshot AS snapshot, t.status AS status FROM deploy_runs d JOIN tasks t ON t.id = d.task_id
+        SELECT d.snapshot AS snapshot, t.status AS status, d.logs_removed_at IS NOT NULL AS "logsRemoved"
+        FROM deploy_runs d JOIN tasks t ON t.id = d.task_id
         WHERE d.user_id = ${userId} AND d.run_id = ${runId}`, appendRunRow);
       if (!run || !stepsOf(run.snapshot).some((step) => step.id === stepId)) return { outcome: "unknown" } as const;
       // A execucao interrompida e final: o `logBytes` ja foi reescrito para o que chegou, e nada mais e anexado.
       if (run.status === "interrupted") return { outcome: "interrupted" } as const;
+      // A retencao ja apagou o texto desta execucao e a varredura nao a revisita: texto novo ficaria guardado e legivel.
+      if (run.logsRemoved) return { outcome: "removed" } as const;
 
       const where = sql`user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId}`;
       await tx.execute(sql`INSERT OR IGNORE INTO deploy_step_logs (user_id, run_id, step_id) VALUES (${userId}, ${runId}, ${stepId})`);
@@ -140,11 +146,15 @@ export class SqliteDeployRuns implements DeployRuns {
       SELECT coalesce(sum(text_bytes), 0) AS total FROM deploy_log_chunks
       WHERE user_id = ${userId} AND run_id = ${runId} AND step_id <> ${stepId}`, totalRow))?.total ?? 0;
     const allowance = Math.min(this.caps.stepBytes, Math.max(this.caps.floorBytes, this.caps.runBytes - others));
+    // A soma e uma agregacao no SQLite: so passando do teto a lista de pedacos e lida (a execucao comum nunca passa).
+    const stored = (await tx.get(sql`
+      SELECT coalesce(sum(text_bytes), 0) AS total FROM deploy_log_chunks
+      WHERE user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId}`, totalRow))?.total ?? 0;
+    if (stored <= allowance) return;
     const chunks = await tx.all(sql`
       SELECT disk_offset AS "offset", text_bytes AS bytes FROM deploy_log_chunks
       WHERE user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId} ORDER BY disk_offset`, sizeRow);
-    let total = chunks.reduce((sum, chunk) => sum + chunk.bytes, 0);
-    if (total <= allowance) return;
+    let total = stored;
 
     // O comeco: os primeiros pedacos, contiguos, enquanto a soma cabe em `headBytes` (sempre o primeiro).
     let head = 0;

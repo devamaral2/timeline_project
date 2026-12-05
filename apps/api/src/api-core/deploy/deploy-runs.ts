@@ -20,7 +20,8 @@ export interface DeployRuns {
    * Anexa o pedaco do log da etapa. So anexa quando `offset` e o que a API ja tem (`size`); um pedaco que ja esta la
    * (`offset` menor) e ignorado, e um buraco (`offset` maior) nao anexa nada. Nos dois casos `size` e o tamanho atual.
    * `unknown` quando a execucao (deste dono) ou a etapa nao existem; `interrupted` quando a execucao ja foi dada como
-   * interrompida (final: nada e anexado). `offset` e `bytes` contam bytes do ARQUIVO de log; `text` ja saiu do
+   * interrompida (final: nada e anexado), `removed` quando a retencao ja apagou o texto desta execucao (nada novo e
+   * guardado). `offset` e `bytes` contam bytes do ARQUIVO de log; `text` ja saiu do
    * computador sem os segredos.
    */
   appendLog(input: {
@@ -31,7 +32,7 @@ export interface DeployRuns {
     bytes: number;
     text: string;
     receivedAt: Date;
-  }): Promise<{ outcome: "appended" | "duplicate" | "gap"; size: number } | { outcome: "unknown" } | { outcome: "interrupted" }>;
+  }): Promise<{ outcome: "appended" | "duplicate" | "gap"; size: number } | { outcome: "unknown" } | { outcome: "interrupted" } | { outcome: "removed" }>;
 
   /**
    * Os pedacos do log da etapa que comecam em `offset` ou depois. O dono e o da tarefa; `log` e `undefined` quando a
@@ -77,6 +78,17 @@ export class DeployLogIncompleteError extends Error {
   constructor(message = "O log da etapa ainda nao chegou inteiro") {
     super(message);
     this.name = "DeployLogIncompleteError";
+  }
+}
+
+/**
+ * O pedaco de log de uma execucao cujo texto a retencao (30 dias) ja apagou: nada novo e guardado. Vira 410, como a
+ * execucao interrompida: e definitivo, o relator para de relatar.
+ */
+export class DeployLogRemovedError extends Error {
+  constructor(message = "O log desta execucao ja foi removido pela retencao e nao recebe mais texto") {
+    super(message);
+    this.name = "DeployLogRemovedError";
   }
 }
 
