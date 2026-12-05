@@ -262,6 +262,32 @@ private slots:
         QTRY_COMPARE(f.worktree->path(), kRepo);
     }
 
+    void aRefreshThatFindsNothingNewAnnouncesNothing() {
+        // A new array makes the picker rebuild its rows, and polling refreshes often.
+        Fixture f;
+        f.open();
+        QVERIFY(f.settle());
+        QSignalSpy worktrees(f.worktree.get(), &Worktree::worktreesChanged);
+        QSignalSpy identity(f.worktree.get(), &Worktree::worktreeChanged);
+        QSignalSpy error(f.worktree.get(), &Worktree::errorChanged);
+        f.worktree->refresh();
+        QTRY_VERIFY(f.runner.callCount("run", "git -C /repos/proj worktree list") >= 2);
+        QTRY_VERIFY(!f.worktree->loading());
+        QCOMPARE(worktrees.count(), 0);
+        QCOMPARE(identity.count(), 0);
+        QCOMPARE(error.count(), 0);
+    }
+
+    void openingThePanelRetriesAfterAnError() {
+        Fixture f;
+        f.git.failList = true;
+        f.open();
+        QTRY_COMPARE(f.worktree->errorCode(), QString("gitFailed"));
+        f.git.failList = false;
+        f.workspace.openTool("worktree");
+        QTRY_VERIFY(f.worktree->available());
+    }
+
     void choosingAnUnknownPathChangesNothing() {
         Fixture f;
         f.open();

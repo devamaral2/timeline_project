@@ -84,7 +84,7 @@ Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *setting
     connect(workspace, &Workspace::activeConversationChanged, this, [this] { reload(); });
     connect(workspace, &Workspace::drawerToolChanged, this, [this] {
         const QString tool = m_workspace->drawerTool();
-        if ((tool == "worktree" || tool == "commits") && m_available && !m_loading)
+        if ((tool == "worktree" || tool == "commits") && !m_loading)
             refresh();
         updatePolling();
     });
@@ -342,8 +342,10 @@ void Worktree::listWorktrees(const QString &repo, int generation) {
         const bool wasAvailable = m_available;
         m_available = true;
         m_repoPath = entries.first().path;
-        m_errorCode.clear();
-        emit errorChanged();
+        if (!m_errorCode.isEmpty()) {
+            m_errorCode.clear();
+            emit errorChanged();
+        }
         if (!wasAvailable)
             emit availableChanged();
 
@@ -391,6 +393,7 @@ void Worktree::select(const QString &path) {
         m_log.clear();
         m_previewUrl.clear();
     }
+    const bool identityChanged = chosen->path != m_path || chosen->branch != m_branch || chosen->isMain != m_isMain;
     m_path = chosen->path;
     m_branch = chosen->branch;
     m_isMain = chosen->isMain;
@@ -402,9 +405,13 @@ void Worktree::select(const QString &path) {
                             {"branch", entry.branch},
                             {"isMain", entry.isMain},
                             {"current", entry.path == m_path}};
-    m_worktrees = list;
-    emit worktreesChanged();
-    emit worktreeChanged();
+    // Only when something differs: a new array makes the picker rebuild its rows.
+    if (list != m_worktrees) {
+        m_worktrees = list;
+        emit worktreesChanged();
+    }
+    if (identityChanged)
+        emit worktreeChanged();
     if (changed) {
         emit commitsChanged();
         emit previewChanged();
