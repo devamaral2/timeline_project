@@ -17,7 +17,7 @@ export function DeployLogPanel({ taskId, step }: { taskId: string; step: DeployS
   return (
     <section className={styles.log} aria-label={`Log de ${step.name}`}>
       {text !== "" ? (
-        <pre className={styles.logText} tabIndex={0}>
+        <pre className={styles.logText}>
           {text}
         </pre>
       ) : log.loaded && !log.failed ? (

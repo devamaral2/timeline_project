@@ -281,7 +281,7 @@ test("409 com buraco faz reenviar a partir do tamanho que a API informa", async 
   const { dir, done } = scratch();
   let lost = false;
   const api = await fakeApi({
-    plan: (request, _n, res) => {
+    plan: (request) => {
       // A API "perde" o que tinha depois do primeiro pedaço e volta a dizer que so tem 4 bytes.
       if (request.url.endsWith("/log") && request.body.offset === 8 && !lost) {
         lost = true;

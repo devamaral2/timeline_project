@@ -138,7 +138,7 @@ test("o log cortado pelo teto mostra um aviso no lugar do trecho que falta", asy
   const region = await screen.findByRole("region", { name: "Log de unit" });
 
   await waitFor(() => expect(region).toHaveTextContent("começo"));
-  expect(region.querySelector("pre")?.textContent).toMatch(/começo\n.*cortad.*\nfim\n/s);
+  expect(region.querySelector("pre")?.textContent).toMatch(/começo\n[\s\S]*cortad[\s\S]*\nfim\n/);
 });
 
 test("a etapa sem log ainda diz que não há log, e a falha numa leitura mantém o que está na tela e tenta de novo", async () => {
