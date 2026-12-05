@@ -182,11 +182,8 @@ Item {
                     anchors.centerIn: parent
                     spacing: 8
 
-                    Rectangle {
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        radius: Math.min(3, theme.radius)
-                        color: theme.brand
+                    StatusDot {
+                        tone: theme.brand
                     }
                     Text {
                         id: traceLabel
@@ -260,13 +257,10 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
 
-                            Rectangle {
+                            StatusDot {
                                 Layout.alignment: Qt.AlignTop
                                 Layout.topMargin: 5
-                                Layout.preferredWidth: 6
-                                Layout.preferredHeight: 6
-                                radius: Math.min(3, theme.radius)
-                                color: root.statusColor(traceLine.modelData.status)
+                                tone: root.statusColor(traceLine.modelData.status)
                             }
                             Text {
                                 Layout.fillWidth: true

@@ -92,6 +92,11 @@ class Chat : public QObject {
     // ({kind: worktree|worktreeTimeout|missing|process, detail} or {}: the process could not be
     // started before any message).
     Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
+    // What the composer reads of the front Claude tab without checking keys: its folder ("" for a
+    // chat task) and the messages waiting for the CLI (empty for a chat task).
+    Q_PROPERTY(QString claudeCwd READ claudeCwd NOTIFY claudeChanged)
+    Q_PROPERTY(QVariantList claudeQueue READ claudeQueue NOTIFY claudeChanged)
+    Q_PROPERTY(bool claudeHasQueue READ claudeHasQueue NOTIFY claudeChanged)
     // Ticket 272: a Claude Code Session is written to through the live `claude`.
     // Closing a tab or the app with a turn running asks first: {} when nothing is
     // pending, else {kind: "tab"|"app", title, count}. confirmClose() / dismissClose().
@@ -173,6 +178,9 @@ public:
     bool attachLoading() const { return m_attachLoading; }
     QVariantMap claudeSlash() const;
     QVariantMap claudeModelInfo() const;
+    QString claudeCwd() const { return m_activeClaude.value("cwd").toString(); }
+    QVariantList claudeQueue() const { return m_activeClaude.value("queue").toList(); }
+    bool claudeHasQueue() const { return !claudeQueue().isEmpty(); }
 
     // How often the open, running conversations are read (1 s; tests shorten it).
     void setPollInterval(int milliseconds);
@@ -360,6 +368,7 @@ private:
         // Ticket 271: a tab is a chat task ("task") or a Claude Code Session
         // ("claude"; `id` stays empty, so nothing asks the API about it).
         QString kind = "task";
+        bool isClaude() const { return kind == "claude"; }
         QString claudeId;
         QString claudeCwd;
         QPointer<ClaudeConversation> conversation;

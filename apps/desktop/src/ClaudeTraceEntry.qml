@@ -97,21 +97,12 @@ ColumnLayout {
             anchors.rightMargin: 4
             spacing: 8
 
-            Rectangle {
+            PulseDot {
                 id: dot
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: 5
-                Layout.preferredWidth: 6
-                Layout.preferredHeight: 6
-                radius: Math.min(3, theme.radius)
-                color: root.dotColor()
-
-                SequentialAnimation on opacity {
-                    running: root.entry.status === "running"
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 0.35; duration: 700 }
-                    NumberAnimation { to: 1; duration: 700 }
-                }
+                tone: root.dotColor()
+                running: root.entry.status === "running"
             }
             Text {
                 id: lineText

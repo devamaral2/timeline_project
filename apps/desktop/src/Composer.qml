@@ -58,7 +58,7 @@ Item {
     // picture can be pasted or dropped (chat.images).
     function updateMentions() {
         fileMentions.update(input.text, input.cursorPosition,
-                            root.claude && !root.readOnly && chat.activeClaude.cwd !== undefined ? chat.activeClaude.cwd : "");
+                            root.claude && !root.readOnly ? chat.claudeCwd : "");
     }
     function pickMention(index) {
         const picked = fileMentions.accept(input.text, input.cursorPosition, index);
@@ -326,11 +326,8 @@ Item {
                     anchors.rightMargin: 8
                     spacing: 8
 
-                    Rectangle {
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        radius: Math.min(3, theme.radius)
-                        color: choice.current ? theme.brand : "transparent"
+                    StatusDot {
+                        tone: choice.current ? theme.brand : "transparent"
                     }
                     Text {
                         Layout.fillWidth: true
@@ -537,11 +534,11 @@ Item {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
-                visible: root.claude && chat.activeClaude.queue !== undefined && chat.activeClaude.queue.length > 0
+                visible: root.claude && chat.claudeHasQueue
                 spacing: 4
 
                 Repeater {
-                    model: root.claude && chat.activeClaude.queue !== undefined ? chat.activeClaude.queue : []
+                    model: root.claude ? chat.claudeQueue : []
 
                     Rectangle {
                         id: queued
@@ -778,11 +775,8 @@ Item {
                             size: 13
                             color: theme.fg
                         }
-                        Rectangle {
-                            Layout.preferredWidth: 6
-                            Layout.preferredHeight: 6
-                            radius: Math.min(3, theme.radius)
-                            color: theme.brand
+                        StatusDot {
+                            tone: theme.brand
                         }
                         Text {
                             id: routeLabel

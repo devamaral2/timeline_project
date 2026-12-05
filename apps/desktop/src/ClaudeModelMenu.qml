@@ -55,11 +55,8 @@ Rectangle {
                 anchors.rightMargin: 8
                 spacing: 8
 
-                Rectangle {
-                    Layout.preferredWidth: 6
-                    Layout.preferredHeight: 6
-                    radius: Math.min(3, theme.radius)
-                    color: choice.modelData.current ? theme.brand : "transparent"
+                StatusDot {
+                    tone: choice.modelData.current ? theme.brand : "transparent"
                 }
                 Text {
                     text: choice.modelData.name

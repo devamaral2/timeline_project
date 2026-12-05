@@ -216,6 +216,22 @@ private slots:
         QCOMPARE(f.h.chat.activeClaude().value("queue").toList().size(), 1);
     }
 
+    void theComposerReadsTheQueueAndTheFolderFromTheChatNotFromTheInfoMap() {
+        Fixture f;
+        f.open();
+        QVERIFY(!f.h.chat.claudeHasQueue());
+        QCOMPARE(f.h.chat.claudeCwd(), f.h.chat.activeClaude().value("cwd").toString());
+        QVERIFY(!f.h.chat.claudeCwd().isEmpty());
+        f.say("first");
+        QTRY_COMPARE(f.h.claudeCode.processes().size(), 1);
+        f.say("second");
+        QTRY_VERIFY(f.h.chat.claudeHasQueue());
+        QCOMPARE(f.h.chat.claudeQueue().size(), 1);
+        const QString uuid = f.h.chat.claudeQueue().first().toMap().value("uuid").toString();
+        f.h.chat.removeQueuedMessage(uuid);
+        QVERIFY(!f.h.chat.claudeHasQueue());
+    }
+
     void escInterruptsTheRunningTurnOnlyWhenNothingElseIsOpenToClose() {
         Fixture f;
         f.open();

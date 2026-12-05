@@ -148,13 +148,13 @@ QString Chat::activeKind() const {
 }
 
 bool Chat::activeRunning() const {
-    if (front() && front()->kind == "claude")
+    if (front() && front()->isClaude())
         return front()->conversation && front()->conversation->running();
     return front() && !front()->id.isEmpty() && front()->request.isOpen();
 }
 
 bool Chat::activeLoading() const {
-    if (front() && front()->kind == "claude")
+    if (front() && front()->isClaude())
         return front()->follower && !front()->follower->loaded();
     return front() && !front()->id.isEmpty() && !front()->loaded && !front()->gaveUp;
 }
@@ -359,7 +359,7 @@ bool Chat::canSend() const {
     const Tab *current = front();
     // A Claude Code Session is read only here (ticket 271); the live process of
     // ticket 272 lifts this for the ones it can write to.
-    if (current && current->kind == "claude")
+    if (current && current->isClaude())
         return claudeWritable(*current) && !current->sending
                && (!current->draft.trimmed().isEmpty() || !current->images.isEmpty());
     if (!current || current->sending || current->draft.trimmed().isEmpty())
@@ -374,7 +374,7 @@ void Chat::changed(bool tabsToo) {
     QVariantList list;
     for (int i = 0; i < m_tabs.size(); ++i) {
         const Tab &t = m_tabs[i];
-        const bool claude = t.kind == "claude";
+        const bool claude = t.isClaude();
         list << QVariantMap{{"key", t.key},
                             {"id", t.id},
                             {"title", titleOf(t)},
@@ -384,7 +384,8 @@ void Chat::changed(bool tabsToo) {
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
                             {"route", claude ? QString("claude") : effectiveRoute(t)},
-                            {"kind", t.kind}};
+                            {"kind", t.kind},
+                            {"isClaude", claude}};
     }
     if (list != m_tabsVariant) {
         m_tabsVariant = list;
@@ -398,7 +399,7 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
     for (const ChatRef &ref : ChatRefs::of(turn))
         refs << ref.toVariant();
     map.insert("refs", refs);
-    if (owner.kind == "claude") {
+    if (owner.isClaude()) {
         // A Claude turn's text is what was typed, whole; its trace is open until
         // the reader folds it (the set holds the folded ones), and each entry
         // opens on its own.
@@ -428,7 +429,7 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
 void Chat::refreshActive() {
     QVariantMap request;
     QVariantList turns;
-    if (const Tab *current = front(); current && current->kind == "claude") {
+    if (const Tab *current = front(); current && current->isClaude()) {
         const bool working = current->conversation && current->conversation->running();
         request = {{"id", QString()},     {"key", current->key},         {"kind", "claude"}, {"route", "claude"},
                    {"title", current->title}, {"status", working ? "running" : "completed"}, {"open", working}};
@@ -458,7 +459,7 @@ void Chat::syncWorkspace() {
         m_workspace->setActiveClaudeSession({}, {}, {});
         return;
     }
-    if (current->kind == "claude") {
+    if (current->isClaude()) {
         // A Claude Code Session is not a conversation of the API: the task panels see none.
         m_workspace->setActiveConversation({}, {}, false);
         const QVariantMap info = claudeInfo(*current);
@@ -510,14 +511,14 @@ void Chat::setClaudeSessions(ClaudeSessions *sessions) {
 
 QString Chat::claudeTabKey(const QString &claudeId) const {
     for (const Tab &candidate : m_tabs)
-        if (candidate.kind == "claude" && candidate.claudeId == claudeId)
+        if (candidate.isClaude() && candidate.claudeId == claudeId)
             return candidate.key;
     return {};
 }
 
 ClaudeConversation *Chat::claudeConversation(const QString &claudeId) const {
     for (const Tab &candidate : m_tabs)
-        if (candidate.kind == "claude" && candidate.claudeId == claudeId)
+        if (candidate.isClaude() && candidate.claudeId == claudeId)
             return candidate.conversation;
     return nullptr;
 }
@@ -585,7 +586,7 @@ void Chat::releaseClaudeTab(Tab &t) {
 void Chat::claudeRowsChanged() {
     bool any = false;
     for (Tab &t : m_tabs) {
-        if (t.kind != "claude")
+        if (!t.isClaude())
             continue;
         const QVariantMap row = m_claude->session(t.claudeId);
         if (row.isEmpty())
@@ -610,7 +611,7 @@ void Chat::claudeRowsChanged() {
 }
 
 bool Chat::openElsewhere(const Tab &t) const {
-    if (t.kind != "claude" || (t.live && t.live->alive()))
+    if (!t.isClaude() || (t.live && t.live->alive()))
         return false;
     const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
     return row.value("open").toBool() && row.value("pid").toLongLong() != t.ownedPid;
@@ -621,7 +622,7 @@ bool Chat::claudeWritable(const Tab &t) const {
 }
 
 QVariantMap Chat::claudeInfo(const Tab &t) const {
-    if (t.kind != "claude")
+    if (!t.isClaude())
         return {};
     const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
     const bool open = row.value("open").toBool();
@@ -661,7 +662,8 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"worktree", t.startWorktree},
             {"creatingWorktree", t.live && t.live->creatingWorktree()},
             {"startError", startError},
-            {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)}};
+            {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)},
+            {"elapsed", t.live ? t.live->elapsedSeconds() : 0}};
 }
 
 void Chat::refreshClaudeInfo() {
@@ -780,7 +782,7 @@ void Chat::setDraft(const QString &text) {
         current->sendError.clear();
     current->slashIndex = 0;
     static const QRegularExpression slashWord("^/\\S*$");
-    if (current->kind == "claude" && slashWord.match(text).hasMatch()) {
+    if (current->isClaude() && slashWord.match(text).hasMatch()) {
         // `/`: the session has to announce its commands, which it does once it runs.
         if (!current->prepareTried) {
             current->prepareTried = true;
@@ -882,7 +884,7 @@ QVariantList Chat::images() const {
 
 bool Chat::addImage(const PreparedImage &image, const QString &name) {
     Tab *current = front();
-    if (!current || current->kind != "claude" || !claudeWritable(*current))
+    if (!current || !current->isClaude() || !claudeWritable(*current))
         return false;
     if (!image.ok || current->images.size() >= kMaxImages) {
         m_imageError = image.ok ? QStringLiteral("tooMany") : image.error;
@@ -1005,7 +1007,7 @@ void Chat::send() {
         return;
     if (!canSend())
         return;
-    if (current->kind == "claude") {
+    if (current->isClaude()) {
         sendClaude(*current);
         return;
     }
@@ -1123,7 +1125,7 @@ void Chat::send() {
 }
 
 void Chat::cancel() {
-    if (front() && front()->kind == "claude") {
+    if (front() && front()->isClaude()) {
         if (front()->live)
             front()->live->interrupt();
         return;
@@ -1150,7 +1152,7 @@ void Chat::setClaudeCode(ClaudeCode *code) {
 
 ClaudeLiveSession *Chat::claudeLive(const QString &claudeId) const {
     for (const Tab &candidate : m_tabs)
-        if (candidate.kind == "claude" && candidate.claudeId == claudeId)
+        if (candidate.isClaude() && candidate.claudeId == claudeId)
             return candidate.live;
     return nullptr;
 }
@@ -1164,7 +1166,7 @@ int Chat::claudeRunningCount() const {
 }
 
 ClaudeLiveSession *Chat::ensureLive(Tab &t) {
-    if (t.live || !m_code || t.kind != "claude" || !t.conversation)
+    if (t.live || !m_code || !t.isClaude() || !t.conversation)
         return t.live;
     ClaudeStartOptions options;
     options.cwd = !t.claudeCwd.isEmpty() ? t.claudeCwd : t.conversation->cwd();
@@ -1193,6 +1195,10 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (activeKey() == key)
             refreshActive();
         emit composerChanged();
+    });
+    connect(live, &ClaudeLiveSession::elapsedChanged, this, [this, key] {
+        if (activeKey() == key)
+            refreshClaudeInfo();
     });
     connect(live, &ClaudeLiveSession::turnFinished, this, [this, key](bool failed, bool interrupted) {
         if (!interrupted)
@@ -1344,7 +1350,7 @@ void Chat::submitClaudeQuestion(const QString &requestId) {
 
 void Chat::setClaudePermissionMode(const QString &mode) {
     Tab *current = front();
-    if (!current || current->kind != "claude" || !ClaudeLiveSession::isOfferedMode(mode))
+    if (!current || !current->isClaude() || !ClaudeLiveSession::isOfferedMode(mode))
         return;
     if (current->live)
         current->live->setPermissionMode(mode); // the process answers for itself, and takes it back if it refuses
@@ -1448,7 +1454,7 @@ void Chat::removeQueuedMessage(const QString &uuid) {
 
 QString Chat::continueHere() {
     Tab *source = front();
-    if (!source || source->kind != "claude" || !m_code || !openElsewhere(*source))
+    if (!source || !source->isClaude() || !m_code || !openElsewhere(*source))
         return {};
     const QVariantMap row = m_claude ? m_claude->session(source->claudeId) : QVariantMap();
     QVariantMap copy{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
@@ -1488,7 +1494,7 @@ void Chat::interruptActive() {
         emit composerChanged();
         return;
     }
-    if (front() && front()->kind == "claude" && front()->live)
+    if (front() && front()->isClaude() && front()->live)
         front()->live->interrupt();
 }
 
@@ -1534,7 +1540,7 @@ void Chat::dismissClose() {
 QVariantMap Chat::claudeSlash() const {
     const QVariantMap off{{"active", false}, {"loading", false}, {"query", QString()}, {"index", 0}, {"items", QVariantList()}};
     const Tab *t = front();
-    if (!t || t->kind != "claude" || !claudeWritable(*t) || !t->setupProblem.isEmpty())
+    if (!t || !t->isClaude() || !claudeWritable(*t) || !t->setupProblem.isEmpty())
         return off;
     static const QRegularExpression slashWord("^/\\S*$");
     if (!slashWord.match(t->draft).hasMatch() || t->draft == t->slashDismissed)
@@ -1555,7 +1561,7 @@ QVariantMap Chat::claudeModelInfo() const {
     QVariantMap out{{"announced", false}, {"models", QVariantList()}, {"model", QVariantMap{{"value", QString()}, {"name", QString()}}},
                     {"efforts", QStringList()}, {"effort", QString()}, {"restarting", false}};
     const Tab *t = front();
-    if (!t || t->kind != "claude" || !t->live)
+    if (!t || !t->isClaude() || !t->live)
         return out;
     const ClaudeLiveSession *live = t->live;
     const QString current = live->modelValue();
@@ -1583,7 +1589,7 @@ QVariantMap Chat::claudeModelInfo() const {
 
 void Chat::prepareClaude() {
     Tab *t = front();
-    if (!t || t->kind != "claude" || !m_code || !claudeWritable(*t) || t->preparing)
+    if (!t || !t->isClaude() || !m_code || !claudeWritable(*t) || t->preparing)
         return;
     if (t->live && (t->live->alive() || t->live->state() == "starting"))
         return;
@@ -1641,7 +1647,7 @@ bool Chat::slashAccept(bool completeOnly) {
 
 void Chat::chooseClaudeCommand(const QString &label, bool completeOnly) {
     Tab *t = front();
-    if (!t || t->kind != "claude" || !t->live)
+    if (!t || !t->isClaude() || !t->live)
         return;
     QVariantMap entry;
     for (const QVariant &item : t->live->commands()) {
@@ -1712,7 +1718,7 @@ bool Chat::interceptClaudeCommand(Tab &t, const QString &text) {
 
 void Chat::chooseClaudeModel(const QString &value) {
     Tab *t = front();
-    if (!t || t->kind != "claude" || !claudeWritable(*t))
+    if (!t || !t->isClaude() || !claudeWritable(*t))
         return;
     t->sendError.clear();
     if (ClaudeLiveSession *live = ensureLive(*t))
@@ -1722,7 +1728,7 @@ void Chat::chooseClaudeModel(const QString &value) {
 
 void Chat::chooseClaudeEffort(const QString &level) {
     Tab *t = front();
-    if (!t || t->kind != "claude" || !claudeWritable(*t))
+    if (!t || !t->isClaude() || !claudeWritable(*t))
         return;
     t->sendError.clear();
     if (ClaudeLiveSession *live = ensureLive(*t))

@@ -42,11 +42,8 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
 
-        Rectangle {
-            Layout.preferredWidth: 6
-            Layout.preferredHeight: 6
-            radius: Math.min(3, theme.radius)
-            color: chip.mode === "plan" ? theme.routine : chip.mode === "acceptEdits" ? theme.warning : theme.muted
+        StatusDot {
+            tone: chip.mode === "plan" ? theme.routine : chip.mode === "acceptEdits" ? theme.warning : theme.muted
         }
         Text {
             objectName: "composerModeLabel"
@@ -109,11 +106,8 @@ Rectangle {
                         anchors.rightMargin: 8
                         spacing: 8
 
-                        Rectangle {
-                            Layout.preferredWidth: 6
-                            Layout.preferredHeight: 6
-                            radius: Math.min(3, theme.radius)
-                            color: choice.current ? theme.brand : "transparent"
+                        StatusDot {
+                            tone: choice.current ? theme.brand : "transparent"
                         }
                         ColumnLayout {
                             id: choiceColumn
