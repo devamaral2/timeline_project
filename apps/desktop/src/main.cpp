@@ -46,6 +46,7 @@ int main(int argc, char *argv[]) {
     // conversation is then the one in front) and optionally expand it.
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
+    parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
 
@@ -131,6 +132,9 @@ int main(int argc, char *argv[]) {
         workspace.openTool(parser.value("open-tool"));
         workspace.setDrawerExpanded(parser.isSet("expand"));
     }
+
+    if (demo && parser.isSet("fold-right-bar"))
+        workspace.setRightBarCollapsed(true);
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

@@ -50,7 +50,26 @@ Rectangle {
                 spacing: 8
 
                 Icon {
+                    visible: root.tool !== "context" && root.tool !== "project"
                     name: root.current.icon
+                    size: 15
+                    color: theme.brand
+                }
+                // The context panel shows its ring, the project panel the project's mark.
+                ContextRing {
+                    visible: root.tool === "context"
+                    size: 15
+                    percent: inspector.contextPercent
+                }
+                ProjectGlyph {
+                    visible: root.tool === "project" && inspector.projectName !== ""
+                    size: 15
+                    projectName: inspector.projectName
+                    personal: inspector.projectPersonal
+                }
+                Icon {
+                    visible: root.tool === "project" && inspector.projectName === ""
+                    name: "tasks"
                     size: 15
                     color: theme.brand
                 }
