@@ -29,12 +29,23 @@ class DeployLogModelTest {
         json.jsonArray.map { line ->
             val fields = line.jsonObject
             DeployLogLine(
-                time = fields.getValue("time").takeUnless { it is JsonNull }?.jsonPrimitive?.content,
+                time =
+                    fields
+                        .getValue("time")
+                        .takeUnless { it is JsonNull }
+                        ?.jsonPrimitive
+                        ?.content,
                 segments =
                     fields.getValue("segments").jsonArray.map {
                         DeployLogSegment(
-                            it.jsonObject.getValue("text").jsonPrimitive.content,
-                            DeployLogTone.fromCode(it.jsonObject.getValue("tone").jsonPrimitive.content),
+                            it.jsonObject
+                                .getValue("text")
+                                .jsonPrimitive.content,
+                            DeployLogTone.fromCode(
+                                it.jsonObject
+                                    .getValue("tone")
+                                    .jsonPrimitive.content,
+                            ),
                         )
                     },
                 cut = fields["cut"]?.jsonPrimitive?.boolean ?: false,
@@ -67,25 +78,73 @@ class DeployLogModelTest {
 
     @Test
     fun `the lines of every named log are the lines the web function produced, in the timeline time zone`() {
-        val named = Fixtures.json("deploy-log-model").jsonObject.getValue("deployLogLines").jsonArray
-        val names = named.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        val named =
+            Fixtures
+                .json("deploy-log-model")
+                .jsonObject
+                .getValue("deployLogLines")
+                .jsonArray
+        val names =
+            named.map {
+                it.jsonObject
+                    .getValue("name")
+                    .jsonPrimitive.content
+            }
         for (scenario in named) {
-            val name = scenario.jsonObject.getValue("name").jsonPrimitive.content
+            val name =
+                scenario.jsonObject
+                    .getValue("name")
+                    .jsonPrimitive.content
             val input = chunks(scenario.jsonObject.getValue("args").jsonArray[0])
             val expected = expectedLines(scenario.jsonObject.getValue("result"))
             assertEquals(name, expected, deployLogLines(input, ::formatTime))
         }
         // O que a fixture cobre: se o gerador perder um cenário, o teste deixa de provar aquela regra.
-        for (required in listOf("colors", "extended", "stripped", "escBeforeControl", "carriage", "twoChunks", "colorCarries", "midLine", "splitEscape", "cut", "onlyTail")) {
+        for (required in listOf(
+            "colors",
+            "extended",
+            "stripped",
+            "escBeforeControl",
+            "carriage",
+            "twoChunks",
+            "colorCarries",
+            "midLine",
+            "splitEscape",
+            "cut",
+            "onlyTail",
+        )) {
             assertTrue("a fixture perdeu o cenário $required", required in names)
         }
-        assertEquals("10:01", expectedLines(named.first { it.jsonObject.getValue("name").jsonPrimitive.content == "plain" }.jsonObject.getValue("result"))[0].time)
+        assertEquals(
+            "10:01",
+            expectedLines(
+                named
+                    .first {
+                        it.jsonObject
+                            .getValue("name")
+                            .jsonPrimitive.content == "plain"
+                    }.jsonObject
+                    .getValue("result"),
+            )[0].time,
+        )
     }
 
     @Test
     fun `the cut line has no time, is dim and restarts the terminal`() {
-        val named = Fixtures.json("deploy-log-model").jsonObject.getValue("deployLogLines").jsonArray
-        val result = named.first { it.jsonObject.getValue("name").jsonPrimitive.content == "cut" }.jsonObject.getValue("result")
+        val named =
+            Fixtures
+                .json("deploy-log-model")
+                .jsonObject
+                .getValue("deployLogLines")
+                .jsonArray
+        val result =
+            named
+                .first {
+                    it.jsonObject
+                        .getValue("name")
+                        .jsonPrimitive.content == "cut"
+                }.jsonObject
+                .getValue("result")
         val cutLine = expectedLines(result).single { it.cut }
         assertNull(cutLine.time)
         assertEquals(listOf(DeployLogSegment(DEPLOY_LOG_CUT_MARK, DeployLogTone.Dim)), cutLine.segments)
@@ -105,7 +164,11 @@ class DeployLogModelTest {
     @Test
     fun `Ao vivo shows only while the step runs and the last read has not said it stopped`() {
         for (case in fixtureCases("deploy-log-model", "isDeployLogLive")) {
-            val says = case.args[1].takeUnless { it is JsonNull }?.jsonPrimitive?.boolean
+            val says =
+                case.args[1]
+                    .takeUnless { it is JsonNull }
+                    ?.jsonPrimitive
+                    ?.boolean
             assertEquals(case.toString(), case.resultBoolean, isDeployLogLive(stepOf(case.args[0]), says))
         }
     }
@@ -114,8 +177,19 @@ class DeployLogModelTest {
     fun `it keeps reading while the step runs or until the declared bytes are read, like the web`() {
         for (case in fixtureCases("deploy-log-model", "keepsReadingDeployLog")) {
             val log = case.args[1].jsonObject
-            val state = DeployLogState(nextOffset = log.getValue("nextOffset").jsonPrimitive.content.toLong())
-            assertEquals(case.toString(), case.resultBoolean, keepsReadingDeployLog(stepOf(case.args[0]), state, case.args[2].jsonPrimitive.boolean))
+            val state =
+                DeployLogState(
+                    nextOffset =
+                        log
+                            .getValue("nextOffset")
+                            .jsonPrimitive.content
+                            .toLong(),
+                )
+            assertEquals(
+                case.toString(),
+                case.resultBoolean,
+                keepsReadingDeployLog(stepOf(case.args[0]), state, case.args[2].jsonPrimitive.boolean),
+            )
         }
         // Removido pela retenção: nada mais a ler, nem com a etapa rodando (o campo `removed` entrou depois da fixture variar).
         val removed = DeployLogState(nextOffset = 10, removed = true)
@@ -126,9 +200,18 @@ class DeployLogModelTest {
     fun `the body message is empty with text, says removed, and waits for a first good read`() {
         val live = DeployLogState()
         assertNull(deployLogMessage(step("passed"), live, loaded = true, failed = false, hasLines = true))
-        assertEquals(DEPLOY_LOG_REMOVED_TEXT, deployLogMessage(step("passed"), DeployLogState(removed = true), loaded = true, failed = false, hasLines = false))
-        assertNull("before the first read it does not say no log", deployLogMessage(step("running"), live, loaded = false, failed = false, hasLines = false))
-        assertNull("a failed read does not say no log", deployLogMessage(step("running"), live, loaded = true, failed = true, hasLines = false))
+        assertEquals(
+            DEPLOY_LOG_REMOVED_TEXT,
+            deployLogMessage(step("passed"), DeployLogState(removed = true), loaded = true, failed = false, hasLines = false),
+        )
+        assertNull(
+            "before the first read it does not say no log",
+            deployLogMessage(step("running"), live, loaded = false, failed = false, hasLines = false),
+        )
+        assertNull(
+            "a failed read does not say no log",
+            deployLogMessage(step("running"), live, loaded = true, failed = true, hasLines = false),
+        )
         assertEquals(DEPLOY_LOG_EMPTY_TEXT, deployLogMessage(step("running"), live, loaded = true, failed = false, hasLines = false))
         assertEquals(DEPLOY_LOG_NOT_STARTED_TEXT, deployLogMessage(step("pending"), live, loaded = false, failed = false, hasLines = false))
         assertEquals("Etapa pulada.", deployLogMessage(step("skipped"), live, loaded = false, failed = false, hasLines = false))
@@ -154,7 +237,10 @@ class DeployLogModelTest {
         assertFalse(DeployLogFollow.afterUserScroll(follow = true, deltaY = 12f, canScrollBackward = true))
         assertTrue("scrolling down keeps it", DeployLogFollow.afterUserScroll(follow = true, deltaY = -12f, canScrollBackward = true))
         assertTrue("nothing above to see", DeployLogFollow.afterUserScroll(follow = true, deltaY = 12f, canScrollBackward = false))
-        assertFalse("it stays off after scrolling down again", DeployLogFollow.afterUserScroll(follow = false, deltaY = -12f, canScrollBackward = true))
+        assertFalse(
+            "it stays off after scrolling down again",
+            DeployLogFollow.afterUserScroll(follow = false, deltaY = -12f, canScrollBackward = true),
+        )
         assertFalse(DeployLogFollow.afterToggle(true))
         assertTrue(DeployLogFollow.afterToggle(false))
         assertTrue(DeployLogFollow.afterJumpToEnd())
