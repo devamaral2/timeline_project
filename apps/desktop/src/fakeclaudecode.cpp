@@ -114,7 +114,8 @@ bool FakeClaudeProcess::loadFixture(const QString &path) {
     m_position = 0;
     while (!file.atEnd()) {
         const QJsonObject object = QJsonDocument::fromJson(file.readLine().trimmed()).object();
-        if (object.isEmpty() || object.value("type").toString() == "control_response")
+        // Recorded with --replay-user-messages, which the app does not ask for.
+        if (object.isEmpty() || object.value("type").toString() == "control_response" || object.value("isReplay").toBool())
             continue;
         if (object.value("type").toString() == "command_lifecycle") {
             const QString uuid = object.value("command_uuid").toString();

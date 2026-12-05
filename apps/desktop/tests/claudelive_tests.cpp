@@ -1,0 +1,317 @@
+#include <QJsonArray>
+#include <QSignalSpy>
+#include <QtTest>
+
+#include "claudelive.h"
+#include "claudestream.h"
+#include "fakeclaudecode.h"
+
+namespace {
+
+// A session's live process on the fake client, with the conversation it feeds.
+struct Rig {
+    FakeClaudeCode code;
+    ClaudeConversation conversation;
+    ClaudeStartOptions options;
+    std::unique_ptr<ClaudeLiveSession> live;
+
+    explicit Rig(const QString &fixture = {}) {
+        if (!fixture.isEmpty())
+            code.setAnswer(fixture);
+        options.cwd = "/home/user/project";
+        options.resumeId = "982c6625-8a7f-47dd-8aa3-3dcaad5ad435";
+        live = std::make_unique<ClaudeLiveSession>(&code, &conversation, options);
+    }
+    FakeClaudeProcess *process() const { return code.last(); }
+    QList<Turn> turns() const { return conversation.turns(); }
+};
+
+QJsonObject delta(const QString &text) {
+    return {{"type", "stream_event"},
+            {"event", QJsonObject{{"type", "content_block_delta"},
+                                  {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}};
+}
+
+} // namespace
+
+// The live `claude` of a session tab, on the fake client and the recorded streams.
+class ClaudeLiveTests : public QObject {
+    Q_OBJECT
+
+private slots:
+    void nothingStartsUntilTheFirstMessage() {
+        Rig rig;
+        QVERIFY(rig.code.processes().isEmpty());
+        QCOMPARE(rig.live->state(), QString("none"));
+        QVERIFY(!rig.live->alive());
+    }
+
+    void theFirstMessageStartsTheProcessInTheSessionFolderResumingItsIdAndShowsTheTurnAtOnce() {
+        Rig rig;
+        rig.live->send("Fix the bug");
+        QCOMPARE(rig.code.processes().size(), 1);
+        QCOMPARE(rig.process()->options().cwd, QString("/home/user/project"));
+        QCOMPARE(rig.process()->options().resumeId, QString("982c6625-8a7f-47dd-8aa3-3dcaad5ad435"));
+        QVERIFY(!rig.process()->options().fork);
+        QCOMPARE(rig.process()->userTexts(), QStringList({"Fix the bug"}));
+        QCOMPARE(rig.process()->requestSubtypes().first(), QString("initialize"));
+        QCOMPARE(rig.turns().size(), 1);
+        QCOMPARE(rig.turns().first().text, QString("Fix the bug"));
+        QCOMPARE(rig.turns().first().status, QString("running"));
+        QVERIFY(rig.live->running());
+    }
+
+    void initializeAnswersWithoutTheAccount() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        QVERIFY(!rig.live->initializeInfo().contains("account"));
+        QVERIFY(rig.live->initializeInfo().contains("commands"));
+        QCOMPARE(rig.live->state(), QString("running"));
+    }
+
+    void theEndOfATurnRecordsStatusUsageAndCost() {
+        Rig rig(CLAUDE_STREAM("a_plain_text"));
+        rig.live->send("Reply with exactly: pong");
+        QTRY_VERIFY(!rig.live->running());
+        const Turn turn = rig.turns().first();
+        QCOMPARE(turn.message, QString("pong"));
+        QCOMPARE(turn.status, QString("done"));
+        QVERIFY(turn.traceDurationMs >= 0);
+        const QVariantMap usage = rig.live->usage();
+        QVERIFY(usage.value("costUsd").toDouble() > 0);
+        QCOMPARE(usage.value("model").toString(), QString("claude-haiku-5-5"));
+        QVERIFY(usage.value("contextWindow").toLongLong() > 0);
+        QVERIFY(usage.value("outputTokens").toLongLong() > 0);
+        QCOMPARE(rig.conversation.usageOf(turn.id).value("costUsd"), usage.value("costUsd"));
+        QCOMPARE(rig.live->state(), QString("idle"));
+        QVERIFY(rig.live->confirmed());
+    }
+
+    void textIsShownWhileItIsBeingWrittenAndTheBurstIsCoalesced() {
+        Rig rig;
+        rig.live->send("hi");
+        QSignalSpy changes(&rig.conversation, &ClaudeConversation::changed);
+        rig.process()->emitLine(delta("Hel"));
+        rig.process()->emitLine(delta("lo"));
+        rig.process()->emitLine(delta(" there"));
+        QCOMPARE(changes.count(), 0); // not once per delta
+        QTRY_COMPARE(changes.count(), 1);
+        QCOMPARE(rig.turns().first().message, QString("Hello there"));
+    }
+
+    void messagesSentDuringATurnWaitInTheQueueAndRunInOrderMergedLikeTheCliDoes() {
+        Rig rig;
+        rig.process(); // none yet
+        rig.live->send("first");
+        rig.live->send("second");
+        rig.live->send("third");
+        QCOMPARE(rig.live->queue().size(), 2);
+        QCOMPARE(rig.live->queue().first().toMap().value("text").toString(), QString("second"));
+        QCOMPARE(rig.process()->userTexts(), QStringList({"first", "second", "third"})); // all written, in order
+        QCOMPARE(rig.turns().size(), 1);
+
+        QVERIFY(rig.process()->loadFixture(CLAUDE_STREAM("k_queued_messages")));
+        rig.process()->playThroughResult(); // the first turn ends, the two others are still queued
+        QCOMPARE(rig.live->queue().size(), 2);
+        QVERIFY(rig.live->running());
+        rig.process()->playRest();
+        QVERIFY(rig.live->queue().isEmpty());
+        QCOMPARE(rig.turns().size(), 2);
+        QCOMPARE(rig.turns().last().text, QString("second\nthird")); // one turn: the CLI joined them
+        QCOMPARE(rig.turns().last().message, QString("two\nthree"));
+        QVERIFY(!rig.live->running());
+    }
+
+    void aQueuedMessageCanBeWithdrawn() {
+        Rig rig;
+        rig.live->send("first");
+        const QString uuid = rig.live->send("second");
+        rig.live->removeQueued(uuid);
+        QVERIFY(rig.live->queue().isEmpty());
+        QCOMPARE(rig.process()->requests("cancel_async_message").first().value("message_uuid").toString(), uuid);
+    }
+
+    void interruptAsksTheCliAndTheAbortedTurnIsInterruptedNotFailed() {
+        Rig rig;
+        rig.live->send("count to forty");
+        QVERIFY(rig.process()->loadFixture(CLAUDE_STREAM("e_interrupt")));
+        rig.process()->playUntilResult();
+        rig.live->interrupt();
+        QCOMPARE(rig.process()->requests("interrupt").size(), 1);
+        rig.process()->playThroughResult();
+        QCOMPARE(rig.turns().first().status, QString("interrupted"));
+        QVERIFY(rig.live->error().isEmpty());
+        QVERIFY(!rig.live->running());
+        // The process is still there: the next message goes to it.
+        rig.live->send("again");
+        QCOMPARE(rig.code.processes().size(), 1);
+        QCOMPARE(rig.process()->userTexts().last(), QString("again"));
+    }
+
+    void interruptingWithNothingRunningDoesNothing() {
+        Rig rig;
+        rig.live->interrupt();
+        rig.live->send("hi");
+        rig.process()->loadFixture(CLAUDE_STREAM("a_plain_text"));
+        rig.process()->playThroughResult();
+        rig.live->interrupt();
+        QCOMPARE(rig.process()->requests("interrupt").size(), 0);
+    }
+
+    void anApiErrorEndsTheTurnWithItsKindItsTextAndATryAgain() {
+        Rig rig(CLAUDE_STREAM("i1_error_invalid_model"));
+        rig.live->send("hello");
+        QTRY_VERIFY(!rig.live->running());
+        QCOMPARE(rig.turns().first().status, QString("failed"));
+        const QVariantMap error = rig.live->error();
+        QCOMPARE(error.value("kind").toString(), QString("model"));
+        QVERIFY(error.value("detail").toString().contains("issue with the selected model"));
+        QCOMPARE(error.value("turnId").toString(), rig.turns().first().id);
+        QVERIFY(error.value("retryable").toBool());
+        QCOMPARE(rig.live->state(), QString("idle")); // the process is alive
+        // Try again: the same text is sent again as a new turn and the error is gone.
+        rig.live->retry();
+        QCOMPARE(rig.process()->userTexts(), QStringList({"hello", "hello"}));
+        QVERIFY(rig.live->error().isEmpty());
+        QCOMPARE(rig.turns().size(), 2);
+    }
+
+    void notBeingSignedInSaysWhatToRunInATerminal() {
+        Rig rig(CLAUDE_STREAM("o_not_logged_in"));
+        rig.live->send("hello");
+        QTRY_VERIFY(!rig.live->running());
+        QCOMPARE(rig.live->error().value("kind").toString(), QString("auth"));
+        QCOMPARE(rig.live->error().value("command").toString(), QString("claude auth login"));
+    }
+
+    void aSessionTheCliDoesNotKnowIsNotWorthRetrying() {
+        Rig rig(CLAUDE_STREAM("i2_bad_resume_id"));
+        rig.live->send("hello");
+        QTRY_VERIFY(!rig.live->running());
+        QCOMPARE(rig.live->error().value("kind").toString(), QString("notFound"));
+        QVERIFY(!rig.live->error().value("retryable").toBool());
+    }
+
+    void aProcessThatEndsMidTurnFailsTheTurnWithWhatItSaidAndTheNextMessageStartsAnother() {
+        Rig rig;
+        rig.live->send("do it");
+        QSignalSpy pid(rig.live.get(), &ClaudeLiveSession::pidChanged);
+        rig.process()->emitStderr("Segmentation fault");
+        rig.process()->finish(139);
+        QCOMPARE(rig.turns().first().status, QString("failed"));
+        QCOMPARE(rig.live->error().value("kind").toString(), QString("process"));
+        QVERIFY(rig.live->error().value("detail").toString().contains("Segmentation fault"));
+        QCOMPARE(rig.live->state(), QString("ended"));
+        QCOMPARE(pid.last().at(0).toLongLong(), qint64(0));
+        rig.live->retry();
+        QCOMPARE(rig.code.processes().size(), 2);
+        QCOMPARE(rig.process()->userTexts(), QStringList({"do it"}));
+        QCOMPARE(rig.process()->options().resumeId, rig.options.resumeId);
+    }
+
+    void aProcessThatEndsWhileIdleIsNotAnError() {
+        Rig rig(CLAUDE_STREAM("a_plain_text"));
+        rig.live->send("ping");
+        QTRY_VERIFY(!rig.live->running());
+        rig.process()->finish(0);
+        QVERIFY(rig.live->error().isEmpty());
+        QCOMPARE(rig.live->state(), QString("ended"));
+    }
+
+    void aMissingClaudeIsSaidAsSuch() {
+        Rig rig;
+        rig.code.setStartFailure("No such file or directory");
+        rig.live->send("hello");
+        QTRY_COMPARE(rig.live->error().value("kind").toString(), QString("missing"));
+        QCOMPARE(rig.turns().first().status, QString("failed"));
+        QVERIFY(!rig.live->running());
+    }
+
+    void forkingStartsAFreshSessionFromTheOldOneAndLaterRestartsResumeTheFork() {
+        FakeClaudeCode code;
+        code.setAnswer(CLAUDE_STREAM("h3_fork_with_session_id"));
+        ClaudeConversation conversation;
+        ClaudeStartOptions options;
+        options.cwd = "/home/user/project";
+        options.resumeId = "982c6625-8a7f-47dd-8aa3-3dcaad5ad435";
+        options.fork = true;
+        options.sessionId = "164654fb-4f7f-449f-bb25-9345b2d60dd9";
+        ClaudeLiveSession live(&code, &conversation, options);
+        QCOMPARE(live.sessionId(), options.sessionId);
+        live.send("continue here");
+        QCOMPARE(code.last()->options().resumeId, options.resumeId);
+        QVERIFY(code.last()->options().fork);
+        QCOMPARE(code.last()->options().sessionId, options.sessionId);
+        QTRY_VERIFY(live.confirmed());
+        QTRY_VERIFY(!live.running());
+        code.last()->finish(0);
+        live.send("and again");
+        QCOMPARE(code.processes().size(), 2);
+        QCOMPARE(code.last()->options().resumeId, options.sessionId);
+        QVERIFY(!code.last()->options().fork);
+        QVERIFY(code.last()->options().sessionId.isEmpty());
+    }
+
+    void writesWaitWhileHeldAndGoOutInOrderWhenReleased() {
+        Rig rig;
+        rig.live->setHeld(true);
+        rig.live->send("one");
+        rig.live->send("two");
+        QCOMPARE(rig.code.processes().size(), 1); // the process may start meanwhile
+        QCOMPARE(rig.process()->userTexts(), QStringList());
+        rig.live->setHeld(false);
+        QCOMPARE(rig.process()->userTexts(), QStringList({"one", "two"}));
+    }
+
+    void closingATabWithATurnRunningInterruptsClosesTheInputAndReleasesThePid() {
+        Rig rig;
+        rig.live->send("long task");
+        QSignalSpy pid(rig.live.get(), &ClaudeLiveSession::pidChanged);
+        FakeClaudeProcess *process = rig.process();
+        rig.live->close();
+        QCOMPARE(process->requests("interrupt").size(), 1);
+        QVERIFY(process->inputClosed());
+        QCOMPARE(pid.count(), 1);
+        QCOMPARE(pid.first().at(0).toLongLong(), qint64(0));
+        QCOMPARE(pid.first().at(1).toLongLong(), process->pid());
+    }
+
+    void theOwnPidIsAnnouncedWhenTheProcessStarts() {
+        Rig rig;
+        QSignalSpy pid(rig.live.get(), &ClaudeLiveSession::pidChanged);
+        rig.live->send("hi");
+        QCOMPARE(pid.count(), 1);
+        QCOMPARE(pid.first().at(0).toLongLong(), rig.process()->pid());
+        QCOMPARE(rig.live->pid(), rig.process()->pid());
+    }
+
+    void everyEventLineAndEveryHostRequestReachesLaterTickets() {
+        Rig rig;
+        rig.live->send("hi");
+        QSignalSpy events(rig.live.get(), &ClaudeLiveSession::event);
+        QSignalSpy asked(rig.live.get(), &ClaudeLiveSession::controlRequest);
+        rig.process()->emitLine({{"type", "system"}, {"subtype", "commands_changed"}});
+        QCOMPARE(events.count(), 1);
+        QCOMPARE(events.first().at(0).toJsonObject().value("subtype").toString(), QString("commands_changed"));
+        const QString id = rig.process()->askHost({{"subtype", "can_use_tool"}, {"tool_name", "Write"}});
+        QCOMPARE(asked.count(), 1);
+        QCOMPARE(asked.first().at(0).toString(), id);
+        QCOMPARE(events.count(), 1); // the envelope is not an event
+    }
+
+    void aToolTurnFromTheLiveStreamBuildsTheSameEntriesAsATranscript() {
+        Rig rig(CLAUDE_STREAM("b_readonly_tool"));
+        rig.live->send("read notes.txt");
+        QTRY_VERIFY(!rig.live->running());
+        const Turn turn = rig.turns().first();
+        QVERIFY(!turn.traceEntries.isEmpty());
+        QCOMPARE(turn.traceEntries.first().source, QString("read"));
+        QCOMPARE(turn.traceEntries.first().status, QString("done"));
+        QVERIFY(!turn.message.isEmpty());
+    }
+};
+
+QTEST_GUILESS_MAIN(ClaudeLiveTests)
+#include "claudelive_tests.moc"
