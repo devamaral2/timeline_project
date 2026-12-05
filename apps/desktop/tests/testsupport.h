@@ -18,12 +18,14 @@
 
 #include "chat.h"
 #include "fakeapiclient.h"
+#include "fakerunner.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "tasklist.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
+#include "worktree.h"
 
 class QQuickItem;
 class QQuickWindow;
@@ -62,7 +64,12 @@ public:
     QSettings settings;
     Session session;
     Workspace workspace;
-    Chat chat; // ticket 263
+    Chat chat; // ticket 263, as `chat`
+    // Ticket 265: the worktree of the conversation in front, on a runner with
+    // no computer behind it (seed `runner`; its search root is /repos), no
+    // polling and no real preview probe. Registered as `worktree`.
+    FakeLocalRunner runner;
+    Worktree worktree;
     TaskList tasks; // ticket 261, as `tasks`
 
     void setContext(const QString &name, QObject *object);

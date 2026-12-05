@@ -87,7 +87,10 @@ Harness::Harness()
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
       session(&api, &store, &settings, "http://fake.invalid"),
       chat(&api, &session, &workspace),
+      worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session) {
+    worktree.setPolling(false);
+    worktree.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
     Q_UNUSED(styled);
@@ -100,11 +103,13 @@ Harness::Harness()
     });
     QObject::connect(&translator, &Translator::changed, &m_engine, &QQmlEngine::retranslate);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
+    QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
     setContext("translator", &translator);
     setContext("theme", &theme);
     setContext("session", &session);
     setContext("workspace", &workspace);
     setContext("chat", &chat);
+    setContext("worktree", &worktree);
     setContext("tasks", &tasks);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }

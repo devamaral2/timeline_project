@@ -115,23 +115,23 @@ Rectangle {
             sourceComponent: {
                 switch (root.tool) {
                 case "project":
-                    return project;
+                    return projectView;
                 case "worktree":
-                    return worktree;
+                    return worktreeView;
                 case "commits":
-                    return commits;
+                    return commitsView;
                 case "files":
-                    return files;
+                    return filesView;
                 case "artifacts":
-                    return artifacts;
+                    return artifactsView;
                 case "browser":
-                    return browser;
+                    return browserView;
                 case "terminal":
-                    return terminal;
+                    return terminalView;
                 case "subagents":
-                    return subagents;
+                    return subagentsView;
                 case "context":
-                    return usage;
+                    return usageView;
                 default:
                     return null;
                 }
@@ -139,48 +139,51 @@ Rectangle {
         }
     }
 
+    // The ids end in "View" on purpose: a component made here sees the ids of
+    // this file before the context objects (`worktree`, `files`, `terminal`...),
+    // so a plain id would shadow the object the panel binds to.
     Component {
-        id: project
+        id: projectView
         ProjectPanel {
         }
     }
     Component {
-        id: worktree
+        id: worktreeView
         WorktreePanel {
         }
     }
     Component {
-        id: commits
+        id: commitsView
         CommitsPanel {
         }
     }
     Component {
-        id: files
+        id: filesView
         FilesPanel {
         }
     }
     Component {
-        id: artifacts
+        id: artifactsView
         ArtifactsPanel {
         }
     }
     Component {
-        id: browser
+        id: browserView
         BrowserPanel {
         }
     }
     Component {
-        id: terminal
+        id: terminalView
         TerminalPanel {
         }
     }
     Component {
-        id: subagents
+        id: subagentsView
         SubagentsPanel {
         }
     }
     Component {
-        id: usage
+        id: usageView
         ContextUsagePanel {
         }
     }
