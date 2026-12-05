@@ -20,6 +20,8 @@ target_include_directories(candeia_core PUBLIC src)
 target_link_libraries(candeia_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
 target_compile_options(candeia_core PUBLIC -Wall -Wextra)
+# moc must notice a header added after the first build (a new QObject class).
+set_property(TARGET candeia_core PROPERTY AUTOGEN_TARGET_DEPENDS ${candeia_sources})
 
 # The resource file is generated from what is in src/, so a new QML file or
 # catalog needs no line anywhere (tickets add files without touching a shared
