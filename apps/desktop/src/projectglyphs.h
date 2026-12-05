@@ -5,7 +5,8 @@
 
 // Deterministic project identity, the same rule as the web and the Android app:
 // the colour comes from oklch with a hue taken from the project name, the glyph
-// is one of sixteen line drawings picked from the same hash.
+// is one of 132 line drawings: the automatic one comes from the web's glyph
+// hash over the fifteen named glyphs, the personal project always gets `wave`.
 namespace ProjectGlyphs {
 
 // hash = (hash * 31 + unit) over the name's UTF-16 units, as an unsigned 32-bit

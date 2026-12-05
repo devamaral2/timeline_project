@@ -18,10 +18,10 @@ private slots:
         QTest::addColumn<QString>("name");
         QTest::addColumn<int>("hue");
         QTest::addColumn<int>("glyph");
-        QTest::newRow("Braid") << "Braid" << 92 << 12;
-        QTest::newRow("timeline_project") << "timeline_project" << 227 << 11;
-        QTest::newRow("Omarchy") << "Omarchy" << 301 << 5;
-        QTest::newRow("Casa") << "Casa" << 196 << 12;
+        QTest::newRow("Braid") << "Braid" << 92 << 90;
+        QTest::newRow("timeline_project") << "timeline_project" << 227 << 24;
+        QTest::newRow("Omarchy") << "Omarchy" << 301 << 0;
+        QTest::newRow("Casa") << "Casa" << 196 << 24;
     }
     void hueFollowsTheWebRule() {
         QFETCH(QString, name);
@@ -36,14 +36,14 @@ private slots:
         QCOMPARE(ProjectGlyphs::glyphId(ProjectGlyphs::glyphIndex("Diario", false)), QString("wave"));
     }
 
-    void sixteenDistinctGlyphsEachWithAPath() {
-        QCOMPARE(ProjectGlyphs::glyphCount(), 16);
+    void everyGlyphHasItsOwnPath() {
+        QCOMPARE(ProjectGlyphs::glyphCount(), 132);
         QSet<QString> paths;
-        for (int i = 0; i < 16; ++i) {
+        for (int i = 0; i < ProjectGlyphs::glyphCount(); ++i) {
             QVERIFY(ProjectGlyphs::glyphPath(i).startsWith('M'));
             paths << ProjectGlyphs::glyphPath(i);
         }
-        QCOMPARE(paths.size(), 16);
+        QCOMPARE(paths.size(), 132);
     }
 
     void tagColorUsesTheWebLightnessAndChroma_data() {
@@ -84,8 +84,8 @@ private slots:
         QCOMPARE(theme.projectColor("diario", true), QColor("#777777"));
         const QColor braid = theme.projectColor("Braid", false);
         QVERIFY(qAbs(braid.red() - 208) <= 1);
-        QCOMPARE(theme.projectGlyph("Braid", false), ProjectGlyphs::glyphPath(12));
-        QCOMPARE(theme.projectGlyph("diario", true), ProjectGlyphs::glyphPath(9));
+        QCOMPARE(theme.projectGlyph("Braid", false), ProjectGlyphs::glyphPath(90));
+        QCOMPARE(theme.projectGlyph("diario", true), ProjectGlyphs::glyphPath(6));
     }
 };
 
