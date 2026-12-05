@@ -29,6 +29,7 @@ enum class DeploySessionState(
 ) {
     Failed("failed", "falhou"),
     Running("running", "executando"),
+    Stopped("stopped", "interrompida"),
     Passed("passed", "feito"),
     Pending("pending", "na fila"),
     ;

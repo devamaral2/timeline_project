@@ -21,7 +21,7 @@ import { DeployLogPanel } from "./DeployLogPanel";
 import { DeployStepGlyph } from "./DeployStepGlyph";
 import styles from "./deploy-detail.module.css";
 
-const SESSION_GLYPH: Record<DeploySessionState, DeployStep["state"]> = { failed: "failed", running: "running", passed: "passed", pending: "pending" };
+const SESSION_GLYPH: Record<DeploySessionState, DeployStep["state"]> = { failed: "failed", running: "running", stopped: "stopped", passed: "passed", pending: "pending" };
 
 /**
  * A seção "Sessões", `N/M` no título (as feitas e o total): uma gaveta por sessão do pipeline, com o glifo, o nome,

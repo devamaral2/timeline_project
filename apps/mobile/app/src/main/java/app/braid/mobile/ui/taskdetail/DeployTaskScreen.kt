@@ -399,6 +399,7 @@ private fun DeploySessionState.stepState(): DeployStepState =
     when (this) {
         DeploySessionState.Failed -> DeployStepState.Failed
         DeploySessionState.Running -> DeployStepState.Running
+        DeploySessionState.Stopped -> DeployStepState.Stopped
         DeploySessionState.Passed -> DeployStepState.Passed
         DeploySessionState.Pending -> DeployStepState.Pending
     }
