@@ -23,8 +23,8 @@ class Workspace;
 // "A folder Claude Code does not know" (decided here, see decisions-277.md): print mode
 // (`claude -p`, which this app uses) skips Claude Code's own trust dialog, and still adds
 // the folder to ~/.claude.json with hasTrustDialogAccepted:false. So the app asks itself,
-// and a folder is known when ~/.claude.json says `hasTrustDialogAccepted: true` for the
-// folder or one of its parents (trust is inherited there; unverified), or when the user
+// and a folder is known when ~/.claude.json says `hasTrustDialogAccepted: true` for that exact
+// folder (no inheritance from a parent: not verified against the CLI), or when the user
 // confirmed it here before (kept in this app's own settings). Nothing here ever writes
 // ~/.claude.json, and only the `projects` map of it is read, never logged.
 class ClaudeOpener : public QObject {
@@ -61,7 +61,7 @@ public:
     // The folder is, or is inside, a git working tree (a `.git` directory or file, the
     // latter for a worktree).
     static bool isGitFolder(const QString &folder);
-    // `hasTrustDialogAccepted` is true for the folder or an ancestor in the `projects` of that file.
+    // `hasTrustDialogAccepted` is true for exactly this folder in the `projects` of that file.
     static bool trustedInClaudeJson(const QString &claudeJson, const QString &folder);
     // The name of a new worktree for a session name: lower case letters, digits and '-'
     // ("" when the name has none: Claude Code picks one).

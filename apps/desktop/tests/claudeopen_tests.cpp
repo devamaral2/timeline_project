@@ -74,12 +74,15 @@ private slots:
         QVERIFY(ClaudeOpener::trustedInClaudeJson(h.claudeJson, folder + "/")); // a trailing slash is the same folder
     }
 
-    void trustIsInheritedFromAParentFolder() {
+    void trustIsNotInheritedFromAParentFolderOnlyTheExactFolderCounts() {
+        // Not verified that the CLI itself inherits it, so a folder under a trusted one is asked about.
         Harness h;
         const QString parent = makeFolder(h, "work");
         const QString child = makeFolder(h, "work/app");
         writeClaudeJson(h, {{parent, true}, {child, false}});
-        QVERIFY(ClaudeOpener::trustedInClaudeJson(h.claudeJson, child));
+        QVERIFY(ClaudeOpener::trustedInClaudeJson(h.claudeJson, parent));
+        QVERIFY(!ClaudeOpener::trustedInClaudeJson(h.claudeJson, child));
+        QVERIFY(!ClaudeOpener::trustedInClaudeJson(h.claudeJson, makeFolder(h, "work/app/sub")));
         QVERIFY(!ClaudeOpener::trustedInClaudeJson(h.claudeJson, makeFolder(h, "other")));
     }
 

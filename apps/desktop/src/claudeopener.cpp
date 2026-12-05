@@ -59,16 +59,9 @@ bool ClaudeOpener::trustedInClaudeJson(const QString &claudeJson, const QString 
         return false;
     // Only `projects` is looked at; whatever else the file holds (the account, ids) is dropped at once.
     const QJsonObject projects = QJsonDocument::fromJson(file.readAll()).object().value("projects").toObject();
-    QString path = clean(folder);
-    for (int depth = 0; depth < 64; ++depth) {
-        if (projects.value(path).toObject().value("hasTrustDialogAccepted").toBool())
-            return true;
-        const QString parent = QFileInfo(path).path();
-        if (parent == path || parent.isEmpty() || parent == ".")
-            break;
-        path = parent;
-    }
-    return false;
+    // The exact folder only: whether the CLI inherits trust from a parent is not verified, so a
+    // folder below a trusted one is asked about like any other.
+    return projects.value(clean(folder)).toObject().value("hasTrustDialogAccepted").toBool();
 }
 
 QString ClaudeOpener::worktreeNameFor(const QString &sessionName) {
