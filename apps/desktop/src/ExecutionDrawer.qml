@@ -158,6 +158,7 @@ Rectangle {
                                 font.weight: Font.Medium
                             }
                             Text {
+                                visible: runRow.modelData.waiting !== true
                                 Layout.maximumWidth: Math.round(90 * theme.textScale)
                                 text: runRow.modelData.projectName
                                 color: theme.muted
