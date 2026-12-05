@@ -28,7 +28,7 @@ Item {
             wrapMode: Text.Wrap
             text: qsTr("No worktree linked to this conversation")
             color: theme.fg
-            font.pixelSize: 13
+            font.pixelSize: theme.textLabel
             font.weight: Font.DemiBold
         }
         Label {
@@ -38,7 +38,7 @@ Item {
             wrapMode: Text.Wrap
             text: worktree.errorText
             color: theme.muted
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
         }
     }
 }

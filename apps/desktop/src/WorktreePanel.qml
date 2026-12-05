@@ -62,7 +62,7 @@ Item {
             anchors.centerIn: parent
             text: button.text
             color: button.primary ? theme.brand : theme.fg
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
             font.weight: button.primary ? Font.Medium : Font.Normal
         }
         HoverHandler {
@@ -76,7 +76,7 @@ Item {
 
     component SectionTitle: Label {
         color: theme.muted
-        font.pixelSize: 11
+        font.pixelSize: theme.textSmall
         font.weight: Font.DemiBold
         font.capitalization: Font.AllUppercase
         font.letterSpacing: 0.6
@@ -141,22 +141,22 @@ Item {
                                 Layout.fillWidth: true
                                 text: worktree.branch
                                 color: theme.fg
-                                font.family: "monospace"
-                                font.pixelSize: 13
+                                font.family: theme.mono
+                                font.pixelSize: theme.textLabel
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
                             Rectangle {
                                 implicitWidth: 8
                                 implicitHeight: 8
-                                radius: 4
+                                radius: Math.min(4, theme.radius)
                                 color: root.environmentColor
                             }
                             Label {
                                 objectName: "worktreeStatus"
                                 text: root.environmentLabel
                                 color: root.environmentColor
-                                font.pixelSize: 12
+                                font.pixelSize: theme.textBody
                             }
                         }
                         Label {
@@ -164,8 +164,8 @@ Item {
                             Layout.fillWidth: true
                             text: worktree.path
                             color: theme.muted
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                             elide: Text.ElideMiddle
                         }
 
@@ -190,13 +190,13 @@ Item {
                                     Layout.fillWidth: true
                                     text: qsTr("Worktree: %1").arg(worktree.name)
                                     color: theme.fg
-                                    font.pixelSize: 12
+                                    font.pixelSize: theme.textBody
                                     elide: Text.ElideRight
                                 }
                                 Label {
                                     text: qsTr("%n worktrees", "", worktree.worktrees.length)
                                     color: theme.muted
-                                    font.pixelSize: 11
+                                    font.pixelSize: theme.textSmall
                                 }
                                 Icon {
                                     name: "chevronRight"
@@ -243,7 +243,7 @@ Item {
                                         Label {
                                             text: choice.modelData.name
                                             color: choice.modelData.current ? theme.brand : theme.fg
-                                            font.pixelSize: 12
+                                            font.pixelSize: theme.textBody
                                             elide: Text.ElideRight
                                         }
                                         Label {
@@ -251,8 +251,8 @@ Item {
                                             horizontalAlignment: Text.AlignRight
                                             text: choice.modelData.branch
                                             color: theme.muted
-                                            font.family: "monospace"
-                                            font.pixelSize: 11
+                                            font.family: theme.mono
+                                            font.pixelSize: theme.textSmall
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -278,8 +278,8 @@ Item {
                             Layout.fillWidth: true
                             text: worktree.previewUrl !== "" ? worktree.previewUrl : qsTr("No preview address for this worktree")
                             color: worktree.previewUrl !== "" ? theme.brand : theme.muted
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                             elide: Text.ElideMiddle
                         }
                         Flow {
@@ -357,13 +357,13 @@ Item {
                                             text: step.modelData.state === "done" ? "✓" : step.modelData.state === "failed" ? "✗" : "○"
                                             color: step.modelData.state === "done" ? theme.brand
                                                 : step.modelData.state === "failed" ? theme.destructive : theme.muted
-                                            font.family: "monospace"
-                                            font.pixelSize: 12
+                                            font.family: theme.mono
+                                            font.pixelSize: theme.textBody
                                         }
                                         Label {
                                             text: root.stepName(step.modelData.key)
                                             color: step.modelData.state === "failed" ? theme.muted : theme.fg
-                                            font.pixelSize: 12
+                                            font.pixelSize: theme.textBody
                                             elide: Text.ElideRight
                                         }
                                         Label {
@@ -371,8 +371,8 @@ Item {
                                             horizontalAlignment: Text.AlignRight
                                             text: step.modelData.detail
                                             color: theme.muted
-                                            font.family: "monospace"
-                                            font.pixelSize: 11
+                                            font.family: theme.mono
+                                            font.pixelSize: theme.textSmall
                                             elide: Text.ElideMiddle
                                         }
                                     }
@@ -406,8 +406,8 @@ Item {
                             objectName: root.wide ? "worktreeLogCompact" : "worktreeLog"
                             text: worktree.logText === "" ? qsTr("No log yet.") : root.lastLines(worktree.logText, root.recentLines)
                             color: theme.muted
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                             wrapMode: Text.WrapAnywhere
                             textFormat: Text.PlainText
                         }
@@ -451,8 +451,8 @@ Item {
                             width: logScroll.width
                             text: worktree.logText === "" ? qsTr("No log yet.") : worktree.logText
                             color: theme.muted
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                             wrapMode: Text.WrapAnywhere
                             textFormat: Text.PlainText
                         }

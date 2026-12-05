@@ -69,7 +69,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.row ? root.row.title : ""
                 color: theme.fg
-                font.pixelSize: 14
+                font.pixelSize: theme.textTitle
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -87,7 +87,7 @@ Rectangle {
                     projectName: root.row ? root.row.projectName : ""
                     personal: root.row ? root.row.personal : false
                     size: 14
-                    nameSize: 12
+                    nameSize: theme.textBody
                     nameBold: false
                     nameColor: theme.muted
                     spacing: 6
@@ -112,7 +112,7 @@ Rectangle {
                         visible: parent.kind === "provider"
                         implicitWidth: 13
                         implicitHeight: 13
-                        radius: 3
+                        radius: Math.min(3, theme.radius)
                         color: "transparent"
                         border.width: 1
                         border.color: theme.input
@@ -121,7 +121,7 @@ Rectangle {
                             anchors.centerIn: parent
                             text: root.row ? root.providerLabel(root.row.provider).charAt(0) : ""
                             color: theme.muted
-                            font.pixelSize: 9
+                            font.pixelSize: theme.textMicro
                             font.weight: Font.DemiBold
                         }
                     }
@@ -131,7 +131,7 @@ Rectangle {
                         text: parent.kind === "hermes" ? "Hermes"
                               : parent.kind === "provider" ? root.providerLabel(root.row.provider) : qsTr("Assistant")
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                         elide: Text.ElideRight
                     }
                 }

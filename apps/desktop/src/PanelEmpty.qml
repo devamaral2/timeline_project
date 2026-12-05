@@ -27,7 +27,7 @@ Item {
             wrapMode: Text.Wrap
             text: root.message
             color: theme.muted
-            font.pixelSize: 13
+            font.pixelSize: theme.textLabel
         }
     }
 }

@@ -38,8 +38,8 @@ Item {
             anchors.centerIn: parent
             text: "+ @"
             color: attachHover.hovered ? theme.brand : theme.muted
-            font.pixelSize: 11
-            font.family: "monospace"
+            font.pixelSize: theme.textSmall
+            font.family: theme.mono
         }
         HoverHandler {
             id: attachHover
@@ -79,7 +79,7 @@ Item {
                         Layout.fillWidth: true
                         text: qsTr("Artifacts of this conversation")
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                         font.weight: Font.DemiBold
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 0.6
@@ -89,8 +89,8 @@ Item {
                         objectName: "artifactsPanelCount"
                         text: inspector.artifactsCount
                         color: theme.muted
-                        font.family: "monospace"
-                        font.pixelSize: 12
+                        font.family: theme.mono
+                        font.pixelSize: theme.textBody
                     }
                 }
                 Label {
@@ -100,7 +100,7 @@ Item {
                     text: inspector.hasConversation ? qsTr("No artifact was created in this conversation yet.")
                                                     : qsTr("Open a conversation to see its artifacts.")
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                     wrapMode: Text.Wrap
                 }
                 Repeater {
@@ -143,7 +143,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: row.modelData.name
                                 color: theme.fg
-                                font.pixelSize: 13
+                                font.pixelSize: theme.textLabel
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
@@ -168,7 +168,7 @@ Item {
                 visible: inspector.selectedArtifactId === ""
                 text: qsTr("Choose an artifact to read it here.")
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
             }
             Label {
@@ -176,7 +176,7 @@ Item {
                 visible: root.loadState === "loading" && !root.shown.id
                 text: qsTr("Loading…")
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
             }
             Label {
                 objectName: "artifactFailed"
@@ -184,7 +184,7 @@ Item {
                 visible: root.loadState === "failed"
                 text: qsTr("Could not open this artifact.")
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
             }
 
@@ -206,7 +206,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.shown.name !== undefined ? root.shown.name : ""
                         color: theme.fg
-                        font.pixelSize: 17
+                        font.pixelSize: theme.textHeading
                         font.weight: Font.DemiBold
                         wrapMode: Text.Wrap
                     }
@@ -222,7 +222,7 @@ Item {
                     projectName: root.shown.projectName !== undefined ? root.shown.projectName : ""
                     personal: root.shown.personal === true
                     size: 14
-                    nameSize: 12
+                    nameSize: theme.textBody
                     nameBold: false
                     nameColor: theme.muted
                     spacing: 6
@@ -238,7 +238,7 @@ Item {
                     visible: text !== ""
                     text: root.shown.body !== undefined ? root.shown.body : ""
                     color: theme.fg
-                    font.pixelSize: 14
+                    font.pixelSize: theme.textTitle
                     wrapMode: Text.Wrap
                     textFormat: Text.MarkdownText
                     linkColor: theme.brand
@@ -250,7 +250,7 @@ Item {
                     visible: root.shown.id !== undefined && !root.shown.body
                     text: qsTr("This kind of artifact has no text to show here.")
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                     wrapMode: Text.Wrap
                 }
             }

@@ -50,13 +50,13 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: root.title
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 font.weight: Font.Medium
             }
             Rectangle {
                 implicitWidth: countLabel.implicitWidth + 12
                 implicitHeight: 18
-                radius: 5
+                radius: Math.min(5, theme.radius)
                 color: theme.surfaceAlt
 
                 Text {
@@ -65,8 +65,8 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: root.rows.length
                     color: theme.muted
-                    font.pixelSize: 11
-                    font.family: "monospace"
+                    font.pixelSize: theme.textSmall
+                    font.family: theme.mono
                 }
             }
         }

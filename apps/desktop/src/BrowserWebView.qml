@@ -70,7 +70,7 @@ Item {
             wrapMode: Text.Wrap
             verticalAlignment: Text.AlignVCenter
             color: theme.destructive
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
             text: root.certificateProblem
                 ? qsTr("This address uses a certificate the system does not trust yet. Run pnpm caddy:trust, then reload.")
                 : qsTr("The page did not load: %1").arg(root.failure)

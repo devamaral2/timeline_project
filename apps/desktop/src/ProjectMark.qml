@@ -9,7 +9,7 @@ RowLayout {
     property bool personal: false
     property real size: 15
     property bool showName: true
-    property int nameSize: 14
+    property int nameSize: theme.textTitle
     property bool nameBold: true
     property color nameColor: theme.fg
 

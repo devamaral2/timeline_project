@@ -34,7 +34,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             text: "Candeia"
             color: theme.fg
-            font.pixelSize: 24
+            font.pixelSize: theme.textDisplay
             font.weight: Font.DemiBold
         }
         Label {
@@ -42,13 +42,13 @@ Rectangle {
             Layout.bottomMargin: 10
             text: qsTr("Sign in to your server")
             color: theme.muted
-            font.pixelSize: 13
+            font.pixelSize: theme.textLabel
         }
 
         Label {
             text: qsTr("Server")
             color: theme.muted
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
         }
         Field {
             id: server
@@ -67,7 +67,7 @@ Rectangle {
             Layout.topMargin: 4
             text: qsTr("E-mail")
             color: theme.muted
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
         }
         Field {
             id: email
@@ -81,7 +81,7 @@ Rectangle {
             Layout.topMargin: 4
             text: qsTr("Password")
             color: theme.muted
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
         }
         Field {
             id: password
@@ -99,7 +99,7 @@ Rectangle {
             visible: text !== ""
             text: session.errorMessage
             color: theme.destructive
-            font.pixelSize: 13
+            font.pixelSize: theme.textLabel
             wrapMode: Text.Wrap
         }
 
@@ -117,7 +117,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: root.busy ? qsTr("Signing in…") : qsTr("Sign in")
                 color: theme.primaryFg
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 font.weight: Font.Medium
             }
             TapHandler {
@@ -131,7 +131,7 @@ Rectangle {
             visible: session.keyringWarning
             text: qsTr("The system keyring is not available: the session is kept only until you close the app.")
             color: theme.warning
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
             wrapMode: Text.Wrap
         }
     }

@@ -69,28 +69,28 @@ Item {
                             Layout.fillWidth: true
                             text: qsTr("Context use")
                             color: theme.fg
-                            font.pixelSize: 13
+                            font.pixelSize: theme.textLabel
                             font.weight: Font.DemiBold
                         }
                         Label {
                             objectName: "contextPercentLabel"
                             text: qsTr("about %1%").arg(inspector.contextPercent)
                             color: inspector.contextPercent >= 75 ? theme.warning : theme.brand
-                            font.family: "monospace"
-                            font.pixelSize: 13
+                            font.family: theme.mono
+                            font.pixelSize: theme.textLabel
                         }
                     }
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 5
-                        radius: 3
+                        radius: Math.min(3, theme.radius)
                         color: theme.surfaceAlt
 
                         Rectangle {
                             objectName: "contextBar"
                             width: parent.width * Math.max(0, inspector.contextPercent) / 100
                             height: parent.height
-                            radius: 3
+                            radius: Math.min(3, theme.radius)
                             color: inspector.contextPercent >= 75 ? theme.warning : theme.brand
                         }
                     }
@@ -101,23 +101,23 @@ Item {
                         columnSpacing: 12
                         rowSpacing: 6
 
-                        Label { text: qsTr("Input tokens"); color: theme.muted; font.pixelSize: 12; Layout.fillWidth: true }
-                        Label { objectName: "contextInput"; text: root.count(root.usage.input); color: theme.fg; font.family: "monospace"; font.pixelSize: 12 }
-                        Label { text: qsTr("Read from cache"); color: theme.muted; font.pixelSize: 12; Layout.fillWidth: true }
-                        Label { objectName: "contextCache"; text: root.count(root.usage.cacheRead); color: theme.fg; font.family: "monospace"; font.pixelSize: 12 }
-                        Label { text: qsTr("Output tokens"); color: theme.muted; font.pixelSize: 12; Layout.fillWidth: true }
-                        Label { objectName: "contextOutput"; text: root.count(root.usage.output); color: theme.fg; font.family: "monospace"; font.pixelSize: 12 }
-                        Label { text: qsTr("In the window (input + cache)"); color: theme.muted; font.pixelSize: 12; Layout.fillWidth: true }
-                        Label { objectName: "contextUsed"; text: root.count(root.usage.used); color: theme.fg; font.family: "monospace"; font.pixelSize: 12 }
-                        Label { text: qsTr("Model window"); color: theme.muted; font.pixelSize: 12; Layout.fillWidth: true }
-                        Label { objectName: "contextWindow"; text: root.count(root.usage.window); color: theme.fg; font.family: "monospace"; font.pixelSize: 12 }
-                        Label { text: qsTr("Model"); color: theme.muted; font.pixelSize: 12; Layout.fillWidth: true }
+                        Label { text: qsTr("Input tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { objectName: "contextInput"; text: root.count(root.usage.input); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { text: qsTr("Read from cache"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { objectName: "contextCache"; text: root.count(root.usage.cacheRead); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { text: qsTr("Output tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { objectName: "contextOutput"; text: root.count(root.usage.output); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { text: qsTr("In the window (input + cache)"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { objectName: "contextUsed"; text: root.count(root.usage.used); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { text: qsTr("Model window"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
+                        Label { objectName: "contextWindow"; text: root.count(root.usage.window); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { text: qsTr("Model"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true }
                         Label {
                             objectName: "contextModel"
                             text: root.usage.model ? root.usage.model : "—"
                             color: theme.fg
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                             elide: Text.ElideRight
                             Layout.maximumWidth: 180
                         }
@@ -130,7 +130,7 @@ Item {
                 Layout.fillWidth: true
                 text: qsTr("An estimate: the server does not report the limit, so this uses the last finished answer and a table of model windows.")
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
             }
         }

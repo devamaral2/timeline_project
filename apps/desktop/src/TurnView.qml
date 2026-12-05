@@ -15,18 +15,10 @@ Item {
     readonly property bool hasTrace: turn.traceCount > 0
     readonly property bool hasAnswer: turn.message !== ""
 
-    function routeName(route) {
-        if (route === "hermes")
-            return "Hermes";
-        if (route === "model")
-            return qsTr("Model");
-        return qsTr("Assistant");
+    Wording {
+        id: wording
     }
-    function duration(ms) {
-        if (ms === undefined || ms < 0)
-            return "";
-        return ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s";
-    }
+
     function toolName(tool) {
         switch (tool) {
         case "terminal": return qsTr("Terminal");
@@ -79,7 +71,7 @@ Item {
                     id: measure
                     visible: false
                     text: root.turn.userText
-                    font.pixelSize: 14
+                    font.pixelSize: theme.textTitle
                 }
 
                 ColumnLayout {
@@ -115,8 +107,8 @@ Item {
                                     anchors.centerIn: parent
                                     text: "@" + parent.modelData.name
                                     color: theme.fg
-                                    font.family: "monospace"
-                                    font.pixelSize: 12
+                                    font.family: theme.mono
+                                    font.pixelSize: theme.textBody
                                 }
                             }
                         }
@@ -126,7 +118,7 @@ Item {
                         visible: text !== ""
                         text: root.turn.userText
                         color: theme.fg
-                        font.pixelSize: 14
+                        font.pixelSize: theme.textTitle
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
                     }
@@ -166,26 +158,26 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 6
                         Layout.preferredHeight: 6
-                        radius: 3
+                        radius: Math.min(3, theme.radius)
                         color: theme.brand
                     }
                     Text {
                         id: traceLabel
                         text: qsTr("Trace · %n steps", "", root.turn.traceCount)
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                     }
                     Text {
-                        visible: root.duration(root.turn.durationMs) !== ""
-                        text: root.duration(root.turn.durationMs)
+                        visible: wording.duration(root.turn.durationMs) !== ""
+                        text: wording.duration(root.turn.durationMs)
                         color: theme.muted
-                        font.family: "monospace"
-                        font.pixelSize: 12
+                        font.family: theme.mono
+                        font.pixelSize: theme.textBody
                     }
                     Text {
                         text: root.turn.traceOpen ? "▴" : "▾"
                         color: theme.muted
-                        font.pixelSize: 11
+                        font.pixelSize: theme.textSmall
                     }
                 }
                 HoverHandler {
@@ -233,7 +225,7 @@ Item {
                                 Layout.topMargin: 5
                                 Layout.preferredWidth: 6
                                 Layout.preferredHeight: 6
-                                radius: 3
+                                radius: Math.min(3, theme.radius)
                                 color: root.statusColor(traceLine.modelData.status)
                             }
                             Text {
@@ -243,18 +235,18 @@ Item {
                                     return entry.summary ? entry.label + " · " + entry.summary : entry.label;
                                 }
                                 color: theme.muted
-                                font.family: "monospace"
-                                font.pixelSize: 12
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 3
                                 elide: Text.ElideRight
                             }
                             Text {
                                 visible: text !== ""
-                                text: root.duration(traceLine.modelData.durationMs)
+                                text: wording.duration(traceLine.modelData.durationMs)
                                 color: theme.muted
-                                font.family: "monospace"
-                                font.pixelSize: 12
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
                             }
                         }
                     }
@@ -271,7 +263,7 @@ Item {
                     id: workingDot
                     Layout.preferredWidth: 8
                     Layout.preferredHeight: 8
-                    radius: 4
+                    radius: Math.min(4, theme.radius)
                     color: theme.brand
 
                     SequentialAnimation on opacity {
@@ -284,7 +276,7 @@ Item {
                 Text {
                     text: root.turn.progress !== "" ? root.turn.progress : qsTr("Working…")
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                 }
             }
 
@@ -294,7 +286,7 @@ Item {
                 visible: root.hasAnswer
                 text: root.turn.message
                 color: theme.fg
-                font.pixelSize: 15
+                font.pixelSize: theme.textLead
                 wrapMode: Text.Wrap
                 textFormat: Text.MarkdownText
                 linkColor: theme.brand
@@ -307,7 +299,7 @@ Item {
                 text: root.turn.status === "cancelled" ? qsTr("Cancelled")
                       : root.turn.status === "interrupted" ? qsTr("Interrupted") : qsTr("Failed")
                 color: theme.destructive
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
             }
 
             // What the turn points at: its artifacts and the panels that show more.
@@ -351,7 +343,7 @@ Item {
                                 id: refText
                                 text: refButton.isArtifact ? refButton.modelData.name : root.toolName(refButton.modelData.tool)
                                 color: theme.fg
-                                font.pixelSize: 12
+                                font.pixelSize: theme.textBody
                             }
                         }
                         HoverHandler {
@@ -371,16 +363,16 @@ Item {
                 objectName: "turnAuthor"
                 visible: root.hasAnswer && text !== ""
                 text: {
-                    const parts = [root.routeName(root.turn.route)];
+                    const parts = [wording.routeName(root.turn.route)];
                     if (root.turn.answeredBy.model !== "")
                         parts.push(root.turn.answeredBy.model);
-                    const took = root.duration(root.turn.durationMs);
+                    const took = wording.duration(root.turn.durationMs);
                     if (took !== "")
                         parts.push(took);
                     return parts.join(" · ");
                 }
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
             }
         }
     }

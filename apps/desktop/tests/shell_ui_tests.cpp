@@ -103,6 +103,31 @@ private slots:
         QTRY_COMPARE(h.session.baseUrl(), QString("http://localhost:3012"));
     }
 
+    // Text follows the desktop's size: a label's pixel size is the theme's
+    // token, and rewriting [font] base-size in the shell.toml grows it live.
+    void textGrowsWhenTheDesktopsTextSizeDoes() {
+        Harness h;
+        QVERIFY(h.load());
+        h.session.restore();
+        QTRY_VERIFY(h.shown("loginView"));
+        h.api.failNext("login", {ApiError::Network, 0, 0, "refused"});
+        h.click(h.find("loginEmail"));
+        h.type("me@x.io");
+        h.click(h.find("loginPassword"));
+        h.type("right");
+        h.click(h.find("loginSubmit"));
+        QTRY_VERIFY(h.shown("loginError"));
+        auto *label = h.find("loginError");
+        auto pixels = [label] { return label->property("font").value<QFont>().pixelSize(); };
+        QCOMPARE(pixels(), 13);
+
+        QVERIFY(testsupport::write(h.dir.filePath("shell.toml"), "[font]\nbase-size = 16\n"));
+        QTRY_COMPARE(pixels(), 17);
+        QVERIFY(testsupport::write(h.dir.filePath("shell.toml"), "[font]\nbase-size = 12\n"));
+        QTRY_COMPARE(pixels(), 13);
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void theShellHasTheThreeColumns() {
         Harness h;
         QVERIFY(h.load());

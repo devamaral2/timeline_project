@@ -32,7 +32,7 @@ FocusScope {
         visible: input.text === "" && input.preeditText === ""
         text: root.placeholder
         color: theme.muted
-        font.pixelSize: 13
+        font.pixelSize: theme.textLabel
         elide: Text.ElideRight
     }
 
@@ -45,7 +45,7 @@ FocusScope {
         color: theme.fg
         selectionColor: theme.brandSoft
         selectedTextColor: theme.fg
-        font.pixelSize: 13
+        font.pixelSize: theme.textLabel
         clip: true
         focus: true
         onAccepted: root.accepted()

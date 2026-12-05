@@ -103,14 +103,14 @@ Item {
                         Layout.fillWidth: true
                         text: preview.url !== "" ? preview.url : "—"
                         color: preview.url !== "" ? theme.fg : theme.muted
-                        font.family: "monospace"
-                        font.pixelSize: 12
+                        font.family: theme.mono
+                        font.pixelSize: theme.textBody
                         elide: Text.ElideMiddle
                     }
                     Rectangle {
                         implicitWidth: 8
                         implicitHeight: 8
-                        radius: 4
+                        radius: Math.min(4, theme.radius)
                         color: root.stateColor
                     }
                 }
@@ -184,7 +184,7 @@ Item {
                         wrapMode: Text.Wrap
                         text: root.stateTitle
                         color: theme.fg
-                        font.pixelSize: 14
+                        font.pixelSize: theme.textTitle
                         font.weight: Font.DemiBold
                     }
                     Label {
@@ -195,7 +195,7 @@ Item {
                         visible: text !== ""
                         text: root.stateHint
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                     }
                 }
             }

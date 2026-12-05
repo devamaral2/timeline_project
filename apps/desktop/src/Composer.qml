@@ -17,15 +17,10 @@ Item {
     readonly property string frontKey: chat.activeKey
     readonly property string chatDraft: chat.draft
 
-    function routeName(route) {
-        if (route === "hermes")
-            return "Hermes";
-        if (route === "model")
-            return qsTr("Model");
-        if (route === "steps")
-            return qsTr("Assistant");
-        return "…";
+    Wording {
+        id: wording
     }
+
     function errorText(code) {
         switch (code) {
         case "tooLong": return qsTr("Messages are limited to 4000 characters");
@@ -97,14 +92,14 @@ Item {
                     Layout.fillWidth: true
                     text: qsTr("Attach an artifact to the turn")
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                     font.weight: Font.Medium
                 }
                 Text {
                     text: "@"
                     color: theme.muted
-                    font.family: "monospace"
-                    font.pixelSize: 12
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
                 }
             }
             Divider {
@@ -115,7 +110,7 @@ Item {
                 Layout.leftMargin: 6
                 text: qsTr("No artifacts yet")
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
             }
             ListView {
                 id: attachList
@@ -148,14 +143,14 @@ Item {
                             Layout.fillWidth: true
                             text: option.modelData.name
                             color: theme.fg
-                            font.pixelSize: 13
+                            font.pixelSize: theme.textLabel
                             elide: Text.ElideRight
                         }
                         Text {
                             text: option.modelData.type
                             color: theme.muted
-                            font.family: "monospace"
-                            font.pixelSize: 11
+                            font.family: theme.mono
+                            font.pixelSize: theme.textSmall
                         }
                     }
                     HoverHandler {
@@ -222,20 +217,20 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 6
                         Layout.preferredHeight: 6
-                        radius: 3
+                        radius: Math.min(3, theme.radius)
                         color: choice.current ? theme.brand : "transparent"
                     }
                     Text {
                         Layout.fillWidth: true
                         text: choice.modelData.name
                         color: theme.fg
-                        font.pixelSize: 13
+                        font.pixelSize: theme.textLabel
                         elide: Text.ElideRight
                     }
                     Text {
                         text: choice.modelData.providerName
                         color: theme.muted
-                        font.pixelSize: 11
+                        font.pixelSize: theme.textSmall
                     }
                 }
                 HoverHandler {
@@ -307,8 +302,8 @@ Item {
                             Text {
                                 text: "@" + chip.modelData.name
                                 color: theme.fg
-                                font.family: "monospace"
-                                font.pixelSize: 12
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
                             }
                             Rectangle {
                                 objectName: "composerChipRemove_" + chip.modelData.id
@@ -356,7 +351,7 @@ Item {
                     color: theme.fg
                     selectionColor: theme.brandSoft
                     selectedTextColor: theme.fg
-                    font.pixelSize: 14
+                    font.pixelSize: theme.textTitle
                     wrapMode: TextEdit.Wrap
                     textFormat: TextEdit.PlainText
 
@@ -389,7 +384,7 @@ Item {
                         width: parent.width
                         text: qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
                         color: theme.muted
-                        font.pixelSize: 14
+                        font.pixelSize: theme.textTitle
                         wrapMode: Text.Wrap
                     }
                 }
@@ -402,7 +397,7 @@ Item {
                 visible: chat.sendError !== ""
                 text: root.errorText(chat.sendError)
                 color: theme.destructive
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
             }
 
@@ -439,14 +434,14 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 6
                             Layout.preferredHeight: 6
-                            radius: 3
+                            radius: Math.min(3, theme.radius)
                             color: theme.brand
                         }
                         Text {
                             id: routeLabel
-                            text: root.routeName(chat.route)
+                            text: wording.routeName(chat.route)
                             color: theme.fg
-                            font.pixelSize: 12
+                            font.pixelSize: theme.textBody
                             font.weight: Font.Medium
                         }
                     }
@@ -482,7 +477,7 @@ Item {
                         anchors.centerIn: parent
                         text: chat.modelChoice.name !== undefined ? chat.modelChoice.name : qsTr("Model")
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                     }
                     HoverHandler {
                         id: modelHover
@@ -511,7 +506,7 @@ Item {
                         anchors.centerIn: parent
                         text: qsTr("Effort: %1").arg(chat.effort)
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                     }
                     HoverHandler {
                         id: effortHover
@@ -545,13 +540,13 @@ Item {
                         Text {
                             text: "@"
                             color: theme.muted
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                         }
                         Text {
                             text: qsTr("Attach")
                             color: theme.muted
-                            font.pixelSize: 12
+                            font.pixelSize: theme.textBody
                         }
                     }
                     HoverHandler {
@@ -585,7 +580,7 @@ Item {
                         anchors.centerIn: parent
                         text: qsTr("Cancel")
                         color: theme.destructive
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                         font.weight: Font.Medium
                     }
                     HoverHandler {
@@ -616,14 +611,14 @@ Item {
                         Text {
                             text: qsTr("Send")
                             color: theme.primaryFg
-                            font.pixelSize: 12
+                            font.pixelSize: theme.textBody
                             font.weight: Font.Medium
                         }
                         Text {
                             text: "↵"
                             color: theme.primaryFg
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                         }
                     }
                     HoverHandler {

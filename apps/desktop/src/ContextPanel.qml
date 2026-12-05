@@ -78,7 +78,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: root.current.title
                     color: theme.fg
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -99,7 +99,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: workspace.drawerExpanded ? qsTr("Split") : qsTr("Expand")
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                     }
                     HoverHandler {
                         id: expandHover

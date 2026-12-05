@@ -32,16 +32,16 @@ Item {
                 Layout.fillWidth: true
                 text: worktree.branch
                 color: theme.muted
-                font.family: "monospace"
-                font.pixelSize: 12
+                font.family: theme.mono
+                font.pixelSize: theme.textBody
                 elide: Text.ElideRight
             }
             Label {
                 objectName: "commitsCount"
                 text: qsTr("%n commits", "", worktree.commitCount)
                 color: theme.muted
-                font.family: "monospace"
-                font.pixelSize: 12
+                font.family: theme.mono
+                font.pixelSize: theme.textBody
             }
         }
         Label {
@@ -50,7 +50,7 @@ Item {
             text: worktree.commitsScope === "recent" ? qsTr("Commits of the last %n days", "", worktree.recentDays)
                                                      : qsTr("Commits not yet in %1").arg(worktree.commitsBase)
             color: theme.muted
-            font.pixelSize: 12
+            font.pixelSize: theme.textBody
             wrapMode: Text.Wrap
         }
         Divider {
@@ -63,7 +63,7 @@ Item {
             visible: worktree.commits.length === 0 && !worktree.loading
             text: qsTr("No commits on this worktree's branch yet.")
             color: theme.muted
-            font.pixelSize: 13
+            font.pixelSize: theme.textLabel
             wrapMode: Text.Wrap
         }
 
@@ -106,20 +106,20 @@ Item {
                             Layout.fillWidth: true
                             text: row.hash
                             color: theme.brand
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                         }
                         Label {
                             text: Qt.locale().toString(new Date(row.modelData.time), "d MMM, HH:mm")
                             color: theme.muted
-                            font.pixelSize: 12
+                            font.pixelSize: theme.textBody
                         }
                     }
                     Label {
                         Layout.fillWidth: true
                         text: row.subject
                         color: theme.fg
-                        font.pixelSize: 13
+                        font.pixelSize: theme.textLabel
                         wrapMode: Text.Wrap
                     }
                     Label {
@@ -127,7 +127,7 @@ Item {
                         visible: row.summary !== ""
                         text: row.summary
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight

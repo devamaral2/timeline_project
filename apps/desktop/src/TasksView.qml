@@ -49,7 +49,7 @@ Item {
                 Layout.margins: 12
                 text: qsTr("Nothing active right now")
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
             }
             ListDrawer {
@@ -75,7 +75,7 @@ Item {
                 Layout.margins: 12
                 text: qsTr("Could not refresh the tasks")
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
             }
         }
@@ -90,7 +90,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         color: theme.muted
-        font.pixelSize: 13
+        font.pixelSize: theme.textLabel
         text: tasks.noMatches ? qsTr("No tasks found")
               : tasks.empty ? qsTr("No chat tasks yet")
               : tasks.failed && !tasks.loaded ? qsTr("Could not load the tasks") : ""

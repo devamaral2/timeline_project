@@ -1,5 +1,6 @@
 {
   "%1 min %2 s": "%1 min %2 s",
+  "%1 ms": "%1 ms",
   "%1 s": "%1 s",
   "%1 · %n running": {"one": "%1 · %n running", "other": "%1 · %n running"},
   "%1% of context": "%1% of context",

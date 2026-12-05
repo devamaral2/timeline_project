@@ -49,7 +49,7 @@ Item {
                 Layout.margins: 12
                 text: qsTr("Could not refresh the artifacts")
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
             }
         }
@@ -64,7 +64,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         color: theme.muted
-        font.pixelSize: 13
+        font.pixelSize: theme.textLabel
         text: artifacts.noMatches ? qsTr("No artifacts found")
               : artifacts.empty ? qsTr("No artifacts yet")
               : artifacts.failed && !artifacts.loaded ? qsTr("Could not load the artifacts") : ""

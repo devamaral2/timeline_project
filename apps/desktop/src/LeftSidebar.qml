@@ -73,7 +73,7 @@ Rectangle {
                     Layout.leftMargin: 4
                     text: root.modeLabel
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                     font.weight: Font.Medium
                     elide: Text.ElideRight
                 }
@@ -168,21 +168,21 @@ Rectangle {
                 Rectangle {
                     implicitWidth: 8
                     implicitHeight: 8
-                    radius: 4
+                    radius: Math.min(4, theme.radius)
                     color: theme.brand
                 }
                 Label {
                     Layout.fillWidth: true
                     text: session.baseUrl.replace(/^https?:\/\//, "")
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                     elide: Text.ElideRight
                 }
                 Label {
                     text: session.name !== "" ? session.name : session.email
                     color: theme.muted
-                    font.pixelSize: 12
-                    font.family: "monospace"
+                    font.pixelSize: theme.textBody
+                    font.family: theme.mono
                     elide: Text.ElideRight
                     Layout.maximumWidth: 100
                 }

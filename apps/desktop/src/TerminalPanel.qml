@@ -65,8 +65,8 @@ Item {
                 Layout.fillWidth: true
                 text: "bash · " + terminal.cwd
                 color: theme.muted
-                font.family: "monospace"
-                font.pixelSize: 12
+                font.family: theme.mono
+                font.pixelSize: theme.textBody
                 elide: Text.ElideMiddle
             }
             Label {
@@ -74,7 +74,7 @@ Item {
                 visible: terminal.running
                 text: terminal.stopping ? qsTr("Stopping…") : qsTr("Running…")
                 color: theme.warning
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
             }
             PanelButton {
                 objectName: "terminalStop"
@@ -136,8 +136,8 @@ Item {
                     text: root.display(kind, lineText, code)
                     textFormat: Text.PlainText
                     color: root.lineColor(kind, code)
-                    font.family: "monospace"
-                    font.pixelSize: 12
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
                     font.weight: kind === "cmd" ? Font.Medium : Font.Normal
                     font.italic: kind === "in"
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -153,7 +153,7 @@ Item {
                 visible: output.count === 0
                 text: qsTr("Type a command and press Enter. Ctrl+C stops it.")
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
             }
 
             TapHandler {
@@ -168,8 +168,8 @@ Item {
             Label {
                 text: terminal.running ? ">" : "$"
                 color: theme.brand
-                font.family: "monospace"
-                font.pixelSize: 13
+                font.family: theme.mono
+                font.pixelSize: theme.textLabel
             }
             Rectangle {
                 Layout.fillWidth: true
@@ -188,8 +188,8 @@ Item {
                     visible: input.text === "" && input.preeditText === ""
                     text: terminal.running ? qsTr("Send a line to the command") : qsTr("git status, pnpm test, ls…")
                     color: theme.muted
-                    font.family: "monospace"
-                    font.pixelSize: 12
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
                     elide: Text.ElideRight
                 }
                 TextInput {
@@ -203,8 +203,8 @@ Item {
                     color: theme.fg
                     selectionColor: theme.brandSoft
                     selectedTextColor: theme.fg
-                    font.family: "monospace"
-                    font.pixelSize: 12
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
                     clip: true
                     focus: true
                     onAccepted: {

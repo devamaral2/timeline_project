@@ -50,7 +50,7 @@ Item {
                 Layout.margins: 12
                 text: qsTr("Could not refresh the agenda")
                 color: theme.muted
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
             }
         }
@@ -65,7 +65,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         color: theme.muted
-        font.pixelSize: 13
+        font.pixelSize: theme.textLabel
         text: agenda.noMatches ? qsTr("No blocks found")
               : agenda.empty ? qsTr("No agenda blocks for this day yet")
               : agenda.failed && !agenda.loaded ? qsTr("Could not load the agenda") : ""
