@@ -115,7 +115,8 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   um pedido por vez (`PUT /api/deploy-report/runs/<runId>`, corpo de até 64 KiB). Só vai o último estado: se a API
   demora, os intermediários se fundem. `5xx`, `429`, `404`, `409` e erro de rede repetem com recuo exponencial por até
   10 minutos (a API reinicia no meio do `braid-deploy`); `400` e `413` descartam aquela atualização com um aviso;
-  `401` e `403` desligam o relato (a chave não vale). Antes de sair, o pipeline espera o que falta enviar por até
+  `401` e `403` desligam o relato (a chave não vale), e `410` também: a API deu a execução como interrompida (10 minutos sem
+  relato) e ela não reabre. Antes de sair, o pipeline espera o que falta enviar por até
   5 minutos e então desiste com um aviso no log do serviço.
 - **A chave.** Chave de dispositivo com a permissão `deploy:report`, que só abre `/api/deploy-report/*`. Em produção:
   `pnpm --filter @repo/auth run device-key issue --email EMAIL --permission deploy:report`, guardada no 1Password
