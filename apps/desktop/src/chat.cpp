@@ -657,6 +657,7 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"permissionMode", t.live ? (t.live->permissionMode().isEmpty() ? QString("default") : t.live->permissionMode())
                                       : !t.permissionMode.isEmpty() ? t.permissionMode
                                                                     : QString("default")},
+            {"bypass", t.live && t.live->permissionMode() == "bypassPermissions"},
             {"pending", t.live ? t.live->asks()->pending() : QVariantList()},
             {"fresh", t.fresh},
             {"worktree", t.startWorktree},

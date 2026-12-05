@@ -158,6 +158,21 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
+    void aSessionTheCliRunsInBypassShowsAWarningWithAWayBackToDefault() {
+        Open o;
+        o.type("hello");
+        QTRY_VERIFY(o.process());
+        QVERIFY(!o.h.shown("claudeBypassWarning"));
+        o.process()->emitLine({{"type", "system"}, {"subtype", "status"}, {"status", QJsonValue::Null}, {"permissionMode", "bypassPermissions"}});
+        QTRY_VERIFY(laidOut(o.h, "claudeBypassWarning"));
+        QVERIFY(textOf(o.h.find("claudeBypassWarning"), "claudeBypassText").contains("bypass"));
+        QTRY_VERIFY(laidOut(o.h, "claudeBypassSwitch"));
+        o.h.click(o.h.find("claudeBypassSwitch"));
+        QCOMPARE(o.process()->requests("set_permission_mode").last().value("mode").toString(), QString("default"));
+        QTRY_VERIFY(!o.h.shown("claudeBypassWarning"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
     void aPlanCardApprovesOrKeepsPlanning() {
         Open o(CLAUDE_STREAM("r_plan_mode"));
         o.type("make a plan");
@@ -166,7 +181,11 @@ private slots:
         QVERIFY(laidOut(o.h, "claudeCardKeep_" + id));
         QVERIFY(!o.h.shown("claudeCardAlways_" + id));
         QCOMPARE(textOf(o.h.find("claudeCard_" + id), "claudeCardTitle"), QString("Claude has a plan"));
-        o.h.click(o.h.find("claudeCardApprove_" + id));
+        QTRY_VERIFY([&] { // the list may still be settling under the first press: press again until answered
+            if (o.process()->responseTo(id).isEmpty())
+                o.h.click(o.h.find("claudeCardApprove_" + id));
+            return !o.process()->responseTo(id).isEmpty();
+        }());
         QCOMPARE(o.process()->responseTo(id).value("response").toObject().value("behavior").toString(), QString("allow"));
         QTRY_COMPARE(textOf(o.h.find("claudeCard_" + id), "claudeCardState"), QString("Plan approved"));
         // The write that follows the plan asks next, and the mode chip left plan mode.

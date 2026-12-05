@@ -102,6 +102,13 @@ private slots:
         QCOMPARE(rig.live->elapsedSeconds(), 0);
     }
 
+    void aStartThatNamesNoModeAsksForTheDefaultOneSoTheUsersSettingsCannotChooseBypass() {
+        Rig rig(false);
+        rig.live->start();
+        QCOMPARE(rig.process()->options().permissionMode, QString("default"));
+        QCOMPARE(rig.live->permissionMode(), QString("default"));
+    }
+
     void aSilenceShorterThanTheTimeoutIsNotAFailureButALongerOneIs() {
         Rig rig(true);
         rig.live->setWorktreeTimeout(150);

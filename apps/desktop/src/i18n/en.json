@@ -401,5 +401,7 @@
   "List the commands of the Claude Code Session (first character of the message)": "List the commands of the Claude Code Session (first character of the message)",
   "Dropped picture": "Dropped picture",
   "Or write your own answer": "Or write your own answer",
-  "Use this answer": "Use this answer"
+  "Use this answer": "Use this answer",
+  "This session runs in bypass mode: Claude Code does everything without asking you.": "This session runs in bypass mode: Claude Code does everything without asking you.",
+  "Switch to Default": "Switch to Default"
 }

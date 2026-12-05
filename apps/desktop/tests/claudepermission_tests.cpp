@@ -376,11 +376,12 @@ private slots:
         QCOMPARE(f.process()->options().permissionMode, QString("plan"));
     }
 
-    void withoutAChoiceTheProcessKeepsTheUsersOwnDefault() {
+    void withoutAChoiceTheProcessStillStartsInTheDefaultModeNotInWhatTheUsersSettingsSay() {
+        // A user's `bypassPermissions` default must never run a Candeia session unasked.
         Fixture f;
         f.say("hello");
         QTRY_VERIFY(f.process());
-        QCOMPARE(f.process()->options().permissionMode, QString());
+        QCOMPARE(f.process()->options().permissionMode, QString("default"));
     }
 
     void changingTheModeOfARunningSessionAsksTheProcessAndTheChipFollows() {
@@ -410,7 +411,21 @@ private slots:
         QCOMPARE(f.h.chat.activeClaude().value("permissionMode").toString(), QString("default"));
         f.say("hello");
         QTRY_VERIFY(f.process());
-        QCOMPARE(f.process()->options().permissionMode, QString());
+        QCOMPARE(f.process()->options().permissionMode, QString("default"));
+    }
+
+    void aSessionTheCliRunsInBypassIsWarnedAboutAndCanBeSwitchedToDefault() {
+        Fixture f;
+        f.say("hello");
+        QTRY_VERIFY(f.process());
+        QVERIFY(!f.h.chat.activeClaude().value("bypass").toBool());
+        f.process()->emitLine({{"type", "system"}, {"subtype", "status"}, {"status", QJsonValue::Null}, {"permissionMode", "bypassPermissions"}});
+        QTRY_VERIFY(f.h.chat.activeClaude().value("bypass").toBool());
+        // The chip does not offer bypass, but the way out is the default mode.
+        f.h.chat.setClaudePermissionMode("default");
+        QCOMPARE(f.process()->requests("set_permission_mode").last().value("mode").toString(), QString("default"));
+        QVERIFY(!f.h.chat.activeClaude().value("bypass").toBool());
+        QCOMPARE(f.h.chat.activeClaude().value("permissionMode").toString(), QString("default"));
     }
 
     void theChipFollowsTheModeTheProcessReports() {

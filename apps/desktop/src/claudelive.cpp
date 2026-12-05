@@ -45,6 +45,12 @@ ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conve
                                      const ClaudeStartOptions &options, QObject *parent)
     : QObject(parent), m_code(code), m_conversation(conversation), m_options(options),
       m_permissionMode(options.permissionMode) {
+    // Always ask for a mode: without a flag the user's own settings would choose, and a
+    // `bypassPermissions` there would run this session without asking anything.
+    if (m_options.permissionMode.isEmpty())
+        m_options.permissionMode = "default";
+    if (m_permissionMode.isEmpty())
+        m_permissionMode = "default";
     // What the user answers goes back to the process that asked.
     connect(&m_asks, &ClaudeAsks::reply, this, [this](const QString &requestId, const QJsonObject &body) {
         if (m_process && !m_process->hasFinished())

@@ -173,6 +173,10 @@ ApplicationWindow {
                         ClaudeStartStrip {
                             Layout.fillWidth: true
                         }
+                        // The CLI runs in the mode that skips every permission (ticket 274 review).
+                        ClaudeBypassWarning {
+                            Layout.fillWidth: true
+                        }
                         ChatStream {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
