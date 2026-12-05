@@ -20,6 +20,8 @@ export function DeployLogPanel({ taskId, step }: { taskId: string; step: DeployS
         <pre className={styles.logText}>
           {text}
         </pre>
+      ) : log.removed ? (
+        <p className={styles.logEmpty}>Log removido</p>
       ) : log.loaded && !log.failed ? (
         <p className={styles.logEmpty}>Sem log ainda.</p>
       ) : null}

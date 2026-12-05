@@ -9,6 +9,7 @@ export interface DeployRuns {
   /**
    * Relata o instantaneo: a primeira vez da execucao cria a tarefa de deploy com `taskName`; as seguintes substituem o
    * estado e levam a tarefa ao status do pipeline, sem nunca reabrir a que ja terminou. O nome nao muda depois.
+   * A execucao interrompida e final: o relato dela que nao seja `interrupted` lanca `DeployRunInterruptedError`.
    */
   report(input: { userId: string; runId: string; snapshot: DeployRunSnapshot; taskName: string }): Promise<DeployRunReportResult>;
 
@@ -18,8 +19,9 @@ export interface DeployRuns {
   /**
    * Anexa o pedaco do log da etapa. So anexa quando `offset` e o que a API ja tem (`size`); um pedaco que ja esta la
    * (`offset` menor) e ignorado, e um buraco (`offset` maior) nao anexa nada. Nos dois casos `size` e o tamanho atual.
-   * `unknown` quando a execucao (deste dono) ou a etapa nao existem. `offset` e `bytes` contam bytes do ARQUIVO de log;
-   * `text` ja saiu do computador sem os segredos.
+   * `unknown` quando a execucao (deste dono) ou a etapa nao existem; `interrupted` quando a execucao ja foi dada como
+   * interrompida (final: nada e anexado). `offset` e `bytes` contam bytes do ARQUIVO de log; `text` ja saiu do
+   * computador sem os segredos.
    */
   appendLog(input: {
     userId: string;
@@ -29,13 +31,26 @@ export interface DeployRuns {
     bytes: number;
     text: string;
     receivedAt: Date;
-  }): Promise<{ outcome: "appended" | "duplicate" | "gap"; size: number } | { outcome: "unknown" }>;
+  }): Promise<{ outcome: "appended" | "duplicate" | "gap"; size: number } | { outcome: "unknown" } | { outcome: "interrupted" }>;
 
   /**
    * Os pedacos do log da etapa que comecam em `offset` ou depois. O dono e o da tarefa; `log` e `undefined` quando a
    * etapa nao esta no instantaneo. `undefined` quando a tarefa nao existe ou nao e de deploy.
    */
   readLog(input: { taskId: string; stepId: string; offset: number }): Promise<{ userId: string; log: DeployStepLogRead | undefined } | undefined>;
+
+  /**
+   * Fecha as execucoes `running` sem relato desde `silentSince` (o ultimo relato e o `updated_at` da execucao): a tarefa
+   * passa a `interrupted` e o instantaneo guardado e reescrito (`interruptedSnapshot`). O fim da execucao e o do ultimo
+   * relato. Devolve quantas fechou.
+   */
+  interruptStale(silentSince: Date): Promise<number>;
+
+  /**
+   * Apaga o texto dos logs das execucoes que terminaram ate `finishedBefore` e marca a execucao como "log removido".
+   * A tarefa, o instantaneo, as etapas e os tempos ficam. Devolve quantas execucoes limpou.
+   */
+  removeExpiredLogs(finishedBefore: Date): Promise<number>;
 }
 
 /** Os tetos de log guardado (ADR 0031): por etapa e por execucao. Passou, guarda o comeco e o fim e marca o corte. */

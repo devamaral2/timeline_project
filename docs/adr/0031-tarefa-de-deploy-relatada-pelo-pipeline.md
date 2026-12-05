@@ -67,10 +67,29 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
     (cada um com a hora de chegada), `nextOffset` (de onde continuar), `cut` e `running`. Só o dono lê (a resposta de quem
     não é dono é a da leitura de tarefa) e o visitante com o link da agenda não alcança a rota.
 
+## O ciclo de vida (ticket #255)
+
+11. **Execução parada vira interrompida.** Uma execução `running` sem nenhum relato (instantâneo, batimento ou pedaço de log:
+    o sinal é `deploy_runs.updated_at`) por 10 minutos (`DEPLOY_STALE_AFTER_MS`) passa a `interrupted`: a tarefa fecha (fim =
+    hora do último relato, sem situação) e o instantâneo guardado é reescrito (`interruptedSnapshot`): status e fim, as etapas
+    que rodavam viram `stopped`, as que não rodaram ficam como estão, e o `logBytes` de cada etapa passa ao tamanho de log
+    que a API recebeu. É isso que faz a tela parar: ela só deixa de reler a execução quando o instantâneo não é mais
+    `running`, e o painel de log só quando o deslocamento alcança o `logBytes`.
+12. **A interrompida é final.** Relato tardio (instantâneo que não seja `interrupted`, ou pedaço de log) responde **410** e não
+    muda nada; o `interrupted` repetido responde 200 sem sobrescrever a reescrita. O relator trata o 410 como definitivo:
+    desliga o relato daquela execução na hora, sem repetir por 10 minutos (404 e 409 repetem; 400 e 413 descartam; 401 e 403
+    desligam). O pipeline que voltar abre uma nova execução, com outra identidade.
+13. **Retenção.** 30 dias (`DEPLOY_LOG_RETENTION_MS`) depois do fim da execução o texto dos logs (`deploy_log_chunks`) é
+    apagado; a tarefa, o instantâneo, as etapas, os tempos e o tamanho recebido ficam, e `deploy_runs.logs_removed_at` marca
+    a limpeza. A leitura do log passa a trazer `removed: true` nas etapas que tinham texto, e o web diz "Log removido".
+14. **Quem varre.** `SweepDeployRunsUseCase` (relógio injetado) roda no processo da API, ao subir e a cada minuto
+    (`DeploySweeper`, parado antes do worker de jobs no shutdown). A escrita acontece por varredura, para a lista e a gaveta
+    de execução refletirem; nenhuma leitura grava.
+
 ## Ainda por vir (outros tickets da spec)
 
-O apagamento do texto aos 30 dias; o status `interrupted` quando a API fica 10 minutos sem relato; o polimento do painel de
-log no web (cores do terminal, hora, "Ao vivo", seguir o fim); e o detalhe do Android.
+O polimento do painel de log no web (cores do terminal, hora, "Ao vivo", seguir o fim); e o painel de log e o "Log removido"
+no Android.
 
 ## Alternativas rejeitadas
 

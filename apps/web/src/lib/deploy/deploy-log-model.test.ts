@@ -5,9 +5,9 @@ import { DEPLOY_LOG_CUT_MARK, deployLogText, EMPTY_DEPLOY_LOG, keepsReadingDeplo
 const chunk = (offset: number, text: string): DeployStepLogChunk => ({ offset, bytes: new TextEncoder().encode(text).length, text, receivedAt: "2026-12-04T13:00:00.000Z" });
 
 test("os pedaços novos entram no fim, o deslocamento avança e o corte, uma vez visto, fica", () => {
-  const first = mergeDeployLog(EMPTY_DEPLOY_LOG, { chunks: [chunk(0, "abc\n")], nextOffset: 4, cut: false, running: true });
-  const second = mergeDeployLog(first, { chunks: [chunk(4, "def\n")], nextOffset: 8, cut: true, running: true });
-  const third = mergeDeployLog(second, { chunks: [], nextOffset: 8, cut: false, running: false });
+  const first = mergeDeployLog(EMPTY_DEPLOY_LOG, { chunks: [chunk(0, "abc\n")], nextOffset: 4, cut: false, running: true, removed: false });
+  const second = mergeDeployLog(first, { chunks: [chunk(4, "def\n")], nextOffset: 8, cut: true, running: true, removed: false });
+  const third = mergeDeployLog(second, { chunks: [], nextOffset: 8, cut: false, running: false, removed: false });
 
   expect(first.nextOffset).toBe(4);
   expect(second.chunks.map((entry) => entry.text)).toEqual(["abc\n", "def\n"]);
@@ -31,4 +31,12 @@ test("segue lendo enquanto a etapa roda, e depois dela até ler o que o instant�
   expect(keepsReadingDeployLog({ state: "passed", logBytes: 25 }, state, false)).toBe(true);
   expect(keepsReadingDeployLog({ state: "passed", logBytes: 10 }, state, false)).toBe(false);
   expect(keepsReadingDeployLog({ state: "pending", logBytes: 0 }, EMPTY_DEPLOY_LOG, false)).toBe(false);
+});
+
+test("o log removido pela retenção fica removido e a tela não segue lendo", () => {
+  const removed = mergeDeployLog(EMPTY_DEPLOY_LOG, { chunks: [], nextOffset: 30, cut: false, running: false, removed: true });
+
+  expect(removed).toMatchObject({ removed: true, nextOffset: 30 });
+  expect(keepsReadingDeployLog({ state: "passed", logBytes: 50 }, removed, true)).toBe(false);
+  expect(keepsReadingDeployLog({ state: "running", logBytes: 0 }, removed, true)).toBe(false);
 });
