@@ -17,6 +17,7 @@ import { useLogFollow } from "./use-log-follow";
  */
 function logMessage(step: DeployStep, log: DeployStepLogView, lines: readonly DeployLogLine[]): string | null {
   if (lines.length > 0) return null;
+  if (log.removed) return "Log removido";
   const known = step.state === "pending" || step.state === "skipped" || (log.loaded && !log.failed);
   return known ? deployLogEmptyMessage(step) : null;
 }

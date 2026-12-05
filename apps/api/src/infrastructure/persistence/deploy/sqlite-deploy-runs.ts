@@ -1,6 +1,7 @@
 import type { DeployRunReportResult, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { ulid } from "ulid";
+import { DeployRunInterruptedError, interruptedSnapshot } from "../../../api-core/deploy/deploy-lifecycle";
 import { DEPLOY_LOG_CAPS, DeployLogIncompleteError, type DeployLogCaps, type DeployRuns } from "../../../api-core/deploy/deploy-runs";
 import { before, onCloseSituation } from "../requests/agent-status-sql";
 import { deployLogChunks, deployRuns, tasks } from "../database/tables";
@@ -9,8 +10,11 @@ import type { Db, Tx } from "../shared/tx";
 
 const existingRow = rowDecoder({ taskId: c.text });
 const ownedRow = rowDecoder({ userId: c.text, snapshot: c.json<DeployRunSnapshot>() });
-const ownedRunRow = rowDecoder({ userId: c.text, runId: c.text, snapshot: c.json<DeployRunSnapshot>() });
-const snapshotRow = rowDecoder({ snapshot: c.json<DeployRunSnapshot>() });
+const ownedRunRow = rowDecoder({ userId: c.text, runId: c.text, snapshot: c.json<DeployRunSnapshot>(), logsRemoved: c.boolean });
+const runKeyRow = rowDecoder({ userId: c.text, runId: c.text });
+const staleRow = rowDecoder({ taskId: c.text, snapshot: c.json<DeployRunSnapshot>(), updatedAt: c.timestamp });
+const statusRow = rowDecoder({ status: c.text });
+const appendRunRow = rowDecoder({ snapshot: c.json<DeployRunSnapshot>(), status: c.text });
 const logRow = rowDecoder({ received: c.integer, cut: c.boolean });
 const receivedRow = rowDecoder({ stepId: c.text, received: c.integer });
 const totalRow = rowDecoder({ total: c.integer });
@@ -46,11 +50,20 @@ export class SqliteDeployRuns implements DeployRuns {
     return this.db.transaction(async (tx) => {
       // O instantaneo que fecha a execucao so entra com o log inteiro que ele declara: a tarefa so vira concluida (ou
       // falhou) depois que o log chegou. A interrompida nao espera: o pipeline que morreu nao completa o que faltou.
-      if (snapshot.status === "completed" || snapshot.status === "failed") await this.requireCompleteLogs(tx, userId, runId, snapshot);
       const existing = await tx.get(
         sql`SELECT task_id AS "taskId" FROM deploy_runs WHERE user_id = ${userId} AND run_id = ${runId}`,
         existingRow,
       );
+      // A execucao interrompida e final (a varredura a fechou e reescreveu o instantaneo): o relato tardio nao a reabre
+      // e e recusado, antes de qualquer espera por log; o `interrupted` repetido e aceito sem mexer no que foi reescrito.
+      if (existing) {
+        const current = await tx.get(sql`SELECT status FROM tasks WHERE id = ${existing.taskId}`, statusRow);
+        if (current?.status === "interrupted") {
+          if (snapshot.status !== "interrupted") throw new DeployRunInterruptedError();
+          return { taskId: existing.taskId, created: false };
+        }
+      }
+      if (snapshot.status === "completed" || snapshot.status === "failed") await this.requireCompleteLogs(tx, userId, runId, snapshot);
 
       if (!existing) {
         const taskId = ulid();
@@ -92,8 +105,12 @@ export class SqliteDeployRuns implements DeployRuns {
   async appendLog(input: Parameters<DeployRuns["appendLog"]>[0]): ReturnType<DeployRuns["appendLog"]> {
     const { userId, runId, stepId, offset, bytes, text, receivedAt } = input;
     return this.db.transaction(async (tx) => {
-      const run = await tx.get(sql`SELECT snapshot FROM deploy_runs WHERE user_id = ${userId} AND run_id = ${runId}`, snapshotRow);
+      const run = await tx.get(sql`
+        SELECT d.snapshot AS snapshot, t.status AS status FROM deploy_runs d JOIN tasks t ON t.id = d.task_id
+        WHERE d.user_id = ${userId} AND d.run_id = ${runId}`, appendRunRow);
       if (!run || !stepsOf(run.snapshot).some((step) => step.id === stepId)) return { outcome: "unknown" } as const;
+      // A execucao interrompida e final: o `logBytes` ja foi reescrito para o que chegou, e nada mais e anexado.
+      if (run.status === "interrupted") return { outcome: "interrupted" } as const;
 
       const where = sql`user_id = ${userId} AND run_id = ${runId} AND step_id = ${stepId}`;
       await tx.execute(sql`INSERT OR IGNORE INTO deploy_step_logs (user_id, run_id, step_id) VALUES (${userId}, ${runId}, ${stepId})`);
@@ -152,7 +169,7 @@ export class SqliteDeployRuns implements DeployRuns {
   async readLog(input: Parameters<DeployRuns["readLog"]>[0]): ReturnType<DeployRuns["readLog"]> {
     const { taskId, stepId, offset } = input;
     const found = await this.db.get(sql`
-      SELECT t.user_id AS "userId", d.run_id AS "runId", d.snapshot AS snapshot
+      SELECT t.user_id AS "userId", d.run_id AS "runId", d.snapshot AS snapshot, d.logs_removed_at IS NOT NULL AS "logsRemoved"
       FROM tasks t JOIN deploy_runs d ON d.task_id = t.id
       WHERE t.id = ${taskId} AND t.kind = 'deploy' AND t.deleted_at IS NULL`, ownedRunRow);
     if (!found) return undefined;
@@ -169,7 +186,50 @@ export class SqliteDeployRuns implements DeployRuns {
       nextOffset: log?.received ?? 0,
       cut: log?.cut ?? false,
       running: found.snapshot.status === "running" && step.state === "running",
+      // Removido so a etapa que tinha texto: a que nunca recebeu log nao tem o que mostrar nem o que ter perdido.
+      removed: found.logsRemoved && (log?.received ?? 0) > 0,
     };
     return { userId: found.userId, log: result };
+  }
+  async interruptStale(silentSince: Date): Promise<number> {
+    const candidates = await this.db.all(sql`
+      SELECT d.user_id AS "userId", d.run_id AS "runId" FROM deploy_runs d JOIN tasks t ON t.id = d.task_id
+      WHERE t.kind = 'deploy' AND t.status = 'running' AND t.deleted_at IS NULL AND d.updated_at <= ${silentSince}`, runKeyRow);
+    let interrupted = 0;
+    for (const run of candidates) {
+      if (await this.db.transaction((tx) => this.interrupt(tx, run, silentSince))) interrupted++;
+    }
+    return interrupted;
+  }
+
+  /** Confere de novo dentro da transacao (um relato pode ter chegado depois da lista) e fecha tarefa e instantaneo juntos. */
+  private async interrupt(tx: Tx, run: { userId: string; runId: string }, silentSince: Date): Promise<boolean> {
+    const found = await tx.get(sql`
+      SELECT d.task_id AS "taskId", d.snapshot AS snapshot, d.updated_at AS "updatedAt"
+      FROM deploy_runs d JOIN tasks t ON t.id = d.task_id
+      WHERE d.user_id = ${run.userId} AND d.run_id = ${run.runId} AND t.status = 'running' AND d.updated_at <= ${silentSince}`, staleRow);
+    if (!found) return false;
+    const rows = await tx.all(sql`SELECT step_id AS "stepId", received FROM deploy_step_logs WHERE user_id = ${run.userId} AND run_id = ${run.runId}`, receivedRow);
+    // O fim e o do ultimo relato: e o ultimo instante em que se soube que a execucao vivia.
+    const snapshot = interruptedSnapshot(found.snapshot, found.updatedAt, new Map(rows.map((row) => [row.stepId, row.received])));
+    await tx.execute(sql`
+      UPDATE tasks SET status = 'interrupted', situation = ${onCloseSituation(sql`'interrupted'`)}, finished_at = ${found.updatedAt}, updated_at = ${NOW}
+      WHERE id = ${found.taskId} AND actor = 'agent' AND kind = 'deploy' AND status IN ${before("interrupted")}`);
+    await tx.execute(sql`UPDATE deploy_runs SET snapshot = ${sql.json(snapshot)} WHERE user_id = ${run.userId} AND run_id = ${run.runId}`);
+    return true;
+  }
+
+  async removeExpiredLogs(finishedBefore: Date): Promise<number> {
+    const expired = await this.db.all(sql`
+      SELECT d.user_id AS "userId", d.run_id AS "runId" FROM deploy_runs d JOIN tasks t ON t.id = d.task_id
+      WHERE t.kind = 'deploy' AND t.status <> 'running' AND t.finished_at IS NOT NULL AND t.finished_at <= ${finishedBefore}
+        AND d.logs_removed_at IS NULL`, runKeyRow);
+    for (const run of expired) {
+      await this.db.transaction(async (tx) => {
+        await tx.execute(sql`DELETE FROM deploy_log_chunks WHERE user_id = ${run.userId} AND run_id = ${run.runId}`);
+        await tx.execute(sql`UPDATE deploy_runs SET logs_removed_at = ${NOW} WHERE user_id = ${run.userId} AND run_id = ${run.runId}`);
+      });
+    }
+    return expired.length;
   }
 }

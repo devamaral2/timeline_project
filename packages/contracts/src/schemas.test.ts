@@ -401,7 +401,9 @@ test("the deploy log chunk counts file bytes apart from its text, and the read c
   expect(deployLogChunkInputSchema.safeParse({ ...chunk, extra: 1 }).success).toBe(false);
   expect(deployLogAppendResultSchema.parse({ size: 11 })).toEqual({ size: 11 });
 
-  const read = { chunks: [{ ...chunk, receivedAt: "2026-12-04T13:00:00.000Z" }], nextOffset: 11, cut: false, running: true };
+  const read = { chunks: [{ ...chunk, receivedAt: "2026-12-04T13:00:00.000Z" }], nextOffset: 11, cut: false, running: true, removed: false };
   expect(deployStepLogReadSchema.parse(read)).toEqual(read);
   expect(deployStepLogReadSchema.safeParse({ ...read, cut: "sim" }).success).toBe(false);
+  expect(deployStepLogReadSchema.safeParse({ ...read, removed: undefined }).success).toBe(false);
+  expect(deployStepLogReadSchema.parse({ ...read, chunks: [], removed: true }).removed).toBe(true);
 });

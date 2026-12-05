@@ -91,6 +91,8 @@ export const deployRuns = defineTable("deploy_runs", {
   runId: c.text,
   taskId: c.text,
   snapshot: c.json<DeployRunSnapshot>(),
+  /** Quando a retencao apagou o texto dos logs da execucao; `null` enquanto o texto existe. */
+  logsRemovedAt: c.timestamp.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

@@ -21,6 +21,10 @@ function setup(options: { shutdown?: () => Promise<void> } = {}) {
         await options.shutdown?.();
       }),
     },
+    deploySweeper: {
+      start: vi.fn(() => void calls.push("deploy-sweeper:start")),
+      stop: vi.fn(async () => void calls.push("deploy-sweeper:stop")),
+    },
     database: { close: vi.fn(async () => void calls.push("database:close")) },
   };
   return { calls, resources, lifecycle: createRuntimeLifecycle(resources) };
@@ -31,7 +35,7 @@ test("o startup registra os handlers, inicia os arquivos, prepara o servidor e s
 
   await lifecycle.start();
 
-  expect(calls).toEqual(["handlers", "agent-files:start", "fastify:ready", "jobs:start"]);
+  expect(calls).toEqual(["handlers", "agent-files:start", "fastify:ready", "jobs:start", "deploy-sweeper:start"]);
 });
 
 test("o shutdown para o trabalho, espera os jobs ativos e fecha tudo na ordem inversa", async () => {
@@ -45,13 +49,14 @@ test("o shutdown para o trabalho, espera os jobs ativos e fecha tudo na ordem in
   const closing = lifecycle.close();
 
   // O banco so fecha depois de o trabalho ativo terminar.
-  await Promise.resolve();
-  expect(calls).toEqual(["handlers", "agent-files:start", "fastify:ready", "jobs:start", "jobs:shutdown"]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(calls).toEqual(["handlers", "agent-files:start", "fastify:ready", "jobs:start", "deploy-sweeper:start", "deploy-sweeper:stop", "jobs:shutdown"]);
 
   release();
   await closing;
 
-  expect(calls.slice(4)).toEqual([
+  expect(calls.slice(5)).toEqual([
+    "deploy-sweeper:stop",
     "jobs:shutdown",
     "agent-files:stop",
     "fastify:close",

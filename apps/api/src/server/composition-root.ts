@@ -2,13 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
 import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
+import { SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import type { LogSink } from "../common/logger";
+import { Logger, type LogSink } from "../common/logger";
 import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
@@ -96,6 +97,7 @@ import { updateTaskRoute } from "../features/update-task/update-task.route";
 import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
 import type { ApiRoute } from "../http/api-route";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
+import { DeploySweeper } from "../infrastructure/deploy/deploy-sweeper";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
 import { SqliteEntityBatchWriter } from "../infrastructure/persistence/agent-batch/sqlite-entity-batch-writer";
 import { SqliteScopedSqlQuery } from "../infrastructure/persistence/agent-sql/sqlite-scoped-sql.query";
@@ -252,6 +254,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getDeployRun = new GetDeployRunUseCase(deployRuns);
     const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
     const readDeployLog = new ReadDeployLogUseCase(deployRuns);
+    // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai: varredura periodica (ADR 0031).
+    const deploySweeper = new DeploySweeper(new SweepDeployRunsUseCase(deployRuns), options.logger ?? new Logger(DeploySweeper.name));
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
@@ -351,6 +355,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
+      deploySweeper,
       database,
     });
 

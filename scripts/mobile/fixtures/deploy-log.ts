@@ -109,7 +109,7 @@ export function deployLogFixtures(): Record<string, unknown> {
       keepsReadingDeployLog: STEP_STATES.flatMap((state) =>
         [0, 10, 25].flatMap((logBytes) =>
           [false, true].map((says) => {
-            const log = { chunks: [], nextOffset: 10, cut: false };
+            const log = { chunks: [], nextOffset: 10, cut: false, removed: false };
             return { args: [{ state, logBytes }, log, says], result: keepsReadingDeployLog({ state, logBytes }, log, says) };
           }),
         ),

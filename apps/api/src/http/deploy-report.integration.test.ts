@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { DEPLOY_LOG_RETENTION_MS, DEPLOY_STALE_AFTER_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
+import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
@@ -339,5 +341,115 @@ describe("quem pode relatar", () => {
 
     expect((await call("POST", `/api/deploy-report/runs/${newRun()}`, { headers: device(user), body: snapshot() })).status).toBe(404);
     expect((await call("GET", `/api/deploy-report/runs/${newRun()}`, { headers: device(user) })).status).toBe(404);
+  });
+});
+
+/** O relogio do caso de uso da varredura: o runtime nao o expoe, entao o teste varre o mesmo arquivo com a hora que quiser. */
+const sweepAt = (at: Date) => new SweepDeployRunsUseCase(new SqliteDeployRuns(ctx.db), () => at).execute();
+const afterStale = () => new Date(Date.now() + DEPLOY_STALE_AFTER_MS + 60_000);
+
+describe("a execução parada vira interrompida e fica final", () => {
+  test("a tarefa e o detalhe mostram interrompido, com as etapas que rodavam paradas e a leitura de tarefa sem situação", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+
+    await sweepAt(afterStale());
+
+    const task = await taskOf(user, taskId);
+    expect(task.status).toBe("interrupted");
+    expect(task.situation).toBeUndefined();
+    expect(task.finishedAt).toBeDefined();
+    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as {
+      status: string; finishedAt: string | null; sessions: { steps: { id: string; state: string }[] }[];
+    };
+    expect(detail.status).toBe("interrupted");
+    expect(detail.finishedAt).not.toBeNull();
+    expect(detail.sessions[0]?.steps.map((each) => [each.id, each.state])).toEqual([["lint", "passed"], ["typecheck", "stopped"]]);
+    expect(detail.sessions[1]?.steps.map((each) => each.state)).toEqual(["pending"]);
+  });
+
+  test("o relato tardio (o computador voltou) não a reabre: 410, e a tarefa e o instantâneo ficam como estavam", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    await sweepAt(afterStale());
+
+    const lateRunning = await report(user, runId, snapshot());
+    const lateEnd = await report(user, runId, snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" }));
+
+    expect(lateRunning.status).toBe(410);
+    expect(lateEnd.status).toBe(410);
+    expect(lateRunning.json).toMatchObject({ error: expect.any(String) });
+    expect((await taskOf(user, taskId)).status).toBe("interrupted");
+    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as { status: string };
+    expect(detail.status).toBe("interrupted");
+  });
+
+  test("o pedaço de log tardio também é 410 e não anexa nada, e o instantâneo interrompido repetido não desfaz a reescrita", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 0, bytes: 3, text: "abc" } });
+    await sweepAt(afterStale());
+
+    const late = await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 3, bytes: 3, text: "def" } });
+    const again = await report(user, runId, snapshot({ status: "interrupted", finishedAt: "2026-12-04T13:20:00.000Z" }));
+
+    expect(late.status).toBe(410);
+    expect(again.status).toBe(200);
+    const read = (await call("GET", `/api/tasks/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) })).json as { chunks: { text: string }[]; nextOffset: number };
+    expect(read.chunks.map((chunk) => chunk.text)).toEqual(["abc"]);
+    expect(read.nextOffset).toBe(3);
+    const detail = (await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as {
+      sessions: { steps: { id: string; logBytes: number }[] }[];
+    };
+    expect(detail.sessions[0]?.steps.find((each) => each.id === "typecheck")?.logBytes).toBe(3);
+  });
+
+  test("a execução que terminou não é tocada pela varredura, e o relato repetido dela segue 200", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    const end = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" });
+    await report(user, runId, end);
+
+    await sweepAt(afterStale());
+
+    expect((await taskOf(user, taskId)).status).toBe("completed");
+    expect((await report(user, runId, end)).status).toBe(200);
+  });
+
+  test("o pipeline que volta abre uma nova execução, com outra tarefa", async () => {
+    const user = newUser();
+    const first = (await report(user, newRun(), snapshot())).json as { taskId: string };
+    await sweepAt(afterStale());
+
+    const next = (await report(user, newRun(), snapshot())).json as { taskId: string; created: boolean };
+
+    expect(next.created).toBe(true);
+    expect(next.taskId).not.toBe(first.taskId);
+    expect((await taskOf(user, next.taskId)).status).toBe("running");
+  });
+});
+
+describe("a retenção do texto dos logs", () => {
+  test("passados 30 dias do fim a leitura diz removido, e a tarefa e o instantâneo seguem", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 0, bytes: 3, text: "abc" } });
+    const done = snapshot({ status: "completed", finishedAt: "2026-12-04T13:09:00.000Z", conclusion: "ok" });
+    done.sessions[0]?.steps.splice(0, 2, step("lint", "passed", { finishedAt: "2026-12-04T13:00:40.000Z" }), step("typecheck", "passed", { logBytes: 3 }));
+    await report(user, runId, done);
+    const url = `/api/tasks/${taskId}/deploy/steps/typecheck/log`;
+
+    await sweepAt(new Date(Date.parse("2026-12-04T13:09:00.000Z") + DEPLOY_LOG_RETENTION_MS - 60_000));
+    expect((await call("GET", url, { headers: session(user) })).json).toMatchObject({ removed: false, chunks: [{ text: "abc" }] });
+
+    await sweepAt(new Date(Date.parse("2026-12-04T13:09:00.000Z") + DEPLOY_LOG_RETENTION_MS + 60_000));
+    expect((await call("GET", url, { headers: session(user) })).json).toEqual({ chunks: [], nextOffset: 3, cut: false, running: false, removed: true });
+    expect((await taskOf(user, taskId)).status).toBe("completed");
+    expect(((await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) })).json as { status: string }).status).toBe("completed");
   });
 });

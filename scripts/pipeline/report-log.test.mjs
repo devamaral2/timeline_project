@@ -495,6 +495,38 @@ test("um 400 descarta o log da etapa com aviso e o instantâneo final declara s�
   }
 });
 
+test("um 410 no log (execução interrompida pela API) desliga o relator: nem o log nem o instantâneo repetem", async () => {
+  const { dir, done } = scratch();
+  const api = await fakeApi({
+    plan: (request, _n, res) => {
+      if (request.url.endsWith("/log")) {
+        res.writeHead(410, { "content-type": "application/json" }).end("{}");
+        return true;
+      }
+      return false;
+    },
+  });
+  try {
+    const { reporter, run, warnings } = setup(api, dir);
+    run.stepStarted("unit");
+    writeFileSync(file(dir, "unit"), "oi\n");
+    await waitFor(() => warnings.length > 0);
+    run.stepFinished("unit", { ok: true });
+    finishAll(run);
+
+    await reporter.drain();
+
+    assert.equal(api.logRequests("unit").length, 1);
+    assert.ok(warnings.some((message) => /interrompid/.test(message)));
+    const total = api.requests.length;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(api.requests.length, total);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
 test("a API que ainda não conhece a execução (404) faz o log esperar e subir depois", async () => {
   const { dir, done } = scratch();
   let refused = 0;

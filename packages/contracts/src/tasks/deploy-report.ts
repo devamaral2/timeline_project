@@ -94,4 +94,6 @@ export interface DeployStepLogRead {
   cut: boolean;
   /** A etapa ainda roda (e a execução também). */
   running: boolean;
+  /** O texto foi apagado pela retenção (30 dias depois do fim da execução): a tela diz "Log removido". */
+  removed: boolean;
 }

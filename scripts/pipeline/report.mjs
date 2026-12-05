@@ -431,6 +431,12 @@ export function createDeployReporter({
         sayOnce("retry", `a API respondeu ${status}; tentando de novo por ate ${Math.round(retryWindowMs / 60_000)} min.`);
         return { outcome: "retry", status, json };
       }
+      if (status === 410) {
+        // A API deu esta execucao como interrompida (sem relato por 10 minutos) e ela e final: o computador que voltou
+        // nao a reabre. Nao ha o que repetir; o relato desta execucao acaba e o deploy segue.
+        say("a API deu esta execucao como interrompida (sem relato por 10 minutos) e ela nao reabre; o relato foi desligado e o deploy segue.");
+        return { outcome: "disable", status, json };
+      }
       if (status === 401 || status === 403) {
         say(`a API recusou a chave de deploy (${status}); o relato foi desligado e o deploy segue.`);
         return { outcome: "disable", status, json };
