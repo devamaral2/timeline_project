@@ -6,6 +6,7 @@
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
 - `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
+- `apps/desktop`: native Omarchy desktop app `candeia` (C++ / Qt Quick, CMake; not a pnpm package: `bin/build` and `bin/test` inside the folder, see its README): chat tasks, agenda and artifacts, signed in against the auth gateway.
 - `packages/contracts`: shared data contracts and types.
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.
 - `packages/theme`: shared visual tokens, colors and motion. `src/motion.ts` holds every shared transition time plus `MOTION_SCALE`, the one knob for all transitions on web and Android; `pnpm generate:motion` writes `apps/web/src/styles/motion.css` and the app's `Motion.kt`.

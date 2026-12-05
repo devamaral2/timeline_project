@@ -1,0 +1,82 @@
+# Candeia desktop
+
+The native Omarchy app of Candeia (Braid): the chat tasks, agenda and artifacts of a Candeia
+server in one window, driven from the keyboard. C++ and Qt Quick, built with CMake into one
+binary, `candeia`. It follows the Omarchy theme (light or dark), language and window rounding
+live, and signs in against the auth gateway, which also proxies the API.
+
+It is not a pnpm package: build and test it from this folder.
+
+```sh
+bin/build            # cmake into build/
+bin/test             # builds, then runs every test offscreen (QTest drives the real Main.qml)
+cmake --install build --prefix ~/.local   # the binary, the .desktop entry and the icon (app launcher)
+```
+
+On this machine the heavy commands go through the machine-wide lock described in
+`.agents/local/desktop-omarchy/` of the monorepo checkout (`heavy.sh bin/build`).
+
+## Running
+
+```sh
+candeia                 # signs in (or asks for a login) against CANDEIA_URL or the last server used
+candeia --demo          # made-up data on a fake server, signed in; never talks to a real one
+CANDEIA_URL=http://127.0.0.1:3012 candeia
+```
+
+The worktree and commits panels look for the project's repository (a folder named like the project) under
+`CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
+
+`CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
+`http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
+*Server* field and remembers the last address. The session (both tokens) is kept in the
+system keyring through `secret-tool`; if the keyring is not available the window says so and the
+session lives only until the app is closed. Tokens are never written to a plain file.
+
+Look at the window without a display (never run the binary directly from a shell, it never exits):
+
+```sh
+omarchy agent look app --size 1440x900 -- ./build/candeia --demo
+omarchy agent look app --theme catppuccin-latte --language pt --keys "]" -- ./build/candeia --demo
+```
+
+## Shortcuts
+
+Modifier shortcuts work anywhere, also while typing. Single keys only work when no text field has
+the keyboard.
+
+| Keys | Action |
+|---|---|
+| `Ctrl+B` | Show or hide the left bar |
+| `Ctrl+Shift+A` | Cycle Agenda, Tasks, Artifacts |
+| `]` | Fold or expand the right bar (single key) |
+| `Alt+T` | New chat task |
+| `Ctrl+W` | Close the tab |
+| `Alt+1` | Files |
+| `Alt+2` | Artifacts |
+| `Alt+3` | Browser |
+| `Alt+4` | Terminal |
+| `Esc` | Close the topmost: shortcuts, expanded panel, panel, search |
+| `?` | Show the shortcuts (single key) |
+| `F1`, `Ctrl+?` | Show the shortcuts, also while typing |
+| `Ctrl+Q` | Quit |
+
+## Layout of the code
+
+C++ owns logic, state, network and processes (`Q_PROPERTY ... NOTIFY` and `Q_INVOKABLE`);
+QML owns layout and keys, and every key binding is a `Shortcut` in `Main.qml`. `src/` is flat
+and a new file needs no change to `CMakeLists.txt` (QML files and catalogs are collected into the
+resources, and `tests/*_tests.cpp` are each their own test executable).
+
+- `theme`, `translator`: the live Omarchy palette (Braid tokens derived from it), rounding and language.
+- `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
+  one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
+- `session`, `sessionstore`: the sign-in state machine and where it is kept.
+- `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
+- `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.
+- `*.qml`: the shell (`Main`, `LeftSidebar`, `ChatTabs`, `ChatStream`, `Composer`, `RightBar`,
+  `ContextPanel`, `ShortcutsOverlay`, `LoginView`), the shared atoms (`Icon`, `ProjectGlyph`,
+  `ProjectMark`, `Divider`, `IconButton`, `Field`) and one file per panel.
+
+Every visible string is `qsTr("...")` with an entry in `src/i18n/en.json` and in `pt.json`; the
+catalog test fails on a missing or extra key or a different placeholder.

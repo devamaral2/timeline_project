@@ -1,0 +1,182 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: win
+
+    width: 1280
+    height: 800
+    minimumWidth: 900
+    minimumHeight: 560
+    visible: true
+    title: "Candeia"
+    color: theme.bg
+
+    Material.theme: theme.light ? Material.Light : Material.Dark
+    Material.accent: theme.brand
+    Material.background: theme.bg
+    Material.foreground: theme.fg
+
+    readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    readonly property bool signedIn: session.state === "signedIn"
+    // Single-key shortcuts give way while a text field has the keyboard;
+    // modifier shortcuts and F1 work anywhere.
+    readonly property bool typing: !!activeFocusItem && "inputMethodHints" in activeFocusItem
+
+    // The lists, the worktree and the chat poll slower or not at all while the
+    // window is behind others; `workspace.windowActive` is their one source.
+    Binding {
+        target: workspace
+        property: "windowActive"
+        value: win.active
+    }
+
+    // Every key binding lives here, as a Shortcut of the window.
+    Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
+    Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
+    Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
+    Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewTab() }
+    Shortcut { sequence: "Alt+1"; enabled: win.signedIn; onActivated: workspace.toggleTool("files") }
+    Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
+    Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
+    Shortcut { sequence: "Alt+4"; enabled: win.signedIn; onActivated: workspace.toggleTool("terminal") }
+    Shortcut { sequence: "F1"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
+    Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
+    Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
+    Shortcut { sequence: "]"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleRightBar() }
+    Shortcut { sequence: "Escape"; enabled: win.signedIn; onActivated: workspace.escape() }
+
+    // Right-to-left languages mirror the window; the Translator sets the
+    // application's layout direction.
+    Item {
+        anchors.fill: parent
+        LayoutMirroring.enabled: win.rightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        // Three columns: the left bar, the middle (tab strip over the chat and
+        // the panel) and the right bar, which sits under the tab strip.
+        RowLayout {
+            id: shell
+
+            objectName: "shell"
+            anchors.fill: parent
+            visible: win.signedIn
+            spacing: 0
+
+            LeftSidebar {
+                Layout.preferredWidth: 260
+                Layout.fillHeight: true
+                visible: workspace.sidebarOpen
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                // The tab strip, with the button that brings back a folded left bar.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 0
+
+                        Rectangle {
+                            objectName: "sidebarExpandButton"
+                            Layout.preferredWidth: 40
+                            Layout.fillHeight: true
+                            visible: !workspace.sidebarOpen
+                            color: expandHover.hovered ? theme.surface : "transparent"
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Show the left bar (Ctrl+B)")
+
+                            Icon {
+                                anchors.centerIn: parent
+                                name: "sidebar"
+                                size: 16
+                                color: theme.muted
+                            }
+                            Divider {
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                vertical: true
+                                tone: theme.border
+                            }
+                            HoverHandler {
+                                id: expandHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler {
+                                onTapped: workspace.toggleSidebar()
+                            }
+                            ToolTip.visible: expandHover.hovered
+                            ToolTip.text: qsTr("Show the left bar (Ctrl+B)")
+                            ToolTip.delay: 700
+                        }
+
+                        ChatTabs {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                        }
+                    }
+                    Divider {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        tone: theme.border
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 0
+
+                    // The conversation, hidden while a panel is expanded over it.
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        visible: !(workspace.drawerTool !== "" && workspace.drawerExpanded)
+                        spacing: 0
+
+                        ChatStream {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                        }
+                        Composer {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ContextPanel {
+                        Layout.fillHeight: true
+                        Layout.fillWidth: workspace.drawerExpanded
+                        Layout.preferredWidth: 390
+                    }
+
+                    RightBar {
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: implicitWidth
+                    }
+                }
+            }
+        }
+
+        LoginView {
+            anchors.fill: parent
+            visible: session.state === "signedOut" || session.state === "signingIn"
+        }
+
+        ShortcutsOverlay {
+            anchors.fill: parent
+            visible: win.signedIn && workspace.shortcutsOpen
+        }
+    }
+}
