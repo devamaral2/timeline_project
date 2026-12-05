@@ -24,6 +24,9 @@ Rectangle {
         {"keys": "Esc", "action": qsTr("Close the panel or this window")},
         {"keys": "?", "action": qsTr("Show the shortcuts")},
         {"keys": "F1", "action": qsTr("Show the shortcuts, also while typing")},
+        {"keys": "Ctrl + ?", "action": qsTr("Show the shortcuts, also while typing")},
+        {"keys": "Ctrl + C", "action": qsTr("Stop the running command (Terminal)")},
+        {"keys": "↑ / ↓", "action": qsTr("Previous or next command (Terminal)")},
         {"keys": "Ctrl + Q", "action": qsTr("Quit")}
     ]
 

@@ -17,11 +17,14 @@
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
+#include "filetree.h"
 #include "httpapiclient.h"
+#include "preview.h"
 #include "processrunner.h"
 #include "session.h"
 #include "sessionstore.h"
 #include "tasklist.h"
+#include "terminal.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
@@ -97,6 +100,12 @@ int main(int argc, char *argv[]) {
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
     TaskList tasks(api.get(), &workspace, &session);
+    // Ticket 266: the file tree, the console and the browser preview follow the worktree.
+    FileTree files(runner.get(), &worktree);
+    Terminal terminal(runner.get(), &worktree, &workspace);
+    Preview preview(&worktree);
+    if (demo)
+        preview.setProbe(Demo::probe);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -106,6 +115,9 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.rootContext()->setContextProperty("worktree", &worktree);
     engine.rootContext()->setContextProperty("tasks", &tasks);
+    engine.rootContext()->setContextProperty("files", &files);
+    engine.rootContext()->setContextProperty("terminal", &terminal);
+    engine.rootContext()->setContextProperty("preview", &preview);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

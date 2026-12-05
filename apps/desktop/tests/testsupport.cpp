@@ -87,8 +87,17 @@ Harness::Harness()
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
       session(&api, &store, &settings, "http://fake.invalid"),
       worktree(&runner, &workspace, &settings, {"/repos"}),
-      tasks(&api, &workspace, &session) {
+      tasks(&api, &workspace, &session),
+      files(&runner, &worktree),
+      terminal(&runner, &worktree, &workspace),
+      preview(&worktree) {
     worktree.setPolling(false);
+    preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
+    preview.setCopier([this](const QString &text) { copiedTexts << text; });
+    preview.setOpener([this](const QUrl &url) {
+        openedUrls << url;
+        return true;
+    });
     worktree.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
@@ -109,6 +118,9 @@ Harness::Harness()
     setContext("workspace", &workspace);
     setContext("worktree", &worktree);
     setContext("tasks", &tasks);
+    setContext("files", &files);
+    setContext("terminal", &terminal);
+    setContext("preview", &preview);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 
