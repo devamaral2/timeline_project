@@ -105,7 +105,7 @@ Variáveis: `BRAID_PIPELINE_UI_PORT` (porta, padrão 4747), `BRAID_PIPELINE_OPEN
 ## Relato do deploy ao Braid
 
 Numa execução que implanta, o pipeline conta o andamento ao Braid e a tarefa de deploy (ADR 0031) sobe e se atualiza
-sozinha: é criada no começo da execução, acompanha cada transição de etapa e termina `completed` ou `failed`. O relato
+sozinha: é criada no começo da execução, acompanha cada transição de etapa e termina `completed`, `failed` ou `interrupted`. O relato
 é só um espelho: nunca atrasa, derruba nem muda o resultado ou o código de saída do pipeline.
 
 - **Quando liga.** Só em execução que implanta e quando existe o par endereço da API mais chave de dispositivo.
@@ -116,7 +116,8 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   demora, os intermediários se fundem. `5xx`, `429`, `404`, `409` e erro de rede repetem com recuo exponencial por até
   10 minutos (a API reinicia no meio do `braid-deploy`); `400` e `413` descartam aquela atualização com um aviso;
   `401` e `403` desligam o relato (a chave não vale), e `410` também: a API deu a execução como interrompida (10 minutos sem
-  relato) e ela não reabre. Antes de sair, o pipeline espera o que falta enviar por até
+  relato) e ela não reabre: o pipeline que volta depois de um 410 não retoma aquela execução, o relato dela fica desligado até
+  o fim e a seguinte abre uma tarefa nova. Antes de sair, o pipeline espera o que falta enviar por até
   5 minutos e então desiste com um aviso no log do serviço.
 - **A chave.** Chave de dispositivo com a permissão `deploy:report`, que só abre `/api/deploy-report/*`. Em produção:
   `pnpm --filter @repo/auth run device-key issue --email EMAIL --permission deploy:report`, guardada no 1Password
@@ -126,7 +127,9 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   nada carregado entra no ambiente dos testes. Para o serviço do systemd chegar ao 1Password, crie
   `~/.config/braid-pipeline/op.env` (`chmod 600`) com `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`; o
   `install.sh` já aponta o serviço para ele, e depois de criar o arquivo basta reinstalar com `pnpm pipeline:install`.
-  Em uma worktree, `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`).
+  Em uma worktree, `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`, modo
+  `0600`, fora do git): é a exceção à regra de segredo só no 1Password, como a chave do transcritor (ADR 0029), porque
+  vale só no banco local do checkout e não serve em produção.
 - **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um único aviso. Se só uma das
   duas variáveis existe, o aviso diz que a configuração está incompleta.
 - **O log das etapas.** Além do instantâneo, o relator sobe o log de cada etapa em pedaços
@@ -137,13 +140,19 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   linha inteira (a linha pela metade espera) e não passa de 64 KiB de texto. O instantâneo final só sai depois de o log
   inteiro subir, porque a API só o aceita com o log que ele declara; por isso a tarefa só vira `completed` depois que o
   log do `braid-deploy` chegou. A API guarda até 1 MiB por etapa e 8 MiB por execução (começo e fim, com o corte
-  marcado). Uma operação de log que a API recusa (`400`) ou que não responde em 10 minutos descarta o log daquela etapa
+  marcado); o teto da execução é aproximado: a etapa que passou dele guarda no mínimo 128 KiB e as anteriores não são
+  podadas. Uma operação de log que a API recusa (`400`) ou que não responde em 10 minutos descarta o log daquela etapa
   com um aviso, e o resto segue.
 - **Segredos nos logs.** Antes de enviar, a chave (`bdk_...`), qualquer `Bearer <token>`, o token do 1Password e os
   valores de segredo que o 1Password carregou (as variáveis do escopo `pipeline-runtime` cujo nome diz chave, token,
   senha ou segredo) viram `***` no que sobe (mensagem do commit, conclusão, notas das etapas, o texto do log) e nos
-  avisos. O arquivo de log local não é alterado. Um segredo que o relator não conhece e que a etapa imprima sobe como
-  está: as etapas rodam sem o 1Password, então não deveriam conhecê-lo.
+  avisos. O arquivo de log local não é alterado. A redação cobre só isso (a chave do dispositivo, o token do 1Password, `bdk_...`, `Bearer` e os valores carregados), não
+  um segredo arbitrário que um comando imprima: ele sobe como está. As etapas rodam sem o 1Password, então não deveriam
+  conhecê-lo.
+- **Interrupção.** `SIGTERM` e `SIGINT` (`systemctl stop`, desligamento, Ctrl-C) relatam a execução como `interrupted`
+  (a etapa que rodava vira `stopped`; as que não rodaram ficam `pending`, "na fila" no Braid, e não `skipped`), esvaziam o
+  que falta dentro do prazo de 5 minutos e então saem com o próprio sinal; um segundo sinal sai na hora. Se o computador
+  cair sem avisar, a API interrompe a execução depois de 10 minutos sem relato.
 - **Como desligar.** Apague `DEPLOY_REPORT_API_URL`/`DEPLOY_REPORT_DEVICE_KEY` do ambiente e do 1Password, ou apague
   `~/.config/braid-pipeline/op.env` e reinicie o timer; a execução seguinte avisa uma vez que está sem relato. Para
   revogar a chave de vez, revogue-a no Auth.

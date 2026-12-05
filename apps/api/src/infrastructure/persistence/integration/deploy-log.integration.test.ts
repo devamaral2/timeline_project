@@ -114,6 +114,35 @@ describe("os tetos de log do deploy", () => {
     expect(await cutOf("c")).toBe(1);
   });
 
+  test("a leitura não devolve pedaço além do nextOffset, mesmo com um anexo entre a leitura do tamanho e a dos pedaços", async () => {
+    const created = await start("unit");
+    await put("unit", 0, "aaaa");
+    // Um anexo cai logo depois que a leitura lê o tamanho recebido (o escritor e o leitor sao conexoes diferentes).
+    let appended = false;
+    const racing = new Proxy(ctx.db, {
+      get(target, property) {
+        if (property !== "get") return Reflect.get(target, property, target);
+        return async (...args: Parameters<typeof target.get>) => {
+          const row = await target.get(...args);
+          if (!appended && typeof row === "object" && row !== null && "received" in row) {
+            appended = true;
+            await put("unit", 4, "bbbb");
+          }
+          return row;
+        };
+      },
+    });
+
+    const read = await new SqliteDeployRuns(racing, CAPS).readLog({ taskId: created.taskId, stepId: "unit", offset: 0 });
+
+    expect(appended).toBe(true);
+    const log = read?.log;
+    // O cliente continua de `nextOffset`: o que veio tem de terminar ali, senao o pedaco chega duas vezes.
+    expect(log?.chunks.map((chunk) => chunk.text).join("")).toBe("aaaa");
+    expect(log?.nextOffset).toBe(4);
+    expect((await runs.readLog({ taskId: created.taskId, stepId: "unit", offset: 4 }))?.log?.chunks.map((chunk) => chunk.text)).toEqual(["bbbb"]);
+  });
+
   test("o log some junto com a execução", async () => {
     await start("unit");
     await put("unit", 0, "abc");

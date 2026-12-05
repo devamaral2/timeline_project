@@ -54,7 +54,7 @@ export function interruptedSnapshot(snapshot: DeployRunSnapshot, finishedAt: Dat
 
 /**
  * A varredura do ciclo de vida, com o relogio injetado: fecha as execucoes paradas e apaga o texto dos logs vencidos.
- * Roda ao subir e a cada `DEPLOY_SWEEP_INTERVAL_MS`; a lista e a gaveta de execucao so refletem o que esta gravado.
+ * Roda a cada `DEPLOY_SWEEP_INTERVAL_MS` (a primeira um intervalo depois de a API subir); a lista e a gaveta de execucao so refletem o que esta gravado.
  */
 export class SweepDeployRunsUseCase {
   constructor(

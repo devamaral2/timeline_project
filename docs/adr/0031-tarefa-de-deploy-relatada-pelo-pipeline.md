@@ -5,8 +5,8 @@ date: 2026-12-04
 
 # Tarefa de deploy: o pipeline local relata a execução ao Braid
 
-Spec #249; primeiro ticket #250 (a tarefa, a chave e a rota do estado). Os tickets seguintes acrescentam o relator no
-pipeline, o log por deslocamento, a limpeza dos logs e as telas de detalhe (web e Android).
+Spec #249, entregue em oito tickets (#250 a #257): a tarefa, a chave e a rota do estado; o relator no pipeline; o log por
+deslocamento; o ciclo de vida e a limpeza dos logs; e o detalhe do deploy no web e no Android.
 
 ## Contexto
 
@@ -57,14 +57,18 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
    512 KiB, com limite próprio no gateway (bytes ESC viram 6 em JSON); o NUL sai do texto guardado.
 8. **Tetos.** 1 MiB de texto guardado por etapa e 8 MiB por execução: passando, o começo (os primeiros pedaços, até 64 KiB)
    e o último pedaço ficam, os do meio mais antigos saem e a etapa fica marcada como cortada; o `received` segue contando o
-   arquivo inteiro, para o instantâneo final não travar. Com a execução no teto, cada etapa ainda guarda ao menos 128 KiB,
-   então a soma pode passar de 8 MiB por esse mínimo vezes o número de etapas.
+   arquivo inteiro, para o instantâneo final não travar. Com a execução no teto, cada etapa ainda guarda ao menos 128 KiB
+   (`floorBytes`). Por isso o teto de 8 MiB é aproximado: a etapa que passou do teto guarda no mínimo `floorBytes` e as
+   etapas anteriores não são podadas, então a soma pode passar de 8 MiB por esse mínimo vezes o número de etapas.
 9. **O instantâneo final espera o log.** `completed` e `failed` só entram quando a API recebeu, de cada etapa, ao menos o
    `logBytes` que o instantâneo declara (409 antes); `interrupted` não espera, porque o pipeline que morreu não completa o
    que faltou. O relator só manda o instantâneo final depois de o log inteiro subir e declara o tamanho do arquivo de cada
    etapa (de uma etapa cujo log foi desistido, declara só o que chegou).
 10. **Leitura.** `GET /api/tasks/:taskId/deploy/steps/:stepId/log?offset=N` devolve os pedaços que começam em `N` ou depois
-    (cada um com a hora de chegada), `nextOffset` (de onde continuar), `cut` e `running`. Só o dono lê (a resposta de quem
+    (cada um com a hora de chegada), `nextOffset` (de onde continuar), `cut` e `running`. O leitor e o escritor são
+    conexões diferentes: um anexo pode cair entre a leitura do tamanho recebido e a dos pedaços, então só entram os
+    pedaços que começam antes do tamanho lido, e `nextOffset` é de fato onde o cliente continua (nenhum pedaço chega duas
+    vezes). Só o dono lê (a resposta de quem
     não é dono é a da leitura de tarefa) e o visitante com o link da agenda não alcança a rota.
 
 ## O ciclo de vida (ticket #255)
@@ -82,14 +86,38 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
 13. **Retenção.** 30 dias (`DEPLOY_LOG_RETENTION_MS`) depois do fim da execução o texto dos logs (`deploy_log_chunks`) é
     apagado; a tarefa, o instantâneo, as etapas, os tempos e o tamanho recebido ficam, e `deploy_runs.logs_removed_at` marca
     a limpeza. A leitura do log passa a trazer `removed: true` nas etapas que tinham texto, e o web diz "Log removido".
-14. **Quem varre.** `SweepDeployRunsUseCase` (relógio injetado) roda no processo da API, ao subir e a cada minuto
-    (`DeploySweeper`, parado antes do worker de jobs no shutdown). A escrita acontece por varredura, para a lista e a gaveta
-    de execução refletirem; nenhuma leitura grava.
+14. **Quem varre.** `SweepDeployRunsUseCase` (relógio injetado) roda no processo da API, a cada minuto
+    (`DeploySweeper`, parado antes do worker de jobs no shutdown). A primeira varredura espera um intervalo depois de a API
+    subir, e não roda na hora: com a API fora por mais que os 10 minutos, uma execução viva ainda não reenviou o relato, e
+    varrer ao subir a interromperia. A escrita acontece por varredura, para a lista e a gaveta de execução refletirem;
+    nenhuma leitura grava.
 
-## Ainda por vir (outros tickets da spec)
+## A interrupção, a chave local e a redação (revisão do PR #258)
 
-O polimento do painel de log no web (cores do terminal, hora, "Ao vivo", seguir o fim); e o painel de log e o "Log removido"
-no Android.
+15. **O pipeline relata `interrupted`.** `SIGTERM` e `SIGINT` (o `systemctl stop`, o desligamento, o Ctrl-C) fecham a
+    execução como `interrupted` (`reportInterruptions`, em `scripts/pipeline/run.mjs`): a etapa que rodava vira `stopped`, o
+    relator esvazia o que falta (até o prazo de 5 minutos, nunca além) e só então o processo sai com o próprio sinal; um
+    segundo sinal sai na hora. A API aceita esse instantâneo sem esperar o log (decisão 9) e o repetido segue 200.
+16. **As etapas que não rodaram ficam `pending`**, na tela "na fila", tanto na execução interrompida pelo pipeline quanto na
+    varrida pela API. Não viram `skipped`: foi a interrupção que decidiu que não rodariam, não o pipeline. `skipped` fica
+    para o que uma falha deixou sem rodar.
+17. **A interrompida não é retomada.** O pipeline que volta depois de um 410 não retoma aquela execução: o relato dela fica
+    desligado até o fim (decisão 12), e a execução seguinte abre uma tarefa nova. O custo é que o resto daquele deploy não
+    aparece no Braid; o painel local segue mostrando tudo.
+18. **A chave local é exceção à regra do segredo só no 1Password**, como a do transcritor (ADR 0029). A chave `bdk_...` de
+    `.agents/runtime/deploy-key.json` (`pnpm worktree:deploy-key`, `scripts/worktree/deploy-key.sh`, modo `0600`, fora do
+    git) é emitida no banco local do checkout, descartável, e não serve em produção; lá a chave vem do 1Password.
+19. **A redação é limitada.** O relator troca por `***` a chave do dispositivo, o token do 1Password, qualquer `bdk_...`,
+    `Bearer <token>` e os valores de segredo que o 1Password carregou. Não cobre um segredo arbitrário que um comando
+    imprima: as etapas rodam sem o 1Password e sem a chave do relato, então não deveriam conhecê-lo, mas o log local e o
+    enviado trazem o que a etapa escreveu.
+
+## As telas
+
+O detalhe do deploy no web e no Android lê o instantâneo (`GET /api/tasks/:taskId/deploy`) e o log da etapa por
+deslocamento (decisão 10). O painel de log mostra as cores do terminal, a hora de chegada, "Ao vivo" e o seguir do fim, e
+"Log removido" depois da retenção. O Android porta as regras puras do web (`deploy-log-model`), conferidas contra uma
+fixture gerada da função TypeScript.
 
 ## Alternativas rejeitadas
 
@@ -106,5 +134,5 @@ no Android.
   `AUTH_SCHEMA_VERSION` 11). As tarefas e chaves existentes não mudam.
 - A chave do pipeline é emitida no banco de cada ambiente (`pnpm --filter @repo/auth run device-key issue --email EMAIL
   --permission deploy:report`) e não é compartilhada entre ambientes; em produção fica no 1Password.
-- A API de produção reinicia no meio do `braid-deploy`: o relator precisa repetir por alguns minutos (ticket do
-  relator), e a tarefa só vira `completed` depois do relato final do próprio deploy.
+- A API de produção reinicia no meio do `braid-deploy`: o relator repete por até 10 minutos, e a tarefa só vira
+  `completed` depois do relato final do próprio deploy.

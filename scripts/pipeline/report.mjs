@@ -161,11 +161,11 @@ export function redact(text, secrets = []) {
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/g, "***");
 }
 
-const STATUS = { running: "running", passed: "completed", failed: "failed" };
+const STATUS = { running: "running", passed: "completed", failed: "failed", interrupted: "interrupted" };
 
 /**
  * O instantaneo do estado da execucao, no formato do contrato estrito `DeployRunSnapshot` (@repo/contracts): o `sha`
- * vira `commit`, `passed` vira `completed`, `soft` vira `light`, a identidade da etapa e o nome. Copia tudo: o estado
+ * vira `commit`, `passed` vira `completed` (`interrupted` segue igual), `soft` vira `light`, a identidade da etapa e o nome. Copia tudo: o estado
  * continua mudando depois. `logBytes(nome)` e o tamanho do arquivo de log da etapa (zero por padrao).
  */
 /**

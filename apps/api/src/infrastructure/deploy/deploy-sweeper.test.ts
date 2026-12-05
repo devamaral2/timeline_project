@@ -6,22 +6,24 @@ afterEach(() => vi.useRealTimers());
 
 const sweepOf = () => vi.fn(async () => ({ interrupted: 0, logsRemoved: 0 }));
 
-test("varre ao subir e a cada intervalo, ate parar", async () => {
+test("a primeira varredura espera um intervalo (o relator reenvia antes de a API interromper), depois varre a cada intervalo, ate parar", async () => {
   vi.useFakeTimers();
   const sweep = sweepOf();
   const sweeper = new DeploySweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() });
 
   sweeper.start();
-  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS - 1);
+  expect(sweep).not.toHaveBeenCalled();
+
+  await vi.advanceTimersByTimeAsync(1);
   expect(sweep).toHaveBeenCalledTimes(1);
 
   await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS);
-  await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS);
-  expect(sweep).toHaveBeenCalledTimes(3);
+  expect(sweep).toHaveBeenCalledTimes(2);
 
   await sweeper.stop();
   await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS * 3);
-  expect(sweep).toHaveBeenCalledTimes(3);
+  expect(sweep).toHaveBeenCalledTimes(2);
 });
 
 test("a varredura que falha nao derruba o processo nem para as seguintes", async () => {
@@ -31,7 +33,7 @@ test("a varredura que falha nao derruba o processo nem para as seguintes", async
   const sweeper = new DeploySweeper({ execute: sweep }, { warn, error: vi.fn() });
 
   sweeper.start();
-  await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS);
+  await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS * 2);
 
   expect(sweep).toHaveBeenCalledTimes(2);
   expect(warn).toHaveBeenCalledTimes(1);
@@ -46,7 +48,7 @@ test("parar espera a varredura em curso terminar, para o banco nao fechar no mei
   }));
   const sweeper = new DeploySweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() });
   sweeper.start();
-  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS);
 
   let stopped = false;
   const stopping = sweeper.stop().then(() => { stopped = true; });

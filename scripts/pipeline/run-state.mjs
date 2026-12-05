@@ -49,7 +49,8 @@ export function createRunState({ dir, sha, message = "", pid = process.pid, now 
     })),
   };
 
-  const find = (name) => state.groups.flatMap((group) => group.steps).find((step) => step.name === name);
+  // Terminada a execucao, o estado nao muda mais: o filho que morre tarde (a execucao interrompida) nao reescreve etapa.
+  const find = (name) => (state.status === "running" ? state.groups.flatMap((group) => group.steps).find((step) => step.name === name) : undefined);
 
   const save = () => {
     try {
@@ -90,15 +91,25 @@ export function createRunState({ dir, sha, message = "", pid = process.pid, now 
       step.note = note;
       save();
     },
-    // `status`: "passed" ou "failed". As etapas que nunca rodaram viram "skipped".
+    // `status`: "passed", "failed" ou "interrupted". Na falha e no fim normal, as etapas que nunca rodaram viram
+    // "skipped". Interrompida, a que rodava fica "stopped" e as que nao rodaram seguem "pending" (na fila): o Braid as
+    // mostra assim (ADR 0031), e foi a interrupcao, nao o pipeline, que decidiu que nao rodariam.
     finish(status, conclusion) {
       if (state.status !== "running") return;
+      const at = iso(now());
       for (const group of state.groups) {
-        for (const step of group.steps) if (step.status === "pending") step.status = "skipped";
+        for (const step of group.steps) {
+          if (status === "interrupted") {
+            if (step.status === "running") {
+              step.status = "stopped";
+              step.finishedAt = at;
+            }
+          } else if (step.status === "pending") step.status = "skipped";
+        }
       }
       state.status = status;
       state.conclusion = conclusion;
-      state.finishedAt = iso(now());
+      state.finishedAt = at;
       save();
     },
   };
