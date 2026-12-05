@@ -1,0 +1,138 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// Shown while nobody is signed in: the server, an e-mail and a password.
+// Errors (wrong credentials, a rate limit, a server that does not answer) are
+// said here, in words, and never retried by themselves.
+Rectangle {
+    id: root
+
+    objectName: "loginView"
+    color: theme.bg
+
+    readonly property bool busy: session.state === "signingIn"
+    readonly property bool ready: email.text.trim() !== "" && password.text !== "" && !busy
+
+    function submit() {
+        if (!ready)
+            return;
+        session.baseUrl = server.text;
+        session.login(email.text, password.text);
+    }
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: 340
+        spacing: 12
+
+        BraidEmblem {
+            Layout.alignment: Qt.AlignHCenter
+            size: 52
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            text: "Candeia"
+            color: theme.fg
+            font.pixelSize: 24
+            font.weight: Font.DemiBold
+        }
+        Label {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: 10
+            text: qsTr("Sign in to your server")
+            color: theme.muted
+            font.pixelSize: 13
+        }
+
+        Label {
+            text: qsTr("Server")
+            color: theme.muted
+            font.pixelSize: 12
+        }
+        Field {
+            id: server
+            objectName: "loginServer"
+            Layout.fillWidth: true
+            fieldHeight: 34
+            text: session.baseUrl
+            onAccepted: {
+                session.baseUrl = text;
+                text = Qt.binding(() => session.baseUrl);
+                email.forceActiveFocus();
+            }
+        }
+
+        Label {
+            Layout.topMargin: 4
+            text: qsTr("E-mail")
+            color: theme.muted
+            font.pixelSize: 12
+        }
+        Field {
+            id: email
+            objectName: "loginEmail"
+            Layout.fillWidth: true
+            fieldHeight: 34
+            onAccepted: password.forceActiveFocus()
+        }
+
+        Label {
+            Layout.topMargin: 4
+            text: qsTr("Password")
+            color: theme.muted
+            font.pixelSize: 12
+        }
+        Field {
+            id: password
+            objectName: "loginPassword"
+            Layout.fillWidth: true
+            fieldHeight: 34
+            echoMode: TextInput.Password
+            onAccepted: root.submit()
+        }
+
+        Label {
+            id: error
+            objectName: "loginError"
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: session.errorMessage
+            color: theme.destructive
+            font.pixelSize: 13
+            wrapMode: Text.Wrap
+        }
+
+        Rectangle {
+            id: submit
+            objectName: "loginSubmit"
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            implicitHeight: 36
+            radius: Math.min(4, theme.radius)
+            color: theme.primary
+            opacity: root.ready ? 1 : 0.5
+
+            Label {
+                anchors.centerIn: parent
+                text: root.busy ? qsTr("Signing in…") : qsTr("Sign in")
+                color: theme.primaryFg
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
+            TapHandler {
+                enabled: root.ready
+                onTapped: root.submit()
+            }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            visible: session.keyringWarning
+            text: qsTr("The system keyring is not available: the session is kept only until you close the app.")
+            color: theme.warning
+            font.pixelSize: 12
+            wrapMode: Text.Wrap
+        }
+    }
+}

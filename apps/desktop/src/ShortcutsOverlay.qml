@@ -1,0 +1,119 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// Every shortcut, over a dimmed window: `?` or F1 opens it, Esc or a click
+// outside closes it. Add a row to `shortcuts` when a ticket adds a key.
+Rectangle {
+    id: root
+
+    objectName: "shortcutsOverlay"
+    visible: workspace.shortcutsOpen
+    color: Qt.rgba(0, 0, 0, 0.55)
+
+    readonly property var shortcuts: [
+        {"keys": "Ctrl + B", "action": qsTr("Show or hide the left bar")},
+        {"keys": "Ctrl + Shift + A", "action": qsTr("Cycle Agenda, Tasks and Artifacts")},
+        {"keys": "]", "action": qsTr("Fold or expand the right bar")},
+        {"keys": "Alt + T", "action": qsTr("New chat task")},
+        {"keys": "Ctrl + W", "action": qsTr("Close the tab")},
+        {"keys": "Alt + 1", "action": qsTr("Files")},
+        {"keys": "Alt + 2", "action": qsTr("Artifacts")},
+        {"keys": "Alt + 3", "action": qsTr("Browser")},
+        {"keys": "Alt + 4", "action": qsTr("Terminal")},
+        {"keys": "Esc", "action": qsTr("Close the panel or this window")},
+        {"keys": "?", "action": qsTr("Show the shortcuts")},
+        {"keys": "F1", "action": qsTr("Show the shortcuts, also while typing")},
+        {"keys": "Ctrl + Q", "action": qsTr("Quit")}
+    ]
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: workspace.shortcutsOpen = false
+    }
+
+    Rectangle {
+        anchors.centerIn: parent
+        width: Math.min(440, parent.width - 32)
+        implicitHeight: card.implicitHeight + 40
+        height: implicitHeight
+        radius: Math.min(14, theme.radius)
+        color: theme.surface
+        border.width: 1
+        border.color: theme.border
+
+        // Swallows clicks, so only the dimmed area closes the window.
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        ColumnLayout {
+            id: card
+            anchors.fill: parent
+            anchors.margins: 20
+            spacing: 4
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 8
+
+                Label {
+                    Layout.fillWidth: true
+                    text: qsTr("Keyboard shortcuts")
+                    color: theme.fg
+                    font.pixelSize: 20
+                }
+                IconButton {
+                    objectName: "shortcutsClose"
+                    icon: "close"
+                    iconSize: 14
+                    tip: qsTr("Close (Esc)")
+                    onClicked: workspace.shortcutsOpen = false
+                }
+            }
+            Divider {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 6
+            }
+
+            Repeater {
+                model: root.shortcuts
+
+                delegate: RowLayout {
+                    id: row
+
+                    required property var modelData
+
+                    objectName: "shortcut " + modelData.keys
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: row.modelData.action
+                        color: theme.fg
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        implicitWidth: keys.implicitWidth + 16
+                        implicitHeight: 22
+                        radius: Math.min(4, theme.radius)
+                        color: theme.surfaceAlt
+                        border.width: 1
+                        border.color: theme.border
+
+                        Label {
+                            id: keys
+                            anchors.centerIn: parent
+                            text: row.modelData.keys
+                            color: theme.fg
+                            font.pixelSize: 12
+                            font.family: "monospace"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

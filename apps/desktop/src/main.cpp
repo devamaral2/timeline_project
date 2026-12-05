@@ -1,6 +1,7 @@
-// candeia — one line on what it does.
+// candeia — the Candeia desktop app: chat tasks, agenda and artifacts of a Candeia server.
 
 #include <QGuiApplication>
+#include <memory>
 #include <QIcon>
 #include <QKeySequence>
 #include <QQmlApplicationEngine>
@@ -10,14 +11,31 @@
 #include <QTimer>
 #include <QUrl>
 
-#include "backend.h"
+#include <QCommandLineParser>
+#include <QSettings>
+
+#include "demo.h"
+#include "fakeapiclient.h"
+#include "httpapiclient.h"
+#include "session.h"
+#include "sessionstore.h"
 #include "theme.h"
 #include "translator.h"
+#include "workspace.h"
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
     app.setApplicationName("candeia");
     app.setApplicationVersion("0.1.0");
+    app.setOrganizationName("candeia");
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription("Candeia desktop");
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addOption({"demo", "Open on made-up data, without a server."});
+    parser.process(app);
+    const bool demo = parser.isSet("demo");
 
     // Matches the window to candeia.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -33,16 +51,38 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Theme theme;
-    Backend backend;
+    Workspace workspace;
+
+    // The server address is CANDEIA_URL, else the last one used, else the main
+    // checkout's gateway. `--demo` swaps the server and the keyring for fakes.
+    QSettings settings;
+    std::unique_ptr<ApiClient> api;
+    std::unique_ptr<SessionStore> store;
+    QString url = qEnvironmentVariable("CANDEIA_URL");
+    if (demo) {
+        auto fake = std::make_unique<FakeApiClient>(Demo::kUrl);
+        auto memory = std::make_unique<MemorySessionStore>();
+        Demo::seed(*fake, *memory);
+        api = std::move(fake);
+        store = std::move(memory);
+        url = Demo::kUrl;
+    } else {
+        api = std::make_unique<HttpApiClient>(Session::kDefaultUrl);
+        store = std::make_unique<SecretToolSessionStore>();
+    }
+    Session session(api.get(), store.get(), &settings, url);
+    QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
-    engine.rootContext()->setContextProperty("backend", &backend);
+    engine.rootContext()->setContextProperty("session", &session);
+    engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+    session.restore();
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

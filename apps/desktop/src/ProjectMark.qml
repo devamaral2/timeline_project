@@ -1,0 +1,31 @@
+import QtQuick
+import QtQuick.Layouts
+
+// A project as the lists show it: its glyph and, when asked, its name.
+RowLayout {
+    id: root
+
+    property string projectName
+    property bool personal: false
+    property real size: 15
+    property bool showName: true
+    property int nameSize: 14
+    property bool nameBold: true
+
+    spacing: 8
+
+    ProjectGlyph {
+        projectName: root.projectName
+        personal: root.personal
+        size: root.size
+    }
+    Text {
+        visible: root.showName
+        Layout.fillWidth: true
+        text: root.projectName
+        color: theme.fg
+        font.pixelSize: root.nameSize
+        font.weight: root.nameBold ? Font.DemiBold : Font.Normal
+        elide: Text.ElideRight
+    }
+}

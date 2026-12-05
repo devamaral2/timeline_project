@@ -12,7 +12,7 @@
 //   signingIn  (a login is running)
 //   signedIn   (the app)
 // Errors are kept as a code and turned into text when read, so a language
-// switch re-translates them (read `translator.language` in the binding).
+// switch re-translates them (connect Translator::changed to retranslate()).
 class Session : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
@@ -50,6 +50,8 @@ public:
     Q_INVOKABLE void restore();
     Q_INVOKABLE void login(const QString &email, const QString &password);
     Q_INVOKABLE void logout();
+    // Wire to Translator::changed: the error text is rebuilt in the new language.
+    void retranslate() { emit errorChanged(); }
 
 signals:
     void stateChanged();

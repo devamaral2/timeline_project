@@ -5,24 +5,41 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 960
-    height: 680
-    minimumWidth: 640
-    minimumHeight: 460
+
+    width: 1280
+    height: 800
+    minimumWidth: 900
+    minimumHeight: 560
     visible: true
     title: "Candeia"
-    color: theme.background
+    color: theme.bg
 
     Material.theme: theme.light ? Material.Light : Material.Dark
-    Material.accent: theme.accent
-    Material.background: theme.background
-    Material.foreground: theme.foreground
+    Material.accent: theme.brand
+    Material.background: theme.bg
+    Material.foreground: theme.fg
 
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    readonly property bool signedIn: session.state === "signedIn"
+    // Single-key shortcuts give way while a text field has the keyboard;
+    // modifier shortcuts and F1 work anywhere.
+    readonly property bool typing: !!activeFocusItem && "inputMethodHints" in activeFocusItem
 
-    Shortcut { sequence: "?"; onActivated: help.opened ? help.close() : help.open() }
-    Shortcut { sequence: "Q"; onActivated: Qt.quit() }
-    Shortcut { sequence: "Space"; onActivated: backend.primaryAction() }
+    // Every key binding lives here, as a Shortcut of the window.
+    Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
+    Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
+    Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
+    Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewTab() }
+    Shortcut { sequence: "Alt+1"; enabled: win.signedIn; onActivated: workspace.toggleTool("files") }
+    Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
+    Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
+    Shortcut { sequence: "Alt+4"; enabled: win.signedIn; onActivated: workspace.toggleTool("terminal") }
+    Shortcut { sequence: "F1"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
+    Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
+    Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
+    Shortcut { sequence: "]"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleRightBar() }
+    Shortcut { sequence: "Escape"; enabled: win.signedIn; onActivated: workspace.escape() }
 
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
@@ -31,81 +48,127 @@ ApplicationWindow {
         LayoutMirroring.enabled: win.rightToLeft
         LayoutMirroring.childrenInherit: true
 
-        // The app's one job goes here.
-        ColumnLayout {
-            anchors.centerIn: parent
-            spacing: 24
+        // Three columns: the left bar, the middle (tab strip over the chat and
+        // the panel) and the right bar, which sits under the tab strip.
+        RowLayout {
+            id: shell
 
-            Label {
-                objectName: "count"
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("%Ln presses", "", backend.count)
-                font.pixelSize: 32
+            objectName: "shell"
+            anchors.fill: parent
+            visible: win.signedIn
+            spacing: 0
+
+            LeftSidebar {
+                Layout.preferredWidth: 260
+                Layout.fillHeight: true
+                visible: workspace.sidebarOpen
             }
 
-            Button {
-                id: countButton
-                objectName: "countButton"
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("Count")
-                highlighted: true
-                // Material.roundedScale isn't inherited, and takes a binding,
-                // not a literal number.
-                Material.roundedScale: theme.radius
-                focusPolicy: Qt.NoFocus
-                onClicked: backend.primaryAction()
-                // A highlighted button colors its caption by Material's own
-                // rule, not Material.foreground, so it can't read on every accent.
-                contentItem: Label {
-                    text: countButton.text
-                    font: countButton.font
-                    color: theme.accentForeground
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-            }
-        }
-    }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
 
-    Popup {
-        id: help
-        objectName: "help"
-        anchors.centerIn: Overlay.overlay
-        modal: true
-        focus: true
-        padding: 24
-        background: Rectangle {
-            color: theme.background
-            border.color: theme.colors.selection
-            radius: theme.radius
-        }
+                // The tab strip, with the button that brings back a folded left bar.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
 
-        ColumnLayout {
-            spacing: 8
-            // A popup is not an Item and doesn't inherit the window's
-            // mirroring, so its content opts in.
-            LayoutMirroring.enabled: win.rightToLeft
-            LayoutMirroring.childrenInherit: true
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: 0
 
-            Repeater {
-                model: [
-                    { keys: "Space", action: qsTr("Count one more") },
-                    { keys: "?", action: qsTr("Show or hide the shortcuts") },
-                    { keys: "Q", action: qsTr("Quit") }
-                ]
-                delegate: RowLayout {
-                    required property var modelData
-                    spacing: 24
+                        Rectangle {
+                            objectName: "sidebarExpandButton"
+                            Layout.preferredWidth: 40
+                            Layout.fillHeight: true
+                            visible: !workspace.sidebarOpen
+                            color: expandHover.hovered ? theme.surface : "transparent"
 
-                    Label {
-                        Layout.preferredWidth: 64
-                        text: modelData.keys
-                        color: theme.accent
-                        font.bold: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Show the left bar (Ctrl+B)")
+
+                            Icon {
+                                anchors.centerIn: parent
+                                name: "sidebar"
+                                size: 16
+                                color: theme.muted
+                            }
+                            Divider {
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                vertical: true
+                                tone: theme.border
+                            }
+                            HoverHandler {
+                                id: expandHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler {
+                                onTapped: workspace.toggleSidebar()
+                            }
+                            ToolTip.visible: expandHover.hovered
+                            ToolTip.text: qsTr("Show the left bar (Ctrl+B)")
+                            ToolTip.delay: 700
+                        }
+
+                        ChatTabs {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                        }
                     }
-                    Label { text: modelData.action }
+                    Divider {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        tone: theme.border
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 0
+
+                    // The conversation, hidden while a panel is expanded over it.
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        visible: !(workspace.drawerTool !== "" && workspace.drawerExpanded)
+                        spacing: 0
+
+                        ChatStream {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                        }
+                        Composer {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ContextPanel {
+                        Layout.fillHeight: true
+                        Layout.fillWidth: workspace.drawerExpanded
+                        Layout.preferredWidth: 390
+                    }
+
+                    RightBar {
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: implicitWidth
+                    }
                 }
             }
+        }
+
+        LoginView {
+            anchors.fill: parent
+            visible: session.state === "signedOut" || session.state === "signingIn"
+        }
+
+        ShortcutsOverlay {
+            anchors.fill: parent
+            visible: win.signedIn && workspace.shortcutsOpen
         }
     }
 }

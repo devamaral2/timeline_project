@@ -9,9 +9,22 @@
 #include <QObject>
 #include <QString>
 #include <QTcpServer>
+#include <QQmlApplicationEngine>
+#include <QSettings>
+#include <QStringList>
+#include <QTemporaryDir>
 #include <functional>
+#include <memory>
+
+#include "fakeapiclient.h"
+#include "session.h"
+#include "sessionstore.h"
+#include "theme.h"
+#include "translator.h"
+#include "workspace.h"
 
 class QQuickItem;
+class QQuickWindow;
 
 namespace testsupport {
 
@@ -25,6 +38,56 @@ QQuickItem *item(QQuickItem *from, const QString &name);
 
 // A hyprctl that answers with response.json beside it and counts its calls.
 QString fakeHyprctl(const QString &directory);
+
+// The real Main.qml, offscreen, on the real Theme (a temp colors.toml), the real
+// Translator (a temp language file, English), the real Session and Workspace,
+// and a FakeApiClient with a MemorySessionStore: what main.cpp builds, minus the
+// desktop. A ticket that adds a context object calls setContext() on it before
+// load(), exactly as main.cpp does. Any warning QML reports, while loading or
+// later, is collected: end every test with `QVERIFY2(h.noWarnings(), ...)`, or
+// use the QVERIFY_NO_QML_WARNINGS(h) macro.
+class Harness {
+public:
+    Harness();
+    ~Harness();
+
+    // The objects Main.qml sees as `theme`, `translator`, `session`, `workspace`.
+    QTemporaryDir dir;
+    Theme theme;
+    Translator translator;
+    FakeApiClient api;
+    MemorySessionStore store;
+    QSettings settings;
+    Session session;
+    Workspace workspace;
+
+    void setContext(const QString &name, QObject *object);
+    // Loads qrc:/Main.qml, shows the window and waits until it is active.
+    bool load();
+    // Restores a stored session for the fake server, so the app opens signed in.
+    bool signIn();
+    // Rewrites the theme's colors.toml (Omarchy's live palette file).
+    bool writePalette(const QString &toml);
+
+    QQuickWindow *window() const { return m_window; }
+    QQuickItem *find(const QString &objectName) const; // null when absent
+    // True when the item exists and is on screen (visible all the way up).
+    bool shown(const QString &objectName) const;
+    void click(QQuickItem *target);
+    void key(Qt::Key key, Qt::KeyboardModifiers modifiers = {});
+    void type(const QString &text);
+
+    QStringList warnings() const { return m_warnings; }
+    bool noWarnings() const { return m_warnings.isEmpty(); }
+    QString warningText() const { return m_warnings.join('\n'); }
+
+private:
+    QQmlApplicationEngine m_engine;
+    QQuickWindow *m_window = nullptr;
+    QStringList m_warnings;
+};
+
+#define QVERIFY_NO_QML_WARNINGS(harness) QVERIFY2((harness).noWarnings(), qPrintable((harness).warningText()))
 
 // A tiny HTTP server on a loopback port, for testing what a client sends and
 // how it reads canned answers. It never talks to anything real.
