@@ -80,7 +80,7 @@ Rectangle {
                 Text {
                     objectName: "openFolderTitle"
                     Layout.fillWidth: true
-                    text: root.step === "confirm" ? qsTr("Open a folder Claude Code does not know?") : qsTr("Open a folder")
+                    text: root.step === "confirm" ? qsTr("Open an unknown folder?") : qsTr("Open a folder")
                     color: theme.fg
                     font.pixelSize: theme.textHeadline
                     elide: Text.ElideRight
@@ -289,6 +289,7 @@ Rectangle {
                         id: nameField
                         objectName: "openFolderName"
                         Layout.fillWidth: true
+                        text: claudeOpen.name
                         placeholder: qsTr("Claude Code names it when empty")
                         onTextChanged: claudeOpen.name = text
                         onAccepted: claudeOpen.submit()
@@ -393,7 +394,7 @@ Rectangle {
                     objectName: "openFolderConfirmBody"
                     Layout.fillWidth: true
                     text: qsTr("Claude Code has not been trusted in this folder yet. A session started from here runs without Claude Code's own trust question, so the folder's settings, hooks and MCP servers take effect at once. Only open folders you trust.")
-                    color: theme.muted
+                    color: theme.fg
                     font.pixelSize: theme.textBody
                     wrapMode: Text.Wrap
                 }

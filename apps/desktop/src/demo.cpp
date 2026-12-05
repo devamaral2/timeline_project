@@ -1,4 +1,5 @@
 #include "demo.h"
+#include "claudeopener.h"
 
 #include "filetree.h"
 #include "terminal.h"
@@ -696,7 +697,48 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
                   QByteArray::number(session.pid) + " (claude) S 1 1 1 0 -1 4194560 100 0 0 0 1 1 0 0 20 0 1 0 "
                       + start.toUtf8() + " 123456 789\n");
     }
+    // The made-up `.claude.json` of Claude Code: only atlas was ever trusted.
+    writeFile(folder.dataDir + "/.claude.json",
+              QJsonDocument(QJsonObject{{"projects", QJsonObject{{atlas, QJsonObject{{"hasTrustDialogAccepted", true}}},
+                                                                 {lighthouse, QJsonObject{{"hasTrustDialogAccepted", false}}}}}})
+                  .toJson(QJsonDocument::Compact));
     return folder;
+}
+
+void seedOpenFolder(ClaudeOpener &opener) {
+    opener.setFolderProbe([](const QString &path) { return path.startsWith("/home/demo"); },
+                          [](const QString &path) { return path.startsWith("/home/demo/projects"); });
+}
+
+bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {
+    if (!scene.startsWith("open") && !scene.startsWith("worktree"))
+        return false;
+    opener.show();
+    if (scene == "open")
+        return true;
+    if (scene == "open-confirm") {
+        opener.choose("/home/demo/projects/lighthouse");
+        opener.setName("Release notes for 0.4");
+        opener.submit();
+        return true;
+    }
+    opener.choose("/home/demo/projects/atlas");
+    opener.setName("Fix the login redirect");
+    opener.setUseWorktree(true);
+    if (scene == "open-options")
+        return true;
+    // The repository's hook is running: the process says nothing; or it fails.
+    code.setOnStart([scene](FakeClaudeProcess *process) {
+        process->setAnswerControl(false);
+        if (scene == "worktree-failed")
+            QTimer::singleShot(400, process, [process] {
+                process->emitStderr("Falha ao preparar a worktree 'fix-the-login-redirect'\n"
+                                    "pnpm worktree:new: o servidor de dev nao subiu na porta 3012\n");
+                process->finish(1);
+            });
+    });
+    opener.submit();
+    return true;
 }
 
 void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {

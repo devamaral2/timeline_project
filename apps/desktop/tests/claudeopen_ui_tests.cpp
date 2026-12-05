@@ -188,7 +188,7 @@ private slots:
         QTRY_VERIFY(laidOut(o.h, "openFolderStart"));
         o.h.click(o.h.find("openFolderStart"));
         QTRY_VERIFY(laidOut(o.h, "openFolderConfirmBody"));
-        QCOMPARE(textOf(o.h.find("openFolder"), "openFolderTitle"), QString("Open a folder Claude Code does not know?"));
+        QCOMPARE(textOf(o.h.find("openFolder"), "openFolderTitle"), QString("Open an unknown folder?"));
         QVERIFY(o.h.claudeCode.processes().isEmpty());
         QCOMPARE(o.h.chat.activeKind(), QString("task"));
         // Back goes to the options; Esc closes everything without starting.

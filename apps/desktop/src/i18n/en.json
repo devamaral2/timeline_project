@@ -325,7 +325,7 @@
   "Close the panel or this window, or stop the running Claude Code turn": "Close the panel or this window, or stop the running Claude Code turn",
   "That folder does not exist": "That folder does not exist",
   "That is a file, not a folder": "That is a file, not a folder",
-  "Open a folder Claude Code does not know?": "Open a folder Claude Code does not know?",
+  "Open an unknown folder?": "Open an unknown folder?",
   "Open a folder": "Open a folder",
   "Recent folders": "Recent folders",
   "No recent folders yet: type a path or choose one.": "No recent folders yet: type a path or choose one.",

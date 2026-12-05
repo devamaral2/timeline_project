@@ -330,7 +330,7 @@
   "Close the panel or this window, or stop the running Claude Code turn": "Fechar o painel ou esta janela, ou interromper o turno do Claude Code em andamento",
   "That folder does not exist": "Essa pasta não existe",
   "That is a file, not a folder": "Isso é um arquivo, não uma pasta",
-  "Open a folder Claude Code does not know?": "Abrir uma pasta que o Claude Code não conhece?",
+  "Open an unknown folder?": "Abrir uma pasta desconhecida?",
   "Open a folder": "Abrir uma pasta",
   "Recent folders": "Pastas recentes",
   "No recent folders yet: type a path or choose one.": "Ainda não há pastas recentes: digite um caminho ou escolha uma.",

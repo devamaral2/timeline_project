@@ -5,6 +5,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <functional>
 
 class Chat;
 class ClaudeSessions;
@@ -68,6 +69,14 @@ public:
     // `file:///home/me/x`, `~/x` or `/home/me/x` as an absolute, clean path ("" if empty).
     static QString normalizedPath(const QString &input);
 
+    // `--demo` has made-up folders: what is a folder and what is a git repository are answered
+    // by these instead of the disk (and the recent folders skip the existence check).
+    using Probe = std::function<bool(const QString &)>;
+    void setFolderProbe(Probe isFolder, Probe isGit) {
+        m_isFolder = std::move(isFolder);
+        m_gitProbe = std::move(isGit);
+    }
+
     bool isOpen() const;
     QString step() const { return m_step; }
     QVariantList recent() const;
@@ -119,4 +128,6 @@ private:
     bool m_isGit = false;
     bool m_known = false;
     bool m_useWorktree = false;
+    Probe m_isFolder;
+    Probe m_gitProbe;
 };

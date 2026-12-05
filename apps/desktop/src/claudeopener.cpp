@@ -106,7 +106,7 @@ QVariantList ClaudeOpener::recent() const {
     if (!m_sessions)
         return out;
     for (const QString &path : m_sessions->recentFolders()) {
-        if (!QFileInfo(path).isDir())
+        if (m_isFolder ? !m_isFolder(path) : !QFileInfo(path).isDir())
             continue;
         QString shortPath = path;
         if (const QString home = QDir::homePath(); shortPath == home || shortPath.startsWith(home + '/'))
@@ -175,16 +175,20 @@ bool ClaudeOpener::choose(const QString &pathOrUrl) {
         return false;
     }
     const QFileInfo info(path);
-    if (!info.exists())
+    if (m_isFolder) {
+        if (!m_isFolder(path))
+            m_error = "notFound";
+    } else if (!info.exists()) {
         m_error = "notFound";
-    else if (!info.isDir())
+    } else if (!info.isDir()) {
         m_error = "notFolder";
+    }
     if (!m_error.isEmpty()) {
         emit stateChanged();
         return false;
     }
     m_folder = path;
-    m_isGit = isGitFolder(path);
+    m_isGit = m_gitProbe ? m_gitProbe(path) : isGitFolder(path);
     m_useWorktree = false;
     m_known = confirmedFolders().contains(path) || trustedInClaudeJson(m_claudeJson, path);
     m_step = "options";

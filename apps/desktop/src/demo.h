@@ -9,6 +9,7 @@
 #include "fakeclaudecode.h"
 #include "fakerunner.h"
 
+class ClaudeOpener;
 class FileTree;
 class Terminal;
 #include "sessionstore.h"
@@ -62,5 +63,12 @@ ClaudeFolder seedClaudeSessions(const QString &root);
 // queue), "error" (a usage limit, with Try again), "missing" (no claude on this machine).
 // Call it once the catalog has loaded.
 void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code);
+
+// Ticket 277: Ctrl+O on the made-up folders (everything under /home/demo is a folder, the ones
+// under /home/demo/projects are git repositories, only atlas is trusted in the made-up
+// `.claude.json`). `--demo --claude-scene open | open-options | open-confirm | worktree |
+// worktree-failed`; false when the scene is not one of these.
+void seedOpenFolder(ClaudeOpener &opener);
+bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code);
 
 } // namespace Demo
