@@ -1,0 +1,89 @@
+{
+  "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+  "message": "Merge pull request #248",
+  "trigger": "timer",
+  "startedAt": "2026-12-04T13:00:05.000Z",
+  "finishedAt": null,
+  "status": "running",
+  "conclusion": null,
+  "sessions": [
+    {
+      "id": "checks",
+      "title": "Verificações",
+      "steps": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        {
+          "id": "typecheck",
+          "name": "typecheck",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:01:15.000Z",
+          "note": null,
+          "logBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "unit-build",
+      "title": "Unit e build",
+      "steps": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "running",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        {
+          "id": "build",
+          "name": "build",
+          "state": "running",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "title": "Publicação e deploy",
+      "steps": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "pending",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "pending",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        }
+      ]
+    }
+  ]
+}

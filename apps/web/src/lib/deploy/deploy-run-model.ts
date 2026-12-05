@@ -68,8 +68,15 @@ export function selectedStepId(session: DeploySession): string | null {
 /** Quantas etapas terminaram (qualquer uma que não está na fila nem executando) e quantas há: "5 de 7 etapas". */
 export function deployProgress(snapshot: DeployRunSnapshot): { done: number; total: number; label: string } {
   const steps = snapshot.sessions.flatMap((session) => session.steps);
-  const done = steps.filter((step) => step.state !== "pending" && step.state !== "running").length;
+  const done = steps.filter(isFinishedStep).length;
   return { done, total: steps.length, label: `${done} de ${steps.length} ${steps.length === 1 ? "etapa" : "etapas"}` };
+}
+
+const isFinishedStep = (step: Pick<DeployStep, "state">): boolean => step.state !== "pending" && step.state !== "running";
+
+/** As etapas da sessão que terminaram sobre o total, com a mesma conta do andamento da execução: "feito · 3/3 etapas". */
+export function deploySessionProgress(session: DeploySession): { done: number; total: number } {
+  return { done: session.steps.filter(isFinishedStep).length, total: session.steps.length };
 }
 
 /** "42 s", "1 min 05 s", "1 h 02 min". */
