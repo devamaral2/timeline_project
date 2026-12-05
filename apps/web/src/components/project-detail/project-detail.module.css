@@ -1,5 +1,22 @@
 /* Os detalhes do projeto usam o molde de `detail.module.css`; aqui fica só o que é dele. */
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+.titleRow { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.titleMark { display: inline-flex; flex: none; margin-top: 6px; }
+.titleMarkButton {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -2px -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+.titleMarkButton:hover:not(:disabled) { background: var(--soft); }
+.titleMarkButton:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.titleMarkButton:disabled { cursor: default; }
 .empty { margin: 0; padding: 12px 0; color: var(--muted); font-size: 14px; line-height: 20px; }
 .listActions { display: flex; flex-wrap: wrap; gap: 24px; }
 .listActions > button:disabled { opacity: .6; cursor: wait; }
@@ -7,23 +24,6 @@
 .textarea { composes: textarea from "../edit/edit.module.css"; }
 .formActions { display: flex; justify-content: flex-end; gap: 12px; }
 .error { margin: 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
-
-.appearanceSummaryRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
-}
-.appearanceSummaryValue {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--foreground);
-}
 
 .appearancePreview {
   display: flex;

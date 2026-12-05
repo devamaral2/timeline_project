@@ -9,14 +9,6 @@ import { updateProject } from "@/lib/api/projects";
 import { projectMarkStyle } from "@/lib/projects/project-mark";
 import styles from "./project-detail.module.css";
 
-/** Resumo curto da aparência atual do projeto (ex.: "Nó / entrelaçado · Verde-água" ou "Automático"). */
-export function projectAppearanceSummary(project: ProjectInfoDto): string {
-  if (!project.glyph && !project.color) return "Automático";
-  const glyphLabel = projectGlyphOf(project).label;
-  const colorLabel = project.color ? (projectColorById(project.color)?.label ?? project.color) : "Cor automática";
-  return `${project.glyph ? glyphLabel : "Glifo automático"} · ${colorLabel}`;
-}
-
 export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
   project: ProjectInfoDto;
   onCancel: () => void;
