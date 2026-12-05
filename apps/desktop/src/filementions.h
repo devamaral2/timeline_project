@@ -8,6 +8,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "gitignore.h"
+
 class LocalRunner;
 
 // The `@` of a Claude Code Session tab (ticket 276): typing `@` at the start of a word in the
@@ -15,7 +17,8 @@ class LocalRunner;
 // and a pick writes the citation the way Claude Code reads it (`@path`, or `@"a path"` when it has
 // a space). The list is what git tracks plus what it does not ignore (`git ls-files
 // --cached --others --exclude-standard`, so .gitignore is respected); a folder that is not a
-// repository is walked instead, skipping dot folders and the usual build folders.
+// repository is walked instead, skipping dot folders, the usual build folders and what the
+// folder's own (root) .gitignore names.
 //
 // The composer calls update(text, cursor, folder) on every edit and draws `visible`, `results`
 // and `current`; keys call move(), accept() and close(). Nothing here knows about the window.
@@ -70,6 +73,7 @@ private:
 
     void refresh(const QString &folder, bool force);
     void walk(const QString &folder, quint64 generation);
+    void walkFolders(const QString &folder, quint64 generation, const GitIgnore &ignore);
     void setFiles(const QString &folder, const QStringList &paths);
     void recompute();
     static int rank(const Entry &entry, const QString &query);

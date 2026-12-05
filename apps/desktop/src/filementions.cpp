@@ -5,12 +5,16 @@
 #include <functional>
 #include <memory>
 
+#include "gitignore.h"
 #include "localrunner.h"
 
 namespace {
 
 // The list is read again when a word is started and it is older than this.
 constexpr qint64 kFreshMs = 5000;
+
+// A .gitignore is small; this much of it is read.
+constexpr qint64 kGitignoreBytes = 256 * 1024;
 
 const QSet<QString> kSkippedFolders = {".git", "node_modules", "build", "dist", "target", "__pycache__", ".venv", "venv"};
 
@@ -113,13 +117,25 @@ void FileMentions::refresh(const QString &folder, bool force) {
     emit changed();
 }
 
-// Not a repository: the folders below it, breadth first, without the usual build folders.
+// Not a repository: the folders below it, breadth first, without the usual build folders and
+// what the folder's own .gitignore names.
 void FileMentions::walk(const QString &folder, quint64 generation) {
+    m_runner->readText(folder + "/.gitignore", kGitignoreBytes, LocalRunner::Part::Head,
+                       [this, folder, generation](const TextRead &read) {
+                           if (generation != m_generation)
+                               return;
+                           walkFolders(folder, generation, GitIgnore(read.ok ? read.text : QString()));
+                       });
+}
+
+void FileMentions::walkFolders(const QString &folder, quint64 generation, const GitIgnore &ignore) {
     struct Walk {
         QStringList queue{QString()};
         QStringList paths;
+        GitIgnore ignore;
     };
     auto state = std::make_shared<Walk>();
+    state->ignore = ignore;
     auto step = std::make_shared<std::function<void()>>();
     *step = [this, folder, generation, state, step] {
         if (generation != m_generation)
@@ -134,7 +150,11 @@ void FileMentions::walk(const QString &folder, quint64 generation) {
                 if (entry.name.startsWith('.') || (entry.isDir && kSkippedFolders.contains(entry.name)))
                     continue;
                 const QString path = relative.isEmpty() ? entry.name : relative + '/' + entry.name;
-                if (entry.isDir && !entry.isSymlink)
+                const bool isDir = entry.isDir && !entry.isSymlink;
+                // An ignored folder is not entered, so nothing inside it can come back.
+                if (state->ignore.ignores(path, isDir))
+                    continue;
+                if (isDir)
                     state->queue << path;
                 else
                     state->paths << path;

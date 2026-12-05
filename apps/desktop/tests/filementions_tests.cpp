@@ -148,6 +148,40 @@ private slots:
         mentions.update("@no", 3, kFolder);
         QCOMPARE(pathsOf(mentions), QStringList({"notes.txt"}));
     }
+
+    void aFolderThatIsNotARepositoryKeepsOutWhatItsGitignoreNames() {
+        FakeLocalRunner runner;
+        FileMentions mentions(&runner);
+        runner.setFile(kFolder + "/.gitignore",
+                       "# build output\n"
+                       "*.log\n"
+                       "!keep.log\n"
+                       "out/\n"
+                       "/secret.txt\n"
+                       "docs/**/*.tmp\n"
+                       "cache-?\n"
+                       "\n");
+        runner.setDir(kFolder, {{"out", true, false, 0}, {"docs", true, false, 0}, {"src", true, false, 0},
+                                {"debug.log", false, false, 1}, {"keep.log", false, false, 1}, {"secret.txt", false, false, 1},
+                                {"cache-1", false, false, 1}, {"cache-10", false, false, 1}, {"notes.txt", false, false, 1}});
+        runner.setDir(kFolder + "/out", {{"bundle.js", false, false, 1}});
+        runner.setDir(kFolder + "/docs", {{"deep", true, false, 0}, {"a.tmp", false, false, 1}, {"guide.md", false, false, 1}});
+        runner.setDir(kFolder + "/docs/deep", {{"b.tmp", false, false, 1}, {"c.md", false, false, 1}});
+        runner.setDir(kFolder + "/src", {{"out", false, false, 1}, {"secret.txt", false, false, 1}, {"trace.log", false, false, 1}, {"main.js", false, false, 1}});
+        mentions.update("@", 1, kFolder);
+        QTRY_VERIFY(!mentions.loading());
+        // Every path the walk found: a one letter query matches those that have the letter.
+        QStringList all;
+        for (const QChar letter : QStringLiteral("abcdefghijklmnopqrstuvwxyz")) {
+            mentions.update(QString("@") + letter, 2, kFolder);
+            for (const QVariant &row : mentions.results())
+                if (!all.contains(row.toMap().value("path").toString()))
+                    all << row.toMap().value("path").toString();
+        }
+        all.sort();
+        QCOMPARE(all, QStringList({"cache-10", "docs", "docs/deep", "docs/deep/c.md", "docs/guide.md", "keep.log",
+                                   "notes.txt", "src", "src/main.js", "src/out", "src/secret.txt"}));
+    }
 };
 
 QTEST_GUILESS_MAIN(FileMentionsTests)
