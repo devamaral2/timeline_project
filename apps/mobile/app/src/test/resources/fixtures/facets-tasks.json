@@ -622,6 +622,7 @@
             "inquiry_request",
             "review_request",
             "cron",
+            "deploy",
             "step"
           ]
         },
@@ -1131,6 +1132,7 @@
             "inquiry_request",
             "review_request",
             "cron",
+            "deploy",
             "step"
           ]
         },
@@ -1718,6 +1720,7 @@
             "inquiry_request",
             "review_request",
             "cron",
+            "deploy",
             "step"
           ]
         },
@@ -2293,6 +2296,7 @@
             "inquiry_request",
             "review_request",
             "cron",
+            "deploy",
             "step"
           ]
         },
@@ -2868,6 +2872,7 @@
             "inquiry_request",
             "review_request",
             "cron",
+            "deploy",
             "step"
           ]
         },

@@ -35,6 +35,13 @@ describe("device keys", () => {
     });
   });
 
+  it("issues a key with the deploy report permission when asked, and only then", async () => {
+    const { issue, authenticate } = setup();
+    const deploy = await issue.execute({ email: owner.email, label: "pipeline", permission: "deploy:report", context: ANONYMOUS_CONTEXT });
+
+    await expect(authenticate.execute(deploy.key)).resolves.toEqual({ keyId: deploy.keyId, userId: "user-1", permission: "deploy:report" });
+  });
+
   it("stores only a hash of the key", async () => {
     const { issue, keys } = setup();
     const issued = await issue.execute({ email: owner.email, label: "pc", context: ANONYMOUS_CONTEXT });

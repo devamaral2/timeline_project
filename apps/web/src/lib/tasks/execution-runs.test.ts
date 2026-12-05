@@ -40,6 +40,16 @@ test("o conteúdo guardado esperando a transcrição ou rodando aparece na gavet
   expect(runs.map((run) => run.id)).toEqual(["video", "pagina"]);
 });
 
+test("o deploy rodando aparece na gaveta de execução; o terminado, falho ou interrompido sai", () => {
+  const runs = executionRunsOf([
+    card({ id: "rodando", kind: "deploy", status: "running", startedAt: "2026-09-14T09:00:00-03:00" }),
+    card({ id: "passou", kind: "deploy", status: "completed", startedAt: "2026-09-14T09:10:00-03:00" }),
+    card({ id: "falhou", kind: "deploy", status: "failed", startedAt: "2026-09-14T09:20:00-03:00" }),
+    card({ id: "parou", kind: "deploy", status: "interrupted", startedAt: "2026-09-14T09:30:00-03:00" }),
+  ]);
+  expect(runs.map((run) => run.id)).toEqual(["rodando"]);
+});
+
 test("sem início a execução vai para o fim e o empate se desfaz pelo id", () => {
   const same = "2026-09-14T09:00:00-03:00";
   const runs = executionRunsOf([card({ id: "a", startedAt: same }), card({ id: "b", startedAt: same }), card({ id: "sem" })]);

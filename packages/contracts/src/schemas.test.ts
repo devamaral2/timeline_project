@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
+import { artifactSchema, deployRunSnapshotSchema, deployRunReportResultSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateTaskInputSchema } from "./schemas";
 
 const food = {
   description: "arroz", items: [],
@@ -356,4 +356,38 @@ test("the read schema of a sleep artifact accepts the previous night (or null) a
   expect(artifactSchema.safeParse({ ...sleepArtifact(fullNight), previousNight: { date: "2026-12-01" } }).success).toBe(false);
   expect(artifactSchema.safeParse({ ...sleepArtifact({ body: "x" }), type: "text", previousNight: null }).success).toBe(false);
   expect(createArtifactRequestSchema.safeParse({ type: "sleep", data: fullNight, previousNight: null }).success).toBe(false);
+});
+
+const deployStep = { id: "unit", name: "Unit", state: "passed", light: false, startedAt: "2026-12-04T13:00:00.000Z", finishedAt: "2026-12-04T13:01:00.000Z", note: null, logBytes: 120 };
+const deploySnapshot = {
+  commit: "09a2a336f", message: "Merge pull request #248", trigger: "timer", startedAt: "2026-12-04T13:00:00.000Z", finishedAt: null,
+  status: "running", conclusion: null,
+  sessions: [{ id: "checks", title: "Verificações", steps: [deployStep, { ...deployStep, id: "build", name: "Build", state: "running", finishedAt: null }] }],
+};
+
+test("a deploy task is an agent task that never has a situation, in any status", () => {
+  const deployCard = { ...agentCard, kind: "deploy", status: "running" };
+  expect(taskCardSchema.parse(deployCard)).toEqual(deployCard);
+  expect(taskCardSchema.safeParse({ ...deployCard, status: "completed", situation: "reviewed" }).success).toBe(false);
+});
+
+test("the deploy snapshot carries sessions and steps, and every step state is known", () => {
+  expect(deployRunSnapshotSchema.parse(deploySnapshot)).toEqual(deploySnapshot);
+  for (const state of ["pending", "running", "passed", "failed", "stopped", "warning", "skipped"]) {
+    const sessions = [{ id: "s", title: "S", steps: [{ ...deployStep, state }] }];
+    expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, sessions }).success, state).toBe(true);
+  }
+  const unknown = [{ id: "s", title: "S", steps: [{ ...deployStep, state: "done" }] }];
+  expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, sessions: unknown }).success).toBe(false);
+});
+
+test("the deploy snapshot accepts only the four pipeline statuses and refuses what it does not know", () => {
+  for (const status of ["running", "completed", "failed", "interrupted"]) {
+    expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, status }).success, status).toBe(true);
+  }
+  expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, status: "queued" }).success).toBe(false);
+  expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, trigger: "webhook" }).success).toBe(false);
+  expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, extra: 1 }).success).toBe(false);
+  expect(deployRunSnapshotSchema.safeParse({ ...deploySnapshot, startedAt: "ontem" }).success).toBe(false);
+  expect(deployRunReportResultSchema.parse({ taskId: "t1", created: true })).toEqual({ taskId: "t1", created: true });
 });

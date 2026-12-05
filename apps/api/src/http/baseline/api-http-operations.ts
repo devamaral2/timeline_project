@@ -9,8 +9,8 @@
 
 export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-/** Quem a rota aceita: a sessão encaminhada pelo gateway ou a chave de dispositivo do serviço local. */
-export type ApiAuthentication = "gateway-session" | "transcription-device-key";
+/** Quem a rota aceita: a sessão encaminhada pelo gateway ou a chave de dispositivo (transcrição ou relato de deploy). */
+export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key";
 
 /** `json-or-empty` é a reserva do serviço local: 200 com pedido ou 204 sem corpo quando a fila está vazia. */
 export type ApiResponseFormat = "json" | "empty" | "json-or-empty";
@@ -35,6 +35,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "POST", path: "/api/transcription-worker/next", successStatuses: [200, 204], responseFormat: "json-or-empty", authentication: "transcription-device-key" },
   { method: "POST", path: "/api/transcription-worker/lease", successStatuses: [200], responseFormat: "json", authentication: "transcription-device-key" },
   { method: "POST", path: "/api/transcription-worker/deliver", successStatuses: [200], responseFormat: "json", authentication: "transcription-device-key" },
+  { method: "PUT", path: "/api/deploy-report/runs/{runId}", successStatuses: [200], responseFormat: "json", authentication: "deploy-device-key" },
   { method: "GET", path: "/api/tasks/{taskId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PATCH", path: "/api/tasks/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "PUT", path: "/api/tasks/{taskId}/situation", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },

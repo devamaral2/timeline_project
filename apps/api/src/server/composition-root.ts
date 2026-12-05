@@ -65,6 +65,8 @@ import { renewTranscriptionLeaseRoute } from "../features/renew-transcription-le
 import { reserveTranscriptionRoute } from "../features/reserve-transcription/reserve-transcription.route";
 import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily-reading.route";
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
+import { reportDeployRunRoute } from "../features/report-deploy-run/report-deploy-run.route";
+import { ReportDeployRunUseCase } from "../features/report-deploy-run/report-deploy-run.usecase";
 import { saveSleepNightRoute } from "../features/save-sleep-night/save-sleep-night.route";
 import { SaveSleepNightUseCase } from "../features/save-sleep-night/save-sleep-night.usecase";
 import { saveWhatsAppSummaryRoute } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
@@ -107,6 +109,7 @@ import { SqliteTaskRelations } from "../infrastructure/persistence/tasks/relatio
 import { SqliteTagRepository } from "../infrastructure/persistence/tasks/repositories/sqlite-tag.repository";
 import { SqliteTaskRepository } from "../infrastructure/persistence/tasks/repositories/sqlite-task.repository";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
+import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
 import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
 import {
   createAgentFiles,
@@ -238,6 +241,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
+    const reportDeployRun = new ReportDeployRunUseCase(new SqliteDeployRuns(database));
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
@@ -276,6 +280,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       reserveTranscriptionRoute(transcriptionWorker),
       renewTranscriptionLeaseRoute(transcriptionWorker),
       deliverTranscriptionRoute(transcriptionWorker),
+      reportDeployRunRoute(reportDeployRun),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),
       setTaskSituationRoute(setTaskSituation),

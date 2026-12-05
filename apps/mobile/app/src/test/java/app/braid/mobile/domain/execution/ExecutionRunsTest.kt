@@ -33,7 +33,7 @@ class ExecutionRunsTest {
     @Test
     fun `the runs match the web for every list, in the web's order`() {
         val cases = rules.getValue("cases").jsonObject
-        assertEquals(6, cases.size)
+        assertEquals(7, cases.size)
         for ((name, case) in cases) {
             val input =
                 case.jsonObject
@@ -64,6 +64,13 @@ class ExecutionRunsTest {
             listOf("page-running", "video-waiting"),
             executionRunsOf(cards("execution-list-saved")).map { it.id },
         )
+    }
+
+    @Test
+    fun `a running deploy enters the drawer, and a finished, failed or interrupted one leaves`() {
+        val deploys = cards("execution-list-deploy")
+        assertEquals(TaskKind.Deploy, deploys.first().kind)
+        assertEquals(listOf("deploy-running"), executionRunsOf(deploys).map { it.id })
     }
 
     @Test

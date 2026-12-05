@@ -52,9 +52,9 @@ export function isCancelledAgentStatus(status: AgentTaskStatus): boolean {
 
 /**
  * Os tipos de tarefa de agente que nunca tem situacao: o passo de um pedido, a execucao agendada e o conteudo guardado
- * (`save_content*`, ADR 0021). Quem grava a lista no banco e no SQL le daqui.
+ * (`save_content*`, ADR 0021) e a tarefa de deploy (ADR 0031). Quem grava a lista no banco e no SQL le daqui.
  */
-export const KINDS_WITHOUT_SITUATION = ["step", "cron", "save_content", "save_content_with_transcription"] as const;
+export const KINDS_WITHOUT_SITUATION = ["step", "cron", "save_content", "save_content_with_transcription", "deploy"] as const;
 
 /** Os tipos de agente que a gaveta de execucao nunca mostra: o passo e a execucao agendada (sempre em Continuas). */
 export const KINDS_OUTSIDE_EXECUTION_DRAWER = ["step", "cron"] as const;

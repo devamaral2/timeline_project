@@ -1638,6 +1638,90 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
+        "id": "deploy-running",
+        "actor": "agent",
+        "kind": "deploy",
+        "status": "running",
+        "priority": "medium",
+        "name": "Deploy running",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "deploy-completed",
+        "actor": "agent",
+        "kind": "deploy",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Deploy completed",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "deploy-failed",
+        "actor": "agent",
+        "kind": "deploy",
+        "status": "failed",
+        "priority": "medium",
+        "name": "Deploy failed",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "deploy-interrupted",
+        "actor": "agent",
+        "kind": "deploy",
+        "status": "interrupted",
+        "priority": "medium",
+        "name": "Deploy interrupted",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
         "id": "reference",
         "actor": "human",
         "kind": "common",
@@ -1965,6 +2049,22 @@
       },
       {
         "id": "video-rolled_back",
+        "drawer": "ended"
+      },
+      {
+        "id": "deploy-running",
+        "drawer": "execution"
+      },
+      {
+        "id": "deploy-completed",
+        "drawer": "ended"
+      },
+      {
+        "id": "deploy-failed",
+        "drawer": "ended"
+      },
+      {
+        "id": "deploy-interrupted",
         "drawer": "ended"
       },
       {

@@ -89,6 +89,7 @@ describe("TaskKindMark", () => {
     "inquiry_request",
     "review_request",
     "cron",
+    "deploy",
     "step",
   ];
 
@@ -97,6 +98,13 @@ describe("TaskKindMark", () => {
 
     expect(screen.getByText(kind)).toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("o deploy tem desenho e nome próprios na linha sem código", () => {
+    const { container } = render(<TaskKindMark kind="deploy" showCode={false} />);
+
+    expect(screen.getByRole("img", { name: "Deploy" })).toHaveAttribute("data-actor", "agent");
+    expect(container.querySelector("svg path")).not.toBeNull();
   });
 
   it("sem código, o nome do tipo fica só no leitor de tela e o desenho é neutro na tarefa de pessoa", () => {

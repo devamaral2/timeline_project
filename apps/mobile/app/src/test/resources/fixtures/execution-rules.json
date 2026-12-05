@@ -44,6 +44,12 @@
         "chat-old",
         "run-mixed"
       ]
+    },
+    "deploy": {
+      "input": "execution-list-deploy",
+      "runs": [
+        "deploy-running"
+      ]
     }
   },
   "shown": [

@@ -21,13 +21,16 @@ describe("matriz HTTP da API", () => {
     }
   });
 
-  test("as operações do serviço local exigem a chave de dispositivo; as demais, a sessão do gateway", () => {
+  test("as operações dos serviços locais exigem a chave de dispositivo certa; as demais, a sessão do gateway", () => {
     const device = API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "transcription-device-key");
 
     expect(device.map(operationKey)).toEqual([
       "POST /api/transcription-worker/next",
       "POST /api/transcription-worker/lease",
       "POST /api/transcription-worker/deliver",
+    ]);
+    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "deploy-device-key").map(operationKey)).toEqual([
+      "PUT /api/deploy-report/runs/{runId}",
     ]);
     expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(43);
   });

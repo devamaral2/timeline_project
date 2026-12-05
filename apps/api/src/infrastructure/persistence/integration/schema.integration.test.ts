@@ -81,7 +81,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
   const count = async (table: string) => (await rowsOf(`SELECT count(*) AS n FROM ${table}`))[0]?.n as number;
 
-  test("a migration cria exatamente as 14 tabelas", async () => {
+  test("a migration cria exatamente as 15 tabelas", async () => {
     const rows = await rowsOf(
       "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migrations' ORDER BY name",
     );
@@ -90,6 +90,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "artifact_artifact_relation",
       "artifact_tags",
       "artifacts",
+      "deploy_runs",
       "idempotency_keys",
       "jobs",
       "projects",
@@ -169,6 +170,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
         "inquiry_request",
         "review_request",
         "cron",
+        "deploy",
         "step",
         "save_content",
         "save_content_with_transcription",
@@ -219,7 +221,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       }
       await expect(agentTask({ kind: "step", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
       await expect(agentTask({ kind: "cron", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
-      for (const kind of ["save_content", "save_content_with_transcription"]) {
+      for (const kind of ["save_content", "save_content_with_transcription", "deploy"]) {
         for (const status of ["completed", "failed", "cancelled"]) {
           await agentTask({ kind, status });
           await expect(agentTask({ kind, status, situation: "to_review" }), `${kind} ${status}`).rejects.toThrow(/tasks_situation_shape/);
@@ -617,7 +619,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       return rows.map((row) => String(row.detail)).join("\n");
     }
 
-    const OFF_AGENDA = "'step', 'save_content', 'save_content_with_transcription'";
+    const OFF_AGENDA = "'step', 'save_content', 'save_content_with_transcription', 'deploy'";
     const DAY = "2026-11-14T03:00:00.000Z";
 
     test("janela da agenda", async () => {
@@ -660,9 +662,9 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("com os tipos em parametros o SQLite nao prova o indice: por isso a consulta escreve os literais", async () => {
       const plan = await planOf(
         `SELECT id FROM tasks
-         WHERE user_id = $1 AND started_at IS NOT NULL AND NOT long_running AND kind NOT IN ($2, $3, $4) AND deleted_at IS NULL
+         WHERE user_id = $1 AND started_at IS NOT NULL AND NOT long_running AND kind NOT IN ($2, $3, $4, $5) AND deleted_at IS NULL
          ORDER BY started_at DESC, id DESC`,
-        ["user-1", "step", "save_content", "save_content_with_transcription"],
+        ["user-1", "step", "save_content", "save_content_with_transcription", "deploy"],
       );
 
       expect(plan).not.toContain("tasks_agenda_idx");

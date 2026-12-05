@@ -500,6 +500,28 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "task-23",
+      "actor": "agent",
+      "kind": "deploy",
+      "status": "running",
+      "priority": "medium",
+      "name": "Deploy braid 14/09/2026 11:00:00",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T14:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
     }
   ],
   "expected": [
@@ -632,6 +654,12 @@
     {
       "id": "task-22",
       "when": "aguarda a transcrição",
+      "overdue": false,
+      "duration": null
+    },
+    {
+      "id": "task-23",
+      "when": "há 1 h",
       "overdue": false,
       "duration": null
     }

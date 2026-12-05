@@ -4,7 +4,7 @@
  * `@repo/contracts/device-key`: quem importa daqui não carrega o zod do `schemas.ts`.
  */
 
-/** A única permissão da chave de dispositivo: reservar, renovar e entregar pedidos de transcrição. */
+/** A permissão da chave de dispositivo do serviço local de transcrição: reservar, renovar e entregar pedidos. */
 export const TRANSCRIPTION_WORK_PERMISSION = "transcription:work";
 
 /** O cabeçalho com que o gateway encaminha a permissão da chave para a API. */
@@ -19,3 +19,15 @@ export const DEVICE_KEY_PREFIX = "bdk_";
  * pedido, e acima deste o corpo é cortado (413).
  */
 export const TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES = 4 * 1024 * 1024;
+
+/** A permissão da chave de dispositivo do pipeline local: só relata a execução de deploy (ADR 0031), nada mais. */
+export const DEPLOY_REPORT_PERMISSION = "deploy:report";
+
+/** As permissões que uma chave de dispositivo pode ter. */
+export const DEVICE_PERMISSIONS = [TRANSCRIPTION_WORK_PERMISSION, DEPLOY_REPORT_PERMISSION] as const;
+
+/** O prefixo das rotas do relato de deploy (`/api/deploy-report/*`): só a chave com `DEPLOY_REPORT_PERMISSION` entra. */
+export const DEPLOY_REPORT_ROUTE_PREFIX = "api/deploy-report";
+
+/** O teto do corpo do estado da execução (`PUT /api/deploy-report/runs/:runId`): o instantâneo tem uma dúzia de etapas. */
+export const DEPLOY_REPORT_BODY_LIMIT_BYTES = 64 * 1024;
