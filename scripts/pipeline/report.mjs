@@ -143,6 +143,12 @@ export async function resolveReportTarget({
     }
     return interpret(readReportTarget(loaded?.env ?? {}), true, loaded);
   } catch (error) {
+    // O carregador usa o SDK do 1Password, que so existe depois do `pnpm install` do clone: na primeira execucao de um
+    // clone novo o `install` roda DEPOIS desta resolucao, e o relato so volta na execucao seguinte.
+    if (error?.code === "ERR_MODULE_NOT_FOUND") {
+      safeWarn(warn, "o carregador do 1Password precisa das dependencias do clone (pnpm install), que esta execucao ainda esta instalando; o deploy segue sem relato e ele volta na proxima execucao.");
+      return null;
+    }
     safeWarn(warn, `${redact(String(error?.message ?? error), secrets)}; o deploy segue sem relato.`);
     return null;
   } finally {
@@ -500,9 +506,10 @@ export function createDeployReporter({
         return { outcome: "retry", status, json };
       }
       if (status === 410) {
-        // A API deu esta execucao como interrompida (sem relato por 10 minutos) e ela e final: o computador que voltou
-        // nao a reabre. Nao ha o que repetir; o relato desta execucao acaba e o deploy segue.
-        say("a API deu esta execucao como interrompida (sem relato por 10 minutos) e ela nao reabre; o relato foi desligado e o deploy segue.");
+        // A API deu esta execucao como interrompida (sem relato por 10 minutos) ou ja removeu o log dela (retencao de 30
+        // dias), e as duas coisas sao finais: o computador que voltou nao a reabre. Nao ha o que repetir; o relato desta
+        // execucao acaba e o deploy segue.
+        say("a API deu esta execucao como interrompida (sem relato por 10 minutos, ou com o log ja removido) e ela nao reabre; o relato foi desligado e o deploy segue.");
         return { outcome: "disable", status, json };
       }
       if (status === 401 || status === 403) {

@@ -218,6 +218,34 @@ test("1Password fora do ar desliga o relato com aviso e sem derrubar", async () 
   assert.match(warnings[0], /caiu/);
 });
 
+test("clone sem dependencias instaladas: o aviso diz para instalar e que o relato volta na proxima execucao; a chave do ambiente nao depende do SDK", async () => {
+  const warnings = [];
+  const missing = Object.assign(new Error("Cannot find package '@1password/sdk' imported from /clone/scripts/onepassword/loader.mjs"), { code: "ERR_MODULE_NOT_FOUND" });
+  const target = await resolveReportTarget({
+    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    warn: (message) => warnings.push(message),
+    loadEnvironment: async () => {
+      throw missing;
+    },
+  });
+  assert.equal(target, null);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /pnpm install/);
+  assert.match(warnings[0], /proxima execucao/);
+
+  // Pelo ambiente o carregador nem e importado.
+  let loads = 0;
+  const direct = await resolveReportTarget({
+    env: { DEPLOY_REPORT_API_URL: "https://auth.example.test", DEPLOY_REPORT_DEVICE_KEY: KEY, OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    loadEnvironment: async () => {
+      loads++;
+      throw missing;
+    },
+  });
+  assert.equal(direct.key, KEY);
+  assert.equal(loads, 0);
+});
+
 test("1Password que nao responde estoura o prazo duro e desliga o relato", async () => {
   const warnings = [];
   let lingering = false;
