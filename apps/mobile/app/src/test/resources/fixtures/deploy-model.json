@@ -1,0 +1,5988 @@
+{
+  "deployStepStateLabel": [
+    {
+      "args": [
+        "pending"
+      ],
+      "result": "na fila"
+    },
+    {
+      "args": [
+        "running"
+      ],
+      "result": "executando"
+    },
+    {
+      "args": [
+        "passed"
+      ],
+      "result": "feito"
+    },
+    {
+      "args": [
+        "failed"
+      ],
+      "result": "falhou"
+    },
+    {
+      "args": [
+        "stopped"
+      ],
+      "result": "interrompida"
+    },
+    {
+      "args": [
+        "warning"
+      ],
+      "result": "aviso"
+    },
+    {
+      "args": [
+        "skipped"
+      ],
+      "result": "pulada"
+    }
+  ],
+  "deploySessionStateLabel": [
+    {
+      "args": [
+        "failed"
+      ],
+      "result": "falhou"
+    },
+    {
+      "args": [
+        "running"
+      ],
+      "result": "executando"
+    },
+    {
+      "args": [
+        "passed"
+      ],
+      "result": "feito"
+    },
+    {
+      "args": [
+        "pending"
+      ],
+      "result": "na fila"
+    }
+  ],
+  "deployRunStatusLabel": [
+    {
+      "args": [
+        "running"
+      ],
+      "result": "Executando"
+    },
+    {
+      "args": [
+        "completed"
+      ],
+      "result": "Concluído"
+    },
+    {
+      "args": [
+        "failed"
+      ],
+      "result": "Falhou"
+    },
+    {
+      "args": [
+        "interrupted"
+      ],
+      "result": "Interrompido"
+    }
+  ],
+  "deploySessionState": [
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "typecheck",
+              "name": "typecheck",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:01:15.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "running"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "pending",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "pending"
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "failed",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": "3 testes falharam",
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "failed"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "mobile",
+              "name": "mobile",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:03:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:00.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "warning",
+              "light": true,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:30.000Z",
+              "note": "Drive indisponível",
+              "logBytes": 0
+            },
+            {
+              "id": "extension",
+              "name": "extension",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": "a extensão não mudou",
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:20:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "pending"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "pending"
+    },
+    {
+      "args": [
+        {
+          "id": "empty",
+          "title": "Vazia",
+          "steps": []
+        }
+      ],
+      "result": "pending"
+    },
+    {
+      "args": [
+        {
+          "id": "all-skipped",
+          "title": "Todas puladas",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "only-stopped",
+          "title": "Só interrompida",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "pending"
+    },
+    {
+      "args": [
+        {
+          "id": "only-warning",
+          "title": "Só aviso",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "warning",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "args": [
+        {
+          "id": "passed-and-pending",
+          "title": "Feita e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "passed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "pending"
+    },
+    {
+      "args": [
+        {
+          "id": "failed-and-running",
+          "title": "Falhou e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "failed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "failed"
+    },
+    {
+      "args": [
+        {
+          "id": "running-and-pending",
+          "title": "Roda e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "running"
+    }
+  ],
+  "openSessionId": [
+    {
+      "args": [
+        []
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "empty",
+            "title": "Vazia",
+            "steps": []
+          }
+        ]
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "checks",
+            "title": "Verificações",
+            "steps": [
+              {
+                "id": "biome",
+                "name": "biome",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:00:40.000Z",
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "typecheck",
+                "name": "typecheck",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:01:15.000Z",
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "unit-build",
+            "title": "Unit e build",
+            "steps": [
+              {
+                "id": "unit",
+                "name": "unit",
+                "state": "running",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "build",
+                "name": "build",
+                "state": "running",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "unit-build"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "checks",
+            "title": "Verificações",
+            "steps": [
+              {
+                "id": "biome",
+                "name": "biome",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:00:40.000Z",
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "typecheck",
+                "name": "typecheck",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:01:15.000Z",
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "unit-build",
+            "title": "Unit e build",
+            "steps": [
+              {
+                "id": "unit",
+                "name": "unit",
+                "state": "running",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "build",
+                "name": "build",
+                "state": "running",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "publish",
+            "title": "Publicação e deploy",
+            "steps": [
+              {
+                "id": "deploy",
+                "name": "deploy",
+                "state": "pending",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "apk-drive",
+                "name": "apk-drive",
+                "state": "pending",
+                "light": true,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "unit-build"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "checks",
+            "title": "Verificações",
+            "steps": [
+              {
+                "id": "biome",
+                "name": "biome",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:00:40.000Z",
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "unit-build",
+            "title": "Unit e build",
+            "steps": [
+              {
+                "id": "unit",
+                "name": "unit",
+                "state": "failed",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": "2026-12-04T13:07:20.000Z",
+                "note": "3 testes falharam",
+                "logBytes": 0
+              },
+              {
+                "id": "build",
+                "name": "build",
+                "state": "stopped",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": "2026-12-04T13:07:20.000Z",
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "publish",
+            "title": "Publicação e deploy",
+            "steps": [
+              {
+                "id": "deploy",
+                "name": "deploy",
+                "state": "skipped",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "apk-drive",
+                "name": "apk-drive",
+                "state": "skipped",
+                "light": true,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "unit-build"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "checks",
+            "title": "Verificações",
+            "steps": [
+              {
+                "id": "biome",
+                "name": "biome",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:00:40.000Z",
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "mobile",
+                "name": "mobile",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:00:10.000Z",
+                "finishedAt": "2026-12-04T13:03:00.000Z",
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "publish",
+            "title": "Publicação e deploy",
+            "steps": [
+              {
+                "id": "deploy",
+                "name": "deploy",
+                "state": "passed",
+                "light": false,
+                "startedAt": "2026-12-04T13:10:00.000Z",
+                "finishedAt": "2026-12-04T13:12:00.000Z",
+                "note": null,
+                "logBytes": 0
+              },
+              {
+                "id": "apk-drive",
+                "name": "apk-drive",
+                "state": "warning",
+                "light": true,
+                "startedAt": "2026-12-04T13:10:00.000Z",
+                "finishedAt": "2026-12-04T13:12:30.000Z",
+                "note": "Drive indisponível",
+                "logBytes": 0
+              },
+              {
+                "id": "extension",
+                "name": "extension",
+                "state": "skipped",
+                "light": true,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": "a extensão não mudou",
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "unit-build",
+            "title": "Unit e build",
+            "steps": [
+              {
+                "id": "unit",
+                "name": "unit",
+                "state": "stopped",
+                "light": false,
+                "startedAt": "2026-12-04T13:01:20.000Z",
+                "finishedAt": "2026-12-04T13:20:00.000Z",
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "publish",
+            "title": "Publicação e deploy",
+            "steps": [
+              {
+                "id": "deploy",
+                "name": "deploy",
+                "state": "pending",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "title": "A",
+            "steps": [
+              {
+                "id": "x",
+                "name": "x",
+                "state": "failed",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "title": "B",
+            "steps": [
+              {
+                "id": "y",
+                "name": "y",
+                "state": "failed",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "a"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "title": "A",
+            "steps": [
+              {
+                "id": "x",
+                "name": "x",
+                "state": "running",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "title": "B",
+            "steps": [
+              {
+                "id": "y",
+                "name": "y",
+                "state": "failed",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": "b"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "title": "A",
+            "steps": [
+              {
+                "id": "x",
+                "name": "x",
+                "state": "passed",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "title": "B",
+            "steps": [
+              {
+                "id": "y",
+                "name": "y",
+                "state": "passed",
+                "light": false,
+                "startedAt": null,
+                "finishedAt": null,
+                "note": null,
+                "logBytes": 0
+              }
+            ]
+          }
+        ]
+      ],
+      "result": null
+    }
+  ],
+  "selectedStepId": [
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "typecheck",
+              "name": "typecheck",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:01:15.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "typecheck"
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "unit"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "pending",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "apk-drive"
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "biome"
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "failed",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": "3 testes falharam",
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "unit"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "apk-drive"
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "mobile",
+              "name": "mobile",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:03:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "mobile"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:00.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "warning",
+              "light": true,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:30.000Z",
+              "note": "Drive indisponível",
+              "logBytes": 0
+            },
+            {
+              "id": "extension",
+              "name": "extension",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": "a extensão não mudou",
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "extension"
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:20:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "unit"
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "deploy"
+    },
+    {
+      "args": [
+        {
+          "id": "empty",
+          "title": "Vazia",
+          "steps": []
+        }
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "all-skipped",
+          "title": "Todas puladas",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "b"
+    },
+    {
+      "args": [
+        {
+          "id": "only-stopped",
+          "title": "Só interrompida",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "a"
+    },
+    {
+      "args": [
+        {
+          "id": "only-warning",
+          "title": "Só aviso",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "warning",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "a"
+    },
+    {
+      "args": [
+        {
+          "id": "passed-and-pending",
+          "title": "Feita e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "passed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "b"
+    },
+    {
+      "args": [
+        {
+          "id": "failed-and-running",
+          "title": "Falhou e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "failed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "a"
+    },
+    {
+      "args": [
+        {
+          "id": "running-and-pending",
+          "title": "Roda e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "a"
+    }
+  ],
+  "deploySessionProgress": [
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "typecheck",
+              "name": "typecheck",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:01:15.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 2,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "pending",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 1
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "failed",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": "3 testes falharam",
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 2,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 2,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "mobile",
+              "name": "mobile",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:03:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 2,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:00.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "warning",
+              "light": true,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:30.000Z",
+              "note": "Drive indisponível",
+              "logBytes": 0
+            },
+            {
+              "id": "extension",
+              "name": "extension",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": "a extensão não mudou",
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 3,
+        "total": 3
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:20:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 1
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 1
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "empty",
+          "title": "Vazia",
+          "steps": []
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 0
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "all-skipped",
+          "title": "Todas puladas",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 2,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "only-stopped",
+          "title": "Só interrompida",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 1
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "only-warning",
+          "title": "Só aviso",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "warning",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 1
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "passed-and-pending",
+          "title": "Feita e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "passed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "failed-and-running",
+          "title": "Falhou e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "failed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "running-and-pending",
+          "title": "Roda e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 2
+      }
+    }
+  ],
+  "deployProgress": [
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 2,
+        "total": 6,
+        "label": "2 de 6 etapas"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 5,
+        "total": 5,
+        "label": "5 de 5 etapas"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 5,
+        "total": 5,
+        "label": "5 de 5 etapas"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 2,
+        "label": "1 de 2 etapas"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "a",
+              "title": "A",
+              "steps": [
+                {
+                  "id": "x",
+                  "name": "x",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 1,
+        "label": "0 de 1 etapa"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": []
+        }
+      ],
+      "result": {
+        "done": 0,
+        "total": 0,
+        "label": "0 de 0 etapas"
+      }
+    }
+  ],
+  "deployDurationLabel": [
+    {
+      "args": [
+        -5000
+      ],
+      "result": "0 s"
+    },
+    {
+      "args": [
+        0
+      ],
+      "result": "0 s"
+    },
+    {
+      "args": [
+        999
+      ],
+      "result": "0 s"
+    },
+    {
+      "args": [
+        1000
+      ],
+      "result": "1 s"
+    },
+    {
+      "args": [
+        42000
+      ],
+      "result": "42 s"
+    },
+    {
+      "args": [
+        59999
+      ],
+      "result": "59 s"
+    },
+    {
+      "args": [
+        60000
+      ],
+      "result": "1 min 00 s"
+    },
+    {
+      "args": [
+        65000
+      ],
+      "result": "1 min 05 s"
+    },
+    {
+      "args": [
+        599999
+      ],
+      "result": "9 min 59 s"
+    },
+    {
+      "args": [
+        3599999
+      ],
+      "result": "59 min 59 s"
+    },
+    {
+      "args": [
+        3600000
+      ],
+      "result": "1 h 00 min"
+    },
+    {
+      "args": [
+        3725000
+      ],
+      "result": "1 h 02 min"
+    },
+    {
+      "args": [
+        7325000
+      ],
+      "result": "2 h 02 min"
+    }
+  ],
+  "deployStepDurationMs": [
+    {
+      "args": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "typecheck",
+          "name": "typecheck",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:01:15.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 65000
+    },
+    {
+      "args": [
+        {
+          "id": "typecheck",
+          "name": "typecheck",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:01:15.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 65000
+    },
+    {
+      "args": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "running",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 105000
+    },
+    {
+      "args": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "running",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 225000
+    },
+    {
+      "args": [
+        {
+          "id": "build",
+          "name": "build",
+          "state": "running",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 105000
+    },
+    {
+      "args": [
+        {
+          "id": "build",
+          "name": "build",
+          "state": "running",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 225000
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "pending",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "pending",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "pending",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "pending",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "failed",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": "2026-12-04T13:07:20.000Z",
+          "note": "3 testes falharam",
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 360000
+    },
+    {
+      "args": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "failed",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": "2026-12-04T13:07:20.000Z",
+          "note": "3 testes falharam",
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 360000
+    },
+    {
+      "args": [
+        {
+          "id": "build",
+          "name": "build",
+          "state": "stopped",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": "2026-12-04T13:07:20.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 360000
+    },
+    {
+      "args": [
+        {
+          "id": "build",
+          "name": "build",
+          "state": "stopped",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": "2026-12-04T13:07:20.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 360000
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "skipped",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "skipped",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "skipped",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "skipped",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "biome",
+          "name": "biome",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:00:40.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "mobile",
+          "name": "mobile",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:03:00.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 170000
+    },
+    {
+      "args": [
+        {
+          "id": "mobile",
+          "name": "mobile",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:00:10.000Z",
+          "finishedAt": "2026-12-04T13:03:00.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 170000
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:10:00.000Z",
+          "finishedAt": "2026-12-04T13:12:00.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 120000
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "passed",
+          "light": false,
+          "startedAt": "2026-12-04T13:10:00.000Z",
+          "finishedAt": "2026-12-04T13:12:00.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 120000
+    },
+    {
+      "args": [
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "warning",
+          "light": true,
+          "startedAt": "2026-12-04T13:10:00.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "note": "Drive indisponível",
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 150000
+    },
+    {
+      "args": [
+        {
+          "id": "apk-drive",
+          "name": "apk-drive",
+          "state": "warning",
+          "light": true,
+          "startedAt": "2026-12-04T13:10:00.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "note": "Drive indisponível",
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 150000
+    },
+    {
+      "args": [
+        {
+          "id": "extension",
+          "name": "extension",
+          "state": "skipped",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": "a extensão não mudou",
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "extension",
+          "name": "extension",
+          "state": "skipped",
+          "light": true,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": "a extensão não mudou",
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "stopped",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 1120000
+    },
+    {
+      "args": [
+        {
+          "id": "unit",
+          "name": "unit",
+          "state": "stopped",
+          "light": false,
+          "startedAt": "2026-12-04T13:01:20.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 1120000
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "pending",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "deploy",
+          "name": "deploy",
+          "state": "pending",
+          "light": false,
+          "startedAt": null,
+          "finishedAt": null,
+          "note": null,
+          "logBytes": 0
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    }
+  ],
+  "deploySessionDurationMs": [
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "typecheck",
+              "name": "typecheck",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:01:15.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 65000
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "typecheck",
+              "name": "typecheck",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:01:15.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 65000
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 105000
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "running",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 225000
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "pending",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "pending",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 30000
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "failed",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": "3 testes falharam",
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 360000
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "failed",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": "3 testes falharam",
+              "logBytes": 0
+            },
+            {
+              "id": "build",
+              "name": "build",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:07:20.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 360000
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "mobile",
+              "name": "mobile",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:03:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 170000
+    },
+    {
+      "args": [
+        {
+          "id": "checks",
+          "title": "Verificações",
+          "steps": [
+            {
+              "id": "biome",
+              "name": "biome",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:00:40.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "mobile",
+              "name": "mobile",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:00:10.000Z",
+              "finishedAt": "2026-12-04T13:03:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 170000
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:00.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "warning",
+              "light": true,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:30.000Z",
+              "note": "Drive indisponível",
+              "logBytes": 0
+            },
+            {
+              "id": "extension",
+              "name": "extension",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": "a extensão não mudou",
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 150000
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "passed",
+              "light": false,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:00.000Z",
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "apk-drive",
+              "name": "apk-drive",
+              "state": "warning",
+              "light": true,
+              "startedAt": "2026-12-04T13:10:00.000Z",
+              "finishedAt": "2026-12-04T13:12:30.000Z",
+              "note": "Drive indisponível",
+              "logBytes": 0
+            },
+            {
+              "id": "extension",
+              "name": "extension",
+              "state": "skipped",
+              "light": true,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": "a extensão não mudou",
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 150000
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:20:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 1120000
+    },
+    {
+      "args": [
+        {
+          "id": "unit-build",
+          "title": "Unit e build",
+          "steps": [
+            {
+              "id": "unit",
+              "name": "unit",
+              "state": "stopped",
+              "light": false,
+              "startedAt": "2026-12-04T13:01:20.000Z",
+              "finishedAt": "2026-12-04T13:20:00.000Z",
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 1120000
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "publish",
+          "title": "Publicação e deploy",
+          "steps": [
+            {
+              "id": "deploy",
+              "name": "deploy",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "empty",
+          "title": "Vazia",
+          "steps": []
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "empty",
+          "title": "Vazia",
+          "steps": []
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "all-skipped",
+          "title": "Todas puladas",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "all-skipped",
+          "title": "Todas puladas",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "skipped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "only-stopped",
+          "title": "Só interrompida",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "only-stopped",
+          "title": "Só interrompida",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "only-warning",
+          "title": "Só aviso",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "warning",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "only-warning",
+          "title": "Só aviso",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "warning",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "passed-and-pending",
+          "title": "Feita e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "passed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "passed-and-pending",
+          "title": "Feita e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "passed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "failed-and-running",
+          "title": "Falhou e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "failed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "failed-and-running",
+          "title": "Falhou e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "failed",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "running-and-pending",
+          "title": "Roda e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "running-and-pending",
+          "title": "Roda e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    }
+  ],
+  "deployRunElapsedMs": [
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 180000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 300000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 535000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 535000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 745000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 745000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": 1195000
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": 1195000
+    }
+  ],
+  "isDeployRunning": [
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": false
+    }
+  ],
+  "deployRunFacts": [
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "commit": "09a2a336f",
+        "message": "Merge pull request #248",
+        "trigger": "automático, a cada 2 minutos",
+        "destination": "braid-deploy",
+        "mobileTests": "não"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "commit": "09a2a336f",
+        "message": "Merge pull request #248",
+        "trigger": "automático, a cada 2 minutos",
+        "destination": "braid-deploy",
+        "mobileTests": "não"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "commit": "09a2a336f",
+        "message": "Merge pull request #248",
+        "trigger": "manual",
+        "destination": "braid-deploy",
+        "mobileTests": "sim"
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "commit": "09a2a336f",
+        "message": "Merge pull request #248",
+        "trigger": "automático, a cada 2 minutos",
+        "destination": "braid-deploy",
+        "mobileTests": "não"
+      }
+    }
+  ],
+  "deployStartedLine": [
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": "Começou às 10:00"
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": "Começou às 10:00 e parou às 10:09. Nada foi implantado."
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": "Começou às 10:00"
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": "Começou às 10:00"
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:00.000Z",
+          "status": "failed",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "publish",
+              "title": "Publicação",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": "Começou às 10:00 e parou às 10:12."
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:02:00.000Z",
+          "status": "failed",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": "Começou às 10:00 e parou às 10:02."
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "failed",
+          "conclusion": null,
+          "sessions": []
+        }
+      ],
+      "result": "Começou às 10:00"
+    }
+  ],
+  "deployFailure": [
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "running",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "typecheck",
+                  "name": "typecheck",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:01:15.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "running",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "pending",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:09:00.000Z",
+          "status": "failed",
+          "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "failed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": "3 testes falharam",
+                  "logBytes": 0
+                },
+                {
+                  "id": "build",
+                  "name": "build",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:07:20.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "skipped",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "conclusion": "Os testes falharam: nada foi publicado nem implantado.",
+        "stepName": "unit",
+        "timerNotice": "O commit ficou marcado como falho: o timer não repete até a main mudar."
+      }
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "manual",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:12:30.000Z",
+          "status": "completed",
+          "conclusion": "Deploy concluído.",
+          "sessions": [
+            {
+              "id": "checks",
+              "title": "Verificações",
+              "steps": [
+                {
+                  "id": "biome",
+                  "name": "biome",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:00:40.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "mobile",
+                  "name": "mobile",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:00:10.000Z",
+                  "finishedAt": "2026-12-04T13:03:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "passed",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                },
+                {
+                  "id": "apk-drive",
+                  "name": "apk-drive",
+                  "state": "warning",
+                  "light": true,
+                  "startedAt": "2026-12-04T13:10:00.000Z",
+                  "finishedAt": "2026-12-04T13:12:30.000Z",
+                  "note": "Drive indisponível",
+                  "logBytes": 0
+                },
+                {
+                  "id": "extension",
+                  "name": "extension",
+                  "state": "skipped",
+                  "light": true,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": "a extensão não mudou",
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": "2026-12-04T13:20:00.000Z",
+          "status": "interrupted",
+          "conclusion": null,
+          "sessions": [
+            {
+              "id": "unit-build",
+              "title": "Unit e build",
+              "steps": [
+                {
+                  "id": "unit",
+                  "name": "unit",
+                  "state": "stopped",
+                  "light": false,
+                  "startedAt": "2026-12-04T13:01:20.000Z",
+                  "finishedAt": "2026-12-04T13:20:00.000Z",
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            },
+            {
+              "id": "publish",
+              "title": "Publicação e deploy",
+              "steps": [
+                {
+                  "id": "deploy",
+                  "name": "deploy",
+                  "state": "pending",
+                  "light": false,
+                  "startedAt": null,
+                  "finishedAt": null,
+                  "note": null,
+                  "logBytes": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "commit": "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+          "message": "Merge pull request #248",
+          "trigger": "timer",
+          "startedAt": "2026-12-04T13:00:05.000Z",
+          "finishedAt": null,
+          "status": "failed",
+          "conclusion": null,
+          "sessions": []
+        }
+      ],
+      "result": {
+        "conclusion": null,
+        "stepName": null,
+        "timerNotice": "O commit ficou marcado como falho: o timer não repete até a main mudar."
+      }
+    }
+  ]
+}
