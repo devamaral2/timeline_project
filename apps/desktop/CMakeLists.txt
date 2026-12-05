@@ -20,8 +20,11 @@ target_include_directories(candeia_core PUBLIC src)
 target_link_libraries(candeia_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
 target_compile_options(candeia_core PUBLIC -Wall -Wextra)
-# moc must notice a header added after the first build (a new QObject class).
-set_property(TARGET candeia_core PROPERTY AUTOGEN_TARGET_DEPENDS ${candeia_sources})
+# With Makefiles, moc learns about a header only from the previous moc run, so a
+# QObject class added after the first build would link without its moc output.
+# CMake re-runs this file whenever the glob above changes; forget moc's
+# timestamp then, so it runs again.
+file(REMOVE ${CMAKE_BINARY_DIR}/candeia_core_autogen/timestamp)
 
 # The resource file is generated from what is in src/, so a new QML file or
 # catalog needs no line anywhere (tickets add files without touching a shared
