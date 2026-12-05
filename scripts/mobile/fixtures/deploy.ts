@@ -71,6 +71,21 @@ const running = snapshot({
   ],
 });
 
+/** Um pouco depois do em curso: o unit e o build terminaram e o deploy roda; a sessão aberta que acompanha o pipeline muda. */
+const publishing = snapshot({
+  sessions: [
+    running.sessions[0],
+    session("unit-build", "Unit e build", [
+      { id: "unit", state: "passed", startedAt: at("13:01:20"), finishedAt: at("13:04:00") },
+      { id: "build", state: "passed", startedAt: at("13:01:20"), finishedAt: at("13:03:30") },
+    ]),
+    session("publish", "Publicação e deploy", [
+      { id: "deploy", state: "running", startedAt: at("13:04:05") },
+      { id: "apk-drive", state: "pending", light: true },
+    ]),
+  ],
+});
+
 /** Falhou antes do deploy: a etapa que falhou, a que o pipeline derrubou e as que nunca rodaram. */
 const failed = snapshot({
   status: "failed",
@@ -120,7 +135,7 @@ const interrupted = snapshot({
   ],
 });
 
-const RUNS = { running, failed, completed, interrupted };
+const RUNS = { running, publishing, failed, completed, interrupted };
 
 /** A tarefa de deploy: agente, sem situação, no projeto padrão, com o nome montado pela API. */
 function deployTask(overrides: Record<string, unknown> = {}) {
@@ -182,6 +197,7 @@ const DURATIONS_MS = [-5_000, 0, 999, 1_000, 42_000, 59_999, 60_000, 65_000, 599
 export function deployFixtures() {
   return {
     "deploy-run-running": running,
+    "deploy-run-publishing": publishing,
     "deploy-run-failed": failed,
     "deploy-run-completed": completed,
     "deploy-run-interrupted": interrupted,
