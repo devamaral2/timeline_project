@@ -58,7 +58,7 @@ QString commandText(const QString &content) {
     return args.isEmpty() ? name : name + " " + args;
 }
 
-QString promptOf(const QJsonObject &line) {
+QString promptOf(const QJsonObject &line, bool cut = true) {
     if (text(line.value("type")) != "user" || line.value("isMeta").toBool() || line.value("isSidechain").toBool()
         || line.value("isCompactSummary").toBool())
         return {};
@@ -80,8 +80,8 @@ QString promptOf(const QJsonObject &line) {
         || value.startsWith("Caveat:"))
         return {};
     if (value.startsWith("<command-name>") || value.startsWith("<command-message>"))
-        return oneLine(commandText(value));
-    return oneLine(value);
+        return cut ? oneLine(commandText(value)) : commandText(value);
+    return cut ? oneLine(value) : value;
 }
 
 QList<QByteArray> lines(const QByteArray &window, bool dropFirstLine) {
@@ -99,6 +99,10 @@ QList<QByteArray> lines(const QByteArray &window, bool dropFirstLine) {
 
 QString promptText(const QByteArray &line) {
     return promptOf(object(line));
+}
+
+QString promptTextFull(const QJsonObject &line) {
+    return promptOf(line, false);
 }
 
 Tail parseTail(const QByteArray &window, bool dropFirstLine) {

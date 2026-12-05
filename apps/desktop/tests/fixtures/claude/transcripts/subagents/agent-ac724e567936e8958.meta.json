@@ -1,0 +1,13 @@
+{
+ "agentType": "general-purpose",
+ "isBuiltIn": true,
+ "description": "Sub-pong reply test",
+ "toolUseId": "toolu_01ViYayLfTzbhgcXSEtaiMKt",
+ "spawnDepth": 1,
+ "requestShape": "foreground",
+ "requestNonInteractive": true,
+ "model": "claude-sonnet-5-5",
+ "modelNotNamed": true,
+ "pickedEffortModel": "claude-haiku-5-5",
+ "finished": true
+}

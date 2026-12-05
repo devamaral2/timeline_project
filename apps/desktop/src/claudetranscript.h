@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QJsonObject>
 #include <QString>
 
 // What the session list needs from one Claude Code transcript
@@ -44,5 +45,8 @@ Tail parseTail(const QByteArray &window, bool dropFirstLine);
 // command as `/name args`; empty for lines a person did not type (tool
 // results, hook and harness context, command output, summaries).
 QString promptText(const QByteArray &line);
+// The same for a parsed line, whole (no cut to one line): what the chat shows
+// as the user's message.
+QString promptTextFull(const QJsonObject &line);
 
 } // namespace ClaudeTranscript
