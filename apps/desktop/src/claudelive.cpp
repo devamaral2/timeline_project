@@ -44,6 +44,8 @@ ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conve
     m_commit.setSingleShot(true);
     m_commit.setInterval(kStreamCommitMs);
     connect(&m_commit, &QTimer::timeout, this, &ClaudeLiveSession::commitNow);
+    m_worktreeTimer.setSingleShot(true);
+    connect(&m_worktreeTimer, &QTimer::timeout, this, &ClaudeLiveSession::worktreeStartTimedOut);
 }
 
 ClaudeLiveSession::~ClaudeLiveSession() {
@@ -100,6 +102,33 @@ QString ClaudeLiveSession::send(const QString &text) {
 void ClaudeLiveSession::retry() {
     if (!m_lastText.isEmpty())
         send(m_lastText);
+}
+
+void ClaudeLiveSession::start() {
+    m_error.clear();
+    m_closed = false;
+    ensureProcess();
+}
+
+bool ClaudeLiveSession::creatingWorktree() const {
+    return m_spawnedWithWorktree && m_process && m_process->alive() && !m_worktreeDone;
+}
+
+void ClaudeLiveSession::adoptFolder(const QString &cwd) {
+    if (!m_worktreeDone || cwd.isEmpty())
+        return;
+    m_options.cwd = cwd;
+    m_options.useWorktree = false;
+    m_options.worktree.clear();
+}
+
+void ClaudeLiveSession::worktreeStartTimedOut() {
+    if (!creatingWorktree())
+        return;
+    m_error = {{"kind", "worktreeTimeout"}, {"detail", QString()}, {"command", QString()},
+               {"turnId", QString()}, {"retryable", true}};
+    m_process->terminate();
+    emit changed();
 }
 
 void ClaudeLiveSession::setHeld(bool held) {
@@ -166,6 +195,14 @@ void ClaudeLiveSession::ensureProcess() {
     if (m_process && !m_process->hasFinished())
         return;
     ClaudeStartOptions options = m_options;
+    if (m_worktreeDone && options.useWorktree) {
+        // The worktree of this session exists: work in it, do not make another.
+        if (const QString cwd = m_conversation->cwd(); !cwd.isEmpty())
+            m_options.cwd = cwd;
+        m_options.useWorktree = false;
+        m_options.worktree.clear();
+        options = m_options;
+    }
     if (m_confirmed) {
         // The session exists on disk now: resume it (the fork already is its own session).
         options.resumeId = sessionId();
@@ -174,6 +211,8 @@ void ClaudeLiveSession::ensureProcess() {
     }
     m_ended = false;
     m_ready = false;
+    m_heard = false;
+    m_spawnedWithWorktree = options.useWorktree;
     m_lastTotalCost = 0;
     m_stderr.clear();
     m_conversation->newProcess(); // its total_cost_usd counts from zero
@@ -187,9 +226,12 @@ void ClaudeLiveSession::ensureProcess() {
         m_stderr = (m_stderr + text).right(kStderrKept);
     });
     setPid(process->pid());
+    if (options.useWorktree)
+        m_worktreeTimer.start(m_worktreeTimeoutMs);
     process->request("initialize", {}, [this, process](const ClaudeControlReply &reply) {
         if (m_process != process || !reply.ok)
             return;
+        markHeard();
         m_initialize = reply.response;
         m_initialize.remove("account"); // the user's e-mail and plan: never kept
         m_ready = true;
@@ -219,7 +261,18 @@ void ClaudeLiveSession::commitNow() {
     emit changed();
 }
 
+// The process said something: whatever the worktree hook was doing is over.
+void ClaudeLiveSession::markHeard() {
+    m_heard = true;
+    if (m_spawnedWithWorktree && !m_worktreeDone) {
+        m_worktreeDone = true;
+        m_worktreeTimer.stop();
+        emit changed();
+    }
+}
+
 void ClaudeLiveSession::onLine(const QJsonObject &line) {
+    markHeard();
     const QString type = str(line.value("type"));
     bool streamed = false;
     if (type == "command_lifecycle") {
@@ -351,6 +404,8 @@ void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const Q
 void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     ClaudeProcess *process = m_process;
     const bool startFailed = process && process->startFailed();
+    const bool heard = m_heard || m_ready;
+    m_worktreeTimer.stop();
     m_ready = false;
     m_ended = true;
     const bool midTurn = m_turnOpen || !m_outbox.isEmpty() || !m_queue.isEmpty();
@@ -363,6 +418,14 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
                 detail = error.isEmpty() ? QStringLiteral("exit code %1").arg(exitCode) : error;
             fail("process", detail, "process_exited");
         }
+    } else if (!heard && !m_closed && m_error.isEmpty()) {
+        // Started without a message and ended before saying anything: for a worktree start,
+        // the repository's hook failed (its own words are on stderr).
+        QString detail = m_stderr.trimmed();
+        if (detail.isEmpty())
+            detail = error.isEmpty() ? QStringLiteral("exit code %1").arg(exitCode) : error;
+        m_error = {{"kind", startFailed ? "missing" : (m_spawnedWithWorktree ? "worktree" : "process")},
+                   {"detail", detail}, {"command", QString()}, {"turnId", QString()}, {"retryable", true}};
     }
     m_turnOpen = false;
     m_startedSinceResult = false;

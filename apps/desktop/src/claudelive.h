@@ -52,6 +52,23 @@ public:
     void close();
     // Hold every write back (the history is still being read) / release them.
     void setHeld(bool held);
+    // Ticket 277: a new session (Ctrl+O) starts its process before any message is typed, so it
+    // is open in the catalog at once (and, with `useWorktree`, the worktree is made meanwhile).
+    // Also tries again after a start that failed.
+    void start();
+    // The process was started with `-w` and has said nothing yet: Claude Code is making the
+    // worktree (the repository's WorktreeCreate hook can take minutes) and is silent until
+    // done. Not a hang.
+    bool creatingWorktree() const;
+    // The worktree is made (the process answered): a restart must not ask for another one.
+    bool worktreeDone() const { return m_worktreeDone; }
+    // The folder the session really runs in (the worktree's), once known: later starts use it
+    // and no longer ask for a new worktree.
+    void adoptFolder(const QString &cwd);
+    // How long the silence of a worktree start is waited for before it is called a failure
+    // (kWorktreeStartupMs; tests shorten it).
+    void setWorktreeTimeout(int milliseconds) { m_worktreeTimeoutMs = milliseconds; }
+    static constexpr int kWorktreeStartupMs = 20 * 60 * 1000; // the hook's own limit is 15 min
 
     // "none" (no process yet), "starting", "idle", "running", "ended".
     QString state() const;
@@ -68,7 +85,8 @@ public:
     // [{uuid, text}] sent during a turn and not started yet, oldest first.
     QVariantList queue() const;
     // {} or {kind, detail, command, turnId, retryable}: kind is `auth`, `usage`, `server`,
-    // `network`, `model`, `request`, `notFound`, `missing`, `process` or `other`; detail is
+    // `network`, `model`, `request`, `notFound`, `missing`, `process`, `worktree` (the process ended
+    // while making the worktree, ticket 277), `worktreeTimeout` or `other`; detail is
     // the CLI's own text; command is what to run in a terminal (auth).
     QVariantMap error() const { return m_error; }
     // {inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens, contextTokens,
@@ -102,6 +120,8 @@ private:
     void setPid(qint64 pid);
     void commitSoon();
     void commitNow();
+    void worktreeStartTimedOut();
+    void markHeard();
 
     ClaudeCode *m_code;
     ClaudeConversation *m_conversation;
@@ -126,5 +146,11 @@ private:
     bool m_held = false;
     bool m_closed = false;
     bool m_ended = false;
+    // Ticket 277
+    bool m_heard = false;            // the process wrote something (so the hook, if any, is over)
+    bool m_spawnedWithWorktree = false;
+    bool m_worktreeDone = false;
+    int m_worktreeTimeoutMs = kWorktreeStartupMs;
+    QTimer m_worktreeTimer;
     QTimer m_commit;
 };
