@@ -4,12 +4,38 @@ import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSitua
 import type { ModelSelection } from "../agent/model.dto";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 
+/** Os 16 glifos predefinidos para a marca de um projeto (`@repo/theme`). */
+export type ProjectGlyphId =
+  | "knot"
+  | "tile"
+  | "diamond"
+  | "benzene"
+  | "grid"
+  | "branch"
+  | "power"
+  | "hourglass"
+  | "house"
+  | "wave"
+  | "sun"
+  | "currency"
+  | "target"
+  | "cluster"
+  | "spark"
+  | "flag";
+
+/** As 8 cores predefinidas para a marca de um projeto (`@repo/theme`). */
+export type ProjectColorId = "teal" | "blue" | "violet" | "rose" | "coral" | "amber" | "green" | "neutral";
+
 /** O projeto a que uma tarefa pertence. Sem escolha, e o `diario`, o projeto padrao do usuario. */
 export interface ProjectDto {
   id: string;
   name: string;
   /** O projeto padrao: cada usuario tem um so, e o nome dele e `diario`. */
   personal: boolean;
+  /** Glifo escolhido para o projeto; ausente segue a regra automatica pelo nome. */
+  glyph?: ProjectGlyphId;
+  /** Cor escolhida para o projeto; ausente segue a regra automatica (neutro no `diario`, matiz pelo nome nos demais). */
+  color?: ProjectColorId;
 }
 
 /** O projeto com a descricao e as datas: a resposta de `PATCH /api/projects/:projectId`. */

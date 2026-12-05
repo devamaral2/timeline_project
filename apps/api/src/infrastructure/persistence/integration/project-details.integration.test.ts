@@ -39,15 +39,33 @@ describe("os detalhes do projeto", () => {
     return task.id;
   };
 
-  test("a descricao nasce vazia, troca e so o dono a ve e muda", async () => {
+  test("a descricao, o glifo e a cor nascem padrao, trocam em separado ou juntos, e voltam a null", async () => {
     const { id } = await projects.create(USER, "Casa");
     expect(await query.find(USER, id)).toMatchObject({ name: "Casa", description: "" });
+    expect(await query.find(USER, id)).not.toHaveProperty("glyph");
+    expect(await query.find(USER, id)).not.toHaveProperty("color");
 
-    expect(await projects.updateDescription(USER, id, "A reforma.")).toMatchObject({ description: "A reforma." });
-    expect(await query.find(USER, id)).toMatchObject({ description: "A reforma." });
+    expect(await projects.update(USER, id, { description: "A reforma." })).toMatchObject({ description: "A reforma." });
+    expect(await projects.update(USER, id, { glyph: "house", color: "amber" })).toMatchObject({
+      description: "A reforma.",
+      glyph: "house",
+      color: "amber",
+    });
+
+    const taskId = await taskIn(id, "Trocar janela", 1);
+    expect(await query.list(USER)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id, glyph: "house", color: "amber" })]),
+    );
+    expect((await query.byIds([id])).get(id)).toMatchObject({ id, glyph: "house", color: "amber" });
+    expect((await query.ofTasks([taskId])).get(taskId)).toMatchObject({ id, glyph: "house", color: "amber" });
+
+    const reset = await projects.update(USER, id, { glyph: null, color: null });
+    expect(reset).toMatchObject({ description: "A reforma." });
+    expect(reset).not.toHaveProperty("glyph");
+    expect(reset).not.toHaveProperty("color");
 
     expect(await query.find(OTHER_USER, id)).toBeUndefined();
-    await expect(projects.updateDescription(OTHER_USER, id, "x")).rejects.toThrow(ProjectNotFoundError);
+    await expect(projects.update(OTHER_USER, id, { description: "x" })).rejects.toThrow(ProjectNotFoundError);
     expect(await query.find(USER, id)).toMatchObject({ description: "A reforma." });
   });
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { acceptsSituation } from "./tasks/agent-status-groups";
+import type { ProjectColorId, ProjectGlyphId } from "./tasks/task.dto";
 
 /**
  * Os contratos como esquemas, para os testes de contrato dos clientes. A forma
@@ -230,7 +231,25 @@ const updateTaskArtifactSchema = z.union([
   foodCopySchema,
 ]);
 
-export const projectSchema = z.object({ id: z.string(), name: z.string(), personal: z.boolean() }).strict();
+export const PROJECT_GLYPH_IDS = [
+  "knot", "tile", "diamond", "benzene", "grid", "branch", "power", "hourglass",
+  "house", "wave", "sun", "currency", "target", "cluster", "spark", "flag",
+] as const satisfies readonly ProjectGlyphId[];
+
+export const PROJECT_COLOR_IDS = [
+  "teal", "blue", "violet", "rose", "coral", "amber", "green", "neutral",
+] as const satisfies readonly ProjectColorId[];
+
+export const projectGlyphSchema = z.enum(PROJECT_GLYPH_IDS);
+export const projectColorSchema = z.enum(PROJECT_COLOR_IDS);
+
+export const projectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  personal: z.boolean(),
+  glyph: projectGlyphSchema.optional(),
+  color: projectColorSchema.optional(),
+}).strict();
 
 /** `POST /api/projects`: o nome do projeto novo. A API tira os espacos das pontas e confere o tamanho. */
 export const createProjectInputSchema = z.object({ name: z.string() }).strict();
@@ -286,8 +305,15 @@ export const projectDetailSchema = z.object({
   artifacts: z.object({ items: z.array(artifactSchema), total: z.number().int() }).strict(),
 }).strict();
 
-/** `PATCH /api/projects/:projectId`: a descricao nova. A API tira os espacos das pontas e confere o tamanho. */
-export const updateProjectInputSchema = z.object({ description: z.string() }).strict();
+/** `PATCH /api/projects/:projectId`: descricao, glifo e/ou cor; `null` em `glyph`/`color` volta ao automatico. */
+export const updateProjectInputSchema = z.object({
+  description: z.string().optional(),
+  glyph: projectGlyphSchema.nullable().optional(),
+  color: projectColorSchema.nullable().optional(),
+}).strict().refine(
+  (input) => input.description !== undefined || input.glyph !== undefined || input.color !== undefined,
+  { message: "Informe ao menos um campo para atualizar o projeto" },
+);
 
 export const agendaPageSchema = z.object({ items: z.array(taskCardSchema), nextCursor: z.string().optional() }).strict();
 

@@ -130,8 +130,11 @@ export function projectDetailFixtures(): Record<string, unknown> {
     }),
     "project-detail-info-saved": projectInfoSchema.parse({ ...info, description: saved, updatedAt: DOCUMENTS_NOW }),
     "project-detail-info-cleared": projectInfoSchema.parse({ ...info, description: "", updatedAt: DOCUMENTS_NOW }),
+    "project-detail-info-appearance-saved": projectInfoSchema.parse({ ...info, glyph: "knot", color: "teal", updatedAt: DOCUMENTS_NOW }),
     "project-detail-update-input": updateProjectInputSchema.parse({ description: saved }),
     "project-detail-clear-input": updateProjectInputSchema.parse({ description: "" }),
+    "project-detail-appearance-input": updateProjectInputSchema.parse({ glyph: "knot", color: "teal" }),
+    "project-detail-appearance-reset-input": updateProjectInputSchema.parse({ glyph: null, color: null }),
     "project-detail-rows": rows(new Date(DOCUMENTS_NOW)),
   };
 }

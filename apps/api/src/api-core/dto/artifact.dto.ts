@@ -1,6 +1,7 @@
 import type { Artifact, ProjectRef } from "../../domain";
 import type { ArtifactTaskLink } from "../../domain/ports";
 import type { ArtifactDto, ArtifactTaskLinkDto } from "@repo/contracts";
+import { toProjectDto } from "./project.dto";
 
 export function toArtifactTaskLinkDto(link: ArtifactTaskLink): ArtifactTaskLinkDto {
   return {
@@ -29,7 +30,7 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     global: artifact.isGlobal,
     derived: artifact.derived,
     ...(tasks ? { tasks: tasks.map(toArtifactTaskLinkDto) } : {}),
-    ...(project ? { project: { id: project.id, name: project.name, personal: project.personal } } : {}),
+    ...(project ? { project: toProjectDto(project) } : {}),
     tags: artifact.tags,
     revision: artifact.revision,
     createdAt: artifact.createdAt.toISOString(),

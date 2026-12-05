@@ -81,12 +81,10 @@ class ThemeTokensFixtureTest {
     fun `the black theme is a dark scheme over a pure black background`() {
         assertEquals(Color(0xFF000000), BlackTokens.background)
         assertEquals(BlackTokens.background, BraidBlackColorScheme.background)
-        // O fundo escuro do Hermes não vaza para o Preto: a letra da marca é do tom do fundo do tema, e o cinza do projeto
-        // pessoal é o do Preto.
+        // O fundo escuro do Hermes não vaza para o Preto: a cor neutra da marca pessoal é a do Preto.
         val personal = Project("id", "diario", true)
-        val inBlack = projectMarkColors(personal, dark = true, black = true)
-        assertEquals(BlackTokens.background, inBlack.text)
-        assertEquals(BlackTokens.mutedForeground, inBlack.background)
-        assertEquals(DarkTokens.background, projectMarkColors(personal, dark = true).text)
+        assertEquals(BlackTokens.mutedForeground, projectMarkColor(personal, dark = true, black = true))
+        assertEquals(DarkTokens.mutedForeground, projectMarkColor(personal, dark = true))
+        assertEquals(LightTokens.mutedForeground, projectMarkColor(personal, dark = false))
     }
 }

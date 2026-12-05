@@ -11,7 +11,8 @@ import {
 } from "../../../packages/timeline/src/index";
 import { briefDate } from "../../../apps/web/src/lib/dates/day-labels";
 import {
-  darkTheme, hueForTag, lightTheme, projectInitials, tagColors, type Theme,
+  blackTheme, darkTheme, hueForTag, lightTheme, oklchToCss, PROJECT_COLORS, PROJECT_GLYPHS, projectGlyphId, projectHueOf,
+  type ProjectColorId, type ProjectGlyphId, tagColors, type Theme,
 } from "../../../packages/theme/src/index";
 
 type Case = { args: unknown[]; result: unknown };
@@ -56,17 +57,40 @@ const PROJECT_NAMES = [
   "acme/web", "timelineProject", "--lead--", "日本語", "x1", "TP", "😀proj", "x".repeat(60),
 ];
 
-/** `diario` é o único projeto com a marca neutra; o nome dele vem sempre com o booleano ligado. */
-const projectOf = (name: string) => ({ name, personal: name === "diario" });
+interface ProjectMarkCase {
+  name: string;
+  personal: boolean;
+  glyph?: ProjectGlyphId;
+  color?: ProjectColorId;
+}
+
+/** `diario` é o único projeto com a marca neutra padrão; além dele entram casos com glifo e cor escolhidos. */
+const PROJECT_MARK_CASES: ProjectMarkCase[] = [
+  ...PROJECT_NAMES.map((name) => ({ name, personal: name === "diario" })),
+  { name: "timeline_project", personal: false, glyph: "knot", color: "teal" },
+  { name: "timeline_project", personal: false, color: "neutral" },
+  { name: "diario", personal: true, glyph: "sun", color: "teal" },
+];
 
 /**
- * A marca como o Android a desenha: as iniciais, o fundo e o texto, que é a cor do fundo da tela. O fundo de um projeto
- * comum é a cor das tags (`tagColors`, com o matiz do nome); o do `diario` é o neutro do texto apagado.
+ * A marca como o Android a desenha: o glifo em traço puro na cor do projeto, sem caixa nem borda. A cor vem da
+ * escolha do usuário ou da regra automática (`projectHueOf` + luminosidade/croma das tags; `null` vira o neutro do
+ * texto apagado).
  */
-function projectMark(project: { name: string; personal: boolean }, theme: Theme) {
-  const mark = { initials: projectInitials(project.name), personal: project.personal, text: theme.colors.background };
-  if (project.personal) return { ...mark, background: theme.colors.mutedForeground };
-  return { ...mark, hue: hueForTag(project.name), background: tagColors(project.name, theme).color };
+function projectMark(project: ProjectMarkCase, theme: Theme) {
+  const hue = projectHueOf(project);
+  const color = hue === null
+    ? theme.colors.mutedForeground
+    : oklchToCss({ lightness: theme.tag.lightness, chroma: theme.tag.chroma, hue, alpha: 1 });
+  return {
+    name: project.name,
+    personal: project.personal,
+    ...(project.glyph ? { customGlyph: project.glyph } : {}),
+    ...(project.color ? { customColor: project.color } : {}),
+    glyph: projectGlyphId(project),
+    ...(hue !== null ? { hue } : {}),
+    color,
+  };
 }
 
 export function timelineFixtures(): Record<string, unknown> {
@@ -114,9 +138,11 @@ export function timelineFixtures(): Record<string, unknown> {
       toIsoMillis: cases((instant: string) => new Date(instant).toISOString(), INSTANTS.map((instant) => [instant] as [string])),
     },
     "project-marks": {
-      projectInitials: cases(projectInitials, PROJECT_NAMES.map((name) => [name] as [string])),
-      light: PROJECT_NAMES.map((name) => ({ name, ...projectMark(projectOf(name), lightTheme) })),
-      dark: PROJECT_NAMES.map((name) => ({ name, ...projectMark(projectOf(name), darkTheme) })),
+      glyphs: PROJECT_GLYPHS.map(({ id, label, paths }) => ({ id, label, paths })),
+      colors: PROJECT_COLORS.map(({ id, label, hue }) => ({ id, label, hue })),
+      light: PROJECT_MARK_CASES.map((entry) => projectMark(entry, lightTheme)),
+      dark: PROJECT_MARK_CASES.map((entry) => projectMark(entry, darkTheme)),
+      black: PROJECT_MARK_CASES.map((entry) => projectMark(entry, blackTheme)),
     },
     "tag-colors": {
       hueForTag: cases(hueForTag, TAG_NAMES.map((name) => [name] as [string])),

@@ -135,3 +135,53 @@ test("projeto que não existe, ou que não é do usuário, diz só que não há 
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Projeto não encontrado.");
 });
+
+test("permite editar o glifo predefinido e a cor específica na própria tela, e voltar ao automático", async () => {
+  install();
+  renderProject();
+
+  expect(await screen.findByText("Automático")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Alterar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Nó / entrelaçado" }));
+  fireEvent.click(screen.getByRole("button", { name: "Verde-água" }));
+  expect(screen.getByText("Nó / entrelaçado · Verde-água")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() => expect(screen.queryByRole("group", { name: "Escolher glifo do projeto" })).not.toBeInTheDocument());
+  expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: "knot", color: "teal" } });
+  expect(screen.getByText("Nó / entrelaçado · Verde-água")).toBeInTheDocument();
+
+  const headingMark = screen.getByRole("heading", { level: 1, name: "diario" }).parentElement?.querySelector("[data-project-mark]");
+  expect(headingMark).toHaveAttribute("data-project-glyph", "knot");
+  expect(headingMark).toHaveAttribute("data-neutral", "false");
+
+  fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Editar aparência" }));
+  fireEvent.click(screen.getByRole("button", { name: "Automático" }));
+  fireEvent.click(screen.getByRole("button", { name: "Automática" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() => expect(screen.getByText("Automático")).toBeInTheDocument());
+  expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: null, color: null } });
+});
+
+test("falha ao salvar aparência avisa e cancelar descarta sem gravar", async () => {
+  install();
+  renderProject();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Alterar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Nó / entrelaçado" }));
+  fireEvent.click(screen.getByRole("button", { name: "Âmbar" }));
+
+  api.failNext("PATCH", `/api/projects/${FAKE_PERSONAL_PROJECT.id}`, 500);
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível salvar a aparência. Tente novamente.");
+  expect(screen.getByRole("group", { name: "Escolher glifo do projeto" })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("group", { name: "Escolher glifo do projeto" })).not.toBeInTheDocument();
+  expect(screen.getByText("Automático")).toBeInTheDocument();
+});

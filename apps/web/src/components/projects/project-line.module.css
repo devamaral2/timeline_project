@@ -1,9 +1,7 @@
-/* A marca é um quadrado no tamanho e no formato do ícone de status de agente a 16px (`agent-status-icon.tsx`): 16 de
-   lado e o canto de fora dele (4,6). */
-
-/* A marca do projeto e a linha dela na tarefa. A cor usa a luminosidade e o croma das tags do tema, e só o matiz muda
-   de um projeto para outro (`--project-hue`, escrito pelo componente). O texto usa a cor do fundo da tela. O `diario`, o projeto padrão, é neutro,
-   para os outros se destacarem. Cor só por token. */
+/* A marca é o glifo em traço puro de 16×16 (`agent-status-icon.tsx` tem o mesmo lado), sem caixa nem borda: a cor
+   usa a luminosidade e o croma das tags do tema, e só o matiz muda de um projeto para outro (`--project-hue`, escrito
+   pelo componente). O `diario`, o projeto padrão, é neutro (`--muted-foreground`), para os outros se destacarem. Cor
+   só por token. */
 
 .line {
   display: inline-flex;
@@ -20,20 +18,17 @@
   place-items: center;
   width: 16px;
   height: 16px;
-  border-radius: 4.6px;
-  background: oklch(var(--tag-lightness) var(--tag-chroma) var(--project-hue));
-  color: var(--background);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  color: oklch(var(--tag-lightness) var(--tag-chroma) var(--project-hue));
 }
 
-/* `--muted-foreground`, e não `--muted`: dentro da casca `--muted` é a cor do texto apagado, e fundo e letra sumiam um
-   no outro. */
-.mark[data-personal="true"] {
-  background: var(--muted-foreground);
+.mark[data-neutral="true"] {
+  color: var(--muted-foreground);
+}
+
+.glyph {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 .name {

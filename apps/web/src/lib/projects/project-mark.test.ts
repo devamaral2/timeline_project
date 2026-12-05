@@ -17,3 +17,9 @@ test("the same name always gets the same hue, and different names can differ", (
 test("the default project has no hue: the neutral color of the CSS applies", () => {
   expect(projectMarkStyle({ name: "diario", personal: true })).toEqual({});
 });
+
+test("custom predefined color overrides the default hue, including neutral on named projects and chromatic on diario", () => {
+  expect(hueOf(projectMarkStyle({ name: "timeline_project", personal: false, color: "teal" }))).toBe(185);
+  expect(projectMarkStyle({ name: "timeline_project", personal: false, color: "neutral" })).toEqual({});
+  expect(hueOf(projectMarkStyle({ name: "diario", personal: true, color: "amber" }))).toBe(77);
+});

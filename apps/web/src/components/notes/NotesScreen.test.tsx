@@ -1,3 +1,4 @@
+import { PERSONAL_PROJECT_GLYPH_ID } from "@repo/theme";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -102,7 +103,7 @@ describe("lista por tipo", () => {
     expect(within(row).getByRole("img", { name: "Refeição" })).toBeInTheDocument();
     expect(within(row).getByText("420 kcal")).toBeInTheDocument();
     expect(within(row).getByText("#casa")).toBeInTheDocument();
-    expect(within(row).getByRole("img", { name: "diario" })).toHaveTextContent("D");
+    expect(within(row).getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
   });
 
   test("as tags que não cabem viram +N", async () => {

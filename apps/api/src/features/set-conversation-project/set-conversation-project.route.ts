@@ -1,3 +1,4 @@
+import { projectSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
@@ -13,12 +14,10 @@ export const setConversationProjectOperation = {
 /** O que a pessoa disse: o nome do projeto (ou o id), como ela falou. O servidor acha o projeto entre os dela. */
 export const setConversationProjectBody = z.strictObject({ project: z.string().trim().min(1).max(200) });
 
-const projectRef = z.object({ id: z.string(), name: z.string(), personal: z.boolean() });
-
 /** A resposta: se mudou, o projeto que ficou ou os que existem; `message` e a frase pronta para o agente repetir. */
 export const conversationProjectResultSchema = z.union([
-  z.object({ moved: z.literal(true), project: projectRef, message: z.string() }),
-  z.object({ moved: z.literal(false), projects: z.array(projectRef), message: z.string() }),
+  z.object({ moved: z.literal(true), project: projectSchema, message: z.string() }),
+  z.object({ moved: z.literal(false), projects: z.array(projectSchema), message: z.string() }),
 ]);
 
 /**

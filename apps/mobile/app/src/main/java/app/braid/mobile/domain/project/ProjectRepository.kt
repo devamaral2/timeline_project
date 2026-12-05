@@ -26,6 +26,13 @@ interface ProjectRepository {
         id: String,
         description: String,
     ): ProjectInfo
+
+    /** Troca o glifo e a cor predefinidos do projeto (`PATCH /api/projects/{id}`); `null` volta ao automático. */
+    suspend fun updateAppearance(
+        id: String,
+        glyph: String?,
+        color: String?,
+    ): ProjectInfo
 }
 
 /** Já existe um projeto com esse nome. */

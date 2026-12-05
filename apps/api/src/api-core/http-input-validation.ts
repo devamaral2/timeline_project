@@ -108,7 +108,7 @@ export function assertProjectFields(body: Record<string, unknown>): void {
   assertKnownFields(body, CREATE_PROJECT_FIELDS);
 }
 
-/** `PATCH /api/projects/:id`: o corpo tem so `description`; o texto e o tamanho sao do dominio. */
+/** `PATCH /api/projects/:id`: o corpo so traz campos de `UpdateProjectInput`; valores e tamanhos sao do dominio. */
 export function assertUpdateProjectFields(body: Record<string, unknown>): void {
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BadRequestError("Invalid body");
   assertKnownFields(body, UPDATE_PROJECT_FIELDS);

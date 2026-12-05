@@ -17,6 +17,8 @@ data class ProjectInfoDto(
     val id: String,
     val name: String,
     val personal: Boolean,
+    val glyph: String? = null,
+    val color: String? = null,
     val description: String,
     val createdAt: String,
     val updatedAt: String,
@@ -28,6 +30,8 @@ data class ProjectDetailDto(
     val id: String,
     val name: String,
     val personal: Boolean,
+    val glyph: String? = null,
+    val color: String? = null,
     val description: String,
     val createdAt: String,
     val updatedAt: String,
@@ -49,7 +53,7 @@ data class ProjectArtifactsDto(
 
 fun ProjectInfoDto.toDomain() =
     ProjectInfo(
-        project = Project(id = id, name = name, personal = personal),
+        project = Project(id = id, name = name, personal = personal, glyph = glyph, color = color),
         description = description,
         createdAt = OffsetDateTime.parse(createdAt).toInstant(),
         updatedAt = OffsetDateTime.parse(updatedAt).toInstant(),
@@ -57,7 +61,7 @@ fun ProjectInfoDto.toDomain() =
 
 fun ProjectDetailDto.toDomain() =
     ProjectDetail(
-        info = ProjectInfoDto(id, name, personal, description, createdAt, updatedAt).toDomain(),
+        info = ProjectInfoDto(id, name, personal, glyph, color, description, createdAt, updatedAt).toDomain(),
         tasks = ProjectItems(tasks.items.map { it.toDomain() }, tasks.total),
         artifacts = ProjectItems(artifacts.items.map { it.toDomain() }, artifacts.total),
     )

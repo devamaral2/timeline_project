@@ -28,7 +28,7 @@ interface ProjectsApi {
         @Query("artifactLimit") artifactLimit: Int,
     ): ProjectDetailDto
 
-    /** O corpo é `{ description }` (até 2000 caracteres; vazia apaga). */
+    /** O corpo leva `description`, `glyph` e/ou `color` (`null` volta ao automático). */
     @PATCH("api/projects/{projectId}")
     suspend fun update(
         @Path("projectId") projectId: String,
@@ -36,10 +36,12 @@ interface ProjectsApi {
     ): ProjectInfoDto
 }
 
-/** `projectSchema` do `packages/contracts`: o projeto viaja como `{ id, name, personal }`. */
+/** `projectSchema` do `packages/contracts`: o projeto viaja como `{ id, name, personal, glyph?, color? }`. */
 @Serializable
 data class ProjectDto(
     val id: String,
     val name: String,
     val personal: Boolean,
+    val glyph: String? = null,
+    val color: String? = null,
 )

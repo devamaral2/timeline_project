@@ -50,4 +50,18 @@ class DefaultProjectRepository
             id: String,
             description: String,
         ): ProjectInfo = api.update(id, buildJsonObject { put("description", description) }).toDomain()
+
+        override suspend fun updateAppearance(
+            id: String,
+            glyph: String?,
+            color: String?,
+        ): ProjectInfo =
+            api
+                .update(
+                    id,
+                    buildJsonObject {
+                        put("glyph", glyph)
+                        put("color", color)
+                    },
+                ).toDomain()
     }
