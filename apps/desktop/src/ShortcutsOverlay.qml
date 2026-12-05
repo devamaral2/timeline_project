@@ -20,6 +20,7 @@ Rectangle {
         {"keys": "Ctrl + Tab", "action": qsTr("Next tab")},
         {"keys": "Ctrl + Shift + Tab", "action": qsTr("Previous tab")},
         {"keys": "Ctrl + O", "action": qsTr("Open a folder as a new Claude Code Session")},
+        {"keys": "/", "action": qsTr("List the commands of the Claude Code Session (first character of the message)")},
         {"keys": "Alt + 1", "action": qsTr("Files")},
         {"keys": "Alt + 2", "action": qsTr("Artifacts")},
         {"keys": "Alt + 3", "action": qsTr("Browser")},

@@ -397,5 +397,6 @@
   "Remove the image": "Remove the image",
   "At most 10 images go with one message": "At most 10 images go with one message",
   "That file is not an image Claude can read (png, jpeg, gif or webp)": "That file is not an image Claude can read (png, jpeg, gif or webp)",
-  "Drop the image to attach it": "Drop the image to attach it"
+  "Drop the image to attach it": "Drop the image to attach it",
+  "List the commands of the Claude Code Session (first character of the message)": "List the commands of the Claude Code Session (first character of the message)"
 }
