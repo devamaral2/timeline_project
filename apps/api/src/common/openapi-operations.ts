@@ -304,6 +304,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "A tarefa de deploy da execução, e se esta chamada a criou.", schema: "DeployRunReportResult" },
     errors: { 400: invalid },
   },
+  "GET /api/tasks/{taskId}/deploy": {
+    tag: "Tarefas",
+    summary: "Lê o detalhe de deploy de uma tarefa",
+    description:
+      "O último instantâneo que o pipeline relatou da execução (sessões e etapas com estado e tempos, status, conclusão), sem texto de log. Só o dono lê: quem não é o dono recebe a mesma resposta da leitura de tarefa de outro usuário. Uma tarefa que não existe ou que não é de deploy responde 404. Não vale para o visitante com o link da agenda.",
+    success: { status: 200, description: "O instantâneo da execução de deploy.", schema: "DeployRunSnapshot" },
+    errors: { 404: "Tarefa não encontrada ou que não é de deploy." },
+  },
   "GET /api/tasks/{taskId}": {
     tag: "Tarefas",
     summary: "Lê uma tarefa",

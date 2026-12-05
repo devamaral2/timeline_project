@@ -249,6 +249,67 @@ describe("onde a tarefa de deploy aparece", () => {
   });
 });
 
+describe("a leitura do detalhe de deploy da tarefa", () => {
+  const readDeploy = (userId: string, taskId: string, headers = session(userId)) =>
+    call("GET", `/api/tasks/${taskId}/deploy`, { headers });
+
+  test("o dono lê o instantâneo que o pipeline relatou, sem texto de log", async () => {
+    const user = newUser();
+    const body = snapshot();
+    const { taskId } = (await report(user, newRun(), body)).json as { taskId: string };
+
+    const read = await readDeploy(user, taskId);
+
+    expect(read.status).toBe(200);
+    expect(read.json).toEqual(body);
+  });
+
+  test("mostra o instantâneo mais novo, e o da execução que terminou não volta atrás", async () => {
+    const user = newUser();
+    const runId = newRun();
+    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
+    const done = snapshot({ status: "failed", finishedAt: "2026-12-04T13:05:00.000Z", conclusion: "Falhou em typecheck." });
+
+    await report(user, runId, done);
+    await report(user, runId, snapshot());
+
+    expect(((await readDeploy(user, taskId)).json as { status: string }).status).toBe("failed");
+  });
+
+  test("outro usuário recebe a mesma resposta da leitura de tarefa de outro usuário", async () => {
+    const owner = newUser();
+    const other = newUser();
+    const { taskId } = (await report(owner, newRun(), snapshot())).json as { taskId: string };
+
+    const taskRead = await call("GET", `/api/tasks/${taskId}`, { headers: session(other) });
+    const deployRead = await readDeploy(other, taskId);
+
+    expect(taskRead.status).toBe(403);
+    expect(deployRead).toEqual(taskRead);
+  });
+
+  test("uma tarefa que não existe ou que não é de deploy não tem detalhe de deploy", async () => {
+    const user = newUser();
+    const created = await call("POST", "/api/tasks", {
+      headers: { ...session(user), "idempotency-key": `k-${randomUUID()}` },
+      body: { name: "Comum" },
+    });
+    const plainId = (created.json as { taskId: string }).taskId;
+
+    const missing = await readDeploy(user, "nao-existe");
+    expect(missing.status).toBe(404);
+    expect(missing).toEqual(await call("GET", "/api/tasks/nao-existe", { headers: session(user) }));
+    expect((await readDeploy(user, plainId)).status).toBe(404);
+  });
+
+  test("a chave de dispositivo do deploy não lê o detalhe", async () => {
+    const user = newUser();
+    const { taskId } = (await report(user, newRun(), snapshot())).json as { taskId: string };
+
+    expect((await readDeploy(user, taskId, device(user))).status).toBe(403);
+  });
+});
+
 describe("quem pode relatar", () => {
   test("a sessão comum e a chave sem a permissão de deploy são 403, e sem credencial é 401", async () => {
     const user = newUser();

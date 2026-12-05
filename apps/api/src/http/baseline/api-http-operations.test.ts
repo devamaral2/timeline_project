@@ -32,7 +32,7 @@ describe("matriz HTTP da API", () => {
     expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "deploy-device-key").map(operationKey)).toEqual([
       "PUT /api/deploy-report/runs/{runId}",
     ]);
-    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(43);
+    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(44);
   });
 
   test("a documentação é pública e não entra na autenticação das operações", () => {

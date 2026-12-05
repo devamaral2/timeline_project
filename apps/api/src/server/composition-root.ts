@@ -65,6 +65,8 @@ import { renewTranscriptionLeaseRoute } from "../features/renew-transcription-le
 import { reserveTranscriptionRoute } from "../features/reserve-transcription/reserve-transcription.route";
 import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily-reading.route";
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
+import { getDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
+import { GetDeployRunUseCase } from "../features/get-deploy-run/get-deploy-run.usecase";
 import { reportDeployRunRoute } from "../features/report-deploy-run/report-deploy-run.route";
 import { ReportDeployRunUseCase } from "../features/report-deploy-run/report-deploy-run.usecase";
 import { saveSleepNightRoute } from "../features/save-sleep-night/save-sleep-night.route";
@@ -241,7 +243,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
-    const reportDeployRun = new ReportDeployRunUseCase(new SqliteDeployRuns(database));
+    const deployRuns = new SqliteDeployRuns(database);
+    const reportDeployRun = new ReportDeployRunUseCase(deployRuns);
+    const getDeployRun = new GetDeployRunUseCase(deployRuns);
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
@@ -281,6 +285,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       renewTranscriptionLeaseRoute(transcriptionWorker),
       deliverTranscriptionRoute(transcriptionWorker),
       reportDeployRunRoute(reportDeployRun),
+      // Mais especifica que `/api/tasks/:taskId`: o detalhe de deploy da tarefa.
+      getDeployRunRoute(getDeployRun),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),
       setTaskSituationRoute(setTaskSituation),

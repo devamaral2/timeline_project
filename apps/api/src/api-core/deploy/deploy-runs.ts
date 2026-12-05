@@ -11,6 +11,9 @@ export interface DeployRuns {
    * estado e levam a tarefa ao status do pipeline, sem nunca reabrir a que ja terminou. O nome nao muda depois.
    */
   report(input: { userId: string; runId: string; snapshot: DeployRunSnapshot; taskName: string }): Promise<DeployRunReportResult>;
+
+  /** O dono e o ultimo instantaneo da tarefa de deploy, ou `undefined` quando a tarefa nao existe ou nao e de deploy. */
+  ofTask(taskId: string): Promise<{ userId: string; snapshot: DeployRunSnapshot } | undefined>;
 }
 
 /** A identidade da execucao que o pipeline gera: o que cabe num caminho de URL, sem barra. */
