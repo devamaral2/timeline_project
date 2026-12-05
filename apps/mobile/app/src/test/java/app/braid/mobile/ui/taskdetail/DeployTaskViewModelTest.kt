@@ -6,6 +6,10 @@ import app.braid.mobile.data.deploy.DeployRunApi
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.TaskDetailApi
+import app.braid.mobile.domain.deploy.DEPLOY_LOG_CUT_MARK
+import app.braid.mobile.domain.deploy.DeployLogLine
+import app.braid.mobile.domain.deploy.DeployLogSegment
+import app.braid.mobile.domain.deploy.DeployLogTone
 import app.braid.mobile.domain.deploy.DeployRunStatus
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
@@ -27,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -326,4 +331,238 @@ class DeployTaskViewModelTest {
             assertEquals("Não foi possível atualizar a tarefa. Tente novamente.", failed.pullNotice)
             assertEquals(DeployRunStatus.Running, failed.run.status)
         }
+
+    private fun logPath(stepId: String) = "$taskPath/deploy/steps/$stepId/log"
+
+    private fun logOffsets(stepId: String): List<String?> = backend.requestsTo("GET", logPath(stepId)).map { it.requestUrl?.queryParameter("offset") }
+
+    private suspend fun DeployTaskViewModel.logView(predicate: (DeployLogView) -> Boolean = { it.loaded }): DeployLogView =
+        log.first { it != null && predicate(it) }!!
+
+    private fun line(
+        time: String?,
+        text: String,
+        tone: DeployLogTone,
+    ) = DeployLogLine(time, listOf(DeployLogSegment(text, tone)))
+
+    @Test
+    fun `the log of the picked step is read from offset 0 and then from the next offset, with the terminal tones and the arrival time`() =
+        runTest {
+            serve()
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"), fixture("deploy-step-log-second"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+
+            val first = viewModel.logView()
+            assertEquals("unit", first.stepId)
+            assertEquals(listOf(DeployLogLine("10:01", listOf(DeployLogSegment("ok", DeployLogTone.Success), DeployLogSegment(" um", DeployLogTone.Plain)))), first.lines)
+            assertEquals(true, first.running)
+
+            advanceTimeBy(2_000)
+            runCurrent()
+            val second = viewModel.logView { it.state.nextOffset == 36L }
+
+            assertEquals(listOf("0", "15"), logOffsets("unit").take(2))
+            assertEquals(2, second.lines.size)
+            assertEquals(line("10:01", "falhou", DeployLogTone.Failure).segments[0], second.lines[1].segments[0])
+            assertEquals("10:01", second.lines[1].time)
+        }
+
+    @Test
+    fun `it reads the log again every 2 seconds only while it is on screen`() =
+        runTest {
+            serve()
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"))
+            val viewModel = newViewModel()
+            viewModel.content()
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals("not visible, no reading", 0, reads(logPath("unit")))
+
+            viewModel.setVisible(true)
+            viewModel.logView()
+            assertEquals(1, reads(logPath("unit")))
+            advanceTimeBy(1_999)
+            runCurrent()
+            assertEquals(1, reads(logPath("unit")))
+            advanceTimeBy(1)
+            runCurrent()
+            awaitReads(logPath("unit"), 2)
+
+            viewModel.setVisible(false)
+            advanceTimeBy(2_000)
+            runCurrent()
+            val whenLeft = reads(logPath("unit"))
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(whenLeft, reads(logPath("unit")))
+        }
+
+    @Test
+    fun `a finished step is read until the bytes the snapshot declares are in, and then no more`() =
+        runTest {
+            backend.route("GET", taskPath, fixture("task-detail-deploy-failed"))
+            backend.route("GET", runPath, fixture("deploy-run-log-tail"))
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"), fixture("deploy-step-log-finished"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            viewModel.logView()
+
+            advanceTimeBy(2_000)
+            runCurrent()
+            viewModel.logView { it.state.nextOffset == 36L }
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertEquals(listOf("0", "15"), logOffsets("unit"))
+            assertEquals(false, viewModel.log.value?.running)
+        }
+
+    @Test
+    fun `a step without log is read once and then left alone`() =
+        runTest {
+            serve("deploy-run-failed")
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-empty"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            val view = viewModel.logView()
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertTrue(view.lines.isEmpty())
+            assertEquals("the failed step has no declared bytes: one read", 1, reads(logPath("unit")))
+        }
+
+    @Test
+    fun `a removed log stops the reading and says so`() =
+        runTest {
+            backend.route("GET", taskPath, fixture("task-detail-deploy-failed"))
+            backend.route("GET", runPath, fixture("deploy-run-log-tail"))
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-removed"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            val view = viewModel.logView()
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertTrue(view.state.removed)
+            assertTrue(view.lines.isEmpty())
+            assertEquals("36 < 36 is false but removed stops anyway: one read", 1, reads(logPath("unit")))
+        }
+
+    @Test
+    fun `a log that was cut keeps the cut line between the two sides`() =
+        runTest {
+            serve("deploy-run-failed")
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-cut"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            val view = viewModel.logView()
+
+            assertTrue(view.state.cut)
+            assertEquals(listOf("10:01", null, "10:09"), view.lines.map { it.time })
+            assertEquals(DEPLOY_LOG_CUT_MARK, view.lines[1].segments.single().text)
+            assertTrue(view.lines[1].cut)
+        }
+
+    @Test
+    fun `a read that fails keeps the text, flags the failure and the next one tries again`() =
+        runTest {
+            var calls = 0
+            backend.route("GET", taskPath, fixture("task-detail-deploy"))
+            backend.route("GET", runPath, fixture("deploy-run-running"))
+            backend.route("GET", logPath("unit")) {
+                when (++calls) {
+                    1 -> fixture("deploy-step-log-first")
+                    2 -> status(503)
+                    else -> fixture("deploy-step-log-second")
+                }
+            }
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            viewModel.logView()
+
+            advanceTimeBy(2_000)
+            runCurrent()
+            val failed = viewModel.logView { it.failed }
+            assertEquals(1, failed.lines.size)
+            assertEquals(15L, failed.state.nextOffset)
+
+            advanceTimeBy(2_000)
+            runCurrent()
+            val recovered = viewModel.logView { it.state.nextOffset == 36L }
+            assertFalse(recovered.failed)
+            assertEquals(2, recovered.lines.size)
+            assertEquals(listOf("0", "15", "15"), logOffsets("unit").take(3))
+        }
+
+    @Test
+    fun `picking another step starts its log from zero and the old step is not read any more`() =
+        runTest {
+            serve()
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"))
+            backend.route("GET", logPath("build"), fixture("deploy-step-log-second"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            viewModel.logView()
+
+            viewModel.selectStep("unit-build", "build")
+            val build = viewModel.logView { it.stepId == "build" && it.loaded }
+            val unitReads = reads(logPath("unit"))
+            advanceTimeBy(2_000)
+            runCurrent()
+            awaitReads(logPath("build"), 2)
+
+            assertEquals("the new step starts at zero, never at the old offset", "0", logOffsets("build").first())
+            assertEquals(1, build.lines.size)
+            assertEquals("the old step is not read again", unitReads, reads(logPath("unit")))
+        }
+
+    @Test
+    fun `the log follows the step the pipeline points at until the person picks one`() =
+        runTest {
+            var advanced = false
+            backend.route("GET", taskPath, fixture("task-detail-deploy"))
+            backend.route("GET", runPath) { if (advanced) fixture("deploy-run-publishing") else fixture("deploy-run-running") }
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"))
+            backend.route("GET", logPath("deploy"), fixture("deploy-step-log-second"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            viewModel.logView()
+            advanced = true
+
+            advanceTimeBy(3_000)
+            runCurrent()
+            val moved = viewModel.logView { it.stepId == "deploy" && it.loaded }
+
+            assertEquals("0", logOffsets("deploy").first())
+            assertEquals(1, moved.lines.size)
+        }
+
+    @Test
+    fun `closing every session drops the log and opening one reads it from the start`() =
+        runTest {
+            serve()
+            backend.route("GET", logPath("unit"), fixture("deploy-step-log-first"))
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+            viewModel.logView()
+
+            viewModel.toggleSession("unit-build")
+            assertNull(viewModel.log.value)
+
+            viewModel.toggleSession("unit-build")
+            viewModel.logView()
+            assertEquals(listOf("0", "0"), logOffsets("unit").take(2))
+        }
 }
+
