@@ -85,7 +85,7 @@ test("a execução em curso: topo sem situação, andamento com contagem e barra
   expect(screen.getByText("Merge pull request #248")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Mudar situação/ })).not.toBeInTheDocument();
 
-  const progress = screen.getByRole("region", { name: "Andamento" });
+  const progress = screen.getByRole("region", { name: "Andamento do deploy" });
   expect(within(progress).getByText("2 de 6 etapas")).toBeInTheDocument();
   expect(within(progress).getByText("3 min 00 s")).toBeInTheDocument();
   expect(within(progress).getByRole("progressbar", { name: "2 de 6 etapas" })).toHaveAttribute("aria-valuenow", "2");
@@ -115,10 +115,10 @@ test("a sessão que roda vem aberta, com as etapas que rodam juntas, e a primeir
   const steps = screen.getByRole("list", { name: "Etapas de Unit e build" });
   const unit = within(steps).getByRole("button", { name: /unit/ });
   const build = within(steps).getByRole("button", { name: /build/ });
-  expect(unit).toHaveAttribute("aria-current", "true");
+  expect(unit).toHaveAttribute("aria-pressed", "true");
   expect(unit).toHaveTextContent("executando");
   expect(build).toHaveTextContent("executando");
-  expect(build).not.toHaveAttribute("aria-current");
+  expect(build).toHaveAttribute("aria-pressed", "false");
 });
 
 test("a sessão que falhou vem aberta e a etapa que falhou vem escolhida, com a nota; as outras mostram a palavra do estado", async () => {
@@ -130,7 +130,7 @@ test("a sessão que falhou vem aberta e a etapa que falhou vem escolhida, com a 
 
   const steps = screen.getByRole("list", { name: "Etapas de Unit e build" });
   const unit = within(steps).getByRole("button", { name: /unit/ });
-  expect(unit).toHaveAttribute("aria-current", "true");
+  expect(unit).toHaveAttribute("aria-pressed", "true");
   expect(unit).toHaveTextContent("falhou");
   expect(unit).toHaveTextContent("3 testes falharam");
   expect(unit).toHaveTextContent("6 min 00 s");
@@ -149,10 +149,10 @@ test("abre uma sessão por vez, e escolher outra etapa move o destaque", async (
   expect(screen.queryByRole("list", { name: "Etapas de Unit e build" })).not.toBeInTheDocument();
 
   const steps = screen.getByRole("list", { name: "Etapas de Verificações" });
-  expect(within(steps).getByRole("button", { name: /typecheck/ })).toHaveAttribute("aria-current", "true");
+  expect(within(steps).getByRole("button", { name: /typecheck/ })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(within(steps).getByRole("button", { name: /biome/ }));
-  expect(within(steps).getByRole("button", { name: /biome/ })).toHaveAttribute("aria-current", "true");
-  expect(within(steps).getByRole("button", { name: /typecheck/ })).not.toHaveAttribute("aria-current");
+  expect(within(steps).getByRole("button", { name: /biome/ })).toHaveAttribute("aria-pressed", "true");
+  expect(within(steps).getByRole("button", { name: /typecheck/ })).toHaveAttribute("aria-pressed", "false");
 
   fireEvent.click(screen.getByRole("button", { name: /Verificações/ }));
   expect(screen.getByRole("button", { name: /Verificações/ })).toHaveAttribute("aria-expanded", "false");

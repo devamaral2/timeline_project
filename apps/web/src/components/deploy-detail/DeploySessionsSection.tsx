@@ -25,7 +25,7 @@ const SESSION_GLYPH: Record<DeploySessionState, DeployStep["state"]> = { failed:
  * A seção "Sessões", `N/M` no título (as feitas e o total): uma gaveta por sessão do pipeline, com o glifo, o nome,
  * "estado · N etapas", a duração e a seta. Abre uma por vez; a que falhou, senão a que roda, vem aberta, até a
  * pessoa escolher outra. Aberta, mostra as etapas como linhas escolhíveis, e a que falhou (senão a que roda, senão a
- * última) vem escolhida. A escolha só destaca a linha: o log da etapa vem no ticket seguinte.
+ * última) vem escolhida. A escolha (`aria-pressed`, como no desenho) só destaca a linha: o log da etapa vem no ticket seguinte.
  */
 export function DeploySessionsSection({ run }: { run: DeployRunSnapshot }) {
   const now = useNow() ?? new Date(run.finishedAt ?? run.startedAt);
@@ -37,7 +37,7 @@ export function DeploySessionsSection({ run }: { run: DeployRunSnapshot }) {
 
   return (
     <DetailSection title="Sessões" count={`${finished}/${run.sessions.length}`} labelId="deploy-sessions">
-      <ul className={styles.sessions} aria-label="Sessões do deploy">
+      <ol className={styles.sessions} aria-label="Sessões do deploy">
         {run.sessions.map((session) => (
           <SessionDrawer
             key={session.id}
@@ -49,7 +49,7 @@ export function DeploySessionsSection({ run }: { run: DeployRunSnapshot }) {
             onSelect={(stepId) => setStepPicked((current) => ({ ...current, [session.id]: stepId }))}
           />
         ))}
-      </ul>
+      </ol>
     </DetailSection>
   );
 }
@@ -89,7 +89,7 @@ function StepRow({ step, now, selected, onSelect }: { step: DeployStep; now: Dat
 
   return (
     <li>
-      <button type="button" className={styles.step} data-state={step.state} aria-current={selected ? "true" : undefined} onClick={onSelect}>
+      <button type="button" className={styles.step} data-state={step.state} aria-pressed={selected} onClick={onSelect}>
         <DeployStepGlyph state={step.state} />
         <span className={styles.stepText}>
           <span className={styles.stepName}>{step.name}</span>

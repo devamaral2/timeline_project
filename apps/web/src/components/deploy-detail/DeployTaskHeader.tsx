@@ -17,7 +17,7 @@ export function DeployTaskHeader({ task, run }: { task: TaskDto; run: DeployRunS
   return (
     <header className={taskStyles.header}>
       <TaskKindMark kind={task.kind} tone="brand" />
-      <h1 className={taskStyles.title}>{task.name}</h1>
+      <h1 className={styles.title}>{task.name}</h1>
       <p className={styles.commitLine}>
         <span className={styles.commit}>{facts.commit}</span>
         {facts.message ? <span className={styles.message}>{facts.message}</span> : null}

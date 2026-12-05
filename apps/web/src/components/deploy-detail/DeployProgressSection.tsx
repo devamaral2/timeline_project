@@ -2,13 +2,12 @@
 
 import type { DeployRunSnapshot } from "@repo/contracts";
 import { formatTime } from "@repo/timeline";
-import { DetailSection } from "@/components/detail/detail-parts";
 import { deployDurationLabel, deployProgress, deployRunElapsedMs, deployStartedLine } from "@/lib/deploy/deploy-run-model";
 import { useNow } from "@/lib/tasks/use-now";
 import styles from "./deploy-detail.module.css";
 
 /**
- * A seção "Andamento": "N de M etapas", o tempo decorrido (mono, tabular), a barra com uma fatia por etapa, cada uma
+ * O "Andamento", sem título de seção como no desenho: "N de M etapas", o tempo decorrido (mono, tabular), a barra com uma fatia por etapa, cada uma
  * na cor do estado dela (a lista de Sessões diz o estado por extenso, então a cor nunca é a única pista) e a linha
  * "Começou às HH:MM".
  */
@@ -19,7 +18,7 @@ export function DeployProgressSection({ run }: { run: DeployRunSnapshot }) {
   const elapsed = deployDurationLabel(deployRunElapsedMs(run, now ?? new Date(run.finishedAt ?? run.startedAt)));
 
   return (
-    <DetailSection title="Andamento" labelId="deploy-progress">
+    <section className={styles.progress} aria-label="Andamento do deploy">
       <div className={styles.progressHead}>
         <span className={styles.progressCount}>{progress.label}</span>
         <span className={styles.progressElapsed}>{elapsed}</span>
@@ -38,6 +37,6 @@ export function DeployProgressSection({ run }: { run: DeployRunSnapshot }) {
         )}
       </div>
       <p className={styles.startedLine}>{deployStartedLine(run, formatTime)}</p>
-    </DetailSection>
+    </section>
   );
 }
