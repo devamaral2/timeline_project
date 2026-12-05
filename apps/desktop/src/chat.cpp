@@ -648,7 +648,8 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"fresh", t.fresh},
             {"worktree", t.startWorktree},
             {"creatingWorktree", t.live && t.live->creatingWorktree()},
-            {"startError", startError}};
+            {"startError", startError},
+            {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)}};
 }
 
 void Chat::refreshClaudeInfo() {

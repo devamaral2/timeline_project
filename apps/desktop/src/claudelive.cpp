@@ -1,5 +1,6 @@
 #include "claudelive.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QRegularExpression>
 #include <QUuid>
@@ -213,6 +214,7 @@ void ClaudeLiveSession::ensureProcess() {
     m_ready = false;
     m_heard = false;
     m_spawnedWithWorktree = options.useWorktree;
+    m_startedAtMs = QDateTime::currentMSecsSinceEpoch();
     m_lastTotalCost = 0;
     m_stderr.clear();
     m_conversation->newProcess(); // its total_cost_usd counts from zero

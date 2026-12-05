@@ -62,6 +62,8 @@ public:
     bool creatingWorktree() const;
     // The worktree is made (the process answered): a restart must not ask for another one.
     bool worktreeDone() const { return m_worktreeDone; }
+    // When the current process was started (ms since the epoch; 0 before any).
+    qint64 startedAtMs() const { return m_startedAtMs; }
     // The folder the session really runs in (the worktree's), once known: later starts use it
     // and no longer ask for a new worktree.
     void adoptFolder(const QString &cwd);
@@ -150,6 +152,7 @@ private:
     bool m_heard = false;            // the process wrote something (so the hook, if any, is over)
     bool m_spawnedWithWorktree = false;
     bool m_worktreeDone = false;
+    qint64 m_startedAtMs = 0;
     int m_worktreeTimeoutMs = kWorktreeStartupMs;
     QTimer m_worktreeTimer;
     QTimer m_commit;
