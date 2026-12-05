@@ -20,6 +20,7 @@
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudecode.h"
+#include "claudeopener.h"
 #include "claudesessions.h"
 #include "demo.h"
 #include "fakeapiclient.h"
@@ -154,6 +155,9 @@ int main(int argc, char *argv[]) {
     ProcessClaudeCode realClaude;
     FakeClaudeCode fakeClaude;
     chat.setClaudeCode(demo ? static_cast<ClaudeCode *>(&fakeClaude) : &realClaude);
+    // Ticket 277: Ctrl+O. `--demo` reads a made-up `.claude.json`, never the user's.
+    ClaudeOpener claudeOpen(demo ? demoClaude.dataDir + "/.claude.json" : ClaudeOpener::claudeJsonPath(), &claudeSessions,
+                            &chat, &workspace, &settings);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -171,6 +175,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("chat", &chat);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("claudeSessions", &claudeSessions);
+    engine.rootContext()->setContextProperty("claudeOpen", &claudeOpen);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

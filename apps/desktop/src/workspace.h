@@ -40,6 +40,8 @@ class Workspace : public QObject {
     Q_PROPERTY(QString activeClaudeSessionId READ activeClaudeSessionId NOTIFY activeClaudeSessionChanged)
     Q_PROPERTY(QString activeClaudeCwd READ activeClaudeCwd NOTIFY activeClaudeSessionChanged)
     Q_PROPERTY(QString activeClaudeTitle READ activeClaudeTitle NOTIFY activeClaudeSessionChanged)
+    // Ctrl+O (ticket 277): the "open a folder" flow is on screen (its state is `claudeOpen`).
+    Q_PROPERTY(bool openFolderOpen READ openFolderOpen WRITE setOpenFolderOpen NOTIFY openFolderOpenChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
@@ -74,6 +76,8 @@ public:
     void setDrawerExpanded(bool value);
     bool shortcutsOpen() const { return m_shortcutsOpen; }
     void setShortcutsOpen(bool value);
+    bool openFolderOpen() const { return m_openFolderOpen; }
+    void setOpenFolderOpen(bool value);
     bool windowActive() const { return m_windowActive; }
     void setWindowActive(bool value);
 
@@ -159,6 +163,7 @@ signals:
     void interruptRequested();
     void nextTabRequested();
     void previousTabRequested();
+    void openFolderOpenChanged();
 
 private:
     bool m_sidebarOpen = true;
@@ -181,4 +186,5 @@ private:
     QString m_activeClaudeSessionId;
     QString m_activeClaudeCwd;
     QString m_activeClaudeTitle;
+    bool m_openFolderOpen = false;
 };

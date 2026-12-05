@@ -81,7 +81,10 @@ class Chat : public QObject {
     // process: none|starting|idle|running|ended), running, queue [{uuid, text}],
     // error ({kind, detail, command, turnId, retryable} or {}), usage (see
     // ClaudeLiveSession::usage), setup ("" | "checking" | "missing" | "notLoggedIn"),
-    // forked.
+    // forked, and (ticket 277) fresh (made here and not saved yet), worktree (it asked for a new
+    // one), creatingWorktree (Claude Code is making it and says nothing meanwhile), startError
+    // ({kind: worktree|worktreeTimeout|missing|process, detail} or {}: the process could not be
+    // started before any message).
     Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
     // Ticket 272: a Claude Code Session is written to through the live `claude`.
     // Closing a tab or the app with a turn running asks first: {} when nothing is
@@ -194,6 +197,15 @@ public:
     // "Continuar aqui": a session open somewhere else is copied (a fork, with a new id)
     // into a new tab that can be written to; the original stays as it is. Returns the new tab's key.
     Q_INVOKABLE QString continueHere();
+    // Ctrl+O (ticket 277): a new Claude Code Session in `cwd`, in a tab of its own (or the empty
+    // front one), with its id made here (`--session-id`), `name` as the session's name (`-n`, may be
+    // empty) and, with `useWorktree`, in a new worktree made by Claude Code itself (`-w <worktree>`,
+    // which runs the repository's WorktreeCreate hook; `worktree` may be empty, Claude Code names it).
+    // The process starts at once (so the session is open in the catalog before any message), after
+    // the same `claude` check as a first message. Returns the tab's key, "" when there is no client.
+    Q_INVOKABLE QString openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree);
+    // Starts the process of the front new session again (after the worktree could not be made).
+    Q_INVOKABLE void retryClaudeStart();
     // The failed turn's message again.
     Q_INVOKABLE void retryClaude();
     // Withdraws a queued message of the front session.
@@ -278,6 +290,11 @@ private:
         qint64 ownedPid = 0; // the last pid of this tab's own process (it is not "elsewhere")
         QString forkFrom;    // the session a fork was made from, until the copy exists
         QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
+        // Ticket 277: a session made here (Ctrl+O) that Claude Code has not saved yet.
+        bool fresh = false;
+        QString startName;
+        bool startWorktree = false;
+        QString startWorktreeName;
     };
 
     Tab *tab(const QString &key);
@@ -309,6 +326,8 @@ private:
     bool openElsewhere(const Tab &tab) const;
     bool claudeWritable(const Tab &tab) const;
     void sendClaude(Tab &tab);
+    void beginNewClaude(const QString &key);
+    void startFreshProcess(const QString &key);
     void performClaudeSend(const QString &key, const QString &text);
     ClaudeLiveSession *ensureLive(Tab &tab);
     void removeTab(const QString &key);

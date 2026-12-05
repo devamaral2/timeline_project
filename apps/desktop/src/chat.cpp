@@ -5,6 +5,8 @@
 #include <QUuid>
 
 #include "chatrefs.h"
+#include <QFileInfo>
+
 #include "claudecode.h"
 #include "claudeconversation.h"
 #include "claudefollower.h"
@@ -547,11 +549,13 @@ void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
         if (activeKey() == key)
             refreshActive();
     });
-    t.follower = new ClaudeTranscriptFollower(row.value("transcriptPath").toString(), t.conversation, this);
-    connect(t.follower, &ClaudeTranscriptFollower::loadedChanged, this, [this, key] {
-        if (activeKey() == key)
-            refreshActive();
-    });
+    if (const QString transcript = row.value("transcriptPath").toString(); !transcript.isEmpty()) {
+        t.follower = new ClaudeTranscriptFollower(transcript, t.conversation, this);
+        connect(t.follower, &ClaudeTranscriptFollower::loadedChanged, this, [this, key] {
+            if (activeKey() == key)
+                refreshActive();
+        });
+    }
 }
 
 void Chat::releaseClaudeTab(Tab &t) {
@@ -581,8 +585,11 @@ void Chat::claudeRowsChanged() {
         any = true;
         if (const QString title = row.value("title").toString(); !title.isEmpty())
             t.title = title;
-        if (!row.value("cwd").toString().isEmpty())
+        if (!row.value("cwd").toString().isEmpty()) {
             t.claudeCwd = row.value("cwd").toString();
+            if (t.live)
+                t.live->adoptFolder(t.claudeCwd); // a worktree session: restarts work in it
+        }
         if (t.conversation && !t.live) { // with its own process the tab knows better than the registry
             t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
             t.conversation->commit();
@@ -613,6 +620,9 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
     const QString origin = row.value("origin").toString();
     const QString cwd = !row.value("cwd").toString().isEmpty() ? row.value("cwd").toString() : t.claudeCwd;
     const bool elsewhere = openElsewhere(t);
+    QVariantMap startError;
+    if (t.live && !t.live->error().isEmpty() && t.live->error().value("turnId").toString().isEmpty())
+        startError = {{"kind", t.live->error().value("kind")}, {"detail", t.live->error().value("detail")}};
     return {{"id", t.claudeId},
             {"title", t.title},
             {"cwd", cwd},
@@ -634,7 +644,11 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"error", t.live ? t.live->error() : QVariantMap()},
             {"usage", t.live ? t.live->usage() : QVariantMap()},
             {"setup", t.sending && !t.live ? QString("checking") : t.setupProblem},
-            {"forked", !t.forkFrom.isEmpty()}};
+            {"forked", !t.forkFrom.isEmpty()},
+            {"fresh", t.fresh},
+            {"worktree", t.startWorktree},
+            {"creatingWorktree", t.live && t.live->creatingWorktree()},
+            {"startError", startError}};
 }
 
 void Chat::refreshClaudeInfo() {
@@ -1033,7 +1047,13 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         return t.live;
     ClaudeStartOptions options;
     options.cwd = !t.claudeCwd.isEmpty() ? t.claudeCwd : t.conversation->cwd();
-    if (!t.forkFrom.isEmpty()) {
+    if (t.fresh) {
+        // Made here: a session with this id does not exist yet, so it is started, not resumed.
+        options.sessionId = t.claudeId;
+        options.name = t.startName;
+        options.useWorktree = t.startWorktree;
+        options.worktree = t.startWorktreeName;
+    } else if (!t.forkFrom.isEmpty()) {
         options.resumeId = t.forkFrom;
         options.fork = true;
         options.sessionId = t.claudeId;
@@ -1131,6 +1151,87 @@ void Chat::performClaudeSend(const QString &key, const QString &text) {
     owner->draft.clear();
     emit draftChanged();
     live->send(text);
+    emit composerChanged();
+    changed();
+    refreshActive();
+}
+
+QString Chat::openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree) {
+    if (!m_code || cwd.isEmpty())
+        return {};
+    const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                          {"cwd", cwd},
+                          {"title", !name.isEmpty() ? name : QFileInfo(cwd).fileName()},
+                          {"open", false},
+                          {"status", QString()},
+                          {"transcriptPath", QString()}};
+    Tab *target = nullptr;
+    if (front() && pristine(*front())) {
+        target = front();
+    } else {
+        target = &addTab({}, {});
+    }
+    startClaudeTab(*target, row);
+    target->fresh = true;
+    target->startName = name;
+    target->startWorktree = useWorktree;
+    target->startWorktreeName = worktree;
+    const QString key = target->key;
+    int index = 0;
+    for (int i = 0; i < m_tabs.size(); ++i)
+        if (m_tabs[i].key == key)
+            index = i;
+    m_active = -1;
+    activateIndex(index);
+    beginNewClaude(key);
+    return key;
+}
+
+// The same check as a first message (is `claude` there, signed in?), then the process.
+void Chat::beginNewClaude(const QString &key) {
+    Tab *owner = tab(key);
+    if (!owner)
+        return;
+    if (m_setup == "ready") {
+        startFreshProcess(key);
+        return;
+    }
+    owner->sending = true;
+    emit composerChanged();
+    refreshClaudeInfo();
+    m_code->checkSetup([this, key](const ClaudeSetup &setup) {
+        Tab *current = tab(key);
+        if (!current)
+            return;
+        current->sending = false;
+        if (setup.state == ClaudeSetup::Ready) {
+            m_setup = "ready";
+            startFreshProcess(key);
+            return;
+        }
+        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
+        current->setupProblem = m_setup;
+        emit composerChanged();
+        refreshClaudeInfo();
+    });
+}
+
+void Chat::startFreshProcess(const QString &key) {
+    Tab *owner = tab(key);
+    if (!owner)
+        return;
+    if (ClaudeLiveSession *live = ensureLive(*owner))
+        live->start();
+    emit composerChanged();
+    changed();
+    refreshActive();
+}
+
+void Chat::retryClaudeStart() {
+    Tab *current = front();
+    if (!current || !current->live || !claudeWritable(*current))
+        return;
+    current->live->start();
     emit composerChanged();
     changed();
     refreshActive();

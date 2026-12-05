@@ -20,6 +20,7 @@
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudefake.h"
+#include "claudeopener.h"
 #include "claudesessions.h"
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
@@ -99,6 +100,10 @@ public:
     // Ticket 272: the `claude` of the Claude Code Session tabs, a fake that records what
     // was written and plays recorded streams (tests/fixtures/claude-stream). Never the real one.
     FakeClaudeCode claudeCode;
+    // Ticket 277: Ctrl+O, as `claudeOpen`, reading a fake `.claude.json` (`claudeJson`, in `dir`;
+    // write it to make a folder known) and never the real one.
+    QString claudeJson;
+    ClaudeOpener claudeOpen;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.
