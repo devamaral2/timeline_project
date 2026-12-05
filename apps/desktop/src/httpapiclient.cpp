@@ -217,6 +217,63 @@ void HttpApiClient::listProjects(ApiCallback<QList<Project>> done) {
     });
 }
 
+// ---- Chat (ticket 263) ----
+
+static void answerRequest(const ApiCallback<RequestDto> &done, const ApiError &error, const QJsonDocument &json) {
+    done({error, error.ok() ? RequestDto::fromJson(json.object()) : RequestDto()});
+}
+
+void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) {
+    const QString path = request.route == "hermes" ? "/api/requests/hermes"
+                         : request.route == "model" ? "/api/requests/model"
+                                                    : "/api/requests";
+    QJsonObject body{{"userId", request.userId}, {"text", request.text}};
+    if (!request.sessionId.isEmpty())
+        body.insert("sessionId", request.sessionId);
+    if (!request.clientMessageId.isEmpty())
+        body.insert("clientMessageId", request.clientMessageId);
+    if (!request.projectId.isEmpty())
+        body.insert("projectId", request.projectId);
+    if (request.model.isValid() && request.route != "hermes")
+        body.insert("model", request.model.toJson());
+    if (request.route == "steps" && !request.contextScreen.isEmpty()) {
+        QJsonObject context{{"screen", request.contextScreen}};
+        if (!request.contextEntityId.isEmpty())
+            context.insert("entityId", request.contextEntityId);
+        body.insert("context", context);
+    }
+    call("POST", path, body, [done](const Result &result) { answerRequest(done, result.error, result.json); });
+}
+
+void HttpApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
+    call("GET", "/api/requests/" + QString::fromUtf8(QUrl::toPercentEncoding(id)), QJsonValue(),
+         [done](const Result &result) { answerRequest(done, result.error, result.json); });
+}
+
+void HttpApiClient::cancelRequest(const QString &id, ApiCallback<RequestDto> done) {
+    // No body and no Content-Type, like the web.
+    call("POST", "/api/requests/" + QString::fromUtf8(QUrl::toPercentEncoding(id)) + "/cancel", QJsonValue(),
+         [done](const Result &result) { answerRequest(done, result.error, result.json); });
+}
+
+void HttpApiClient::modelOptions(ApiCallback<ModelOptions> done) {
+    call("GET", "/api/requests/model/options", QJsonValue(), [done](const Result &result) {
+        done({result.error, result.error.ok() ? ModelOptions::fromJson(result.json.object()) : ModelOptions()});
+    });
+}
+
+void HttpApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) {
+    call("GET", "/api/artifacts?limit=20", QJsonValue(), [done](const Result &result) {
+        QList<ArtifactChoice> choices;
+        if (result.error.ok())
+            for (const QJsonValue &value : result.json.array())
+                choices << ArtifactChoice::fromJson(value.toObject());
+        done({result.error, choices});
+    });
+}
+
+// ---- Tasks (ticket 261) ----
+
 void HttpApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) {
     const QString path = actor.isEmpty() ? QString("/api/tasks/tracked") : "/api/tasks/tracked?actor=" + actor;
     call("GET", path, QJsonValue(), [done](const Result &result) {

@@ -18,6 +18,7 @@
 
 #include "agenda.h"
 #include "artifactlist.h"
+#include "chat.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 #include "session.h"
@@ -65,6 +66,7 @@ public:
     QSettings settings;
     Session session;
     Workspace workspace;
+    Chat chat; // ticket 263, as `chat`
     // Ticket 265: the worktree of the conversation in front, on a runner with
     // no computer behind it (seed `runner`; its search root is /repos), no
     // polling and no real preview probe. Registered as `worktree`.

@@ -86,6 +86,21 @@ public:
 
     virtual void listProjects(ApiCallback<QList<Project>> done) = 0;
 
+    // ---- Chat (ticket 263) ----
+
+    // POST /api/requests, /api/requests/hermes or /api/requests/model by
+    // `request.route`. The answer carries the conversation's id (the steps
+    // route answers with nothing else); 404 on Hermes or the model route means
+    // the route is off on this server.
+    virtual void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) = 0;
+    // GET /api/requests/{id}: the conversation with all its turns.
+    virtual void getRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
+    // POST /api/requests/{id}/cancel (no body): stops the running turn.
+    virtual void cancelRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
+    // GET /api/requests/model/options: 404 when no provider has a key.
+    virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
+    // GET /api/artifacts?limit=20: what "@ Anexar" lists.
+    virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
     // ---- Tasks (ticket 261) ----
 
     // GET /api/tasks/tracked?actor=<actor> (empty: both): every tracked task

@@ -86,6 +86,7 @@ Harness::Harness()
       api("http://fake.invalid"),
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
       session(&api, &store, &settings, "http://fake.invalid"),
+      chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),
       agenda(&api, &workspace, &session),
@@ -109,6 +110,7 @@ Harness::Harness()
     setContext("theme", &theme);
     setContext("session", &session);
     setContext("workspace", &workspace);
+    setContext("chat", &chat);
     setContext("worktree", &worktree);
     setContext("tasks", &tasks);
     setContext("agenda", &agenda);

@@ -1,0 +1,230 @@
+#pragma once
+
+#include <QAbstractListModel>
+#include <QHash>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include "apiclient.h"
+#include "session.h"
+#include "workspace.h"
+
+// The turns of the conversation in front, one row each. The rows are updated
+// in place while a turn runs, so the stream keeps its delegates and scroll
+// position. The single role `turn` is the map Chat builds (see
+// Chat::activeTurns).
+class TurnModel : public QAbstractListModel {
+    Q_OBJECT
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+
+public:
+    explicit TurnModel(QObject *parent = nullptr) : QAbstractListModel(parent) {}
+
+    int rowCount(const QModelIndex &parent = {}) const override { return parent.isValid() ? 0 : int(m_turns.size()); }
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override { return {{Qt::UserRole, "turn"}}; }
+
+    void setTurns(const QVariantList &turns);
+
+signals:
+    void countChanged();
+
+private:
+    QVariantList m_turns;
+};
+
+// The chat column: the open conversations as tabs, the turns of the one in
+// front, and the composer that sends the next message. C++ owns all of it; QML
+// draws `tabs`, `turnsModel` and the composer properties and calls the
+// invokables.
+//
+// Wiring through Workspace (the bus, never other tickets' objects):
+// newTabRequested / closeTabRequested / conversationRequested /
+// attachRequested come in; setActiveConversation, notifyTasksChanged and the
+// reference buttons (openArtifact / openTool, called from QML) go out.
+//
+// Later tickets read the front conversation through `activeRequest` and
+// `activeTurns` (see Turn::toVariant: steps, trace.entries, entities, answeredBy).
+class Chat : public QObject {
+    Q_OBJECT
+    // Tabs: [{key, id, title, running, active, projectName, personal, route}].
+    Q_PROPERTY(QVariantList tabs READ tabs NOTIFY tabsChanged)
+    Q_PROPERTY(QString activeKey READ activeKey NOTIFY activeChanged)
+    Q_PROPERTY(int activeIndex READ activeIndex NOTIFY activeChanged)
+    // The front conversation. Empty id for an empty (not yet sent) tab.
+    Q_PROPERTY(QString activeConversationId READ activeConversationId NOTIFY activeChanged)
+    Q_PROPERTY(QVariantMap activeRequest READ activeRequest NOTIFY activeChanged)
+    Q_PROPERTY(QVariantList activeTurns READ activeTurns NOTIFY activeChanged)
+    Q_PROPERTY(bool activeRunning READ activeRunning NOTIFY activeChanged)
+    // True while the front conversation is being read for the first time.
+    Q_PROPERTY(bool activeLoading READ activeLoading NOTIFY activeChanged)
+    Q_PROPERTY(QObject *turnsModel READ turnsModel CONSTANT)
+
+    // Composer (of the front tab).
+    Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
+    // "steps" (Assistente) | "hermes" | "model"; fixed once the tab has a conversation.
+    Q_PROPERTY(QString route READ route NOTIFY composerChanged)
+    Q_PROPERTY(bool routeLocked READ routeLocked NOTIFY composerChanged)
+    // [{id, available}] in the order the chip cycles.
+    Q_PROPERTY(QVariantList routes READ routes NOTIFY composerChanged)
+    // Model and effort apply to the Assistente and Modelo routes (not Hermes).
+    Q_PROPERTY(bool modelApplies READ modelApplies NOTIFY composerChanged)
+    Q_PROPERTY(QVariantList modelChoices READ modelChoices NOTIFY composerChanged)
+    Q_PROPERTY(QVariantMap modelChoice READ modelChoice NOTIFY composerChanged)
+    Q_PROPERTY(QStringList efforts READ efforts NOTIFY composerChanged)
+    Q_PROPERTY(QString effort READ effort NOTIFY composerChanged)
+    // [{id, name}]
+    Q_PROPERTY(QVariantList chips READ chips NOTIFY composerChanged)
+    Q_PROPERTY(bool canSend READ canSend NOTIFY composerChanged)
+    Q_PROPERTY(bool sending READ sending NOTIFY composerChanged)
+    // "" | "tooLong" | "hermesOff" | "modelOff" | "forbidden" | "invalid" | "unavailable"
+    Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
+    Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
+    Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
+
+public:
+    static constexpr int kMaxTextLength = 4000;
+
+    Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *parent = nullptr);
+
+    QVariantList tabs() const { return m_tabsVariant; }
+    QString activeKey() const;
+    int activeIndex() const { return m_active; }
+    QString activeConversationId() const;
+    QVariantMap activeRequest() const { return m_activeRequest; }
+    QVariantList activeTurns() const { return m_activeTurns; }
+    bool activeRunning() const;
+    bool activeLoading() const;
+    QObject *turnsModel() { return &m_turnsModel; }
+
+    QString draft() const;
+    void setDraft(const QString &text);
+    QString route() const;
+    bool routeLocked() const;
+    QVariantList routes() const;
+    bool modelApplies() const;
+    QVariantList modelChoices() const;
+    QVariantMap modelChoice() const;
+    QStringList efforts() const { return m_options.efforts; }
+    QString effort() const { return m_effort; }
+    QVariantList chips() const;
+    bool canSend() const;
+    bool sending() const;
+    QString sendError() const;
+    QVariantList attachChoices() const { return m_attachChoices; }
+    bool attachLoading() const { return m_attachLoading; }
+
+    // How often the open, running conversations are read (1 s; tests shorten it).
+    void setPollInterval(int milliseconds);
+    int pollInterval() const { return m_poll.interval(); }
+
+    // ---- Tabs ----
+    // A new empty tab in front, always (even while other turns run).
+    Q_INVOKABLE void newTab();
+    Q_INVOKABLE void closeTab(const QString &key);
+    Q_INVOKABLE void closeActiveTab();
+    Q_INVOKABLE void activate(const QString &key);
+    // Opens that conversation's tab, or brings it to the front.
+    Q_INVOKABLE void openConversation(const QString &id, const QString &title);
+
+    // ---- Turns ----
+    Q_INVOKABLE void toggleTrace(const QString &turnId);
+
+    // ---- Composer ----
+    // Cycles through the routes that are available (a tab with a conversation
+    // keeps its route).
+    Q_INVOKABLE void cycleRoute();
+    Q_INVOKABLE void chooseRoute(const QString &route);
+    Q_INVOKABLE void cycleEffort();
+    Q_INVOKABLE void chooseModel(const QString &provider, const QString &model);
+    Q_INVOKABLE void addChip(const QString &id, const QString &name);
+    Q_INVOKABLE void removeChip(const QString &id);
+    Q_INVOKABLE void loadAttachChoices();
+    // Sends the draft (with the chips) as a new turn.
+    Q_INVOKABLE void send();
+    // Stops the running turn of the front conversation.
+    Q_INVOKABLE void cancel();
+    // Reads the model options once the user is signed in (also called by the
+    // session's state change).
+    Q_INVOKABLE void ensureOptions();
+
+signals:
+    void tabsChanged();
+    void activeChanged();
+    void draftChanged();
+    void composerChanged();
+    void attachChoicesChanged();
+
+private:
+    struct Chip {
+        QString id;
+        QString name;
+    };
+    struct Tab {
+        QString key;
+        QString id; // the conversation; empty until the first send returns
+        QString title;
+        RequestDto request;
+        bool loaded = false;
+        bool fetching = false;
+        bool gaveUp = false; // polling stopped after repeated failures
+        int failures = 0;
+        QString draft;
+        QList<Chip> chips;
+        QString chosenRoute; // a tab with no conversation chooses
+        QSet<QString> openTraces;
+        bool sending = false;
+        QString sendError;
+        // A failed send keeps its message id, so retrying the same text is the
+        // same message (the server dedupes by id).
+        QString pendingId;
+        QString pendingPayload;
+    };
+
+    Tab *tab(const QString &key);
+    Tab *front();
+    const Tab *front() const;
+    int indexOfConversation(const QString &id) const;
+    Tab &addTab(const QString &id, const QString &title);
+    bool pristine(const Tab &tab) const;
+    void activateIndex(int index);
+    void changed(bool tabsToo = true);
+    void refreshActive();
+    void syncWorkspace();
+    QString titleOf(const Tab &tab) const;
+    QVariantMap turnVariant(const Tab &tab, const Turn &turn) const;
+    QString effectiveRoute(const Tab &tab) const;
+    bool routeAvailable(const QString &route) const;
+    QString encodedText(const Tab &tab) const;
+    void fetch(const QString &key);
+    void applyRequest(const QString &key, const RequestDto &request);
+    void poll();
+    void updatePolling();
+    void markGone(const QString &key);
+
+    ApiClient *m_api;
+    Session *m_session;
+    Workspace *m_workspace;
+    QList<Tab> m_tabs;
+    int m_active = 0;
+    int m_counter = 0;
+    QVariantList m_tabsVariant;
+    QVariantMap m_activeRequest;
+    QVariantList m_activeTurns;
+    TurnModel m_turnsModel;
+    QTimer m_poll;
+    // Composer choices shared by the tabs.
+    ModelOptions m_options;
+    bool m_optionsLoaded = false;
+    bool m_optionsLoading = false;
+    bool m_modelOff = false; // model/options answered 404
+    bool m_hermesOff = false;
+    QString m_defaultRoute = "steps";
+    ModelChoice m_model;
+    QString m_effort;
+    QVariantList m_attachChoices;
+    bool m_attachLoading = false;
+};
