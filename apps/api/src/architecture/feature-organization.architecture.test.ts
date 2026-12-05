@@ -51,6 +51,8 @@ const MIGRATED = [
   "deliver-transcription",
   "report-deploy-run",
   "get-deploy-run",
+  "append-deploy-log",
+  "read-deploy-log",
   "list-agent-files",
   "read-agent-file",
   "list-agent-file-backups",

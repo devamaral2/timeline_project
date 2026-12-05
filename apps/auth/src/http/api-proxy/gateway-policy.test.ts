@@ -10,6 +10,7 @@ describe("policyFor", () => {
     ["/api/tasks/task-1", "task"],
     ["/api/tasks/sleep-night", "task"],
     ["/api/tasks/task-1/deploy", "task"],
+    ["/api/tasks/task-1/deploy/steps/unit/log", "task"],
     ["/api/projects", "task"],
     ["/api/projects/01J0000000000000000000000", "task"],
     ["/api/tags", "tag"],
@@ -40,6 +41,7 @@ describe("policyFor", () => {
   it("keeps the deploy detail closed to the visitor with the agenda link", () => {
     expect(sharedReadResourceFor("GET", "/api/tasks/task-1")).toBe("task");
     expect(sharedReadResourceFor("GET", "/api/tasks/task-1/deploy")).toBeNull();
+    expect(sharedReadResourceFor("GET", "/api/tasks/task-1/deploy/steps/unit/log")).toBeNull();
   });
 
   it("treats saving a night of sleep as creating a task", () => {

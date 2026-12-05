@@ -95,6 +95,27 @@ export const deployRuns = defineTable("deploy_runs", {
   updatedAt: c.timestamp,
 });
 
+/** O log de uma etapa da execucao: quantos bytes do arquivo a API ja recebeu e se o teto de tamanho ja cortou o meio. */
+export const deployStepLogs = defineTable("deploy_step_logs", {
+  userId: c.text,
+  runId: c.text,
+  stepId: c.text,
+  received: c.integer,
+  cut: c.boolean,
+});
+
+/** Um pedaco guardado do log: onde comeca e quanto cobre no arquivo, o texto sem segredos e a hora em que chegou. */
+export const deployLogChunks = defineTable("deploy_log_chunks", {
+  userId: c.text,
+  runId: c.text,
+  stepId: c.text,
+  diskOffset: c.integer,
+  diskBytes: c.integer,
+  text: c.text,
+  textBytes: c.integer,
+  receivedAt: c.timestamp,
+});
+
 export const taskEntries = defineTable("task_entries", {
   id: c.text,
   taskId: c.text,

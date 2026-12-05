@@ -55,3 +55,43 @@ export interface DeployRunReportResult {
   /** `true` só na primeira chamada da execução, a que criou a tarefa. */
   created: boolean;
 }
+
+/**
+ * `PUT /api/deploy-report/runs/:runId/steps/:stepId/log`: um pedaço do log da etapa. `offset` e `bytes` contam bytes do
+ * ARQUIVO de log do pipeline (o mesmo espaço do `logBytes` do instantâneo); `text` é o que saiu do computador, já com os
+ * segredos trocados por `***`, e por isso o tamanho dele não é `bytes`.
+ */
+export interface DeployLogChunkInput {
+  /** Onde o pedaço começa no arquivo: a API só anexa quando é o tamanho que ela já tem. */
+  offset: number;
+  /** Quantos bytes do arquivo o pedaço cobre. */
+  bytes: number;
+  text: string;
+}
+
+/** A resposta do pedaço (200) e do buraco (409): quantos bytes do arquivo a API já tem desta etapa. */
+export interface DeployLogAppendResult {
+  size: number;
+}
+
+/** Um pedaço guardado do log, com a hora em que chegou à API. */
+export interface DeployStepLogChunk {
+  offset: number;
+  bytes: number;
+  text: string;
+  receivedAt: string;
+}
+
+/**
+ * `GET /api/tasks/:taskId/deploy/steps/:stepId/log?offset=N`: os pedaços que começam em `offset` ou depois. Quando o
+ * teto cortou o meio do log, os pedaços não são contíguos (o `offset` salta) e `cut` é `true`.
+ */
+export interface DeployStepLogRead {
+  chunks: DeployStepLogChunk[];
+  /** Quantos bytes do arquivo a API já tem: de onde a próxima leitura continua. */
+  nextOffset: number;
+  /** O teto de tamanho já cortou parte deste log. */
+  cut: boolean;
+  /** A etapa ainda roda (e a execução também). */
+  running: boolean;
+}
