@@ -7,11 +7,13 @@ control requests with an empty success, and answers each user message with the n
 turn of the recording in $FAKE_CLAUDE_FIXTURE (through its `result` and the lines that
 close the turn). Other behaviours: FAKE_CLAUDE_EXIT=<code> prints $FAKE_CLAUDE_STDERR
 and exits at once (a startup failure); `--version`; `auth status` exits with
-$FAKE_CLAUDE_AUTH (default 0).
+$FAKE_CLAUDE_AUTH (default 0). FAKE_CLAUDE_START_DELAY=<seconds> makes it silent that long
+before it reads anything (what `-w` is while the repository's WorktreeCreate hook runs).
 """
 import json
 import os
 import sys
+import time
 
 
 def log(extra=None):
@@ -46,6 +48,10 @@ if os.environ.get("FAKE_CLAUDE_EXIT"):
     log()
     sys.stderr.write(os.environ.get("FAKE_CLAUDE_STDERR", "") + "\n")
     sys.exit(int(os.environ["FAKE_CLAUDE_EXIT"]))
+
+if os.environ.get("FAKE_CLAUDE_START_DELAY"):
+    log()
+    time.sleep(float(os.environ["FAKE_CLAUDE_START_DELAY"]))
 
 lines = []
 fixture = []

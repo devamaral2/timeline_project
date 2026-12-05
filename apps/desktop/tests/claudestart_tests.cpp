@@ -1,10 +1,13 @@
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QTemporaryDir>
 #include <QSignalSpy>
 #include <QtTest>
 
 #include "claudelive.h"
 #include "claudestream.h"
 #include "fakeclaudecode.h"
+#include "processclaudecode.h"
 
 namespace {
 
@@ -30,6 +33,11 @@ struct Rig {
     }
     FakeClaudeProcess *process() const { return code.last(); }
 };
+
+QJsonObject readLog(const QString &path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+}
 
 } // namespace
 
@@ -140,6 +148,96 @@ private slots:
         rig.live->start();
         QVERIFY(rig.process()->options().useWorktree);
         QCOMPARE(rig.process()->options().cwd, QString("/home/user/repo"));
+    }
+
+    // ---- The real implementation, against the fake executable ----
+    void theRealClientStartsANewSessionInTheFolderWithItsIdTheNameAndNoResume() {
+        QTemporaryDir dir;
+        const QString log = dir.filePath("log.json");
+        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
+        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
+        {
+            ProcessClaudeCode code;
+            ClaudeStartOptions o;
+            o.cwd = dir.path();
+            o.sessionId = kId;
+            o.name = "Fix the parser";
+            ClaudeProcess *process = code.start(o);
+            QJsonObject record;
+            QTRY_VERIFY_WITH_TIMEOUT((record = readLog(log)).contains("argv"), 10000);
+            QStringList argv;
+            for (const QJsonValue &v : record.value("argv").toArray())
+                argv << v.toString();
+            QCOMPARE(QDir(record.value("cwd").toString()).canonicalPath(), QDir(dir.path()).canonicalPath());
+            QVERIFY(argv.contains("--session-id"));
+            QCOMPARE(argv.at(argv.indexOf("--session-id") + 1), kId);
+            QCOMPARE(argv.at(argv.indexOf("-n") + 1), QString("Fix the parser"));
+            QVERIFY(!argv.contains("--resume"));
+            QVERIFY(!argv.contains("-w"));
+            QVERIFY(!argv.contains("--worktree"));
+            process->closeInput();
+            QSignalSpy finished(process, &ClaudeProcess::finished);
+            QTRY_VERIFY_WITH_TIMEOUT(finished.count() == 1 || process->hasFinished(), 10000);
+        }
+        qunsetenv("FAKE_CLAUDE_LOG");
+        qunsetenv("CANDEIA_CLAUDE");
+    }
+
+    void theRealClientAsksForAWorktreeWithItsNameAsTheLastArgumentsAndStaysSilentWhileTheHookRuns() {
+        QTemporaryDir dir;
+        const QString log = dir.filePath("log.json");
+        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
+        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
+        qputenv("FAKE_CLAUDE_START_DELAY", "1.2");
+        {
+            ProcessClaudeCode code;
+            ClaudeStartOptions o;
+            o.cwd = dir.path();
+            o.sessionId = kId;
+            o.name = "Fix the parser";
+            o.useWorktree = true;
+            o.worktree = "fix-the-parser";
+            o.extraArgs = {"--model", "claude-haiku-5-5"};
+            ClaudeProcess *process = code.start(o);
+            QElapsedTimer timer;
+            timer.start();
+            QJsonObject record;
+            QTRY_VERIFY_WITH_TIMEOUT((record = readLog(log)).contains("argv"), 10000);
+            QStringList argv;
+            for (const QJsonValue &v : record.value("argv").toArray())
+                argv << v.toString();
+            QCOMPARE(argv.mid(argv.size() - 2), QStringList({"-w", "fix-the-parser"}));
+            QVERIFY(!argv.contains("--resume"));
+            // The program is up (it has a pid) but says nothing, and does not answer, for the whole hook.
+            QVERIFY(process->alive());
+            QVERIFY(process->pid() > 0);
+            ClaudeControlReply got;
+            bool answered = false;
+            QSignalSpy lines(process, &ClaudeProcess::line);
+            process->request("initialize", {}, [&](const ClaudeControlReply &r) { got = r; answered = true; });
+            QTest::qWait(500);
+            QVERIFY(!answered);
+            QVERIFY(lines.isEmpty());
+            QVERIFY(process->alive());
+            // Then the hook is done and the request is answered.
+            QTRY_VERIFY_WITH_TIMEOUT(answered, 10000);
+            QVERIFY(got.ok);
+            QVERIFY(timer.elapsed() >= 1000);
+            process->closeInput();
+            QSignalSpy finished(process, &ClaudeProcess::finished);
+            QTRY_VERIFY_WITH_TIMEOUT(finished.count() == 1 || process->hasFinished(), 10000);
+        }
+        qunsetenv("FAKE_CLAUDE_START_DELAY");
+        qunsetenv("FAKE_CLAUDE_LOG");
+        qunsetenv("CANDEIA_CLAUDE");
+    }
+
+    void aBareWorktreeRequestLeavesTheNameToClaudeCode() {
+        ClaudeStartOptions o;
+        o.cwd = "/x";
+        o.useWorktree = true;
+        const QStringList args = claudeArguments(o);
+        QCOMPARE(args.last(), QString("-w"));
     }
 };
 
