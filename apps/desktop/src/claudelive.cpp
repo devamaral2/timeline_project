@@ -176,6 +176,7 @@ void ClaudeLiveSession::ensureProcess() {
     m_ready = false;
     m_lastTotalCost = 0;
     m_stderr.clear();
+    m_conversation->newProcess(); // its total_cost_usd counts from zero
     m_process = m_code->start(options);
     ClaudeProcess *process = m_process;
     connect(process, &ClaudeProcess::line, this, &ClaudeLiveSession::onLine);
@@ -324,6 +325,7 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
                    {"retryable", kind != "notFound"}};
     }
     m_conversation->endTurn(end);
+    m_conversation->applyResult(line); // the cost and window the right bar shows
     m_turnOpen = false;
     m_startedSinceResult = false;
     m_turnErrorCode.clear();

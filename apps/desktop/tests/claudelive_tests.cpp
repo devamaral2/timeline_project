@@ -87,6 +87,10 @@ private slots:
         QCOMPARE(rig.conversation.usageOf(turn.id).value("costUsd"), usage.value("costUsd"));
         QCOMPARE(rig.live->state(), QString("idle"));
         QVERIFY(rig.live->confirmed());
+        // The right bar's context and cost read the same result.
+        const ClaudeConversation::Usage bar = rig.conversation.usage();
+        QVERIFY(bar.turnCostUsd > 0);
+        QVERIFY(bar.contextWindow > 0);
     }
 
     void textIsShownWhileItIsBeingWrittenAndTheBurstIsCoalesced() {
