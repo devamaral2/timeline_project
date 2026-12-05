@@ -20,7 +20,7 @@ export function DeployProgressSection({ run }: { run: DeployRunSnapshot }) {
   return (
     <section className={styles.progress} aria-label="Andamento do deploy">
       <div className={styles.progressHead}>
-        <span className={styles.progressCount}>{progress.label}</span>
+        <span className={styles.progressCount} role="status">{progress.label}</span>
         <span className={styles.progressElapsed}>{elapsed}</span>
       </div>
       <div

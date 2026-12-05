@@ -16,7 +16,7 @@ import { useDeployRun } from "./use-deploy-run";
 interface DeployTaskDetailViewProps {
   userId: string;
   task: TaskDto;
-  /** Relê a tarefa. A releitura da execução em andamento chama isto a cada batida, para pegar o fim e a data. */
+  /** Relê a tarefa. A releitura da execução em andamento chama isto a cada batida, para pegar o fim e a data; a falha dela não pode trocar a tela (a página passa uma releitura que só avisa). */
   onChanged: () => Promise<void>;
   /** O puxão na tela: relê a tarefa junto com a execução e avisa se algo falhar. */
   onPull: (alsoRead?: () => Promise<void>) => Promise<void>;
@@ -54,7 +54,7 @@ export function DeployTaskDetailView({ userId, task, onChanged, onPull, notice }
         <>
           <DeployProgressSection run={run} />
           <DeployInfoSection run={run} />
-          <DeploySessionsSection taskId={task.id} run={run} />
+          <DeploySessionsSection key={task.id} taskId={task.id} run={run} />
           <DeployFailureSection run={run} />
           <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} changing={isDeployRunning(run)} />
         </>

@@ -213,6 +213,48 @@ test("a etapa sem log ainda diz que não há log, e a falha numa leitura mantém
   expect(within(region).queryByText(/Não foi possível ler o log/)).not.toBeInTheDocument();
 });
 
+test("a etapa terminada sem texto (logBytes 0) cuja primeira leitura falha continua tentando até ler", async () => {
+  const done = deployRunFixture({
+    status: "completed", finishedAt: at("13:09:00"), conclusion: "ok",
+    sessions: [session("unit-build", "Unit e build", [step("unit", "passed", { startedAt: at("13:01:20"), finishedAt: at("13:02:20"), logBytes: 0 })])],
+  });
+  const task = seed(done, []);
+  api.failNext("GET", "/api/tasks/deploy-1/deploy/steps/unit/log", 500);
+  view(task);
+  fireEvent.click(await screen.findByRole("button", { name: /Unit e build/ }));
+  const region = await screen.findByRole("region", { name: "Log de unit" });
+  expect(await within(region).findByText(/Não foi possível ler o log/)).toBeInTheDocument();
+
+  await tick(2000);
+  await waitFor(() => expect(logReads("unit").length).toBeGreaterThan(1));
+  await waitFor(() => expect(within(region).queryByText(/Não foi possível ler o log/)).not.toBeInTheDocument());
+  expect(region).toHaveTextContent("Sem log ainda");
+
+  // Uma leitura que deu certo e veio vazia para a leitura: a tela para de ler.
+  const reads = logReads("unit").length;
+  await tick(10_000);
+  expect(logReads("unit")).toHaveLength(reads);
+});
+
+test("a mensagem de estado do log é uma região de status educada, e as linhas anexadas ficam fora dela", async () => {
+  const task = seed(runningRun(), []);
+  view(task);
+  const region = await screen.findByRole("region", { name: "Log de unit" });
+  const status = await within(region).findByText(/Sem log ainda/);
+  const live = status.closest("[role=status]") as HTMLElement;
+  expect(live).not.toBeNull();
+  expect(bodyOf(region).contains(live)).toBe(true);
+
+  appendDeployLog(api, "deploy-1", "unit", "linha 1\n");
+  await tick(2000);
+  await waitFor(() => expect(region).toHaveTextContent("linha 1"));
+  expect(live).toBeEmptyDOMElement();
+  expect(live.querySelector("[data-line]")).toBeNull();
+  expect(region.querySelector("[data-line]")?.closest("[role=status]")).toBeNull();
+  expect(bodyOf(region)).not.toHaveAttribute("role");
+  expect(bodyOf(region)).not.toHaveAttribute("aria-live");
+});
+
 test("uma etapa na fila mostra que a etapa começa quando a anterior terminar", async () => {
   const snapshot = deployRunFixture({
     sessions: [session("checks", "Verificações", [step("biome", "pending")])],

@@ -49,3 +49,20 @@ test("a tarefa de deploy abre o detalhe de deploy, que não passa pela leitura d
   expect(await screen.findByRole("region", { name: "Falha" })).toBeInTheDocument();
   expect(api.calls.filter((call) => call.pathname === `/api/tasks/${ID}`).length).toBeGreaterThan(1);
 });
+
+test("a releitura da tarefa que falha no meio da execução não derruba o detalhe: fica o aviso e a próxima batida segue", async () => {
+  render(<TaskPage params={Promise.resolve({ userId: "user-1", taskId: ID })} />);
+  expect(await screen.findByRole("heading", { level: 1, name: "Deploy braid 04/12/2026 10:00:05" })).toBeInTheDocument();
+
+  api.failNext("GET", `/api/tasks/${ID}`, 503);
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+
+  expect(screen.getByRole("heading", { level: 1, name: "Deploy braid 04/12/2026 10:00:05" })).toBeInTheDocument();
+  expect(screen.queryByText("Não foi possível carregar a tarefa. Tente novamente.")).not.toBeInTheDocument();
+  expect(await screen.findByText("Não foi possível atualizar a tarefa. Tente novamente.")).toBeInTheDocument();
+
+  advanceDeployRun(api, ID, { status: "failed", finishedAt: "2026-12-04T13:04:00.000Z", conclusion: "O typecheck falhou." });
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  expect(await screen.findByRole("region", { name: "Falha" })).toBeInTheDocument();
+  expect(screen.queryByText("Não foi possível atualizar a tarefa. Tente novamente.")).not.toBeInTheDocument();
+});
