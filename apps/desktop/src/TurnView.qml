@@ -21,6 +21,8 @@ Item {
     readonly property var claudeError: claude && chat.activeClaude.error !== undefined ? chat.activeClaude.error : ({})
     readonly property bool errorHere: claude && claudeError.turnId !== undefined && claudeError.turnId === turn.id
     readonly property var usage: claude && turn.usage !== undefined ? turn.usage : ({})
+    // Ticket 274: what Claude asks in this turn (permissions, questions, the plan), answered or not.
+    readonly property var cards: claude && turn.cards !== undefined ? turn.cards : []
     readonly property bool hasUsage: usage.costUsd !== undefined && !turn.open
 
     Wording {
@@ -158,7 +160,7 @@ Item {
             objectName: "turnAnswer"
             Layout.fillWidth: true
             spacing: 10
-            visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed
+            visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed || root.cards.length > 0
 
             Rectangle {
                 id: traceButton
@@ -288,6 +290,18 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            // Permission, question and plan cards of a Claude Code turn: outside the trace, so a folded trace never hides one.
+            Repeater {
+                model: root.cards
+
+                ClaudeCard {
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    card: modelData
                 }
             }
 

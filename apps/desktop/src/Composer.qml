@@ -698,6 +698,10 @@ Item {
                     }
                 }
 
+                ClaudeModeChip {
+                    visible: root.claude
+                }
+
                 Item {
                     Layout.fillWidth: true
                 }
