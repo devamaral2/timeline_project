@@ -39,6 +39,8 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
     Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
     Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewTab() }
+    Shortcut { sequence: "Ctrl+Tab"; enabled: win.signedIn; onActivated: workspace.requestNextTab() }
+    Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.signedIn; onActivated: workspace.requestPreviousTab() }
     Shortcut { sequence: "Alt+1"; enabled: win.signedIn; onActivated: workspace.toggleTool("files") }
     Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
     Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
@@ -146,6 +148,10 @@ ApplicationWindow {
                         visible: !(workspace.drawerTool !== "" && workspace.drawerExpanded)
                         spacing: 0
 
+                        // Where a Claude Code Session is open, when not here (ticket 271).
+                        ClaudeBanner {
+                            Layout.fillWidth: true
+                        }
                         ChatStream {
                             Layout.fillWidth: true
                             Layout.fillHeight: true

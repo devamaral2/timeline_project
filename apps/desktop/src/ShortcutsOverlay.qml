@@ -17,6 +17,8 @@ Rectangle {
         {"keys": "]", "action": qsTr("Fold or expand the right bar")},
         {"keys": "Alt + T", "action": qsTr("New chat task")},
         {"keys": "Ctrl + W", "action": qsTr("Close the tab")},
+        {"keys": "Ctrl + Tab", "action": qsTr("Next tab")},
+        {"keys": "Ctrl + Shift + Tab", "action": qsTr("Previous tab")},
         {"keys": "Alt + 1", "action": qsTr("Files")},
         {"keys": "Alt + 2", "action": qsTr("Artifacts")},
         {"keys": "Alt + 3", "action": qsTr("Browser")},

@@ -14,6 +14,9 @@ Item {
     readonly property var entries: turn.trace.entries
     readonly property bool hasTrace: turn.traceCount > 0
     readonly property bool hasAnswer: turn.message !== ""
+    // A Claude Code Session's turn (ticket 271): its trace entries open to show
+    // the result, the diff or the report.
+    readonly property bool claude: turn.route === "claude"
 
     Wording {
         id: wording
@@ -207,9 +210,22 @@ Item {
                     anchors.margins: 10
                     spacing: 6
 
+                    Repeater {
+                        model: root.claude ? root.entries : []
+
+                        ClaudeTraceEntry {
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            entry: modelData
+                            turnId: root.turn.id
+                            open: root.turn.openEntries.indexOf(modelData.id) >= 0
+                        }
+                    }
+
                     // The trace's own entries; the Assistente route shows its steps.
                     Repeater {
-                        model: root.entries.length > 0 ? root.entries : root.turn.steps
+                        model: root.claude ? [] : root.entries.length > 0 ? root.entries : root.turn.steps
 
                         RowLayout {
                             id: traceLine

@@ -12,6 +12,9 @@ Item {
     objectName: "composer"
     implicitHeight: box.implicitHeight + 24
 
+    // A Claude Code Session is read only for now (ticket 271): the box explains
+    // why it cannot be written to instead of showing a field that does nothing.
+    readonly property bool readOnly: chat.activeKind === "claude"
     property bool attachOpen: false
     property bool modelOpen: false
     readonly property string frontKey: chat.activeKey
@@ -329,10 +332,24 @@ Item {
                 }
             }
 
+            Text {
+                objectName: "composerReadOnly"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+                visible: root.readOnly
+                text: qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here yet.")
+                color: theme.muted
+                font.pixelSize: theme.textLabel
+                wrapMode: Text.Wrap
+            }
+
             // The text: grows to a few lines, then scrolls.
             Flickable {
                 id: flick
 
+                visible: !root.readOnly
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
@@ -403,6 +420,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
+                visible: !root.readOnly
                 spacing: 6
 
                 // Route: fixed once the conversation exists.

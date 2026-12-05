@@ -105,15 +105,24 @@ Item {
                                 NumberAnimation { to: 1; duration: 700 }
                             }
                         }
+                        // A Claude Code Session wears the Claude mark (never a project glyph).
+                        Icon {
+                            objectName: "chatTabClaude_" + tabItem.index
+                            visible: tabItem.modelData.kind === "claude" && !tabItem.modelData.running
+                            anchors.centerIn: parent
+                            name: "claude"
+                            size: 13
+                            color: tabItem.modelData.active ? theme.brand : theme.muted
+                        }
                         ProjectGlyph {
-                            visible: !tabItem.modelData.running && tabItem.modelData.projectName !== ""
+                            visible: !tabItem.modelData.running && tabItem.modelData.kind !== "claude" && tabItem.modelData.projectName !== ""
                             anchors.centerIn: parent
                             size: 13
                             projectName: tabItem.modelData.projectName
                             personal: tabItem.modelData.personal
                         }
                         Rectangle {
-                            visible: !tabItem.modelData.running && tabItem.modelData.projectName === ""
+                            visible: !tabItem.modelData.running && tabItem.modelData.kind !== "claude" && tabItem.modelData.projectName === ""
                             anchors.centerIn: parent
                             width: 8
                             height: 8
@@ -125,7 +134,8 @@ Item {
                         id: label
 
                         Layout.fillWidth: true
-                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title : qsTr("New chat task")
+                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title
+                              : tabItem.modelData.kind === "claude" ? qsTr("Claude Code Session") : qsTr("New chat task")
                         color: tabItem.modelData.active ? theme.fg : theme.muted
                         font.pixelSize: theme.textLabel
                         font.weight: Font.Medium
