@@ -6,6 +6,7 @@
 
 #include "chat.h"
 #include "fakeapiclient.h"
+#include "fakeclaudecode.h"
 #include "fakerunner.h"
 
 class FileTree;
@@ -54,5 +55,12 @@ struct ClaudeFolder {
     QString procRoot;
 };
 ClaudeFolder seedClaudeSessions(const QString &root);
+
+// Ticket 272: what the made-up `claude` does for `--demo --claude-scene <name>`, to look
+// at the writable tab without the real program: "continue" (a session open in a
+// terminal, offering a copy), "streaming" (an answer being written and a message in the
+// queue), "error" (a usage limit, with Try again), "missing" (no claude on this machine).
+// Call it once the catalog has loaded.
+void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code);
 
 } // namespace Demo

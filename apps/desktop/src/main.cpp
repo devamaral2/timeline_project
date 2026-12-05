@@ -19,6 +19,7 @@
 #include "agenda.h"
 #include "artifactlist.h"
 #include "chat.h"
+#include "claudecode.h"
 #include "claudesessions.h"
 #include "demo.h"
 #include "fakeapiclient.h"
@@ -27,6 +28,7 @@
 #include "httpapiclient.h"
 #include "inspector.h"
 #include "preview.h"
+#include "processclaudecode.h"
 #include "processrunner.h"
 #include "session.h"
 #include "sessionstore.h"
@@ -63,6 +65,7 @@ int main(int argc, char *argv[]) {
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
     parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
+    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing).", "scene"});
     parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
@@ -146,6 +149,11 @@ int main(int argc, char *argv[]) {
                                   demo ? demoClaude.procRoot : QString("/proc"), &workspace);
     // Ticket 271: the chat opens Claude Code Sessions as tabs, named and placed by the catalog.
     chat.setClaudeSessions(&claudeSessions);
+    // Ticket 272: the `claude` of this machine ($CANDEIA_CLAUDE, else PATH); `--demo` has a
+    // fake that never starts it.
+    ProcessClaudeCode realClaude;
+    FakeClaudeCode fakeClaude;
+    chat.setClaudeCode(demo ? static_cast<ClaudeCode *>(&fakeClaude) : &realClaude);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -193,6 +201,13 @@ int main(int argc, char *argv[]) {
             openDemoSession();
         else
             QObject::connect(&claudeSessions, &ClaudeSessions::loadedChanged, &claudeSessions, openDemoSession, Qt::SingleShotConnection);
+    }
+    if (demo && parser.isSet("claude-scene")) {
+        const auto scene = [&] { Demo::scriptClaudeScene(parser.value("claude-scene"), chat, workspace, fakeClaude); };
+        if (claudeSessions.loaded())
+            scene();
+        else
+            QObject::connect(&claudeSessions, &ClaudeSessions::loadedChanged, &claudeSessions, scene, Qt::SingleShotConnection);
     }
     if (demo && parser.isSet("fold-right-bar"))
         workspace.setRightBarCollapsed(true);

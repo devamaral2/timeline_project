@@ -699,4 +699,54 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
     return folder;
 }
 
+void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {
+    const QString closed = "d0000005-0000-4000-8000-000000000005"; // "Rename the sync module", saved
+    const QString terminal = "d0000001-0000-4000-8000-000000000001"; // open in a terminal, working
+    if (scene == "continue") {
+        workspace.openClaudeSession(terminal);
+        return;
+    }
+    const auto delta = [](FakeClaudeProcess *process, const QString &text) {
+        process->emitLine({{"type", "stream_event"},
+                           {"event", QJsonObject{{"type", "content_block_delta"},
+                                                 {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
+    };
+    workspace.openClaudeSession(closed);
+    if (scene == "missing")
+        code.setSetup(ClaudeSetup::Missing);
+    else if (scene == "streaming")
+        code.setOnStart([delta](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, delta] {
+                delta(process, "I renamed the module to `feed` and I am updating the imports in `src/sync/`. ");
+                delta(process, "So far the tests under `tests/sync` still pass, and the");
+            });
+        });
+    else if (scene == "error")
+        code.setOnStart([](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process] {
+                process->emitLine({{"type", "assistant"},
+                                   {"error", "rate_limit"},
+                                   {"is_api_error_message", true},
+                                   {"message", QJsonObject{{"model", "<synthetic>"},
+                                                           {"content", QJsonArray{QJsonObject{{"type", "text"},
+                                                                                            {"text", "You've hit your limit · resets 2pm"}}}}}}});
+                process->emitLine({{"type", "result"},
+                                   {"subtype", "success"},
+                                   {"is_error", true},
+                                   {"terminal_reason", "api_error"},
+                                   {"api_error_status", 429},
+                                   {"result", "You've hit your limit · resets 2pm"},
+                                   {"session_id", "d0000005-0000-4000-8000-000000000005"},
+                                   {"total_cost_usd", 0}});
+            });
+        });
+    chat.setDraft("Rename it to feed everywhere, and update the imports");
+    chat.send();
+    if (scene == "streaming")
+        QTimer::singleShot(700, &chat, [&chat] {
+            chat.setDraft("Then run the tests again");
+            chat.send();
+        });
+}
+
 } // namespace Demo
