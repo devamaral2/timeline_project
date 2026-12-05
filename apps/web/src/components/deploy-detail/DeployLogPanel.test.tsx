@@ -243,20 +243,46 @@ test("a hora de chegada aparece na primeira linha de cada pedaço, e as outras l
   await waitFor(() => expect(rowsOf(region)).toEqual([["10:01", "a"], ["", "b"], ["10:05", "c"]]));
 });
 
-test("o Ao vivo só aparece enquanto a etapa roda e sai quando ela termina", async () => {
+/** A etapa `unit` termina e o `build` segue rodando: a sessão continua aberta e a pessoa fixa `unit`, então o painel dela fica na tela. */
+function finishUnit(logBytes: number) {
+  advanceDeployRun(api, "deploy-1", {
+    sessions: [
+      session("checks", "Verificações", [step("biome", "passed", { startedAt: at("13:00:10"), finishedAt: at("13:00:40"), logBytes: 14 })]),
+      session("unit-build", "Unit e build", [
+        step("unit", "passed", { startedAt: at("13:01:20"), finishedAt: at("13:02:20"), logBytes }),
+        step("build", "running", { startedAt: at("13:01:20") }),
+      ]),
+    ],
+  });
+}
+
+test("o Ao vivo só aparece enquanto a etapa roda e sai quando ela termina, com o painel ainda na tela", async () => {
   view(seed(runningRun(), [deployLogRow("deploy-1", "unit", ["linha 1\n"])]));
+  fireEvent.click(await screen.findByRole("button", { name: /^unit/ }));
   const region = await screen.findByRole("region", { name: "Log de unit" });
   expect(await within(region).findByText("Ao vivo")).toBeInTheDocument();
 
-  advanceDeployRun(api, "deploy-1", {
-    status: "completed", finishedAt: at("13:09:00"), conclusion: "ok",
-    sessions: [
-      session("unit-build", "Unit e build", [step("unit", "passed", { startedAt: at("13:01:20"), finishedAt: at("13:02:20"), logBytes: 8 }), step("build", "passed")]),
-    ],
-  });
+  finishUnit(deployLogSize(api, "deploy-1", "unit"));
   await tick(3000);
 
   await waitFor(() => expect(within(region).queryByText("Ao vivo")).not.toBeInTheDocument());
+  expect(region).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^unit/ })).toHaveTextContent("feito");
+});
+
+test("o Ao vivo sai assim que o instantâneo diz que a etapa terminou, mesmo se a última leitura do log ainda dizia que rodava", async () => {
+  view(seed(runningRun(), [deployLogRow("deploy-1", "unit", ["linha 1\n"])]));
+  fireEvent.click(await screen.findByRole("button", { name: /^unit/ }));
+  const region = await screen.findByRole("region", { name: "Log de unit" });
+  expect(await within(region).findByText("Ao vivo")).toBeInTheDocument();
+
+  await tick(2000); // a leitura do log ainda diz que a etapa roda
+  finishUnit(deployLogSize(api, "deploy-1", "unit"));
+  await tick(1000); // o instantâneo (a cada 3 s) chega antes da próxima leitura do log
+
+  await waitFor(() => expect(screen.getByRole("button", { name: /^unit/ })).toHaveTextContent("feito"));
+  expect(region).toBeInTheDocument();
+  expect(within(region).queryByText("Ao vivo")).not.toBeInTheDocument();
 });
 
 test("o Ao vivo não aparece numa etapa na fila nem numa que já terminou", async () => {
