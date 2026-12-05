@@ -335,7 +335,8 @@ Rectangle {
             DialogButton {
                 objectName: "claudeCardAlways_" + root.card.id
                 visible: root.permission && root.card.canAlways
-                label: qsTr("Allow always in this session")
+                label: root.card.alwaysScope === "tool" ? qsTr("Allow every %1 call in this session").arg(root.card.tool)
+                       : qsTr("Allow this in this session")
                 onClicked: chat.answerClaudeAsk(root.card.id, "always")
             }
             DialogButton {

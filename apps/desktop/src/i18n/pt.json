@@ -314,7 +314,6 @@
   "Claude wants to use %1": "O Claude quer usar %1",
   "Pick one or more": "Escolha uma ou mais",
   "Allow once": "Permitir uma vez",
-  "Allow always in this session": "Permitir sempre nesta sessão",
   "Deny": "Negar",
   "Approve the plan": "Aprovar o plano",
   "Keep planning": "Continuar planejando",
@@ -409,5 +408,7 @@
   "Use this answer": "Usar esta resposta",
   "This session runs in bypass mode: Claude Code does everything without asking you.": "Esta sessão roda no modo sem permissões: o Claude Code faz tudo sem perguntar a você.",
   "Switch to Default": "Voltar ao padrão",
-  "This model has no effort levels": "Este modelo não tem níveis de esforço"
+  "This model has no effort levels": "Este modelo não tem níveis de esforço",
+  "Allow every %1 call in this session": "Permitir toda chamada de %1 nesta sessão",
+  "Allow this in this session": "Permitir isto nesta sessão"
 }

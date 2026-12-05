@@ -309,7 +309,6 @@
   "Claude wants to use %1": "Claude wants to use %1",
   "Pick one or more": "Pick one or more",
   "Allow once": "Allow once",
-  "Allow always in this session": "Allow always in this session",
   "Deny": "Deny",
   "Approve the plan": "Approve the plan",
   "Keep planning": "Keep planning",
@@ -404,5 +403,7 @@
   "Use this answer": "Use this answer",
   "This session runs in bypass mode: Claude Code does everything without asking you.": "This session runs in bypass mode: Claude Code does everything without asking you.",
   "Switch to Default": "Switch to Default",
-  "This model has no effort levels": "This model has no effort levels"
+  "This model has no effort levels": "This model has no effort levels",
+  "Allow every %1 call in this session": "Allow every %1 call in this session",
+  "Allow this in this session": "Allow this in this session"
 }

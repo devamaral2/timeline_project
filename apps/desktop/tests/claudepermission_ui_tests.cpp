@@ -78,6 +78,8 @@ private slots:
         QCOMPARE(textOf(o.h.find("claudeCard_" + id), "claudeCardTitle"), QString("Claude wants to use Write"));
         QVERIFY(laidOut(o.h, "claudeCardAllow_" + id));
         QVERIFY(laidOut(o.h, "claudeCardAlways_" + id));
+        // A write only suggests a mode, so "always" is every write of the session: the button says so.
+        QCOMPARE(o.h.find("claudeCardAlways_" + id)->property("label").toString(), QString("Allow every Write call in this session"));
         QVERIFY(laidOut(o.h, "claudeCardDeny_" + id));
         QVERIFY(!o.h.shown("claudeCardApprove_" + id));
         // What it will do: the file and the lines it writes.

@@ -99,6 +99,25 @@ void ClaudeAsks::finish(Card &card, const QString &state, const QJsonObject &bod
     emit reply(card.id, body);
 }
 
+// What "allow always" sends: the rules the CLI suggested (never for a file of the repository),
+// or, when it suggested none, a rule for every use of the tool; both for this session only.
+QJsonArray ClaudeAsks::alwaysRules(const Card &card) {
+    QJsonArray permissions;
+    for (const QJsonValue &value : card.suggestions) {
+        QJsonObject suggestion = value.toObject();
+        if (str(suggestion.value("type")) != "addRules" || str(suggestion.value("behavior")) != "allow")
+            continue;
+        suggestion.insert("destination", "session"); // never a file of the user's repository
+        permissions << suggestion;
+    }
+    if (permissions.isEmpty())
+        permissions << QJsonObject{{"type", "addRules"},
+                                   {"rules", QJsonArray{QJsonObject{{"toolName", card.tool}}}},
+                                   {"behavior", "allow"},
+                                   {"destination", "session"}};
+    return permissions;
+}
+
 void ClaudeAsks::answer(const QString &requestId, const QString &choice) {
     Card *card = find(requestId);
     if (!card || card->state != "pending")
@@ -111,19 +130,7 @@ void ClaudeAsks::answer(const QString &requestId, const QString &choice) {
         return; // answered by choosing the options
     QJsonObject body{{"behavior", "allow"}, {"updatedInput", card->input}};
     if (choice == "always" && card->canAlways) {
-        QJsonArray permissions;
-        for (const QJsonValue &value : card->suggestions) {
-            QJsonObject suggestion = value.toObject();
-            if (str(suggestion.value("type")) != "addRules" || str(suggestion.value("behavior")) != "allow")
-                continue;
-            suggestion.insert("destination", "session"); // never a file of the user's repository
-            permissions << suggestion;
-        }
-        if (permissions.isEmpty())
-            permissions << QJsonObject{{"type", "addRules"},
-                                       {"rules", QJsonArray{QJsonObject{{"toolName", card->tool}}}},
-                                       {"behavior", "allow"},
-                                       {"destination", "session"}};
+        const QJsonArray permissions = alwaysRules(*card);
         body.insert("updatedPermissions", permissions);
         body.insert("decisionClassification", "user_permanent");
         finish(*card, "allowedAlways", body);
@@ -196,6 +203,23 @@ void ClaudeAsks::answerQuestions(Card &card) {
     finish(card, "answered", {{"behavior", "allow"}, {"updatedInput", input}});
 }
 
+// "rule": only what the suggested rule names (a command); "tool": every use of the tool.
+QString ClaudeAsks::alwaysScope(const Card &card) {
+    return alwaysRule(card).isEmpty() ? QStringLiteral("tool") : QStringLiteral("rule");
+}
+
+// The `ruleContent` of the first suggested rule: the command, path or pattern it is limited to.
+QString ClaudeAsks::alwaysRule(const Card &card) {
+    for (const QJsonValue &rule : alwaysRules(card)) {
+        for (const QJsonValue &entry : rule.toObject().value("rules").toArray()) {
+            const QString content = str(entry.toObject().value("ruleContent"));
+            if (!content.isEmpty())
+                return content;
+        }
+    }
+    return {};
+}
+
 QVariantMap ClaudeAsks::variant(const Card &card) const {
     QVariantList questions;
     for (const Question &q : card.questions) {
@@ -220,6 +244,8 @@ QVariantMap ClaudeAsks::variant(const Card &card) const {
             {"description", card.description},
             {"reason", card.reason},
             {"canAlways", card.canAlways},
+            {"alwaysScope", alwaysScope(card)},
+            {"alwaysRule", alwaysRule(card)},
             {"questions", questions},
             {"submittable", submittable(card)},
             {"plan", card.plan},

@@ -18,7 +18,8 @@
 //
 // Card (`cards()`, `pending()`, `asked`): {id (the CLI's request id), kind
 // (permission|question|plan), state (pending|allowed|allowedAlways|denied|answered|cancelled),
-// turnId, tool (display name), toolUseId, entry (the tool call as a trace entry, with the diff
+// turnId, tool (display name), toolUseId, alwaysScope ("tool": "allow always" lets every use of the tool
+// through for the session, "rule": only what alwaysRule names), entry (the tool call as a trace entry, with the diff
 // of a write: see claudeToolPreview), description, reason, canAlways, questions [{question,
 // header, multiSelect, options [{label, description}], selected [labels], allowsOther, other}],
 // submittable, plan,
@@ -110,6 +111,9 @@ private:
         QVariantMap answers;
     };
 
+    static QJsonArray alwaysRules(const Card &card);
+    static QString alwaysScope(const Card &card);
+    static QString alwaysRule(const Card &card);
     Card *find(const QString &requestId);
     QVariantMap variant(const Card &card) const;
     bool submittable(const Card &card) const;

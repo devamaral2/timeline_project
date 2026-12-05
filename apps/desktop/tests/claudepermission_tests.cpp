@@ -133,6 +133,20 @@ private slots:
         QCOMPARE(f.cards().first().toMap().value("state").toString(), QString("allowedAlways"));
     }
 
+    void theCardSaysWhatAllowAlwaysReallyAllows() {
+        // Write only suggests a mode, so "always" is a rule for every use of the tool.
+        Fixture write(CLAUDE_STREAM("c_write_allow"));
+        write.say("Write c1.txt");
+        write.waitForRequest();
+        QCOMPARE(write.firstPending().value("alwaysScope").toString(), QString("tool"));
+        // A command carries its own rule: only that command.
+        Fixture bash(CLAUDE_STREAM("c2_bash_rule_suggestion"));
+        bash.say("run it");
+        bash.waitForRequest();
+        QCOMPARE(bash.firstPending().value("alwaysScope").toString(), QString("rule"));
+        QCOMPARE(bash.firstPending().value("alwaysRule").toString(), QString("touch bash1.txt && echo ok"));
+    }
+
     void allowingAlwaysForAToolWithoutARuleSuggestionAllowsTheToolForTheSessionNotTheMode() {
         // A Write only suggests switching the whole session to accept-edits.
         Fixture f(CLAUDE_STREAM("c_write_allow"));
