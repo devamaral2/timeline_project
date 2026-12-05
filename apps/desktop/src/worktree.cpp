@@ -82,6 +82,11 @@ Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *setting
             updatePolling();
     });
     connect(workspace, &Workspace::activeConversationChanged, this, [this] { reload(); });
+    connect(workspace, &Workspace::windowActiveChanged, this, [this] {
+        if (m_workspace->windowActive() && m_available && !m_loading)
+            refresh();
+        updatePolling();
+    });
     connect(workspace, &Workspace::drawerToolChanged, this, [this] {
         const QString tool = m_workspace->drawerTool();
         if ((tool == "worktree" || tool == "commits") && !m_loading)
@@ -98,7 +103,7 @@ void Worktree::setPolling(bool on) {
 }
 
 void Worktree::updatePolling() {
-    if (!m_polling || !m_available) {
+    if (!m_polling || !m_available || !m_workspace->windowActive()) {
         m_timer.stop();
         return;
     }

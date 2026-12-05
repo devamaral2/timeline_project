@@ -40,6 +40,17 @@ Agenda::Agenda(ApiClient *api, Workspace *workspace, Session *session, QObject *
     connect(&m_timer, &QTimer::timeout, this, &Agenda::tick);
     connect(workspace, &Workspace::sidebarSearchChanged, this, &Agenda::rebuild);
     connect(workspace, &Workspace::tasksChanged, this, &Agenda::refresh);
+    connect(workspace, &Workspace::windowActiveChanged, this, [this] {
+        if (!m_running)
+            return;
+        if (!m_workspace->windowActive()) {
+            m_timer.stop();
+            return;
+        }
+        if (m_pollMs > 0)
+            m_timer.start(m_pollMs);
+        refresh();
+    });
     if (session) {
         auto follow = [this, session] {
             if (session->state() == "signedIn")
@@ -55,7 +66,7 @@ Agenda::Agenda(ApiClient *api, Workspace *workspace, Session *session, QObject *
 
 void Agenda::start() {
     m_running = true;
-    if (m_pollMs > 0)
+    if (m_pollMs > 0 && m_workspace->windowActive())
         m_timer.start(m_pollMs);
     refresh();
 }

@@ -252,6 +252,20 @@ private slots:
         QTRY_COMPARE(again.path(), kFeature);
     }
 
+    void polling_pausesWhileTheWindowIsInactiveAndReadsAtOnceOnReturn() {
+        Fixture f;
+        f.open("c1");
+        QVERIFY(f.settle());
+        f.worktree->setPolling(true);
+        QVERIFY(f.worktree->pollInterval() > 0);
+        f.workspace.setWindowActive(false);
+        QCOMPARE(f.worktree->pollInterval(), 0);
+        const auto before = f.runner.calls().size();
+        f.workspace.setWindowActive(true);
+        QTRY_VERIFY(f.runner.calls().size() > before);
+        QTRY_VERIFY(f.worktree->pollInterval() > 0);
+    }
+
     void aChosenWorktreeThatIsGoneFallsBackToTheMainCheckout() {
         Fixture f;
         f.open("c1");

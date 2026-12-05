@@ -93,6 +93,8 @@ public:
     // Re-read on a timer: 3 s while a panel of ours is open or the environment
     // is starting, 30 s otherwise. Off in tests.
     void setPolling(bool on);
+    // The timer's interval while it runs, 0 while polling is paused (window inactive, no repository).
+    int pollInterval() const { return m_timer.isActive() ? m_timer.interval() : 0; }
 
     bool available() const { return m_available; }
     QString errorCode() const { return m_errorCode; }

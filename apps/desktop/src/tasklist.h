@@ -77,7 +77,7 @@ public:
 
     // Any task of the last answer that is still open (3 s polling).
     bool anythingOpen() const { return m_anythingOpen; }
-    bool windowActive() const { return m_windowActive; }
+    bool windowActive() const { return m_workspace->windowActive(); }
     int pollInterval() const { return m_timer.isActive() ? m_timer.interval() : 0; }
     void setPolling(const Polling &polling) { m_polling = polling; }
 
@@ -88,8 +88,7 @@ public:
     // Ask now (at most one question at a time; a second request while one is
     // out is asked again right after it).
     Q_INVOKABLE void refresh();
-    // Wire to the window's `active`: inactive stops the polling, active asks at once.
-    Q_INVOKABLE void setWindowActive(bool active);
+    // Follows `workspace.windowActive`: inactive stops the polling, active asks at once.
 
 signals:
     void rowsChanged();
@@ -101,6 +100,7 @@ private:
     QString query() const;
     void rebuild();
     void schedule();
+    void followWindow();
     void answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation);
 
     ApiClient *m_api;
@@ -113,7 +113,6 @@ private:
     bool m_running = false;
     bool m_inFlight = false;
     bool m_again = false;
-    bool m_windowActive = true;
     bool m_anythingOpen = false;
     bool m_loaded = false;
     bool m_failed = false;

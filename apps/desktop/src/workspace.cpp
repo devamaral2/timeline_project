@@ -85,6 +85,13 @@ void Workspace::setDrawerExpanded(bool value) {
     emit drawerExpandedChanged();
 }
 
+void Workspace::setWindowActive(bool value) {
+    if (value == m_windowActive)
+        return;
+    m_windowActive = value;
+    emit windowActiveChanged();
+}
+
 void Workspace::setShortcutsOpen(bool value) {
     if (value == m_shortcutsOpen)
         return;

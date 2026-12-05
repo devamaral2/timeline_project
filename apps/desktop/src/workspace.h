@@ -21,6 +21,10 @@ class Workspace : public QObject {
     Q_PROPERTY(QString drawerTool READ drawerTool WRITE setDrawerTool NOTIFY drawerToolChanged)
     Q_PROPERTY(bool drawerExpanded READ drawerExpanded WRITE setDrawerExpanded NOTIFY drawerExpandedChanged)
     Q_PROPERTY(bool shortcutsOpen READ shortcutsOpen WRITE setShortcutsOpen NOTIFY shortcutsOpenChanged)
+    // Whether the window is in front. Main.qml sets it from the window's
+    // `active`; the lists and the worktree stop polling while it is false and
+    // ask at once when it turns true again (architecture.md, "Polling").
+    Q_PROPERTY(bool windowActive READ windowActive WRITE setWindowActive NOTIFY windowActiveChanged)
     // The conversation in front (the active chat tab), set by the chat and
     // followed by the right bar and the worktree. Empty for an empty tab.
     Q_PROPERTY(QString activeConversationId READ activeConversationId NOTIFY activeConversationChanged)
@@ -60,6 +64,8 @@ public:
     void setDrawerExpanded(bool value);
     bool shortcutsOpen() const { return m_shortcutsOpen; }
     void setShortcutsOpen(bool value);
+    bool windowActive() const { return m_windowActive; }
+    void setWindowActive(bool value);
 
     Q_INVOKABLE void toggleSidebar();
     Q_INVOKABLE void cycleSidebarMode();
@@ -116,6 +122,7 @@ signals:
     void artifactRequested(const QString &id);
     void attachRequested(const QString &id, const QString &name);
     void activeConversationChanged();
+    void windowActiveChanged();
 
 private:
     bool m_sidebarOpen = true;
@@ -129,6 +136,7 @@ private:
     QString m_drawerTool;
     bool m_drawerExpanded = false;
     bool m_shortcutsOpen = false;
+    bool m_windowActive = true;
     QString m_activeConversationId;
     QString m_activeProjectName;
     bool m_activeProjectPersonal = false;

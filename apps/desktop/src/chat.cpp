@@ -81,8 +81,13 @@ void splitChips(const QString &text, QVariantList *chips, QString *body) {
 
 Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *parent)
     : QObject(parent), m_api(api), m_session(session), m_workspace(workspace) {
-    m_poll.setInterval(1000);
+    m_poll.setInterval(m_activePollMs);
     connect(&m_poll, &QTimer::timeout, this, &Chat::poll);
+    connect(m_workspace, &Workspace::windowActiveChanged, this, [this] {
+        applyPollInterval();
+        if (m_workspace->windowActive())
+            poll(); // what finished meanwhile shows at once
+    });
 
     connect(m_workspace, &Workspace::newTabRequested, this, &Chat::newTab);
     connect(m_workspace, &Workspace::closeTabRequested, this, &Chat::closeActiveTab);
@@ -396,7 +401,17 @@ void Chat::toggleTrace(const QString &turnId) {
 // ---- Reading conversations ----
 
 void Chat::setPollInterval(int milliseconds) {
-    m_poll.setInterval(milliseconds);
+    m_activePollMs = milliseconds;
+    applyPollInterval();
+}
+
+void Chat::setInactivePollInterval(int milliseconds) {
+    m_inactivePollMs = milliseconds;
+    applyPollInterval();
+}
+
+void Chat::applyPollInterval() {
+    m_poll.setInterval(m_workspace->windowActive() ? m_activePollMs : m_inactivePollMs);
 }
 
 void Chat::fetch(const QString &key) {

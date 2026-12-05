@@ -29,6 +29,18 @@ ArtifactList::ArtifactList(ApiClient *api, Workspace *workspace, Session *sessio
     });
     connect(workspace, &Workspace::sidebarSearchChanged, this, &ArtifactList::rebuild);
     connect(workspace, &Workspace::tasksChanged, this, &ArtifactList::refresh);
+    connect(workspace, &Workspace::windowActiveChanged, this, [this] {
+        if (!m_running)
+            return;
+        if (!m_workspace->windowActive()) {
+            m_timer.stop();
+            return;
+        }
+        if (m_pollMs > 0)
+            m_timer.start(m_pollMs);
+        if (m_workspace->sidebarMode() == "artifacts")
+            refresh();
+    });
     connect(workspace, &Workspace::sidebarModeChanged, this, [this] {
         if (m_workspace->sidebarMode() == "artifacts")
             refresh();
@@ -48,7 +60,7 @@ ArtifactList::ArtifactList(ApiClient *api, Workspace *workspace, Session *sessio
 
 void ArtifactList::start() {
     m_running = true;
-    if (m_pollMs > 0)
+    if (m_pollMs > 0 && m_workspace->windowActive())
         m_timer.start(m_pollMs);
     refresh();
 }

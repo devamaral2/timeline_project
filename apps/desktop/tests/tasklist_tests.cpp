@@ -379,13 +379,13 @@ private slots:
         list.setPolling({15, 15});
         list.start();
         QTRY_VERIFY(list.loaded());
-        list.setWindowActive(false);
+        workspace.setWindowActive(false);
         QTest::qWait(60); // lets an answer in flight land
         const int paused = api.callCount("tasksTracked");
         QTest::qWait(120);
         QCOMPARE(api.callCount("tasksTracked"), paused);
         QCOMPARE(list.pollInterval(), 0);
-        list.setWindowActive(true);
+        workspace.setWindowActive(true);
         QTRY_VERIFY(api.callCount("tasksTracked") > paused);
     }
 

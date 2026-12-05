@@ -33,6 +33,14 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
+    void theWorkspaceFollowsWhetherTheWindowIsInFront() {
+        Harness h;
+        QVERIFY(h.load());
+        QVERIFY(h.window()->isActive());
+        QVERIFY(h.workspace.windowActive());
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void nothingIsDrawnWhileTheKeyringIsRead() {
         Harness h;
         QVERIFY(h.load());

@@ -10,9 +10,6 @@ Item {
 
     objectName: "tasksView"
 
-    // No polling while the window is behind others; coming back asks at once.
-    Window.onActiveChanged: tasks.setWindowActive(Window.active)
-
     Flickable {
         id: flick
         objectName: "tasksFlick"

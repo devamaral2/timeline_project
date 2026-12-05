@@ -22,6 +22,17 @@ private slots:
         QVERIFY(!w.shortcutsOpen());
     }
 
+    void theWindowIsActiveUntilToldOtherwiseAndSaysWhenItChanges() {
+        Workspace w;
+        QVERIFY(w.windowActive());
+        QSignalSpy spy(&w, &Workspace::windowActiveChanged);
+        w.setWindowActive(true);
+        QCOMPARE(spy.count(), 0);
+        w.setWindowActive(false);
+        QVERIFY(!w.windowActive());
+        QCOMPARE(spy.count(), 1);
+    }
+
     void theSidebarModeCyclesAgendaTasksArtifacts() {
         Workspace w;
         w.setSidebarMode("agenda");

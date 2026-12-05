@@ -120,6 +120,9 @@ public:
     // How often the open, running conversations are read (1 s; tests shorten it).
     void setPollInterval(int milliseconds);
     int pollInterval() const { return m_poll.interval(); }
+    // While the window is inactive a running turn is still followed, only
+    // slower (5 s; tests shorten it), and read again at once on return.
+    void setInactivePollInterval(int milliseconds);
 
     // ---- Tabs ----
     // A new empty tab in front, always (even while other turns run).
@@ -203,6 +206,7 @@ private:
     void applyRequest(const QString &key, const RequestDto &request);
     void poll();
     void updatePolling();
+    void applyPollInterval();
     void markGone(const QString &key);
 
     ApiClient *m_api;
@@ -216,6 +220,8 @@ private:
     QVariantList m_activeTurns;
     TurnModel m_turnsModel;
     QTimer m_poll;
+    int m_activePollMs = 1000;
+    int m_inactivePollMs = 5000;
     // Composer choices shared by the tabs.
     ModelOptions m_options;
     bool m_optionsLoaded = false;

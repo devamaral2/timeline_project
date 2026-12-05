@@ -58,6 +58,7 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
     connect(workspace, &Workspace::drawerDoneOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::execDrawerExpandedChanged, this, &TaskList::runsChanged);
     connect(workspace, &Workspace::tasksChanged, this, &TaskList::refresh);
+    connect(workspace, &Workspace::windowActiveChanged, this, &TaskList::followWindow);
     if (session) {
         auto follow = [this, session] {
             if (session->state() == "signedIn")
@@ -158,16 +159,13 @@ void TaskList::schedule() {
     m_timer.stop();
     if (!m_running)
         return;
-    const int interval = pollIntervalMs(m_anythingOpen, m_windowActive, m_polling);
+    const int interval = pollIntervalMs(m_anythingOpen, m_workspace->windowActive(), m_polling);
     if (interval > 0)
         m_timer.start(interval);
 }
 
-void TaskList::setWindowActive(bool active) {
-    if (m_windowActive == active)
-        return;
-    m_windowActive = active;
-    if (!active)
+void TaskList::followWindow() {
+    if (!m_workspace->windowActive())
         m_timer.stop();
     else
         refresh();

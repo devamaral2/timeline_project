@@ -441,6 +441,24 @@ private slots:
         QCOMPARE(r.api.callCount("getRequest"), calls);
     }
 
+    void aRunningTurnSlowsDownWhileTheWindowIsInactiveAndCatchesUpOnReturn() {
+        Rig r;
+        r.chat.setInactivePollInterval(5000);
+        r.api.setRequests({runningRequest("01RUN")});
+        r.workspace.openConversation("01RUN", "Rodando");
+        QTRY_VERIFY(r.chat.activeRunning());
+        QCOMPARE(r.chat.pollInterval(), 10);
+        r.workspace.setWindowActive(false);
+        QCOMPARE(r.chat.pollInterval(), 5000); // slower, not stopped
+        QTest::qWait(30); // an answer in flight lands
+        const int slowed = r.api.callCount("getRequest");
+        QTest::qWait(120);
+        QVERIFY(r.api.callCount("getRequest") - slowed <= 1);
+        r.workspace.setWindowActive(true);
+        QCOMPARE(r.chat.pollInterval(), 10);
+        QTRY_VERIFY(r.api.callCount("getRequest") > slowed + 1); // at once, then fast again
+    }
+
     void aBackgroundTabThatFinishesStillTellsTheLists() {
         Rig r;
         r.api.setRequests({runningRequest("01RUN")});

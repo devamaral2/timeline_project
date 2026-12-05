@@ -254,6 +254,20 @@ private slots:
         QVERIFY(!f.agenda.noMatches());
     }
 
+    void theAgendaStopsAskingWhileTheWindowIsInactiveAndAsksAtOnceOnReturn() {
+        AgendaFixture f;
+        f.agenda.setPollMs(15);
+        QTRY_VERIFY(f.agenda.loaded());
+        f.agenda.start(); // restarts the timer at 15 ms
+        f.workspace.setWindowActive(false);
+        QTest::qWait(60); // lets an answer in flight land
+        const int paused = f.api.callCount("agendaBlocks");
+        QTest::qWait(120);
+        QCOMPARE(f.api.callCount("agendaBlocks"), paused);
+        f.workspace.setWindowActive(true);
+        QTRY_VERIFY(f.api.callCount("agendaBlocks") > paused);
+    }
+
     void aFailedRefreshKeepsTheBlocksAndSaysSo() {
         AgendaFixture f;
         QTRY_VERIFY(f.agenda.loaded());
@@ -394,6 +408,22 @@ private slots:
         QVERIFY(f.artifacts.noMatches());
         f.workspace.setSidebarSearch("");
         QCOMPARE(f.artifacts.rows().size(), 3);
+    }
+
+    void theArtifactListStopsAskingWhileTheWindowIsInactiveAndAsksAtOnceOnReturn() {
+        ArtifactFixture f({artifact("1", "Router notes", "text", "Firmware", "omarchy-notes")});
+        QTRY_VERIFY(f.artifacts.loaded());
+        f.artifacts.setPollMs(15);
+        f.workspace.setSidebarMode("artifacts");
+        f.artifacts.start(); // restarts the timer at 15 ms
+        QTRY_VERIFY(f.api.callCount("artifacts") >= 4); // it polls while active
+        f.workspace.setWindowActive(false);
+        QTest::qWait(60);
+        const int paused = f.api.callCount("artifacts");
+        QTest::qWait(120);
+        QCOMPARE(f.api.callCount("artifacts"), paused);
+        f.workspace.setWindowActive(true);
+        QTRY_VERIFY(f.api.callCount("artifacts") > paused);
     }
 
     void noArtifactsIsEmpty() {

@@ -25,6 +25,14 @@ ApplicationWindow {
     // modifier shortcuts and F1 work anywhere.
     readonly property bool typing: !!activeFocusItem && "inputMethodHints" in activeFocusItem
 
+    // The lists, the worktree and the chat poll slower or not at all while the
+    // window is behind others; `workspace.windowActive` is their one source.
+    Binding {
+        target: workspace
+        property: "windowActive"
+        value: win.active
+    }
+
     // Every key binding lives here, as a Shortcut of the window.
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
