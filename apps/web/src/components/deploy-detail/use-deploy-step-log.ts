@@ -10,9 +10,11 @@ export interface DeployStepLogView extends DeployLogState {
   loaded: boolean;
   /** A última leitura falhou: o que está na tela fica, e a próxima batida tenta de novo. */
   failed: boolean;
+  /** O que a última leitura disse sobre a etapa rodar; `null` antes da primeira leitura. */
+  running: boolean | null;
 }
 
-const START: DeployStepLogView = { ...EMPTY_DEPLOY_LOG, loaded: false, failed: false };
+const START: DeployStepLogView = { ...EMPTY_DEPLOY_LOG, loaded: false, failed: false, running: null };
 
 /**
  * Lê o log da etapa escolhida e o relê a cada `DEPLOY_LOG_POLL_MS` enquanto a etapa roda (ou enquanto falta ler o que o
@@ -42,7 +44,7 @@ export function useDeployStepLog(taskId: string, step: DeployStep): DeployStepLo
         if (cancelled) return;
         state = mergeDeployLog(state, read);
         running = read.running;
-        setView({ key, value: { ...state, loaded: true, failed: false } });
+        setView({ key, value: { ...state, loaded: true, failed: false, running } });
       } catch {
         // Falha numa leitura: a tela mantém o texto e a próxima batida tenta de novo.
         if (!cancelled) setView((current) => ({ key, value: { ...(current.key === key ? current.value : START), failed: true } }));
