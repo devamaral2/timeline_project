@@ -18,7 +18,7 @@ const START: DeployStepLogView = { ...EMPTY_DEPLOY_LOG, loaded: false, failed: f
 
 /**
  * Lê o log da etapa escolhida e o relê a cada `DEPLOY_LOG_POLL_MS` enquanto a etapa roda (ou enquanto falta ler o que o
- * instantâneo declara). Cada leitura pede só o que passou do deslocamento já lido: o texto não é baixado de novo. Trocar
+ * instantâneo declara, ou enquanto a última leitura falhou). Cada leitura pede só o que passou do deslocamento já lido: o texto não é baixado de novo. Trocar
  * a etapa recomeça do zero, sem mostrar o log da anterior.
  */
 export function useDeployStepLog(taskId: string, step: DeployStep): DeployStepLogView {
@@ -35,6 +35,8 @@ export function useDeployStepLog(taskId: string, step: DeployStep): DeployStepLo
     let busy = false;
     let state: DeployLogState = EMPTY_DEPLOY_LOG;
     let running = false;
+    // A última leitura falhou: a próxima batida tenta de novo mesmo que nada mais peça leitura (etapa terminada, logBytes 0).
+    let lastReadFailed = false;
 
     async function pull(): Promise<void> {
       if (busy) return;
@@ -44,9 +46,11 @@ export function useDeployStepLog(taskId: string, step: DeployStep): DeployStepLo
         if (cancelled) return;
         state = mergeDeployLog(state, read);
         running = read.running;
+        lastReadFailed = false;
         setView({ key, value: { ...state, loaded: true, failed: false, running } });
       } catch {
         // Falha numa leitura: a tela mantém o texto e a próxima batida tenta de novo.
+        lastReadFailed = true;
         if (!cancelled) setView((current) => ({ key, value: { ...(current.key === key ? current.value : START), failed: true } }));
       } finally {
         busy = false;
@@ -55,7 +59,7 @@ export function useDeployStepLog(taskId: string, step: DeployStep): DeployStepLo
 
     void pull();
     const timer = setInterval(() => {
-      if (keepsReadingDeployLog(stepRef.current, state, running)) void pull();
+      if (lastReadFailed || keepsReadingDeployLog(stepRef.current, state, running)) void pull();
     }, DEPLOY_LOG_POLL_MS);
     return () => {
       cancelled = true;

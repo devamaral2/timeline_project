@@ -58,6 +58,12 @@
     },
     {
       "args": [
+        "stopped"
+      ],
+      "result": "interrompida"
+    },
+    {
+      "args": [
         "passed"
       ],
       "result": "feito"
@@ -456,7 +462,7 @@
           ]
         }
       ],
-      "result": "pending"
+      "result": "stopped"
     },
     {
       "args": [
@@ -539,7 +545,69 @@
           ]
         }
       ],
-      "result": "pending"
+      "result": "stopped"
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-pending",
+          "title": "Interrompida e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "stopped"
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-running",
+          "title": "Interrompida e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "running"
     },
     {
       "args": [
@@ -1654,6 +1722,68 @@
     {
       "args": [
         {
+          "id": "stopped-and-pending",
+          "title": "Interrompida e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "b"
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-running",
+          "title": "Interrompida e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": "b"
+    },
+    {
+      "args": [
+        {
           "id": "only-warning",
           "title": "Só aviso",
           "steps": [
@@ -2258,6 +2388,74 @@
       "result": {
         "done": 1,
         "total": 1
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-pending",
+          "title": "Interrompida e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 2
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-running",
+          "title": "Interrompida e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        }
+      ],
+      "result": {
+        "done": 1,
+        "total": 2
       }
     },
     {
@@ -4623,6 +4821,134 @@
               "id": "a",
               "name": "a",
               "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-pending",
+          "title": "Interrompida e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-pending",
+          "title": "Interrompida e na fila",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "pending",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:05:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-running",
+          "title": "Interrompida e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            }
+          ]
+        },
+        "2026-12-04T13:03:05.000Z"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "stopped-and-running",
+          "title": "Interrompida e roda",
+          "steps": [
+            {
+              "id": "a",
+              "name": "a",
+              "state": "stopped",
+              "light": false,
+              "startedAt": null,
+              "finishedAt": null,
+              "note": null,
+              "logBytes": 0
+            },
+            {
+              "id": "b",
+              "name": "b",
+              "state": "running",
               "light": false,
               "startedAt": null,
               "finishedAt": null,

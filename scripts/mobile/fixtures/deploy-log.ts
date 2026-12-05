@@ -89,6 +89,14 @@ const LOGS: Record<string, DeployStepLogChunk[]> = {
     ["13:01:40", `2mverde${ESC}[0m${ESC}]8;;https://exemplo.com`],
     ["13:01:50", `${ESC}\\fim\n`],
   ]),
+  // APC, DCS, SOS e PM são controles de texto: a carga some até o `ESC \`, e um deles partido entre pedaços não deixa resto.
+  stringControls: chunks([
+    ["13:01:30", `a${ESC}_carga apc${ESC}\\b${ESC}Pcarga dcs${ESC}\\c${ESC}Xcarga sos${ESC}\\d${ESC}^carga pm${ESC}\\e\n`],
+    ["13:01:40", `f${ESC}_carga partida`],
+    ["13:01:50", `${ESC}\\g\n`],
+  ]),
+  // Um prefixo só de escapes (nenhuma linha visível) seguido de um salto de deslocamento: o corte entra e a cor recomeça no padrão.
+  escapeOnlyThenGap: chunks([["13:01:30", `${ESC}[31m`], 5, ["13:01:40", "OK\n"]]),
   // A última linha ainda sem quebra aparece.
   openLine: chunks([["13:01:30", "pronta\nparcial"]]),
   // O teto cortou o meio: a linha de aviso entra sem hora e a cor recomeça no padrão.

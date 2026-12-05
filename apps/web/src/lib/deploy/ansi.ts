@@ -79,10 +79,14 @@ function csiEnd(input: string, from: number): number {
   return -1;
 }
 
-/** Onde termina o OSC que começa em `from` (logo depois do `ESC ]`): o último índice dele (BEL ou `ESC \`), ou -1 se não fechou. */
-function oscEnd(input: string, from: number): number {
+/**
+ * Onde termina o controle de texto que começa em `from` (logo depois do introdutor): o último índice dele, ou -1 se não
+ * fechou. O OSC (`ESC ]`) fecha em BEL ou `ESC \`; os demais (APC `ESC _`, DCS `ESC P`, SOS `ESC X`, PM `ESC ^`) só em
+ * `ESC \`. Nenhum atravessa a linha: descarta o que já leu.
+ */
+function stringEnd(input: string, from: number, belCloses: boolean): number {
   for (let index = from; index < input.length; index += 1) {
-    if (input[index] === BEL) return index;
+    if (belCloses && input[index] === BEL) return index;
     if (input[index] === ESC) {
       if (index + 1 >= input.length) return -1;
       if (input[index + 1] === "\\") return index + 1;
@@ -157,8 +161,9 @@ export function readAnsi(state: AnsiState, text: string): { pieces: AnsiPiece[];
         }
         if (input[end] === "m") current = applySgr(current, input.slice(index + 2, end));
         index = end + 1;
-      } else if (next === "]") {
-        const end = oscEnd(input, index + 2);
+      } else if (next === "]" || next === "_" || next === "P" || next === "X" || next === "^") {
+        // Controle de texto: a carga dele nunca chega à tela, nem partida entre dois trechos.
+        const end = stringEnd(input, index + 2, next === "]");
         if (end === -1) {
           flush();
           return { pieces, state: carry(index) };

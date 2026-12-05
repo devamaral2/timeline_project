@@ -28,7 +28,7 @@ function repository() {
   execFileSync("git", ["clone", "--quiet", origin, work], { stdio: "ignore" });
   writeFileSync(join(work, "arquivo.txt"), "oi\n");
   git(work, "add", ".");
-  git(work, "commit", "--quiet", "-m", "primeiro");
+  git(work, "commit", "--quiet", "--no-gpg-sign", "-m", "primeiro");
   git(work, "push", "--quiet", "origin", "HEAD:main");
   const mainRoot = join(root, "main-root");
   execFileSync("git", ["clone", "--quiet", origin, mainRoot], { stdio: "ignore" });

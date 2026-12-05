@@ -27,7 +27,7 @@ import {
 import { PERSONAL_PROJECT } from "./project";
 
 const STEP_STATES = ["pending", "running", "passed", "failed", "stopped", "warning", "skipped"] as const;
-const SESSION_STATES = ["failed", "running", "passed", "pending"] as const;
+const SESSION_STATES = ["failed", "running", "stopped", "passed", "pending"] as const;
 const RUN_STATUSES = ["running", "completed", "failed", "interrupted"] as const;
 
 type StepState = (typeof STEP_STATES)[number];
@@ -176,6 +176,8 @@ const SESSIONS: Session[] = [
   emptySession,
   session("all-skipped", "Todas puladas", [{ id: "a", state: "skipped" }, { id: "b", state: "skipped" }]),
   session("only-stopped", "Só interrompida", [{ id: "a", state: "stopped" }]),
+  session("stopped-and-pending", "Interrompida e na fila", [{ id: "a", state: "stopped" }, { id: "b", state: "pending" }]),
+  session("stopped-and-running", "Interrompida e roda", [{ id: "a", state: "stopped" }, { id: "b", state: "running" }]),
   session("only-warning", "Só aviso", [{ id: "a", state: "warning" }]),
   session("passed-and-pending", "Feita e na fila", [{ id: "a", state: "passed" }, { id: "b", state: "pending" }]),
   session("failed-and-running", "Falhou e roda", [{ id: "a", state: "failed" }, { id: "b", state: "running" }]),

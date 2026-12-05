@@ -156,13 +156,18 @@ private fun csiEnd(
     return -1
 }
 
-/** Onde termina o OSC que começa em [from] (logo depois do `ESC ]`): o último índice dele (BEL ou `ESC \`), ou -1 se não fechou. */
-private fun oscEnd(
+/**
+ * Onde termina o controle de texto que começa em [from] (logo depois do introdutor): o último índice dele, ou -1 se não
+ * fechou. O OSC (`ESC ]`) fecha em BEL ou `ESC \`; os demais (APC `ESC _`, DCS `ESC P`, SOS `ESC X`, PM `ESC ^`) só em
+ * `ESC \`. Nenhum atravessa a linha: descarta o que já leu.
+ */
+private fun stringEnd(
     input: String,
     from: Int,
+    belCloses: Boolean,
 ): Int {
     for (index in from until input.length) {
-        if (input[index] == BEL) return index
+        if (belCloses && input[index] == BEL) return index
         if (input[index] == ESC) {
             if (index + 1 >= input.length) return -1
             if (input[index + 1] == '\\') return index + 1
@@ -247,8 +252,9 @@ fun readAnsi(
                 }
                 if (input[end] == 'm') current = applySgr(current, input.substring(index + 2, end))
                 index = end + 1
-            } else if (next == ']') {
-                val end = oscEnd(input, index + 2)
+            } else if (next == ']' || next == '_' || next == 'P' || next == 'X' || next == '^') {
+                // Controle de texto: a carga dele nunca chega à tela, nem partida entre dois trechos.
+                val end = stringEnd(input, index + 2, next == ']')
                 if (end == -1) {
                     flush()
                     return carry(index)

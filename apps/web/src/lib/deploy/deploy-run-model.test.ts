@@ -39,8 +39,8 @@ describe("rótulos dos estados", () => {
     expect(states.map(deployStepStateLabel)).toEqual(["na fila", "executando", "feito", "falhou", "interrompida", "aviso", "pulada"]);
   });
 
-  it("a sessão tem quatro estados", () => {
-    expect((["failed", "running", "passed", "pending"] as const).map(deploySessionStateLabel)).toEqual(["falhou", "executando", "feito", "na fila"]);
+  it("a sessão tem cinco estados", () => {
+    expect((["failed", "running", "stopped", "passed", "pending"] as const).map(deploySessionStateLabel)).toEqual(["falhou", "executando", "interrompida", "feito", "na fila"]);
   });
 });
 
@@ -56,6 +56,9 @@ describe("estado da sessão a partir das etapas", () => {
     ["falhou se alguma falhou e as outras foram interrompidas", ["failed", "stopped"], "failed"],
     ["executando se alguma roda e nenhuma falhou", ["passed", "running", "pending"], "running"],
     ["feito se todas terminaram sem falha, com aviso e puladas", ["passed", "warning", "skipped"], "passed"],
+    ["interrompida (terminal) com uma só etapa interrompida", ["stopped"], "stopped"],
+    ["interrompida se há etapa interrompida, mesmo com outras na fila ou feitas", ["passed", "stopped", "pending"], "stopped"],
+    ["executando ganha da interrompida", ["stopped", "running"], "running"],
     ["na fila se ainda há etapa por começar", ["passed", "pending"], "pending"],
     ["na fila se nenhuma começou", ["pending", "pending"], "pending"],
     ["na fila sem etapas", [], "pending"],

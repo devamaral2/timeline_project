@@ -197,7 +197,7 @@ class DeployTaskViewModel
                     updateContent {
                         it.copy(
                             task = loadedTask ?: it.task,
-                            run = loadedRun ?: it.run,
+                            run = pulledRun(it.run, loadedRun),
                             now = if (loadedTask != null || loadedRun != null) clock.now() else it.now,
                             pullNotice = if (loadedTask != null && loadedRun != null) null else FAILED_AGENT_PULL_NOTICE,
                         )
@@ -209,6 +209,20 @@ class DeployTaskViewModel
                 }
             }
         }
+
+        /**
+         * O instantâneo que o puxar guarda: o lido, salvo se ele ainda diz `running` e a batida (que correu enquanto o puxar
+         * lia) já guardou a execução terminada: o terminal não volta a rodar por uma leitura velha.
+         */
+        private fun pulledRun(
+            stored: DeployRun,
+            pulled: DeployRun?,
+        ): DeployRun =
+            when {
+                pulled == null -> stored
+                isDeployRunning(pulled) && !isDeployRunning(stored) -> stored
+                else -> pulled
+            }
 
         /** A tela está à vista (resumida) ou não: a releitura só anda com ela à vista. */
         fun setVisible(value: Boolean) {

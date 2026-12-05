@@ -592,6 +592,91 @@
       ]
     },
     {
+      "name": "stringControls",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 57,
+            "text": "a\u001b_carga apc\u001b\\b\u001bPcarga dcs\u001b\\c\u001bXcarga sos\u001b\\d\u001b^carga pm\u001b\\e\n",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 57,
+            "bytes": 16,
+            "text": "f\u001b_carga partida",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          },
+          {
+            "offset": 73,
+            "bytes": 4,
+            "text": "\u001b\\g\n",
+            "receivedAt": "2026-12-04T13:01:50.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "abcde",
+              "tone": "plain"
+            }
+          ]
+        },
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "fg",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "escapeOnlyThenGap",
+      "args": [
+        [
+          {
+            "offset": 0,
+            "bytes": 5,
+            "text": "\u001b[31m",
+            "receivedAt": "2026-12-04T13:01:30.000Z"
+          },
+          {
+            "offset": 10,
+            "bytes": 3,
+            "text": "OK\n",
+            "receivedAt": "2026-12-04T13:01:40.000Z"
+          }
+        ]
+      ],
+      "result": [
+        {
+          "time": null,
+          "cut": true,
+          "segments": [
+            {
+              "text": "[… trecho cortado pelo limite de tamanho do log …]",
+              "tone": "dim"
+            }
+          ]
+        },
+        {
+          "time": "10:01",
+          "segments": [
+            {
+              "text": "OK",
+              "tone": "plain"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "openLine",
       "args": [
         [

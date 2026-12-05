@@ -88,13 +88,17 @@ fun deployLogLines(
     var ansi = INITIAL_ANSI_STATE
     var end = 0L
 
+    // Já passou algum pedaço (mesmo que só de escapes, sem linha visível): só então um salto do deslocamento é corte.
+    var seen = false
+
     for (chunk in chunks) {
-        if (chunk.offset > end && (lines.isNotEmpty() || open != null)) {
+        if (chunk.offset > end && seen) {
             open?.let { lines += it.toLine() }
             open = null
             lines += DeployLogLine(time = null, segments = listOf(DeployLogSegment(DEPLOY_LOG_CUT_MARK, DeployLogTone.Dim)), cut = true)
             ansi = INITIAL_ANSI_STATE
         }
+        seen = true
         end = chunk.offset + chunk.bytes
         var time: String? = if (open != null) null else formatTime(chunk.receivedAt)
         val read = readAnsi(ansi, chunk.text)

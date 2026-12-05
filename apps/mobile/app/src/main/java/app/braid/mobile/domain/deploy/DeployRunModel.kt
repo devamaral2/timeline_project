@@ -24,12 +24,16 @@ const val DEPLOY_TIMER_NOTICE = "O commit ficou marcado como falho: o timer não
 /** Os estados em que a etapa terminou sem falha: o aviso é feito, e a pulada não precisou rodar. */
 private val FINISHED_WITHOUT_FAILURE = setOf(DeployStepState.Passed, DeployStepState.Warning, DeployStepState.Skipped)
 
-/** Falhou se alguma etapa falhou; senão executando se alguma roda; senão feito se todas terminaram sem falha; senão na fila. */
+/**
+ * Falhou se alguma etapa falhou; senão executando se alguma roda; senão interrompida (estado terminal) se alguma etapa
+ * foi interrompida; senão feito se todas terminaram sem falha; senão na fila.
+ */
 fun deploySessionState(session: DeploySession): DeploySessionState {
     val states = session.steps.map { it.state }
     return when {
         DeployStepState.Failed in states -> DeploySessionState.Failed
         DeployStepState.Running in states -> DeploySessionState.Running
+        DeployStepState.Stopped in states -> DeploySessionState.Stopped
         states.isNotEmpty() && states.all { it in FINISHED_WITHOUT_FAILURE } -> DeploySessionState.Passed
         else -> DeploySessionState.Pending
     }

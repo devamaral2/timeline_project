@@ -89,6 +89,10 @@ test("a execução em curso: topo sem situação, andamento com contagem e barra
   expect(within(progress).getByText("2 de 6 etapas")).toBeInTheDocument();
   expect(within(progress).getByText("3 min 00 s")).toBeInTheDocument();
   expect(within(progress).getByRole("progressbar", { name: "2 de 6 etapas" })).toHaveAttribute("aria-valuenow", "2");
+  // A contagem é uma região de status educada; o cronômetro fica fora dela (não anuncia o relógio a cada segundo).
+  const count = within(progress).getByRole("status");
+  expect(count).toHaveTextContent("2 de 6 etapas");
+  expect(count).not.toContainElement(within(progress).getByText("3 min 00 s"));
   expect(within(progress).getByText("Começou às 10:00")).toBeInTheDocument();
 
   const info = screen.getByRole("region", { name: "Informações" });

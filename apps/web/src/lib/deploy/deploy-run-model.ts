@@ -6,7 +6,7 @@ import type { DeployRunSnapshot, DeployRunStatus, DeploySession, DeployStep, Dep
  * Informações e de Falha. O Android porta esta função e a confere por fixture gerada daqui.
  */
 
-export type DeploySessionState = "failed" | "running" | "passed" | "pending";
+export type DeploySessionState = "failed" | "running" | "stopped" | "passed" | "pending";
 
 const STEP_STATE_LABELS: Record<DeployStepState, string> = {
   pending: "na fila",
@@ -21,6 +21,7 @@ const STEP_STATE_LABELS: Record<DeployStepState, string> = {
 const SESSION_STATE_LABELS: Record<DeploySessionState, string> = {
   failed: "falhou",
   running: "executando",
+  stopped: "interrompida",
   passed: "feito",
   pending: "na fila",
 };
@@ -44,11 +45,15 @@ export function deploySessionStateLabel(state: DeploySessionState): string {
   return SESSION_STATE_LABELS[state];
 }
 
-/** Falhou se alguma etapa falhou; senão executando se alguma roda; senão feito se todas terminaram sem falha; senão na fila. */
+/**
+ * Falhou se alguma etapa falhou; senão executando se alguma roda; senão interrompida (estado terminal) se alguma etapa
+ * foi interrompida; senão feito se todas terminaram sem falha; senão na fila.
+ */
 export function deploySessionState(session: DeploySession): DeploySessionState {
   const states = session.steps.map((step) => step.state);
   if (states.includes("failed")) return "failed";
   if (states.includes("running")) return "running";
+  if (states.includes("stopped")) return "stopped";
   if (states.length > 0 && states.every((state) => FINISHED_WITHOUT_FAILURE.has(state))) return "passed";
   return "pending";
 }

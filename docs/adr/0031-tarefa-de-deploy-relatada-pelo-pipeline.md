@@ -96,8 +96,13 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
 
 15. **O pipeline relata `interrupted`.** `SIGTERM` e `SIGINT` (o `systemctl stop`, o desligamento, o Ctrl-C) fecham a
     execução como `interrupted` (`reportInterruptions`, em `scripts/pipeline/run.mjs`): a etapa que rodava vira `stopped`, o
-    relator esvazia o que falta (até o prazo de 5 minutos, nunca além) e só então o processo sai com o próprio sinal; um
-    segundo sinal sai na hora. A API aceita esse instantâneo sem esperar o log (decisão 9) e o repetido segue 200.
+    **trabalho é cancelado** (as etapas em andamento recebem SIGTERM e nenhuma etapa nova inicia: o `main` para com
+    `PipelineInterrupted`, sem marcar o commit como falho nem como implantado), o relator esvazia o que falta por até 30 s
+    (`INTERRUPT_DRAIN_MS`, menor que os 5 minutos do esvaziamento de saída) e só então o processo sai com o próprio sinal; um
+    segundo sinal sai na hora. O prazo curto cabe no `TimeoutStopSec=60` que o `install.sh` grava na unit: sem ele valeria os
+    90 s padrão do systemd, e um esvaziamento de 5 minutos seria cortado pelo SIGKILL. O que não subir nesses 30 s fica
+    para a varredura da API, que fecha a execução como interrompida em 10 minutos. A API aceita esse instantâneo sem esperar
+    o log (decisão 9) e o repetido segue 200.
 16. **As etapas que não rodaram ficam `pending`**, na tela "na fila", tanto na execução interrompida pelo pipeline quanto na
     varrida pela API. Não viram `skipped`: foi a interrupção que decidiu que não rodariam, não o pipeline. `skipped` fica
     para o que uma falha deixou sem rodar.
@@ -110,14 +115,63 @@ rodando, em que etapa está nem por que falhou. O computador de casa não abre p
 19. **A redação é limitada.** O relator troca por `***` a chave do dispositivo, o token do 1Password, qualquer `bdk_...`,
     `Bearer <token>` e os valores de segredo que o 1Password carregou. Não cobre um segredo arbitrário que um comando
     imprima: as etapas rodam sem o 1Password e sem a chave do relato, então não deveriam conhecê-lo, mas o log local e o
-    enviado trazem o que a etapa escreveu.
+    enviado trazem o que a etapa escreveu. A redação age só nos campos de texto livre do instantâneo (mensagem do commit,
+    conclusão e notas das etapas) e no texto do log, nunca em status, identidades de etapa ou nomes (um segredo igual a
+    `running` não pode virar `status: "***"`). Num corte forçado de linha longa o relator lê uma margem de 4 KiB além da janela
+    e move o corte para antes (ou depois) de qualquer trecho que a redação trocaria, então uma credencial, ou um `Bearer` e
+    o token dele, nunca fica dividida entre dois pedaços. O limite que sobra: uma credencial de linha sem espaço maior que a
+    janela mais a margem (cerca de 52 KiB) ainda pode vazar a cauda.
+
+## Endurecimento da revisão do PR #258 (segunda rodada)
+
+20. **O destino exige HTTPS fora de loopback.** A chave vai no primeiro pedido: `http` só vale para `localhost`,
+    `*.localhost`, `127.0.0.0/8` e `[::1]`; qualquer outro endereço `http` é recusado na leitura do destino (o relato fica
+    desligado, com aviso). O relator também não segue redirecionamento (`redirect: "error"`): um 307/308 reenviaria o corpo
+    (mensagem do commit, log) a outro endereço, então ele desliga o relato com um aviso pedindo o endereço final do gateway.
+21. **A execução é registrada antes do log.** A API recusa log de execução que nenhum instantâneo criou (404). Se o primeiro
+    instantâneo falha e o pipeline termina antes do reenvio, o relator manda primeiro um instantâneo `running` (o estado mais
+    novo reaberto) e só depois, com a API confirmando, sobe o log e o instantâneo final; sem isso o final esperaria um log
+    que a API não aceita, até o esvaziamento desistir sem tarefa nenhuma. Desistir do registro (400, janela esgotada) encerra
+    a espera e o fluxo segue como antes.
+22. **Erro de E/S do log não é linha incompleta.** `readChunk` lança quando o arquivo não abre ou não lê; o envio recua com o
+    mesmo recuo do restante, mas com orçamento próprio e curto (4 tentativas, cerca de 15 s) em vez da janela de 10 minutos da
+    API: um arquivo ilegível não melhora esperando a rede, e esperar mais seguraria o instantâneo final até o esvaziamento
+    desistir. Esgotado o orçamento, descarta o log daquela etapa com um aviso e o instantâneo declara só os bytes confirmados.
+23. **O instantâneo terminal aceito não é substituído.** Com a tarefa `completed` ou `failed`, um relato posterior (até o de
+    mesmo status terminal) responde 200 com a mesma tarefa e não regrava o instantâneo: o detalhe não volta a um estado mais
+    velho. O 410 da interrompida segue igual.
+24. **Log de execução removida é 410.** Depois da retenção a varredura não revisita a execução, então um pedaço novo (no
+    deslocamento atual) de uma execução com `logs_removed_at` responde 410 e nada é guardado nem lido; para o relator o 410
+    é definitivo, como o da interrompida. A operação de relato documenta também o 409 (log declarado ainda incompleto: o
+    relator manda o que falta e repete).
+25. **O teto do log não carrega os pedaços no JavaScript a cada anexo.** `trim` soma `text_bytes` por agregação no SQLite e só
+    lê a lista de pedaços quando a etapa passa do teto; a execução comum nunca passa. A soma ainda visita as linhas de
+    pedaço da etapa a cada anexo (custo linear, com constante menor). Com a etapa já no teto, cada anexo ainda lê a lista
+    (no máximo 1 MiB de texto, algumas centenas de linhas): custo limitado, aceito; guardar o total em `deploy_step_logs`
+    exigiria outra migration e fica para quando isso doer.
+26. **O esvaziamento fica dentro do lock do pipeline.** O relator termina de subir (até 5 minutos na saída normal, 30 s num
+    sinal) antes de o processo sair, então o `flock` do `run.sh` segue tomado nesse tempo. O custo é adiar o próximo deploy
+    em até 5 minutos quando a API do Braid está fora (o timer só roda de novo a cada 2 minutos e uma invocação com o lock
+    ocupado sai sem fazer nada); o deploy corrente e o commit marcado como implantado não esperam o relato. Separar o relato
+    em outro processo, fora do lock, traria um processo órfão e um segundo ciclo de vida para um espelho que nunca deve
+    segurar o pipeline: não vale. Se um dia a espera incomodar, o remédio é baixar o `drainMs` de saída.
+27. **O 1Password precisa do `pnpm install` do clone.** O carregador usa o SDK do 1Password, que só existe depois do
+    `pnpm install --frozen-lockfile` do clone; na primeira execução de um clone novo o `install` roda depois da resolução do
+    destino e o relato fica desligado nessa execução, com um aviso que diz isso (`ERR_MODULE_NOT_FOUND`), voltando na
+    seguinte. A chave por variável de ambiente não depende do SDK. Para ter relato já na primeira vez, rode
+    `pnpm install --frozen-lockfile` no clone antes de ligar o timer.
+28. **Limite conhecido: a lista de linhas do log no web não é virtualizada.** O log guardado é limitado (1 MiB por etapa),
+    então a lista fica no máximo na casa das dezenas de milhares de linhas; o Android usa `LazyColumn`. Virtualizar o web
+    fica para quando um log real pesar na rolagem do celular.
 
 ## As telas
 
 O detalhe do deploy no web e no Android lê o instantâneo (`GET /api/tasks/:taskId/deploy`) e o log da etapa por
 deslocamento (decisão 10). O painel de log mostra as cores do terminal, a hora de chegada, "Ao vivo" e o seguir do fim, e
-"Log removido" depois da retenção. O Android porta as regras puras do web (`deploy-log-model`), conferidas contra uma
-fixture gerada da função TypeScript.
+"Log removido" depois da retenção. O Android porta as regras puras do web (`deploy-log-model`, `ansi`,
+`deploy-run-model`), conferidas contra fixtures geradas das funções TypeScript. A sessão com uma etapa interrompida
+(`stopped`, sem etapa falha nem rodando) tem estado próprio e terminal, "interrompida", em vez de "na fila". Um salto no
+deslocamento do log é detectado pelos bytes, não pelas linhas visíveis (um prefixo só de escapes também recebe o corte).
 
 ## Alternativas rejeitadas
 

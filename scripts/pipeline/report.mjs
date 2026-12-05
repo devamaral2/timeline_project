@@ -27,6 +27,11 @@ const MIN_SECRET_LENGTH = 6;
 // 512 KiB do gateway. A janela lida do arquivo e menor, e e encolhida ate o texto redigido caber.
 const LOG_CHUNK_MAX_BYTES = 64 * 1024;
 const LOG_WINDOW_BYTES = 48 * 1024;
+// Quanto alem da janela o relator le so para ver se uma credencial atravessa o corte (um segredo nao e partido entre
+// dois pedacos). Uma credencial maior que isso, de uma linha sem espaco, ainda pode vazar a cauda: limite documentado.
+const LOG_LOOKAHEAD_BYTES = 4096;
+// Tentativas de ler um log que falha (erro de E/S): com o recuo de 1, 2, 4 e 8 s, cerca de 15 s.
+const READ_FAILURE_ATTEMPTS = 4;
 const LOG_SEGMENT = "steps";
 
 export const defaultWarn = (message) => console.warn(`[relato de deploy] ${message}`);
@@ -52,6 +57,14 @@ export function withoutReportSecrets(env) {
 
 export const triggerOf = (options) => (options.ifChanged ? "timer" : "manual");
 
+/** `localhost` (e `*.localhost`), 127.0.0.0/8 e `::1`: o unico lugar onde a chave pode ir sem TLS. */
+function isLoopback(hostname) {
+  const host = hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host === "[::1]") return true;
+  const octets = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  return octets !== null && Number(octets[1]) === 127 && octets.slice(1).every((octet) => Number(octet) <= 255);
+}
+
 /**
  * O par endereco da API + chave de dispositivo, lido de um ambiente.
  * @returns {{ state: "ready", url: string, key: string } | { state: "absent" } | { state: "partial", missing: string[] } | { state: "invalid", reason: string }}
@@ -68,7 +81,11 @@ export function readReportTarget(env) {
     return { state: "invalid", reason: `${URL_VAR} nao e um endereco valido` };
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return { state: "invalid", reason: `${URL_VAR} precisa ser http ou https` };
+    return { state: "invalid", reason: `${URL_VAR} precisa ser https (http so em loopback)` };
+  }
+  // A chave de dispositivo vai no primeiro pedido: sem TLS qualquer ponto do caminho a le e a reusa.
+  if (parsed.protocol === "http:" && !isLoopback(parsed.hostname)) {
+    return { state: "invalid", reason: `${URL_VAR} precisa ser https: http so vale em loopback (localhost, 127.0.0.1, [::1])` };
   }
   if (!key.startsWith(KEY_PREFIX)) return { state: "invalid", reason: `${KEY_VAR} precisa comecar com ${KEY_PREFIX}` };
   return { state: "ready", url: url.replace(/\/+$/, ""), key };
@@ -128,6 +145,12 @@ export async function resolveReportTarget({
     }
     return interpret(readReportTarget(loaded?.env ?? {}), true, loaded);
   } catch (error) {
+    // O carregador usa o SDK do 1Password, que so existe depois do `pnpm install` do clone: na primeira execucao de um
+    // clone novo o `install` roda DEPOIS desta resolucao, e o relato so volta na execucao seguinte.
+    if (error?.code === "ERR_MODULE_NOT_FOUND") {
+      safeWarn(warn, "o carregador do 1Password precisa das dependencias do clone (pnpm install), que esta execucao ainda esta instalando; o deploy segue sem relato e ele volta na proxima execucao.");
+      return null;
+    }
     safeWarn(warn, `${redact(String(error?.message ?? error), secrets)}; o deploy segue sem relato.`);
     return null;
   } finally {
@@ -159,6 +182,44 @@ export function redact(text, secrets = []) {
   return out
     .replace(new RegExp(`${KEY_PREFIX}[A-Za-z0-9_-]+`, "g"), "***")
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/g, "***");
+}
+
+/**
+ * Onde, em `bytes`, ha algo que `redact` trocaria: valores de segredo, chaves de dispositivo e `Bearer <token>`. Olha os
+ * BYTES (latin1, um caractere por byte), entao os indices sao deslocamentos do arquivo. Devolve intervalos [inicio, fim)
+ * unidos e ordenados.
+ */
+export function redactionSpans(bytes, secrets = []) {
+  const text = bytes.toString("latin1");
+  const found = [];
+  for (const secret of secrets) {
+    if (typeof secret !== "string" || secret.length < MIN_SECRET_LENGTH) continue;
+    const needle = Buffer.from(secret, "utf8").toString("latin1");
+    for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) found.push([at, at + needle.length]);
+  }
+  for (const pattern of [new RegExp(`${KEY_PREFIX}[A-Za-z0-9_-]+`, "g"), /Bearer[ \t\r\n\f\v]+[A-Za-z0-9._~+/=-]{8,}/g]) {
+    for (const match of text.matchAll(pattern)) found.push([match.index, match.index + match[0].length]);
+  }
+  found.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [start, end] of found) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
+/**
+ * Move o corte `cut` (deslocamento em `data`) para que nenhuma credencial fique dividida entre dois pedacos: se ele cai
+ * dentro de um trecho que a redacao troca, recua para o comeco do trecho; se o trecho comeca em zero, avanca para o fim.
+ * `eof` diz que `data` vai ate o fim do arquivo (sem isso, um trecho que encosta no fim dos dados pode continuar).
+ */
+export function safeCut(data, cut, eof, secrets = []) {
+  for (const [start, end] of redactionSpans(data, secrets)) {
+    if (start < cut && (cut < end || (cut === end && end === data.length && !eof))) return start > 0 ? start : end;
+  }
+  return cut;
 }
 
 const STATUS = { running: "running", passed: "completed", failed: "failed", interrupted: "interrupted" };
@@ -235,7 +296,7 @@ const RETRY_STATUSES = new Set([404, 409, 429]);
  *   relator. `secrets` sao valores a esconder, alem da chave do destino e dos que o 1Password entregou. `logDir` e a
  *   pasta dos arquivos de log das etapas (sem ela o relator nao manda log e declara `logBytes` zero); `logMs` e o
  *   compasso do log (~2 s) e `logWindowBytes` o quanto do arquivo cada pedaco le no maximo.
- * @returns {{ observe: (state: object) => void, drain: () => Promise<void>, runId: string }}
+ * @returns {{ observe: (state: object) => void, drain: (options?: { timeoutMs?: number }) => Promise<void>, runId: string }}
  */
 export function createDeployReporter({
   target,
@@ -260,6 +321,9 @@ export function createDeployReporter({
   let latest = null;
   let version = 0;
   let sentVersion = 0;
+  // A API ja confirmou (ou o relator desistiu de esperar) o registro da execucao: antes disso nenhum log sobe, porque a
+  // API recusa log de execucao que nenhum instantaneo criou, e o final espera o log.
+  let registered = false;
   let active = false;
   let sleeper = null;
   const idleWaiters = [];
@@ -347,16 +411,21 @@ export function createDeployReporter({
 
   // O instantaneo final espera o log inteiro: a API so o aceita com o log que ele declara.
   const snapshotReady = () => {
-    if (latest === null || latest.status === "running") return true;
+    if (latest === null || latest.status === "running" || !registered) return true;
     for (const entry of logs.values()) if (!entry.dead && entry.confirmed < entry.size) return false;
     return true;
   };
 
   function nextWork() {
     if (version !== sentVersion && snapshotReady()) return { kind: "snapshot" };
+    if (!registered) return null;
     for (const [name, entry] of logs) if (logWork(entry)) return { kind: "log", name, entry };
     return null;
   }
+
+  // Enquanto a API nao registrou a execucao, o que se manda e um instantaneo `running` (o proprio, se ainda corre; senao
+  // o mais novo reaberto): o final, que espera o log, so vai depois dele.
+  const registration = () => (latest.status === "running" ? latest : { ...latest, status: "running", finishedAt: null, conclusion: null });
 
   const idle = () => !active && (closed || nextWork() === null);
 
@@ -378,19 +447,27 @@ export function createDeployReporter({
         const track = tries.get(key) ?? { attempt: 0, windowStart: now() };
         tries.set(key, track);
         const sending = version;
-        const outcome = work.kind === "snapshot" ? await post(latest) : await sendLog(work.name, work.entry);
+        const registering = work.kind === "snapshot" && !registered && latest.status !== "running";
+        const outcome = work.kind === "snapshot" ? await post(registering ? registration() : latest) : await sendLog(work.name, work.entry);
         if (closed) break;
         if (outcome === "disable") return shutdown();
         if (outcome === "retry") {
-          if (now() - track.windowStart < retryWindowMs) {
+          // Falha de leitura do arquivo local nao some esperando a API: tem orcamento proprio e curto (~15 s com o recuo
+          // normal), senao o log quebrado seguraria o instantaneo final ate o esvaziamento desistir.
+          const readFailure = work.kind === "log" && work.entry.readFailed;
+          if (readFailure ? track.attempt < READ_FAILURE_ATTEMPTS : now() - track.windowStart < retryWindowMs) {
             await sleep(Math.min(backoff.maxMs, backoff.initialMs * 2 ** track.attempt++));
             continue;
           }
           if (work.kind === "snapshot") say(`a API nao respondeu em ${Math.round(retryWindowMs / 60_000)} min; o relator desistiu desta atualizacao.`);
-          else giveUpLog(work.name, work.entry, `a API nao respondeu em ${Math.round(retryWindowMs / 60_000)} min`);
+          else giveUpLog(work.name, work.entry, work.entry.readFailed ? "nao foi possivel ler o arquivo do log" : `a API nao respondeu em ${Math.round(retryWindowMs / 60_000)} min`);
         } else if (outcome === "ok") warned.delete("retry");
         else if (outcome === "drop" && work.kind === "log") giveUpLog(work.name, work.entry, "a API recusou o pedaco");
-        if (work.kind === "snapshot") sentVersion = sending;
+        if (work.kind === "snapshot") {
+          // Desistir (400, janela esgotada) tambem encerra a espera pelo registro: o que vem depois segue o fluxo normal.
+          registered = true;
+          if (!registering) sentVersion = sending;
+        }
         tries.delete(key);
       }
     } finally {
@@ -417,6 +494,8 @@ export function createDeployReporter({
         method: "PUT",
         headers: { authorization: `Bearer ${destination.key}`, "content-type": "application/json" },
         body: payload,
+        // Um 307/308 reenviaria o corpo (mensagem de commit, log) a outro endereco: o relato nunca segue redirecionamento.
+        redirect: "error",
         signal: AbortSignal.any([AbortSignal.timeout(requestTimeoutMs), teardown.signal]),
       });
       const { status } = response;
@@ -432,9 +511,10 @@ export function createDeployReporter({
         return { outcome: "retry", status, json };
       }
       if (status === 410) {
-        // A API deu esta execucao como interrompida (sem relato por 10 minutos) e ela e final: o computador que voltou
-        // nao a reabre. Nao ha o que repetir; o relato desta execucao acaba e o deploy segue.
-        say("a API deu esta execucao como interrompida (sem relato por 10 minutos) e ela nao reabre; o relato foi desligado e o deploy segue.");
+        // A API deu esta execucao como interrompida (sem relato por 10 minutos) ou ja removeu o log dela (retencao de 30
+        // dias), e as duas coisas sao finais: o computador que voltou nao a reabre. Nao ha o que repetir; o relato desta
+        // execucao acaba e o deploy segue.
+        say("a API deu esta execucao como interrompida (sem relato por 10 minutos, ou com o log ja removido) e ela nao reabre; o relato foi desligado e o deploy segue.");
         return { outcome: "disable", status, json };
       }
       if (status === 401 || status === 403) {
@@ -444,6 +524,10 @@ export function createDeployReporter({
       sayOnce(`drop-${dropLabel}-${status}`, `a API recusou ${dropLabel} (${status}); esta atualizacao foi descartada.`);
       return { outcome: "drop", status, json };
     } catch (error) {
+      if (/redirect/i.test(String(error?.cause?.message ?? ""))) {
+        say("a API respondeu com um redirecionamento, que o relator nao segue (o corpo iria a outro endereco); o relato foi desligado e o deploy segue. Configure o endereco final do gateway.");
+        return { outcome: "disable", status: 0, json: null };
+      }
       if (!closed) sayOnce("retry", `falha ao falar com a API (${error?.cause?.code ?? error?.name ?? "erro"}); tentando de novo.`);
       return { outcome: "retry", status: 0, json: null };
     }
@@ -452,21 +536,29 @@ export function createDeployReporter({
   // "ok" | "retry" | "drop" | "disable"
   async function post(snapshot) {
     const secretsNow = allSecrets();
+    // So o texto livre (mensagem do commit, conclusao, notas) e redigido: status, identidades e nomes sao do protocolo, e
+    // trocar um deles por `***` faria a API recusar o instantaneo ou o log perder a etapa.
+    const scrub = (text) => (typeof text === "string" ? redact(text, secretsNow) : text);
     const withSizes = {
       ...snapshot,
+      message: scrub(snapshot.message),
+      conclusion: scrub(snapshot.conclusion),
       sessions: snapshot.sessions.map((session) => ({
         ...session,
-        steps: session.steps.map((step) => ({ ...step, logBytes: declaredBytes(step.id) })),
+        steps: session.steps.map((step) => ({ ...step, note: scrub(step.note), logBytes: declaredBytes(step.id) })),
       })),
     };
-    const body = JSON.stringify(withSizes, (_key, value) => (typeof value === "string" ? redact(value, secretsNow) : value));
+    const body = JSON.stringify(withSizes);
     return (await request(`${REPORT_PATH}/${encodeURIComponent(runId)}`, body, { dropLabel: "o relato" })).outcome;
   }
 
   /**
    * Le do arquivo, a partir do confirmado, o proximo pedaco: ate `logWindowBytes`, cortado na ultima linha inteira (a
    * linha pela metade espera, a menos que a etapa tenha acabado), sem partir um caractere UTF-8, sem NUL e com os
-   * segredos trocados. O texto redigido tem de caber no teto do pedaco: senao a janela encolhe.
+   * segredos trocados. O corte nunca cai no meio de uma credencial (le uma margem alem da janela para ver), e o texto
+   * redigido tem de caber no teto do pedaco: senao a janela encolhe.
+   * Devolve `null` quando nao ha o que mandar ainda (arquivo sem bytes novos, ou linha ainda incompleta) e LANCA quando
+   * o arquivo nao abre ou nao le: erro de E/S nao e linha incompleta.
    */
   async function readChunk(entry) {
     let handle;
@@ -476,29 +568,33 @@ export function createDeployReporter({
       entry.size = Math.max(entry.size, size);
       if (size <= entry.confirmed) return null;
       const complete = entry.finished || flushAll();
-      let window = Math.min(logWindowBytes, size - entry.confirmed);
+      const available = size - entry.confirmed;
+      let window = Math.min(logWindowBytes, available);
       for (;;) {
-        const buffer = Buffer.alloc(window);
-        const { bytesRead } = await handle.read(buffer, 0, window, entry.confirmed);
-        let usable = bytesRead;
-        const atEnd = entry.confirmed + bytesRead >= size;
+        const length = Math.min(window + LOG_LOOKAHEAD_BYTES, available);
+        const buffer = Buffer.alloc(length);
+        const { bytesRead } = await handle.read(buffer, 0, length, entry.confirmed);
+        const data = buffer.subarray(0, bytesRead);
+        const eof = entry.confirmed + bytesRead >= size;
+        const span = Math.min(window, bytesRead);
+        const atEnd = eof && span === bytesRead;
+        let usable = span;
         if (!(atEnd && complete)) {
-          const newline = buffer.subarray(0, bytesRead).lastIndexOf(0x0a);
+          const newline = data.subarray(0, span).lastIndexOf(0x0a);
           if (newline >= 0) usable = newline + 1;
           else if (atEnd) {
             // A ultima linha do arquivo ainda esta sendo escrita: espera o arquivo crescer.
             entry.stalledAt = size;
             return null;
           } else {
-            usable = forcedCut(buffer, bytesRead);
+            usable = forcedCut(data, span);
           }
+          usable = Math.max(1, safeCut(data, usable, eof, allSecrets()));
         }
-        const text = redact(new TextDecoder("utf-8").decode(buffer.subarray(0, usable)).replaceAll("\0", ""), allSecrets());
+        const text = redact(new TextDecoder("utf-8").decode(data.subarray(0, usable)).replaceAll("\0", ""), allSecrets());
         if (Buffer.byteLength(text, "utf8") <= LOG_CHUNK_MAX_BYTES || usable <= 1) return { offset: entry.confirmed, bytes: usable, text };
         window = Math.max(1, Math.floor(usable / 2));
       }
-    } catch {
-      return null;
     } finally {
       await handle?.close().catch(() => {});
     }
@@ -507,7 +603,15 @@ export function createDeployReporter({
   // "ok" | "retry" | "drop" | "disable"
   async function sendLog(name, entry) {
     if (entry.chunk === null) {
-      entry.chunk = await readChunk(entry);
+      try {
+        entry.chunk = await readChunk(entry);
+      } catch (error) {
+        // Erro de E/S (o arquivo sumiu, nao le): recua e tenta de novo; sem recuperar na janela, o log da etapa para.
+        entry.readFailed = true;
+        sayOnce(`read-${name}`, `nao foi possivel ler o log da etapa ${name} (${error?.code ?? error?.name ?? "erro"}); tentando de novo.`);
+        return "retry";
+      }
+      entry.readFailed = false;
       if (entry.chunk === null) return "ok";
     }
     const { offset, bytes, text } = entry.chunk;
@@ -537,7 +641,7 @@ export function createDeployReporter({
         latest = snapshotOf(state, { trigger });
         if (logDir) {
           for (const step of state.groups.flatMap((group) => group.steps)) {
-            const entry = logs.get(step.name) ?? { file: join(logDir, step.log ?? `${step.name}.log`), confirmed: 0, size: 0, chunk: null, dead: false, finished: false, stalledAt: -1 };
+            const entry = logs.get(step.name) ?? { file: join(logDir, step.log ?? `${step.name}.log`), confirmed: 0, size: 0, chunk: null, dead: false, finished: false, stalledAt: -1, readFailed: false };
             logs.set(step.name, entry);
             entry.finished = step.status !== "pending" && step.status !== "running";
             if (step.status !== "pending") entry.size = sizeOf(entry.file);
@@ -550,19 +654,19 @@ export function createDeployReporter({
         sayOnce("observe", `nao foi possivel montar o instantaneo: ${error?.message ?? error}`);
       }
     },
-    /** Espera o que falta enviar por ate `drainMs`; estourado o prazo, avisa e desmonta tudo. Nunca lanca. */
-    async drain() {
+    /** Espera o que falta enviar por ate `timeoutMs` (padrao `drainMs`); estourado o prazo, avisa e desmonta tudo. Nunca lanca. */
+    async drain({ timeoutMs = drainMs } = {}) {
       try {
         if (!idle()) {
           let timer;
           const timedOut = await Promise.race([
             new Promise((resolve) => idleWaiters.push(() => resolve(false))),
             new Promise((resolve) => {
-              timer = setTimeout(resolve, drainMs, true);
+              timer = setTimeout(resolve, timeoutMs, true);
             }),
           ]);
           clearTimeout(timer);
-          if (timedOut) say(`prazo de esvaziamento estourado (${Math.round(drainMs / 1000)}s); o resultado do deploy nao muda.`);
+          if (timedOut) say(`prazo de esvaziamento estourado (${Math.round(timeoutMs / 1000)}s); o resultado do deploy nao muda.`);
         }
       } catch {}
       shutdown();

@@ -37,6 +37,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** O detalhe da tarefa de deploy pela rede: a leitura da tarefa e do instantâneo, a sessão e a etapa abertas e a releitura a cada 3 s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -335,6 +337,40 @@ class DeployTaskViewModelTest {
 
             assertEquals("Não foi possível atualizar a tarefa. Tente novamente.", failed.pullNotice)
             assertEquals(DeployRunStatus.Running, failed.run.status)
+        }
+
+    @Test
+    fun `a pull that read the run before the poll saw it finish does not bring the running run back`() =
+        runTest {
+            val pullRead = CountDownLatch(1)
+            val releasePull = CountDownLatch(1)
+            var runCalls = 0
+            backend.route("GET", taskPath, fixture("task-detail-deploy"))
+            backend.route("GET", runPath) {
+                when (++runCalls) {
+                    // A do puxar: lê o instantâneo `running` e só responde depois de a batida ver o fim.
+                    2 -> {
+                        pullRead.countDown()
+                        releasePull.await(5, TimeUnit.SECONDS)
+                        fixture("deploy-run-running")
+                    }
+                    1 -> fixture("deploy-run-running")
+                    else -> fixture("deploy-run-completed")
+                }
+            }
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.content()
+
+            viewModel.pull()
+            withContext(Dispatchers.Default) { assertTrue(pullRead.await(5, TimeUnit.SECONDS)) }
+            advanceTimeBy(3_000)
+            runCurrent()
+            viewModel.state.first { it is DeployTaskUiState.Content && it.run.status == DeployRunStatus.Completed }
+
+            releasePull.countDown()
+            viewModel.state.first { it is DeployTaskUiState.Content && !it.refreshing }
+            assertEquals(DeployRunStatus.Completed, (viewModel.state.value as DeployTaskUiState.Content).run.status)
         }
 
     private fun logPath(stepId: String) = "$taskPath/deploy/steps/$stepId/log"

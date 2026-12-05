@@ -55,6 +55,10 @@ async function fakeApi(handler = (_request, res) => reply(res, 200)) {
       const raw = Buffer.concat(chunks).toString("utf8");
       const record = { method: req.method, url: req.url, headers: req.headers, raw, body: raw ? JSON.parse(raw) : null };
       requests.push(record);
+      // O cliente que fecha o socket antes de a resposta sair (um pedido abortado) fica registrado.
+      res.on("close", () => {
+        record.closed = !res.writableFinished;
+      });
       handler(record, res, requests.length);
     });
   });
@@ -125,6 +129,18 @@ test("o destino pede endereco http(s) e chave com o prefixo bdk_", () => {
   assert.equal(readReportTarget({ DEPLOY_REPORT_API_URL: "ftp://x.test", DEPLOY_REPORT_DEVICE_KEY: KEY }).state, "invalid");
   assert.equal(readReportTarget({ DEPLOY_REPORT_API_URL: "nao e url", DEPLOY_REPORT_DEVICE_KEY: KEY }).state, "invalid");
   assert.equal(readReportTarget({ DEPLOY_REPORT_API_URL: "https://x.test", DEPLOY_REPORT_DEVICE_KEY: "abc123456789" }).state, "invalid");
+});
+
+test("o destino remoto exige https: http so vale em loopback", () => {
+  const read = (url) => readReportTarget({ DEPLOY_REPORT_API_URL: url, DEPLOY_REPORT_DEVICE_KEY: KEY });
+  for (const url of ["http://127.0.0.1:3000", "http://localhost:8080/", "http://[::1]:3000", "http://app.localhost:3000", "https://auth.example.test"]) {
+    assert.equal(read(url).state, "ready", url);
+  }
+  for (const url of ["http://auth.example.test", "http://192.168.0.10:3000", "http://10.0.0.1", "http://0.0.0.0:3000", "http://127.0.0.1.example.test"]) {
+    const target = read(url);
+    assert.equal(target.state, "invalid", url);
+    assert.match(target.reason, /https/);
+  }
 });
 
 test("sem o par configurado ha um unico aviso e nenhum destino", async () => {
@@ -200,6 +216,34 @@ test("1Password fora do ar desliga o relato com aviso e sem derrubar", async () 
   assert.equal(target, null);
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /caiu/);
+});
+
+test("clone sem dependencias instaladas: o aviso diz para instalar e que o relato volta na proxima execucao; a chave do ambiente nao depende do SDK", async () => {
+  const warnings = [];
+  const missing = Object.assign(new Error("Cannot find package '@1password/sdk' imported from /clone/scripts/onepassword/loader.mjs"), { code: "ERR_MODULE_NOT_FOUND" });
+  const target = await resolveReportTarget({
+    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    warn: (message) => warnings.push(message),
+    loadEnvironment: async () => {
+      throw missing;
+    },
+  });
+  assert.equal(target, null);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /pnpm install/);
+  assert.match(warnings[0], /proxima execucao/);
+
+  // Pelo ambiente o carregador nem e importado.
+  let loads = 0;
+  const direct = await resolveReportTarget({
+    env: { DEPLOY_REPORT_API_URL: "https://auth.example.test", DEPLOY_REPORT_DEVICE_KEY: KEY, OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    loadEnvironment: async () => {
+      loads++;
+      throw missing;
+    },
+  });
+  assert.equal(direct.key, KEY);
+  assert.equal(loads, 0);
 });
 
 test("1Password que nao responde estoura o prazo duro e desliga o relato", async () => {
@@ -570,6 +614,30 @@ test("410 (a API deu a execucao como interrompida) desliga o relator na hora, se
   }
 });
 
+test("um redirecionamento nao e seguido: o corpo do relato nunca vai para outro endereco e o relato desliga", async () => {
+  const elsewhere = await fakeApi();
+  const api = await fakeApi((_request, res) => {
+    res.writeHead(307, { location: `${elsewhere.url}/api/deploy-report/runs/run-1` });
+    res.end();
+  });
+  const { dir, done } = scratch();
+  try {
+    const { reporter, warnings } = makeReporter(api, { retryWindowMs: 10 * 60_000 });
+    newState(dir, { onChange: reporter.observe });
+    const started = Date.now();
+    await reporter.drain();
+    assert.ok(Date.now() - started < 2000);
+    assert.equal(api.requests.length, 1);
+    assert.equal(elsewhere.requests.length, 0);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /redirecion/);
+  } finally {
+    await api.close();
+    await elsewhere.close();
+    done();
+  }
+});
+
 test("400 desiste da operacao com aviso, sem repetir", async () => {
   const api = await fakeApi((_request, res) => reply(res, 400, { error: "bad" }));
   const { dir, done } = scratch();
@@ -614,8 +682,28 @@ test("um pedido pendurado e abortado quando o prazo estoura", async () => {
   try {
     const { reporter, warnings } = makeReporter(api, { drainMs: 100, requestTimeoutMs: 60_000 });
     newState(dir, { onChange: reporter.observe });
+    // O servidor recebeu o pedido e nao responde: o drain estoura o prazo e o CLIENTE tem de fecha-lo (sem a limpeza do teste).
+    await waitFor(() => api.requests.length === 1);
     const started = Date.now();
     await reporter.drain();
+    assert.ok(Date.now() - started < 2000);
+    assert.ok(warnings.some((message) => /esvaziamento/.test(message)));
+    await waitFor(() => api.requests[0].closed === true, 2000);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("`drain` aceita um prazo proprio, menor que o do relator", async () => {
+  const api = await fakeApi((_request, res) => reply(res, 503));
+  const { dir, done } = scratch();
+  try {
+    const { reporter, warnings } = makeReporter(api, { drainMs: 60_000, retryWindowMs: 60_000 });
+    const run = newState(dir, { onChange: reporter.observe });
+    run.finish("failed", "x");
+    const started = Date.now();
+    await reporter.drain({ timeoutMs: 120 });
     assert.ok(Date.now() - started < 2000);
     assert.ok(warnings.some((message) => /esvaziamento/.test(message)));
   } finally {
@@ -716,6 +804,32 @@ test("uma chave plantada nunca chega a API, nem em nota, mensagem ou conclusao",
     const last = api.requests.at(-1).body;
     assert.equal(last.conclusion, "falhou com ***");
     assert.equal(last.sessions[1].steps[0].note, "Authorization: *** e ***");
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
+test("a redacao so age nos campos de texto livre: status e identidades do protocolo ficam como estao", async () => {
+  const api = await fakeApi();
+  const { dir, done } = scratch();
+  try {
+    // Um segredo configurado que e igual a um valor do protocolo (estado, id de etapa, nome da sessao).
+    const { reporter } = makeReporter(api, { secrets: ["running", "install", "Preparação", "passed"] });
+    const run = newState(dir, { message: "running install", onChange: reporter.observe });
+    run.stepStarted("install");
+    run.stepFinished("install", { ok: true, note: "passed running" });
+    run.finish("passed", "install passed");
+    await reporter.drain();
+    const last = api.requests.at(-1).body;
+    assert.equal(last.message, "*** ***");
+    assert.equal(last.status, "completed");
+    assert.equal(last.conclusion, "*** ***");
+    assert.equal(last.sessions[0].title, "Preparação");
+    assert.equal(last.sessions[0].steps[0].id, "install");
+    assert.equal(last.sessions[0].steps[0].name, "install");
+    assert.equal(last.sessions[0].steps[0].state, "passed");
+    assert.equal(last.sessions[0].steps[0].note, "*** ***");
   } finally {
     await api.close();
     done();

@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
@@ -134,7 +136,7 @@ internal fun DeployLogPanel(
 
     // Seguindo, o fim do log fica à vista a cada texto novo; o salto do próprio painel não passa pela rolagem do dedo.
     LaunchedEffect(follow, view?.state?.nextOffset, lines.size) {
-        if (follow && lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
+        if (follow && lines.isNotEmpty()) listState.scrollToEnd(lines.lastIndex)
     }
 
     Column(
@@ -185,11 +187,24 @@ internal fun DeployLogPanel(
             FollowSwitch(follow) { follow = DeployLogFollow.afterToggle(follow) }
             JumpToEnd {
                 follow = DeployLogFollow.afterJumpToEnd()
-                scope.launch { if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex) }
+                scope.launch { if (lines.isNotEmpty()) listState.scrollToEnd(lines.lastIndex) }
             }
         }
     }
 }
+
+/**
+ * Leva a vista à borda final do último item. `scrollToItem` põe o começo do item no topo da janela: uma última linha que
+ * quebra em várias linhas (mais alta que o corpo) mostraria o começo dela, não o texto mais novo. O deslocamento seguinte
+ * para no fim do conteúdo, então uma última linha curta fica como estava.
+ */
+private suspend fun LazyListState.scrollToEnd(lastIndex: Int) {
+    scrollToItem(lastIndex)
+    scrollBy(TRAILING_SCROLL_PX)
+}
+
+/** Maior que qualquer item do log (o teto é 64 KiB de texto por pedaço): a rolagem para sozinha no fim do conteúdo. */
+private const val TRAILING_SCROLL_PX = 1_000_000f
 
 /** O nome da etapa em mono e, só enquanto ela roda, "Ao vivo" com o ponto que pulsa (parado com as animações desligadas). */
 @Composable

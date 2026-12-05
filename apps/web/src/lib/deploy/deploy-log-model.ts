@@ -57,14 +57,17 @@ export function deployLogLines(chunks: readonly DeployStepLogChunk[], formatTime
   let open: { time: string | null; segments: DeployLogSegment[] } | null = null;
   let ansi = INITIAL_ANSI_STATE;
   let end = 0;
+  // Já passou algum pedaço (mesmo que só de escapes, sem linha visível): só então um salto do deslocamento é corte.
+  let seen = false;
 
   for (const chunk of chunks) {
-    if (chunk.offset > end && (lines.length > 0 || open)) {
+    if (chunk.offset > end && seen) {
       if (open) lines.push(open);
       open = null;
       lines.push({ time: null, cut: true, segments: [{ text: DEPLOY_LOG_CUT_MARK, tone: "dim" }] });
       ansi = INITIAL_ANSI_STATE;
     }
+    seen = true;
     end = chunk.offset + chunk.bytes;
     let time: string | null = open ? null : formatTime(chunk.receivedAt);
     const read = readAnsi(ansi, chunk.text);
