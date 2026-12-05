@@ -458,12 +458,13 @@ private fun StepRow(
     }
 }
 
-/** A cor da palavra do estado: aviso no que roda e no aviso, `success` no feito, `destructive` na falha, o resto apagado. */
+/** A cor da palavra do estado, a do web: `brandAccent` no que roda, aviso no aviso, `success` no feito, `destructive` na falha, o resto apagado. */
 @Composable
 private fun stateColor(state: DeployStepState): Color {
     val tokens = braidTokens()
     return when (state) {
-        DeployStepState.Running, DeployStepState.Warning -> tokens.warning
+        DeployStepState.Running -> tokens.brandAccent
+        DeployStepState.Warning -> tokens.warning
         DeployStepState.Passed -> tokens.success
         DeployStepState.Failed -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
