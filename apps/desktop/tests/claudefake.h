@@ -128,6 +128,26 @@ public:
         return QJsonDocument::fromJson(registryBytes(pid)).object().value("procStart").toString();
     }
 
+    // Ticket 271: `<transcript minus .jsonl>/subagents/agent-<id>.meta.json`,
+    // as Claude Code writes it for a subagent of that session; `meta` overrides
+    // the recorded fields (agentType, description, toolUseId, requestShape,
+    // model, finished). In place, like a process rewriting its file.
+    static QString addSubagentMeta(const QString &transcriptPath, const QString &agentId, const QVariantMap &meta) {
+        QString base = transcriptPath;
+        base.chop(6); // ".jsonl"
+        const QString directory = base + "/subagents";
+        QDir().mkpath(directory);
+        QJsonObject object = QJsonDocument::fromJson(fixture("transcripts/subagents/agent-ac724e567936e8958.meta.json")).object();
+        for (auto it = meta.begin(); it != meta.end(); ++it)
+            object[it.key()] = QJsonValue::fromVariant(it.value());
+        const QString path = directory + "/agent-" + agentId + ".meta.json";
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return {};
+        file.write(QJsonDocument(object).toJson(QJsonDocument::Compact));
+        return path;
+    }
+
 private:
     QString m_data;
     QString m_proc;

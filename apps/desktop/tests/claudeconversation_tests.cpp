@@ -23,18 +23,20 @@ QByteArray fixture(const QString &name) {
     return FakeClaudeFolder::fixture("transcripts/" + name + ".jsonl");
 }
 
-const TraceEntry *entryOf(const Turn &turn, const QString &id) {
+// By value: the turns come out of turns() as a temporary. An entry or a
+// section that is not there comes back with an empty id or title.
+TraceEntry entryOf(const Turn &turn, const QString &id) {
     for (const TraceEntry &entry : turn.traceEntries)
         if (entry.id == id)
-            return &entry;
-    return nullptr;
+            return entry;
+    return {};
 }
 
-const TraceSection *sectionOf(const TraceEntry &entry, const QString &title) {
+TraceSection sectionOf(const TraceEntry &entry, const QString &title) {
     for (const TraceSection &section : entry.sections)
         if (section.title == title)
-            return &section;
-    return nullptr;
+            return section;
+    return {};
 }
 
 } // namespace
@@ -66,69 +68,69 @@ private slots:
         feed(conversation, fixture("tool_trace_session"));
         const Turn turn = conversation.turns().first();
         QCOMPARE(turn.text, QString("Fix the failing test in the parser"));
-        const TraceEntry *read = entryOf(turn, "toolu_read");
-        QVERIFY(read);
-        QCOMPARE(read->kind, QString("tool"));
-        QCOMPARE(read->label, QString("Read"));
-        QCOMPARE(read->source, QString("read"));
-        QCOMPARE(read->summary, QString("src/parser.ts")); // relative to the session folder
-        QCOMPARE(read->status, QString("done"));
-        QCOMPARE(read->durationMs, qint64(500));
-        const TraceSection *result = sectionOf(*read, "result");
-        QVERIFY(result);
-        QVERIFY(result->text.contains("const a = 1;"));
+        const TraceEntry read = entryOf(turn, "toolu_read");
+        QVERIFY(!read.id.isEmpty());
+        QCOMPARE(read.kind, QString("tool"));
+        QCOMPARE(read.label, QString("Read"));
+        QCOMPARE(read.source, QString("read"));
+        QCOMPARE(read.summary, QString("src/parser.ts")); // relative to the session folder
+        QCOMPARE(read.status, QString("done"));
+        QCOMPARE(read.durationMs, qint64(500));
+        const TraceSection result = sectionOf(read, "result");
+        QVERIFY(!result.title.isEmpty());
+        QVERIFY(result.text.contains("const a = 1;"));
     }
 
     void aBashCallShowsItsCommandAndOutput() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));
-        const TraceEntry *bash = entryOf(conversation.turns().first(), "toolu_bash");
-        QVERIFY(bash);
-        QCOMPARE(bash->summary, QString("pnpm test -- parser")); // first line only
-        QCOMPARE(sectionOf(*bash, "command")->text, QString("pnpm test -- parser\necho done"));
-        QVERIFY(sectionOf(*bash, "command")->code);
-        QCOMPARE(sectionOf(*bash, "output")->text, QString("Tests: 2 passed, 2 total\ndone"));
+        const TraceEntry bash = entryOf(conversation.turns().first(), "toolu_bash");
+        QVERIFY(!bash.id.isEmpty());
+        QCOMPARE(bash.summary, QString("pnpm test -- parser")); // first line only
+        QCOMPARE(sectionOf(bash, "command").text, QString("pnpm test -- parser\necho done"));
+        QVERIFY(sectionOf(bash, "command").code);
+        QCOMPARE(sectionOf(bash, "output").text, QString("Tests: 2 passed, 2 total\ndone"));
     }
 
     void anEditShowsAsADiffFromItsStructuredPatch() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));
-        const TraceEntry *edit = entryOf(conversation.turns().first(), "toolu_edit");
-        QVERIFY(edit);
-        const TraceSection *diff = sectionOf(*edit, "diff");
-        QVERIFY(diff);
-        QVERIFY(diff->diff);
-        QCOMPARE(diff->text,
+        const TraceEntry edit = entryOf(conversation.turns().first(), "toolu_edit");
+        QVERIFY(!edit.id.isEmpty());
+        const TraceSection diff = sectionOf(edit, "diff");
+        QVERIFY(!diff.title.isEmpty());
+        QVERIFY(diff.diff);
+        QCOMPARE(diff.text,
                  QString("@@ -1,5 +1,5 @@\n export function parse(input: string) {\n   const a = 1;\n-  const b = 2;\n+  const b = 3;\n   return a;"));
-        QVERIFY(!sectionOf(*edit, "result")); // the "updated successfully" sentence is not repeated
+        QVERIFY(sectionOf(edit, "result").title.isEmpty()); // the "updated successfully" sentence is not repeated
     }
 
     void aWriteShowsItsContentAsAddedLines() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));
-        const TraceEntry *write = entryOf(conversation.turns().first(), "toolu_write");
-        QVERIFY(write);
-        QCOMPARE(sectionOf(*write, "diff")->text, QString("+first\n+second"));
+        const TraceEntry write = entryOf(conversation.turns().first(), "toolu_write");
+        QVERIFY(!write.id.isEmpty());
+        QCOMPARE(sectionOf(write, "diff").text, QString("+first\n+second"));
     }
 
     void searchWebAndMcpCallsAreSummarisedByWhatTheyTarget() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));
         const Turn turn = conversation.turns().first();
-        QCOMPARE(entryOf(turn, "toolu_grep")->summary, QString("parse\\( · src"));
-        QCOMPARE(sectionOf(*entryOf(turn, "toolu_grep"), "result")->text, QString("src/parser.ts\nsrc/cli.ts"));
-        QCOMPARE(entryOf(turn, "toolu_web")->summary, QString("https://example.com/docs/parser"));
-        QCOMPARE(entryOf(turn, "toolu_mcp")->label, QString("github · list_issues"));
-        QCOMPARE(entryOf(turn, "toolu_mcp")->source, QString("mcp"));
-        QVERIFY(sectionOf(*entryOf(turn, "toolu_mcp"), "input")->text.contains("acme/parser"));
+        QCOMPARE(entryOf(turn, "toolu_grep").summary, QString("parse\\( · src"));
+        QCOMPARE(sectionOf(entryOf(turn, "toolu_grep"), "result").text, QString("src/parser.ts\nsrc/cli.ts"));
+        QCOMPARE(entryOf(turn, "toolu_web").summary, QString("https://example.com/docs/parser"));
+        QCOMPARE(entryOf(turn, "toolu_mcp").label, QString("github · list_issues"));
+        QCOMPARE(entryOf(turn, "toolu_mcp").source, QString("mcp"));
+        QVERIFY(sectionOf(entryOf(turn, "toolu_mcp"), "input").text.contains("acme/parser"));
     }
 
     void aFailedCallIsMarkedFailedWithItsError() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));
-        const TraceEntry *web = entryOf(conversation.turns().first(), "toolu_web");
-        QCOMPARE(web->status, QString("failed"));
-        QCOMPARE(sectionOf(*web, "error")->text, QString("Request failed with status code 404"));
+        const TraceEntry web = entryOf(conversation.turns().first(), "toolu_web");
+        QCOMPARE(web.status, QString("failed"));
+        QCOMPARE(sectionOf(web, "error").text, QString("Request failed with status code 404"));
     }
 
     void textBeforeAToolCallIsNarrationAndTheClosingTextIsTheAnswer() {
@@ -152,14 +154,14 @@ private slots:
     void aSubagentIsAnAgentEntryWithItsTypeDescriptionAndReport() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));
-        const TraceEntry *agent = entryOf(conversation.turns().first(), "toolu_agent");
-        QVERIFY(agent);
-        QCOMPARE(agent->kind, QString("agent"));
-        QCOMPARE(agent->label, QString("general-purpose"));
-        QCOMPARE(agent->summary, QString("Check the changelog"));
-        QCOMPARE(agent->status, QString("done"));
-        QCOMPARE(agent->durationMs, qint64(5800));
-        QCOMPARE(sectionOf(*agent, "report")->text, QString("The last entry is 0.3.1."));
+        const TraceEntry agent = entryOf(conversation.turns().first(), "toolu_agent");
+        QVERIFY(!agent.id.isEmpty());
+        QCOMPARE(agent.kind, QString("agent"));
+        QCOMPARE(agent.label, QString("general-purpose"));
+        QCOMPARE(agent.summary, QString("Check the changelog"));
+        QCOMPARE(agent.status, QString("done"));
+        QCOMPARE(agent.durationMs, qint64(5800));
+        QCOMPARE(sectionOf(agent, "report").text, QString("The last entry is 0.3.1."));
     }
 
     void aBackgroundSubagentRunsUntilItsFilesSayItFinished() {
@@ -167,11 +169,11 @@ private slots:
         feed(conversation, fixture("tool_trace_session"));
         // The launch result says "async launched": nothing says it ended yet.
         conversation.setSubagents({{"toolu_bg", "general-purpose", "Lint every package", "claude-haiku-5-5", true, false}});
-        const TraceEntry *agent = entryOf(conversation.turns().first(), "toolu_bg");
-        QCOMPARE(agent->status, QString("running"));
-        QCOMPARE(agent->source, QString("claude-haiku-5-5"));
+        const TraceEntry agent = entryOf(conversation.turns().first(), "toolu_bg");
+        QCOMPARE(agent.status, QString("running"));
+        QCOMPARE(agent.source, QString("claude-haiku-5-5"));
         conversation.setSubagents({{"toolu_bg", "general-purpose", "Lint every package", "claude-haiku-5-5", true, true}});
-        QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg")->status, QString("done"));
+        QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg").status, QString("done"));
     }
 
     void aCallWithoutAResultRunsOnlyWhileTheSessionIsWorking() {
@@ -229,7 +231,7 @@ private slots:
     void aToolResultInTheLiveStreamUsesItsOwnKeyName() {
         ClaudeConversation conversation;
         feed(conversation, fixture("live_stream_edit"));
-        QCOMPARE(sectionOf(conversation.turns().first().traceEntries.first(), "diff")->text, QString("@@ -1,1 +1,1 @@\n-a\n+b"));
+        QCOMPARE(sectionOf(conversation.turns().first().traceEntries.first(), "diff").text, QString("@@ -1,1 +1,1 @@\n-a\n+b"));
     }
 
     void aSubagentsOwnTrafficIsNotPartOfTheConversation() {
@@ -256,7 +258,7 @@ private slots:
         QJsonObject block{{"type", "tool_result"}, {"tool_use_id", "t1"}, {"content", QString(20000, 'x')}};
         conversation.applyLine({{"type", "user"}, {"uuid", "u2"}, {"message", QJsonObject{{"content", QJsonArray{block}}}}});
         conversation.commit();
-        const QString text = sectionOf(conversation.turns().first().traceEntries.first(), "result")->text;
+        const QString text = sectionOf(conversation.turns().first().traceEntries.first(), "result").text;
         QVERIFY(text.size() < 8100);
         QVERIFY(text.endsWith(QChar(0x2026)));
     }
