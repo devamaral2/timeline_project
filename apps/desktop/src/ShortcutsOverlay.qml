@@ -23,7 +23,7 @@ Rectangle {
         {"keys": "Alt + 2", "action": qsTr("Artifacts")},
         {"keys": "Alt + 3", "action": qsTr("Browser")},
         {"keys": "Alt + 4", "action": qsTr("Terminal")},
-        {"keys": "Esc", "action": qsTr("Close the panel or this window")},
+        {"keys": "Esc", "action": qsTr("Close the panel or this window, or stop the running Claude Code turn")},
         {"keys": "?", "action": qsTr("Show the shortcuts")},
         {"keys": "F1", "action": qsTr("Show the shortcuts, also while typing")},
         {"keys": "Ctrl + ?", "action": qsTr("Same as F1")},

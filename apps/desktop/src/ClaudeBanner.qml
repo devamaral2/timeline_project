@@ -15,6 +15,8 @@ Rectangle {
             return qsTr("Terminal");
         case "claudeApp":
             return qsTr("Claude app");
+        case "candeia":
+            return qsTr("Candeia");
         default:
             return qsTr("Other app");
         }

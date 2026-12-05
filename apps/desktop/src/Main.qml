@@ -33,8 +33,24 @@ ApplicationWindow {
         value: win.active
     }
 
+    // Quitting (Ctrl+Q or closing the window) asks first while a Claude Code turn runs.
+    property bool quitApproved: false
+    onClosing: close => {
+        if (!win.quitApproved && chat.claudeRunningCount > 0) {
+            close.accepted = false;
+            chat.requestQuit();
+        }
+    }
+    Connections {
+        target: chat
+        function onQuitApproved() {
+            win.quitApproved = true;
+            Qt.quit();
+        }
+    }
+
     // Every key binding lives here, as a Shortcut of the window.
-    Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: chat.requestQuit() }
     Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
     Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
     Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
@@ -183,6 +199,11 @@ ApplicationWindow {
         ShortcutsOverlay {
             anchors.fill: parent
             visible: win.signedIn && workspace.shortcutsOpen
+        }
+
+        // A Claude Code turn is running and a tab or the app is closing (ticket 272).
+        CloseConfirm {
+            anchors.fill: parent
         }
     }
 }

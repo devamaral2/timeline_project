@@ -12,9 +12,12 @@ Item {
     objectName: "composer"
     implicitHeight: box.implicitHeight + 24
 
-    // A Claude Code Session is read only for now (ticket 271): the box explains
-    // why it cannot be written to instead of showing a field that does nothing.
-    readonly property bool readOnly: chat.activeKind === "claude"
+    // A Claude Code Session (tickets 271, 272): written to through its own `claude`
+    // process, with the queue of messages sent during a turn. One that is open in
+    // another program is read only: the box says so and offers a copy ("Continue here")
+    // instead of a field that does nothing.
+    readonly property bool claude: chat.activeKind === "claude"
+    readonly property bool readOnly: claude && chat.activeClaude.readOnly === true
     property bool attachOpen: false
     property bool modelOpen: false
     readonly property string frontKey: chat.activeKey
@@ -332,6 +335,77 @@ Item {
                 }
             }
 
+            // The messages sent while a turn runs, until the CLI takes them.
+            Column {
+                objectName: "composerQueue"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                visible: root.claude && chat.activeClaude.queue !== undefined && chat.activeClaude.queue.length > 0
+                spacing: 4
+
+                Repeater {
+                    model: root.claude && chat.activeClaude.queue !== undefined ? chat.activeClaude.queue : []
+
+                    Rectangle {
+                        id: queued
+
+                        required property var modelData
+
+                        objectName: "composerQueued_" + modelData.uuid
+                        width: parent.width
+                        implicitHeight: queuedRow.implicitHeight + 10
+                        radius: Math.min(4, theme.radius)
+                        color: theme.surfaceAlt
+
+                        RowLayout {
+                            id: queuedRow
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 6
+                            spacing: 8
+
+                            Text {
+                                text: qsTr("Queued")
+                                color: theme.muted
+                                font.pixelSize: theme.textSmall
+                                font.weight: Font.Medium
+                            }
+                            Text {
+                                objectName: "composerQueuedText"
+                                Layout.fillWidth: true
+                                text: queued.modelData.text
+                                color: theme.fg
+                                font.pixelSize: theme.textBody
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                            Rectangle {
+                                objectName: "composerQueuedRemove_" + queued.modelData.uuid
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                color: "transparent"
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Withdraw the queued message")
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "close"
+                                    size: 10
+                                    color: theme.muted
+                                }
+                                TapHandler {
+                                    onTapped: chat.removeQueuedMessage(queued.modelData.uuid)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Text {
                 objectName: "composerReadOnly"
                 Layout.fillWidth: true
@@ -339,10 +413,41 @@ Item {
                 Layout.topMargin: 4
                 Layout.bottomMargin: 4
                 visible: root.readOnly
-                text: qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here yet.")
+                text: chat.activeClaude.canContinueHere === true
+                      ? qsTr("Read only. This Claude Code Session is open in another program, and two processes must not write the same history. Continue here to work on a copy in Candeia.")
+                      : qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here.")
                 color: theme.muted
                 font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
+            }
+
+            Rectangle {
+                objectName: "composerContinueHere"
+                visible: root.readOnly && chat.activeClaude.canContinueHere === true
+                Layout.leftMargin: 4
+                Layout.bottomMargin: 4
+                implicitWidth: continueLabel.implicitWidth + 24
+                implicitHeight: 28
+                radius: Math.min(4, theme.radius)
+                color: theme.primary
+
+                Accessible.role: Accessible.Button
+                Accessible.name: continueLabel.text
+
+                Text {
+                    id: continueLabel
+                    anchors.centerIn: parent
+                    text: qsTr("Continue here")
+                    color: theme.primaryFg
+                    font.pixelSize: theme.textBody
+                    font.weight: Font.Medium
+                }
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: chat.continueHere()
+                }
             }
 
             // The text: grows to a few lines, then scrolls.
@@ -388,7 +493,7 @@ Item {
                             else
                                 chat.send();
                             event.accepted = true;
-                        } else if (event.text === "@"
+                        } else if (event.text === "@" && !root.claude
                                    && (input.cursorPosition === 0
                                        || /\s/.test(input.getText(input.cursorPosition - 1, input.cursorPosition)))) {
                             // "@" at the start of a word opens the artifact list.
@@ -400,12 +505,26 @@ Item {
                     Text {
                         visible: input.text === "" && input.preeditText === ""
                         width: parent.width
-                        text: qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
+                        text: root.claude ? qsTr("Message Claude Code…")
+                                          : qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
                         color: theme.muted
                         font.pixelSize: theme.textTitle
                         wrapMode: Text.Wrap
                     }
                 }
+            }
+
+            Text {
+                objectName: "composerClaudeSetup"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn")
+                text: chat.activeClaude.setup === "missing"
+                      ? qsTr("Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.")
+                      : qsTr("Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.")
+                color: theme.destructive
+                font.pixelSize: theme.textBody
+                wrapMode: Text.Wrap
             }
 
             Text {
@@ -428,6 +547,7 @@ Item {
                 Rectangle {
                     id: routeChip
 
+                    visible: !root.claude
                     objectName: "composerRoute"
                     implicitWidth: routeRow.implicitWidth + 20
                     implicitHeight: 28
@@ -480,7 +600,7 @@ Item {
 
                 Rectangle {
                     objectName: "composerModel"
-                    visible: chat.modelApplies
+                    visible: chat.modelApplies && !root.claude
                     implicitWidth: modelLabel.implicitWidth + 20
                     implicitHeight: 28
                     radius: Math.min(4, theme.radius)
@@ -509,7 +629,7 @@ Item {
 
                 Rectangle {
                     objectName: "composerEffort"
-                    visible: chat.modelApplies && chat.efforts.length > 0
+                    visible: chat.modelApplies && chat.efforts.length > 0 && !root.claude
                     implicitWidth: effortLabel.implicitWidth + 20
                     implicitHeight: 28
                     radius: Math.min(4, theme.radius)
@@ -541,6 +661,7 @@ Item {
 
                 Rectangle {
                     objectName: "composerAttach"
+                    visible: !root.claude
                     implicitWidth: attachRow.implicitWidth + 20
                     implicitHeight: 28
                     radius: Math.min(4, theme.radius)

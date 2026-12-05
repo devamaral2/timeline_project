@@ -159,8 +159,8 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void theComposerExplainsWhyItCannotWrite() {
-        Open o;
+    void theComposerOfASessionOpenElsewhereExplainsWhyItCannotWrite() {
+        Open o(true);
         o.openFromTheBar(kSession);
         QTRY_VERIFY(laidOut(o.h, "composerReadOnly"));
         QVERIFY(!o.h.shown("composerInput"));
@@ -173,8 +173,8 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void theKeyboardIsNotInTheHiddenComposerOfASessionTab() {
-        Open o;
+    void theKeyboardIsNotInTheHiddenComposerOfAReadOnlySessionTab() {
+        Open o(true);
         o.openFromTheBar(kSession);
         QTRY_VERIFY(laidOut(o.h, "composerReadOnly"));
         QQuickItem *focused = o.h.window()->activeFocusItem();
