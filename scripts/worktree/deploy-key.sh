@@ -32,8 +32,8 @@ key_is_current() {
     let keyId;
     try { keyId = JSON.parse(readFileSync(process.argv[1], "utf8")).keyId; } catch { process.exit(1); }
     const db = new DatabaseSync(process.argv[2], { readOnly: true });
-    const row = db.prepare("SELECT 1 FROM device_keys k JOIN users u ON u.id = k.user_id WHERE k.id = ? AND u.email = ? AND k.permission = 'deploy:report' AND k.revoked_at IS NULL").get(String(keyId), process.argv[3]);
-    process.exit(row ? 0 : 1);' "$KEY_FILE" "$AUTH_DB" "$EMAIL"
+    const row = db.prepare("SELECT 1 FROM device_keys k JOIN users u ON u.id = k.user_id WHERE k.id = ? AND u.email = ? AND k.permission = ? AND k.revoked_at IS NULL").get(String(keyId), process.argv[3], process.argv[4]);
+    process.exit(row ? 0 : 1);' "$KEY_FILE" "$AUTH_DB" "$EMAIL" "deploy:report"
 }
 
 if key_is_current; then
