@@ -7,6 +7,7 @@ import {
   deployRunStatusLabel,
   deployRunFacts,
   deploySessionDurationMs,
+  deploySessionProgress,
   deploySessionState,
   deploySessionStateLabel,
   deployStartedLine,
@@ -108,6 +109,17 @@ describe("andamento", () => {
 
   it("uma etapa só é singular", () => {
     expect(deployProgress(run([session("a", [step("1", "running")])])).label).toBe("0 de 1 etapa");
+  });
+});
+
+describe("andamento da sessão", () => {
+  it("conta as etapas que terminaram sobre o total, como o andamento da execução conta", () => {
+    const steps = [step("1", "passed"), step("2", "warning"), step("3", "failed"), step("4", "running"), step("5", "pending")];
+    expect(deploySessionProgress(session("a", steps))).toEqual({ done: 3, total: 5 });
+  });
+
+  it("sem etapas não há nada feito", () => {
+    expect(deploySessionProgress(session("a", []))).toEqual({ done: 0, total: 0 });
   });
 });
 
