@@ -3,6 +3,7 @@
 #include <QUrl>
 #include <functional>
 
+#include "chat.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 
@@ -19,6 +20,10 @@ namespace Demo {
 extern const char *const kUrl;
 
 void seed(FakeApiClient &api, MemorySessionStore &store);
+
+// Ticket 263: opens two made-up conversations in the chat, the running one and
+// then the finished one (the demo conversation) in front with its trace open.
+void openConversations(Workspace &workspace, Chat &chat);
 
 // Ticket 265: a made-up computer for the worktree and commits panels. The
 // repositories "live" under kReposRoot, one per project name of seed() except

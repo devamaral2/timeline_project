@@ -86,11 +86,14 @@ Harness::Harness()
       api("http://fake.invalid"),
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
       session(&api, &store, &settings, "http://fake.invalid"),
+      chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),
       files(&runner, &worktree),
       terminal(&runner, &worktree, &workspace),
-      preview(&worktree) {
+      preview(&worktree),
+      agenda(&api, &workspace, &session),
+      artifacts(&api, &workspace, &session) {
     worktree.setPolling(false);
     preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     preview.setCopier([this](const QString &text) { copiedTexts << text; });
@@ -116,11 +119,14 @@ Harness::Harness()
     setContext("theme", &theme);
     setContext("session", &session);
     setContext("workspace", &workspace);
+    setContext("chat", &chat);
     setContext("worktree", &worktree);
     setContext("tasks", &tasks);
     setContext("files", &files);
     setContext("terminal", &terminal);
     setContext("preview", &preview);
+    setContext("agenda", &agenda);
+    setContext("artifacts", &artifacts);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 

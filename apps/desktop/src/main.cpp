@@ -14,6 +14,9 @@
 #include <QCommandLineParser>
 #include <QSettings>
 
+#include "agenda.h"
+#include "artifactlist.h"
+#include "chat.h"
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
@@ -109,6 +112,9 @@ int main(int argc, char *argv[]) {
     Preview preview(&worktree);
     if (demo)
         preview.setProbe(Demo::probe);
+    Agenda agenda(api.get(), &workspace, &session);
+    ArtifactList artifacts(api.get(), &workspace, &session);
+    Chat chat(api.get(), &session, &workspace);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -121,10 +127,17 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("terminal", &terminal);
     engine.rootContext()->setContextProperty("preview", &preview);
+    engine.rootContext()->setContextProperty("agenda", &agenda);
+    engine.rootContext()->setContextProperty("artifacts", &artifacts);
+    engine.rootContext()->setContextProperty("chat", &chat);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
     session.restore();
+    // `--demo` opens two made-up conversations: one running, then a finished one
+    // with its trace open, so a look shows tabs, turns and trace.
+    if (demo)
+        Demo::openConversations(workspace, chat);
     if (demo && parser.isSet("open-tool")) {
         workspace.setActiveConversation(Demo::kConversationId, Demo::kConversationProject, false);
         if (parser.value("open-tool") == "files")

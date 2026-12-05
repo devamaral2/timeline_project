@@ -1,5 +1,7 @@
 #include "domain.h"
 
+#include <QJsonArray>
+
 QJsonObject SessionRecord::toJson() const {
     return {{"accessToken", accessToken}, {"refreshToken", refreshToken}, {"userId", userId},
             {"email", email},             {"name", name},                 {"baseUrl", baseUrl}};
@@ -28,6 +30,235 @@ QVariantMap Project::toVariant() const {
     return {{"id", id}, {"name", name}, {"personal", personal}};
 }
 
+// ---- Chat: requests, turns and traces (ticket 263) ----
+
+bool isOpenRequestStatus(const QString &status) {
+    static const QStringList open = {"preparing", "queued", "starting", "running", "waiting", "awaiting_transcription"};
+    return open.contains(status);
+}
+
+static QString str(const QJsonObject &object, const char *key) {
+    return object.value(QLatin1String(key)).toString();
+}
+
+static QList<TraceField> fieldsOf(const QJsonValue &value) {
+    QList<TraceField> fields;
+    for (const QJsonValue &item : value.toArray())
+        fields << TraceField{item.toObject().value("label").toString(), item.toObject().value("value").toString()};
+    return fields;
+}
+
+static QVariantList fieldsVariant(const QList<TraceField> &fields) {
+    QVariantList list;
+    for (const TraceField &field : fields)
+        list << QVariantMap{{"label", field.label}, {"value", field.value}};
+    return list;
+}
+
+ModelChoice ModelChoice::fromJson(const QJsonObject &object) {
+    return {str(object, "provider"), str(object, "model"), str(object, "effort")};
+}
+
+QJsonObject ModelChoice::toJson() const {
+    QJsonObject object{{"provider", provider}, {"model", model}};
+    if (!effort.isEmpty())
+        object.insert("effort", effort);
+    return object;
+}
+
+QVariantMap ModelChoice::toVariant() const {
+    return {{"provider", provider}, {"model", model}, {"effort", effort}};
+}
+
+ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
+    ModelOptions options;
+    for (const QJsonValue &value : object.value("providers").toArray()) {
+        const QJsonObject provider = value.toObject();
+        ModelProvider parsed{str(provider, "id"), str(provider, "name"), str(provider, "defaultModel"), {}};
+        for (const QJsonValue &model : provider.value("models").toArray())
+            parsed.models << ModelEntry{str(model.toObject(), "id"), str(model.toObject(), "name")};
+        options.providers << parsed;
+    }
+    for (const QJsonValue &effort : object.value("efforts").toArray())
+        options.efforts << effort.toString();
+    options.defaults = ModelChoice::fromJson(object.value("default").toObject());
+    return options;
+}
+
+QVariantList ModelOptions::choices() const {
+    QVariantList list;
+    for (const ModelProvider &provider : providers)
+        for (const ModelEntry &model : provider.models)
+            list << QVariantMap{{"provider", provider.id},
+                                {"providerName", provider.name},
+                                {"model", model.id},
+                                {"name", model.name.isEmpty() ? model.id : model.name}};
+    return list;
+}
+
+TraceEntry TraceEntry::fromJson(const QJsonObject &object) {
+    TraceEntry entry;
+    entry.id = str(object, "id");
+    entry.kind = str(object, "kind");
+    entry.label = str(object, "label");
+    entry.source = str(object, "source");
+    entry.summary = str(object, "summary");
+    entry.status = str(object, "status");
+    entry.durationMs = object.contains("durationMs") ? qint64(object.value("durationMs").toDouble()) : -1;
+    entry.fields = fieldsOf(object.value("fields"));
+    for (const QJsonValue &value : object.value("sections").toArray()) {
+        const QJsonObject section = value.toObject();
+        entry.sections << TraceSection{str(section, "title"), str(section, "text"), section.value("code").toBool()};
+    }
+    return entry;
+}
+
+QVariantMap TraceEntry::toVariant() const {
+    QVariantList sectionList;
+    for (const TraceSection &section : sections)
+        sectionList << QVariantMap{{"title", section.title}, {"text", section.text}, {"code", section.code}};
+    return {{"id", id},         {"kind", kind},
+            {"label", label},   {"source", source},
+            {"summary", summary}, {"status", status},
+            {"durationMs", durationMs}, {"fields", fieldsVariant(fields)},
+            {"sections", sectionList}};
+}
+
+TurnStep TurnStep::fromJson(const QJsonObject &object) {
+    return {str(object, "id"), str(object, "agent"), str(object, "label"), str(object, "status")};
+}
+
+QVariantMap TurnStep::toVariant() const {
+    return {{"id", id}, {"agent", agent}, {"label", label}, {"status", status}};
+}
+
+TurnEntity TurnEntity::fromJson(const QJsonObject &object) {
+    return {str(object, "kind"), str(object, "id"), str(object, "name"), str(object, "artifactType"),
+            str(object, "operation")};
+}
+
+QVariantMap TurnEntity::toVariant() const {
+    return {{"kind", kind}, {"id", id}, {"name", name}, {"artifactType", artifactType}, {"operation", operation}};
+}
+
+AnsweredBy AnsweredBy::fromJson(const QJsonObject &object) {
+    return {str(object, "provider"), str(object, "model"), object.value("hermes").toBool()};
+}
+
+QVariantMap AnsweredBy::toVariant() const {
+    return {{"provider", provider}, {"model", model}, {"hermes", hermes}};
+}
+
+Turn Turn::fromJson(const QJsonObject &object) {
+    Turn turn;
+    turn.id = str(object, "id");
+    turn.route = str(object, "route");
+    turn.status = str(object, "status");
+    turn.text = str(object, "text");
+    turn.createdAt = str(object, "createdAt");
+    turn.finishedAt = str(object, "finishedAt");
+    turn.message = str(object, "message");
+    turn.errorCode = str(object, "errorCode");
+    turn.progress = str(object, "progress");
+    for (const QJsonValue &value : object.value("steps").toArray())
+        turn.steps << TurnStep::fromJson(value.toObject());
+    for (const QJsonValue &value : object.value("entities").toArray())
+        turn.entities << TurnEntity::fromJson(value.toObject());
+    const QJsonObject trace = object.value("trace").toObject();
+    turn.traceStatus = str(trace, "status");
+    turn.traceDurationMs = trace.contains("durationMs") ? qint64(trace.value("durationMs").toDouble()) : -1;
+    turn.traceFields = fieldsOf(trace.value("fields"));
+    for (const QJsonValue &value : trace.value("entries").toArray())
+        turn.traceEntries << TraceEntry::fromJson(value.toObject());
+    turn.answeredBy = AnsweredBy::fromJson(object.value("answeredBy").toObject());
+    return turn;
+}
+
+QVariantMap Turn::toVariant() const {
+    QVariantList stepList;
+    for (const TurnStep &step : steps)
+        stepList << step.toVariant();
+    QVariantList entityList;
+    for (const TurnEntity &entity : entities)
+        entityList << entity.toVariant();
+    QVariantList entryList;
+    for (const TraceEntry &entry : traceEntries)
+        entryList << entry.toVariant();
+    const QVariantMap trace{{"status", traceStatus},
+                            {"durationMs", traceDurationMs},
+                            {"fields", fieldsVariant(traceFields)},
+                            {"entries", entryList}};
+    // "Rastro · N passos": the trace's own entries, else the route's steps.
+    const int count = traceEntries.isEmpty() ? int(steps.size()) : int(traceEntries.size());
+    // Who is shown as the author: Hermes, else the model that answered.
+    const QString author = answeredBy.hermes ? QStringLiteral("Hermes") : answeredBy.model;
+    return {{"id", id},
+            {"route", route},
+            {"status", status},
+            {"text", text},
+            {"message", message},
+            {"errorCode", errorCode},
+            {"progress", progress},
+            {"open", isOpen()},
+            {"steps", stepList},
+            {"entities", entityList},
+            {"trace", trace},
+            {"traceCount", count},
+            {"durationMs", traceDurationMs},
+            {"answeredBy", answeredBy.toVariant()},
+            {"author", author}};
+}
+
+RequestDto RequestDto::fromJson(const QJsonObject &object) {
+    RequestDto request;
+    // The Assistente route answers a send with just {"requestId"}.
+    request.id = object.contains("id") ? str(object, "id") : str(object, "requestId");
+    request.kind = str(object, "kind");
+    request.route = str(object, "route");
+    request.status = str(object, "status");
+    request.title = str(object, "title");
+    request.project = Project::fromJson(object.value("project").toObject());
+    request.situation = str(object, "situation");
+    request.text = str(object, "text");
+    request.message = str(object, "message");
+    request.progress = str(object, "progress");
+    request.model = ModelChoice::fromJson(object.value("model").toObject());
+    request.turnId = str(object, "turnId");
+    for (const QJsonValue &value : object.value("turns").toArray())
+        request.turns << Turn::fromJson(value.toObject());
+    return request;
+}
+
+QVariantMap RequestDto::toVariant() const {
+    QVariantList turnList;
+    for (const Turn &turn : turns)
+        turnList << turn.toVariant();
+    return {{"id", id},
+            {"kind", kind},
+            {"route", route},
+            {"status", status},
+            {"title", title},
+            {"project", project.toVariant()},
+            {"situation", situation},
+            {"text", text},
+            {"message", message},
+            {"progress", progress},
+            {"model", model.toVariant()},
+            {"turnId", turnId},
+            {"open", isOpen()},
+            {"turns", turnList}};
+}
+
+ArtifactChoice ArtifactChoice::fromJson(const QJsonObject &object) {
+    return {str(object, "id"), str(object, "name"), str(object, "type")};
+}
+
+QVariantMap ArtifactChoice::toVariant() const {
+    return {{"id", id}, {"name", name}, {"type", type}};
+}
+
+// ---- Tasks (ticket 261) ----
+
 TaskItem TaskItem::fromJson(const QJsonObject &object) {
     const QJsonObject project = object.value("project").toObject();
     TaskItem task;
@@ -42,6 +273,7 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.personal = project.value("personal").toBool();
     task.longRunning = object.value("longRunning").toBool();
     task.startedAt = object.value("startedAt").toString();
+    task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
     task.modelProvider = object.value("model").toObject().value("provider").toString();
     task.hermes = object.value("hermes").toBool();
     return task;
@@ -52,4 +284,20 @@ QVariantMap TaskItem::toVariant() const {
             {"status", status}, {"name", name},           {"situation", situation},
             {"projectName", projectName}, {"personal", personal}, {"hermes", hermes},
             {"provider", modelProvider}};
+}
+
+TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {
+    return {object.value("id").toString(), object.value("name").toString(), object.value("kind").toString()};
+}
+
+Artifact Artifact::fromJson(const QJsonObject &object) {
+    const QJsonObject project = object.value("project").toObject();
+    Artifact artifact;
+    artifact.id = object.value("id").toString();
+    artifact.name = object.value("name").toString();
+    artifact.type = object.value("type").toString();
+    artifact.body = object.value("data").toObject().value("body").toString();
+    artifact.projectName = project.value("name").toString();
+    artifact.personal = project.value("personal").toBool();
+    return artifact;
 }

@@ -31,8 +31,24 @@ public:
     // The one account that can sign in.
     void setAccount(const UserInfo &user, const QString &password);
     void setProjects(const QList<Project> &projects) { m_projects = projects; }
+    // Chat (ticket 263): conversations the server already has; `std::nullopt`
+    // options answer 404 like a server with no provider key.
+    void setRequests(const QList<RequestDto> &requests);
+    void setModelOptions(const ModelOptions &options) { m_modelOptions = options; }
+    void setArtifactChoices(const QList<ArtifactChoice> &choices) { m_artifactChoices = choices; }
+    // A copy of the conversation as the server holds it now (invalid: none).
+    RequestDto request(const QString &id) const;
+    // Ends the running turn of a conversation the way the server does when the
+    // agent is done: the answer, the trace entries, the final status.
+    void finishRequest(const QString &id, const QString &message, const QList<TraceEntry> &entries = {},
+                       const QList<TurnEntity> &entities = {});
     // Ticket 261: what GET /api/tasks/tracked answers (filtered by `actor`).
     void setTasks(const QList<TaskItem> &tasks) { m_tasks = tasks; }
+    // Ticket 262: the blocks GET /api/tasks?from&to chooses from (those touching
+    // the window, newest start first), the requests behind a task, the artifacts.
+    void setAgendaBlocks(const QList<TaskItem> &blocks) { m_agenda = blocks; }
+    void setTaskRequests(const QString &taskId, const QList<TaskRequestRef> &refs) { m_taskRequests.insert(taskId, refs); }
+    void setArtifacts(const QList<Artifact> &artifacts) { m_artifacts = artifacts; }
 
     // ---- Control ----
 
@@ -65,6 +81,15 @@ public:
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
     void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
+    void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
+    void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
+    void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
+
+    void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
+    void modelOptions(ApiCallback<ModelOptions> done) override;
+    void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) override;
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by
@@ -95,7 +120,14 @@ private:
     UserInfo m_user;
     QString m_password;
     QList<Project> m_projects;
+    QList<RequestDto> m_requests;
+    ModelOptions m_modelOptions;
+    QList<ArtifactChoice> m_artifactChoices;
+    int m_requestCount = 0;
     QList<TaskItem> m_tasks;
+    QList<TaskItem> m_agenda;
+    QHash<QString, QList<TaskRequestRef>> m_taskRequests;
+    QList<Artifact> m_artifacts;
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

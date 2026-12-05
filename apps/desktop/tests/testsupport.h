@@ -16,6 +16,9 @@
 #include <functional>
 #include <memory>
 
+#include "agenda.h"
+#include "artifactlist.h"
+#include "chat.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 #include "filetree.h"
@@ -66,6 +69,7 @@ public:
     QSettings settings;
     Session session;
     Workspace workspace;
+    Chat chat; // ticket 263, as `chat`
     // Ticket 265: the worktree of the conversation in front, on a runner with
     // no computer behind it (seed `runner`; its search root is /repos), no
     // polling and no real preview probe. Registered as `worktree`.
@@ -80,6 +84,8 @@ public:
     Preview preview;
     QList<QUrl> openedUrls;
     QStringList copiedTexts;
+    Agenda agenda; // ticket 262, as `agenda`
+    ArtifactList artifacts; // ticket 262, as `artifacts`
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

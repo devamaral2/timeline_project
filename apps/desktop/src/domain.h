@@ -6,7 +6,10 @@
 // end, each with `fromJson` and `toVariant`.
 
 #include <QJsonObject>
+#include <QList>
 #include <QString>
+#include <QStringList>
+#include <QVariantList>
 #include <QVariantMap>
 
 // What the desktop keeps of a sign-in: both tokens, who it is, and which server
@@ -44,6 +47,182 @@ struct Project {
     QVariantMap toVariant() const;
 };
 
+// ---- Chat: requests, turns and traces (ticket 263) ----
+
+// A request's lifecycle: the statuses in which the conversation is still
+// being worked on (a turn is running, queued or waiting for the user).
+bool isOpenRequestStatus(const QString &status);
+
+// {provider, model, effort}: what a model-route (or steps) message carries.
+struct ModelChoice {
+    QString provider;
+    QString model;
+    QString effort;
+
+    bool isValid() const { return !provider.isEmpty() && !model.isEmpty(); }
+    static ModelChoice fromJson(const QJsonObject &object);
+    QJsonObject toJson() const;
+    QVariantMap toVariant() const;
+};
+
+struct ModelEntry {
+    QString id;
+    QString name;
+};
+
+struct ModelProvider {
+    QString id;
+    QString name;
+    QString defaultModel;
+    QList<ModelEntry> models;
+};
+
+// GET /api/requests/model/options
+struct ModelOptions {
+    QList<ModelProvider> providers;
+    QStringList efforts;
+    ModelChoice defaults;
+
+    bool isValid() const { return !providers.isEmpty(); }
+    static ModelOptions fromJson(const QJsonObject &object);
+    // Every provider/model pair, flat: {provider, providerName, model, name}.
+    QVariantList choices() const;
+};
+
+struct TraceField {
+    QString label;
+    QString value;
+};
+
+struct TraceSection {
+    QString title;
+    QString text;
+    bool code = false;
+};
+
+// One line of a turn's trace. `kind`: request, routing, thought, agent, tool,
+// message, answer. `status`: pending, running, done, failed.
+struct TraceEntry {
+    QString id;
+    QString kind;
+    QString label;
+    QString source;
+    QString summary;
+    QString status;
+    qint64 durationMs = -1;
+    QList<TraceField> fields;
+    QList<TraceSection> sections;
+
+    static TraceEntry fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};
+
+// A step of the Assistente route: {id, agent, label, status}.
+struct TurnStep {
+    QString id;
+    QString agent;
+    QString label;
+    QString status;
+
+    static TurnStep fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};
+
+// What a turn created or changed: kind is "task" or "artifact".
+struct TurnEntity {
+    QString kind;
+    QString id;
+    QString name;
+    QString artifactType;
+    QString operation;
+
+    static TurnEntity fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};
+
+// Who answered a turn. `hermes` marks Hermes turns.
+struct AnsweredBy {
+    QString provider;
+    QString model;
+    bool hermes = false;
+
+    static AnsweredBy fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};
+
+// One user message and the answer to it.
+struct Turn {
+    QString id; // the clientMessageId
+    QString route; // steps | hermes | model
+    QString status;
+    QString text; // what the user sent
+    QString createdAt;
+    QString finishedAt;
+    QString message; // the answer
+    QString errorCode;
+    QString progress;
+    QList<TurnStep> steps;
+    QList<TurnEntity> entities;
+    QString traceStatus;
+    qint64 traceDurationMs = -1;
+    QList<TraceField> traceFields;
+    QList<TraceEntry> traceEntries;
+    AnsweredBy answeredBy;
+
+    bool isOpen() const { return isOpenRequestStatus(status); }
+    static Turn fromJson(const QJsonObject &object);
+    // Everything QML and later tickets read: id, route, status, text, message,
+    // errorCode, progress, open, steps, entities, trace {status, durationMs,
+    // fields, entries}, traceCount, durationMs, answeredBy, author.
+    QVariantMap toVariant() const;
+};
+
+// GET /api/requests/{id}: a whole conversation (a chat task). The send calls
+// answer with the same shape (the Assistente route with just the id).
+struct RequestDto {
+    QString id;
+    QString kind;
+    QString route;
+    QString status;
+    QString title;
+    Project project;
+    QString situation;
+    QString text;
+    QString message;
+    QString progress;
+    ModelChoice model;
+    QString turnId;
+    QList<Turn> turns;
+
+    bool isOpen() const { return isOpenRequestStatus(status); }
+    bool isValid() const { return !id.isEmpty(); }
+    static RequestDto fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};
+
+// What the "@ Anexar" popover lists: an artifact's id, name and type.
+struct ArtifactChoice {
+    QString id;
+    QString name;
+    QString type;
+
+    static ArtifactChoice fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};
+
+// One message to send. `route` is steps (Assistente), hermes or model.
+struct SendRequest {
+    QString route = "steps";
+    QString userId;
+    QString text;
+    QString sessionId; // empty: starts a new conversation
+    QString clientMessageId;
+    QString projectId;
+    ModelChoice model; // steps (optional) and model
+    QString contextScreen; // steps only
+    QString contextEntityId;
+};
+
 // ---- Tasks (ticket 261) ----
 
 // One card of GET /api/tasks/tracked (TaskCardDto), with what the left bar
@@ -60,9 +239,36 @@ struct TaskItem {
     bool personal = false;
     bool longRunning = false;
     QString startedAt; // ISO-8601, empty when it never started
+    QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
     bool hermes = false;
 
     static TaskItem fromJson(const QJsonObject &object);
     QVariantMap toVariant() const;
+};
+
+// ---- Agenda and artifacts (ticket 262) ----
+
+// What `GET /api/tasks/{id}` says about the chat/request tasks that created or
+// changed a task (`requests[]`): `id` is the conversation id when `kind` is "chat".
+struct TaskRequestRef {
+    QString id;
+    QString name;
+    QString kind;
+
+    static TaskRequestRef fromJson(const QJsonObject &object);
+};
+
+// One artifact of GET /api/artifacts, with the markdown body when it has one
+// (`data.body`: notes, summaries, transcripts); food, sleep and the like are
+// structured and have none.
+struct Artifact {
+    QString id;
+    QString name;
+    QString type; // text, news, email_summary, ...
+    QString body;
+    QString projectName;
+    bool personal = false;
+
+    static Artifact fromJson(const QJsonObject &object);
 };
