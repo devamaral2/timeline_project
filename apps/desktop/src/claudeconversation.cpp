@@ -170,6 +170,7 @@ void ClaudeConversation::reset() {
     m_positions.clear();
     m_tools.clear();
     m_cwd.clear();
+    m_partial.clear();
     markDirty();
 }
 
@@ -184,6 +185,8 @@ void ClaudeConversation::setRunning(bool running) {
     if (m_running == running)
         return;
     m_running = running;
+    if (!running)
+        m_partial.clear();
     markDirty();
 }
 
@@ -223,12 +226,48 @@ void ClaudeConversation::applyLine(const QJsonObject &line) {
     if (const QString cwd = str(line.value("cwd")); !cwd.isEmpty())
         m_cwd = cwd;
     const QString type = str(line.value("type"));
+    if (type == "stream_event") {
+        applyStreamEvent(line.value("event").toObject());
+        return;
+    }
     if (type == "user")
         applyUser(line);
     else if (type == "assistant")
         applyAssistant(line);
     else if (type == "system")
         applySystem(line);
+}
+
+// The partial messages of the live process: a text delta is the answer until the
+// whole block arrives as an `assistant` line.
+void ClaudeConversation::applyStreamEvent(const QJsonObject &event) {
+    const QString type = str(event.value("type"));
+    if (type == "content_block_delta") {
+        const QJsonObject delta = event.value("delta").toObject();
+        if (str(delta.value("type")) != "text_delta")
+            return;
+        m_partial += str(delta.value("text"));
+        markDirty();
+    } else if ((type == "message_start" || type == "content_block_start" || type == "message_stop") && !m_partial.isEmpty()) {
+        m_partial.clear();
+        markDirty();
+    }
+}
+
+void ClaudeConversation::addPrompt(const QString &uuid, const QString &text, bool merge) {
+    m_partial.clear();
+    if (merge) {
+        if (TurnState *state = last(); state && state->fromHere && !state->ended && state->turn.message.isEmpty()
+                                       && state->turn.traceEntries.isEmpty()) {
+            if (!text.isEmpty())
+                state->turn.text += (state->turn.text.isEmpty() ? QString() : QStringLiteral("\n")) + text;
+            markDirty();
+            return;
+        }
+    }
+    QJsonObject line{{"uuid", uuid}, {"timestamp", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
+    startTurn(line, text);
+    last()->fromHere = true;
 }
 
 void ClaudeConversation::startTurn(const QJsonObject &line, const QString &text) {
@@ -328,6 +367,7 @@ void ClaudeConversation::applyAssistant(const QJsonObject &line) {
     const qint64 at = millis(str(line.value("timestamp")));
     const QJsonValue content = message.value("content");
     const QString model = str(message.value("model"));
+    m_partial.clear(); // the block being streamed is here whole
     // Not the user's prompt of a turn that was never recorded: make a turn for it.
     if (!last())
         startTurn({}, {});
@@ -335,7 +375,7 @@ void ClaudeConversation::applyAssistant(const QJsonObject &line) {
     if (!model.isEmpty() && model != "<synthetic>")
         last()->turn.answeredBy = AnsweredBy{"anthropic", model, false};
     const QString error = str(line.value("error"));
-    if (line.value("isApiErrorMessage").toBool() || !error.isEmpty()) {
+    if (line.value("isApiErrorMessage").toBool() || line.value("is_api_error_message").toBool() || !error.isEmpty()) {
         last()->turn.status = "failed";
         last()->turn.errorCode = error.isEmpty() ? QStringLiteral("error") : error;
         last()->ended = true;
@@ -453,19 +493,39 @@ void ClaudeConversation::applySystem(const QJsonObject &line) {
 }
 
 void ClaudeConversation::endTurn(bool failed, const QString &errorCode, qint64 durationMs) {
+    TurnEnd end;
+    end.failed = failed;
+    end.errorCode = errorCode;
+    end.durationMs = durationMs;
+    endTurn(end);
+}
+
+void ClaudeConversation::endTurn(const TurnEnd &end) {
     TurnState *state = last();
     if (!state)
         return;
     state->ended = true;
-    if (failed) {
+    m_partial.clear();
+    if (end.failed) {
         state->turn.status = "failed";
-        state->turn.errorCode = errorCode.isEmpty() ? QStringLiteral("error") : errorCode;
+        state->turn.errorCode = end.errorCode.isEmpty() ? QStringLiteral("error") : end.errorCode;
+    } else if (end.interrupted) {
+        state->turn.status = "interrupted";
     }
-    if (durationMs >= 0) {
-        state->turn.traceDurationMs = durationMs;
+    if (end.durationMs >= 0) {
+        state->turn.traceDurationMs = end.durationMs;
         state->hasDuration = true;
     }
+    if (!end.usage.isEmpty())
+        state->usage = end.usage;
     markDirty();
+}
+
+QVariantMap ClaudeConversation::usageOf(const QString &turnId) const {
+    for (const TurnState &state : m_turns)
+        if (state.turn.id == turnId)
+            return state.usage;
+    return {};
 }
 
 // ---- What the chat reads ----
@@ -500,6 +560,9 @@ QList<Turn> ClaudeConversation::turns() const {
             turn.traceDurationMs = !working && over && state.lastMs > state.startedMs ? state.lastMs - state.startedMs : -1;
         if (working && turn.status == "done")
             turn.status = "running";
+        // What the live process is streaming in is the end of the answer.
+        if (front && working && !m_partial.isEmpty())
+            turn.message = turn.message.isEmpty() ? m_partial : turn.message + "\n\n" + m_partial;
         turn.traceStatus = turn.status == "running" ? "running" : "done";
         // The turn ended in the file but a tool never answered (the process
         // died): its entry stays "pending", muted, not pulsing.

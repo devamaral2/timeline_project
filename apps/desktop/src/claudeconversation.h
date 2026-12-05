@@ -19,8 +19,10 @@
 //   - the transcript on disk (`ClaudeTranscriptFollower`, read-only sessions
 //     and the history of a resumed one), through `applyLine`;
 //   - the live `claude` process (stream-json, ticket #272), through `applyLine`
-//     for its `user` / `assistant` lines (the transcript's `toolUseResult` is
-//     `tool_use_result` there; both are read) and `endTurn` for its `result`.
+//     for its `user` / `assistant` / `stream_event` lines (the transcript's
+//     `toolUseResult` is `tool_use_result` there; both are read; a text delta shows
+//     as the answer until the whole block arrives), `addPrompt` for the messages the
+//     user sent from here and `endTurn` for its `result`.
 // The line formats are Claude Code's own and change between versions: unknown
 // types, blocks and fields are skipped without a word. See
 // .agents/local/claude-code/files.md (section 1) and protocol.md (section 3).
@@ -65,6 +67,25 @@ public:
     // A turn ended (stream-json `result`): `failed` is `is_error`, `errorCode` the
     // assistant line's `error` (empty when none), `durationMs` -1 when unknown.
     void endTurn(bool failed, const QString &errorCode = {}, qint64 durationMs = -1);
+    // The same, with what the end of a turn records (ticket 272).
+    struct TurnEnd {
+        bool failed = false;
+        // The user stopped it (`terminal_reason aborted_*`): not a failure.
+        bool interrupted = false;
+        QString errorCode;
+        qint64 durationMs = -1;
+        // Tokens and cost of the turn, as the process reported them (see ClaudeLiveSession).
+        QVariantMap usage;
+    };
+    void endTurn(const TurnEnd &end);
+    // What the end of a turn recorded: {} for a turn that has none yet.
+    QVariantMap usageOf(const QString &turnId) const;
+
+    // A message the user sent from here, taken into a turn now (`command_lifecycle
+    // started`, or at once when the session is idle). `merge`: the CLI runs messages
+    // queued together as one turn; when the last turn has no answer yet and was
+    // itself started by such a message, the text joins it (one line each).
+    void addPrompt(const QString &uuid, const QString &text, bool merge = false);
     // Emits changed() when anything changed since the last commit.
     void commit();
     // Forgets the turns (a file that shrank is read again from the start).
@@ -96,6 +117,8 @@ private:
         qint64 lastMs = 0;
         bool hasDuration = false;
         bool ended = false;
+        bool fromHere = false; // started by addPrompt
+        QVariantMap usage;
     };
     struct ToolState {
         qint64 startedMs = 0;
@@ -109,6 +132,7 @@ private:
     void applyUser(const QJsonObject &line);
     void applyAssistant(const QJsonObject &line);
     void applySystem(const QJsonObject &line);
+    void applyStreamEvent(const QJsonObject &event);
     void applyToolResult(const QJsonObject &block, const QJsonObject &line, qint64 atMs);
     void startTurn(const QJsonObject &line, const QString &text);
     void addText(const QString &text);
@@ -118,6 +142,7 @@ private:
     void touch(qint64 atMs);
     void markDirty() { m_dirty = true; }
 
+    QString m_partial; // the text of the block being streamed, not yet a whole `assistant` line
     QList<TurnState> m_turns;
     QHash<QString, Position> m_positions; // tool_use id -> where its entry is
     QHash<QString, ToolState> m_tools;

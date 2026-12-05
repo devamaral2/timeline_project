@@ -286,6 +286,91 @@ private slots:
         QVERIFY(text.size() < 8100);
         QVERIFY(text.endsWith(QChar(0x2026)));
     }
+
+    // ---- The live process (ticket 272) ----
+
+    void aMessageSentFromHereStartsATurnWithItsOwnUuid() {
+        ClaudeConversation conversation;
+        conversation.addPrompt("u-1", "Fix the bug");
+        conversation.commit();
+        QCOMPARE(conversation.turns().size(), 1);
+        QCOMPARE(conversation.turns().first().id, QString("u-1"));
+        QCOMPARE(conversation.turns().first().text, QString("Fix the bug"));
+        QCOMPARE(conversation.turns().first().route, QString("claude"));
+    }
+
+    void textStreamingInShowsAsTheAnswerAndTheFinishedBlockReplacesIt() {
+        ClaudeConversation conversation;
+        conversation.setRunning(true);
+        conversation.addPrompt("u-1", "hi");
+        conversation.applyLine({{"type", "stream_event"},
+                                {"event", QJsonObject{{"type", "content_block_delta"},
+                                                      {"delta", QJsonObject{{"type", "text_delta"}, {"text", "Hel"}}}}}});
+        conversation.applyLine({{"type", "stream_event"},
+                                {"event", QJsonObject{{"type", "content_block_delta"},
+                                                      {"delta", QJsonObject{{"type", "text_delta"}, {"text", "lo"}}}}}});
+        conversation.commit();
+        QCOMPARE(conversation.turns().first().message, QString("Hello"));
+        QCOMPARE(conversation.turns().first().status, QString("running"));
+        conversation.applyLine({{"type", "assistant"},
+                                {"message", QJsonObject{{"content", QJsonArray{QJsonObject{{"type", "text"}, {"text", "Hello there"}}}}}}});
+        conversation.commit();
+        QCOMPARE(conversation.turns().first().message, QString("Hello there")); // not "Hello" twice
+    }
+
+    void partialTextOfASubagentIsNotTheAnswer() {
+        ClaudeConversation conversation;
+        conversation.addPrompt("u-1", "hi");
+        conversation.applyLine({{"type", "stream_event"},
+                                {"parent_tool_use_id", "toolu_agent"},
+                                {"event", QJsonObject{{"type", "content_block_delta"},
+                                                      {"delta", QJsonObject{{"type", "text_delta"}, {"text", "inner"}}}}}});
+        conversation.commit();
+        QCOMPARE(conversation.turns().first().message, QString());
+    }
+
+    void twoQueuedMessagesTakenTogetherAreOneTurnLikeTheCliRunsThem() {
+        ClaudeConversation conversation;
+        conversation.addPrompt("u-1", "first");
+        conversation.endTurn({});
+        conversation.addPrompt("u-2", "second", true);
+        conversation.addPrompt("u-3", "third", true); // started with u-2, before any answer
+        conversation.commit();
+        QCOMPARE(conversation.turns().size(), 2);
+        QCOMPARE(conversation.turns().last().text, QString("second\nthird"));
+        // Once the answer began, a message is a turn of its own.
+        conversation.applyLine({{"type", "assistant"},
+                                {"message", QJsonObject{{"content", QJsonArray{QJsonObject{{"type", "text"}, {"text", "ok"}}}}}}});
+        conversation.addPrompt("u-4", "fourth", true);
+        QCOMPARE(conversation.turns().size(), 3);
+    }
+
+    void anInterruptedTurnIsInterruptedNotFailed() {
+        ClaudeConversation conversation;
+        conversation.addPrompt("u-1", "count");
+        ClaudeConversation::TurnEnd end;
+        end.interrupted = true;
+        end.durationMs = 1200;
+        conversation.endTurn(end);
+        conversation.commit();
+        QCOMPARE(conversation.turns().first().status, QString("interrupted"));
+        QCOMPARE(conversation.turns().first().traceDurationMs, qint64(1200));
+    }
+
+    void aFailedTurnKeepsItsErrorCodeAndTheEndOfATurnRecordsItsUsage() {
+        ClaudeConversation conversation;
+        conversation.addPrompt("u-1", "go");
+        ClaudeConversation::TurnEnd end;
+        end.failed = true;
+        end.errorCode = "rate_limit";
+        end.usage = {{"costUsd", 0.0123}, {"outputTokens", 40}};
+        conversation.endTurn(end);
+        conversation.commit();
+        QCOMPARE(conversation.turns().first().status, QString("failed"));
+        QCOMPARE(conversation.turns().first().errorCode, QString("rate_limit"));
+        QCOMPARE(conversation.usageOf("u-1").value("outputTokens").toInt(), 40);
+        QCOMPARE(conversation.usageOf("nope"), QVariantMap());
+    }
 };
 
 QTEST_GUILESS_MAIN(ClaudeConversationTests)
