@@ -437,7 +437,7 @@ export const deployStepLogChunkSchema = z.object({
   offset: z.number().int().min(0), bytes: z.number().int().min(1), text: z.string(), receivedAt: deployInstant,
 }).strict();
 export const deployStepLogReadSchema = z.object({
-  chunks: z.array(deployStepLogChunkSchema), nextOffset: z.number().int().min(0), cut: z.boolean(), running: z.boolean(),
+  chunks: z.array(deployStepLogChunkSchema), nextOffset: z.number().int().min(0), cut: z.boolean(), running: z.boolean(), removed: z.boolean(),
 }).strict();
 
 /** `POST /api/artifacts`: o artefato e as tarefas em que ele ja nasce aparecendo. */
