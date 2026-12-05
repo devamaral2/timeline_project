@@ -58,6 +58,25 @@ public:
         bool finished = false;
     };
 
+    // What the right bar's Context says (ticket 273), all of it reported by Claude
+    // Code itself: the last request's size from the `usage` of the last assistant
+    // line (transcript or live), the window from a live `result`'s `modelUsage`
+    // (or `setContextWindow`), the cost from the live `result`s and, for a session
+    // read from disk, the `cost-state` line. -1 / 0 mean "not reported".
+    struct Usage {
+        bool known = false;
+        QString model;
+        qint64 input = 0;         // `input_tokens` of the last request (the uncached part)
+        qint64 cacheRead = 0;     // `cache_read_input_tokens`
+        qint64 cacheCreation = 0; // `cache_creation_input_tokens`
+        qint64 output = 0;        // `output_tokens` of that request
+        qint64 contextWindow = 0; // 0: nobody said
+        double turnCostUsd = -1;  // the last turn (a live `result`, step of `total_cost_usd`)
+        double totalCostUsd = -1; // the process (live) or the last `cost-state` (transcript)
+        // In the window: what the request carried in (the answer is not in it yet).
+        qint64 used() const { return input + cacheRead + cacheCreation; }
+    };
+
     explicit ClaudeConversation(QObject *parent = nullptr) : QObject(parent) {}
 
     // One JSON line of a transcript or of the stream-json stdout. Does not emit.
@@ -65,6 +84,19 @@ public:
     // A turn ended (stream-json `result`): `failed` is `is_error`, `errorCode` the
     // assistant line's `error` (empty when none), `durationMs` -1 when unknown.
     void endTurn(bool failed, const QString &errorCode = {}, qint64 durationMs = -1);
+    // The stream-json `result` line of a turn: cost (`total_cost_usd` is cumulative
+    // for the process, so the turn cost is the step from the last one; a local
+    // command, `num_turns` 0, is not a turn) and the model's window
+    // (`modelUsage.<model>.contextWindow`). Not part of applyLine on purpose: calling
+    // it twice for one line would read as a turn that cost nothing. Does not emit.
+    void applyResult(const QJsonObject &result);
+    // A new `claude` process serves this conversation (resume, fork, restart for a
+    // model change): its `total_cost_usd` counts from zero again.
+    void newProcess();
+    // The window of the model, when the live client knows it better than the line
+    // (`get_context_usage` `maxTokens`). 0 forgets it.
+    void setContextWindow(qint64 tokens);
+    Usage usage() const { return m_usage; }
     // Emits changed() when anything changed since the last commit.
     void commit();
     // Forgets the turns (a file that shrank is read again from the start).
@@ -109,6 +141,8 @@ private:
     void applyUser(const QJsonObject &line);
     void applyAssistant(const QJsonObject &line);
     void applySystem(const QJsonObject &line);
+    void applyCostState(const QJsonObject &line);
+    void applyUsage(const QJsonObject &message);
     void applyToolResult(const QJsonObject &block, const QJsonObject &line, qint64 atMs);
     void startTurn(const QJsonObject &line, const QString &text);
     void addText(const QString &text);
@@ -123,6 +157,8 @@ private:
     QHash<QString, ToolState> m_tools;
     QHash<QString, Subagent> m_subagents; // by tool_use id
     QString m_cwd;
+    Usage m_usage;
+    double m_processCost = 0; // the last `total_cost_usd` of the live process
     bool m_running = false;
     bool m_dirty = false;
     int m_anonymous = 0;

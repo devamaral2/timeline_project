@@ -170,6 +170,8 @@ void ClaudeConversation::reset() {
     m_positions.clear();
     m_tools.clear();
     m_cwd.clear();
+    m_usage = {};
+    m_processCost = 0;
     markDirty();
 }
 
@@ -229,6 +231,77 @@ void ClaudeConversation::applyLine(const QJsonObject &line) {
         applyAssistant(line);
     else if (type == "system")
         applySystem(line);
+    else if (type == "cost-state")
+        applyCostState(line);
+}
+
+// The transcript's own total, written when a process ends: the last one wins.
+void ClaudeConversation::applyCostState(const QJsonObject &line) {
+    const QJsonValue cost = line.value("totalCostUSD");
+    if (!cost.isDouble() || cost.toDouble() < 0 || cost.toDouble() == m_usage.totalCostUsd)
+        return;
+    m_usage.totalCostUsd = cost.toDouble();
+    markDirty();
+}
+
+void ClaudeConversation::applyUsage(const QJsonObject &message) {
+    const QString model = str(message.value("model"));
+    const QJsonValue value = message.value("usage");
+    if (!value.isObject() || model.isEmpty() || model == "<synthetic>")
+        return;
+    const QJsonObject usage = value.toObject();
+    auto count = [&usage](const char *key) { return qint64(usage.value(QLatin1String(key)).toDouble()); };
+    Usage next = m_usage;
+    next.input = count("input_tokens");
+    next.cacheRead = count("cache_read_input_tokens");
+    next.cacheCreation = count("cache_creation_input_tokens");
+    next.output = count("output_tokens");
+    // A line with no request size is not a request (an error stub, a shape we do not know).
+    if (next.used() <= 0)
+        return;
+    next.known = true;
+    next.model = model;
+    if (next.input == m_usage.input && next.cacheRead == m_usage.cacheRead && next.cacheCreation == m_usage.cacheCreation
+        && next.output == m_usage.output && next.model == m_usage.model && m_usage.known)
+        return;
+    m_usage = next;
+    markDirty();
+}
+
+void ClaudeConversation::applyResult(const QJsonObject &result) {
+    Usage next = m_usage;
+    const QJsonValue total = result.value("total_cost_usd");
+    if (total.isDouble() && total.toDouble() >= 0) {
+        // A local command (`/context`, `/model`) is no turn: its cost is the same total again.
+        if (result.value("num_turns").toInt(1) > 0)
+            next.turnCostUsd = qMax(0.0, total.toDouble() - m_processCost);
+        m_processCost = total.toDouble();
+        next.totalCostUsd = total.toDouble();
+    }
+    // One entry per model that answered; the first is the main one.
+    const QJsonObject models = result.value("modelUsage").toObject();
+    for (auto it = models.constBegin(); it != models.constEnd(); ++it) {
+        const qint64 window = qint64(it.value().toObject().value("contextWindow").toDouble());
+        if (window > 0 && (it.key() == next.model || next.contextWindow == 0))
+            next.contextWindow = window;
+    }
+    if (next.turnCostUsd == m_usage.turnCostUsd && next.totalCostUsd == m_usage.totalCostUsd
+        && next.contextWindow == m_usage.contextWindow)
+        return;
+    m_usage = next;
+    markDirty();
+}
+
+void ClaudeConversation::newProcess() {
+    m_processCost = 0;
+}
+
+void ClaudeConversation::setContextWindow(qint64 tokens) {
+    tokens = qMax<qint64>(0, tokens);
+    if (tokens == m_usage.contextWindow)
+        return;
+    m_usage.contextWindow = tokens;
+    markDirty();
 }
 
 void ClaudeConversation::startTurn(const QJsonObject &line, const QString &text) {
@@ -328,6 +401,7 @@ void ClaudeConversation::applyAssistant(const QJsonObject &line) {
     const qint64 at = millis(str(line.value("timestamp")));
     const QJsonValue content = message.value("content");
     const QString model = str(message.value("model"));
+    applyUsage(message);
     // Not the user's prompt of a turn that was never recorded: make a turn for it.
     if (!last())
         startTurn({}, {});
