@@ -216,3 +216,14 @@ void HttpApiClient::listProjects(ApiCallback<QList<Project>> done) {
         done({result.error, projects});
     });
 }
+
+void HttpApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) {
+    const QString path = actor.isEmpty() ? QString("/api/tasks/tracked") : "/api/tasks/tracked?actor=" + actor;
+    call("GET", path, QJsonValue(), [done](const Result &result) {
+        QList<TaskItem> tasks;
+        if (result.error.ok())
+            for (const QJsonValue &value : result.json.array())
+                tasks << TaskItem::fromJson(value.toObject());
+        done({result.error, tasks});
+    });
+}

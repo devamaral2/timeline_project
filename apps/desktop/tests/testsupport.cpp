@@ -85,7 +85,8 @@ Harness::Harness()
       translator(languageFile(dir)),
       api("http://fake.invalid"),
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
-      session(&api, &store, &settings, "http://fake.invalid") {
+      session(&api, &store, &settings, "http://fake.invalid"),
+      tasks(&api, &workspace, &session) {
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
     Q_UNUSED(styled);
@@ -102,6 +103,7 @@ Harness::Harness()
     setContext("theme", &theme);
     setContext("session", &session);
     setContext("workspace", &workspace);
+    setContext("tasks", &tasks);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 

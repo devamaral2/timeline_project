@@ -24,6 +24,7 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
+    void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
 
 protected:
     // What an authenticated call hands back before a method parses it. Methods

@@ -1,0 +1,122 @@
+#pragma once
+
+#include <QList>
+#include <QObject>
+#include <QTimer>
+#include <QVariantList>
+
+#include "apiclient.h"
+#include "session.h"
+#include "workspace.h"
+
+// The tasks the left bar shows (context object `tasks`): the chat tasks of the
+// agent, sorted into the list drawers by their status and Situation (ADRs 0023
+// and 0026, see drawers.h), and the runs in progress for the execution drawer.
+// It owns the polling: the API has no push, so it asks again every 3 s while
+// anything is open, every 30 s when idle, never while the window is inactive,
+// and at once when something changes a task (Workspace::tasksChanged).
+//
+// The search text is Workspace::sidebarSearch. A query filters the chat tasks
+// by title and project name and opens the drawers that have matches; clearing
+// it gives back the open/closed choice the user made.
+class TaskList : public QObject {
+    Q_OBJECT
+    // Rows of the list: {id, title, glyph, projectName, personal, routeKind, provider}.
+    // glyph: "review" | "reviewed" | "bookmarked"; routeKind: "hermes" |
+    // "provider" | "assistant".
+    Q_PROPERTY(QVariantList nowRows READ nowRows NOTIFY rowsChanged)
+    Q_PROPERTY(QVariantList laterRows READ laterRows NOTIFY rowsChanged)
+    Q_PROPERTY(QVariantList doneRows READ doneRows NOTIFY rowsChanged)
+    Q_PROPERTY(int laterCount READ laterCount NOTIFY rowsChanged)
+    Q_PROPERTY(int doneCount READ doneCount NOTIFY rowsChanged)
+    // Whether each list drawer is drawn open: the user's choice, or forced open
+    // while a search has matches inside it.
+    Q_PROPERTY(bool laterOpen READ laterOpen NOTIFY openChanged)
+    Q_PROPERTY(bool doneOpen READ doneOpen NOTIFY openChanged)
+    Q_PROPERTY(bool searching READ searching NOTIFY openChanged)
+    // Execution runs {id, title, projectName, personal, kind, openable}.
+    Q_PROPERTY(QVariantList runRows READ runRows NOTIFY runsChanged)
+    Q_PROPERTY(QVariantList visibleRunRows READ visibleRunRows NOTIFY runsChanged)
+    Q_PROPERTY(int runCount READ runCount NOTIFY runsChanged)
+    Q_PROPERTY(int runExtra READ runExtra NOTIFY runsChanged)
+    // No chat task at all / a search that matches none; the first answer has
+    // arrived; the last refresh failed (the old rows stay).
+    Q_PROPERTY(bool empty READ empty NOTIFY rowsChanged)
+    Q_PROPERTY(bool noMatches READ noMatches NOTIFY rowsChanged)
+    Q_PROPERTY(bool loaded READ loaded NOTIFY statusChanged)
+    Q_PROPERTY(bool failed READ failed NOTIFY statusChanged)
+
+public:
+    struct Polling {
+        int activeMs = 3000; // something is open
+        int idleMs = 30000;  // nothing is
+    };
+    // How long to wait after a refresh; 0 means do not poll (window inactive).
+    static int pollIntervalMs(bool anythingOpen, bool windowActive, const Polling &polling);
+
+    // `session` is optional: with one, the list starts when the user signs in
+    // and empties when they sign out; without, call start().
+    TaskList(ApiClient *api, Workspace *workspace, Session *session = nullptr, QObject *parent = nullptr);
+
+    QVariantList nowRows() const { return m_nowRows; }
+    QVariantList laterRows() const { return m_laterRows; }
+    QVariantList doneRows() const { return m_doneRows; }
+    int laterCount() const { return int(m_laterRows.size()); }
+    int doneCount() const { return int(m_doneRows.size()); }
+    bool laterOpen() const;
+    bool doneOpen() const;
+    bool searching() const { return !query().isEmpty(); }
+    QVariantList runRows() const { return m_runRows; }
+    QVariantList visibleRunRows() const;
+    int runCount() const { return int(m_runRows.size()); }
+    int runExtra() const;
+    bool empty() const { return m_loaded && m_chatCount == 0; }
+    bool noMatches() const { return m_loaded && m_chatCount > 0 && searching() && m_nowRows.isEmpty() && m_laterRows.isEmpty() && m_doneRows.isEmpty(); }
+    bool loaded() const { return m_loaded; }
+    bool failed() const { return m_failed; }
+
+    // Any task of the last answer that is still open (3 s polling).
+    bool anythingOpen() const { return m_anythingOpen; }
+    bool windowActive() const { return m_windowActive; }
+    int pollInterval() const { return m_timer.isActive() ? m_timer.interval() : 0; }
+    void setPolling(const Polling &polling) { m_polling = polling; }
+
+    // Starts asking (and keeps asking). Safe to call again.
+    Q_INVOKABLE void start();
+    // Stops asking and forgets the tasks.
+    Q_INVOKABLE void stop();
+    // Ask now (at most one question at a time; a second request while one is
+    // out is asked again right after it).
+    Q_INVOKABLE void refresh();
+    // Wire to the window's `active`: inactive stops the polling, active asks at once.
+    Q_INVOKABLE void setWindowActive(bool active);
+
+signals:
+    void rowsChanged();
+    void openChanged();
+    void runsChanged();
+    void statusChanged();
+
+private:
+    QString query() const;
+    void rebuild();
+    void schedule();
+    void answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation);
+
+    ApiClient *m_api;
+    Workspace *m_workspace;
+    Polling m_polling;
+    QTimer m_timer;
+    QList<TaskItem> m_tasks;
+    QVariantList m_nowRows, m_laterRows, m_doneRows, m_runRows;
+    int m_chatCount = 0;
+    bool m_running = false;
+    bool m_inFlight = false;
+    bool m_again = false;
+    bool m_windowActive = true;
+    bool m_anythingOpen = false;
+    bool m_loaded = false;
+    bool m_failed = false;
+    bool m_lastSearching = false;
+    quint64 m_generation = 0;
+};

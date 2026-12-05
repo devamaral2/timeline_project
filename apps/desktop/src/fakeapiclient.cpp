@@ -89,3 +89,13 @@ void FakeApiClient::logout(ApiCallback<Unit> done) {
 void FakeApiClient::listProjects(ApiCallback<QList<Project>> done) {
     answer<QList<Project>>("listProjects", {}, std::move(done), [this] { return m_projects; });
 }
+
+void FakeApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) {
+    answer<QList<TaskItem>>("tasksTracked", {{"actor", actor}}, std::move(done), [this, actor] {
+        QList<TaskItem> tasks;
+        for (const TaskItem &task : m_tasks)
+            if (actor.isEmpty() || task.actor == actor)
+                tasks << task;
+        return tasks;
+    });
+}

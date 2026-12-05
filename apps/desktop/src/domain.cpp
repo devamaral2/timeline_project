@@ -27,3 +27,29 @@ Project Project::fromJson(const QJsonObject &object) {
 QVariantMap Project::toVariant() const {
     return {{"id", id}, {"name", name}, {"personal", personal}};
 }
+
+TaskItem TaskItem::fromJson(const QJsonObject &object) {
+    const QJsonObject project = object.value("project").toObject();
+    TaskItem task;
+    task.id = object.value("id").toString();
+    task.actor = object.value("actor").toString();
+    task.kind = object.value("kind").toString();
+    task.status = object.value("status").toString();
+    task.name = object.value("name").toString();
+    task.situation = object.value("situation").toString();
+    task.projectId = project.value("id").toString();
+    task.projectName = project.value("name").toString();
+    task.personal = project.value("personal").toBool();
+    task.longRunning = object.value("longRunning").toBool();
+    task.startedAt = object.value("startedAt").toString();
+    task.modelProvider = object.value("model").toObject().value("provider").toString();
+    task.hermes = object.value("hermes").toBool();
+    return task;
+}
+
+QVariantMap TaskItem::toVariant() const {
+    return {{"id", id},         {"actor", actor},         {"kind", kind},
+            {"status", status}, {"name", name},           {"situation", situation},
+            {"projectName", projectName}, {"personal", personal}, {"hermes", hermes},
+            {"provider", modelProvider}};
+}

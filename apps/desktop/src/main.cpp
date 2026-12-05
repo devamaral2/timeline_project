@@ -19,6 +19,7 @@
 #include "httpapiclient.h"
 #include "session.h"
 #include "sessionstore.h"
+#include "tasklist.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
@@ -72,6 +73,7 @@ int main(int argc, char *argv[]) {
     }
     Session session(api.get(), store.get(), &settings, url);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
+    TaskList tasks(api.get(), &workspace, &session);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -79,6 +81,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
+    engine.rootContext()->setContextProperty("tasks", &tasks);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
