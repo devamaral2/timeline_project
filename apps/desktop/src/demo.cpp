@@ -3,7 +3,12 @@
 #include "filetree.h"
 #include "terminal.h"
 
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QMap>
 #include <QTimeZone>
 #include <QTimer>
@@ -517,6 +522,104 @@ void openConversations(Workspace &workspace, Chat &chat) {
     workspace.openConversation(kRunningId, "Refatorar a fila de turnos");
     workspace.openConversation(kFinishedId, "Resumo da semana de estudos");
     chat.toggleTrace("demo-turn-2");
+}
+
+} // namespace Demo
+
+namespace {
+
+QString demoSlug(const QString &cwd) {
+    QString slug = cwd;
+    for (QChar &ch : slug)
+        if (ch.unicode() > 127 || !ch.isLetterOrNumber())
+            ch = '-';
+    return slug;
+}
+
+struct DemoSession {
+    QString id, cwd, branch, title, firstPrompt;
+    int hoursAgo;
+    // Open now: the process, its state and who started it. pid 0 = saved only.
+    int pid;
+    QString status, entrypoint;
+
+    DemoSession(QString id_, QString cwd_, QString branch_, QString title_, QString firstPrompt_, int hoursAgo_,
+                int pid_ = 0, QString status_ = {}, QString entrypoint_ = {})
+        : id(std::move(id_)), cwd(std::move(cwd_)), branch(std::move(branch_)), title(std::move(title_)),
+          firstPrompt(std::move(firstPrompt_)), hoursAgo(hoursAgo_), pid(pid_), status(std::move(status_)),
+          entrypoint(std::move(entrypoint_)) {}
+};
+
+void writeFile(const QString &path, const QByteArray &contents) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly))
+        file.write(contents);
+}
+
+} // namespace
+
+namespace Demo {
+
+ClaudeFolder seedClaudeSessions(const QString &root) {
+    const ClaudeFolder folder{root + "/claude", root + "/proc"};
+    const QString atlas = "/home/demo/projects/atlas";
+    const QString lighthouse = "/home/demo/projects/lighthouse";
+    const QList<DemoSession> sessions = {
+        {"d0000001-0000-4000-8000-000000000001", atlas, "fix/login-redirect", "Fix the login redirect",
+         "The login redirect loops after the session expires", 0, 9101, "busy", "cli"},
+        {"d0000002-0000-4000-8000-000000000002", atlas + "/.claude/worktrees/migration", "migration-plan",
+         "Review the migration plan", "Review the migration plan for the new database", 0, 9102, "waiting", "claude-desktop"},
+        {"d0000003-0000-4000-8000-000000000003", atlas, "main", "Candeia chat", "Where does the retry live?", 1, 9103,
+         "idle", "candeia"},
+        {"d0000004-0000-4000-8000-000000000004", lighthouse, "main", "Draft the release notes",
+         "Draft the release notes for 0.4", 0, 9104, "busy", "cli"},
+        {"d0000005-0000-4000-8000-000000000005", atlas, "main", "Rename the sync module", "Rename the sync module to feed", 3},
+        {"d0000006-0000-4000-8000-000000000006", atlas, "fix/login-redirect", {}, "Why does the cookie not survive a redirect?", 5},
+        {"d0000007-0000-4000-8000-000000000007", lighthouse, "docs/changelog", "Changelog format", "Move the changelog to a table", 9},
+        {"d0000008-0000-4000-8000-000000000008", "/home/demo/projects/notes-site", "main", "Fix the RSS feed",
+         "The RSS feed lists drafts", 30},
+        {"d0000009-0000-4000-8000-000000000009", "/home/demo/projects/notes-site", "", {}, "Add a dark theme to the site", 52},
+        {"d000000a-0000-4000-8000-00000000000a", "/home/demo/dotfiles", "main", "Waybar module", "Write a waybar module for the VPN", 120},
+    };
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    for (const DemoSession &session : sessions) {
+        const QDateTime modified = now.addSecs(-session.hoursAgo * 3600 - (session.pid ? 90 : 0));
+        QByteArray lines;
+        const auto line = [&](const QJsonObject &object) { lines += QJsonDocument(object).toJson(QJsonDocument::Compact) + "\n"; };
+        line({{"type", "user"}, {"cwd", session.cwd}, {"gitBranch", session.branch.isEmpty() ? "HEAD" : session.branch},
+              {"sessionId", session.id},
+              {"message", QJsonObject{{"role", "user"}, {"content", session.firstPrompt}}}});
+        if (!session.title.isEmpty())
+            line({{"type", "custom-title"}, {"customTitle", session.title}});
+        line({{"type", "last-prompt"}, {"lastPrompt", session.firstPrompt}});
+        const QString path = folder.dataDir + "/projects/" + demoSlug(session.cwd) + "/" + session.id + ".jsonl";
+        writeFile(path, lines);
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+        QFile stamp(path);
+        if (stamp.open(QIODevice::ReadWrite))
+            stamp.setFileTime(modified, QFileDevice::FileModificationTime);
+        if (session.pid == 0)
+            continue;
+        const QString start = QString::number(1000 + session.pid);
+        writeFile(folder.dataDir + "/sessions/" + QString::number(session.pid) + ".json",
+                  QJsonDocument(QJsonObject{{"pid", session.pid},
+                                            {"sessionId", session.id},
+                                            {"cwd", session.cwd},
+                                            {"startedAt", double(now.toMSecsSinceEpoch() - 3600000)},
+                                            {"procStart", start},
+                                            {"kind", "interactive"},
+                                            {"entrypoint", session.entrypoint},
+                                            {"name", session.title},
+                                            {"nameSource", "user"},
+                                            {"status", session.status},
+                                            {"updatedAt", double(modified.toMSecsSinceEpoch())}})
+                      .toJson(QJsonDocument::Compact));
+        writeFile(folder.procRoot + "/" + QString::number(session.pid) + "/stat",
+                  QByteArray::number(session.pid) + " (claude) S 1 1 1 0 -1 4194560 100 0 0 0 1 1 0 0 20 0 1 0 "
+                      + start.toUtf8() + " 123456 789\n");
+    }
+    return folder;
 }
 
 } // namespace Demo

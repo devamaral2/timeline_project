@@ -13,7 +13,7 @@ Rectangle {
 
     readonly property var shortcuts: [
         {"keys": "Ctrl + B", "action": qsTr("Show or hide the left bar")},
-        {"keys": "Ctrl + Shift + A", "action": qsTr("Cycle Agenda, Tasks and Artifacts")},
+        {"keys": "Ctrl + Shift + A", "action": qsTr("Cycle Agenda, Tasks, Artifacts and Claude")},
         {"keys": "]", "action": qsTr("Fold or expand the right bar")},
         {"keys": "Alt + T", "action": qsTr("New chat task")},
         {"keys": "Ctrl + W", "action": qsTr("Close the tab")},

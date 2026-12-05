@@ -5,12 +5,22 @@ import QtQuick.Layouts
 // The work the agent is doing, pinned above the footer of the left bar in every
 // mode: one line and "+N" when collapsed, every run when expanded. It takes no
 // room while nothing runs. A chat run opens its tab; other runs (a deploy, a
-// transcription) only show their title.
+// transcription) only show their title. The Claude Code Sessions that are
+// working (not the ones waiting for you) join the runs, after them, and open
+// as a Claude session.
 Rectangle {
     id: root
 
     objectName: "executionDrawer"
-    visible: tasks.runCount > 0
+    // The runs of the API, then the working Claude Code Sessions (same fields,
+    // `kind: "claude"`, the folder where a project would be).
+    readonly property var allRows: tasks.runRows.concat(claudeSessions.workingRows.map(function (row) {
+        return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true};
+    }))
+    readonly property int total: allRows.length
+    readonly property var shownRows: workspace.execDrawerExpanded ? allRows : allRows.slice(0, 1)
+    readonly property int extra: total - shownRows.length
+    visible: total > 0
     implicitHeight: visible ? column.implicitHeight : 0
     color: theme.bg
 
@@ -50,15 +60,15 @@ Rectangle {
                 Text {
                     objectName: "executionCount"
                     Layout.fillWidth: true
-                    text: tasks.runCount
+                    text: root.total
                     color: theme.brand
                     font.pixelSize: theme.textBody
                     font.family: theme.mono
                 }
                 Text {
                     objectName: "executionMore"
-                    visible: tasks.runExtra > 0
-                    text: "+" + tasks.runExtra
+                    visible: root.extra > 0
+                    text: "+" + root.extra
                     color: theme.muted
                     font.pixelSize: theme.textBody
                     font.family: theme.mono
@@ -101,15 +111,16 @@ Rectangle {
                 spacing: 0
 
                 Repeater {
-                    model: tasks.visibleRunRows
+                    model: root.shownRows
 
                     Rectangle {
                         id: runRow
                         required property var modelData
                         required property int index
-                        readonly property bool current: modelData.openable && workspace.activeConversationId === modelData.id
+                        readonly property bool claude: modelData.kind === "claude"
+                        readonly property bool current: modelData.openable && !claude && workspace.activeConversationId === modelData.id
 
-                        objectName: "executionRow-" + modelData.id
+                        objectName: (claude ? "executionRow-claude-" : "executionRow-") + modelData.id
                         Layout.fillWidth: true
                         implicitHeight: 32
                         color: current ? theme.brandSoft : rowHover.hovered && modelData.openable ? theme.surface : "transparent"
@@ -142,7 +153,7 @@ Rectangle {
                             }
                         }
                         Divider {
-                            visible: runRow.index < tasks.visibleRunRows.length - 1
+                            visible: runRow.index < root.shownRows.length - 1
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
@@ -153,7 +164,12 @@ Rectangle {
                         }
                         TapHandler {
                             enabled: runRow.modelData.openable
-                            onTapped: workspace.openConversation(runRow.modelData.id, runRow.modelData.title)
+                            onTapped: {
+                                if (runRow.claude)
+                                    workspace.openClaudeSession(runRow.modelData.id);
+                                else
+                                    workspace.openConversation(runRow.modelData.id, runRow.modelData.title);
+                            }
                         }
                     }
                 }

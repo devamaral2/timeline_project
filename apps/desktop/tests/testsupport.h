@@ -19,6 +19,8 @@
 #include "agenda.h"
 #include "artifactlist.h"
 #include "chat.h"
+#include "claudefake.h"
+#include "claudesessions.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 #include "inspector.h"
@@ -88,6 +90,11 @@ public:
     Agenda agenda; // ticket 262, as `agenda`
     ArtifactList artifacts; // ticket 262, as `artifacts`
     Inspector inspector; // ticket 264, as `inspector`
+    // Ticket 270: a fake Claude Code data folder and /proc under `dir`, and the
+    // catalog reading them, as `claudeSessions`. Write into claudeFolder, the
+    // catalog follows by itself; it never reads the real ~/.claude.
+    FakeClaudeFolder claudeFolder;
+    ClaudeSessions claudeSessions;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

@@ -8,6 +8,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 #include <QtWebEngineQuick/QtWebEngineQuick>
@@ -18,6 +19,7 @@
 #include "agenda.h"
 #include "artifactlist.h"
 #include "chat.h"
+#include "claudesessions.h"
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
@@ -130,6 +132,17 @@ int main(int argc, char *argv[]) {
     ArtifactList artifacts(api.get(), &workspace, &session);
     Chat chat(api.get(), &session, &workspace);
     Inspector inspector(api.get(), &workspace, &chat);
+    // Ticket 270: the Claude Code Sessions of this machine, read from
+    // $CLAUDE_CONFIG_DIR or ~/.claude. `--demo` reads a made-up folder instead
+    // and never the real one.
+    std::unique_ptr<QTemporaryDir> demoClaudeRoot;
+    Demo::ClaudeFolder demoClaude;
+    if (demo) {
+        demoClaudeRoot = std::make_unique<QTemporaryDir>();
+        demoClaude = Demo::seedClaudeSessions(demoClaudeRoot->path());
+    }
+    ClaudeSessions claudeSessions(demo ? demoClaude.dataDir : ClaudeSessions::defaultDataDir(),
+                                  demo ? demoClaude.procRoot : QString("/proc"), &workspace);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -146,6 +159,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("artifacts", &artifacts);
     engine.rootContext()->setContextProperty("chat", &chat);
     engine.rootContext()->setContextProperty("inspector", &inspector);
+    engine.rootContext()->setContextProperty("claudeSessions", &claudeSessions);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

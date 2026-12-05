@@ -3,7 +3,7 @@
 #include <QStringList>
 
 QStringList Workspace::sidebarModes() {
-    return {"agenda", "tasks", "artifacts"};
+    return {"agenda", "tasks", "artifacts", "claude"};
 }
 
 QStringList Workspace::tools() {
@@ -162,4 +162,18 @@ void Workspace::setActiveConversation(const QString &id, const QString &projectN
     m_activeProjectName = projectName;
     m_activeProjectPersonal = personal;
     emit activeConversationChanged();
+}
+
+void Workspace::setClaudeOpenDrawerOpen(bool value) {
+    if (value == m_claudeOpenDrawerOpen)
+        return;
+    m_claudeOpenDrawerOpen = value;
+    emit claudeDrawersChanged();
+}
+
+void Workspace::setClaudeRecentDrawerOpen(bool value) {
+    if (value == m_claudeRecentDrawerOpen)
+        return;
+    m_claudeRecentDrawerOpen = value;
+    emit claudeDrawersChanged();
 }

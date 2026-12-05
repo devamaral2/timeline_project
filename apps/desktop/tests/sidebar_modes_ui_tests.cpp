@@ -145,6 +145,9 @@ private slots:
         QCOMPARE(o.h.workspace.sidebarMode(), QString("artifacts"));
         QTRY_VERIFY(o.h.shown("artifactsView"));
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(o.h.workspace.sidebarMode(), QString("claude"));
+        QTRY_VERIFY(o.h.shown("claudeView"));
+        o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(o.h.workspace.sidebarMode(), QString("agenda"));
         QTRY_VERIFY(o.h.shown("agendaView"));
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);

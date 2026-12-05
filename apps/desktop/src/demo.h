@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QString>
 #include <QUrl>
 #include <functional>
 
@@ -44,5 +45,14 @@ void seedTools(FakeLocalRunner &runner);
 void scriptTerminal(Terminal &terminal, FakeLocalRunner &runner);
 // Opens the folders down to a file and selects it, once the tree has a root.
 void scriptFiles(FileTree &tree);
+
+// Ticket 270: a made-up Claude Code data folder and /proc under `root` (a folder
+// the caller owns), so the Claude mode shows open and saved sessions without
+// reading the real ~/.claude or running the real `claude`.
+struct ClaudeFolder {
+    QString dataDir;
+    QString procRoot;
+};
+ClaudeFolder seedClaudeSessions(const QString &root);
 
 } // namespace Demo
