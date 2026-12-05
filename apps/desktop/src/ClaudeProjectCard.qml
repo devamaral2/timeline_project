@@ -10,7 +10,7 @@ Item {
 
     objectName: "claudeProjectPanel"
 
-    readonly property var session: inspector.claude
+    readonly property var claudeSession: inspector.claude
     readonly property bool inRepository: worktree.available
     readonly property string repositoryName: worktree.repoPath.split("/").pop()
 
@@ -44,7 +44,7 @@ Item {
                 Label {
                     objectName: "claudeProjectTitle"
                     Layout.fillWidth: true
-                    text: root.session.title ? root.session.title : qsTr("Claude Code Session")
+                    text: root.claudeSession.title ? root.claudeSession.title : qsTr("Claude Code Session")
                     color: theme.fg
                     font.pixelSize: theme.textLarge
                     font.weight: Font.DemiBold
@@ -70,7 +70,7 @@ Item {
                 Label {
                     objectName: "claudeProjectFolder"
                     Layout.fillWidth: true
-                    text: root.session.folder ? root.session.folder : "—"
+                    text: root.claudeSession.folder ? root.claudeSession.folder : "—"
                     color: theme.fg
                     font.family: theme.mono
                     font.pixelSize: theme.textBody
