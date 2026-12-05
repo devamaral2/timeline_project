@@ -155,6 +155,8 @@ signals:
     void claudeDrawersChanged();
     void claudeSessionRequested(const QString &id);
     void activeClaudeSessionChanged();
+    // Esc and nothing to close: the chat stops the running turn of the front Claude Code Session.
+    void interruptRequested();
     void nextTabRequested();
     void previousTabRequested();
 

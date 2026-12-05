@@ -22,6 +22,7 @@
 #include "claudefake.h"
 #include "claudesessions.h"
 #include "fakeapiclient.h"
+#include "fakeclaudecode.h"
 #include "fakerunner.h"
 #include "inspector.h"
 #include "filetree.h"
@@ -95,6 +96,9 @@ public:
     // catalog follows by itself; it never reads the real ~/.claude.
     FakeClaudeFolder claudeFolder;
     ClaudeSessions claudeSessions;
+    // Ticket 272: the `claude` of the Claude Code Session tabs, a fake that records what
+    // was written and plays recorded streams (tests/fixtures/claude-stream). Never the real one.
+    FakeClaudeCode claudeCode;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

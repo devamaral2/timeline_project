@@ -13,7 +13,9 @@
 #include "session.h"
 #include "workspace.h"
 
+class ClaudeCode;
 class ClaudeConversation;
+class ClaudeLiveSession;
 class ClaudeSessions;
 class ClaudeTranscriptFollower;
 
@@ -74,8 +76,19 @@ class Chat : public QObject {
     // folderLabel, branch, open, status (busy|idle|waiting), origin
     // (terminal|claudeApp|candeia|sdk|other), pid, known (the catalog has it),
     // loading (the history is still being read), banner (open somewhere that
-    // is not this app: the strip says where), readOnly (always true for now).
+    // is not this app: the strip says where), readOnly (open elsewhere, or no
+    // client), openElsewhere, canContinueHere (a copy can be made here), live (the
+    // process: none|starting|idle|running|ended), running, queue [{uuid, text}],
+    // error ({kind, detail, command, turnId, retryable} or {}), usage (see
+    // ClaudeLiveSession::usage), setup ("" | "checking" | "missing" | "notLoggedIn"),
+    // forked.
     Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
+    // Ticket 272: a Claude Code Session is written to through the live `claude`.
+    // Closing a tab or the app with a turn running asks first: {} when nothing is
+    // pending, else {kind: "tab"|"app", title, count}. confirmClose() / dismissClose().
+    Q_PROPERTY(QVariantMap closeConfirm READ closeConfirm NOTIFY closeConfirmChanged)
+    // How many Claude Code Sessions have a turn running (the app asks before it quits).
+    Q_PROPERTY(int claudeRunningCount READ claudeRunningCount NOTIFY tabsChanged)
 
     // Composer (of the front tab).
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
@@ -115,6 +128,8 @@ public:
     QObject *turnsModel() { return &m_turnsModel; }
     QString activeKind() const;
     QVariantMap activeClaude() const { return m_activeClaude; }
+    QVariantMap closeConfirm() const { return m_closeConfirm; }
+    int claudeRunningCount() const;
 
     QString draft() const;
     void setDraft(const QString &text);
@@ -169,6 +184,28 @@ public:
     // The tab's key for a Claude Code Session, "" when none is open.
     QString claudeTabKey(const QString &claudeId) const;
 
+    // ---- Writing to a Claude Code Session (ticket 272) ----
+    // The client that starts `claude` (main.cpp and the test Harness set it; without
+    // one every session tab stays read only).
+    void setClaudeCode(ClaudeCode *code);
+    // The live process of a session tab, null until its first message (later tickets
+    // read `process()`, `options()` and the signals from it).
+    ClaudeLiveSession *claudeLive(const QString &claudeId) const;
+    // "Continuar aqui": a session open somewhere else is copied (a fork, with a new id)
+    // into a new tab that can be written to; the original stays as it is. Returns the new tab's key.
+    Q_INVOKABLE QString continueHere();
+    // The failed turn's message again.
+    Q_INVOKABLE void retryClaude();
+    // Withdraws a queued message of the front session.
+    Q_INVOKABLE void removeQueuedMessage(const QString &uuid);
+    // Esc: stops the running turn of the front Claude tab (closes a pending confirmation first).
+    Q_INVOKABLE void interruptActive();
+    // Ctrl+Q and the window's close: quits (quitApproved) at once, or asks first when a
+    // turn is running.
+    Q_INVOKABLE void requestQuit();
+    Q_INVOKABLE void confirmClose();
+    Q_INVOKABLE void dismissClose();
+
     // ---- Turns ----
     Q_INVOKABLE void toggleTrace(const QString &turnId);
     // Opens or closes one entry of a turn's trace (its result, diff or report).
@@ -199,6 +236,9 @@ signals:
     void composerChanged();
     void attachChoicesChanged();
     void claudeChanged();
+    void closeConfirmChanged();
+    // The app may quit: nothing runs, or the user confirmed.
+    void quitApproved();
 
 private:
     struct Chip {
@@ -233,6 +273,11 @@ private:
         QPointer<ClaudeTranscriptFollower> follower;
         // "<turn id>\n<entry id>" of the trace entries opened.
         QSet<QString> openEntries;
+        // Ticket 272
+        QPointer<ClaudeLiveSession> live;
+        qint64 ownedPid = 0; // the last pid of this tab's own process (it is not "elsewhere")
+        QString forkFrom;    // the session a fork was made from, until the copy exists
+        QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
     };
 
     Tab *tab(const QString &key);
@@ -261,6 +306,12 @@ private:
     void claudeRowsChanged();
     QVariantMap claudeInfo(const Tab &tab) const;
     void refreshClaudeInfo();
+    bool openElsewhere(const Tab &tab) const;
+    bool claudeWritable(const Tab &tab) const;
+    void sendClaude(Tab &tab);
+    void performClaudeSend(const QString &key, const QString &text);
+    ClaudeLiveSession *ensureLive(Tab &tab);
+    void removeTab(const QString &key);
 
     ApiClient *m_api;
     Session *m_session;
@@ -272,6 +323,10 @@ private:
     QVariantMap m_activeRequest;
     QVariantMap m_activeClaude;
     ClaudeSessions *m_claude = nullptr;
+    ClaudeCode *m_code = nullptr;
+    QVariantMap m_closeConfirm;
+    QString m_closeKey;
+    QString m_setup = "unknown"; // unknown | ready (checked, until a start fails) | missing | notLoggedIn
     QVariantList m_activeTurns;
     TurnModel m_turnsModel;
     QTimer m_poll;

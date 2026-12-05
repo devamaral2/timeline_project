@@ -145,6 +145,7 @@ bool Workspace::escape() {
     } else if (m_sidebarSearchOpen) {
         toggleSearch();
     } else {
+        emit interruptRequested();
         return false;
     }
     return true;

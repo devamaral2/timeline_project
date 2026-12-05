@@ -78,7 +78,9 @@ private slots:
         QCOMPARE(f.h.workspace.activeClaudeTitle(), QString("Fix the parser test"));
         QVERIFY(!f.h.chat.canSend());
         f.h.chat.setDraft("hello");
-        QVERIFY(!f.h.chat.canSend()); // read only
+        QVERIFY(f.h.chat.canSend()); // a closed session is written to (ticket 272)
+        f.openInTerminal();
+        QTRY_VERIFY(!f.h.chat.canSend()); // open elsewhere: read only until "Continuar aqui"
     }
 
     void tabsOfChatTasksAndOfSessionsLiveSideBySideAndSwitchBack() {
@@ -154,14 +156,15 @@ private slots:
         QTRY_VERIFY(!f.h.chat.activeClaude().value("banner").toBool());
     }
 
-    void aSessionOpenHereHasNoStrip() {
+    void aSessionAnotherProcessOfTheAppHoldsStillHasTheStripBecauseThisTabDoesNotWriteToIt() {
         Fixture f;
         f.openInTerminal();
         f.h.claudeSessions.addOwnedPid(4343);
         f.h.claudeSessions.refresh();
         f.h.workspace.openClaudeSession(kSession);
         QTRY_COMPARE(f.h.chat.activeClaude().value("origin").toString(), QString("candeia"));
-        QCOMPARE(f.h.chat.activeClaude().value("banner").toBool(), false);
+        QCOMPARE(f.h.chat.activeClaude().value("banner").toBool(), true);
+        QCOMPARE(f.h.chat.activeClaude().value("readOnly").toBool(), true);
     }
 
     void aWorkingSessionHasItsLastTurnOpenUntilItIsIdleAgain() {

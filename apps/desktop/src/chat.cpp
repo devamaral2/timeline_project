@@ -5,8 +5,10 @@
 #include <QUuid>
 
 #include "chatrefs.h"
+#include "claudecode.h"
 #include "claudeconversation.h"
 #include "claudefollower.h"
+#include "claudelive.h"
 #include "claudesessions.h"
 
 // ---- TurnModel ----
@@ -99,6 +101,7 @@ Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *pare
     connect(m_workspace, &Workspace::claudeSessionRequested, this, &Chat::openClaudeSession);
     connect(m_workspace, &Workspace::nextTabRequested, this, &Chat::nextTab);
     connect(m_workspace, &Workspace::previousTabRequested, this, &Chat::previousTab);
+    connect(m_workspace, &Workspace::interruptRequested, this, &Chat::interruptActive);
     connect(m_session, &Session::stateChanged, this, &Chat::ensureOptions);
 
     addTab({}, {});
@@ -201,6 +204,17 @@ void Chat::newTab() {
 }
 
 void Chat::closeTab(const QString &key) {
+    // A turn running in it asks first: closing ends the process.
+    if (const Tab *t = tab(key); t && t->live && t->live->running()) {
+        m_closeKey = key;
+        m_closeConfirm = {{"kind", "tab"}, {"title", titleOf(*t)}, {"count", 1}};
+        emit closeConfirmChanged();
+        return;
+    }
+    removeTab(key);
+}
+
+void Chat::removeTab(const QString &key) {
     int index = -1;
     for (int i = 0; i < m_tabs.size(); ++i)
         if (m_tabs[i].key == key)
@@ -337,7 +351,9 @@ bool Chat::canSend() const {
     const Tab *current = front();
     // A Claude Code Session is read only here (ticket 271); the live process of
     // ticket 272 lifts this for the ones it can write to.
-    if (!current || current->kind == "claude" || current->sending || current->draft.trimmed().isEmpty())
+    if (current && current->kind == "claude")
+        return claudeWritable(*current) && !current->sending && !current->draft.trimmed().isEmpty();
+    if (!current || current->sending || current->draft.trimmed().isEmpty())
         return false;
     const QString route = effectiveRoute(*current);
     return !route.isEmpty() && routeAvailable(route);
@@ -385,6 +401,7 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
         opened.sort();
         map.insert("userText", turn.text);
         map.insert("userChips", QVariantList());
+        map.insert("usage", owner.conversation ? owner.conversation->usageOf(turn.id) : QVariantMap());
         map.insert("traceOpen", !owner.openTraces.contains(turn.id));
         map.insert("openEntries", opened);
         return map;
@@ -538,6 +555,11 @@ void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
 }
 
 void Chat::releaseClaudeTab(Tab &t) {
+    if (t.live) {
+        t.live->close(); // interrupts a running turn, closes the process; the session stays saved
+        t.live->deleteLater();
+        t.live = nullptr;
+    }
     if (t.follower)
         t.follower->deleteLater();
     if (t.conversation)
@@ -561,7 +583,7 @@ void Chat::claudeRowsChanged() {
             t.title = title;
         if (!row.value("cwd").toString().isEmpty())
             t.claudeCwd = row.value("cwd").toString();
-        if (t.conversation) {
+        if (t.conversation && !t.live) { // with its own process the tab knows better than the registry
             t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
             t.conversation->commit();
         }
@@ -572,6 +594,17 @@ void Chat::claudeRowsChanged() {
     refreshActive();
 }
 
+bool Chat::openElsewhere(const Tab &t) const {
+    if (t.kind != "claude" || (t.live && t.live->alive()))
+        return false;
+    const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
+    return row.value("open").toBool() && row.value("pid").toLongLong() != t.ownedPid;
+}
+
+bool Chat::claudeWritable(const Tab &t) const {
+    return m_code && !openElsewhere(t);
+}
+
 QVariantMap Chat::claudeInfo(const Tab &t) const {
     if (t.kind != "claude")
         return {};
@@ -579,6 +612,7 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
     const bool open = row.value("open").toBool();
     const QString origin = row.value("origin").toString();
     const QString cwd = !row.value("cwd").toString().isEmpty() ? row.value("cwd").toString() : t.claudeCwd;
+    const bool elsewhere = openElsewhere(t);
     return {{"id", t.claudeId},
             {"title", t.title},
             {"cwd", cwd},
@@ -590,8 +624,17 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"pid", row.value("pid").toLongLong()},
             {"known", !row.isEmpty()},
             {"loading", t.follower && !t.follower->loaded()},
-            {"banner", open && origin != "candeia"},
-            {"readOnly", true}};
+            {"banner", elsewhere},
+            {"openElsewhere", elsewhere},
+            {"readOnly", !claudeWritable(t)},
+            {"canContinueHere", elsewhere && m_code != nullptr},
+            {"live", t.live ? t.live->state() : QString("none")},
+            {"running", t.live && t.live->running()},
+            {"queue", t.live ? t.live->queue() : QVariantList()},
+            {"error", t.live ? t.live->error() : QVariantMap()},
+            {"usage", t.live ? t.live->usage() : QVariantMap()},
+            {"setup", t.sending && !t.live ? QString("checking") : t.setupProblem},
+            {"forked", !t.forkFrom.isEmpty()}};
 }
 
 void Chat::refreshClaudeInfo() {
@@ -827,6 +870,10 @@ void Chat::send() {
         return;
     if (!canSend())
         return;
+    if (current->kind == "claude") {
+        sendClaude(*current);
+        return;
+    }
     const QString key = current->key;
     const QString route = effectiveRoute(*current);
     const QString payload = encodedText(*current);
@@ -941,6 +988,11 @@ void Chat::send() {
 }
 
 void Chat::cancel() {
+    if (front() && front()->kind == "claude") {
+        if (front()->live)
+            front()->live->interrupt();
+        return;
+    }
     const Tab *current = front();
     if (!current || current->id.isEmpty() || !current->request.isOpen())
         return;
@@ -951,4 +1003,224 @@ void Chat::cancel() {
         m_workspace->notifyTasksChanged();
         fetch(key);
     });
+}
+
+// ---- Writing to a Claude Code Session (ticket 272) ----
+
+void Chat::setClaudeCode(ClaudeCode *code) {
+    m_code = code;
+    refreshClaudeInfo();
+    emit composerChanged();
+}
+
+ClaudeLiveSession *Chat::claudeLive(const QString &claudeId) const {
+    for (const Tab &candidate : m_tabs)
+        if (candidate.kind == "claude" && candidate.claudeId == claudeId)
+            return candidate.live;
+    return nullptr;
+}
+
+int Chat::claudeRunningCount() const {
+    int count = 0;
+    for (const Tab &candidate : m_tabs)
+        if (candidate.live && candidate.live->running())
+            ++count;
+    return count;
+}
+
+ClaudeLiveSession *Chat::ensureLive(Tab &t) {
+    if (t.live || !m_code || t.kind != "claude" || !t.conversation)
+        return t.live;
+    ClaudeStartOptions options;
+    options.cwd = !t.claudeCwd.isEmpty() ? t.claudeCwd : t.conversation->cwd();
+    if (!t.forkFrom.isEmpty()) {
+        options.resumeId = t.forkFrom;
+        options.fork = true;
+        options.sessionId = t.claudeId;
+    } else {
+        options.resumeId = t.claudeId;
+    }
+    auto *live = new ClaudeLiveSession(m_code, t.conversation, options, this);
+    t.live = live;
+    const QString key = t.key;
+    connect(live, &ClaudeLiveSession::changed, this, [this, key, live] {
+        const QString kind = live->error().value("kind").toString();
+        if (kind == "auth" || kind == "missing")
+            m_setup = "unknown"; // check again at the next message
+        changed();
+        if (activeKey() == key)
+            refreshActive();
+        emit composerChanged();
+    });
+    connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid, qint64 previous) {
+        if (Tab *owner = tab(key); owner && pid)
+            owner->ownedPid = pid;
+        if (!m_claude)
+            return;
+        if (previous)
+            m_claude->removeOwnedPid(previous);
+        if (pid)
+            m_claude->addOwnedPid(pid); // the catalog then names Candeia as the origin
+    });
+    connect(live, &ClaudeLiveSession::sessionConfirmed, this, [this, key] {
+        if (Tab *owner = tab(key))
+            owner->forkFrom.clear(); // the copy exists: a restart resumes it
+        refreshClaudeInfo();
+    });
+    // The history is read before anything is written: the process writes to the same
+    // file, and what it adds comes through the live lines from then on.
+    if (t.follower) {
+        QPointer<ClaudeTranscriptFollower> follower = t.follower;
+        if (follower->loaded()) {
+            follower->deleteLater();
+            t.follower = nullptr;
+        } else {
+            live->setHeld(true);
+            connect(follower, &ClaudeTranscriptFollower::loadedChanged, live, [this, key, live, follower] {
+                if (!follower || !follower->loaded())
+                    return;
+                follower->deleteLater();
+                if (Tab *owner = tab(key))
+                    owner->follower = nullptr;
+                live->setHeld(false);
+                if (activeKey() == key)
+                    refreshActive();
+            });
+        }
+    }
+    return live;
+}
+
+void Chat::sendClaude(Tab &t) {
+    const QString key = t.key;
+    const QString text = t.draft.trimmed();
+    t.sendError.clear();
+    t.setupProblem.clear();
+    if (m_setup == "ready") {
+        performClaudeSend(key, text);
+        return;
+    }
+    // Is `claude` there, and signed in? Asked once, and again after a failure that says it is not.
+    t.sending = true;
+    emit composerChanged();
+    refreshClaudeInfo();
+    m_code->checkSetup([this, key, text](const ClaudeSetup &setup) {
+        Tab *owner = tab(key);
+        if (!owner)
+            return;
+        owner->sending = false;
+        if (setup.state == ClaudeSetup::Ready) {
+            m_setup = "ready";
+            performClaudeSend(key, text);
+            return;
+        }
+        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
+        owner->setupProblem = m_setup; // the draft stays where it is
+        emit composerChanged();
+        refreshClaudeInfo();
+    });
+}
+
+void Chat::performClaudeSend(const QString &key, const QString &text) {
+    Tab *owner = tab(key);
+    if (!owner)
+        return;
+    ClaudeLiveSession *live = ensureLive(*owner);
+    if (!live)
+        return;
+    owner->draft.clear();
+    emit draftChanged();
+    live->send(text);
+    emit composerChanged();
+    changed();
+    refreshActive();
+}
+
+void Chat::retryClaude() {
+    Tab *current = front();
+    if (current && current->live && claudeWritable(*current))
+        current->live->retry();
+}
+
+void Chat::removeQueuedMessage(const QString &uuid) {
+    if (front() && front()->live)
+        front()->live->removeQueued(uuid);
+}
+
+QString Chat::continueHere() {
+    Tab *source = front();
+    if (!source || source->kind != "claude" || !m_code || !openElsewhere(*source))
+        return {};
+    const QVariantMap row = m_claude ? m_claude->session(source->claudeId) : QVariantMap();
+    QVariantMap copy{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                     {"cwd", !row.value("cwd").toString().isEmpty() ? row.value("cwd") : QVariant(source->claudeCwd)},
+                     {"title", source->title},
+                     {"open", false},
+                     {"status", QString()},
+                     {"transcriptPath", row.value("transcriptPath")}};
+    const QString from = source->claudeId;
+    Tab &created = addTab({}, {});
+    startClaudeTab(created, copy);
+    created.forkFrom = from;
+    const QString key = created.key;
+    // The copy starts from the history as it is now: the original keeps being written
+    // by whoever has it open, and none of that belongs to the copy.
+    if (created.follower)
+        connect(created.follower, &ClaudeTranscriptFollower::loadedChanged, this, [this, key] {
+            Tab *owner = tab(key);
+            if (!owner || !owner->follower || !owner->follower->loaded() || owner->live)
+                return;
+            owner->follower->deleteLater();
+            owner->follower = nullptr;
+            if (activeKey() == key)
+                refreshActive();
+        });
+    activateIndex(int(m_tabs.size()) - 1);
+    return key;
+}
+
+void Chat::interruptActive() {
+    if (!m_closeConfirm.isEmpty()) {
+        dismissClose();
+        return;
+    }
+    if (front() && front()->kind == "claude" && front()->live)
+        front()->live->interrupt();
+}
+
+void Chat::requestQuit() {
+    if (const int running = claudeRunningCount(); running > 0) {
+        m_closeKey.clear();
+        m_closeConfirm = {{"kind", "app"}, {"title", QString()}, {"count", running}};
+        emit closeConfirmChanged();
+        return;
+    }
+    for (Tab &t : m_tabs)
+        if (t.live)
+            t.live->close();
+    emit quitApproved();
+}
+
+void Chat::confirmClose() {
+    const QString kind = m_closeConfirm.value("kind").toString();
+    const QString key = m_closeKey;
+    m_closeConfirm.clear();
+    m_closeKey.clear();
+    emit closeConfirmChanged();
+    if (kind == "tab") {
+        removeTab(key);
+    } else if (kind == "app") {
+        for (Tab &t : m_tabs)
+            if (t.live)
+                t.live->close();
+        emit quitApproved();
+    }
+}
+
+void Chat::dismissClose() {
+    if (m_closeConfirm.isEmpty())
+        return;
+    m_closeConfirm.clear();
+    m_closeKey.clear();
+    emit closeConfirmChanged();
 }
