@@ -504,6 +504,28 @@ test("403 desliga o relator com aviso e nada mais e enviado", async () => {
   }
 });
 
+test("410 (a API deu a execucao como interrompida) desliga o relator na hora, sem repetir por 10 minutos", async () => {
+  const api = await fakeApi((_request, res) => reply(res, 410, { error: "interrompida" }));
+  const { dir, done } = scratch();
+  try {
+    const { reporter, warnings } = makeReporter(api, { retryWindowMs: 10 * 60_000 });
+    const run = newState(dir, { onChange: reporter.observe });
+    await reporter.drain();
+    run.stepStarted("install");
+    run.finish("passed", "ok");
+    const started = Date.now();
+    await reporter.drain();
+    assert.ok(Date.now() - started < 2000);
+    assert.equal(api.requests.length, 1);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /interrompid/);
+    assert.match(warnings[0], /desligado/);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
 test("400 desiste da operacao com aviso, sem repetir", async () => {
   const api = await fakeApi((_request, res) => reply(res, 400, { error: "bad" }));
   const { dir, done } = scratch();
