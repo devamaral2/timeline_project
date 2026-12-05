@@ -17,6 +17,7 @@ import {
   resolveReportTarget,
   snapshotOf,
   triggerOf,
+  withoutReportSecrets,
 } from "./report.mjs";
 import { createRunState } from "./run-state.mjs";
 
@@ -214,6 +215,19 @@ test("o 1Password sem o par no Environment avisa uma vez", async () => {
   assert.equal(warnings.length, 1);
 });
 
+test("as etapas do pipeline nao herdam o 1Password nem a chave do relato", () => {
+  const env = {
+    PATH: "/usr/bin",
+    HOME: "/home/x",
+    OP_SERVICE_ACCOUNT_TOKEN: "ops_token",
+    OP_ENVIRONMENT_ID: "env",
+    DEPLOY_REPORT_API_URL: "https://x.test",
+    DEPLOY_REPORT_DEVICE_KEY: KEY,
+  };
+  assert.deepEqual(withoutReportSecrets(env), { PATH: "/usr/bin", HOME: "/home/x" });
+  assert.equal(env.OP_SERVICE_ACCOUNT_TOKEN, "ops_token");
+});
+
 // ---------------------------------------------------------------- estado e instantaneo
 
 test("o estado avisa o gancho `onChange` no comeco e a cada transicao, e um gancho que quebra nao derruba", () => {
@@ -222,7 +236,7 @@ test("o estado avisa o gancho `onChange` no comeco e a cada transicao, e um ganc
     const seen = [];
     const run = newState(dir, {
       onChange: (state) => {
-        seen.push(state.status + ":" + state.groups[0].steps[0].status);
+        seen.push(`${state.status}:${state.groups[0].steps[0].status}`);
         throw new Error("gancho quebrado");
       },
     });

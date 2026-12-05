@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { stateFiles as androidState, releaseReason, syncClone } from "../worktree/android-release.mjs";
 import { withE2eTrace } from "./e2e-trace.mjs";
 import { deployCommand, GATE_GROUP_TITLES, gateGroups, planFor } from "./plan.mjs";
-import { createDeployReporter, reportsRun, resolveReportTarget, triggerOf } from "./report.mjs";
+import { createDeployReporter, reportsRun, resolveReportTarget, triggerOf, withoutReportSecrets } from "./report.mjs";
 import { createRunState } from "./run-state.mjs";
 import { startPanel } from "./viewer-launch.mjs";
 
@@ -173,7 +173,7 @@ async function buildExtension(clone, mainRoot, state, sha, context) {
   }
 }
 
-function publishApp(clone, mainRoot, target, reporter) {
+function publishApp(clone, mainRoot, target, reporter, env) {
   // O android-release decide sozinho se o app mudou desde o ultimo APK publicado e compila no clone dele.
   const files = androidState(mainRoot);
   const reason = releaseReason(clone, readIfExists(files.published), target);
@@ -185,7 +185,7 @@ function publishApp(clone, mainRoot, target, reporter) {
   console.log(`App: publicando no Drive (${reason}).`);
   return runStep(
     { name: "apk-drive", command: "node", args: [join(SCRIPT_DIR, "../worktree/android-release.mjs")] },
-    { cwd: mainRoot, env: process.env, logDir: join(stateOf(mainRoot).logs, target), reporter },
+    { cwd: mainRoot, env, logDir: join(stateOf(mainRoot).logs, target), reporter },
   );
 }
 
@@ -266,8 +266,10 @@ async function main(args) {
   const logDir = join(state.logs, target);
   rmSync(logDir, { recursive: true, force: true });
   mkdirSync(logDir, { recursive: true });
+  // As etapas nao veem o 1Password nem a chave do relato: so o relator (report.mjs) as usa.
+  const stepEnv = withoutReportSecrets(process.env);
   const env = {
-    ...process.env,
+    ...stepEnv,
     CI: "true",
     VITE_CJS_IGNORE_WARNING: "true",
     // O gradle dos testes do mobile: sem daemon sobrando depois, e o SDK onde o android-release o procura.
@@ -329,10 +331,10 @@ async function main(args) {
   const jobs = [];
   if (!options.noDeploy) {
     jobs.push(
-      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: process.env, logDir, reporter }).then((result) => ({ ...result, critical: true })),
+      runStep({ name: "deploy", ...deploy }, { cwd: clone, env: stepEnv, logDir, reporter }).then((result) => ({ ...result, critical: true })),
     );
   }
-  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter).then((result) => ({ ...result, name: "apk-drive" })));
+  if (!options.noApp) jobs.push(publishApp(clone, mainRoot, target, reporter, stepEnv).then((result) => ({ ...result, name: "apk-drive" })));
   if (plan.extension && !options.noApp) {
     jobs.push(
       buildExtension(clone, mainRoot, state, target, context)

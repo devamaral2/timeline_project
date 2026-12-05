@@ -28,6 +28,14 @@ export function reportsRun(options) {
   return !options.dryRun && !options.gateOnly && !options.noDeploy;
 }
 
+/**
+ * O ambiente das etapas do pipeline (testes, deploy, APK) sem o 1Password e sem o destino do relato: so o relator os
+ * usa, e as etapas rodavam sem eles antes do relato existir (o `op.env` do servico os poe no ambiente do processo).
+ */
+export function withoutReportSecrets(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(OP_|DEPLOY_REPORT_)/.test(name)));
+}
+
 export const triggerOf = (options) => (options.ifChanged ? "timer" : "manual");
 
 /**
