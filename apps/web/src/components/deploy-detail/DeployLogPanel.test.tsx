@@ -228,7 +228,8 @@ test("as cores do terminal viram o tom do tema em cada trecho e nenhum outro esc
   expect(tone("falha")).toBe("failure");
   expect(tone("passou")).toBe("plain");
   expect(texts(region)).toEqual(["✓ passou 12 ms", "aviso e falha", "link roxo azul"]);
-  expect(region.textContent).not.toMatch(/\u001b|\[3\dm|\[0m|8;;/);
+  expect(region.textContent).not.toContain(ESC);
+  expect(region.textContent).not.toMatch(/\[3\dm|\[0m|8;;/);
 });
 
 test("a hora de chegada aparece na primeira linha de cada pedaço, e as outras linhas do pedaço ficam sem hora", async () => {
