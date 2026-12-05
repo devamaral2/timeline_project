@@ -62,14 +62,14 @@ Rectangle {
                     percent: inspector.contextPercent
                 }
                 ProjectGlyph {
-                    visible: root.tool === "project" && inspector.projectName !== ""
+                    visible: root.tool === "project" && inspector.projectName !== "" && !inspector.claudeActive
                     size: 15
                     projectName: inspector.projectName
                     personal: inspector.projectPersonal
                 }
                 Icon {
-                    visible: root.tool === "project" && inspector.projectName === ""
-                    name: "tasks"
+                    visible: root.tool === "project" && (inspector.projectName === "" || inspector.claudeActive)
+                    name: inspector.claudeActive ? "claude" : "tasks"
                     size: 15
                     color: theme.brand
                 }

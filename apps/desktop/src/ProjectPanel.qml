@@ -26,9 +26,15 @@ Item {
     PanelEmpty {
         objectName: "projectEmpty"
         anchors.fill: parent
-        visible: !inspector.hasConversation
+        visible: !inspector.hasConversation && !inspector.claudeActive
         icon: "tasks"
         message: qsTr("Open a conversation to see its project")
+    }
+
+    // A Claude Code Session in front: its folder and repository, nothing of Candeia's.
+    ClaudeProjectCard {
+        anchors.fill: parent
+        visible: inspector.claudeActive
     }
 
     Flickable {
