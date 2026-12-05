@@ -258,9 +258,13 @@ fun AgentStatusIcon(
     status: TaskStatus?,
     modifier: Modifier = Modifier,
     size: Dp = 20.dp,
+    /** Troca a cor do tom do status (a etapa de deploy que roda usa a de aviso); `null` mantém a do tom. */
+    tint: Color? = null,
+    /** O ícone só enfeita: o estado sai por extenso ao lado, então o leitor de tela o pula em vez de o anunciar. */
+    decorative: Boolean = false,
 ) {
     val spec = remember(status) { agentStatusIcon(status) }
-    val color = agentToneColor(spec.tone)
+    val color = tint ?: agentToneColor(spec.tone)
     val background = MaterialTheme.colorScheme.background
     val motion = spec.motion(rememberReducedMotion())
     val angle = rememberSpinAngle(motion)
@@ -269,8 +273,10 @@ fun AgentStatusIcon(
     val name = taskStatusName(TaskActor.Agent, status)
     Canvas(
         modifier.size(size).clearAndSetSemantics {
-            contentDescription = name
-            role = Role.Image
+            if (!decorative) {
+                contentDescription = name
+                role = Role.Image
+            }
         },
     ) {
         val factor = this.size.width / GRID
