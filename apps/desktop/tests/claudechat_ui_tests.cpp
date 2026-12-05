@@ -173,6 +173,21 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
+    void theKeyboardIsNotInTheHiddenComposerOfASessionTab() {
+        Open o;
+        o.openFromTheBar(kSession);
+        QTRY_VERIFY(laidOut(o.h, "composerReadOnly"));
+        QQuickItem *focused = o.h.window()->activeFocusItem();
+        QVERIFY(!focused || focused->objectName() != "composerInput");
+        // Single keys still work (no text field has the keyboard) and nothing is typed anywhere.
+        const bool folded = o.h.workspace.rightBarCollapsed();
+        o.h.type("]");
+        QCOMPARE(o.h.workspace.rightBarCollapsed(), !folded);
+        o.h.type("hello");
+        QCOMPARE(o.h.chat.draft(), QString());
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
     void linesAppendedLaterShowInTheOpenTab() {
         Open o;
         o.openFromTheBar(kSession);

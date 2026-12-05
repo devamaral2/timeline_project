@@ -51,7 +51,7 @@ Item {
     onFrontKeyChanged: {
         attachOpen = false;
         modelOpen = false;
-        if (ready)
+        if (ready && !readOnly)
             input.forceActiveFocus();
     }
     onChatDraftChanged: if (input.text !== chatDraft) input.text = chatDraft
@@ -363,6 +363,7 @@ Item {
                     id: input
 
                     objectName: "composerInput"
+                    enabled: !root.readOnly
                     width: flick.width
                     height: Math.max(contentHeight, flick.height)
                     color: theme.fg
