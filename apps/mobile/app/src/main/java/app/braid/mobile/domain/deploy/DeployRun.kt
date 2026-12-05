@@ -108,4 +108,14 @@ class DeployRunNotFoundException(
 interface DeployRunRepository {
     /** O instantâneo da execução da tarefa [taskId]. Não existe ou é de outro usuário sobe como [DeployRunNotFoundException]. */
     suspend fun run(taskId: String): DeployRun
+
+    /**
+     * O log da etapa [stepId] a partir do deslocamento [offset] (bytes): só o texto que passou dele. Não existe ou é de
+     * outro usuário sobe como [DeployRunNotFoundException].
+     */
+    suspend fun log(
+        taskId: String,
+        stepId: String,
+        offset: Long,
+    ): DeployLogRead
 }

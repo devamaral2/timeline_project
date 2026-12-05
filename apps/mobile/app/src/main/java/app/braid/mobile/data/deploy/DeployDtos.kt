@@ -1,5 +1,7 @@
 package app.braid.mobile.data.deploy
 
+import app.braid.mobile.domain.deploy.DeployLogChunk
+import app.braid.mobile.domain.deploy.DeployLogRead
 import app.braid.mobile.domain.deploy.DeployRun
 import app.braid.mobile.domain.deploy.DeployRunStatus
 import app.braid.mobile.domain.deploy.DeploySession
@@ -70,4 +72,34 @@ fun DeployRunDto.toDomain() =
         status = DeployRunStatus.fromCode(status),
         conclusion = conclusion,
         sessions = sessions.map { it.toDomain() },
+    )
+
+/** `deployStepLogChunkSchema`: um pedaço do log com o deslocamento em bytes e a hora em que chegou ao Braid. */
+@Serializable
+data class DeployLogChunkDto(
+    val offset: Long,
+    val bytes: Long,
+    val text: String,
+    val receivedAt: String,
+)
+
+/** `deployStepLogReadSchema` (`GET /api/tasks/{id}/deploy/steps/{stepId}/log?offset=N`). */
+@Serializable
+data class DeployLogReadDto(
+    val chunks: List<DeployLogChunkDto> = emptyList(),
+    val nextOffset: Long = 0,
+    val cut: Boolean = false,
+    val running: Boolean = false,
+    val removed: Boolean = false,
+)
+
+fun DeployLogChunkDto.toDomain() = DeployLogChunk(offset = offset, bytes = bytes, text = text, receivedAt = parseInstant(receivedAt))
+
+fun DeployLogReadDto.toDomain() =
+    DeployLogRead(
+        chunks = chunks.map { it.toDomain() },
+        nextOffset = nextOffset,
+        cut = cut,
+        running = running,
+        removed = removed,
     )

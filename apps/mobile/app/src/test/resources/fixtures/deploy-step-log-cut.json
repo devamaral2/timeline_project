@@ -1,0 +1,20 @@
+{
+  "chunks": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "text": "começo\n",
+      "receivedAt": "2026-12-04T13:01:30.000Z"
+    },
+    {
+      "offset": 5008,
+      "bytes": 4,
+      "text": "fim\n",
+      "receivedAt": "2026-12-04T13:09:00.000Z"
+    }
+  ],
+  "nextOffset": 5012,
+  "cut": true,
+  "running": false,
+  "removed": false
+}

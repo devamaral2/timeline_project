@@ -6,6 +6,7 @@
  *
  * A hora sai de `formatTime` do `@repo/timeline` (o fuso da linha do tempo), como em `deployStartedLine`.
  */
+import { deployRunSnapshotSchema, deployStepLogReadSchema } from "../../../packages/contracts/src/schemas";
 import type { DeployStepLogChunk } from "../../../packages/contracts/src/tasks/deploy-report";
 import { formatTime } from "../../../packages/timeline/src/format-date";
 import { deployLogEmptyMessage, deployLogLines, isDeployLogLive, keepsReadingDeployLog } from "../../../apps/web/src/lib/deploy/deploy-log-model";
@@ -99,9 +100,55 @@ const LOGS: Record<string, DeployStepLogChunk[]> = {
   accents: chunks([["13:01:30", "✓ ação concluída 🚀\n"]]),
 };
 
+const at = (time: string) => `2026-12-04T${time}.000Z`;
+
+/** Uma leitura do log (`GET .../steps/{stepId}/log`): os pedaços, de onde a próxima começa e o que a API disse da etapa. */
+function logRead(read: { chunks: DeployStepLogChunk[]; nextOffset?: number; cut?: boolean; running?: boolean; removed?: boolean }) {
+  const last = read.chunks[read.chunks.length - 1];
+  return deployStepLogReadSchema.parse({
+    chunks: read.chunks,
+    nextOffset: read.nextOffset ?? (last ? last.offset + last.bytes : 0),
+    cut: read.cut ?? false,
+    running: read.running ?? false,
+    removed: read.removed ?? false,
+  });
+}
+
+// O log da etapa `unit` em duas páginas: a segunda continua de onde a primeira parou.
+const FIRST_PAGE = chunks([["13:01:30", `${ESC}[32mok${ESC}[0m um\n`]]);
+const SECOND_PAGE = chunks([["13:01:32", `${ESC}[31mfalhou${ESC}[0m dois\n`]]);
+const SECOND_OFFSET = FIRST_PAGE[0].bytes;
+const SECOND_CHUNK = { ...SECOND_PAGE[0], offset: SECOND_OFFSET };
+const TOTAL_BYTES = SECOND_OFFSET + SECOND_CHUNK.bytes;
+
+/** Uma execução que acabou com o log do `unit` ainda por ler até o fim: o instantâneo declara `logBytes` além da primeira página. */
+const tailRun = deployRunSnapshotSchema.parse({
+  commit: "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+  message: "Merge pull request #248",
+  trigger: "timer",
+  startedAt: at("13:00:05"),
+  finishedAt: at("13:09:00"),
+  status: "failed",
+  conclusion: "Os testes falharam: nada foi publicado nem implantado.",
+  sessions: [
+    {
+      id: "unit-build",
+      title: "Unit e build",
+      steps: [{ id: "unit", name: "unit", state: "failed", light: false, startedAt: at("13:01:20"), finishedAt: at("13:07:20"), note: null, logBytes: TOTAL_BYTES }],
+    },
+  ],
+});
+
 export function deployLogFixtures(): Record<string, unknown> {
   const stepNotes = [null, "", "O unit falhou"];
   return {
+    "deploy-run-log-tail": tailRun,
+    "deploy-step-log-empty": logRead({ chunks: [], running: true }),
+    "deploy-step-log-first": logRead({ chunks: FIRST_PAGE, running: true }),
+    "deploy-step-log-second": logRead({ chunks: [SECOND_CHUNK], running: true }),
+    "deploy-step-log-finished": logRead({ chunks: [SECOND_CHUNK], running: false }),
+    "deploy-step-log-removed": logRead({ chunks: [], nextOffset: TOTAL_BYTES, removed: true }),
+    "deploy-step-log-cut": logRead({ chunks: chunks([["13:01:30", "começo\n"], 5000, ["13:09:00", "fim\n"]]), cut: true }),
     "deploy-log-model": {
       deployLogLines: Object.entries(LOGS).map(([name, input]) => ({ name, args: [input], result: deployLogLines(input, formatTime) })),
       deployLogEmptyMessage: STEP_STATES.flatMap((state) => stepNotes.map((note) => ({ args: [{ state, note }], result: deployLogEmptyMessage({ state, note }) }))),

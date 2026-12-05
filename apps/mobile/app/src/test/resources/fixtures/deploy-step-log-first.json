@@ -1,0 +1,14 @@
+{
+  "chunks": [
+    {
+      "offset": 0,
+      "bytes": 15,
+      "text": "\u001b[32mok\u001b[0m um\n",
+      "receivedAt": "2026-12-04T13:01:30.000Z"
+    }
+  ],
+  "nextOffset": 15,
+  "cut": false,
+  "running": true,
+  "removed": false
+}
