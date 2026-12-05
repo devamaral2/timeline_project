@@ -34,8 +34,10 @@ QString folderLabelOf(const QString &cwd) {
     return clean == "/" ? clean : QFileInfo(clean).fileName();
 }
 
+// Newest activity first; the id settles a tie, so the order never shuffles between reads.
 bool newer(const QVariantMap &a, const QVariantMap &b) {
-    return a.value("lastActivityMs").toLongLong() > b.value("lastActivityMs").toLongLong();
+    const qint64 left = a.value("lastActivityMs").toLongLong(), right = b.value("lastActivityMs").toLongLong();
+    return left != right ? left > right : a.value("id").toString() < b.value("id").toString();
 }
 
 QVariantList groupsOf(const QVariantList &rows) {

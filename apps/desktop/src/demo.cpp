@@ -538,15 +538,15 @@ QString demoSlug(const QString &cwd) {
 
 struct DemoSession {
     QString id, cwd, branch, title, firstPrompt;
-    int hoursAgo;
+    int minutesAgo;
     // Open now: the process, its state and who started it. pid 0 = saved only.
     int pid;
     QString status, entrypoint;
 
-    DemoSession(QString id_, QString cwd_, QString branch_, QString title_, QString firstPrompt_, int hoursAgo_,
+    DemoSession(QString id_, QString cwd_, QString branch_, QString title_, QString firstPrompt_, int minutesAgo_,
                 int pid_ = 0, QString status_ = {}, QString entrypoint_ = {})
         : id(std::move(id_)), cwd(std::move(cwd_)), branch(std::move(branch_)), title(std::move(title_)),
-          firstPrompt(std::move(firstPrompt_)), hoursAgo(hoursAgo_), pid(pid_), status(std::move(status_)),
+          firstPrompt(std::move(firstPrompt_)), minutesAgo(minutesAgo_), pid(pid_), status(std::move(status_)),
           entrypoint(std::move(entrypoint_)) {}
 };
 
@@ -567,24 +567,24 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
     const QString lighthouse = "/home/demo/projects/lighthouse";
     const QList<DemoSession> sessions = {
         {"d0000001-0000-4000-8000-000000000001", atlas, "fix/login-redirect", "Fix the login redirect",
-         "The login redirect loops after the session expires", 0, 9101, "busy", "cli"},
+         "The login redirect loops after the session expires", 1, 9101, "busy", "cli"},
         {"d0000002-0000-4000-8000-000000000002", atlas + "/.claude/worktrees/migration", "migration-plan",
-         "Review the migration plan", "Review the migration plan for the new database", 0, 9102, "waiting", "claude-desktop"},
-        {"d0000003-0000-4000-8000-000000000003", atlas, "main", "Candeia chat", "Where does the retry live?", 1, 9103,
+         "Review the migration plan", "Review the migration plan for the new database", 12, 9102, "waiting", "claude-desktop"},
+        {"d0000003-0000-4000-8000-000000000003", atlas, "main", "Candeia chat", "Where does the retry live?", 55, 9103,
          "idle", "candeia"},
         {"d0000004-0000-4000-8000-000000000004", lighthouse, "main", "Draft the release notes",
-         "Draft the release notes for 0.4", 0, 9104, "busy", "cli"},
-        {"d0000005-0000-4000-8000-000000000005", atlas, "main", "Rename the sync module", "Rename the sync module to feed", 3},
-        {"d0000006-0000-4000-8000-000000000006", atlas, "fix/login-redirect", {}, "Why does the cookie not survive a redirect?", 5},
-        {"d0000007-0000-4000-8000-000000000007", lighthouse, "docs/changelog", "Changelog format", "Move the changelog to a table", 9},
+         "Draft the release notes for 0.4", 3, 9104, "busy", "cli"},
+        {"d0000005-0000-4000-8000-000000000005", atlas, "main", "Rename the sync module", "Rename the sync module to feed", 180},
+        {"d0000006-0000-4000-8000-000000000006", atlas, "fix/login-redirect", {}, "Why does the cookie not survive a redirect?", 300},
+        {"d0000007-0000-4000-8000-000000000007", lighthouse, "docs/changelog", "Changelog format", "Move the changelog to a table", 540},
         {"d0000008-0000-4000-8000-000000000008", "/home/demo/projects/notes-site", "main", "Fix the RSS feed",
-         "The RSS feed lists drafts", 30},
-        {"d0000009-0000-4000-8000-000000000009", "/home/demo/projects/notes-site", "", {}, "Add a dark theme to the site", 52},
-        {"d000000a-0000-4000-8000-00000000000a", "/home/demo/dotfiles", "main", "Waybar module", "Write a waybar module for the VPN", 120},
+         "The RSS feed lists drafts", 1800},
+        {"d0000009-0000-4000-8000-000000000009", "/home/demo/projects/notes-site", "", {}, "Add a dark theme to the site", 3120},
+        {"d000000a-0000-4000-8000-00000000000a", "/home/demo/dotfiles", "main", "Waybar module", "Write a waybar module for the VPN", 7200},
     };
     const QDateTime now = QDateTime::currentDateTimeUtc();
     for (const DemoSession &session : sessions) {
-        const QDateTime modified = now.addSecs(-session.hoursAgo * 3600 - (session.pid ? 90 : 0));
+        const QDateTime modified = now.addSecs(-session.minutesAgo * 60);
         QByteArray lines;
         const auto line = [&](const QJsonObject &object) { lines += QJsonDocument(object).toJson(QJsonDocument::Compact) + "\n"; };
         line({{"type", "user"}, {"cwd", session.cwd}, {"gitBranch", session.branch.isEmpty() ? "HEAD" : session.branch},

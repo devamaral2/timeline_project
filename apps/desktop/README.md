@@ -48,7 +48,7 @@ the keyboard.
 | Keys | Action |
 |---|---|
 | `Ctrl+B` | Show or hide the left bar |
-| `Ctrl+Shift+A` | Cycle Agenda, Tasks, Artifacts |
+| `Ctrl+Shift+A` | Cycle Agenda, Tasks, Artifacts, Claude |
 | `]` | Fold or expand the right bar (single key) |
 | `Alt+T` | New chat task |
 | `Ctrl+W` | Close the tab |
@@ -71,6 +71,10 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - `theme`, `translator`: the live Omarchy palette (Braid tokens derived from it), rounding and language.
 - `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
   one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
+- `claudesessions`, `claudetranscript`: the Claude mode of the left bar. The catalog of Claude Code Sessions
+  read (never written) from `$CLAUDE_CONFIG_DIR` or `~/.claude`: the ones open now (the live `claude`
+  processes' registry) and the saved ones (the transcripts). It follows the files with inotify, no timer.
+  Tests and `--demo` give it a fake folder (`tests/claudefake.h`, `Demo::seedClaudeSessions`).
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.

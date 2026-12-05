@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 
 // One Claude Code Session in the Claude mode of the left bar: its state mark,
-// the name and the time of the last activity on the first line; the git branch
-// on the second, and for a session open now its state and where it runs
-// (terminal, Claude app, Candeia). `row` is a ClaudeSessions row; a click asks
+// the name and the time of the last activity on the first line; for a session
+// open now its state and where it runs (terminal, Claude app, Candeia) on the
+// second; and the git branch. `row` is a ClaudeSessions row; a click asks
 // for the session (`workspace.openClaudeSession`).
 Rectangle {
     id: root
@@ -100,43 +100,35 @@ Rectangle {
                     font.family: theme.mono
                 }
             }
+            // Open now: its state and where it runs, right under the name.
+            Text {
+                id: stateLabel
+                objectName: "claudeState"
+                visible: text !== ""
+                Layout.fillWidth: true
+                text: root.stateText === "" ? "" : root.stateText + " · " + root.originText
+                color: root.status === "busy" ? theme.brand : root.status === "waiting" ? theme.warning : theme.muted
+                font.pixelSize: theme.textBody
+                elide: Text.ElideRight
+            }
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
-                visible: branch.text !== "" || stateLabel.text !== ""
+                spacing: 5
+                visible: branch.text !== ""
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 5
-                    visible: branch.text !== ""
-
-                    Icon {
-                        name: "worktree"
-                        size: 12
-                        color: theme.muted
-                    }
-                    Text {
-                        id: branch
-                        objectName: "claudeBranch"
-                        Layout.fillWidth: true
-                        text: root.row ? root.row.branch : ""
-                        color: theme.muted
-                        font.pixelSize: theme.textBody
-                        font.family: theme.mono
-                        elide: Text.ElideRight
-                    }
-                }
-                Item {
-                    visible: branch.text === ""
-                    Layout.fillWidth: true
+                Icon {
+                    name: "worktree"
+                    size: 12
+                    color: theme.muted
                 }
                 Text {
-                    id: stateLabel
-                    objectName: "claudeState"
-                    Layout.maximumWidth: Math.round(150 * theme.textScale)
-                    text: root.stateText === "" ? "" : root.stateText + " · " + root.originText
-                    color: root.status === "busy" ? theme.brand : root.status === "waiting" ? theme.warning : theme.muted
+                    id: branch
+                    objectName: "claudeBranch"
+                    Layout.fillWidth: true
+                    text: root.row ? root.row.branch : ""
+                    color: theme.muted
                     font.pixelSize: theme.textBody
+                    font.family: theme.mono
                     elide: Text.ElideRight
                 }
             }
