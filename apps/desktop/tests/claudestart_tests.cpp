@@ -79,6 +79,29 @@ private slots:
         QVERIFY(changed.count() > 0);
     }
 
+    void theElapsedClockIsKeptByTheSessionAndStopsWhenTheWorktreeIsDone() {
+        Rig rig(true);
+        QSignalSpy ticks(rig.live.get(), &ClaudeLiveSession::elapsedChanged);
+        QCOMPARE(rig.live->elapsedSeconds(), 0);
+        rig.live->start();
+        QCOMPARE(rig.live->elapsedSeconds(), 0);
+        QTRY_VERIFY_WITH_TIMEOUT(ticks.count() >= 1, 3000);
+        QVERIFY(rig.live->elapsedSeconds() >= 1);
+        // The hook ends: the clock is over and nothing ticks any more.
+        rig.process()->emitLine({{"type", "system"}, {"subtype", "session_state_changed"}, {"state", "idle"}});
+        QCOMPARE(rig.live->elapsedSeconds(), 0);
+        const int after = ticks.count();
+        QTest::qWait(1300);
+        QCOMPARE(ticks.count(), after);
+    }
+
+    void aSessionWithoutAWorktreeHasNoClock() {
+        Rig rig(false);
+        rig.live->start();
+        QTest::qWait(1200);
+        QCOMPARE(rig.live->elapsedSeconds(), 0);
+    }
+
     void aSilenceShorterThanTheTimeoutIsNotAFailureButALongerOneIs() {
         Rig rig(true);
         rig.live->setWorktreeTimeout(150);

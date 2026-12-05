@@ -12,9 +12,8 @@ Rectangle {
     readonly property bool creating: info.creatingWorktree === true
     readonly property var problem: info.startError !== undefined ? info.startError : ({})
     readonly property bool failed: problem.kind !== undefined
-    // The clock of the elapsed time, in whole seconds since the process started.
-    property real now: Date.now()
-    readonly property int elapsed: creating && info.startedAt > 0 ? Math.max(0, Math.floor((now - info.startedAt) / 1000)) : 0
+    // Whole seconds since the process started: the clock is the live session's (C++).
+    readonly property int elapsed: creating && info.elapsed !== undefined ? info.elapsed : 0
 
     function elapsedText(seconds) {
         const minutes = Math.floor(seconds / 60);
@@ -38,13 +37,6 @@ Rectangle {
     visible: chat.activeKind === "claude" && (creating || failed)
     implicitHeight: column.implicitHeight + 20
     color: theme.surface
-
-    Timer {
-        interval: 1000
-        repeat: true
-        running: root.visible && root.creating
-        onTriggered: root.now = Date.now()
-    }
 
     ColumnLayout {
         id: column

@@ -224,6 +224,8 @@ private slots:
         QTRY_VERIFY(laidOut(o.h, "claudeStartStrip"));
         QVERIFY(textOf(o.h.find("claudeStartStrip"), "claudeStartText").contains("worktree"));
         QVERIFY(textOf(o.h.find("claudeStartStrip"), "claudeStartElapsed").contains(" s"));
+        // The seconds come from the session's own clock, not from the strip.
+        QTRY_VERIFY_WITH_TIMEOUT(textOf(o.h.find("claudeStartStrip"), "claudeStartElapsed") != "0 s", 3000);
         QVERIFY(laidOut(o.h, "claudeStartHint"));
         QVERIFY(!o.h.shown("claudeStartError"));
         o.process()->emitLine({{"type", "system"}, {"subtype", "session_state_changed"}, {"state", "idle"}});

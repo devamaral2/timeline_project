@@ -56,6 +56,14 @@ ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conve
     connect(&m_commit, &QTimer::timeout, this, &ClaudeLiveSession::commitNow);
     m_worktreeTimer.setSingleShot(true);
     connect(&m_worktreeTimer, &QTimer::timeout, this, &ClaudeLiveSession::worktreeStartTimedOut);
+    m_elapsedTimer.setInterval(1000);
+    connect(&m_elapsedTimer, &QTimer::timeout, this, [this] {
+        if (!creatingWorktree()) {
+            m_elapsedTimer.stop();
+            return;
+        }
+        emit elapsedChanged();
+    });
 }
 
 ClaudeLiveSession::~ClaudeLiveSession() {
@@ -125,6 +133,12 @@ void ClaudeLiveSession::start() {
 
 bool ClaudeLiveSession::creatingWorktree() const {
     return m_spawnedWithWorktree && m_process && m_process->alive() && !m_worktreeDone;
+}
+
+int ClaudeLiveSession::elapsedSeconds() const {
+    if (!creatingWorktree())
+        return 0;
+    return int(qMax<qint64>(0, (QDateTime::currentMSecsSinceEpoch() - m_startedAtMs) / 1000));
 }
 
 void ClaudeLiveSession::adoptFolder(const QString &cwd) {
@@ -263,8 +277,10 @@ void ClaudeLiveSession::ensureProcess() {
         m_stderr = (m_stderr + text).right(kStderrKept);
     });
     setPid(process->pid());
-    if (options.useWorktree)
+    if (options.useWorktree) {
         m_worktreeTimer.start(m_worktreeTimeoutMs);
+        m_elapsedTimer.start();
+    }
     process->request("initialize", {}, [this, process](const ClaudeControlReply &reply) {
         if (m_process != process || !reply.ok)
             return;
@@ -354,6 +370,8 @@ void ClaudeLiveSession::markHeard() {
     if (m_spawnedWithWorktree && !m_worktreeDone) {
         m_worktreeDone = true;
         m_worktreeTimer.stop();
+        m_elapsedTimer.stop();
+        emit elapsedChanged();
         emit changed();
     }
 }
@@ -522,6 +540,7 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     const bool startFailed = process && process->startFailed();
     const bool heard = m_heard || m_ready;
     m_worktreeTimer.stop();
+    m_elapsedTimer.stop();
     if (m_restarting && !startFailed) {
         // The old process left on purpose: the same session goes on in a new one, with the
         // model or effort that was asked for, and what waited is written to it.

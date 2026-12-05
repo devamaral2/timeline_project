@@ -78,6 +78,9 @@ public:
     bool worktreeDone() const { return m_worktreeDone; }
     // When the current process was started (ms since the epoch; 0 before any).
     qint64 startedAtMs() const { return m_startedAtMs; }
+    // Whole seconds the worktree has taken so far while `creatingWorktree()`, else 0. The one
+    // clock of the "making the worktree" strip: this session owns the timer that moves it.
+    int elapsedSeconds() const;
     // The folder the session really runs in (the worktree's), once known: later starts use it
     // and no longer ask for a new worktree.
     void adoptFolder(const QString &cwd);
@@ -150,6 +153,9 @@ public:
 
 signals:
     void changed();
+    // `elapsedSeconds()` moved (once a second while the worktree is being made, and once more
+    // when that ends).
+    void elapsedChanged();
     // The pid of the process of this session (0: none any more), for the catalog's owned set.
     void pidChanged(qint64 pid, qint64 previous);
     void event(const QJsonObject &line);
@@ -221,6 +227,7 @@ private:
     qint64 m_startedAtMs = 0;
     int m_worktreeTimeoutMs = kWorktreeStartupMs;
     QTimer m_worktreeTimer;
+    QTimer m_elapsedTimer; // ticks `elapsedChanged` while the worktree is made
     // Ticket 275
     QJsonArray m_commandList;       // `commands_changed`, replaces the announced list
     bool m_hasCommandList = false;
