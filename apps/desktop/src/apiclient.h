@@ -101,6 +101,11 @@ public:
     virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
     // GET /api/artifacts?limit=20: what "@ Anexar" lists.
     virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
+    // ---- Tasks (ticket 261) ----
+
+    // GET /api/tasks/tracked?actor=<actor> (empty: both): every tracked task
+    // card, in the server's order. There is no limit and no cursor.
+    virtual void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) = 0;
 
 signals:
     // The refresh token was refused: the session is gone and the user signs in

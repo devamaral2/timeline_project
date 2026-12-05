@@ -42,6 +42,8 @@ public:
     // agent is done: the answer, the trace entries, the final status.
     void finishRequest(const QString &id, const QString &message, const QList<TraceEntry> &entries = {},
                        const QList<TurnEntity> &entities = {});
+    // Ticket 261: what GET /api/tasks/tracked answers (filtered by `actor`).
+    void setTasks(const QList<TaskItem> &tasks) { m_tasks = tasks; }
 
     // ---- Control ----
 
@@ -73,6 +75,7 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
+    void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
@@ -113,6 +116,7 @@ private:
     ModelOptions m_modelOptions;
     QList<ArtifactChoice> m_artifactChoices;
     int m_requestCount = 0;
+    QList<TaskItem> m_tasks;
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

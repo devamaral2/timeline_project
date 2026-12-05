@@ -20,6 +20,7 @@
 #include "fakeapiclient.h"
 #include "session.h"
 #include "sessionstore.h"
+#include "tasklist.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
@@ -62,6 +63,7 @@ public:
     Session session;
     Workspace workspace;
     Chat chat; // ticket 263
+    TaskList tasks; // ticket 261, as `tasks`
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

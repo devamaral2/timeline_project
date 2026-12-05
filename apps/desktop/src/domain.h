@@ -222,3 +222,26 @@ struct SendRequest {
     QString contextScreen; // steps only
     QString contextEntityId;
 };
+
+// ---- Tasks (ticket 261) ----
+
+// One card of GET /api/tasks/tracked (TaskCardDto), with what the left bar
+// reads: no dates for display, only `startedAt` to order the execution drawer.
+struct TaskItem {
+    QString id; // for kind "chat" this is the conversation id
+    QString actor; // "human" | "agent"
+    QString kind;
+    QString status; // empty for a reference task
+    QString name;
+    QString situation; // "to_review" | "reviewed" | "bookmarked", empty when none
+    QString projectId;
+    QString projectName;
+    bool personal = false;
+    bool longRunning = false;
+    QString startedAt; // ISO-8601, empty when it never started
+    QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
+    bool hermes = false;
+
+    static TaskItem fromJson(const QJsonObject &object);
+    QVariantMap toVariant() const;
+};

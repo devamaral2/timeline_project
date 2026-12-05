@@ -228,3 +228,15 @@ void FakeApiClient::modelOptions(ApiCallback<ModelOptions> done) {
 void FakeApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) {
     answer<QList<ArtifactChoice>>("listArtifactChoices", {}, std::move(done), [this] { return m_artifactChoices; });
 }
+
+// ---- Tasks (ticket 261) ----
+
+void FakeApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) {
+    answer<QList<TaskItem>>("tasksTracked", {{"actor", actor}}, std::move(done), [this, actor] {
+        QList<TaskItem> tasks;
+        for (const TaskItem &task : m_tasks)
+            if (actor.isEmpty() || task.actor == actor)
+                tasks << task;
+        return tasks;
+    });
+}
