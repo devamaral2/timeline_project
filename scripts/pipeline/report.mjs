@@ -52,6 +52,14 @@ export function withoutReportSecrets(env) {
 
 export const triggerOf = (options) => (options.ifChanged ? "timer" : "manual");
 
+/** `localhost` (e `*.localhost`), 127.0.0.0/8 e `::1`: o unico lugar onde a chave pode ir sem TLS. */
+function isLoopback(hostname) {
+  const host = hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host === "[::1]") return true;
+  const octets = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  return octets !== null && Number(octets[1]) === 127 && octets.slice(1).every((octet) => Number(octet) <= 255);
+}
+
 /**
  * O par endereco da API + chave de dispositivo, lido de um ambiente.
  * @returns {{ state: "ready", url: string, key: string } | { state: "absent" } | { state: "partial", missing: string[] } | { state: "invalid", reason: string }}
@@ -68,7 +76,11 @@ export function readReportTarget(env) {
     return { state: "invalid", reason: `${URL_VAR} nao e um endereco valido` };
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return { state: "invalid", reason: `${URL_VAR} precisa ser http ou https` };
+    return { state: "invalid", reason: `${URL_VAR} precisa ser https (http so em loopback)` };
+  }
+  // A chave de dispositivo vai no primeiro pedido: sem TLS qualquer ponto do caminho a le e a reusa.
+  if (parsed.protocol === "http:" && !isLoopback(parsed.hostname)) {
+    return { state: "invalid", reason: `${URL_VAR} precisa ser https: http so vale em loopback (localhost, 127.0.0.1, [::1])` };
   }
   if (!key.startsWith(KEY_PREFIX)) return { state: "invalid", reason: `${KEY_VAR} precisa comecar com ${KEY_PREFIX}` };
   return { state: "ready", url: url.replace(/\/+$/, ""), key };
@@ -417,6 +429,8 @@ export function createDeployReporter({
         method: "PUT",
         headers: { authorization: `Bearer ${destination.key}`, "content-type": "application/json" },
         body: payload,
+        // Um 307/308 reenviaria o corpo (mensagem de commit, log) a outro endereco: o relato nunca segue redirecionamento.
+        redirect: "error",
         signal: AbortSignal.any([AbortSignal.timeout(requestTimeoutMs), teardown.signal]),
       });
       const { status } = response;
@@ -444,6 +458,10 @@ export function createDeployReporter({
       sayOnce(`drop-${dropLabel}-${status}`, `a API recusou ${dropLabel} (${status}); esta atualizacao foi descartada.`);
       return { outcome: "drop", status, json };
     } catch (error) {
+      if (/redirect/i.test(String(error?.cause?.message ?? ""))) {
+        say("a API respondeu com um redirecionamento, que o relator nao segue (o corpo iria a outro endereco); o relato foi desligado e o deploy segue. Configure o endereco final do gateway.");
+        return { outcome: "disable", status: 0, json: null };
+      }
       if (!closed) sayOnce("retry", `falha ao falar com a API (${error?.cause?.code ?? error?.name ?? "erro"}); tentando de novo.`);
       return { outcome: "retry", status: 0, json: null };
     }
@@ -452,14 +470,19 @@ export function createDeployReporter({
   // "ok" | "retry" | "drop" | "disable"
   async function post(snapshot) {
     const secretsNow = allSecrets();
+    // So o texto livre (mensagem do commit, conclusao, notas) e redigido: status, identidades e nomes sao do protocolo, e
+    // trocar um deles por `***` faria a API recusar o instantaneo ou o log perder a etapa.
+    const scrub = (text) => (typeof text === "string" ? redact(text, secretsNow) : text);
     const withSizes = {
       ...snapshot,
+      message: scrub(snapshot.message),
+      conclusion: scrub(snapshot.conclusion),
       sessions: snapshot.sessions.map((session) => ({
         ...session,
-        steps: session.steps.map((step) => ({ ...step, logBytes: declaredBytes(step.id) })),
+        steps: session.steps.map((step) => ({ ...step, note: scrub(step.note), logBytes: declaredBytes(step.id) })),
       })),
     };
-    const body = JSON.stringify(withSizes, (_key, value) => (typeof value === "string" ? redact(value, secretsNow) : value));
+    const body = JSON.stringify(withSizes);
     return (await request(`${REPORT_PATH}/${encodeURIComponent(runId)}`, body, { dropLabel: "o relato" })).outcome;
   }
 
