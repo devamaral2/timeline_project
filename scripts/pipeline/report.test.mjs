@@ -153,7 +153,7 @@ test("o ambiente resolve sem consultar o 1Password", async () => {
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async () => assert.fail("nao devia chamar o 1Password"),
   });
-  assert.deepEqual(target, { url: "http://127.0.0.1:3002", key: KEY });
+  assert.deepEqual(target, { url: "http://127.0.0.1:3002", key: KEY, secrets: [] });
 });
 
 test("na falta do ambiente, o 1Password entrega o par pelo escopo pipeline-runtime", async () => {
@@ -167,7 +167,25 @@ test("na falta do ambiente, o 1Password entrega o par pelo escopo pipeline-runti
     },
   });
   assert.equal(asked.ONEPASSWORD_SCOPE, "pipeline-runtime");
-  assert.deepEqual(target, { url: "https://auth.example.test", key: KEY });
+  assert.deepEqual(target, { url: "https://auth.example.test", key: KEY, secrets: [KEY] });
+});
+
+test("os valores de segredo que o 1Password carregou (e so os do escopo) viram segredos a esconder no log", async () => {
+  const target = await resolveReportTarget({
+    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    warn: () => assert.fail("nao devia avisar"),
+    loadEnvironment: async () => ({
+      env: {
+        DEPLOY_REPORT_API_URL: "https://auth.example.test",
+        DEPLOY_REPORT_DEVICE_KEY: KEY,
+        OUTRO_TOKEN: "token-do-escopo-123",
+        PATH: "/usr/bin:/bin:/home/quem-roda",
+        CURTO_SECRET: "abc",
+      },
+      keys: ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY", "OUTRO_TOKEN", "CURTO_SECRET"],
+    }),
+  });
+  assert.deepEqual(target.secrets, [KEY, "token-do-escopo-123"]);
 });
 
 test("1Password fora do ar desliga o relato com aviso e sem derrubar", async () => {

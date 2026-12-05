@@ -1,0 +1,122 @@
+// O fio do `run.mjs` ate o relator, nos caminhos que implantam, SEM rodar o pipeline: `main()` instalaria dependencias,
+// rodaria todos os testes e faria ssh na producao. Aqui entram as pecas reais que ele liga, uma etapa de verdade (um
+// `node -e`) pelo `runStep`, o estado da execucao com o gancho do relator e o `drain` de antes de cada saida, contra
+// uma API falsa em `node:http` que so aceita o instantaneo final com o log inteiro.
+
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { runStep, startDeployReport } from "./run.mjs";
+import { createRunState } from "./run-state.mjs";
+
+const KEY = "bdk_PLANTED-secret_key0123456789";
+const ESC = "\\u001b";
+
+async function fakeApi() {
+  const requests = [];
+  const logs = new Map();
+  const sockets = new Set();
+  const server = createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      const body = raw ? JSON.parse(raw) : null;
+      requests.push({ url: req.url, raw, body });
+      const answer = (status, json) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(json));
+      const log = /\/steps\/([^/]+)\/log$/.exec(req.url);
+      if (log) {
+        const entry = logs.get(log[1]) ?? { size: 0, text: "" };
+        logs.set(log[1], entry);
+        if (body.offset > entry.size) return answer(409, { size: entry.size });
+        if (body.offset === entry.size) {
+          entry.size += body.bytes;
+          entry.text += body.text;
+        }
+        return answer(200, { size: entry.size });
+      }
+      if (body.status !== "running") {
+        const missing = body.sessions.flatMap((session) => session.steps).some((step) => step.logBytes > (logs.get(step.id)?.size ?? 0));
+        if (missing) return answer(409, { error: "log incompleto" });
+      }
+      return answer(200, { taskId: "task-1", created: true });
+    });
+  });
+  server.on("connection", (socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    requests,
+    logs,
+    close: async () => {
+      for (const socket of sockets) socket.destroy();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+const node = (script) => ({ command: process.execPath, args: ["-e", script] });
+
+test("uma execucao que implanta sobe o log de cada etapa, ja sem a chave, e o instantaneo final so entra depois dele", async () => {
+  const root = mkdtempSync(join(tmpdir(), "braid-run-report-"));
+  const api = await fakeApi();
+  try {
+    const logDir = join(root, "logs");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(logDir, { recursive: true });
+    // O mesmo que o `main` faz: relator de `startDeployReport`, ligado ao estado pelo `onChange`.
+    const report = startDeployReport({}, logDir, { target: { url: api.url, key: KEY } });
+    assert.ok(report, "uma execucao que implanta tem relator");
+    const state = createRunState({
+      dir: logDir,
+      sha: "c".repeat(40),
+      message: "feat: algo",
+      groups: [
+        { id: "gate", title: "Verificações", steps: [{ name: "unit" }] },
+        { id: "publish", title: "Publicação e deploy", steps: [{ name: "deploy" }] },
+      ],
+      onChange: report.observe,
+    });
+    const context = { cwd: root, env: { PATH: process.env.PATH }, logDir, reporter: state };
+
+    const unit = await runStep(
+      { name: "unit", ...node(`console.log("chave ${KEY}"); console.log("${ESC}[32mok${ESC}[0m acao"); console.error("erro no stderr")`) },
+      context,
+    );
+    const deploy = await runStep(
+      { name: "deploy", ...node(`process.stdout.write("Authorization: Bearer abc.DEF-123_456~x\\nfim sem quebra")`) },
+      context,
+    );
+    assert.equal(unit.ok && deploy.ok, true);
+    state.finish("passed", "Implantado.");
+    await report.drain();
+
+    assert.match(api.logs.get("unit").text, /^chave \*\*\*\n/);
+    assert.ok(api.logs.get("unit").text.includes("\u001b[32mok\u001b[0m acao"));
+    assert.ok(api.logs.get("unit").text.includes("erro no stderr"));
+    assert.equal(api.logs.get("deploy").text, "Authorization: ***\nfim sem quebra");
+    assert.ok(!api.requests.some((request) => request.raw.includes(KEY)));
+    const finals = api.requests.filter((request) => request.body?.status === "completed");
+    assert.equal(finals.length, 1);
+    const [unitStep, deployStep] = finals[0].body.sessions.flatMap((session) => session.steps);
+    assert.ok(unitStep.logBytes > 0 && deployStep.logBytes > 0);
+    assert.equal(api.logs.get("unit").size, unitStep.logBytes);
+    assert.equal(api.logs.get("deploy").size, deployStep.logBytes);
+    assert.ok(api.requests.findLastIndex((request) => request.url.endsWith("/log")) < api.requests.findIndex((request) => request === finals[0]));
+  } finally {
+    await api.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("os modos que nao implantam nao tem relator", () => {
+  for (const options of [{ dryRun: true }, { gateOnly: true }, { noDeploy: true }]) {
+    assert.equal(startDeployReport(options, "/nao-importa", { target: { url: "http://127.0.0.1:1", key: KEY } }), null);
+  }
+});

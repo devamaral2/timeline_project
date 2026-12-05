@@ -224,6 +224,29 @@ export function runGroups(plan, options, { workers, scriptsDir = SCRIPT_DIR }) {
   ];
 }
 
+/**
+ * O relator da execucao (report.mjs), ou `null` quando ela nao implanta. Cada execucao tem identidade propria (dois
+ * deploys do mesmo commit sao duas tarefas). O destino resolve em segundo plano (o 1Password pode demorar) e o relator
+ * espera por ele sem segurar o pipeline; `logDir` e onde as etapas escrevem o log que ele sobe. `target` so existe para
+ * o teste trocar o destino por uma API falsa.
+ */
+export function startDeployReport(options, logDir, { target } = {}) {
+  if (!reportsRun(options)) return null;
+  return createDeployReporter({
+    target:
+      target ??
+      resolveReportTarget({
+        onLingering: () => {
+          reportLingering = true;
+        },
+      }),
+    runId: randomUUID(),
+    trigger: triggerOf(options),
+    secrets: [process.env.OP_SERVICE_ACCOUNT_TOKEN],
+    logDir,
+  });
+}
+
 async function main(args) {
   const options = parseArgs(args);
   // O servico roda o script do clone proprio, que nao e uma worktree: a principal vem do BRAID_MAIN_ROOT.
@@ -278,20 +301,7 @@ async function main(args) {
   };
 
   // O relato ao Braid so liga aqui: depois do retorno do --dry-run e do --if-changed, e so em execucao que implanta.
-  // Cada execucao tem identidade propria (dois deploys do mesmo commit sao duas tarefas). O destino resolve em
-  // segundo plano (o 1Password pode demorar) e o relator espera por ele sem segurar o pipeline.
-  const deployReport = reportsRun(options)
-    ? createDeployReporter({
-        target: resolveReportTarget({
-          onLingering: () => {
-            reportLingering = true;
-          },
-        }),
-        runId: randomUUID(),
-        trigger: triggerOf(options),
-        secrets: [process.env.OP_SERVICE_ACCOUNT_TOKEN],
-      })
-    : null;
+  const deployReport = startDeployReport(options, logDir);
   activeReport = deployReport;
 
   // O estado da execucao que o painel local le (viewer.mjs). Tudo o que ele mostra sai daqui e dos logs.
