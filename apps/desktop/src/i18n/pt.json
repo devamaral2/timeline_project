@@ -327,5 +327,16 @@
   "Keep working": "Continuar trabalhando",
   "Stop and quit": "Parar e sair",
   "Stop and close": "Parar e fechar",
-  "Close the panel or this window, or stop the running Claude Code turn": "Fechar o painel ou esta janela, ou interromper o turno do Claude Code em andamento"
+  "Close the panel or this window, or stop the running Claude Code turn": "Fechar o painel ou esta janela, ou interromper o turno do Claude Code em andamento",
+  "This command only works in the Claude Code terminal": "Este comando só funciona no terminal do Claude Code",
+  "Claude Code did not accept this model": "O Claude Code não aceitou este modelo",
+  "Claude Code did not accept this effort level": "O Claude Code não aceitou este nível de esforço",
+  "Claude Code": "Claude Code",
+  "User": "Usuário",
+  "claude.ai": "claude.ai",
+  "Loading the commands of this session…": "Carregando os comandos desta sessão…",
+  "Loading the models of this session…": "Carregando os modelos desta sessão…",
+  "Model of this session (/model)": "Modelo desta sessão (/model)",
+  "Effort": "Esforço",
+  "Reasoning effort of this session (click to switch)": "Esforço de raciocínio desta sessão (clique para trocar)"
 }

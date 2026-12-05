@@ -322,5 +322,16 @@
   "Keep working": "Keep working",
   "Stop and quit": "Stop and quit",
   "Stop and close": "Stop and close",
-  "Close the panel or this window, or stop the running Claude Code turn": "Close the panel or this window, or stop the running Claude Code turn"
+  "Close the panel or this window, or stop the running Claude Code turn": "Close the panel or this window, or stop the running Claude Code turn",
+  "This command only works in the Claude Code terminal": "This command only works in the Claude Code terminal",
+  "Claude Code did not accept this model": "Claude Code did not accept this model",
+  "Claude Code did not accept this effort level": "Claude Code did not accept this effort level",
+  "Claude Code": "Claude Code",
+  "User": "User",
+  "claude.ai": "claude.ai",
+  "Loading the commands of this session…": "Loading the commands of this session…",
+  "Loading the models of this session…": "Loading the models of this session…",
+  "Model of this session (/model)": "Model of this session (/model)",
+  "Effort": "Effort",
+  "Reasoning effort of this session (click to switch)": "Reasoning effort of this session (click to switch)"
 }

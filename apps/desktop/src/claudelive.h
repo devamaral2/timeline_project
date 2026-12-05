@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -52,6 +53,10 @@ public:
     void close();
     // Hold every write back (the history is still being read) / release them.
     void setHeld(bool held);
+    // Starts the process without a message (ticket 275), so the session announces its
+    // commands and models (`initialize`) before the first thing is sent. Does nothing
+    // while a process runs.
+    void prepare();
 
     // "none" (no process yet), "starting", "idle", "running", "ended".
     QString state() const;
@@ -77,6 +82,30 @@ public:
     QVariantMap usage() const { return m_usage; }
     QJsonObject initializeInfo() const { return m_initialize; }
 
+    // ---- Commands, models and effort of the session (ticket 275) ----
+    // `initialize` was answered: commands() and models() are what the session offers.
+    bool announced() const { return !m_initialize.isEmpty(); }
+    // What the `/` lists (see ClaudeCommands::entries): the session's announcement, kept
+    // up to date by `commands_changed`, without the commands that need the terminal.
+    QVariantList commands() const;
+    // The commands the session says only work in a terminal, and the fixed ones: names and aliases.
+    QStringList hiddenCommands() const;
+    // [{value, name, description, resolvedModel, supportsEffort, efforts}] from the announcement.
+    QVariantList models() const;
+    // The `value` of the model in use: the one picked here, else the one the session
+    // reported (`init.model`) mapped back to the list, else "default".
+    QString modelValue() const;
+    // The effort picked here ("" = the user's own default).
+    QString effort() const { return m_options.effort; }
+    // Changes the model / effort of this session. A running process is asked first
+    // (`set_model`, `apply_flag_settings`); when it does not take it the process is
+    // restarted resuming the same session (after the turn that is running, if any). A
+    // model it does not know is refused (`settingRefused`) and the old one stays.
+    void setModel(const QString &value);
+    void setEffort(const QString &level);
+    // A process is being replaced to apply a model or effort.
+    bool restarting() const { return m_restarting; }
+
 signals:
     void changed();
     // The pid of the process of this session (0: none any more), for the catalog's owned set.
@@ -85,6 +114,10 @@ signals:
     void controlRequest(const QString &requestId, const QJsonObject &request);
     void initialized();
     void sessionConfirmed(const QString &sessionId);
+    // `/clear` made the live process another conversation (a new id).
+    void sessionIdChanged(const QString &sessionId, const QString &previous);
+    // The session refused a model or effort that was asked for: what, and what it said.
+    void settingRefused(const QString &what, const QString &detail);
 
 private:
     struct Outgoing {
@@ -100,6 +133,9 @@ private:
     void onFinished(int exitCode, const QString &error);
     void fail(const QString &kind, const QString &detail, const QString &errorCode);
     void setPid(qint64 pid);
+    void requestRestart();
+    void restartNow();
+    void adoptSession(const QString &sessionId);
     void commitSoon();
     void commitNow();
 
@@ -126,5 +162,13 @@ private:
     bool m_held = false;
     bool m_closed = false;
     bool m_ended = false;
+    // Ticket 275
+    QJsonArray m_commandList;       // `commands_changed`, replaces the announced list
+    bool m_hasCommandList = false;
+    QStringList m_terminalCommands; // `init.terminal_slash_commands`
+    QString m_resolvedModel;        // the model the session said it uses
+    bool m_restartPending = false;  // a restart waits for the turn (and the queue) to end
+    bool m_restarting = false;      // the old process was asked to leave, a new one follows
+    bool m_resetSeen = false;       // `/clear`: the next new `session_id` is ours
     QTimer m_commit;
 };

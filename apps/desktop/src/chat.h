@@ -111,6 +111,16 @@ class Chat : public QObject {
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
     Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
     Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
+    // Ticket 275: the `/` list of the Claude tab in front: {active, loading, query,
+    // index, items: [{name, label, insert, description, argumentHint, hasArgument,
+    // source, plugin, kind, aliases}]}. Active while the draft is `/` and letters, the
+    // session announced its commands (or is about to), something matches and Esc did
+    // not close it.
+    Q_PROPERTY(QVariantMap claudeSlash READ claudeSlash NOTIFY composerChanged)
+    // The model and effort chips of the Claude tab in front: {announced, models: [{value,
+    // name, description, current}], model: {value, name}, efforts: [level], effort,
+    // restarting}.
+    Q_PROPERTY(QVariantMap claudeModelInfo READ claudeModelInfo NOTIFY composerChanged)
 
 public:
     static constexpr int kMaxTextLength = 4000;
@@ -147,6 +157,8 @@ public:
     QString sendError() const;
     QVariantList attachChoices() const { return m_attachChoices; }
     bool attachLoading() const { return m_attachLoading; }
+    QVariantMap claudeSlash() const;
+    QVariantMap claudeModelInfo() const;
 
     // How often the open, running conversations are read (1 s; tests shorten it).
     void setPollInterval(int milliseconds);
@@ -206,6 +218,24 @@ public:
     Q_INVOKABLE void confirmClose();
     Q_INVOKABLE void dismissClose();
 
+    // ---- Commands, model and effort of a Claude Code Session (ticket 275) ----
+    // Starts the session's `claude` without a message when the tab has none yet, so it
+    // announces its commands and models (once the setup check passed). Typing `/` and
+    // opening the model chip do it.
+    Q_INVOKABLE void prepareClaude();
+    // Moves the highlight of the `/` list (wraps).
+    Q_INVOKABLE void slashMove(int delta);
+    // Enter / Tab on the highlighted command; true when there was one.
+    Q_INVOKABLE bool slashAccept(bool completeOnly = false);
+    // Puts that command in the message box: sent at once when it takes no argument (like
+    // the terminal), else `/name ` waits for the argument. `/model` opens the model list.
+    Q_INVOKABLE void chooseClaudeCommand(const QString &name, bool completeOnly = false);
+    // The model / effort of the session (a value of `claudeModelInfo`): asked of the live
+    // process, which is restarted resuming the same session when it does not take it.
+    Q_INVOKABLE void chooseClaudeModel(const QString &value);
+    Q_INVOKABLE void chooseClaudeEffort(const QString &level);
+    Q_INVOKABLE void cycleClaudeEffort();
+
     // ---- Turns ----
     Q_INVOKABLE void toggleTrace(const QString &turnId);
     // Opens or closes one entry of a turn's trace (its result, diff or report).
@@ -237,6 +267,8 @@ signals:
     void attachChoicesChanged();
     void claudeChanged();
     void closeConfirmChanged();
+    // `/model` asks for the model list (the composer opens it).
+    void claudeModelPickerRequested();
     // The app may quit: nothing runs, or the user confirmed.
     void quitApproved();
 
@@ -278,6 +310,11 @@ private:
         qint64 ownedPid = 0; // the last pid of this tab's own process (it is not "elsewhere")
         QString forkFrom;    // the session a fork was made from, until the copy exists
         QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
+        // Ticket 275
+        QString slashDismissed; // the draft Esc closed the `/` list for
+        int slashIndex = 0;
+        bool preparing = false; // a setup check for prepareClaude() is running
+        bool prepareTried = false; // asked for this `/`; asked again after the draft leaves it
     };
 
     Tab *tab(const QString &key);
@@ -311,6 +348,7 @@ private:
     void sendClaude(Tab &tab);
     void performClaudeSend(const QString &key, const QString &text);
     ClaudeLiveSession *ensureLive(Tab &tab);
+    bool interceptClaudeCommand(Tab &tab, const QString &text);
     void removeTab(const QString &key);
 
     ApiClient *m_api;
