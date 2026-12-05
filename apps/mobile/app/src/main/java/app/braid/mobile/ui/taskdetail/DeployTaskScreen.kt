@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +92,7 @@ fun DeployTaskPage(
     viewModel: DeployTaskViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val log by viewModel.log.collectAsStateWithLifecycle()
     // A releitura do instantâneo só anda com a tela à vista.
     LifecycleResumeEffect(Unit) {
         viewModel.setVisible(true)
@@ -98,6 +100,7 @@ fun DeployTaskPage(
     }
     DeployTaskScreen(
         state = state,
+        log = log,
         onBack = onBack,
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
@@ -109,6 +112,7 @@ fun DeployTaskPage(
 @Composable
 fun DeployTaskScreen(
     state: DeployTaskUiState,
+    log: DeployLogView?,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
@@ -142,7 +146,7 @@ fun DeployTaskScreen(
                         Message(state.message, alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is DeployTaskUiState.Content -> Body(state, onToggleSession, onSelectStep)
+                    is DeployTaskUiState.Content -> Body(state, log, onToggleSession, onSelectStep)
                 }
             }
         }
@@ -152,6 +156,7 @@ fun DeployTaskScreen(
 @Composable
 private fun Body(
     content: DeployTaskUiState.Content,
+    log: DeployLogView?,
     onToggleSession: (String) -> Unit,
     onSelectStep: (sessionId: String, stepId: String) -> Unit,
 ) {
@@ -160,7 +165,7 @@ private fun Body(
     Header(content)
     ProgressSection(run, content.now)
     InfoSection(run)
-    SessionsSection(content, onToggleSession, onSelectStep)
+    SessionsSection(content, log, onToggleSession, onSelectStep)
     FailureSection(run)
     TaskRecordSection(content.task.createdAt, content.task.updatedAt, content.now, changing = isDeployRunning(run))
 }
@@ -312,11 +317,12 @@ private fun MonoFact(text: String) {
  * "Sessões", `N/M` no título (as feitas e o total): uma gaveta por sessão do pipeline com o glifo, o nome, "estado ·
  * feitas/total etapas", a duração e a seta. Abre uma por vez; a que falhou, senão a que roda, vem aberta até a pessoa
  * escolher outra. Aberta, mostra as etapas como linhas escolhíveis; a que falhou (senão a que roda, senão a última)
- * vem escolhida. O painel do log da etapa escolhida entra abaixo da lista de etapas, dentro da gaveta aberta.
+ * vem escolhida. O painel do log da etapa escolhida fica abaixo da lista de etapas, dentro da gaveta aberta.
  */
 @Composable
 private fun SessionsSection(
     content: DeployTaskUiState.Content,
+    log: DeployLogView?,
     onToggleSession: (String) -> Unit,
     onSelectStep: (sessionId: String, stepId: String) -> Unit,
 ) {
@@ -328,7 +334,14 @@ private fun SessionsSection(
             sessions.forEach { session ->
                 val open = content.openSessionId == session.id
                 SessionDrawer(session, content.now, open, onToggle = { onToggleSession(session.id) }) {
-                    StepList(session, content.now, content.selectedStepId(session.id)) { onSelectStep(session.id, it) }
+                    val selectedId = content.selectedStepId(session.id)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StepList(session, content.now, selectedId) { onSelectStep(session.id, it) }
+                        session.steps.firstOrNull { it.id == selectedId }?.let { step ->
+                            // O seguir e a rolagem do painel recomeçam a cada etapa.
+                            key(step.id) { DeployLogPanel(step, log) }
+                        }
+                    }
                 }
                 HorizontalDivider(color = hairlineColor())
             }
