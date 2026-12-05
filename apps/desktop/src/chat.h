@@ -257,6 +257,8 @@ public:
     Q_INVOKABLE void answerClaudeAsk(const QString &requestId, const QString &choice);
     // Picks an option of a question card; submits when the card is one single choice question.
     Q_INVOKABLE void chooseClaudeOption(const QString &requestId, int question, const QString &label);
+    // The user's own words as the answer of a question ("Other"); blank text takes them back.
+    Q_INVOKABLE void setClaudeOther(const QString &requestId, int question, const QString &text);
     Q_INVOKABLE void submitClaudeQuestion(const QString &requestId);
     // The mode of the session in front (default, acceptEdits, plan): before the first message it is
     // what the process starts with, after it the live process is told. Any other mode is refused.

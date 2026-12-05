@@ -145,8 +145,27 @@ void ClaudeAsks::chooseOption(const QString &requestId, int question, const QStr
             q.selected << label;
     } else {
         q.selected = {label};
+        q.other.clear(); // one answer: the pick replaces the words
     }
     if (card->questions.size() == 1 && !q.multiSelect) {
+        answerQuestions(*card);
+        return;
+    }
+    emit changed();
+}
+
+void ClaudeAsks::setOther(const QString &requestId, int question, const QString &text) {
+    Card *card = find(requestId);
+    if (!card || card->state != "pending" || card->kind != "question" || question < 0 || question >= card->questions.size())
+        return;
+    Question &q = card->questions[question];
+    const QString words = text.trimmed();
+    if (words == q.other)
+        return;
+    q.other = words;
+    if (!q.multiSelect && !words.isEmpty())
+        q.selected.clear(); // one answer: the words replace the pick
+    if (card->questions.size() == 1 && !q.multiSelect && !words.isEmpty()) {
         answerQuestions(*card);
         return;
     }
@@ -156,7 +175,7 @@ void ClaudeAsks::chooseOption(const QString &requestId, int question, const QStr
 bool ClaudeAsks::submittable(const Card &card) const {
     if (card.questions.isEmpty())
         return false;
-    return std::all_of(card.questions.cbegin(), card.questions.cend(), [](const Question &q) { return !q.selected.isEmpty(); });
+    return std::all_of(card.questions.cbegin(), card.questions.cend(), [](const Question &q) { return !q.parts().isEmpty(); });
 }
 
 void ClaudeAsks::submitQuestion(const QString &requestId) {
@@ -169,8 +188,8 @@ void ClaudeAsks::submitQuestion(const QString &requestId) {
 void ClaudeAsks::answerQuestions(Card &card) {
     QJsonObject answers;
     for (const Question &q : card.questions) {
-        answers.insert(q.question, q.selected.join(','));
-        card.answers.insert(q.question, q.selected.join(", "));
+        answers.insert(q.question, q.parts().join(','));
+        card.answers.insert(q.question, q.parts().join(", "));
     }
     QJsonObject input = card.input;
     input.insert("answers", answers);
@@ -187,7 +206,9 @@ QVariantMap ClaudeAsks::variant(const Card &card) const {
                                  {"header", q.header},
                                  {"multiSelect", q.multiSelect},
                                  {"options", options},
-                                 {"selected", q.selected}};
+                                 {"selected", q.selected},
+                                 {"allowsOther", true},
+                                 {"other", q.other}};
     }
     return {{"id", card.id},
             {"kind", card.kind},

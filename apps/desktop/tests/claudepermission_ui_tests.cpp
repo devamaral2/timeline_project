@@ -57,6 +57,12 @@ class ClaudePermissionUiTests : public QObject {
             QMetaObject::invokeMethod(h.find("turnList"), "positionViewAtEnd");
             const bool shown = QTest::qWaitFor([this, id] { return laidOut(h, "claudeCard_" + id); }, 5000);
             Q_UNUSED(shown);
+            // A press on a list that is still scrolling to the end only stops it: wait until it rests.
+            const bool still = QTest::qWaitFor([this] {
+                QQuickItem *list = h.find("turnList");
+                return !list->property("moving").toBool() && !list->property("flicking").toBool();
+            }, 5000);
+            Q_UNUSED(still);
             return id;
         }
         FakeClaudeProcess *process() { return h.claudeCode.last(); }
@@ -121,11 +127,34 @@ private slots:
         QVERIFY(!o.h.shown("claudeCardAllow_" + id));
         QVERIFY(!o.h.shown("claudeCardSubmit_" + id)); // one single choice question: no send button
         QCOMPARE(textOf(o.h.find("claudeCard_" + id), "claudeCardQuestion"), QString("Which color do you prefer?"));
-        o.h.click(o.h.find("claudeCardOption_" + id + "_0_Blue"));
+        // The list may still be settling under the first press (it only stops a scroll): press again until answered.
+        QTRY_VERIFY([&] {
+            if (o.process()->responseTo(id).isEmpty())
+                o.h.click(o.h.find("claudeCardOption_" + id + "_0_Blue"));
+            return !o.process()->responseTo(id).isEmpty();
+        }());
         QCOMPARE(o.process()->responseTo(id).value("response").toObject().value("updatedInput").toObject()
                      .value("answers").toObject().value("Which color do you prefer?").toString(), QString("Blue"));
         QTRY_COMPARE(textOf(o.h.find("claudeCard_" + id), "claudeCardState"), QString("Answered"));
         QTRY_VERIFY(textOf(o.h.find("claudeCard_" + id), "claudeCardAnswers").contains("Blue"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void aQuestionTakesTheUsersOwnWordsAsTheAnswer() {
+        Open o(CLAUDE_STREAM("j_ask_user_question"));
+        o.type("ask me");
+        const QString id = o.card();
+        QTRY_VERIFY(laidOut(o.h, "claudeCardOtherField_" + id + "_0"));
+        o.h.click(o.h.find("claudeCardOtherField_" + id + "_0"));
+        o.h.type("Teal");
+        QTRY_VERIFY(laidOut(o.h, "claudeCardOtherUse_" + id + "_0"));
+        QTRY_COMPARE(o.h.find("claudeCardOtherUse_" + id + "_0")->property("enabled").toBool(), true);
+        o.h.click(o.h.find("claudeCardOtherUse_" + id + "_0"));
+        QTRY_VERIFY(!o.process()->responseTo(id).isEmpty());
+        QCOMPARE(o.process()->responseTo(id).value("response").toObject().value("updatedInput").toObject()
+                     .value("answers").toObject().value("Which color do you prefer?").toString(), QString("Teal"));
+        QTRY_VERIFY(textOf(o.h.find("claudeCard_" + id), "claudeCardAnswers").contains("Teal"));
+        QVERIFY(!o.h.shown("claudeCardOtherField_" + id + "_0")); // answered: no field any more
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

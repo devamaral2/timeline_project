@@ -399,5 +399,7 @@
   "That file is not an image Claude can read (png, jpeg, gif or webp)": "That file is not an image Claude can read (png, jpeg, gif or webp)",
   "Drop the image to attach it": "Drop the image to attach it",
   "List the commands of the Claude Code Session (first character of the message)": "List the commands of the Claude Code Session (first character of the message)",
-  "Dropped picture": "Dropped picture"
+  "Dropped picture": "Dropped picture",
+  "Or write your own answer": "Or write your own answer",
+  "Use this answer": "Use this answer"
 }

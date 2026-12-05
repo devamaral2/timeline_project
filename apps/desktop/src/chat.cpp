@@ -1343,6 +1343,11 @@ void Chat::chooseClaudeOption(const QString &requestId, int question, const QStr
         front()->live->asks()->chooseOption(requestId, question, label);
 }
 
+void Chat::setClaudeOther(const QString &requestId, int question, const QString &text) {
+    if (front() && front()->live)
+        front()->live->asks()->setOther(requestId, question, text);
+}
+
 void Chat::submitClaudeQuestion(const QString &requestId) {
     if (front() && front()->live)
         front()->live->asks()->submitQuestion(requestId);

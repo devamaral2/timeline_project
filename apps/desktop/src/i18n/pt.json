@@ -404,5 +404,7 @@
   "That file is not an image Claude can read (png, jpeg, gif or webp)": "Esse arquivo não é uma imagem que o Claude lê (png, jpeg, gif ou webp)",
   "Drop the image to attach it": "Solte a imagem para anexá-la",
   "List the commands of the Claude Code Session (first character of the message)": "Listar os comandos da sessão do Claude Code (primeiro caractere da mensagem)",
-  "Dropped picture": "Imagem solta"
+  "Dropped picture": "Imagem solta",
+  "Or write your own answer": "Ou escreva a sua própria resposta",
+  "Use this answer": "Usar esta resposta"
 }

@@ -20,7 +20,8 @@
 // (permission|question|plan), state (pending|allowed|allowedAlways|denied|answered|cancelled),
 // turnId, tool (display name), toolUseId, entry (the tool call as a trace entry, with the diff
 // of a write: see claudeToolPreview), description, reason, canAlways, questions [{question,
-// header, multiSelect, options [{label, description}], selected [labels]}], submittable, plan,
+// header, multiSelect, options [{label, description}], selected [labels], allowsOther, other}],
+// submittable, plan,
 // planFile, answers {question: label}}.
 //
 // The protocol facts (.agents/local/claude-code/protocol.md, section 4):
@@ -32,7 +33,10 @@
 //     session). A tool whose suggestions carry no rule (Write and Edit only suggest the
 //     accept-edits mode) gets a rule for the tool itself, for the session.
 //   - deny = {behavior: deny, message, interrupt: false}
-//   - a question = allow with `updatedInput.answers` keyed by the exact question strings.
+//   - a question = allow with `updatedInput.answers` keyed by the exact question strings; the value
+//     is the chosen label (multiple choice: the labels joined with commas), and the user's free
+//     text ("Other") stands in the same place, as the CLI's own terminal does (unverified with a
+//     live model: protocol.md only says "optional annotations, free text in response").
 class ClaudeAsks : public QObject {
     Q_OBJECT
 
@@ -56,7 +60,11 @@ public:
     // choice one toggles. When the card is exactly one single choice question it is answered
     // at once.
     void chooseOption(const QString &requestId, int question, const QString &label);
-    // Sends the selected options (every question needs at least one).
+    // The user's own words for a question (the "Other" of the CLI's tool): they take the place of the
+    // pick of a single choice question and join the options of a multiple choice one. Blank text
+    // takes them back. Answers at once like chooseOption when the card is one single choice question.
+    void setOther(const QString &requestId, int question, const QString &text);
+    // Sends the selected options and free texts (every question needs one of them).
     void submitQuestion(const QString &requestId);
 
     // The cards waiting for an answer, oldest first.
@@ -79,6 +87,9 @@ private:
         bool multiSelect = false;
         QList<QPair<QString, QString>> options; // label, description
         QStringList selected;
+        QString other; // the user's own words, trimmed
+        // What goes back for the question and what the card shows afterwards.
+        QStringList parts() const { return other.isEmpty() ? selected : QStringList(selected) << other; }
     };
     struct Card {
         QString id;

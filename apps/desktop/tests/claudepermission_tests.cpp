@@ -224,6 +224,70 @@ private slots:
         QCOMPARE(f.body(id).value("behavior").toString(), QString("deny"));
     }
 
+    void aSingleChoiceQuestionTakesAFreeTextAnswerAtOnceUnderTheExactQuestion() {
+        Fixture f(CLAUDE_STREAM("j_ask_user_question"));
+        f.say("ask me a color");
+        const QString id = f.waitForRequest();
+        QVERIFY(f.firstPending().value("questions").toList().first().toMap().value("allowsOther").toBool());
+        f.h.chat.setClaudeOther(id, 0, "  Teal  ");
+        const QJsonObject input = f.body(id).value("updatedInput").toObject();
+        QCOMPARE(input.value("answers").toObject().value("Which color do you prefer?").toString(), QString("Teal"));
+        QCOMPARE(input.value("questions").toArray().size(), 1);
+        QTRY_VERIFY(!f.h.chat.activeRunning());
+        QCOMPARE(f.cards().first().toMap().value("answers").toMap().value("Which color do you prefer?").toString(), QString("Teal"));
+    }
+
+    void aFreeTextAnswerJoinsTheOptionsOfAMultipleChoiceAndReplacesThePickOfASingleChoice() {
+        Fixture f;
+        f.say("hello");
+        QTRY_VERIFY(f.process());
+        const QJsonObject q1{{"question", "Which colors?"}, {"header", "Colors"}, {"multiSelect", true},
+                             {"options", QJsonArray{QJsonObject{{"label", "Red"}}, QJsonObject{{"label", "Blue"}}}}};
+        const QJsonObject q2{{"question", "Which size?"}, {"header", "Size"}, {"multiSelect", false},
+                             {"options", QJsonArray{QJsonObject{{"label", "S"}}, QJsonObject{{"label", "L"}}}}};
+        const QString id = f.process()->askHost({{"subtype", "can_use_tool"},
+                                                 {"tool_name", "AskUserQuestion"},
+                                                 {"input", QJsonObject{{"questions", QJsonArray{q1, q2}}}},
+                                                 {"requires_user_interaction", true}});
+        QTRY_COMPARE(f.pending().size(), 1);
+        // Free text alone is an answer for the question that has it.
+        f.h.chat.setClaudeOther(id, 0, "Teal");
+        QVERIFY(!f.firstPending().value("submittable").toBool()); // the second question has none yet
+        f.h.chat.chooseClaudeOption(id, 0, "Red");
+        f.h.chat.chooseClaudeOption(id, 1, "S");
+        QVERIFY(f.firstPending().value("submittable").toBool());
+        // A single choice has one answer: the text takes the place of the pick, and a pick of the text.
+        f.h.chat.setClaudeOther(id, 1, "XXL");
+        QVERIFY(f.firstPending().value("questions").toList().at(1).toMap().value("selected").toStringList().isEmpty());
+        QCOMPARE(f.firstPending().value("questions").toList().at(1).toMap().value("other").toString(), QString("XXL"));
+        f.h.chat.chooseClaudeOption(id, 1, "L");
+        QCOMPARE(f.firstPending().value("questions").toList().at(1).toMap().value("other").toString(), QString());
+        f.h.chat.setClaudeOther(id, 1, "XXL");
+        f.h.chat.submitClaudeQuestion(id);
+        const QJsonObject answers = f.body(id).value("updatedInput").toObject().value("answers").toObject();
+        QCOMPARE(answers.value("Which colors?").toString(), QString("Red,Teal"));
+        QCOMPARE(answers.value("Which size?").toString(), QString("XXL"));
+    }
+
+    void anEmptyFreeTextTakesTheTextBackAndAnswersNothing() {
+        Fixture f;
+        f.say("hello");
+        QTRY_VERIFY(f.process());
+        const QJsonObject q{{"question", "Which colors?"}, {"header", "Colors"}, {"multiSelect", true},
+                            {"options", QJsonArray{QJsonObject{{"label", "Red"}}}}};
+        const QString id = f.process()->askHost({{"subtype", "can_use_tool"},
+                                                 {"tool_name", "AskUserQuestion"},
+                                                 {"input", QJsonObject{{"questions", QJsonArray{q}}}},
+                                                 {"requires_user_interaction", true}});
+        QTRY_COMPARE(f.pending().size(), 1);
+        f.h.chat.setClaudeOther(id, 0, "Teal");
+        QVERIFY(f.firstPending().value("submittable").toBool());
+        f.h.chat.setClaudeOther(id, 0, "   ");
+        QVERIFY(!f.firstPending().value("submittable").toBool());
+        f.h.chat.submitClaudeQuestion(id);
+        QVERIFY(f.process()->responseTo(id).isEmpty());
+    }
+
     void thePlanOfPlanModeIsACardApprovedToLeavePlanMode() {
         Fixture f(CLAUDE_STREAM("r_plan_mode"));
         f.say("make a plan");

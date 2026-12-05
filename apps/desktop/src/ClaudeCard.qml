@@ -245,6 +245,62 @@ Rectangle {
                         }
                     }
                 }
+
+                // The user's own words ("Other"): written in the field and used, or taken back.
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.pending && questionBlock.modelData.allowsOther
+                    spacing: 6
+
+                    Field {
+                        id: otherField
+                        objectName: "claudeCardOtherField_" + root.card.id + "_" + questionBlock.index
+                        Layout.fillWidth: true
+                        placeholder: qsTr("Or write your own answer")
+                        onAccepted: otherUse.clicked()
+                    }
+                    DialogButton {
+                        id: otherUse
+                        objectName: "claudeCardOtherUse_" + root.card.id + "_" + questionBlock.index
+                        label: qsTr("Use this answer")
+                        enabled: otherField.text.trim() !== ""
+                        onClicked: {
+                            chat.setClaudeOther(root.card.id, questionBlock.index, otherField.text);
+                            otherField.text = "";
+                        }
+                    }
+                }
+                Rectangle {
+                    id: otherPicked
+                    objectName: "claudeCardOtherPicked_" + root.card.id + "_" + questionBlock.index
+                    visible: root.pending && questionBlock.modelData.other !== ""
+                    implicitWidth: Math.min(pickedLabel.implicitWidth + 24, body.width)
+                    implicitHeight: pickedLabel.implicitHeight + 14
+                    radius: Math.min(4, theme.radius)
+                    color: theme.brandSoft
+                    border.width: 1
+                    border.color: theme.brand
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: pickedLabel.text
+
+                    Text {
+                        id: pickedLabel
+                        anchors.centerIn: parent
+                        width: parent.width - 24
+                        text: questionBlock.modelData.other
+                        color: theme.fg
+                        font.pixelSize: theme.textBody
+                        font.weight: Font.Medium
+                        wrapMode: Text.Wrap
+                    }
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: chat.setClaudeOther(root.card.id, questionBlock.index, "")
+                    }
+                }
             }
         }
         // What was answered, when it is over.
