@@ -1,6 +1,10 @@
 #pragma once
 
+#include <QUrl>
+#include <functional>
+
 #include "fakeapiclient.h"
+#include "fakerunner.h"
 #include "sessionstore.h"
 
 // `candeia --demo`: the app on a FakeApiClient filled with made-up data, signed
@@ -12,5 +16,16 @@ namespace Demo {
 extern const char *const kUrl;
 
 void seed(FakeApiClient &api, MemorySessionStore &store);
+
+// Ticket 265: a made-up computer for the worktree and commits panels. The
+// repositories "live" under kReposRoot, one per project name of seed() except
+// the personal one (which has none, to show the empty state).
+extern const char *const kReposRoot;
+void seedRunner(FakeLocalRunner &runner);
+// The preview probe of the demo: only the main checkout's preview answers.
+void probe(const QUrl &url, std::function<void(bool)> done);
+// The conversation the demo shows when started with --open-tool.
+extern const char *const kConversationId;
+extern const char *const kConversationProject;
 
 } // namespace Demo

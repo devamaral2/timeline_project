@@ -24,6 +24,9 @@ candeia --demo          # made-up data on a fake server, signed in; never talks 
 CANDEIA_URL=http://127.0.0.1:3012 candeia
 ```
 
+The worktree and commits panels look for the project's repository (a folder named like the project) under
+`CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
+
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
 *Server* field and remembers the last address. The session (both tokens) is kept in the
