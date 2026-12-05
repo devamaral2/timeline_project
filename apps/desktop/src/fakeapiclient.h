@@ -31,6 +31,8 @@ public:
     // The one account that can sign in.
     void setAccount(const UserInfo &user, const QString &password);
     void setProjects(const QList<Project> &projects) { m_projects = projects; }
+    // Ticket 261: what GET /api/tasks/tracked answers (filtered by `actor`).
+    void setTasks(const QList<TaskItem> &tasks) { m_tasks = tasks; }
 
     // ---- Control ----
 
@@ -62,6 +64,7 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
+    void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by
@@ -92,6 +95,7 @@ private:
     UserInfo m_user;
     QString m_password;
     QList<Project> m_projects;
+    QList<TaskItem> m_tasks;
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

@@ -20,6 +20,7 @@
 #include "fakerunner.h"
 #include "session.h"
 #include "sessionstore.h"
+#include "tasklist.h"
 #include "theme.h"
 #include "translator.h"
 #include "workspace.h"
@@ -67,6 +68,7 @@ public:
     // polling and no real preview probe. Registered as `worktree`.
     FakeLocalRunner runner;
     Worktree worktree;
+    TaskList tasks; // ticket 261, as `tasks`
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.
