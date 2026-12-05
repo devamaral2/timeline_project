@@ -1,17 +1,73 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
-// Ticket 262 fills this list; until then it says so quietly.
+// The Agenda mode of the left bar: today's blocks, oldest first, the one
+// running now marked. A block that is a chat task (or was made by one) opens
+// that conversation. The execution drawer is not here: it sits under the list
+// in every mode.
 Item {
+    id: root
+
     objectName: "agendaView"
 
-    Label {
+    // Coming back to the window asks again.
+    Window.onActiveChanged: if (Window.active) agenda.refresh()
+
+    Flickable {
+        id: flick
+        objectName: "agendaFlick"
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: column.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        visible: agenda.rows.length > 0
+
+        ScrollBar.vertical: ScrollBar {
+        }
+
+        ColumnLayout {
+            id: column
+            width: flick.width
+            spacing: 0
+
+            Repeater {
+                model: agenda.rows
+
+                AgendaRow {
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    row: modelData
+                    divider: index < agenda.rows.length - 1
+                }
+            }
+            Text {
+                objectName: "agendaRefreshFailed"
+                visible: agenda.failed
+                Layout.fillWidth: true
+                Layout.margins: 12
+                text: qsTr("Could not refresh the agenda")
+                color: theme.muted
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
+    // One quiet sentence when there is no list to show.
+    Text {
+        objectName: "agendaStatus"
+        visible: !flick.visible && text !== ""
         anchors.centerIn: parent
         width: parent.width - 32
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        text: qsTr("No agenda blocks for this day yet")
         color: theme.muted
         font.pixelSize: 13
+        text: agenda.noMatches ? qsTr("No blocks found")
+              : agenda.empty ? qsTr("No agenda blocks for this day yet")
+              : agenda.failed && !agenda.loaded ? qsTr("Could not load the agenda") : ""
     }
 }

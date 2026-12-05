@@ -14,6 +14,8 @@
 #include <QCommandLineParser>
 #include <QSettings>
 
+#include "agenda.h"
+#include "artifactlist.h"
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "httpapiclient.h"
@@ -74,6 +76,8 @@ int main(int argc, char *argv[]) {
     Session session(api.get(), store.get(), &settings, url);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     TaskList tasks(api.get(), &workspace, &session);
+    Agenda agenda(api.get(), &workspace, &session);
+    ArtifactList artifacts(api.get(), &workspace, &session);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -82,6 +86,8 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.rootContext()->setContextProperty("tasks", &tasks);
+    engine.rootContext()->setContextProperty("agenda", &agenda);
+    engine.rootContext()->setContextProperty("artifacts", &artifacts);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

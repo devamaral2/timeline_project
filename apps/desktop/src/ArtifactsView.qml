@@ -1,17 +1,72 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
-// Ticket 262 fills this list; until then it says so quietly.
+// The Artifacts mode of the left bar: the newest artifacts of the server. A
+// click opens one in reading; "+ @ attach" puts it in the composer. The
+// execution drawer is not here: it sits under the list in every mode.
 Item {
+    id: root
+
     objectName: "artifactsView"
 
-    Label {
+    // Coming back to the window asks again.
+    Window.onActiveChanged: if (Window.active) artifacts.refresh()
+
+    Flickable {
+        id: flick
+        objectName: "artifactsFlick"
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: column.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        visible: artifacts.rows.length > 0
+
+        ScrollBar.vertical: ScrollBar {
+        }
+
+        ColumnLayout {
+            id: column
+            width: flick.width
+            spacing: 0
+
+            Repeater {
+                model: artifacts.rows
+
+                ArtifactRow {
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    row: modelData
+                    divider: index < artifacts.rows.length - 1
+                }
+            }
+            Text {
+                objectName: "artifactsRefreshFailed"
+                visible: artifacts.failed
+                Layout.fillWidth: true
+                Layout.margins: 12
+                text: qsTr("Could not refresh the artifacts")
+                color: theme.muted
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
+    // One quiet sentence when there is no list to show.
+    Text {
+        objectName: "artifactsStatus"
+        visible: !flick.visible && text !== ""
         anchors.centerIn: parent
         width: parent.width - 32
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        text: qsTr("No artifacts yet")
         color: theme.muted
         font.pixelSize: 13
+        text: artifacts.noMatches ? qsTr("No artifacts found")
+              : artifacts.empty ? qsTr("No artifacts yet")
+              : artifacts.failed && !artifacts.loaded ? qsTr("Could not load the artifacts") : ""
     }
 }
