@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.domain.project.Project
@@ -266,6 +267,7 @@ fun ProjectMark(
     project: Project,
     modifier: Modifier = Modifier,
     labelled: Boolean = false,
+    size: Dp = MarkSize,
 ) {
     val color = projectMarkColor(project, LocalBraidDarkTheme.current, LocalBraidBlackTheme.current)
     val parts = projectGlyphParts(projectGlyphId(project))
@@ -275,7 +277,7 @@ fun ProjectMark(
             modifier.then(
                 if (labelled) Modifier.semantics { contentDescription = project.name } else Modifier.clearAndSetSemantics {},
             ),
-        size = MarkSize,
+        size = size,
         color = color,
         strokeWidth = MARK_STROKE_WIDTH,
         grid = MARK_GRID,
