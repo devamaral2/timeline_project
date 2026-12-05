@@ -61,6 +61,7 @@ ApplicationWindow {
     Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
     Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
     Shortcut { sequence: "Alt+4"; enabled: win.signedIn; onActivated: workspace.toggleTool("terminal") }
+    Shortcut { sequence: "Ctrl+O"; enabled: win.signedIn; onActivated: claudeOpen.show() }
     Shortcut { sequence: "F1"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
@@ -168,6 +169,10 @@ ApplicationWindow {
                         ClaudeBanner {
                             Layout.fillWidth: true
                         }
+                        // A new session's worktree being made, or that it could not start (ticket 277).
+                        ClaudeStartStrip {
+                            Layout.fillWidth: true
+                        }
                         ChatStream {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -199,6 +204,17 @@ ApplicationWindow {
         ShortcutsOverlay {
             anchors.fill: parent
             visible: win.signedIn && workspace.shortcutsOpen
+        }
+
+        // Ctrl+O: open a folder as a new Claude Code Session (ticket 277). Loaded only while open:
+        // its text fields would otherwise hold the keyboard and the single-key shortcuts would give way.
+        Loader {
+            anchors.fill: parent
+            active: win.signedIn && workspace.openFolderOpen
+            sourceComponent: OpenFolder {
+                anchors.fill: parent
+                visible: true
+            }
         }
 
         // A Claude Code turn is running and a tab or the app is closing (ticket 272).

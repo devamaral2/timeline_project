@@ -20,6 +20,9 @@ Item {
     readonly property bool readOnly: claude && chat.activeClaude.readOnly === true
     property bool attachOpen: false
     property bool modelOpen: false
+    // Ticket 275: the Claude model list, and the `/` list of commands.
+    property bool claudeModelOpen: false
+    readonly property bool slashOpen: claude && !readOnly && chat.claudeSlash.active
     readonly property string frontKey: chat.activeKey
     readonly property string chatDraft: chat.draft
 
@@ -34,6 +37,9 @@ Item {
         case "modelOff": return qsTr("Model mode is not available on this server");
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "invalid": return qsTr("The server refused this message");
+        case "terminalOnly": return qsTr("This command only works in the Claude Code terminal");
+        case "modelRefused": return qsTr("Claude Code did not accept this model");
+        case "effortRefused": return qsTr("Claude Code did not accept this effort level");
         default: return qsTr("Could not send. Try again");
         }
     }
@@ -93,12 +99,23 @@ Item {
         return false;
     }
 
+    // The keys of the open `/` list (ticket 275): the arrows pick, Enter and Tab choose.
+    function slashKey(event) {
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+            chat.slashMove(event.key === Qt.Key_Down ? 1 : -1);
+            return true;
+        }
+        const enter = (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier);
+        return (enter || event.key === Qt.Key_Tab) && chat.slashAccept(event.key === Qt.Key_Tab);
+    }
+
     property bool ready: false
 
     // A tab brought up (a new one, or another picked) takes the keyboard.
     onFrontKeyChanged: {
         attachOpen = false;
         modelOpen = false;
+        claudeModelOpen = false;
         if (ready && !readOnly)
             input.forceActiveFocus();
     }
@@ -108,11 +125,40 @@ Item {
             input.cursorPosition = input.length;
         }
     }
+    Connections {
+        target: chat
+        function onClaudeModelPickerRequested() {
+            root.attachOpen = false;
+            root.modelOpen = false;
+            root.claudeModelOpen = true;
+            chat.prepareClaude();
+        }
+    }
     // No focus grab at startup: single-key shortcuts (`]`, `?`) work until the
     // user clicks into the box or opens a tab.
     Component.onCompleted: {
         input.text = chat.draft;
         ready = true;
+    }
+
+    // The `/` commands and the Claude models open above the box too.
+    ClaudeSlashList {
+        anchors.left: box.left
+        anchors.right: box.right
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+    }
+    ClaudeModelMenu {
+        visible: root.claudeModelOpen && root.claude
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        width: Math.round(380 * theme.textScale)
+        onChosen: {
+            root.claudeModelOpen = false;
+            input.forceActiveFocus();
+        }
     }
 
     // "@ Attach" and the model list open above the box.
@@ -645,7 +691,9 @@ Item {
                         event.accepted = event.key === Qt.Key_Escape && root.claude && fileMentions.visible;
                     }
                     Keys.onPressed: event => {
-                        if (root.claudeKey(event)) {
+                        if (root.slashOpen && root.slashKey(event)) {
+                            event.accepted = true;
+                        } else if (root.claudeKey(event)) {
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             if (event.modifiers & Qt.ShiftModifier)
@@ -817,6 +865,16 @@ Item {
                     ToolTip.visible: effortHover.hovered
                     ToolTip.text: qsTr("Reasoning effort (click to switch)")
                     ToolTip.delay: 700
+                }
+
+                ClaudeModelChips {
+                    visible: root.claude
+                    onMenuRequested: {
+                        root.attachOpen = false;
+                        root.claudeModelOpen = !root.claudeModelOpen;
+                        if (root.claudeModelOpen)
+                            chat.prepareClaude();
+                    }
                 }
 
                 Rectangle {

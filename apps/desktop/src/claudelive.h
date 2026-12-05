@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -65,6 +66,29 @@ public:
     void close();
     // Hold every write back (the history is still being read) / release them.
     void setHeld(bool held);
+    // Ticket 277: a new session (Ctrl+O) starts its process before any message is typed, so it
+    // is open in the catalog at once (and, with `useWorktree`, the worktree is made meanwhile).
+    // Also tries again after a start that failed.
+    void start();
+    // The process was started with `-w` and has said nothing yet: Claude Code is making the
+    // worktree (the repository's WorktreeCreate hook can take minutes) and is silent until
+    // done. Not a hang.
+    bool creatingWorktree() const;
+    // The worktree is made (the process answered): a restart must not ask for another one.
+    bool worktreeDone() const { return m_worktreeDone; }
+    // When the current process was started (ms since the epoch; 0 before any).
+    qint64 startedAtMs() const { return m_startedAtMs; }
+    // The folder the session really runs in (the worktree's), once known: later starts use it
+    // and no longer ask for a new worktree.
+    void adoptFolder(const QString &cwd);
+    // How long the silence of a worktree start is waited for before it is called a failure
+    // (kWorktreeStartupMs; tests shorten it).
+    void setWorktreeTimeout(int milliseconds) { m_worktreeTimeoutMs = milliseconds; }
+    static constexpr int kWorktreeStartupMs = 20 * 60 * 1000; // the hook's own limit is 15 min
+    // Starts the process without a message (ticket 275), so the session announces its
+    // commands and models (`initialize`) before the first thing is sent. Does nothing
+    // while a process runs.
+    void prepare();
 
     // "none" (no process yet), "starting", "idle", "running", "ended".
     QString state() const;
@@ -81,7 +105,8 @@ public:
     // [{uuid, text}] sent during a turn and not started yet, oldest first.
     QVariantList queue() const;
     // {} or {kind, detail, command, turnId, retryable}: kind is `auth`, `usage`, `server`,
-    // `network`, `model`, `request`, `notFound`, `missing`, `process` or `other`; detail is
+    // `network`, `model`, `request`, `notFound`, `missing`, `process`, `worktree` (the process ended
+    // while making the worktree, ticket 277), `worktreeTimeout` or `other`; detail is
     // the CLI's own text; command is what to run in a terminal (auth).
     QVariantMap error() const { return m_error; }
     // {inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens, contextTokens,
@@ -99,6 +124,29 @@ public:
     // refuses) or, with none, to the next one. False for any other (`bypassPermissions` is never offered).
     bool setPermissionMode(const QString &mode);
     static bool isOfferedMode(const QString &mode);
+    // ---- Commands, models and effort of the session (ticket 275) ----
+    // `initialize` was answered: commands() and models() are what the session offers.
+    bool announced() const { return !m_initialize.isEmpty(); }
+    // What the `/` lists (see ClaudeCommands::entries): the session's announcement, kept
+    // up to date by `commands_changed`, without the commands that need the terminal.
+    QVariantList commands() const;
+    // The commands the session says only work in a terminal, and the fixed ones: names and aliases.
+    QStringList hiddenCommands() const;
+    // [{value, name, description, resolvedModel, supportsEffort, efforts}] from the announcement.
+    QVariantList models() const;
+    // The `value` of the model in use: the one picked here, else the one the session
+    // reported (`init.model`) mapped back to the list, else "default".
+    QString modelValue() const;
+    // The effort picked here ("" = the user's own default).
+    QString effort() const { return m_options.effort; }
+    // Changes the model / effort of this session. A running process is asked first
+    // (`set_model`, `apply_flag_settings`); when it does not take it the process is
+    // restarted resuming the same session (after the turn that is running, if any). A
+    // model it does not know is refused (`settingRefused`) and the old one stays.
+    void setModel(const QString &value);
+    void setEffort(const QString &level);
+    // A process is being replaced to apply a model or effort.
+    bool restarting() const { return m_restarting; }
 
 signals:
     void changed();
@@ -110,6 +158,10 @@ signals:
     void sessionConfirmed(const QString &sessionId);
     // A turn ended (the CLI's `result`): `interrupted` is the user's own stop.
     void turnFinished(bool failed, bool interrupted);
+    // `/clear` made the live process another conversation (a new id).
+    void sessionIdChanged(const QString &sessionId, const QString &previous);
+    // The session refused a model or effort that was asked for: what, and what it said.
+    void settingRefused(const QString &what, const QString &detail);
 
 private:
     struct Outgoing {
@@ -128,8 +180,13 @@ private:
     void setPid(qint64 pid);
     void onControlRequest(const QString &requestId, const QJsonObject &request);
     void noteMode(const QString &mode);
+    void requestRestart();
+    void restartNow();
+    void adoptSession(const QString &sessionId);
     void commitSoon();
     void commitNow();
+    void worktreeStartTimedOut();
+    void markHeard();
 
     ClaudeCode *m_code;
     ClaudeConversation *m_conversation;
@@ -157,5 +214,20 @@ private:
     bool m_held = false;
     bool m_closed = false;
     bool m_ended = false;
+    // Ticket 277
+    bool m_heard = false;            // the process wrote something (so the hook, if any, is over)
+    bool m_spawnedWithWorktree = false;
+    bool m_worktreeDone = false;
+    qint64 m_startedAtMs = 0;
+    int m_worktreeTimeoutMs = kWorktreeStartupMs;
+    QTimer m_worktreeTimer;
+    // Ticket 275
+    QJsonArray m_commandList;       // `commands_changed`, replaces the announced list
+    bool m_hasCommandList = false;
+    QStringList m_terminalCommands; // `init.terminal_slash_commands`
+    QString m_resolvedModel;        // the model the session said it uses
+    bool m_restartPending = false;  // a restart waits for the turn (and the queue) to end
+    bool m_restarting = false;      // the old process was asked to leave, a new one follows
+    bool m_resetSeen = false;       // `/clear`: the next new `session_id` is ours
     QTimer m_commit;
 };

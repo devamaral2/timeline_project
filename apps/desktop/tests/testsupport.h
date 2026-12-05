@@ -20,6 +20,7 @@
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudefake.h"
+#include "claudeopener.h"
 #include "claudesessions.h"
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
@@ -102,6 +103,10 @@ public:
     FakeClaudeCode claudeCode;
     // Ticket 274: what the chat would have sent to the desktop's notifications, as (title, body).
     QList<QPair<QString, QString>> notifications;
+    // Ticket 277: Ctrl+O, as `claudeOpen`, reading a fake `.claude.json` (`claudeJson`, in `dir`;
+    // write it to make a folder known) and never the real one.
+    QString claudeJson;
+    ClaudeOpener claudeOpen;
     // Ticket 276: the `@` file list of a Claude Code Session, on the fake `runner`, as `fileMentions`.
     FileMentions fileMentions;
 

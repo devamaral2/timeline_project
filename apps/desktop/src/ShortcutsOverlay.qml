@@ -19,6 +19,7 @@ Rectangle {
         {"keys": "Ctrl + W", "action": qsTr("Close the tab")},
         {"keys": "Ctrl + Tab", "action": qsTr("Next tab")},
         {"keys": "Ctrl + Shift + Tab", "action": qsTr("Previous tab")},
+        {"keys": "Ctrl + O", "action": qsTr("Open a folder as a new Claude Code Session")},
         {"keys": "Alt + 1", "action": qsTr("Files")},
         {"keys": "Alt + 2", "action": qsTr("Artifacts")},
         {"keys": "Alt + 3", "action": qsTr("Browser")},

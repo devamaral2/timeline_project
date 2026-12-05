@@ -1,4 +1,5 @@
 #include "demo.h"
+#include "claudeopener.h"
 
 #include "filetree.h"
 #include "terminal.h"
@@ -704,7 +705,84 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
                   QByteArray::number(session.pid) + " (claude) S 1 1 1 0 -1 4194560 100 0 0 0 1 1 0 0 20 0 1 0 "
                       + start.toUtf8() + " 123456 789\n");
     }
+    // The made-up `.claude.json` of Claude Code: only atlas was ever trusted.
+    writeFile(folder.dataDir + "/.claude.json",
+              QJsonDocument(QJsonObject{{"projects", QJsonObject{{atlas, QJsonObject{{"hasTrustDialogAccepted", true}}},
+                                                                 {lighthouse, QJsonObject{{"hasTrustDialogAccepted", false}}}}}})
+                  .toJson(QJsonDocument::Compact));
     return folder;
+}
+
+void seedOpenFolder(ClaudeOpener &opener) {
+    opener.setFolderProbe([](const QString &path) { return path.startsWith("/home/demo"); },
+                          [](const QString &path) { return path.startsWith("/home/demo/projects"); });
+}
+
+bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {
+    if (!scene.startsWith("open") && !scene.startsWith("worktree"))
+        return false;
+    opener.show();
+    if (scene == "open")
+        return true;
+    if (scene == "open-confirm") {
+        opener.choose("/home/demo/projects/lighthouse");
+        opener.setName("Release notes for 0.4");
+        opener.submit();
+        return true;
+    }
+    opener.choose("/home/demo/projects/atlas");
+    opener.setName("Fix the login redirect");
+    opener.setUseWorktree(true);
+    if (scene == "open-options")
+        return true;
+    // The repository's hook is running: the process says nothing; or it fails.
+    code.setOnStart([scene](FakeClaudeProcess *process) {
+        process->setAnswerControl(false);
+        if (scene == "worktree-failed")
+            QTimer::singleShot(400, process, [process] {
+                process->emitStderr("Falha ao preparar a worktree 'fix-the-login-redirect'\n"
+                                    "pnpm worktree:new: o servidor de dev nao subiu na porta 3012\n");
+                process->finish(1);
+            });
+    });
+    opener.submit();
+    return true;
+}
+
+// Ticket 275: what a made-up session announces on `initialize` (commands, agents, models).
+QJsonObject demoAnnouncement() {
+    const auto command = [](const QString &name, const QString &description, const QString &ending, const QString &hint,
+                            bool builtin = false) {
+        QJsonObject out{{"name", name}, {"description", description + ending}, {"argumentHint", hint}, {"descriptionEnding", ending}};
+        if (builtin)
+            out.insert("builtin", true);
+        return out;
+    };
+    const auto model = [](const QString &value, const QString &name, const QString &description) {
+        return QJsonObject{{"value", value},
+                           {"resolvedModel", "claude-" + value + "-5-5"},
+                           {"displayName", name},
+                           {"description", description},
+                           {"supportsEffort", true},
+                           {"supportedEffortLevels", QJsonArray{"low", "medium", "high", "xhigh", "max"}}};
+    };
+    return {{"commands",
+             QJsonArray{command("migrate", "Plan and run a database migration", " (project)", "<migration name>"),
+                        command("review-pr", "Review a pull request against the repository guide", " (project)", "[number]"),
+                        command("release-notes", "Write the notes of the next release", " (user)", ""),
+                        command("atlas:deploy", "Deploy the current branch to staging", "", "[environment]"),
+                        command("clear", "Start a new session with empty context", "", "[name]", true),
+                        command("compact", "Free up context by summarizing the conversation", "", "<instructions>", true),
+                        command("context", "Show current context usage", "", "", true),
+                        command("effort", "Set the model's effort level", "", "<low|medium|high|xhigh|max>", true),
+                        command("model", "Set the AI model for this session", "", "<model>", true),
+                        command("doctor", "Health-check the setup", "", "", true)}},
+            {"agents", QJsonArray{QJsonObject{{"name", "Explore"}, {"description", "Fast read-only search of the code"}},
+                                  QJsonObject{{"name", "Plan"}, {"description", "Designs an implementation plan"}}}},
+            {"models", QJsonArray{model("default", "Default (recommended)", "Opus 5.5 · Best for everyday, complex tasks"),
+                                  model("opus", "Opus 5.5", "For complex work and everyday tasks"),
+                                  model("sonnet", "Sonnet 5.5", "Most efficient for simpler tasks"),
+                                  model("haiku", "Haiku 5.5", "Fastest for quick answers")}}};
 }
 
 void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {
@@ -784,6 +862,14 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
             chat.attachImageBytes(bytes, picture.first);
         }
         chat.setDraft("Why does this dialog show up after the rename?");
+        return;
+    }
+    if (scene == "commands" || scene == "models") {
+        // The `/` list of the session (or its models), from what the made-up session announces.
+        code.setOnStart([](FakeClaudeProcess *process) { process->setControlReply("initialize", demoAnnouncement()); });
+        chat.setDraft(scene == "commands" ? "/" : "/model");
+        if (scene == "models")
+            QTimer::singleShot(400, &chat, [&chat] { chat.send(); });
         return;
     }
     if (scene == "missing")

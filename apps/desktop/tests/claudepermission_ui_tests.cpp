@@ -171,10 +171,11 @@ private slots:
         o.h.click(o.h.find("composerModeOption_plan"));
         QTRY_COMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Plan"));
         QVERIFY(!o.h.shown("composerModePopover"));
-        // It is the mode the process starts in.
-        o.type("hello");
+        // The session is already running (it started when it was opened): the process is told.
         QTRY_VERIFY(o.process());
-        QCOMPARE(o.process()->options().permissionMode, QString("plan"));
+        QTRY_COMPARE(o.process()->requests("set_permission_mode").size(), 1);
+        QCOMPARE(o.process()->requests("set_permission_mode").first().value("mode").toString(), QString("plan"));
+        QCOMPARE(o.h.chat.activeClaude().value("permissionMode").toString(), QString("plan"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

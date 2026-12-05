@@ -97,6 +97,8 @@ Harness::Harness()
       inspector(&api, &workspace, &chat),
       claudeFolder(dir.path()),
       claudeSessions(claudeFolder.data(), claudeFolder.proc(), &workspace),
+      claudeJson(dir.filePath("claude.json")),
+      claudeOpen(claudeJson, &claudeSessions, &chat, &workspace, &settings),
       fileMentions(&runner) {
     chat.setClaudeSessions(&claudeSessions); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
@@ -140,6 +142,7 @@ Harness::Harness()
     setContext("artifacts", &artifacts);
     setContext("inspector", &inspector);
     setContext("claudeSessions", &claudeSessions);
+    setContext("claudeOpen", &claudeOpen);
     setContext("fileMentions", &fileMentions);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }

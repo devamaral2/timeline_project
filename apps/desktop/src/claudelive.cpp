@@ -1,5 +1,8 @@
 #include "claudelive.h"
 
+#include <QDateTime>
+#include "claudecommands.h"
+
 #include <QJsonArray>
 #include <QRegularExpression>
 #include <QUuid>
@@ -51,6 +54,8 @@ ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conve
     m_commit.setSingleShot(true);
     m_commit.setInterval(kStreamCommitMs);
     connect(&m_commit, &QTimer::timeout, this, &ClaudeLiveSession::commitNow);
+    m_worktreeTimer.setSingleShot(true);
+    connect(&m_worktreeTimer, &QTimer::timeout, this, &ClaudeLiveSession::worktreeStartTimedOut);
 }
 
 ClaudeLiveSession::~ClaudeLiveSession() {
@@ -62,6 +67,8 @@ QString ClaudeLiveSession::sessionId() const {
 }
 
 QString ClaudeLiveSession::state() const {
+    if (m_restarting)
+        return "starting";
     if (!m_process)
         return m_ended ? "ended" : "none";
     if (m_process->hasFinished())
@@ -110,13 +117,45 @@ void ClaudeLiveSession::retry() {
         send(m_lastText, m_lastImages);
 }
 
+void ClaudeLiveSession::start() {
+    m_error.clear();
+    m_closed = false;
+    ensureProcess();
+}
+
+bool ClaudeLiveSession::creatingWorktree() const {
+    return m_spawnedWithWorktree && m_process && m_process->alive() && !m_worktreeDone;
+}
+
+void ClaudeLiveSession::adoptFolder(const QString &cwd) {
+    if (!m_worktreeDone || cwd.isEmpty())
+        return;
+    m_options.cwd = cwd;
+    m_options.useWorktree = false;
+    m_options.worktree.clear();
+}
+
+void ClaudeLiveSession::worktreeStartTimedOut() {
+    if (!creatingWorktree())
+        return;
+    m_error = {{"kind", "worktreeTimeout"}, {"detail", QString()}, {"command", QString()},
+               {"turnId", QString()}, {"retryable", true}};
+    m_process->terminate();
+    emit changed();
+}
+
 void ClaudeLiveSession::setHeld(bool held) {
     m_held = held;
     deliver();
 }
 
+void ClaudeLiveSession::prepare() {
+    m_closed = false;
+    ensureProcess();
+}
+
 void ClaudeLiveSession::deliver() {
-    if (m_held || !m_process || m_process->hasFinished())
+    if (m_held || m_restarting || !m_process || m_process->hasFinished())
         return;
     const QList<Outgoing> out = m_outbox;
     m_outbox.clear();
@@ -163,6 +202,8 @@ void ClaudeLiveSession::close() {
     if (m_closed)
         return;
     m_closed = true;
+    m_restarting = false;
+    m_restartPending = false;
     m_commit.stop();
     m_asks.cancelAll();
     if (!m_process || m_process->hasFinished()) {
@@ -186,9 +227,17 @@ void ClaudeLiveSession::close() {
 // ---- The process ----
 
 void ClaudeLiveSession::ensureProcess() {
-    if (m_process && !m_process->hasFinished())
+    if (m_restarting || (m_process && !m_process->hasFinished()))
         return;
     ClaudeStartOptions options = m_options;
+    if (m_worktreeDone && options.useWorktree) {
+        // The worktree of this session exists: work in it, do not make another.
+        if (const QString cwd = m_conversation->cwd(); !cwd.isEmpty())
+            m_options.cwd = cwd;
+        m_options.useWorktree = false;
+        m_options.worktree.clear();
+        options = m_options;
+    }
     if (m_confirmed) {
         // The session exists on disk now: resume it (the fork already is its own session).
         options.resumeId = sessionId();
@@ -197,6 +246,9 @@ void ClaudeLiveSession::ensureProcess() {
     }
     m_ended = false;
     m_ready = false;
+    m_heard = false;
+    m_spawnedWithWorktree = options.useWorktree;
+    m_startedAtMs = QDateTime::currentMSecsSinceEpoch();
     m_lastTotalCost = 0;
     m_stderr.clear();
     m_conversation->newProcess(); // its total_cost_usd counts from zero
@@ -211,12 +263,16 @@ void ClaudeLiveSession::ensureProcess() {
         m_stderr = (m_stderr + text).right(kStderrKept);
     });
     setPid(process->pid());
+    if (options.useWorktree)
+        m_worktreeTimer.start(m_worktreeTimeoutMs);
     process->request("initialize", {}, [this, process](const ClaudeControlReply &reply) {
         if (m_process != process || !reply.ok)
             return;
+        markHeard();
         m_initialize = reply.response;
         m_initialize.remove("account"); // the user's e-mail and plan: never kept
         noteMode(m_initialize.value("current_permission_mode").toString());
+        m_hasCommandList = false;       // this process' own announcement is the list now
         m_ready = true;
         emit initialized();
         emit changed();
@@ -292,10 +348,34 @@ void ClaudeLiveSession::commitNow() {
     emit changed();
 }
 
+// The process said something: whatever the worktree hook was doing is over.
+void ClaudeLiveSession::markHeard() {
+    m_heard = true;
+    if (m_spawnedWithWorktree && !m_worktreeDone) {
+        m_worktreeDone = true;
+        m_worktreeTimer.stop();
+        emit changed();
+    }
+}
+
 void ClaudeLiveSession::onLine(const QJsonObject &line) {
+    markHeard();
     const QString type = str(line.value("type"));
     bool streamed = false;
-    if (type == "command_lifecycle") {
+    if (m_resetSeen && type != "conversation_reset") {
+        // `/clear` made the process another conversation; its events carry the new id.
+        const QString id = str(line.value("session_id"));
+        if (!id.isEmpty() && id != sessionId())
+            adoptSession(id);
+    }
+    if (type == "conversation_reset") {
+        // The screen starts again, like the terminal's: the earlier turns are gone from
+        // the tab (the session stays saved), the command that did it stays as the first turn.
+        m_resetSeen = true;
+        const QString text = m_lastText.startsWith('/') ? m_lastText : "/" + str(line.value("trigger"));
+        m_conversation->reset();
+        m_conversation->addPrompt(str(line.value("user_message_uuid")), text);
+    } else if (type == "command_lifecycle") {
         onLifecycle(line);
     } else if (type == "result") {
         handleResult(line);
@@ -309,6 +389,16 @@ void ClaudeLiveSession::onLine(const QJsonObject &line) {
         }
         if (type == "system") {
             const QString subtype = str(line.value("subtype"));
+            if (subtype == "commands_changed") {
+                m_commandList = line.value("commands").toArray();
+                m_hasCommandList = true;
+            } else if (subtype == "init") {
+                m_terminalCommands.clear();
+                for (const QJsonValue &name : line.value("terminal_slash_commands").toArray())
+                    m_terminalCommands << name.toString();
+                if (const QString model = str(line.value("model")); !model.isEmpty())
+                    m_resolvedModel = model;
+            }
             if (subtype == "init" && !m_confirmed && !str(line.value("session_id")).isEmpty()) {
                 m_confirmed = true;
                 emit sessionConfirmed(str(line.value("session_id")));
@@ -410,6 +500,8 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
         emit sessionConfirmed(str(line.value("session_id")));
     }
     emit turnFinished(end.failed, interrupted);
+    if (m_restartPending && m_queue.isEmpty())
+        restartNow();
 }
 
 void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const QString &errorCode) {
@@ -428,6 +520,20 @@ void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const Q
 void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     ClaudeProcess *process = m_process;
     const bool startFailed = process && process->startFailed();
+    const bool heard = m_heard || m_ready;
+    m_worktreeTimer.stop();
+    if (m_restarting && !startFailed) {
+        // The old process left on purpose: the same session goes on in a new one, with the
+        // model or effort that was asked for, and what waited is written to it.
+        m_restarting = false;
+        m_ready = false;
+        setPid(0);
+        ensureProcess();
+        deliver();
+        commitNow();
+        return;
+    }
+    m_restarting = false;
     m_ready = false;
     m_ended = true;
     m_asks.cancelAll();
@@ -442,6 +548,14 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
             fail("process", detail, "process_exited");
         }
         emit turnFinished(true, false);
+    } else if (!heard && !m_closed && m_error.isEmpty()) {
+        // Started without a message and ended before saying anything: for a worktree start,
+        // the repository's hook failed (its own words are on stderr).
+        QString detail = m_stderr.trimmed();
+        if (detail.isEmpty())
+            detail = error.isEmpty() ? QStringLiteral("exit code %1").arg(exitCode) : error;
+        m_error = {{"kind", startFailed ? "missing" : (m_spawnedWithWorktree ? "worktree" : "process")},
+                   {"detail", detail}, {"command", QString()}, {"turnId", QString()}, {"retryable", true}};
     }
     m_turnOpen = false;
     m_startedSinceResult = false;
@@ -449,4 +563,142 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     m_outbox.clear();
     setPid(0);
     commitNow();
+}
+
+// ---- Commands, models and effort (ticket 275) ----
+
+QStringList ClaudeLiveSession::hiddenCommands() const {
+    const QJsonArray list = m_hasCommandList ? m_commandList : m_initialize.value("commands").toArray();
+    return ClaudeCommands::hiddenNames(list, m_terminalCommands);
+}
+
+QVariantList ClaudeLiveSession::commands() const {
+    const QJsonArray list = m_hasCommandList ? m_commandList : m_initialize.value("commands").toArray();
+    return ClaudeCommands::entries(list, m_initialize.value("agents").toArray(), m_terminalCommands);
+}
+
+QVariantList ClaudeLiveSession::models() const {
+    QVariantList out;
+    for (const QJsonValue &item : m_initialize.value("models").toArray()) {
+        const QJsonObject model = item.toObject();
+        const QString value = str(model.value("value"));
+        if (value.isEmpty())
+            continue;
+        QStringList efforts;
+        if (model.value("supportsEffort").toBool())
+            for (const QJsonValue &level : model.value("supportedEffortLevels").toArray())
+                efforts << level.toString();
+        out << QVariantMap{{"value", value},
+                           {"name", !str(model.value("displayName")).isEmpty() ? str(model.value("displayName")) : value},
+                           {"description", str(model.value("description"))},
+                           {"resolvedModel", str(model.value("resolvedModel"))},
+                           {"supportsEffort", !efforts.isEmpty()},
+                           {"efforts", efforts}};
+    }
+    return out;
+}
+
+QString ClaudeLiveSession::modelValue() const {
+    const QVariantList list = models();
+    const QString wanted = !m_options.model.isEmpty() ? m_options.model : m_resolvedModel;
+    if (wanted.isEmpty())
+        return "default";
+    for (const QVariant &item : list)
+        if (item.toMap().value("value").toString() == wanted)
+            return wanted;
+    for (const QVariant &item : list) {
+        const QVariantMap model = item.toMap();
+        if (model.value("value").toString() != "default" && model.value("resolvedModel").toString() == wanted)
+            return model.value("value").toString();
+    }
+    return wanted;
+}
+
+void ClaudeLiveSession::setModel(const QString &value) {
+    const QString previous = m_options.model;
+    const QString next = value == "default" ? QString() : value;
+    if (next == previous)
+        return;
+    m_options.model = next;
+    if (!alive()) {
+        m_resolvedModel.clear(); // the next process starts with it
+        emit changed();
+        return;
+    }
+    QPointer<ClaudeProcess> process = m_process;
+    m_process->request("set_model", {{"model", next.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(next)}},
+                       [this, process, previous, next](const ClaudeControlReply &reply) {
+        if (!process || m_process != process)
+            return;
+        if (reply.ok) {
+            m_resolvedModel = str(reply.response.value("model"));
+            emit changed();
+        } else if (reply.errorCode == "not_found" || reply.errorCode.startsWith("invalid")) {
+            m_options.model = previous; // it did not take it, and the old one is still in use
+            emit settingRefused("model", reply.error);
+            emit changed();
+        } else if (reply.errorCode != "process_exited") {
+            requestRestart();
+        }
+    });
+    emit changed();
+}
+
+void ClaudeLiveSession::setEffort(const QString &level) {
+    if (level == m_options.effort)
+        return;
+    const QString previous = m_options.effort;
+    m_options.effort = level;
+    if (!alive()) {
+        emit changed();
+        return;
+    }
+    QPointer<ClaudeProcess> process = m_process;
+    m_process->request("apply_flag_settings", {{"settings", QJsonObject{{"effortLevel", level}}}},
+                       [this, process, previous](const ClaudeControlReply &reply) {
+        if (!process || m_process != process)
+            return;
+        if (reply.ok)
+            return;
+        if (reply.errorCode.startsWith("invalid")) {
+            m_options.effort = previous;
+            emit settingRefused("effort", reply.error);
+            emit changed();
+        } else if (reply.errorCode != "process_exited") {
+            requestRestart();
+        }
+    });
+    emit changed();
+}
+
+void ClaudeLiveSession::requestRestart() {
+    if (m_closed || m_restarting)
+        return;
+    if (m_turnOpen || !m_queue.isEmpty()) {
+        m_restartPending = true; // after the turn, and the messages waiting for the next one
+        return;
+    }
+    restartNow();
+}
+
+void ClaudeLiveSession::restartNow() {
+    m_restartPending = false;
+    if (!m_process || m_process->hasFinished())
+        return; // nothing is running: the next process starts with the new options
+    m_restarting = true;
+    ClaudeProcess *old = m_process;
+    old->closeInput();
+    QTimer::singleShot(4000, old, [old] {
+        if (old->alive())
+            old->terminate();
+    });
+    emit changed();
+}
+
+void ClaudeLiveSession::adoptSession(const QString &sessionId) {
+    const QString previous = this->sessionId();
+    m_resetSeen = false;
+    m_options.sessionId = sessionId;
+    emit sessionIdChanged(sessionId, previous);
+    emit changed();
 }

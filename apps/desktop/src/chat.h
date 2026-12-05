@@ -87,7 +87,10 @@ class Chat : public QObject {
     // process: none|starting|idle|running|ended), running, queue [{uuid, text}],
     // error ({kind, detail, command, turnId, retryable} or {}), usage (see
     // ClaudeLiveSession::usage), setup ("" | "checking" | "missing" | "notLoggedIn"),
-    // forked.
+    // forked, and (ticket 277) fresh (made here and not saved yet), worktree (it asked for a new
+    // one), creatingWorktree (Claude Code is making it and says nothing meanwhile), startError
+    // ({kind: worktree|worktreeTimeout|missing|process, detail} or {}: the process could not be
+    // started before any message).
     Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
     // Ticket 272: a Claude Code Session is written to through the live `claude`.
     // Closing a tab or the app with a turn running asks first: {} when nothing is
@@ -117,6 +120,16 @@ class Chat : public QObject {
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
     Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
     Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
+    // Ticket 275: the `/` list of the Claude tab in front: {active, loading, query,
+    // index, items: [{name, label, insert, description, argumentHint, hasArgument,
+    // source, plugin, kind, aliases}]}. Active while the draft is `/` and letters, the
+    // session announced its commands (or is about to), something matches and Esc did
+    // not close it.
+    Q_PROPERTY(QVariantMap claudeSlash READ claudeSlash NOTIFY composerChanged)
+    // The model and effort chips of the Claude tab in front: {announced, models: [{value,
+    // name, description, current}], model: {value, name}, efforts: [level], effort,
+    // restarting}.
+    Q_PROPERTY(QVariantMap claudeModelInfo READ claudeModelInfo NOTIFY composerChanged)
     // Ticket 276: the pictures attached to the message of a Claude Code Session being written,
     // [{id, name, preview (a data: URL), width, height}], and why the last one was refused
     // ("" | "notAnImage" | "tooMany").
@@ -158,6 +171,8 @@ public:
     QString sendError() const;
     QVariantList attachChoices() const { return m_attachChoices; }
     bool attachLoading() const { return m_attachLoading; }
+    QVariantMap claudeSlash() const;
+    QVariantMap claudeModelInfo() const;
 
     // How often the open, running conversations are read (1 s; tests shorten it).
     void setPollInterval(int milliseconds);
@@ -205,6 +220,15 @@ public:
     // "Continuar aqui": a session open somewhere else is copied (a fork, with a new id)
     // into a new tab that can be written to; the original stays as it is. Returns the new tab's key.
     Q_INVOKABLE QString continueHere();
+    // Ctrl+O (ticket 277): a new Claude Code Session in `cwd`, in a tab of its own (or the empty
+    // front one), with its id made here (`--session-id`), `name` as the session's name (`-n`, may be
+    // empty) and, with `useWorktree`, in a new worktree made by Claude Code itself (`-w <worktree>`,
+    // which runs the repository's WorktreeCreate hook; `worktree` may be empty, Claude Code names it).
+    // The process starts at once (so the session is open in the catalog before any message), after
+    // the same `claude` check as a first message. Returns the tab's key, "" when there is no client.
+    Q_INVOKABLE QString openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree);
+    // Starts the process of the front new session again (after the worktree could not be made).
+    Q_INVOKABLE void retryClaudeStart();
     // The failed turn's message again.
     Q_INVOKABLE void retryClaude();
     // Withdraws a queued message of the front session.
@@ -233,6 +257,23 @@ public:
     // inactive: (title, body). main.cpp sends a desktop notification, tests record the calls.
     using Notifier = std::function<void(const QString &title, const QString &body)>;
     void setNotifier(Notifier notifier) { m_notifier = std::move(notifier); }
+    // ---- Commands, model and effort of a Claude Code Session (ticket 275) ----
+    // Starts the session's `claude` without a message when the tab has none yet, so it
+    // announces its commands and models (once the setup check passed). Typing `/` and
+    // opening the model chip do it.
+    Q_INVOKABLE void prepareClaude();
+    // Moves the highlight of the `/` list (wraps).
+    Q_INVOKABLE void slashMove(int delta);
+    // Enter / Tab on the highlighted command; true when there was one.
+    Q_INVOKABLE bool slashAccept(bool completeOnly = false);
+    // Puts that command in the message box: sent at once when it takes no argument (like
+    // the terminal), else `/name ` waits for the argument. `/model` opens the model list.
+    Q_INVOKABLE void chooseClaudeCommand(const QString &name, bool completeOnly = false);
+    // The model / effort of the session (a value of `claudeModelInfo`): asked of the live
+    // process, which is restarted resuming the same session when it does not take it.
+    Q_INVOKABLE void chooseClaudeModel(const QString &value);
+    Q_INVOKABLE void chooseClaudeEffort(const QString &level);
+    Q_INVOKABLE void cycleClaudeEffort();
 
     // ---- Turns ----
     Q_INVOKABLE void toggleTrace(const QString &turnId);
@@ -281,6 +322,8 @@ signals:
     void attachChoicesChanged();
     void claudeChanged();
     void closeConfirmChanged();
+    // `/model` asks for the model list (the composer opens it).
+    void claudeModelPickerRequested();
     // The app may quit: nothing runs, or the user confirmed.
     void quitApproved();
 
@@ -330,6 +373,16 @@ private:
         QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
         // Ticket 274: chosen before the process exists ("" leaves the user's own default).
         QString permissionMode;
+        // Ticket 277: a session made here (Ctrl+O) that Claude Code has not saved yet.
+        bool fresh = false;
+        QString startName;
+        bool startWorktree = false;
+        QString startWorktreeName;
+        // Ticket 275
+        QString slashDismissed; // the draft Esc closed the `/` list for
+        int slashIndex = 0;
+        bool preparing = false; // a setup check for prepareClaude() is running
+        bool prepareTried = false; // asked for this `/`; asked again after the draft leaves it
     };
 
     Tab *tab(const QString &key);
@@ -362,9 +415,13 @@ private:
     bool claudeWritable(const Tab &tab) const;
     bool addImage(const PreparedImage &image, const QString &name);
     void sendClaude(Tab &tab);
+    void beginNewClaude(const QString &key);
+    void startFreshProcess(const QString &key);
+    void performClaudeSend(const QString &key, const QString &text);
     void performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images);
     ClaudeLiveSession *ensureLive(Tab &tab);
     void notifyClaude(const QString &key, const QString &body);
+    bool interceptClaudeCommand(Tab &tab, const QString &text);
     void removeTab(const QString &key);
 
     ApiClient *m_api;

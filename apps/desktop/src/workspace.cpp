@@ -135,8 +135,17 @@ void Workspace::toggleDrawerExpanded() {
     setDrawerExpanded(!m_drawerExpanded);
 }
 
+void Workspace::setOpenFolderOpen(bool value) {
+    if (value == m_openFolderOpen)
+        return;
+    m_openFolderOpen = value;
+    emit openFolderOpenChanged();
+}
+
 bool Workspace::escape() {
-    if (m_shortcutsOpen) {
+    if (m_openFolderOpen) {
+        setOpenFolderOpen(false);
+    } else if (m_shortcutsOpen) {
         setShortcutsOpen(false);
     } else if (m_drawerExpanded) {
         setDrawerExpanded(false);
