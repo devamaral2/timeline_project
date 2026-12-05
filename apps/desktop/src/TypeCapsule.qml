@@ -6,6 +6,8 @@ Rectangle {
     id: root
 
     property string type
+    // The capsule's size in pixels at the shell's base text size of 12; it
+    // grows with the text so the two letters keep their room.
     property real size: 20
 
     // Read through a block so the binding follows palette changes.
@@ -55,8 +57,8 @@ Rectangle {
         return codes[kind] || "Ar";
     }
 
-    implicitWidth: size
-    implicitHeight: size
+    implicitWidth: Math.round(size * theme.textScale)
+    implicitHeight: implicitWidth
     radius: Math.min(5, theme.radius)
     color: Qt.rgba(tone.r, tone.g, tone.b, 0.14)
     border.width: 1
@@ -69,7 +71,7 @@ Rectangle {
         anchors.centerIn: parent
         text: root.typeCode(root.type)
         color: root.tone
-        font.pixelSize: Math.round(root.size / 2)
+        font.pixelSize: Math.round(root.size / 2 * theme.textScale)
         font.weight: Font.DemiBold
     }
 }

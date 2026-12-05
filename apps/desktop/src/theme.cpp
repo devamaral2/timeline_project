@@ -45,9 +45,14 @@ double luminance(const QColor &c) {
 
 } // namespace
 
-Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, const QString &hyprlandEvents)
+Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl, const QString &hyprlandEvents,
+             const QString &userShell)
     : QObject(parent),
-      m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory) {
+      m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory),
+      m_userShell(!userShell.isEmpty()                              ? userShell
+                  : !directory.isEmpty()                            ? directory + "/shell.toml"
+                  : !qEnvironmentVariableIsEmpty("CANDEIA_SHELL_TOML") ? qEnvironmentVariable("CANDEIA_SHELL_TOML")
+                                                                    : QDir::homePath() + "/.config/omarchy/shell.toml") {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(80);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
@@ -168,6 +173,29 @@ Theme::Palette Theme::readThemeColors(const QString &path) {
     return palette;
 }
 
+// The `base-size` key of the `[font]` table, a number with an optional
+// trailing comment. Other tables may use the same key for something else.
+int Theme::readBaseSize(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return 0;
+    static const QRegularExpression table(R"re(^\s*\[\s*([^\]]*?)\s*\]\s*(#.*)?$)re");
+    static const QRegularExpression entry(R"re(^\s*base-size\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*(#.*)?$)re");
+    bool inFont = false;
+    while (!file.atEnd()) {
+        const QString line = QString::fromUtf8(file.readLine()).trimmed();
+        if (const auto header = table.match(line); header.hasMatch()) {
+            inFont = header.captured(1) == "font";
+            continue;
+        }
+        if (!inFont)
+            continue;
+        if (const auto match = entry.match(line); match.hasMatch())
+            return qRound(match.captured(1).toDouble());
+    }
+    return 0;
+}
+
 QColor Theme::color(const QString &key) const {
     if (const auto it = m_colors.constFind(key); it != m_colors.constEnd())
         return *it;
@@ -235,12 +263,30 @@ void Theme::reload() {
     QString ancestor = m_directory;
     while (!QFileInfo::exists(ancestor) && ancestor != "/")
         ancestor = QFileInfo(ancestor).absolutePath();
+    // The user's shell.toml is watched the same way: its folder (or the nearest
+    // one that exists) sees it replaced or created, and the file itself sees
+    // an edit in place.
+    QString userAncestor = QFileInfo(m_userShell).absolutePath();
+    while (!QFileInfo::exists(userAncestor) && userAncestor != "/")
+        userAncestor = QFileInfo(userAncestor).absolutePath();
     QStringList candidates{ancestor, QFileInfo(ancestor).absolutePath(), m_directory,
-                           m_directory + "/theme", m_directory + "/theme/colors.toml"};
+                           m_directory + "/theme", m_directory + "/theme/colors.toml",
+                           m_directory + "/theme/shell.toml", userAncestor, m_userShell};
     candidates.removeDuplicates();
     for (const auto &path : candidates)
         if (QFileInfo::exists(path))
             m_watcher.addPath(path);
+
+    // The user's `base-size` wins over the theme's, which wins over 12.
+    int baseSize = readBaseSize(m_userShell);
+    if (baseSize <= 0)
+        baseSize = readBaseSize(m_directory + "/theme/shell.toml");
+    if (baseSize <= 0)
+        baseSize = 12;
+    if (baseSize != m_baseSize) {
+        m_baseSize = baseSize;
+        emit textSizeChanged();
+    }
 
     const Palette palette = readThemeColors(m_directory + "/theme/colors.toml");
     const bool light = palette.colors.isEmpty() ? false : palette.light;

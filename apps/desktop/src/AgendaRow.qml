@@ -44,7 +44,7 @@ Rectangle {
 
         // The time column.
         ColumnLayout {
-            Layout.preferredWidth: 42
+            Layout.preferredWidth: Math.round(42 * theme.textScale)
             Layout.alignment: Qt.AlignTop
             spacing: 1
 
@@ -52,25 +52,25 @@ Rectangle {
                 visible: root.row && root.row.allDay
                 text: qsTr("All day")
                 color: theme.muted
-                font.pixelSize: 11
-                font.family: "monospace"
+                font.pixelSize: theme.textSmall
+                font.family: theme.mono
             }
             Text {
                 objectName: "agendaStart"
                 visible: root.row && !root.row.allDay
                 text: root.row ? root.row.start : ""
                 color: root.current ? theme.brand : theme.fg
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 font.weight: Font.Medium
-                font.family: "monospace"
+                font.family: theme.mono
             }
             Text {
                 objectName: "agendaEnd"
                 visible: root.row && root.row.end !== ""
                 text: root.row ? root.row.end : ""
                 color: theme.muted
-                font.pixelSize: 12
-                font.family: "monospace"
+                font.pixelSize: theme.textBody
+                font.family: theme.mono
             }
         }
         ColumnLayout {
@@ -82,7 +82,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.row ? root.row.title : ""
                 color: theme.fg
-                font.pixelSize: 14
+                font.pixelSize: theme.textTitle
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -92,7 +92,7 @@ Rectangle {
                 projectName: root.row ? root.row.projectName : ""
                 personal: root.row ? root.row.personal : false
                 size: 14
-                nameSize: 12
+                nameSize: theme.textBody
                 nameBold: false
                 nameColor: theme.muted
                 spacing: 6

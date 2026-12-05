@@ -95,7 +95,7 @@ Item {
                             anchors.centerIn: parent
                             width: 8
                             height: 8
-                            radius: 4
+                            radius: Math.min(4, theme.radius)
                             color: theme.brand
 
                             SequentialAnimation on opacity {
@@ -117,7 +117,7 @@ Item {
                             anchors.centerIn: parent
                             width: 8
                             height: 8
-                            radius: 4
+                            radius: Math.min(4, theme.radius)
                             color: theme.input
                         }
                     }
@@ -127,7 +127,7 @@ Item {
                         Layout.fillWidth: true
                         text: tabItem.modelData.title !== "" ? tabItem.modelData.title : qsTr("New chat task")
                         color: tabItem.modelData.active ? theme.fg : theme.muted
-                        font.pixelSize: 13
+                        font.pixelSize: theme.textLabel
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }

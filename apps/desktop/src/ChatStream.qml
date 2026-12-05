@@ -31,7 +31,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: qsTr("New chat task")
             color: theme.fg
-            font.pixelSize: 26
+            font.pixelSize: theme.textHero
         }
         Label {
             Layout.fillWidth: true
@@ -40,7 +40,7 @@ Item {
             text: chat.activeLoading ? qsTr("Loading the conversation…")
                                      : qsTr("Pick a task on the left, or press %1 to start a new one").arg("Alt+T")
             color: theme.muted
-            font.pixelSize: 13
+            font.pixelSize: theme.textLabel
         }
     }
 

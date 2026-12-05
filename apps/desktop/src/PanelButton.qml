@@ -26,7 +26,7 @@ Rectangle {
         anchors.centerIn: parent
         text: root.text
         color: root.primary ? theme.brand : theme.fg
-        font.pixelSize: 12
+        font.pixelSize: theme.textBody
         font.weight: root.primary ? Font.Medium : Font.Normal
     }
     HoverHandler {

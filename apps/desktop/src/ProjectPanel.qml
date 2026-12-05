@@ -60,7 +60,7 @@ Item {
                     projectName: inspector.projectName
                     personal: inspector.projectPersonal
                     size: 18
-                    nameSize: 16
+                    nameSize: theme.textLarge
                 }
                 PanelButton {
                     objectName: "projectChange"
@@ -80,7 +80,7 @@ Item {
                 Label {
                     text: qsTr("Move this conversation to")
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                 }
                 Repeater {
                     model: inspector.projects
@@ -106,7 +106,7 @@ Item {
                             projectName: pickRow.modelData.name
                             personal: pickRow.modelData.personal
                             nameBold: false
-                            nameSize: 13
+                            nameSize: theme.textLabel
                         }
                         HoverHandler {
                             id: pickHover
@@ -125,7 +125,7 @@ Item {
                 visible: inspector.moveState === "refused" || inspector.moveState === "failed"
                 text: inspector.moveState === "failed" ? qsTr("Could not move the conversation.") : inspector.moveMessage
                 color: theme.destructive
-                font.pixelSize: 12
+                font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
             }
 
@@ -135,7 +135,7 @@ Item {
                 visible: root.loadState === "ready"
                 text: root.details.description ? root.details.description : qsTr("This project has no description.")
                 color: root.details.description ? theme.fg : theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
             }
 
@@ -144,7 +144,7 @@ Item {
                 visible: root.loadState === "loading" && !root.details.id
                 text: qsTr("Loading…")
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
             }
             RowLayout {
                 objectName: "projectFailed"
@@ -156,7 +156,7 @@ Item {
                     Layout.fillWidth: true
                     text: qsTr("Could not read the project.")
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                     wrapMode: Text.Wrap
                 }
                 Rectangle {
@@ -175,7 +175,7 @@ Item {
                         anchors.centerIn: parent
                         text: qsTr("Try again")
                         color: theme.fg
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                     }
                     HoverHandler {
                         id: retryHover
@@ -199,7 +199,7 @@ Item {
                         Layout.fillWidth: true
                         text: qsTr("Tasks")
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                         font.weight: Font.DemiBold
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 0.6
@@ -208,8 +208,8 @@ Item {
                         objectName: "projectTasksTotal"
                         text: root.details.tasksTotal !== undefined ? root.details.tasksTotal : ""
                         color: theme.muted
-                        font.family: "monospace"
-                        font.pixelSize: 12
+                        font.family: theme.mono
+                        font.pixelSize: theme.textBody
                     }
                 }
                 Label {
@@ -217,7 +217,7 @@ Item {
                     visible: root.details.tasks !== undefined && root.details.tasks.length === 0
                     text: qsTr("No tasks in this project yet.")
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                 }
                 Repeater {
                     model: root.details.tasks !== undefined ? root.details.tasks : []
@@ -248,7 +248,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: taskRow.modelData.name
                                 color: theme.fg
-                                font.pixelSize: 13
+                                font.pixelSize: theme.textLabel
                                 elide: Text.ElideRight
                             }
                         }
@@ -276,7 +276,7 @@ Item {
                         Layout.fillWidth: true
                         text: qsTr("Artifacts")
                         color: theme.muted
-                        font.pixelSize: 12
+                        font.pixelSize: theme.textBody
                         font.weight: Font.DemiBold
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 0.6
@@ -285,8 +285,8 @@ Item {
                         objectName: "projectArtifactsTotal"
                         text: root.details.artifactsTotal !== undefined ? root.details.artifactsTotal : ""
                         color: theme.muted
-                        font.family: "monospace"
-                        font.pixelSize: 12
+                        font.family: theme.mono
+                        font.pixelSize: theme.textBody
                     }
                 }
                 Label {
@@ -294,7 +294,7 @@ Item {
                     visible: root.details.artifacts !== undefined && root.details.artifacts.length === 0
                     text: qsTr("No artifacts in this project yet.")
                     color: theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                 }
                 Repeater {
                     model: root.details.artifacts !== undefined ? root.details.artifacts : []
@@ -324,7 +324,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: artifactRow.modelData.name
                                 color: theme.fg
-                                font.pixelSize: 13
+                                font.pixelSize: theme.textLabel
                                 elide: Text.ElideRight
                             }
                         }

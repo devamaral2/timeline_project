@@ -71,8 +71,8 @@ Rectangle {
             Layout.fillWidth: true
             text: root.label
             color: root.active ? theme.brand : root.labelColor
-            font.pixelSize: root.mono || root.bold ? 13 : 12
-            font.family: root.mono ? "monospace" : root.textFamily
+            font.pixelSize: root.mono || root.bold ? theme.textLabel : theme.textBody
+            font.family: root.mono ? theme.mono : root.textFamily
             font.weight: root.bold ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
         }

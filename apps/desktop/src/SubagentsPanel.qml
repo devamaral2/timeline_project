@@ -10,12 +10,8 @@ Item {
 
     objectName: "subagentsPanel"
 
-    function duration(ms) {
-        if (ms === undefined || ms < 0)
-            return "";
-        if (ms < 60000)
-            return qsTr("%1 s").arg((ms / 1000).toFixed(1));
-        return qsTr("%1 min %2 s").arg(Math.floor(ms / 60000)).arg(Math.round((ms % 60000) / 1000));
+    Wording {
+        id: wording
     }
 
     Flickable {
@@ -42,15 +38,15 @@ Item {
                     Layout.fillWidth: true
                     text: qsTr("Running and finished subagents")
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                     elide: Text.ElideRight
                 }
                 Label {
                     objectName: "subagentsTotal"
                     text: qsTr("%n total", "", inspector.subagentsCount)
                     color: theme.muted
-                    font.family: "monospace"
-                    font.pixelSize: 12
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
                 }
             }
             Divider {
@@ -63,7 +59,7 @@ Item {
                 text: inspector.hasConversation ? qsTr("No subagent was started in this conversation.")
                                                 : qsTr("Open a conversation to see its subagents.")
                 color: theme.muted
-                font.pixelSize: 13
+                font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
             }
 
@@ -106,7 +102,7 @@ Item {
                             Rectangle {
                                 width: 8
                                 height: 8
-                                radius: 4
+                                radius: Math.min(4, theme.radius)
                                 visible: !row.modelData.running
                                 color: row.failed ? theme.destructive : theme.input
                             }
@@ -119,7 +115,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: row.modelData.name
                                 color: theme.fg
-                                font.pixelSize: 13
+                                font.pixelSize: theme.textLabel
                                 font.weight: Font.Medium
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
@@ -130,7 +126,7 @@ Item {
                                 visible: text !== ""
                                 text: row.modelData.role
                                 color: theme.muted
-                                font.pixelSize: 12
+                                font.pixelSize: theme.textBody
                                 elide: Text.ElideRight
                             }
                         }
@@ -141,19 +137,19 @@ Item {
                             Label {
                                 Layout.alignment: Qt.AlignRight
                                 visible: text !== ""
-                                text: row.modelData.running ? qsTr("running") : root.duration(row.modelData.durationMs)
+                                text: row.modelData.running ? qsTr("running") : wording.duration(row.modelData.durationMs)
                                 color: row.modelData.running ? theme.brand : theme.muted
-                                font.family: "monospace"
-                                font.pixelSize: 12
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
                             }
                             Label {
                                 Layout.alignment: Qt.AlignRight
-                                Layout.maximumWidth: 120
+                                Layout.maximumWidth: Math.round(120 * theme.textScale)
                                 visible: text !== ""
                                 text: row.modelData.model
                                 color: theme.muted
-                                font.family: "monospace"
-                                font.pixelSize: 11
+                                font.family: theme.mono
+                                font.pixelSize: theme.textSmall
                                 elide: Text.ElideRight
                             }
                         }

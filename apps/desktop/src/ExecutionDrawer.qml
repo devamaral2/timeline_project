@@ -44,7 +44,7 @@ Rectangle {
                 Text {
                     text: qsTr("Running")
                     color: theme.fg
-                    font.pixelSize: 13
+                    font.pixelSize: theme.textLabel
                     font.weight: Font.Medium
                 }
                 Text {
@@ -52,16 +52,16 @@ Rectangle {
                     Layout.fillWidth: true
                     text: tasks.runCount
                     color: theme.brand
-                    font.pixelSize: 12
-                    font.family: "monospace"
+                    font.pixelSize: theme.textBody
+                    font.family: theme.mono
                 }
                 Text {
                     objectName: "executionMore"
                     visible: tasks.runExtra > 0
                     text: "+" + tasks.runExtra
                     color: theme.muted
-                    font.pixelSize: 12
-                    font.family: "monospace"
+                    font.pixelSize: theme.textBody
+                    font.family: theme.mono
                 }
                 Icon {
                     name: "chevronDown"
@@ -129,15 +129,15 @@ Rectangle {
                                 Layout.fillWidth: true
                                 text: runRow.modelData.title
                                 color: theme.fg
-                                font.pixelSize: 13
+                                font.pixelSize: theme.textLabel
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
                             Text {
-                                Layout.maximumWidth: 90
+                                Layout.maximumWidth: Math.round(90 * theme.textScale)
                                 text: runRow.modelData.projectName
                                 color: theme.muted
-                                font.pixelSize: 12
+                                font.pixelSize: theme.textBody
                                 elide: Text.ElideRight
                             }
                         }

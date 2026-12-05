@@ -62,7 +62,7 @@ Item {
                     Layout.fillWidth: true
                     text: files.gitAvailable ? qsTr("%n changed", "", files.changedCount) : qsTr("Not a git work tree")
                     color: files.changedCount > 0 ? theme.warning : theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                     elide: Text.ElideRight
                 }
                 PanelButton {
@@ -138,8 +138,8 @@ Item {
                                 Layout.fillWidth: true
                                 text: row.name
                                 color: row.isDir ? theme.fg : files.selectedPath === row.path ? theme.brand : theme.fg
-                                font.family: "monospace"
-                                font.pixelSize: 12
+                                font.family: theme.mono
+                                font.pixelSize: theme.textBody
                                 font.weight: row.isDir ? Font.Medium : Font.Normal
                                 elide: Text.ElideRight
                             }
@@ -147,14 +147,14 @@ Item {
                                 visible: row.loading
                                 text: "…"
                                 color: theme.muted
-                                font.pixelSize: 12
+                                font.pixelSize: theme.textBody
                             }
                             Rectangle {
                                 objectName: "fileInside:" + row.name
                                 visible: row.isDir && row.gitInside && !row.expanded
                                 implicitWidth: 6
                                 implicitHeight: 6
-                                radius: 3
+                                radius: Math.min(3, theme.radius)
                                 color: theme.warning
                             }
                             Label {
@@ -162,8 +162,8 @@ Item {
                                 visible: row.git !== ""
                                 text: row.git
                                 color: root.markColor(row.git)
-                                font.family: "monospace"
-                                font.pixelSize: 11
+                                font.family: theme.mono
+                                font.pixelSize: theme.textSmall
                                 font.weight: Font.DemiBold
                             }
                         }
@@ -186,7 +186,7 @@ Item {
                     visible: tree.count === 0
                     text: files.loading ? qsTr("Loading…") : files.error !== "" ? files.error : qsTr("This folder is empty.")
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                 }
             }
         }
@@ -209,16 +209,16 @@ Item {
                     Layout.fillWidth: true
                     text: files.selectedRelative
                     color: theme.brand
-                    font.family: "monospace"
-                    font.pixelSize: 12
+                    font.family: theme.mono
+                    font.pixelSize: theme.textBody
                     elide: Text.ElideMiddle
                 }
                 Label {
                     visible: files.selectedMark !== ""
                     text: files.selectedMark
                     color: root.markColor(files.selectedMark)
-                    font.family: "monospace"
-                    font.pixelSize: 11
+                    font.family: theme.mono
+                    font.pixelSize: theme.textSmall
                     font.weight: Font.DemiBold
                 }
                 IconButton {
@@ -265,20 +265,20 @@ Item {
                         spacing: 8
 
                         Label {
-                            width: 36
+                            width: Math.round(36 * theme.textScale)
                             horizontalAlignment: Text.AlignRight
                             text: line.index + 1
                             color: theme.muted
                             opacity: 0.6
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                         }
                         Label {
                             width: parent.width - 44
                             text: line.modelData === "" ? " " : line.modelData
                             color: theme.fg
-                            font.family: "monospace"
-                            font.pixelSize: 12
+                            font.family: theme.mono
+                            font.pixelSize: theme.textBody
                             wrapMode: Text.WrapAnywhere
                             textFormat: Text.PlainText
                         }
@@ -306,7 +306,7 @@ Item {
                         return "";
                     }
                     color: theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: theme.textBody
                 }
             }
 
@@ -316,7 +316,7 @@ Item {
                 visible: files.previewState === "text" && files.previewTruncated
                 text: qsTr("Only the start of the file is shown.")
                 color: theme.muted
-                font.pixelSize: 11
+                font.pixelSize: theme.textSmall
             }
         }
     }

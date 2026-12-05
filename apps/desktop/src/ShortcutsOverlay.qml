@@ -9,7 +9,7 @@ Rectangle {
 
     objectName: "shortcutsOverlay"
     visible: workspace.shortcutsOpen
-    color: Qt.rgba(0, 0, 0, 0.55)
+    color: theme.scrim
 
     readonly property var shortcuts: [
         {"keys": "Ctrl + B", "action": qsTr("Show or hide the left bar")},
@@ -37,7 +37,7 @@ Rectangle {
 
     Rectangle {
         anchors.centerIn: parent
-        width: Math.min(500, parent.width - 32)
+        width: Math.min(Math.round(500 * theme.textScale), parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
         radius: Math.min(14, theme.radius)
@@ -64,7 +64,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: qsTr("Keyboard shortcuts")
                     color: theme.fg
-                    font.pixelSize: 20
+                    font.pixelSize: theme.textHeadline
                 }
                 IconButton {
                     objectName: "shortcutsClose"
@@ -95,7 +95,7 @@ Rectangle {
                         Layout.fillWidth: true
                         text: row.modelData.action
                         color: theme.fg
-                        font.pixelSize: 13
+                        font.pixelSize: theme.textLabel
                         elide: Text.ElideRight
                     }
                     Rectangle {
@@ -111,8 +111,8 @@ Rectangle {
                             anchors.centerIn: parent
                             text: row.modelData.keys
                             color: theme.fg
-                            font.pixelSize: 12
-                            font.family: "monospace"
+                            font.pixelSize: theme.textBody
+                            font.family: theme.mono
                         }
                     }
                 }
