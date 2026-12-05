@@ -227,3 +227,53 @@ void HttpApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskIte
         done({result.error, tasks});
     });
 }
+
+void HttpApiClient::agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) {
+    agendaPage(from, to, {}, 0, std::make_shared<QList<TaskItem>>(), std::move(done));
+}
+
+// One page of the agenda; the next is asked from the answer of this one. The
+// page count is a guard against a server that never stops.
+void HttpApiClient::agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
+                               std::shared_ptr<QList<TaskItem>> collected, ApiCallback<QList<TaskItem>> done) {
+    QString path = "/api/tasks?from=" + QString::fromLatin1(QUrl::toPercentEncoding(from))
+                   + "&to=" + QString::fromLatin1(QUrl::toPercentEncoding(to)) + "&limit=100";
+    if (!cursor.isEmpty())
+        path += "&cursor=" + QString::fromLatin1(QUrl::toPercentEncoding(cursor));
+    call("GET", path, QJsonValue(), [=](const Result &result) {
+        if (!result.error.ok()) {
+            done({result.error, {}});
+            return;
+        }
+        const QJsonObject object = result.json.object();
+        for (const QJsonValue &value : object.value("items").toArray())
+            *collected << TaskItem::fromJson(value.toObject());
+        const QString next = object.value("nextCursor").toString();
+        if (next.isEmpty() || page >= 50) {
+            done({{}, *collected});
+            return;
+        }
+        agendaPage(from, to, next, page + 1, collected, done);
+    });
+}
+
+void HttpApiClient::taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) {
+    call("GET", "/api/tasks/" + QString::fromLatin1(QUrl::toPercentEncoding(taskId)), QJsonValue(),
+         [done](const Result &result) {
+             QList<TaskRequestRef> refs;
+             if (result.error.ok())
+                 for (const QJsonValue &value : result.json.object().value("requests").toArray())
+                     refs << TaskRequestRef::fromJson(value.toObject());
+             done({result.error, refs});
+         });
+}
+
+void HttpApiClient::artifacts(int limit, ApiCallback<QList<Artifact>> done) {
+    call("GET", "/api/artifacts?limit=" + QString::number(limit), QJsonValue(), [done](const Result &result) {
+        QList<Artifact> list;
+        if (result.error.ok())
+            for (const QJsonValue &value : result.json.array())
+                list << Artifact::fromJson(value.toObject());
+        done({result.error, list});
+    });
+}

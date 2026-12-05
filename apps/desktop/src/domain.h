@@ -60,9 +60,36 @@ struct TaskItem {
     bool personal = false;
     bool longRunning = false;
     QString startedAt; // ISO-8601, empty when it never started
+    QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
     bool hermes = false;
 
     static TaskItem fromJson(const QJsonObject &object);
     QVariantMap toVariant() const;
+};
+
+// ---- Agenda and artifacts (ticket 262) ----
+
+// What `GET /api/tasks/{id}` says about the chat/request tasks that created or
+// changed a task (`requests[]`): `id` is the conversation id when `kind` is "chat".
+struct TaskRequestRef {
+    QString id;
+    QString name;
+    QString kind;
+
+    static TaskRequestRef fromJson(const QJsonObject &object);
+};
+
+// One artifact of GET /api/artifacts, with the markdown body when it has one
+// (`data.body`: notes, summaries, transcripts); food, sleep and the like are
+// structured and have none.
+struct Artifact {
+    QString id;
+    QString name;
+    QString type; // text, news, email_summary, ...
+    QString body;
+    QString projectName;
+    bool personal = false;
+
+    static Artifact fromJson(const QJsonObject &object);
 };

@@ -33,6 +33,11 @@ public:
     void setProjects(const QList<Project> &projects) { m_projects = projects; }
     // Ticket 261: what GET /api/tasks/tracked answers (filtered by `actor`).
     void setTasks(const QList<TaskItem> &tasks) { m_tasks = tasks; }
+    // Ticket 262: the blocks GET /api/tasks?from&to chooses from (those touching
+    // the window, newest start first), the requests behind a task, the artifacts.
+    void setAgendaBlocks(const QList<TaskItem> &blocks) { m_agenda = blocks; }
+    void setTaskRequests(const QString &taskId, const QList<TaskRequestRef> &refs) { m_requests.insert(taskId, refs); }
+    void setArtifacts(const QList<Artifact> &artifacts) { m_artifacts = artifacts; }
 
     // ---- Control ----
 
@@ -65,6 +70,9 @@ public:
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
     void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
+    void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
+    void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
+    void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by
@@ -96,6 +104,9 @@ private:
     QString m_password;
     QList<Project> m_projects;
     QList<TaskItem> m_tasks;
+    QList<TaskItem> m_agenda;
+    QHash<QString, QList<TaskRequestRef>> m_requests;
+    QList<Artifact> m_artifacts;
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

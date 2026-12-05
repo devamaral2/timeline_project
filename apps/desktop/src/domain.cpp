@@ -42,6 +42,7 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.personal = project.value("personal").toBool();
     task.longRunning = object.value("longRunning").toBool();
     task.startedAt = object.value("startedAt").toString();
+    task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
     task.modelProvider = object.value("model").toObject().value("provider").toString();
     task.hermes = object.value("hermes").toBool();
     return task;
@@ -52,4 +53,20 @@ QVariantMap TaskItem::toVariant() const {
             {"status", status}, {"name", name},           {"situation", situation},
             {"projectName", projectName}, {"personal", personal}, {"hermes", hermes},
             {"provider", modelProvider}};
+}
+
+TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {
+    return {object.value("id").toString(), object.value("name").toString(), object.value("kind").toString()};
+}
+
+Artifact Artifact::fromJson(const QJsonObject &object) {
+    const QJsonObject project = object.value("project").toObject();
+    Artifact artifact;
+    artifact.id = object.value("id").toString();
+    artifact.name = object.value("name").toString();
+    artifact.type = object.value("type").toString();
+    artifact.body = object.value("data").toObject().value("body").toString();
+    artifact.projectName = project.value("name").toString();
+    artifact.personal = project.value("personal").toBool();
+    return artifact;
 }

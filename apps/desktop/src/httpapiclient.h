@@ -2,6 +2,7 @@
 
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
+#include <memory>
 
 #include "apiclient.h"
 
@@ -25,6 +26,9 @@ public:
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
     void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) override;
+    void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
+    void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
+    void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
 protected:
     // What an authenticated call hands back before a method parses it. Methods
@@ -38,6 +42,8 @@ protected:
               std::function<void(const Result &)> done);
 
 private:
+    void agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
+                    std::shared_ptr<QList<TaskItem>> collected, ApiCallback<QList<TaskItem>> done);
     struct Raw {
         int status = 0;
         QByteArray body;

@@ -1,5 +1,8 @@
 #include "fakeapiclient.h"
 
+#include <QDateTime>
+#include <algorithm>
+
 FakeApiClient::FakeApiClient(const QString &baseUrl, QObject *parent)
     : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {
     m_user = {"01FAKEUSER00000000000000", "admin@admin.com", "Admin"};
@@ -98,4 +101,35 @@ void FakeApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskIte
                 tasks << task;
         return tasks;
     });
+}
+
+void FakeApiClient::agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) {
+    answer<QList<TaskItem>>("agendaBlocks", {{"from", from}, {"to", to}}, std::move(done), [this, from, to] {
+        const QDateTime start = QDateTime::fromString(from, Qt::ISODateWithMs);
+        const QDateTime end = QDateTime::fromString(to, Qt::ISODateWithMs);
+        QList<TaskItem> blocks;
+        for (const TaskItem &block : m_agenda) {
+            const QDateTime began = QDateTime::fromString(block.startedAt, Qt::ISODateWithMs);
+            const QDateTime finished = block.estimatedFinishAt.isEmpty()
+                                           ? began
+                                           : QDateTime::fromString(block.estimatedFinishAt, Qt::ISODateWithMs);
+            if (began <= end && finished >= start)
+                blocks << block;
+        }
+        // The server's order: newest start first.
+        std::stable_sort(blocks.begin(), blocks.end(), [](const TaskItem &a, const TaskItem &b) {
+            return a.startedAt > b.startedAt;
+        });
+        return blocks;
+    });
+}
+
+void FakeApiClient::taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) {
+    answer<QList<TaskRequestRef>>("taskRequests", {{"id", taskId}}, std::move(done),
+                                  [this, taskId] { return m_requests.value(taskId); });
+}
+
+void FakeApiClient::artifacts(int limit, ApiCallback<QList<Artifact>> done) {
+    answer<QList<Artifact>>("artifacts", {{"limit", limit}}, std::move(done),
+                            [this, limit] { return m_artifacts.mid(0, limit); });
 }

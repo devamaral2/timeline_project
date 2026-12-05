@@ -92,6 +92,17 @@ public:
     // card, in the server's order. There is no limit and no cursor.
     virtual void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) = 0;
 
+    // ---- Agenda and artifacts (ticket 262) ----
+
+    // GET /api/tasks?from&to, following `nextCursor` until it is gone: the blocks
+    // that touch the window (ISO instants), in the server's order (newest start
+    // first). Any failing page fails the whole request.
+    virtual void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) = 0;
+    // GET /api/tasks/{id}: the chat/request tasks that created or changed it.
+    virtual void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) = 0;
+    // GET /api/artifacts?limit=N: newest first, bodies included.
+    virtual void artifacts(int limit, ApiCallback<QList<Artifact>> done) = 0;
+
 signals:
     // The refresh token was refused: the session is gone and the user signs in
     // again. (Not emitted for a refresh that failed on the network.)
