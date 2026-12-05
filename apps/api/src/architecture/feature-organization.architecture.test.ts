@@ -50,6 +50,7 @@ const MIGRATED = [
   "renew-transcription-lease",
   "deliver-transcription",
   "report-deploy-run",
+  "get-deploy-run",
   "list-agent-files",
   "read-agent-file",
   "list-agent-file-backups",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACCESS_RESOURCES } from "../../auth-core/security/authorization.service";
-import { policyFor } from "./gateway-policy";
+import { policyFor, sharedReadResourceFor } from "./gateway-policy";
 
 const ROTA_ANTIGA = "/api/events"; // a rota antiga: o gateway deve recusá-la
 
@@ -9,6 +9,7 @@ describe("policyFor", () => {
     ["/api/tasks", "task"],
     ["/api/tasks/task-1", "task"],
     ["/api/tasks/sleep-night", "task"],
+    ["/api/tasks/task-1/deploy", "task"],
     ["/api/projects", "task"],
     ["/api/projects/01J0000000000000000000000", "task"],
     ["/api/tags", "tag"],
@@ -30,6 +31,15 @@ describe("policyFor", () => {
     ["DELETE", "delete"],
   ])("maps %s on artifacts to the %s action", (method, action) => {
     expect(policyFor(method, "/api/artifacts")).toEqual({ resource: "artifact", action });
+  });
+
+  it("treats reading the deploy detail of a task as reading a task", () => {
+    expect(policyFor("GET", "/api/tasks/task-1/deploy")).toEqual({ resource: "task", action: "read" });
+  });
+
+  it("keeps the deploy detail closed to the visitor with the agenda link", () => {
+    expect(sharedReadResourceFor("GET", "/api/tasks/task-1")).toBe("task");
+    expect(sharedReadResourceFor("GET", "/api/tasks/task-1/deploy")).toBeNull();
   });
 
   it("treats saving a night of sleep as creating a task", () => {

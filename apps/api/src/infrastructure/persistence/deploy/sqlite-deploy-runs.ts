@@ -1,4 +1,4 @@
-import type { DeployRunReportResult } from "@repo/contracts";
+import type { DeployRunReportResult, DeployRunSnapshot } from "@repo/contracts";
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { ulid } from "ulid";
 import type { DeployRuns } from "../../../api-core/deploy/deploy-runs";
@@ -8,6 +8,7 @@ import { resolveProjectId } from "../projects/resolve-project";
 import type { Db } from "../shared/tx";
 
 const existingRow = rowDecoder({ taskId: c.text });
+const ownedRow = rowDecoder({ userId: c.text, snapshot: c.json<DeployRunSnapshot>() });
 
 /**
  * O estado da execucao de deploy no SQLite: uma linha em `deploy_runs` por execucao e a tarefa de agente `deploy`
@@ -15,6 +16,14 @@ const existingRow = rowDecoder({ taskId: c.text });
  */
 export class SqliteDeployRuns implements DeployRuns {
   constructor(private readonly db: Db) {}
+
+  async ofTask(taskId: string): Promise<{ userId: string; snapshot: DeployRunSnapshot } | undefined> {
+    // O dono e o da tarefa (a leitura de tarefa decide por ele), e a tarefa apagada nao tem detalhe.
+    return this.db.get(sql`
+      SELECT t.user_id AS "userId", d.snapshot AS snapshot
+      FROM tasks t JOIN deploy_runs d ON d.task_id = t.id
+      WHERE t.id = ${taskId} AND t.kind = 'deploy' AND t.deleted_at IS NULL`, ownedRow);
+  }
 
   async report(input: Parameters<DeployRuns["report"]>[0]): Promise<DeployRunReportResult> {
     const { userId, runId, snapshot } = input;
