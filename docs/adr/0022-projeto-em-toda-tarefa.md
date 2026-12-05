@@ -12,6 +12,17 @@ nome: uma ou duas letras, "D" no `diario`, que segue neutro. A migration `0014_p
 pessoa tenha criado com o nome `diario` passa a `diario (antigo)`, com as tarefas que já tinha. A coluna e o campo
 `personal` do contrato continuam com esse nome: eles só dizem qual é o projeto padrão.
 
+Em 2026-12-04 os quadrados sólidos com iniciais foram substituídos por glifos de linha pura em SVG (`16×16`, traço `1,4`,
+sem caixa nem borda) definidos em `PROJECT_GLYPHS` / `projectGlyphId` (`packages/theme/src/project-mark.ts`): o `diario`
+(`personal`) usa sempre o glifo `wave` na cor neutra (`--muted-foreground`), e os demais projetos escolhem
+deterministicamente entre os outros 15 glifos pelo hash DJB2 do nome, mantendo a cor determinística via `hueForTag`.
+
+Em 2026-12-05 passou a ser possível editar o glifo e a cor de qualquer projeto na tela de detalhes do projeto (Web e
+Android) com opções predefinidas: 16 glifos (`PROJECT_GLYPHS`) e 8 cores específicas (`PROJECT_COLORS`: `teal`, `blue`,
+`violet`, `rose`, `coral`, `amber`, `green`, `neutral`), além de `null` para voltar à escolha automática. A migration
+`0007_glifo_e_cor_do_projeto` acrescenta as colunas opcionais `glyph` e `color` na tabela `projects`, expostas via
+`ProjectDto` e atualizadas via `PATCH /api/projects/{id}`.
+
 ## Contexto
 
 Com agentes trabalhando em vários projetos ao mesmo tempo e as tarefas pessoais no meio, a lista mistura tudo: não há
