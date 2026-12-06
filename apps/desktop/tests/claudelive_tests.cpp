@@ -722,6 +722,32 @@ private slots:
         QVERIFY(rig.process()->inputClosed());
     }
 
+    void aFailedPromptStaysDeferredWhenAnotherIsSentSoTheHistoryStillEndsWithItsOwnAnswer() {
+        Rig rig;
+        rig.code.setStartFailure("No such file or directory");
+        rig.live->setHeld(true);
+        rig.live->send("A"); // fails to start while the history is being read
+        QTRY_COMPARE(rig.live->error().value("kind").toString(), QString("missing"));
+        rig.conversation.applyLine({{"type", "user"}, {"uuid", "h1"}, {"timestamp", "2026-01-01T10:00:00.000Z"},
+                                    {"message", QJsonObject{{"role", "user"}, {"content", "old question"}}}});
+        rig.code.setStartFailure({});
+        rig.live->send("B");
+        // The answer to the historical question comes after both were sent.
+        rig.conversation.applyLine({{"type", "assistant"}, {"timestamp", "2026-01-01T10:00:05.000Z"},
+                                    {"message", QJsonObject{{"content", QJsonArray{QJsonObject{{"type", "text"}, {"text", "old answer"}}}}}}});
+        rig.conversation.commit();
+        rig.live->setHeld(false);
+        const QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 3);
+        QCOMPARE(turns[0].text, QString("old question"));
+        QCOMPARE(turns[0].message, QString("old answer"));
+        QCOMPARE(turns[1].text, QString("A"));
+        QCOMPARE(turns[1].status, QString("failed"));
+        QCOMPARE(turns[1].message, QString());
+        QCOMPARE(turns[2].text, QString("B"));
+        QVERIFY(rig.live->running());
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

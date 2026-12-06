@@ -199,7 +199,6 @@ private:
     void commitNow();
     void worktreeStartTimedOut();
     void markHeard();
-    void flushDeferredFailure();
     bool waitForFailedChild();
     void onInitializeReply(const ClaudeControlReply &reply);
 
@@ -215,10 +214,12 @@ private:
     // "try again" on a failed turn sends, whatever was typed after it.
     QHash<QString, QList<Outgoing>> m_turnPrompts;
     QString m_turnPromptKey;       // the turn the next merged message joins
-    bool m_promptDeferred = false; // the idle message waits (held) to be drawn after the history
-    Outgoing m_deferred;
-    bool m_deferredFailed = false; // the child failed before the deferred prompt could be drawn
-    ClaudeConversation::TurnEnd m_deferredEnd;
+    struct Deferred {
+        Outgoing message;
+        bool failed = false; // the child failed before the prompt could be drawn
+        ClaudeConversation::TurnEnd end;
+    };
+    QList<Deferred> m_deferred; // idle messages sent while held: drawn after the history, in order
     QList<ClaudeImage> m_lastImages;
     QString m_turnErrorCode;        // the `error` of the assistant lines of the turn
     QString m_stderr;               // the end of what the process said on stderr

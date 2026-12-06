@@ -112,7 +112,6 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
     m_lastImages = images;
     m_error.clear();
     m_closed = false;
-    flushDeferredFailure(); // a failed prompt still waiting to be drawn is drawn now: this one follows it
     const bool idle = !running();
     if (idle) {
         // Nothing ahead of it: the turn is drawn at once, not when the CLI says it started
@@ -121,8 +120,7 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
         m_turnPrompts[uuid] = {message};
         m_turnPromptKey = uuid;
         if (m_held) {
-            m_deferred = message;
-            m_promptDeferred = true;
+            m_deferred.append({message, false, {}}); // after the history, and after the ones deferred before it
         } else {
             m_conversation->addPrompt(uuid, text);
         }
@@ -198,25 +196,18 @@ void ClaudeLiveSession::worktreeStartTimedOut() {
     emit changed();
 }
 
-// A failure that came while the first prompt waited for the history belongs to that prompt:
-// draw it (and its failure) now, ahead of whatever is sent next.
-void ClaudeLiveSession::flushDeferredFailure() {
-    if (!m_promptDeferred || !m_deferredFailed)
-        return;
-    m_promptDeferred = false;
-    m_deferredFailed = false;
-    m_conversation->addPrompt(m_deferred.uuid, m_deferred.text);
-    m_conversation->endTurn(m_deferredEnd);
-}
-
+// The prompts sent while the history is still being read are drawn after it, in the order they
+// were sent, each with the failure it met meanwhile (drawing one earlier would let the next
+// historical answer attach to it instead of to its own question).
 void ClaudeLiveSession::setHeld(bool held) {
     m_held = held;
-    if (!held && m_promptDeferred) {
-        m_promptDeferred = false;
-        m_conversation->addPrompt(m_deferred.uuid, m_deferred.text);
-        if (m_deferredFailed) { // the child failed meanwhile: that turn is this prompt's
-            m_deferredFailed = false;
-            m_conversation->endTurn(m_deferredEnd);
+    if (!held && !m_deferred.isEmpty()) {
+        const QList<Deferred> prompts = m_deferred;
+        m_deferred.clear();
+        for (const Deferred &prompt : prompts) {
+            m_conversation->addPrompt(prompt.message.uuid, prompt.message.text);
+            if (prompt.failed) // the child failed meanwhile: that turn is this prompt's
+                m_conversation->endTurn(prompt.end);
         }
         commitNow();
     }
@@ -487,7 +478,7 @@ void ClaudeLiveSession::commitSoon() {
 
 void ClaudeLiveSession::commitNow() {
     m_commit.stop();
-    m_conversation->setRunning(m_turnOpen && !m_promptDeferred); // nothing of this turn is drawn yet
+    m_conversation->setRunning(m_turnOpen && m_deferred.isEmpty()); // nothing of this turn is drawn yet
     m_conversation->commit();
     emit changed();
 }
@@ -672,15 +663,18 @@ void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const Q
     ClaudeConversation::TurnEnd end;
     end.failed = true;
     end.errorCode = errorCode;
-    if (m_promptDeferred) {
+    if (!m_deferred.isEmpty()) {
         // The prompt is not in the conversation yet (its history is still being read): the last
         // turn there is a historical one and keeps its outcome. The failure waits for the prompt.
-        m_deferredFailed = true;
-        m_deferredEnd = end;
+        int at = m_deferred.size() - 1;
+        while (at > 0 && m_deferred[at].failed)
+            --at; // the newest one that has not failed is the one that ran
+        m_deferred[at].failed = true;
+        m_deferred[at].end = end;
         m_error = {{"kind", kind},
                    {"detail", detail},
                    {"command", QString()},
-                   {"turnId", m_deferred.uuid},
+                   {"turnId", m_deferred[at].message.uuid},
                    {"retryable", true}};
         return;
     }
