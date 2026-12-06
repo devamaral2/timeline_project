@@ -68,7 +68,9 @@ PreparedImage prepareImage(const QByteArray &bytes) {
     buffer.setData(bytes);
     buffer.open(QIODevice::ReadOnly);
     QImageReader reader(&buffer);
-    reader.setAutoTransform(false);
+    // Upright, as the picture is meant to be seen: the thumbnail and a re-encoded copy must not be sideways
+    // (the original bytes, when they fit, keep their own orientation tag).
+    reader.setAutoTransform(true);
     const QString type = mediaTypeOf(reader.format());
     const QImage image = type.isEmpty() ? QImage() : reader.read();
     if (image.isNull()) {
