@@ -18,12 +18,14 @@ Rectangle {
     readonly property bool folded: workspace.rightBarCollapsed
     readonly property bool conversation: inspector.hasConversation
     // A Claude Code Session in front: the bar describes its folder, its subagents
-    // and the usage Claude Code reported (so no "≈").
+    // and the usage Claude Code reported. The share of the context is exact only once Claude
+    // Code has reported the window of the model; until then it is over a guessed one ("≈").
     readonly property bool claude: inspector.claudeActive
     readonly property string folderName: inspector.claude.folderLabel ? inspector.claude.folderLabel : "—"
     readonly property int percent: inspector.contextPercent
     readonly property string contextText: percent < 0 ? qsTr("context")
-                                          : claude ? qsTr("%1% of context").arg(percent) : qsTr("≈%1% of context").arg(percent)
+                                          : claude && inspector.context.windowReported === true ? qsTr("%1% of context").arg(percent)
+                                          : qsTr("≈%1% of context").arg(percent)
 
     Divider {
         anchors.left: parent.left

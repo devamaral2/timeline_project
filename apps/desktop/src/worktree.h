@@ -25,7 +25,10 @@ class QNetworkAccessManager;
 // With a Claude Code Session in front (`Workspace::activeClaudeSessionId`) the
 // worktree is the one that holds the session's folder instead (ticket 273): git
 // is asked from that folder, and the worktree it sits in is the one shown (its
-// own folder if it is a linked worktree, its checkout if it is a subfolder).
+// own folder if it is a linked worktree, its checkout if it is a subfolder). The folder is
+// resolved through its symlinks, as git prints physical paths. A worktree picked in the panel
+// overrides that for as long as the session keeps its folder (memory only); when the folder
+// changes the pick is dropped and the folder selects again.
 // Everything after that is the same: branch, commits, preview, and the files and
 // the terminal rooted at `path`.
 //

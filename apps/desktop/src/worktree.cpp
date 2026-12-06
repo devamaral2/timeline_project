@@ -74,8 +74,13 @@ Worktree::Probe Worktree::networkProbe(QObject *owner) {
 
 namespace {
 
+// The folder as git names it: through its symlinks when it exists (`git worktree list` prints
+// the physical paths), else only tidied.
 QString cleanFolder(const QString &folder) {
-    return folder.isEmpty() ? QString() : QDir::cleanPath(folder);
+    if (folder.isEmpty())
+        return {};
+    const QString canonical = QFileInfo(folder).canonicalFilePath();
+    return canonical.isEmpty() ? QDir::cleanPath(folder) : canonical;
 }
 
 } // namespace
@@ -110,8 +115,13 @@ Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *setting
 
 // The session in front changed, or its name did (that alone changes nothing here).
 void Worktree::claudeChanged() {
-    if (m_workspace->activeClaudeSessionId() == m_claudeId && cleanFolder(m_workspace->activeClaudeCwd()) == m_claudeCwd)
+    const QString folder = cleanFolder(m_workspace->activeClaudeCwd());
+    if (m_workspace->activeClaudeSessionId() == m_claudeId && folder == m_claudeCwd)
         return;
+    // The session moved to another folder: its folder is the default again, a worktree picked
+    // for the old one no longer holds.
+    if (!m_claudeId.isEmpty() && m_workspace->activeClaudeSessionId() == m_claudeId)
+        m_choices.remove("claude:" + m_claudeId);
     reload();
 }
 

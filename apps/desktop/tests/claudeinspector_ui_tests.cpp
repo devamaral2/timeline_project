@@ -94,10 +94,10 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void theContextRowHasNoApproximationSign() {
+    void theContextRowIsApproximateOnlyWhileTheWindowIsAnAssumptionNotWhatClaudeCodeReported() {
         Open o;
-        o.session(kOther, 5);
-        QTRY_COMPARE(textOf(o.h, "rightBarItem-context-label"), QString("22% of context"));
+        o.session(kOther, 5); // a saved session: no live result, so the window is the app's guess
+        QTRY_COMPARE(textOf(o.h, "rightBarItem-context-label"), QString("≈22% of context"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
@@ -184,7 +184,7 @@ private slots:
         QTRY_VERIFY(laidOut(o.h, "contextTurnCost"));
         QVERIFY2(textOf(o.h, "contextTurnCost").contains("0.0123"), qPrintable(textOf(o.h, "contextTurnCost")));
         QTRY_COMPARE(textOf(o.h, "contextPercentLabel"), QString("4%"));
-        QCOMPARE(textOf(o.h, "rightBarItem-context-label"), QString("4% of context"));
+        QCOMPARE(textOf(o.h, "rightBarItem-context-label"), QString("4% of context")); // the window was reported
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

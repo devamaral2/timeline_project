@@ -186,6 +186,44 @@ private slots:
         QCOMPARE(files.root(), kFeature);
         QCOMPARE(terminal.cwd(), kFeature);
     }
+    void aFolderChosenInASessionYieldsWhenTheSessionsFolderMoves() {
+        Fixture f;
+        f.open(kRepo);
+        QVERIFY(f.settle());
+        f.worktree->chooseWorktree(kFeature);
+        QCOMPARE(f.worktree->path(), kFeature);
+        // The session itself went into another folder (a worktree it made): the panel follows it.
+        f.workspace.setActiveClaudeSession("s1", kRepo + "/apps/web", "A session");
+        QVERIFY(QTest::qWaitFor([&] { return f.worktree->path() == kRepo && !f.worktree->loading(); }));
+    }
+
+    void aSessionOpenedThroughASymlinkFindsTheWorktreeGitReportsForThePhysicalPath() {
+        Fixture f;
+        QTemporaryDir real;
+        const QString root = QFileInfo(real.path()).canonicalFilePath();
+        const QString main = root + "/proj";
+        const QString feature = root + "/proj-feature";
+        QVERIFY(QDir().mkpath(main));
+        QVERIFY(QDir().mkpath(feature));
+        const QString link = root + "/link-to-feature";
+        QVERIFY(QFile::link(feature, link));
+        f.runner.setHandler([main, feature](const QString &, const QStringList &args, const QString &) {
+            ProcessResult result;
+            result.exitCode = 0;
+            if (args.size() > 2 && args[2] == "worktree")
+                result.out = "worktree " + main + "\nHEAD 0123456789abcdef0123456789abcdef01234567\nbranch refs/heads/main\n\n"
+                             + "worktree " + feature + "\nHEAD 0123456789abcdef0123456789abcdef01234567\nbranch refs/heads/feat/x\n\n";
+            else if (args.size() > 2 && args[2] == "rev-parse")
+                result.exitCode = 1;
+            else
+                result.out = "0\n";
+            return result;
+        });
+        f.open(link);
+        QVERIFY(f.settle());
+        QCOMPARE(f.worktree->path(), feature); // not the main checkout
+        QVERIFY(!f.worktree->isMain());
+    }
 };
 
 QTEST_MAIN(ClaudeWorktreeTests)
