@@ -768,6 +768,35 @@ private slots:
         QTRY_COMPARE(rig.process()->userTexts(), QStringList({"A"}));
     }
 
+    void thePicturesOfAMessageAreNotHeldOnceItsTurnHasSucceeded() {
+        Rig rig;
+        rig.live->send("with a picture", {ClaudeImage{"image/png", QByteArray(1024, 'x')}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        rig.live->retry(); // nothing failed: all that is left of the last message is its text
+        QCOMPARE(rig.process()->userTexts(), QStringList({"with a picture", "with a picture"}));
+        const auto images = rig.process()->userImages();
+        QCOMPARE(images.size(), 2);
+        QCOMPARE(images[0].size(), 1);
+        QCOMPARE(images[1].size(), 0);
+    }
+
+    void aWithdrawnMessageTheCliNeverStartedLeavesNothingWhenTheProcessEnds() {
+        Rig rig;
+        rig.live->send("first");
+        const QString second = rig.live->send("second");
+        rig.process()->setControlReply("cancel_async_message", {{"cancelled", false}});
+        rig.live->removeQueued(second);
+        QTest::qWait(30);
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", rig.process()->userUuids().first()}, {"state", "started"}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QVERIFY(rig.live->running()); // the CLI may still start it
+        rig.process()->finish(0);
+        QVERIFY(!rig.live->running());
+        QVERIFY(rig.live->error().isEmpty()); // the user withdrew it: its loss is no failure
+        QCOMPARE(rig.turns().size(), 1);
+        QCOMPARE(rig.turns().last().status, QString("done"));
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

@@ -648,6 +648,8 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
         const QString keep = end.failed ? m_error.value("turnId").toString() : QString();
         for (auto it = m_turnPrompts.begin(); it != m_turnPrompts.end();)
             it = it.key() == keep ? std::next(it) : m_turnPrompts.erase(it);
+        if (!end.failed)
+            m_lastImages.clear(); // nothing to try again: the pictures are not kept for the life of the tab
     }
     m_turnOpen = false;
     m_startedSinceResult = false;
@@ -688,6 +690,13 @@ void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const Q
                {"retryable", true}};
 }
 
+// A turn is open, or a message the user still wants waits to be written or started (one they
+// withdrew does not count: its loss is not a failure).
+bool ClaudeLiveSession::hasUnansweredWork() const {
+    return m_turnOpen || !m_outbox.isEmpty()
+           || std::any_of(m_queue.cbegin(), m_queue.cend(), [](const Outgoing &m) { return !m.withdrawn; });
+}
+
 void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     ClaudeProcess *process = m_process;
     const bool startFailed = process && process->startFailed();
@@ -700,7 +709,7 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
         m_failedChild = nullptr;
         m_ready = false;
         m_error.clear();
-        if (m_turnOpen || !m_outbox.isEmpty() || !m_queue.isEmpty()) {
+        if (hasUnansweredWork()) {
             // A message went to that child before it refused: it will never answer. That turn
             // fails (with its "try again") instead of waiting for an answer from a new child
             // that was never given the message.
@@ -732,7 +741,7 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     m_ready = false;
     m_ended = true;
     m_asks.cancelAll();
-    const bool midTurn = m_turnOpen || !m_outbox.isEmpty() || !m_queue.isEmpty();
+    const bool midTurn = hasUnansweredWork();
     if (midTurn) {
         if (startFailed)
             fail("missing", error, "claude_missing");

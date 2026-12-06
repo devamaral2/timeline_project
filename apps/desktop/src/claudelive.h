@@ -194,6 +194,7 @@ private:
     void requestRestart();
     void restartNow();
     void startPendingRestart();
+    bool hasUnansweredWork() const;
     void adoptSession(const QString &sessionId);
     void commitSoon();
     void commitNow();
