@@ -1268,28 +1268,29 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
 
 void Chat::sendClaude(Tab &t) {
     const QString key = t.key;
-    const QString text = t.draft.trimmed();
+    const QString draft = t.draft; // as typed: what is still exactly this after the check is what was sent
+    const QString text = draft.trimmed();
     const QList<ImageAttachment> images = t.images;
     t.sendError.clear();
     t.setupProblem.clear();
     if (interceptClaudeCommand(t, text))
         return;
     if (m_setup == "ready") {
-        performClaudeSend(key, text, images);
+        performClaudeSend(key, text, images, draft);
         return;
     }
     // Is `claude` there, and signed in? Asked once, and again after a failure that says it is not.
     t.sending = true;
     emit composerChanged();
     refreshClaudeInfo();
-    m_code->checkSetup([this, key, text, images](const ClaudeSetup &setup) {
+    m_code->checkSetup([this, key, text, images, draft](const ClaudeSetup &setup) {
         Tab *owner = tab(key);
         if (!owner)
             return;
         owner->sending = false;
         if (setup.state == ClaudeSetup::Ready) {
             m_setup = "ready";
-            performClaudeSend(key, text, images);
+            performClaudeSend(key, text, images, draft);
             return;
         }
         m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
@@ -1299,7 +1300,7 @@ void Chat::sendClaude(Tab &t) {
     });
 }
 
-void Chat::performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images) {
+void Chat::performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images, const QString &draft) {
     Tab *owner = tab(key);
     if (!owner)
         return;
@@ -1314,7 +1315,7 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
     if (!live)
         return;
     // What was sent leaves the composer; what was typed or attached while the check ran stays.
-    if (owner->draft.trimmed() == text)
+    if (owner->draft == draft)
         owner->draft.clear();
     owner->images.removeIf([&images](const ImageAttachment &kept) {
         return std::any_of(images.cbegin(), images.cend(), [&kept](const ImageAttachment &sent) { return sent.id == kept.id; });

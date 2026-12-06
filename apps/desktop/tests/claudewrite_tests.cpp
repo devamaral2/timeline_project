@@ -362,6 +362,17 @@ private slots:
         QCOMPARE(f.h.chat.images().size(), 1);
         QCOMPARE(f.h.chat.images().first().toMap().value("name").toString(), QString("later.png"));
     }
+    void whitespaceTypedAfterTheSentDraftWhileTheSetupIsCheckedIsNotLostEither() {
+        Fixture f;
+        f.h.claudeCode.setAnswer(CLAUDE_STREAM("a_plain_text"));
+        f.open();
+        f.h.claudeCode.holdSetup(true);
+        f.say("first message");
+        f.h.chat.setDraft("first message\n"); // the same words and a newline, typed meanwhile
+        f.h.claudeCode.holdSetup(false);
+        QTRY_COMPARE(f.h.claudeCode.processes().size(), 1);
+        QCOMPARE(f.h.chat.draft(), QString("first message\n"));
+    }
 };
 
 QTEST_MAIN(ClaudeWriteTests)

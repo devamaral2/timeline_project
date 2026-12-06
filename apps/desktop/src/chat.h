@@ -429,7 +429,8 @@ private:
     void beginNewClaude(const QString &key);
     void startFreshProcess(const QString &key);
     void performClaudeSend(const QString &key, const QString &text);
-    void performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images);
+    // `draft` is the composer's text exactly as it was when the send began.
+    void performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images, const QString &draft);
     ClaudeLiveSession *ensureLive(Tab &tab);
     void notifyClaude(const QString &key, const QString &body);
     bool interceptClaudeCommand(Tab &tab, const QString &text);
