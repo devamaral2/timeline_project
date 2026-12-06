@@ -53,7 +53,8 @@ void answerRequests(FakeClaudeProcess *process, const QString &subtype, const QS
 }
 
 // Answers the n-th (from 0) control request of a subtype: "" accepts, else refuses with that code.
-void answerNth(FakeClaudeProcess *process, const QString &subtype, int n, const QString &errorCode) {
+void answerNth(FakeClaudeProcess *process, const QString &subtype, int n, const QString &errorCode,
+               const QJsonObject &body = {}) {
     QStringList ids;
     for (const QJsonObject &object : process->sent())
         if (object.value("type").toString() == "control_request"
@@ -62,7 +63,7 @@ void answerNth(FakeClaudeProcess *process, const QString &subtype, int n, const 
     QVERIFY(n < ids.size());
     QJsonObject envelope{{"request_id", ids[n]}, {"subtype", errorCode.isEmpty() ? "success" : "error"}};
     if (errorCode.isEmpty()) {
-        envelope.insert("response", QJsonObject());
+        envelope.insert("response", body);
     } else {
         envelope.insert("error_code", errorCode);
         envelope.insert("error", "refused");
@@ -649,6 +650,46 @@ private slots:
         answerNth(rig.process(), "set_permission_mode", 0, "");
         answerNth(rig.process(), "set_permission_mode", 2, "invalid_mode");
         QCOMPARE(rig.live->permissionMode(), QString("acceptEdits"));
+    }
+
+    void aLateInitializeAnswerDoesNotTakeOverTheChoicesMadeBeforeIt() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) { process->setAnswerControl(false); });
+        rig.live->send("hi");
+        QTRY_VERIFY(rig.process());
+        rig.live->setPermissionMode("plan");
+        rig.live->setPermissionMode("acceptEdits");
+        answerNth(rig.process(), "initialize", 0, "", {{"current_permission_mode", "default"}});
+        answerNth(rig.process(), "set_permission_mode", 0, "");               // plan is accepted ...
+        answerNth(rig.process(), "set_permission_mode", 1, "invalid_mode");   // ... acceptEdits is not
+        QCOMPARE(rig.live->permissionMode(), QString("plan"));
+        QCOMPARE(rig.live->options().permissionMode, QString("plan"));
+    }
+
+    void aRefusalThatArrivesBeforeTheSuccessOfAnEarlierChoiceKeepsThatChoice() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setModel("model-b");
+        rig.live->setModel("model-c");
+        answerNth(rig.process(), "set_model", 1, "not_found"); // C is refused first ...
+        answerNth(rig.process(), "set_model", 0, "");          // ... then B is accepted
+        QCOMPARE(rig.live->options().model, QString("model-b"));
+
+        rig.live->setEffort("low");
+        rig.live->setEffort("high");
+        answerNth(rig.process(), "apply_flag_settings", 1, "invalid_effort");
+        answerNth(rig.process(), "apply_flag_settings", 0, "");
+        QCOMPARE(rig.live->effort(), QString("low"));
+
+        rig.live->setPermissionMode("plan");
+        rig.live->setPermissionMode("acceptEdits");
+        answerNth(rig.process(), "set_permission_mode", 1, "invalid_mode");
+        answerNth(rig.process(), "set_permission_mode", 0, "");
+        QCOMPARE(rig.live->permissionMode(), QString("plan"));
+        QCOMPARE(rig.live->options().permissionMode, QString("plan"));
     }
 
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {

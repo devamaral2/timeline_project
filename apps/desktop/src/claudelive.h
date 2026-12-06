@@ -254,18 +254,50 @@ private:
     bool m_restartPending = false;  // a restart waits for the turn (and the queue) to end
     bool m_restarting = false;      // the old process was asked to leave, a new one follows
     bool m_resetSeen = false;       // `/clear`: the next new `session_id` is ours
-    // What the CLI last accepted of the three settings the chips change, and which request is
-    // the newest of each: a refusal of an older request must not undo a newer choice, and a
-    // refused choice returns to what was accepted, not to the choice before it.
-    QString m_confirmedMode;
-    QString m_confirmedModeOption;
-    QString m_confirmedModel;
-    QString m_confirmedEffort;
-    int m_confirmedModeSeq = 0; // the request that confirmed each (a reply of an older request never replaces a newer one)
-    int m_confirmedModelSeq = 0;
-    int m_confirmedEffortSeq = 0;
-    int m_modeSeq = 0;
-    int m_modelSeq = 0;
-    int m_effortSeq = 0;
+    // The three settings the chips change: what the CLI last accepted, plus the requests it has
+    // not answered yet, newest last. A refusal removes only its own request, an acceptance makes
+    // its value the accepted one (and settles every older request), so the chip always shows the
+    // newest choice still standing and the next restart resumes with it.
+    class PendingSetting {
+    public:
+        void reset(const QString &value) { m_base = value; m_entries.clear(); }
+        void setBase(const QString &value) { m_base = value; } // the CLI said so; requests in flight stay
+        const QString &base() const { return m_base; }
+        QString value() const { return m_entries.isEmpty() ? m_base : m_entries.last().value; }
+        int add(const QString &value) { m_entries.append({++m_seq, value}); return m_seq; }
+        bool isNewest(int seq) const { return !m_entries.isEmpty() && m_entries.last().seq == seq; }
+        // The CLI took request `seq`; a reply that comes after a newer one settled it is ignored.
+        void accepted(int seq) {
+            for (int i = 0; i < m_entries.size(); ++i) {
+                if (m_entries[i].seq != seq)
+                    continue;
+                m_base = m_entries[i].value;
+                m_entries = m_entries.mid(i + 1);
+                return;
+            }
+        }
+        // The CLI refused request `seq`; true when that changed what the chip shows.
+        bool refused(int seq) {
+            const QString before = value();
+            for (int i = 0; i < m_entries.size(); ++i)
+                if (m_entries[i].seq == seq) {
+                    m_entries.removeAt(i);
+                    break;
+                }
+            return value() != before;
+        }
+
+    private:
+        struct Entry { int seq; QString value; };
+        QString m_base;
+        QList<Entry> m_entries;
+        int m_seq = 0;
+    };
+    // The chips and the restart options follow the trackers.
+    void syncMode();
+    PendingSetting m_mode;
+    QString m_modeOptionBase; // the last mode the app offers that the CLI accepted (it may sit in another, e.g. bypass)
+    PendingSetting m_model;
+    PendingSetting m_effort;
     QTimer m_commit;
 };
