@@ -23,6 +23,20 @@ bool laidOut(const Harness &h, const QString &name) {
     return h.shown(name) && item->width() > 0 && item->height() > 0;
 }
 
+// The keyboard is on this item (Tab would have brought it there).
+bool focusOn(QQuickItem *item) {
+    if (!item)
+        return false;
+    item->forceActiveFocus(Qt::TabFocusReason);
+    return QTest::qWaitFor([item] { return item->hasActiveFocus(); }, 2000);
+}
+
+// The ring the item draws while the keyboard is on it.
+bool ringShown(QQuickItem *item) {
+    QQuickItem *ring = testsupport::item(item, "focusRing");
+    return ring && ring->isVisible();
+}
+
 } // namespace
 
 // The `/` list and the model and effort chips of the Claude composer (ticket 275), in the window.
@@ -267,6 +281,39 @@ private slots:
         QCOMPARE(o.process()->options().model, QString("haiku"));
         QCOMPARE(o.process()->options().resumeId, kSession);
         QCOMPARE(o.h.chat.activeTurns().size(), turns);
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+    void theModelAndEffortListsAreChosenFromTheKeyboard() {
+        Open o;
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeModel"));
+        QVERIFY(focusOn(o.h.find("composerClaudeModel")));
+        o.h.key(Qt::Key_Return);
+        QTRY_VERIFY(laidOut(o.h, "claudeModelOption_haiku"));
+        // The list takes the keyboard when it opens, on the model in use or the first row.
+        QTRY_VERIFY(o.h.find("claudeModelOption_haiku")->hasActiveFocus() || o.h.find("claudeModelOption_sonnet")->hasActiveFocus()
+                    || o.h.find("claudeModelOption_default")->hasActiveFocus());
+        QQuickItem *sonnet = o.h.find("claudeModelOption_sonnet");
+        QQuickItem *haiku = o.h.find("claudeModelOption_haiku");
+        QVERIFY(focusOn(sonnet));
+        QVERIFY(ringShown(sonnet));
+        o.h.key(Qt::Key_Down);
+        QTRY_VERIFY(haiku->hasActiveFocus());
+        o.h.key(Qt::Key_Up);
+        QTRY_VERIFY(sonnet->hasActiveFocus());
+        o.h.key(Qt::Key_Down);
+        QTRY_VERIFY(haiku->hasActiveFocus());
+        o.h.key(Qt::Key_Return);
+        QTRY_COMPARE(o.process()->requests("set_model").size(), 1);
+        QCOMPARE(o.process()->requests("set_model").first().value("model").toString(), QString("haiku"));
+        QTRY_VERIFY(!o.h.shown("claudeModelMenu"));
+        // The effort list the same way, with Space.
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeEffort"));
+        QVERIFY(focusOn(o.h.find("composerClaudeEffort")));
+        o.h.key(Qt::Key_Return);
+        QTRY_VERIFY(laidOut(o.h, "claudeEffortOption_medium"));
+        QVERIFY(focusOn(o.h.find("claudeEffortOption_medium")));
+        o.h.key(Qt::Key_Space);
+        QTRY_COMPARE(o.process()->requests("apply_flag_settings").size(), 1);
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 };

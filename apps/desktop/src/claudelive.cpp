@@ -157,7 +157,18 @@ void ClaudeLiveSession::retry() {
 void ClaudeLiveSession::start() {
     m_error.clear();
     m_closed = false;
+    if (waitForFailedChild())
+        return;
     ensureProcess();
+}
+
+// "Try again" while the child that refused `initialize` has not left yet: the new one starts when it has.
+bool ClaudeLiveSession::waitForFailedChild() {
+    if (!m_failedChild || m_failedChild != m_process || m_process->hasFinished())
+        return false;
+    m_startPending = true;
+    emit changed();
+    return true;
 }
 
 bool ClaudeLiveSession::creatingWorktree() const {
@@ -214,6 +225,8 @@ void ClaudeLiveSession::setHeld(bool held) {
 
 void ClaudeLiveSession::prepare() {
     m_closed = false;
+    if (waitForFailedChild())
+        return;
     ensureProcess();
 }
 
@@ -262,7 +275,9 @@ void ClaudeLiveSession::removeQueued(const QString &uuid) {
             m_queue[i].withdrawn = true;
             QPointer<ClaudeLiveSession> self(this);
             m_process->request("cancel_async_message", {{"message_uuid", uuid}}, [self, uuid](const ClaudeControlReply &reply) {
-                if (!self || !reply.ok)
+                // `cancelled: false` says the message was no longer queued (the CLI had it): it
+                // starts, and its `started` must find it. Only `true` ends it.
+                if (!self || !reply.ok || !reply.response.value("cancelled").toBool())
                     return;
                 for (int n = 0; n < self->m_queue.size(); ++n)
                     if (self->m_queue[n].uuid == uuid && self->m_queue[n].withdrawn) {
@@ -338,9 +353,9 @@ void ClaudeLiveSession::ensureProcess() {
     m_confirmedEffort = options.effort;
     m_confirmedMode = m_permissionMode;
     m_confirmedModeOption = m_options.permissionMode;
-    ++m_modeSeq;
-    ++m_modelSeq;
-    ++m_effortSeq;
+    m_confirmedModeSeq = ++m_modeSeq;
+    m_confirmedModelSeq = ++m_modelSeq;
+    m_confirmedEffortSeq = ++m_effortSeq;
     m_process = m_code->start(options);
     ClaudeProcess *process = m_process;
     connect(process, &ClaudeProcess::line, this, &ClaudeLiveSession::onLine);
@@ -379,6 +394,7 @@ void ClaudeLiveSession::onInitializeReply(const ClaudeControlReply &reply) {
         if (reply.errorCode != "process_exited" && process && !process->hasFinished()) {
             m_error = {{"kind", "process"}, {"detail", reply.error}, {"command", QString()},
                        {"turnId", QString()}, {"retryable", true}};
+            m_failedChild = process;
             process->terminate();
             emit changed();
         }
@@ -420,6 +436,7 @@ void ClaudeLiveSession::noteMode(const QString &mode) {
         m_options.permissionMode = mode;
     m_confirmedMode = m_permissionMode; // the CLI itself said so
     m_confirmedModeOption = m_options.permissionMode;
+    m_confirmedModeSeq = m_modeSeq;
     emit changed();
 }
 
@@ -436,8 +453,11 @@ bool ClaudeLiveSession::setPermissionMode(const QString &mode) {
             if (!self || self->m_process != process)
                 return;
             if (reply.ok) {
-                self->m_confirmedMode = mode;
-                self->m_confirmedModeOption = mode;
+                if (seq >= self->m_confirmedModeSeq) { // replies may come in any order
+                    self->m_confirmedMode = mode;
+                    self->m_confirmedModeOption = mode;
+                    self->m_confirmedModeSeq = seq;
+                }
                 return;
             }
             if (seq != self->m_modeSeq)
@@ -449,6 +469,7 @@ bool ClaudeLiveSession::setPermissionMode(const QString &mode) {
     } else {
         m_confirmedMode = mode; // the next process starts in it
         m_confirmedModeOption = mode;
+        m_confirmedModeSeq = ++m_modeSeq;
     }
     emit changed();
     return true;
@@ -681,6 +702,18 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     const bool heard = m_heard || m_ready;
     m_worktreeTimer.stop();
     m_elapsedTimer.stop();
+    if (m_startPending && process && process == m_failedChild) {
+        // The child that refused `initialize` has gone, and "try again" was asked meanwhile.
+        m_startPending = false;
+        m_failedChild = nullptr;
+        m_ready = false;
+        m_error.clear();
+        setPid(0);
+        ensureProcess();
+        deliver();
+        commitNow();
+        return;
+    }
     if (m_restarting && !startFailed) {
         // The old process left on purpose: the same session goes on in a new one, with the
         // model or effort that was asked for, and what waited is written to it.
@@ -780,6 +813,7 @@ void ClaudeLiveSession::setModel(const QString &value) {
     m_options.model = next;
     if (!childAcceptsSettings()) {
         m_confirmedModel = next; // the next process starts with it
+        m_confirmedModelSeq = ++m_modelSeq;
         m_resolvedModel.clear();
         emit changed();
         return;
@@ -792,7 +826,10 @@ void ClaudeLiveSession::setModel(const QString &value) {
         if (!self || !process || self->m_process != process)
             return;
         if (reply.ok) {
-            self->m_confirmedModel = next;
+            if (seq >= self->m_confirmedModelSeq) {
+                self->m_confirmedModel = next;
+                self->m_confirmedModelSeq = seq;
+            }
             if (seq == self->m_modelSeq)
                 self->m_resolvedModel = str(reply.response.value("model"));
             emit self->changed();
@@ -815,6 +852,7 @@ void ClaudeLiveSession::setEffort(const QString &level) {
     m_options.effort = level;
     if (!childAcceptsSettings()) {
         m_confirmedEffort = level;
+        m_confirmedEffortSeq = ++m_effortSeq;
         emit changed();
         return;
     }
@@ -826,7 +864,10 @@ void ClaudeLiveSession::setEffort(const QString &level) {
         if (!self || !process || self->m_process != process)
             return;
         if (reply.ok) {
-            self->m_confirmedEffort = level;
+            if (seq >= self->m_confirmedEffortSeq) {
+                self->m_confirmedEffort = level;
+                self->m_confirmedEffortSeq = seq;
+            }
             return;
         }
         if (reply.errorCode.startsWith("invalid")) {

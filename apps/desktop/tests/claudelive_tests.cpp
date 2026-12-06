@@ -52,6 +52,24 @@ void answerRequests(FakeClaudeProcess *process, const QString &subtype, const QS
     }
 }
 
+// Answers the n-th (from 0) control request of a subtype: "" accepts, else refuses with that code.
+void answerNth(FakeClaudeProcess *process, const QString &subtype, int n, const QString &errorCode) {
+    QStringList ids;
+    for (const QJsonObject &object : process->sent())
+        if (object.value("type").toString() == "control_request"
+            && object.value("request").toObject().value("subtype").toString() == subtype)
+            ids << object.value("request_id").toString();
+    QVERIFY(n < ids.size());
+    QJsonObject envelope{{"request_id", ids[n]}, {"subtype", errorCode.isEmpty() ? "success" : "error"}};
+    if (errorCode.isEmpty()) {
+        envelope.insert("response", QJsonObject());
+    } else {
+        envelope.insert("error_code", errorCode);
+        envelope.insert("error", "refused");
+    }
+    process->emitLine({{"type", "control_response"}, {"response", envelope}});
+}
+
 } // namespace
 
 // The live `claude` of a session tab, on the fake client and the recorded streams.
@@ -601,6 +619,82 @@ private slots:
         rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", b}, {"state", "started"}});
         QCOMPARE(rig.turns().size(), 2);
         QCOMPARE(rig.turns().last().text, QString("B"));
+    }
+    void successRepliesThatArriveOutOfOrderLeaveTheNewestAcceptedChoiceConfirmed() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setModel("model-b");
+        rig.live->setModel("model-c");
+        rig.live->setModel("model-d");
+        answerNth(rig.process(), "set_model", 1, "");              // C is accepted first ...
+        answerNth(rig.process(), "set_model", 0, "");              // ... then B, which must not become the confirmed one
+        answerNth(rig.process(), "set_model", 2, "not_found");     // D is refused
+        QCOMPARE(rig.live->options().model, QString("model-c"));
+
+        rig.live->setEffort("low");
+        rig.live->setEffort("medium");
+        rig.live->setEffort("high");
+        answerNth(rig.process(), "apply_flag_settings", 1, "");
+        answerNth(rig.process(), "apply_flag_settings", 0, "");
+        answerNth(rig.process(), "apply_flag_settings", 2, "invalid_effort");
+        QCOMPARE(rig.live->effort(), QString("medium"));
+
+        rig.live->setPermissionMode("plan");
+        rig.live->setPermissionMode("acceptEdits");
+        rig.live->setPermissionMode("default");
+        answerNth(rig.process(), "set_permission_mode", 1, "");
+        answerNth(rig.process(), "set_permission_mode", 0, "");
+        answerNth(rig.process(), "set_permission_mode", 2, "invalid_mode");
+        QCOMPARE(rig.live->permissionMode(), QString("acceptEdits"));
+    }
+
+    void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) {
+            process->setControlError("initialize", "invalid_request", "initialize failed");
+        });
+        rig.live->prepare();
+        FakeClaudeProcess *first = rig.process();
+        QTRY_VERIFY(first->terminated());
+        rig.code.setOnStart({});
+        rig.live->start(); // before the child has exited
+        QCOMPARE(rig.code.processes().size(), 1);
+        QCOMPARE(rig.live->state(), QString("starting"));
+        QVERIFY(rig.live->error().isEmpty());
+        first->finish(143);
+        QCOMPARE(rig.code.processes().size(), 2);
+        QTRY_COMPARE(rig.live->state(), QString("idle"));
+        QVERIFY(rig.live->error().isEmpty());
+    }
+
+    void aCancelReplyThatSaysNotCancelledKeepsThePromptForTheStartedEvent() {
+        Rig rig;
+        rig.process(); // none yet
+        rig.live->send("first");
+        const QString second = rig.live->send("second");
+        rig.process()->setControlReply("cancel_async_message", {{"cancelled", false}}); // already dequeued
+        rig.live->removeQueued(second);
+        QTest::qWait(30); // the reply
+        QVERIFY(rig.live->queue().isEmpty());
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", second}, {"state", "started"}});
+        QCOMPARE(rig.turns().size(), 2);
+        QCOMPARE(rig.turns().last().text, QString("second"));
+    }
+
+    void aCancelReplyThatSaysCancelledDropsThePromptAtOnce() {
+        Rig rig;
+        rig.live->send("first");
+        const QString second = rig.live->send("second");
+        rig.process()->setControlReply("cancel_async_message", {{"cancelled", true}});
+        rig.live->removeQueued(second);
+        QTest::qWait(30);
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QVERIFY(!rig.live->running());
+        QCOMPARE(rig.turns().size(), 1);
     }
 };
 

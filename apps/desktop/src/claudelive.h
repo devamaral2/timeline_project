@@ -199,6 +199,7 @@ private:
     void worktreeStartTimedOut();
     void markHeard();
     void flushDeferredFailure();
+    bool waitForFailedChild();
     void onInitializeReply(const ClaudeControlReply &reply);
 
     ClaudeCode *m_code;
@@ -248,6 +249,8 @@ private:
     bool m_hasCommandList = false;
     QStringList m_terminalCommands; // `init.terminal_slash_commands`
     QString m_resolvedModel;        // the model the session said it uses
+    bool m_startPending = false;    // `start()` came while the child that failed to initialize was still leaving
+    QPointer<ClaudeProcess> m_failedChild; // the child that refused `initialize`
     bool m_restartPending = false;  // a restart waits for the turn (and the queue) to end
     bool m_restarting = false;      // the old process was asked to leave, a new one follows
     bool m_resetSeen = false;       // `/clear`: the next new `session_id` is ours
@@ -258,6 +261,9 @@ private:
     QString m_confirmedModeOption;
     QString m_confirmedModel;
     QString m_confirmedEffort;
+    int m_confirmedModeSeq = 0; // the request that confirmed each (a reply of an older request never replaces a newer one)
+    int m_confirmedModelSeq = 0;
+    int m_confirmedEffortSeq = 0;
     int m_modeSeq = 0;
     int m_modelSeq = 0;
     int m_effortSeq = 0;

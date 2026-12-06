@@ -6,6 +6,8 @@ import QtQuick.Layouts
 // `picked(value)`. With no rows it says `emptyText` (the session has not announced them yet).
 // The objectNames of the parts are made from `kind`: `claude<Kind>Menu`, `...List`, `...Loading`,
 // `...Option_<value>` are set by the wrappers through `listName`, `loadingName` and `optionPrefix`.
+// The keyboard: the list takes it when it opens (on the row in use), Up and Down move between the
+// rows, Return, Enter and Space pick the one it is on.
 Rectangle {
     id: root
 
@@ -15,6 +17,25 @@ Rectangle {
     property string loadingName
     property string optionPrefix
     signal picked(string value)
+
+    // The keyboard goes to the row in use (the first when none is), unless it is already in the list.
+    function focusRow() {
+        let focused = Window.window ? Window.window.activeFocusItem : null;
+        while (focused) {
+            if (focused === root)
+                return;
+            focused = focused.parent;
+        }
+        let at = 0;
+        for (let i = 0; i < choices.length; ++i)
+            if (choices[i].current)
+                at = i;
+        const row = list.itemAtIndex(at);
+        if (row)
+            row.forceActiveFocus(Qt.TabFocusReason);
+    }
+    onVisibleChanged: if (visible) Qt.callLater(focusRow)
+    onChoicesChanged: if (visible) Qt.callLater(focusRow)
 
     height: choices.length === 0 ? 40 : Math.min(list.contentHeight, 250) + 12
     radius: Math.min(8, theme.radius)
@@ -47,12 +68,31 @@ Rectangle {
             id: choice
 
             required property var modelData
+            required property int index
 
             objectName: root.optionPrefix + modelData.value
             width: list.width
             height: 34
             radius: Math.min(4, theme.radius)
             color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
+
+            activeFocusOnTab: true
+            Keys.onReturnPressed: root.picked(choice.modelData.value)
+            Keys.onEnterPressed: root.picked(choice.modelData.value)
+            Keys.onSpacePressed: root.picked(choice.modelData.value)
+            Keys.onDownPressed: {
+                const next = list.itemAtIndex(choice.index + 1);
+                if (next)
+                    next.forceActiveFocus(Qt.TabFocusReason);
+            }
+            Keys.onUpPressed: {
+                const previous = list.itemAtIndex(choice.index - 1);
+                if (previous)
+                    previous.forceActiveFocus(Qt.TabFocusReason);
+            }
+
+            Accessible.role: Accessible.Button
+            Accessible.name: choice.modelData.name
 
             RowLayout {
                 anchors.fill: parent
@@ -85,6 +125,10 @@ Rectangle {
             }
             TapHandler {
                 onTapped: root.picked(choice.modelData.value)
+            }
+            FocusRing {
+                control: choice
+                cornerRadius: choice.radius
             }
         }
     }
