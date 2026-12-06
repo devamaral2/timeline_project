@@ -18,7 +18,7 @@ import org.junit.Test
 /** A marca do projeto de `packages/theme` (`project-mark.ts`), conferida contra o fixture gerado da função do web. */
 class ProjectMarkTest {
     @Test
-    fun `all 144 glyphs and 10 categories match packages theme and parse on Android`() {
+    fun `all 174 glyphs and 10 categories match packages theme and parse on Android`() {
         val fixture = Fixtures.json("project-marks").jsonObject
         val categories = fixture.getValue("categories").jsonArray
         assertEquals(10, categories.size)
@@ -31,7 +31,7 @@ class ProjectMarkTest {
         }
 
         val glyphs = fixture.getValue("glyphs").jsonArray
-        assertEquals(144, glyphs.size)
+        assertEquals(174, glyphs.size)
         assertEquals(glyphs.size, ProjectGlyphOptions.size)
         for ((index, entry) in glyphs.withIndex()) {
             val glyph = entry.jsonObject

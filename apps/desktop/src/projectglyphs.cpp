@@ -11,7 +11,7 @@ struct Glyph {
     const char *path;
 };
 
-// The 144 glyphs of packages/theme/src/project-mark.ts, written as one path per
+// The 174 glyphs of packages/theme/src/project-mark.ts, written as one path per
 // glyph (16 x 16, stroked, never filled). The order matches PROJECT_GLYPHS.
 const QList<Glyph> &glyphs() {
     static const QList<Glyph> list{
@@ -69,6 +69,69 @@ const QList<Glyph> &glyphs() {
          "M3 13L13 3"},
         {"arc",
          "M2.5 12.5a5.5 5.5 0 0 1 11 0"},
+        {"hexagon",
+         "M8 2.2L13.5 5.1V10.9L8 13.8L2.5 10.9V5.1Z"},
+        {"rectangle",
+         "M2.5 5H13.5V11H2.5Z"},
+        {"rounded_square",
+         "M5.2 2.5H10.8A2.7 2.7 0 0 1 13.5 5.2V10.8A2.7 2.7 0 0 1 10.8 13.5H5.2A2.7 2.7 0 0 1 2.5 10.8V5.2"
+         "A2.7 2.7 0 0 1 5.2 2.5Z"},
+        {"parallel",
+         "M3 13L9 3M7 13L13 3"},
+        {"angle",
+         "M3 3V13H13"},
+        {"plus_square",
+         "M3 3H13V13H3ZM8 5.5V10.5M5.5 8H10.5"},
+        {"minus",
+         "M3.5 8H12.5"},
+        {"equals",
+         "M3.5 6H12.5M3.5 10H12.5"},
+        {"percent",
+         "M4 12L12 4M4.6 4.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0ZM9.2 11.5a1.1 1.1 0 1 0 2.2 0a1.1 1."
+         "1 0 1 0 -2.2 0Z"},
+        {"hash",
+         "M6 3L5 13M11 3L10 13M3 6H12.5M3.5 10H13"},
+        {"infinity",
+         "M8 8c-1.6 -2.2 -4.8 -2.2 -4.8 0s3.2 2.2 4.8 0s4.8 -2.2 4.8 0s-3.2 2.2 -4.8 0Z"},
+        {"cone",
+         "M8 2.5L13 12.5H3ZM3 12.5a5 1.6 0 0 0 10 0"},
+        {"ellipse",
+         "M8 2.5a3.6 5.5 0 1 0 0 11a3.6 5.5 0 1 0 0 -11Z"},
+        {"capsule",
+         "M5 5H11A3 3 0 0 1 11 11H5A3 3 0 0 1 5 5Z"},
+        {"diamond_cross",
+         "M8 2L14 8L8 14L2 8ZM8 2V14M2 8H14"},
+        {"nested_squares",
+         "M3 3H13V13H3ZM5.5 5.5H10.5V10.5H5.5Z"},
+        {"three_bars",
+         "M4 4V12M8 4V12M12 4V12"},
+        {"stairs",
+         "M3 12H6V9H9V6H12V3"},
+        {"t_shape",
+         "M3 4H13M8 4V13"},
+        {"u_shape",
+         "M4 3V9.5a4 4 0 0 0 8 0V3"},
+        {"star6",
+         "M8 2.5L13 11.5H3ZM8 13.5L13 4.5H3Z"},
+        {"triangle_down",
+         "M2.2 3H13.8L8 13.5Z"},
+        {"triangle_right",
+         "M3 3V13L13 8Z"},
+        {"half_square",
+         "M3 3H8V13H3Z"},
+        {"sphere",
+         "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0ZM2.8 6.5c1.2 1 3.2 1.6 5.2 1.6s4 -0.6 5.2 -1.6M2.8"
+         " 9.5c1.2 -1 3.2 -1.6 5.2 -1.6s4 0.6 5.2 1.6"},
+        {"brackets",
+         "M6 3H4V13H6M10 3H12V13H10"},
+        {"arrow_up",
+         "M8 13V3M4 7L8 3L12 7"},
+        {"arrow_right",
+         "M3 8H13M9 4L13 8L9 12"},
+        {"arrow_diagonal",
+         "M3 13L13 3M7 3H13V9"},
+        {"checker",
+         "M3 3H8V8H3ZM8 8H13V13H8Z"},
         {"smile",
          "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0ZM5.9 6.3V6.6M10.1 6.3V6.6M5.4 9.5a3 3 0 0 0 5.2 0"},
         {"smile_heart",
@@ -390,7 +453,7 @@ constexpr int kPulseGlyph = 6;
 // The named glyphs of the web's automatic hash, in NAMED_PROJECT_GLYPH_IDS order
 // (every glyph but `wave`), so a project without a chosen glyph draws the same
 // shape on the desktop, the web and Android.
-constexpr int kAutoGlyphs[] = {0, 1, 2, 3, 4, 5, 102, 78, 66, 36, 79, 7, 8, 9, 67};
+constexpr int kAutoGlyphs[] = {0, 1, 2, 3, 4, 5, 132, 108, 96, 66, 109, 7, 8, 9, 97};
 constexpr int kAutoGlyphCount = sizeof(kAutoGlyphs) / sizeof(kAutoGlyphs[0]);
 
 // The type hues of the web's artifact capsule (artifact-model.ts).

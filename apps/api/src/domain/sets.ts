@@ -83,6 +83,10 @@ export const RECURRENCE_FREQS = ["daily", "weekly", "monthly", "yearly"] as cons
 export const PROJECT_GLYPHS = [
   "knot", "tile", "diamond", "benzene", "grid", "branch", "wave", "target", "cluster", "spark", "asterisk", "circle_half",
   "square", "triangle", "pentagon", "octagon", "circle", "layers", "zigzag", "chevron", "dots", "cross", "slash", "arc",
+  "hexagon", "rectangle", "rounded_square", "parallel", "angle", "plus_square", "minus", "equals", "percent", "hash",
+  "infinity", "cone", "ellipse", "capsule", "diamond_cross", "nested_squares", "three_bars", "stairs", "t_shape",
+  "u_shape", "star6", "triangle_down", "triangle_right", "half_square", "sphere", "brackets", "arrow_up",
+  "arrow_right", "arrow_diagonal", "checker",
   "smile", "smile_heart", "smile_wink", "skull", "robot", "alien", "brain", "thumbs_up", "heart", "heartbeat", "user", "users",
   "sun", "moon", "star", "cloud", "cloud_lightning", "umbrella", "lightning", "flame", "leaf", "feather", "tree", "palm",
   "burger", "pizza", "bowl", "cookie", "coffee", "cup",

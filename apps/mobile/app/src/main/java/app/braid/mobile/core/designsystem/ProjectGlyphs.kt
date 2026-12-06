@@ -54,6 +54,36 @@ val ProjectGlyphOptions =
         ProjectGlyphOption("cross", "Cruz / soma", "shapes"),
         ProjectGlyphOption("slash", "Diagonal / corte", "shapes"),
         ProjectGlyphOption("arc", "Arco / ponte", "shapes"),
+        ProjectGlyphOption("hexagon", "Hexágono", "shapes"),
+        ProjectGlyphOption("rectangle", "Retângulo / barra", "shapes"),
+        ProjectGlyphOption("rounded_square", "Quadrado arredondado", "shapes"),
+        ProjectGlyphOption("parallel", "Paralelas / trilhos", "shapes"),
+        ProjectGlyphOption("angle", "Ângulo reto", "shapes"),
+        ProjectGlyphOption("plus_square", "Soma em caixa", "shapes"),
+        ProjectGlyphOption("minus", "Menos / traço", "shapes"),
+        ProjectGlyphOption("equals", "Igual", "shapes"),
+        ProjectGlyphOption("percent", "Porcentagem", "shapes"),
+        ProjectGlyphOption("hash", "Cerquilha", "shapes"),
+        ProjectGlyphOption("infinity", "Infinito", "shapes"),
+        ProjectGlyphOption("cone", "Cone", "shapes"),
+        ProjectGlyphOption("ellipse", "Elipse", "shapes"),
+        ProjectGlyphOption("capsule", "Cápsula", "shapes"),
+        ProjectGlyphOption("diamond_cross", "Losango / eixos", "shapes"),
+        ProjectGlyphOption("nested_squares", "Quadrados concêntricos", "shapes"),
+        ProjectGlyphOption("three_bars", "Três colunas", "shapes"),
+        ProjectGlyphOption("stairs", "Escada", "shapes"),
+        ProjectGlyphOption("t_shape", "Forma T", "shapes"),
+        ProjectGlyphOption("u_shape", "Forma U", "shapes"),
+        ProjectGlyphOption("star6", "Estrela de seis pontas", "shapes"),
+        ProjectGlyphOption("triangle_down", "Triângulo invertido", "shapes"),
+        ProjectGlyphOption("triangle_right", "Triângulo lateral", "shapes"),
+        ProjectGlyphOption("half_square", "Meio quadrado", "shapes"),
+        ProjectGlyphOption("sphere", "Esfera", "shapes"),
+        ProjectGlyphOption("brackets", "Colchetes", "shapes"),
+        ProjectGlyphOption("arrow_up", "Seta para cima", "shapes"),
+        ProjectGlyphOption("arrow_right", "Seta para a direita", "shapes"),
+        ProjectGlyphOption("arrow_diagonal", "Seta diagonal", "shapes"),
+        ProjectGlyphOption("checker", "Xadrez", "shapes"),
         ProjectGlyphOption("smile", "Sorriso", "people"),
         ProjectGlyphOption("smile_heart", "Apaixonado", "people"),
         ProjectGlyphOption("smile_wink", "Piscadela", "people"),
@@ -318,6 +348,151 @@ private val GlyphPathsById: Map<String, List<String>> =
         "arc" to
             listOf(
                 "M2.5 12.5a5.5 5.5 0 0 1 11 0",
+            ),
+        "hexagon" to
+            listOf(
+                "M8 2.2L13.5 5.1V10.9L8 13.8L2.5 10.9V5.1Z",
+            ),
+        "rectangle" to
+            listOf(
+                "M2.5 5H13.5V11H2.5Z",
+            ),
+        "rounded_square" to
+            listOf(
+                "M5.2 2.5H10.8A2.7 2.7 0 0 1 13.5 5.2V10.8A2.7 2.7 0 0 1 10.8 13.5H5.2A2." +
+                    "7 2.7 0 0 1 2.5 10.8V5.2A2.7 2.7 0 0 1 5.2 2.5Z",
+            ),
+        "parallel" to
+            listOf(
+                "M3 13L9 3",
+                "M7 13L13 3",
+            ),
+        "angle" to
+            listOf(
+                "M3 3V13H13",
+            ),
+        "plus_square" to
+            listOf(
+                "M3 3H13V13H3Z",
+                "M8 5.5V10.5M5.5 8H10.5",
+            ),
+        "minus" to
+            listOf(
+                "M3.5 8H12.5",
+            ),
+        "equals" to
+            listOf(
+                "M3.5 6H12.5",
+                "M3.5 10H12.5",
+            ),
+        "percent" to
+            listOf(
+                "M4 12L12 4",
+                "M4.6 4.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z",
+                "M9.2 11.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z",
+            ),
+        "hash" to
+            listOf(
+                "M6 3L5 13",
+                "M11 3L10 13",
+                "M3 6H12.5",
+                "M3.5 10H13",
+            ),
+        "infinity" to
+            listOf(
+                "M8 8c-1.6 -2.2 -4.8 -2.2 -4.8 0s3.2 2.2 4.8 0s4.8 -2.2 4.8 0s-3.2 2.2 -4" +
+                    ".8 0Z",
+            ),
+        "cone" to
+            listOf(
+                "M8 2.5L13 12.5H3Z",
+                "M3 12.5a5 1.6 0 0 0 10 0",
+            ),
+        "ellipse" to
+            listOf(
+                "M8 2.5a3.6 5.5 0 1 0 0 11a3.6 5.5 0 1 0 0 -11Z",
+            ),
+        "capsule" to
+            listOf(
+                "M5 5H11A3 3 0 0 1 11 11H5A3 3 0 0 1 5 5Z",
+            ),
+        "diamond_cross" to
+            listOf(
+                "M8 2L14 8L8 14L2 8Z",
+                "M8 2V14",
+                "M2 8H14",
+            ),
+        "nested_squares" to
+            listOf(
+                "M3 3H13V13H3Z",
+                "M5.5 5.5H10.5V10.5H5.5Z",
+            ),
+        "three_bars" to
+            listOf(
+                "M4 4V12",
+                "M8 4V12",
+                "M12 4V12",
+            ),
+        "stairs" to
+            listOf(
+                "M3 12H6V9H9V6H12V3",
+            ),
+        "t_shape" to
+            listOf(
+                "M3 4H13",
+                "M8 4V13",
+            ),
+        "u_shape" to
+            listOf(
+                "M4 3V9.5a4 4 0 0 0 8 0V3",
+            ),
+        "star6" to
+            listOf(
+                "M8 2.5L13 11.5H3Z",
+                "M8 13.5L13 4.5H3Z",
+            ),
+        "triangle_down" to
+            listOf(
+                "M2.2 3H13.8L8 13.5Z",
+            ),
+        "triangle_right" to
+            listOf(
+                "M3 3V13L13 8Z",
+            ),
+        "half_square" to
+            listOf(
+                "M3 3H8V13H3Z",
+            ),
+        "sphere" to
+            listOf(
+                "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z",
+                "M2.8 6.5c1.2 1 3.2 1.6 5.2 1.6s4 -0.6 5.2 -1.6",
+                "M2.8 9.5c1.2 -1 3.2 -1.6 5.2 -1.6s4 0.6 5.2 1.6",
+            ),
+        "brackets" to
+            listOf(
+                "M6 3H4V13H6",
+                "M10 3H12V13H10",
+            ),
+        "arrow_up" to
+            listOf(
+                "M8 13V3",
+                "M4 7L8 3L12 7",
+            ),
+        "arrow_right" to
+            listOf(
+                "M3 8H13",
+                "M9 4L13 8L9 12",
+            ),
+        "arrow_diagonal" to
+            listOf(
+                "M3 13L13 3",
+                "M7 3H13V9",
+            ),
+        "checker" to
+            listOf(
+                "M3 3H8V8H3Z",
+                "M8 8H13V13H8Z",
             ),
         "smile" to
             listOf(

@@ -231,6 +231,9 @@ test("filtra glifos sem distinguir acentos, permite escolher novo glifo e avisa 
   fireEvent.change(search, { target: { value: "triangulo" } });
   expect(screen.getByRole("button", { name: "Triângulo" })).toBeInTheDocument();
 
+  fireEvent.change(search, { target: { value: "hexagono" } });
+  expect(screen.getByRole("button", { name: "Hexágono" })).toBeInTheDocument();
+
   fireEvent.change(search, { target: { value: "inexistente-xyz" } });
   expect(screen.getByText("Nenhum glifo encontrado.")).toBeInTheDocument();
 

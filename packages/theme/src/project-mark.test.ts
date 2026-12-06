@@ -21,13 +21,13 @@ const ORIGINAL_16_IDS = [
   "house", "wave", "sun", "currency", "target", "cluster", "spark", "flag",
 ] as const;
 
-test("defines 144 unique project glyphs across 10 categories with unique SVG path data", () => {
+test("defines 174 unique project glyphs across 10 categories with unique SVG path data", () => {
   expect(PROJECT_GLYPH_CATEGORIES).toHaveLength(10);
-  expect(PROJECT_GLYPHS).toHaveLength(144);
-  expect(PROJECT_GLYPH_IDS).toHaveLength(144);
+  expect(PROJECT_GLYPHS).toHaveLength(174);
+  expect(PROJECT_GLYPH_IDS).toHaveLength(174);
 
   const ids = new Set(PROJECT_GLYPHS.map((glyph) => glyph.id));
-  expect(ids.size).toBe(144);
+  expect(ids.size).toBe(174);
   for (const originalId of ORIGINAL_16_IDS) {
     expect(ids.has(originalId)).toBe(true);
   }

@@ -21,13 +21,13 @@ export interface ProjectGlyphCategory {
 }
 
 /**
- * Os 144 glifos da marca de projeto em 10 categorias, desenhados na grade de 16×16 em traço
+ * Os 174 glifos da marca de projeto em 10 categorias, desenhados na grade de 16×16 em traço
  * uniforme (`stroke-width: 1.4`). Os caminhos usam `d` puro de SVG para que web
  * e Android (`PathParser`) desenhem exatamente a mesma forma, sem caixa nem
  * borda — só a linha na cor do projeto.
  */
 export const PROJECT_GLYPHS = [
-  // Formas (24)
+  // Formas (54)
   {
     id: "knot",
     label: "Nó / entrelaçado",
@@ -239,6 +239,269 @@ export const PROJECT_GLYPHS = [
     category: "shapes",
     paths: [
       "M2.5 12.5a5.5 5.5 0 0 1 11 0",
+    ],
+  },
+  {
+    id: "hexagon",
+    label: "Hexágono",
+    category: "shapes",
+    paths: [
+      "M8 2.2L13.5 5.1V10.9L8 13.8L2.5 10.9V5.1Z",
+    ],
+  },
+  {
+    id: "rectangle",
+    label: "Retângulo / barra",
+    category: "shapes",
+    paths: [
+      "M2.5 5H13.5V11H2.5Z",
+    ],
+  },
+  {
+    id: "rounded_square",
+    label: "Quadrado arredondado",
+    category: "shapes",
+    paths: [
+      "M5.2 2.5H10.8A2.7 2.7 0 0 1 13.5 5.2V10.8A2.7 2.7 0 0 1 10.8 13.5H5.2A2.7 2.7 0 0 1 2.5 10.8V5.2A2.7 2.7 0 0 1 5.2 2.5Z",
+    ],
+  },
+  {
+    id: "parallel",
+    label: "Paralelas / trilhos",
+    category: "shapes",
+    paths: [
+      "M3 13L9 3",
+      "M7 13L13 3",
+    ],
+  },
+  {
+    id: "angle",
+    label: "Ângulo reto",
+    category: "shapes",
+    paths: [
+      "M3 3V13H13",
+    ],
+  },
+  {
+    id: "plus_square",
+    label: "Soma em caixa",
+    category: "shapes",
+    paths: [
+      "M3 3H13V13H3Z",
+      "M8 5.5V10.5M5.5 8H10.5",
+    ],
+  },
+  {
+    id: "minus",
+    label: "Menos / traço",
+    category: "shapes",
+    paths: [
+      "M3.5 8H12.5",
+    ],
+  },
+  {
+    id: "equals",
+    label: "Igual",
+    category: "shapes",
+    paths: [
+      "M3.5 6H12.5",
+      "M3.5 10H12.5",
+    ],
+  },
+  {
+    id: "percent",
+    label: "Porcentagem",
+    category: "shapes",
+    paths: [
+      "M4 12L12 4",
+      "M4.6 4.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z",
+      "M9.2 11.5a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z",
+    ],
+  },
+  {
+    id: "hash",
+    label: "Cerquilha",
+    category: "shapes",
+    paths: [
+      "M6 3L5 13",
+      "M11 3L10 13",
+      "M3 6H12.5",
+      "M3.5 10H13",
+    ],
+  },
+  {
+    id: "infinity",
+    label: "Infinito",
+    category: "shapes",
+    paths: [
+      "M8 8c-1.6 -2.2 -4.8 -2.2 -4.8 0s3.2 2.2 4.8 0s4.8 -2.2 4.8 0s-3.2 2.2 -4.8 0Z",
+    ],
+  },
+  {
+    id: "cone",
+    label: "Cone",
+    category: "shapes",
+    paths: [
+      "M8 2.5L13 12.5H3Z",
+      "M3 12.5a5 1.6 0 0 0 10 0",
+    ],
+  },
+  {
+    id: "ellipse",
+    label: "Elipse",
+    category: "shapes",
+    paths: [
+      "M8 2.5a3.6 5.5 0 1 0 0 11a3.6 5.5 0 1 0 0 -11Z",
+    ],
+  },
+  {
+    id: "capsule",
+    label: "Cápsula",
+    category: "shapes",
+    paths: [
+      "M5 5H11A3 3 0 0 1 11 11H5A3 3 0 0 1 5 5Z",
+    ],
+  },
+  {
+    id: "diamond_cross",
+    label: "Losango / eixos",
+    category: "shapes",
+    paths: [
+      "M8 2L14 8L8 14L2 8Z",
+      "M8 2V14",
+      "M2 8H14",
+    ],
+  },
+  {
+    id: "nested_squares",
+    label: "Quadrados concêntricos",
+    category: "shapes",
+    paths: [
+      "M3 3H13V13H3Z",
+      "M5.5 5.5H10.5V10.5H5.5Z",
+    ],
+  },
+  {
+    id: "three_bars",
+    label: "Três colunas",
+    category: "shapes",
+    paths: [
+      "M4 4V12",
+      "M8 4V12",
+      "M12 4V12",
+    ],
+  },
+  {
+    id: "stairs",
+    label: "Escada",
+    category: "shapes",
+    paths: [
+      "M3 12H6V9H9V6H12V3",
+    ],
+  },
+  {
+    id: "t_shape",
+    label: "Forma T",
+    category: "shapes",
+    paths: [
+      "M3 4H13",
+      "M8 4V13",
+    ],
+  },
+  {
+    id: "u_shape",
+    label: "Forma U",
+    category: "shapes",
+    paths: [
+      "M4 3V9.5a4 4 0 0 0 8 0V3",
+    ],
+  },
+  {
+    id: "star6",
+    label: "Estrela de seis pontas",
+    category: "shapes",
+    paths: [
+      "M8 2.5L13 11.5H3Z",
+      "M8 13.5L13 4.5H3Z",
+    ],
+  },
+  {
+    id: "triangle_down",
+    label: "Triângulo invertido",
+    category: "shapes",
+    paths: [
+      "M2.2 3H13.8L8 13.5Z",
+    ],
+  },
+  {
+    id: "triangle_right",
+    label: "Triângulo lateral",
+    category: "shapes",
+    paths: [
+      "M3 3V13L13 8Z",
+    ],
+  },
+  {
+    id: "half_square",
+    label: "Meio quadrado",
+    category: "shapes",
+    paths: [
+      "M3 3H8V13H3Z",
+    ],
+  },
+  {
+    id: "sphere",
+    label: "Esfera",
+    category: "shapes",
+    paths: [
+      "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z",
+      "M2.8 6.5c1.2 1 3.2 1.6 5.2 1.6s4 -0.6 5.2 -1.6",
+      "M2.8 9.5c1.2 -1 3.2 -1.6 5.2 -1.6s4 0.6 5.2 1.6",
+    ],
+  },
+  {
+    id: "brackets",
+    label: "Colchetes",
+    category: "shapes",
+    paths: [
+      "M6 3H4V13H6",
+      "M10 3H12V13H10",
+    ],
+  },
+  {
+    id: "arrow_up",
+    label: "Seta para cima",
+    category: "shapes",
+    paths: [
+      "M8 13V3",
+      "M4 7L8 3L12 7",
+    ],
+  },
+  {
+    id: "arrow_right",
+    label: "Seta para a direita",
+    category: "shapes",
+    paths: [
+      "M3 8H13",
+      "M9 4L13 8L9 12",
+    ],
+  },
+  {
+    id: "arrow_diagonal",
+    label: "Seta diagonal",
+    category: "shapes",
+    paths: [
+      "M3 13L13 3",
+      "M7 3H13V9",
+    ],
+  },
+  {
+    id: "checker",
+    label: "Xadrez",
+    category: "shapes",
+    paths: [
+      "M3 3H8V8H3Z",
+      "M8 8H13V13H8Z",
     ],
   },
 
