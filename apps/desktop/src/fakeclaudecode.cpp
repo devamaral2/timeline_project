@@ -235,7 +235,7 @@ void FakeClaudeCode::holdSetup(bool hold) {
 }
 
 ClaudeProcess *FakeClaudeCode::start(const ClaudeStartOptions &options) {
-    auto *process = new FakeClaudeProcess(options, m_startFailure.isEmpty() ? m_nextPid++ : 0, this);
+    auto *process = new FakeClaudeProcess(options, m_startFailure.isEmpty() && !m_holdStart ? m_nextPid++ : 0, this);
     m_processes << process;
     if (!m_startFailure.isEmpty()) {
         const QString reason = m_startFailure;

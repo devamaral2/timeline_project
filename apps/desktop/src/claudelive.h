@@ -186,6 +186,7 @@ private:
     void setPid(qint64 pid);
     void onControlRequest(const QString &requestId, const QJsonObject &request);
     void noteMode(const QString &mode);
+    bool childAcceptsSettings() const;
     void requestRestart();
     void restartNow();
     void adoptSession(const QString &sessionId);

@@ -315,6 +315,38 @@ private slots:
         QCOMPARE(turn.traceEntries.first().status, QString("done"));
         QVERIFY(!turn.message.isEmpty());
     }
+    // ---- Review of #278 ----
+
+    void aMessageWithdrawnBeforeTheChildIsUpIsNeverWrittenToIt() {
+        Rig rig;
+        rig.code.holdStart(true);
+        rig.live->send("first");
+        const QString second = rig.live->send("second");
+        rig.live->removeQueued(second);
+        QVERIFY(rig.live->queue().isEmpty());
+        rig.process()->startNow(7101);
+        QTRY_VERIFY(rig.process()->alive());
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"first"}));
+        QVERIFY(rig.process()->requests("cancel_async_message").isEmpty());
+    }
+
+    void aModelPickedWhileTheChildIsStartingReachesItBeforeTheFirstMessage() {
+        Rig rig;
+        rig.code.holdStart(true);
+        rig.live->send("hello");
+        rig.live->setModel("opus");
+        rig.live->setEffort("high");
+        rig.process()->startNow(7102);
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"hello"}));
+        QStringList order;
+        for (const QJsonObject &object : rig.process()->sent()) {
+            if (object.value("type").toString() == "user")
+                order << "user";
+            else if (object.value("type").toString() == "control_request")
+                order << object.value("request").toObject().value("subtype").toString();
+        }
+        QCOMPARE(order, QStringList({"initialize", "set_model", "apply_flag_settings", "user"}));
+    }
 };
 
 QTEST_GUILESS_MAIN(ClaudeLiveTests)

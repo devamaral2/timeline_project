@@ -15,6 +15,9 @@ public:
     explicit FakeClaudeProcess(const ClaudeStartOptions &options, qint64 pid, QObject *parent = nullptr);
 
     const ClaudeStartOptions &options() const { return m_options; }
+    // A process held back by FakeClaudeCode::holdStart() runs only now (like the real one once
+    // the program is up): what was written meanwhile goes out, in order.
+    void startNow(qint64 pid) { markStarted(pid); }
 
     // ---- What the app wrote ----
     // Every line, parsed, in order (control requests, control responses and user
@@ -123,6 +126,9 @@ public:
     void setOnStart(std::function<void(FakeClaudeProcess *)> hook) { m_onStart = std::move(hook); }
     // Hold the setup check back, to see the state while it is asked.
     void holdSetup(bool hold);
+    // The next processes are not running yet (what is written to them waits) until the test
+    // calls `startNow(pid)` on them: the moment between launching the program and its being up.
+    void holdStart(bool hold) { m_holdStart = hold; }
 
     // ---- What happened ----
     const QList<FakeClaudeProcess *> &processes() const { return m_processes; }
@@ -139,6 +145,7 @@ private:
     QString m_answer;
     std::function<void(FakeClaudeProcess *)> m_onStart;
     bool m_holdSetup = false;
+    bool m_holdStart = false;
     QList<std::function<void()>> m_heldSetup;
     int m_setupChecks = 0;
     qint64 m_nextPid = 7001;

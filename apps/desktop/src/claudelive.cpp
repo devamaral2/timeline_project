@@ -175,7 +175,9 @@ void ClaudeLiveSession::prepare() {
 }
 
 void ClaudeLiveSession::deliver() {
-    if (m_held || m_restarting || !m_process || m_process->hasFinished())
+    // Messages stay here until the child is up: until then they cannot be taken back (a buffer
+    // inside the process object has no way out), and a model picked meanwhile must go first.
+    if (m_held || m_restarting || !m_process || !m_process->alive())
         return;
     const QList<Outgoing> out = m_outbox;
     m_outbox.clear();
@@ -278,7 +280,11 @@ void ClaudeLiveSession::ensureProcess() {
     connect(process, &ClaudeProcess::controlRequest, this, &ClaudeLiveSession::onControlRequest);
     connect(process, &ClaudeProcess::controlCancelled, &m_asks, &ClaudeAsks::withdraw);
     connect(process, &ClaudeProcess::finished, this, &ClaudeLiveSession::onFinished);
-    connect(process, &ClaudeProcess::started, this, [this](qint64 pid) { setPid(pid); });
+    connect(process, &ClaudeProcess::started, this, [this, process](qint64 pid) {
+        setPid(pid);
+        if (m_process == process)
+            deliver(); // what was sent while the program was starting
+    });
     connect(process, &ClaudeProcess::stderrText, this, [this](const QString &text) {
         m_stderr = (m_stderr + text).right(kStderrKept);
     });
@@ -645,7 +651,7 @@ void ClaudeLiveSession::setModel(const QString &value) {
     if (next == previous)
         return;
     m_options.model = next;
-    if (!alive()) {
+    if (!childAcceptsSettings()) {
         m_resolvedModel.clear(); // the next process starts with it
         emit changed();
         return;
@@ -674,7 +680,7 @@ void ClaudeLiveSession::setEffort(const QString &level) {
         return;
     const QString previous = m_options.effort;
     m_options.effort = level;
-    if (!alive()) {
+    if (!childAcceptsSettings()) {
         emit changed();
         return;
     }
@@ -694,6 +700,13 @@ void ClaudeLiveSession::setEffort(const QString &level) {
         }
     });
     emit changed();
+}
+
+// A child that is starting already has its launch arguments, so a later choice must be asked of it
+// too (the request waits in the process until it is up); no child, or one that is being replaced,
+// takes the options from the next start.
+bool ClaudeLiveSession::childAcceptsSettings() const {
+    return m_process && !m_process->hasFinished() && !m_restarting;
 }
 
 void ClaudeLiveSession::requestRestart() {
