@@ -6,6 +6,10 @@
 #   isso a estrategia e Recreate (nunca RollingUpdate).
 # - Sem Ingress, Tunnel ou Traefik: o Service e ClusterIP e a NetworkPolicy so
 #   aceita a API.
+# - O dashboard (9119) e o que o Hermes Desktop usa como Remote gateway. Nao e
+#   publicado: o acesso e um kubectl port-forward em 127.0.0.1 da VPS mais um
+#   tunel SSH pela tailnet (hermes-vps.md, Parte C). O login (basic auth) vem
+#   do Secret hermes-env; sem ele o dashboard nao sobe fora do loopback.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -40,10 +44,16 @@ spec:
           env:
             - {name: API_SERVER_ENABLED, value: "true"}
             - {name: API_SERVER_HOST, value: "0.0.0.0"}
+            # Dashboard (JSON-RPC/WebSocket) que o Hermes Desktop usa como Remote
+            # gateway. Usuario, senha e secret de assinatura vem do Secret hermes-env.
+            - {name: HERMES_DASHBOARD, value: "1"}
+            - {name: HERMES_DASHBOARD_HOST, value: "0.0.0.0"}
+            - {name: HERMES_DASHBOARD_PORT, value: "9119"}
           envFrom:
             - secretRef: {name: hermes-env}
           ports:
             - {containerPort: 8642}
+            - {containerPort: 9119}
           volumeMounts:
             - {name: data, mountPath: /opt/data}
           startupProbe:
@@ -73,7 +83,8 @@ spec:
   type: ClusterIP
   selector: {app: hermes}
   ports:
-    - {port: 8642, targetPort: 8642}
+    - {name: api, port: 8642, targetPort: 8642}
+    - {name: dashboard, port: 9119, targetPort: 9119}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

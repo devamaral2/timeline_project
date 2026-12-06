@@ -1,0 +1,16 @@
+# Unidade de USUARIO (systemd --user) na VPS. Encaminha o dashboard do pod do
+# Hermes para 127.0.0.1:9119; o Hermes Desktop chega nele por um tunel SSH.
+# Instalacao e uso: docs/runbook/hermes-vps.md, Parte C.
+[Unit]
+Description=Port-forward do dashboard do Hermes (pod -> 127.0.0.1:9119)
+After=network-online.target
+
+[Service]
+Environment=KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+# Morre quando o pod e recriado (atualizacao diaria); o Restart religa no pod novo.
+ExecStart=/usr/local/bin/kubectl -n braid port-forward --address 127.0.0.1 deploy/hermes 9119:9119
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -144,7 +144,8 @@ kubectl -n braid get secret hermes-env -o jsonpath='{.data}' | jq 'keys'
 
 Esperado: `secret/hermes-env created` e as três chaves listadas
 (`API_SERVER_KEY`, `MCP_TOKEN`, `OPENROUTER_API_KEY`). O Hermes lê a chave da API
-como `API_SERVER_KEY`, por isso o nome muda em relação ao 1Password.
+como `API_SERVER_KEY`, por isso o nome muda em relação ao 1Password. As três
+chaves do dashboard (`HERMES_DASHBOARD_BASIC_AUTH_*`) entram depois, na Parte C.
 
 ### A5. Criar o volume e configurar o Hermes antes de subir o gateway
 
@@ -478,6 +479,80 @@ surge na agenda e `/app` volta ao assistente normal.
 - **"O Hermes está desligado" (404):** `AI_AUTOMATION` não chegou à API; confira o campo e reinicie a API.
 - **"A IA está indisponível":** Hermes fora do ar, chave diferente entre o Secret
   `hermes-env` e o 1Password, ou turno acima de 150 s.
+
+---
+
+## Parte C: controlar este Hermes pelo Hermes Desktop
+
+O app desktop só conversa com o **dashboard** do Hermes (porta 9119), não com a
+API da 8642. O `hermes.yaml` já liga o dashboard (`HERMES_DASHBOARD=1`), mas ele
+só sobe fora do loopback com login: o usuário, a senha e a chave de assinatura
+vêm do Secret `hermes-env`. Nada disso é publicado na internet: o acesso é um
+`port-forward` em `127.0.0.1` da VPS mais um túnel SSH (pela tailnet) até o seu
+computador. O `hermes.yaml` é aplicado à mão, então o merge sozinho não liga nada.
+
+### C1. Acrescentar as credenciais ao Secret
+
+**Servidor:**
+
+```bash
+umask 077
+PASS=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')
+SECRET=$(python3 -c 'import secrets;print(secrets.token_hex(32))')
+printf 'usuario: admin\nsenha: %s\n' "$PASS" > ~/hermes-dashboard-credentials.txt
+python3 - "$PASS" "$SECRET" <<'EOF' | kubectl -n braid patch secret hermes-env --type merge --patch-file /dev/stdin
+import base64, json, sys
+b = lambda s: base64.b64encode(s.encode()).decode()
+print(json.dumps({"data": {
+  "HERMES_DASHBOARD_BASIC_AUTH_USERNAME": b("admin"),
+  "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": b(sys.argv[1]),
+  "HERMES_DASHBOARD_BASIC_AUTH_SECRET": b(sys.argv[2])}}))
+EOF
+unset PASS SECRET
+```
+
+O `SECRET` fixo mantém o login entre reinícios; sem ele você sai a cada
+atualização diária. Se o Secret for recriado do zero (A4), repita este passo.
+
+### C2. Aplicar o manifesto e deixar o port-forward de pé
+
+**Servidor**, com o `hermes.yaml` novo em `~/hermes-install` (como em A3; leve
+também `hermes-dashboard-forward.service`, no mesmo `scp`):
+
+```bash
+sudo install -m 0644 -o root -g root ~/hermes-install/hermes.yaml /opt/braid/k8s/hermes.yaml
+kubectl apply -f /opt/braid/k8s/hermes.yaml
+kubectl -n braid rollout status deploy/hermes --timeout=300s
+```
+
+Isto recria o pod uma vez (estratégia `Recreate`); o volume `/opt/data` mantém
+sessões e memória.
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp ~/hermes-install/hermes-dashboard-forward.service ~/.config/systemd/user/
+loginctl enable-linger "$USER"
+systemctl --user daemon-reload
+systemctl --user enable --now hermes-dashboard-forward.service
+curl -s http://127.0.0.1:9119/api/status | grep -o '"auth_required":[a-z]*'
+```
+
+Esperado: `"auth_required":true`.
+
+### C3. Conectar o app
+
+**Seu computador** (deixe aberto; troque o host pelo da VPS na tailnet):
+
+```bash
+ssh -N -L 9119:127.0.0.1:9119 <usuario>@<host-tailscale>
+```
+
+No app: Settings → Gateways → Add → Remote gateway, URL
+`http://127.0.0.1:9119`, **Sign in** com `admin` e a senha de
+`~/hermes-dashboard-credentials.txt`, **Save and reconnect**.
+
+Não use o caminho **SSH** do app: ele precisa de um binário `hermes` no host, e
+aqui o Hermes só existe dentro do pod.
 
 ---
 
