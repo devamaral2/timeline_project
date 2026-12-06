@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -33,7 +35,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -61,6 +66,7 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.LocalBraidBlackTheme
 import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
 import app.braid.mobile.core.designsystem.ProjectColorOptions
+import app.braid.mobile.core.designsystem.ProjectGlyphCategories
 import app.braid.mobile.core.designsystem.ProjectGlyphOptions
 import app.braid.mobile.core.designsystem.ProjectMark
 import app.braid.mobile.core.designsystem.SvgIcon
@@ -82,6 +88,7 @@ import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.TaskRecordSection
 import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import app.braid.mobile.ui.taskedit.TaskEditIcons
+import java.text.Normalizer
 
 /**
  * Os detalhes de um projeto (o `ProjectDetailScreen` do web), no molde dos outros detalhes: voltar para a tarefa ou o
@@ -335,7 +342,7 @@ private fun EmptyLine(text: String) {
     )
 }
 
-/** Seletor de glifo (grade 4×4) e cor específica (8 opções), com prévia ao vivo e opção automática. */
+/** Seletor de glifo (grade 6 colunas por categoria com busca) e cor específica (8 opções), com prévia ao vivo. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceForm(
@@ -349,6 +356,25 @@ private fun AppearanceForm(
     val previewColor = projectMarkColor(preview, dark, black)
     val enabled = !form.saving
     val cardShape = RoundedCornerShape(8.dp)
+    var glyphQuery by rememberSaveable { mutableStateOf("") }
+    val normalizedQuery = normalizeGlyphSearch(glyphQuery)
+    val filteredSections =
+        remember(normalizedQuery) {
+            ProjectGlyphCategories.mapNotNull { category ->
+                val categoryMatches = normalizedQuery.isNotEmpty() && normalizeGlyphSearch(category.label).contains(normalizedQuery)
+                val items =
+                    ProjectGlyphOptions.filter { option ->
+                        option.category == category.id &&
+                            (
+                                normalizedQuery.isEmpty() ||
+                                    categoryMatches ||
+                                    normalizeGlyphSearch(option.label).contains(normalizedQuery) ||
+                                    normalizeGlyphSearch(option.id).contains(normalizedQuery)
+                            )
+                    }
+                if (items.isEmpty()) null else category to items
+            }
+        }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
@@ -389,41 +415,85 @@ private fun AppearanceForm(
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
-            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (row in ProjectGlyphOptions.chunked(4)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (option in row) {
-                            val isSelected = form.glyph == option.id
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .height(40.dp)
-                                        .clip(RoundedCornerShape(5.dp))
-                                        .alpha(if (enabled) 1f else 0.6f)
-                                        .clickable(enabled = enabled, role = Role.Button) { actions.onSelectGlyph(option.id) }
-                                        .semantics {
-                                            contentDescription = option.label
-                                            selected = isSelected
-                                        },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                SvgIcon(
-                                    parts = projectGlyphParts(option.id),
-                                    size = 16.dp,
-                                    color = if (isSelected) previewColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    strokeWidth = 1.4f,
-                                    grid = 16f,
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextBox(
+                    value = glyphQuery,
+                    onValueChange = { glyphQuery = it },
+                    description = "Buscar glifo",
+                    placeholder = "Buscar glifo…",
+                    singleLine = true,
+                    enabled = enabled,
+                    capitalization = KeyboardCapitalization.None,
+                    minHeight = 40.dp,
+                )
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 280.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (filteredSections.isEmpty()) {
+                        Text(
+                            text = "Nenhum glifo encontrado.",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                        )
+                    } else {
+                        for ((category, items) in filteredSections) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = category.label,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 14.sp,
                                 )
-                                if (isSelected) {
-                                    Box(
-                                        Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .padding(bottom = 5.dp)
-                                            .width(14.dp)
-                                            .height(2.dp)
-                                            .background(previewColor, CircleShape),
-                                    )
+                                for (row in items.chunked(6)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        for (option in row) {
+                                            val isSelected = form.glyph == option.id
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .weight(1f)
+                                                        .height(40.dp)
+                                                        .clip(RoundedCornerShape(5.dp))
+                                                        .alpha(if (enabled) 1f else 0.6f)
+                                                        .clickable(enabled = enabled, role = Role.Button) {
+                                                            actions.onSelectGlyph(option.id)
+                                                        }.semantics {
+                                                            contentDescription = option.label
+                                                            selected = isSelected
+                                                        },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                SvgIcon(
+                                                    parts = projectGlyphParts(option.id),
+                                                    size = 16.dp,
+                                                    color = if (isSelected) previewColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    strokeWidth = 1.4f,
+                                                    grid = 16f,
+                                                )
+                                                if (isSelected) {
+                                                    Box(
+                                                        Modifier
+                                                            .align(Alignment.BottomCenter)
+                                                            .padding(bottom = 5.dp)
+                                                            .width(14.dp)
+                                                            .height(2.dp)
+                                                            .background(previewColor, CircleShape),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        repeat(6 - row.size) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -617,3 +687,10 @@ private fun <T> ProjectListSection(
         }
     }
 }
+
+private fun normalizeGlyphSearch(value: String): String =
+    Normalizer
+        .normalize(value, Normalizer.Form.NFD)
+        .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
+        .lowercase()
+        .trim()

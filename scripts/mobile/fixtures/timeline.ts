@@ -11,8 +11,8 @@ import {
 } from "../../../packages/timeline/src/index";
 import { briefDate } from "../../../apps/web/src/lib/dates/day-labels";
 import {
-  blackTheme, darkTheme, hueForTag, lightTheme, oklchToCss, PROJECT_COLORS, PROJECT_GLYPHS, projectGlyphId, projectHueOf,
-  type ProjectColorId, type ProjectGlyphId, tagColors, type Theme,
+  blackTheme, darkTheme, hueForTag, lightTheme, oklchToCss, PROJECT_COLORS, PROJECT_GLYPH_CATEGORIES, PROJECT_GLYPHS,
+  projectGlyphId, projectHueOf, type ProjectColorId, type ProjectGlyphId, tagColors, type Theme,
 } from "../../../packages/theme/src/index";
 
 type Case = { args: unknown[]; result: unknown };
@@ -68,6 +68,7 @@ interface ProjectMarkCase {
 const PROJECT_MARK_CASES: ProjectMarkCase[] = [
   ...PROJECT_NAMES.map((name) => ({ name, personal: name === "diario" })),
   { name: "timeline_project", personal: false, glyph: "knot", color: "teal" },
+  { name: "timeline_project", personal: false, glyph: "rocket", color: "blue" },
   { name: "timeline_project", personal: false, color: "neutral" },
   { name: "diario", personal: true, glyph: "sun", color: "teal" },
 ];
@@ -138,7 +139,8 @@ export function timelineFixtures(): Record<string, unknown> {
       toIsoMillis: cases((instant: string) => new Date(instant).toISOString(), INSTANTS.map((instant) => [instant] as [string])),
     },
     "project-marks": {
-      glyphs: PROJECT_GLYPHS.map(({ id, label, paths }) => ({ id, label, paths })),
+      categories: PROJECT_GLYPH_CATEGORIES.map(({ id, label }) => ({ id, label })),
+      glyphs: PROJECT_GLYPHS.map(({ id, label, category, paths }) => ({ id, label, category, paths })),
       colors: PROJECT_COLORS.map(({ id, label, hue }) => ({ id, label, hue })),
       light: PROJECT_MARK_CASES.map((entry) => projectMark(entry, lightTheme)),
       dark: PROJECT_MARK_CASES.map((entry) => projectMark(entry, darkTheme)),
