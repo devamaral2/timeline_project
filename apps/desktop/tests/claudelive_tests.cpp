@@ -918,6 +918,31 @@ private slots:
         QCOMPARE(rig.live->modelValue(), QString("claude-default-resolved"));
     }
 
+    void aWorktreeSessionIsNotRelaunchedInTheMainCheckoutBeforeItsFolderIsKnown() {
+        FakeClaudeCode code;
+        ClaudeConversation conversation;
+        ClaudeStartOptions options;
+        options.cwd = "/repos/proj";
+        options.useWorktree = true;
+        options.worktree = "feat-x";
+        ClaudeLiveSession live(&code, &conversation, options);
+        QSignalSpy initialized(&live, &ClaudeLiveSession::initialized);
+        live.send("first");
+        QTRY_COMPARE(initialized.count(), 1); // the child answered: the worktree is made, its folder not heard yet
+        QVERIFY(code.last()->options().useWorktree);
+        code.last()->finish(0);
+        live.send("again");
+        QCOMPARE(code.processes().size(), 1); // nothing runs in /repos/proj
+        QCOMPARE(live.error().value("kind").toString(), QString("worktree"));
+        QVERIFY(!live.running());
+        // Once the folder is known the session goes on in it, without making another worktree.
+        conversation.applyLine({{"type", "system"}, {"subtype", "init"}, {"cwd", "/repos/proj/.worktrees/feat-x"}});
+        live.retry();
+        QCOMPARE(code.processes().size(), 2);
+        QCOMPARE(code.last()->options().cwd, QString("/repos/proj/.worktrees/feat-x"));
+        QVERIFY(!code.last()->options().useWorktree);
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

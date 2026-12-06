@@ -321,9 +321,27 @@ void ClaudeLiveSession::ensureProcess() {
         return;
     ClaudeStartOptions options = m_options;
     if (m_worktreeDone && options.useWorktree) {
-        // The worktree of this session exists: work in it, do not make another.
-        if (const QString cwd = m_conversation->cwd(); !cwd.isEmpty())
-            m_options.cwd = cwd;
+        // The worktree of this session exists: work in it, do not make another. Its folder is
+        // known once the process has said where it runs; until then a launch without `-w` would
+        // run in the checkout the user meant to keep out of it, so none is made.
+        const QString cwd = m_conversation->cwd();
+        if (cwd.isEmpty() || cwd == m_options.cwd) {
+            const QString detail = QStringLiteral("The folder of this session's worktree is not known yet: not starting in the main checkout.");
+            const bool hadWork = hasUnansweredWork();
+            failUnansweredWork("worktree", detail, "worktree_unconfirmed");
+            if (m_error.isEmpty())
+                m_error = {{"kind", "worktree"}, {"detail", detail}, {"command", QString()},
+                           {"turnId", QString()}, {"retryable", true}};
+            m_turnOpen = false;
+            m_startedSinceResult = false;
+            m_queue.clear();
+            m_outbox.clear();
+            if (hadWork)
+                emit turnFinished(true, false);
+            emit changed();
+            return;
+        }
+        m_options.cwd = cwd;
         m_options.useWorktree = false;
         m_options.worktree.clear();
         options = m_options;
