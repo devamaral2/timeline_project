@@ -237,5 +237,15 @@ private:
     bool m_restartPending = false;  // a restart waits for the turn (and the queue) to end
     bool m_restarting = false;      // the old process was asked to leave, a new one follows
     bool m_resetSeen = false;       // `/clear`: the next new `session_id` is ours
+    // What the CLI last accepted of the three settings the chips change, and which request is
+    // the newest of each: a refusal of an older request must not undo a newer choice, and a
+    // refused choice returns to what was accepted, not to the choice before it.
+    QString m_confirmedMode;
+    QString m_confirmedModeOption;
+    QString m_confirmedModel;
+    QString m_confirmedEffort;
+    int m_modeSeq = 0;
+    int m_modelSeq = 0;
+    int m_effortSeq = 0;
     QTimer m_commit;
 };

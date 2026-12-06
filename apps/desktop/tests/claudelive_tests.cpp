@@ -32,6 +32,26 @@ QJsonObject delta(const QString &text) {
                                   {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}};
 }
 
+// The CLI answers the control requests of a subtype in the order given: "" accepts, else refuses.
+void answerRequests(FakeClaudeProcess *process, const QString &subtype, const QStringList &errorCodes) {
+    QStringList ids;
+    for (const QJsonObject &object : process->sent())
+        if (object.value("type").toString() == "control_request"
+            && object.value("request").toObject().value("subtype").toString() == subtype)
+            ids << object.value("request_id").toString();
+    QCOMPARE(ids.size(), errorCodes.size());
+    for (int i = 0; i < ids.size(); ++i) {
+        QJsonObject envelope{{"request_id", ids[i]}, {"subtype", errorCodes[i].isEmpty() ? "success" : "error"}};
+        if (!errorCodes[i].isEmpty()) {
+            envelope.insert("error_code", errorCodes[i]);
+            envelope.insert("error", "refused");
+        } else {
+            envelope.insert("response", QJsonObject());
+        }
+        process->emitLine({{"type", "control_response"}, {"response", envelope}});
+    }
+}
+
 } // namespace
 
 // The live `claude` of a session tab, on the fake client and the recorded streams.
@@ -346,6 +366,82 @@ private slots:
                 order << object.value("request").toObject().value("subtype").toString();
         }
         QCOMPARE(order, QStringList({"initialize", "set_model", "apply_flag_settings", "user"}));
+    }
+    void whenTwoModeChoicesAreRefusedTheChipReturnsToTheModeTheCliConfirmed() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setPermissionMode("plan");
+        rig.live->setPermissionMode("acceptEdits");
+        QCOMPARE(rig.live->permissionMode(), QString("acceptEdits"));
+        answerRequests(rig.process(), "set_permission_mode", {"invalid_mode", "invalid_mode"});
+        QCOMPARE(rig.live->permissionMode(), QString("default"));
+        QCOMPARE(rig.live->options().permissionMode, QString("default"));
+    }
+
+    void anAcceptedModeStaysWhenALaterChoiceIsRefused() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setPermissionMode("plan");
+        rig.live->setPermissionMode("acceptEdits");
+        answerRequests(rig.process(), "set_permission_mode", {"", "invalid_mode"});
+        QCOMPARE(rig.live->permissionMode(), QString("plan"));
+        QCOMPARE(rig.live->options().permissionMode, QString("plan"));
+    }
+
+    void anOlderModelRefusalDoesNotUndoANewerAcceptedChoice() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        QSignalSpy refused(rig.live.get(), &ClaudeLiveSession::settingRefused);
+        rig.live->setModel("model-b");
+        rig.live->setModel("model-c");
+        answerRequests(rig.process(), "set_model", {"not_found", ""});
+        QCOMPARE(rig.live->options().model, QString("model-c"));
+        QCOMPARE(refused.count(), 0); // the choice the user sees was accepted
+    }
+
+    void aRefusedModelChoiceReturnsToTheLastAcceptedOne() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setModel("model-b");
+        rig.live->setModel("model-c");
+        answerRequests(rig.process(), "set_model", {"", "not_found"});
+        QCOMPARE(rig.live->options().model, QString("model-b"));
+    }
+
+    void anOlderEffortRefusalDoesNotUndoANewerAcceptedChoice() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setEffort("low");
+        rig.live->setEffort("high");
+        answerRequests(rig.process(), "apply_flag_settings", {"invalid_effort", ""});
+        QCOMPARE(rig.live->effort(), QString("high"));
+    }
+
+    void aRefusedEffortChoiceReturnsToTheLastAcceptedOne() {
+        Rig rig;
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->setAnswerControl(false);
+        rig.live->setEffort("low");
+        rig.live->setEffort("high");
+        answerRequests(rig.process(), "apply_flag_settings", {"", "invalid_effort"});
+        QCOMPARE(rig.live->effort(), QString("low"));
     }
 };
 
