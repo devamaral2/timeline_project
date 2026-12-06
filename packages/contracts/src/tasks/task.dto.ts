@@ -4,7 +4,7 @@ import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSitua
 import type { ModelSelection } from "../agent/model.dto";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 
-/** Os 132 glifos predefinidos para a marca de um projeto (`@repo/theme`). */
+/** Os 144 glifos predefinidos para a marca de um projeto (`@repo/theme`). */
 export type ProjectGlyphId =
   // Formas
   | "knot"
@@ -19,6 +19,18 @@ export type ProjectGlyphId =
   | "spark"
   | "asterisk"
   | "circle_half"
+  | "square"
+  | "triangle"
+  | "pentagon"
+  | "octagon"
+  | "circle"
+  | "layers"
+  | "zigzag"
+  | "chevron"
+  | "dots"
+  | "cross"
+  | "slash"
+  | "arc"
   // Rostos e pessoas
   | "smile"
   | "smile_heart"

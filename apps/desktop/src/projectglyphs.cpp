@@ -11,7 +11,7 @@ struct Glyph {
     const char *path;
 };
 
-// The 132 glyphs of packages/theme/src/project-mark.ts, written as one path per
+// The 144 glyphs of packages/theme/src/project-mark.ts, written as one path per
 // glyph (16 x 16, stroked, never filled). The order matches PROJECT_GLYPHS.
 const QList<Glyph> &glyphs() {
     static const QList<Glyph> list{
@@ -45,6 +45,30 @@ const QList<Glyph> &glyphs() {
         {"circle_half",
          "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0ZM8 2.5V13.5M8 5.2L11.2 5.2M8 8L13.5 8M8 10.8L11.2 "
          "10.8"},
+        {"square",
+         "M3 3H13V13H3Z"},
+        {"triangle",
+         "M8 2.5L13.8 13H2.2Z"},
+        {"pentagon",
+         "M8 2.2L13.5 6.2L11.4 12.7H4.6L2.5 6.2Z"},
+        {"octagon",
+         "M5.4 2.5H10.6L13.5 5.4V10.6L10.6 13.5H5.4L2.5 10.6V5.4Z"},
+        {"circle",
+         "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z"},
+        {"layers",
+         "M8 2.2L14 6L8 9.8L2 6ZM2 9L8 12.8L14 9"},
+        {"zigzag",
+         "M2.5 5L6 11L9.5 5L13.5 11"},
+        {"chevron",
+         "M3.5 10.5L8 6L12.5 10.5"},
+        {"dots",
+         "M4 4h0.01M8 4h0.01M12 4h0.01M4 8h0.01M8 8h0.01M12 8h0.01M4 12h0.01M8 12h0.01M12 12h0.01"},
+        {"cross",
+         "M8 2.5V13.5M2.5 8H13.5"},
+        {"slash",
+         "M3 13L13 3"},
+        {"arc",
+         "M2.5 12.5a5.5 5.5 0 0 1 11 0"},
         {"smile",
          "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0ZM5.9 6.3V6.6M10.1 6.3V6.6M5.4 9.5a3 3 0 0 0 5.2 0"},
         {"smile_heart",
@@ -366,7 +390,7 @@ constexpr int kPulseGlyph = 6;
 // The named glyphs of the web's automatic hash, in NAMED_PROJECT_GLYPH_IDS order
 // (every glyph but `wave`), so a project without a chosen glyph draws the same
 // shape on the desktop, the web and Android.
-constexpr int kAutoGlyphs[] = {0, 1, 2, 3, 4, 5, 90, 66, 54, 24, 67, 7, 8, 9, 55};
+constexpr int kAutoGlyphs[] = {0, 1, 2, 3, 4, 5, 102, 78, 66, 36, 79, 7, 8, 9, 67};
 constexpr int kAutoGlyphCount = sizeof(kAutoGlyphs) / sizeof(kAutoGlyphs[0]);
 
 // The type hues of the web's artifact capsule (artifact-model.ts).

@@ -23,11 +23,13 @@ Android) com opções predefinidas: 16 glifos (`PROJECT_GLYPHS`) e 8 cores espec
 `0010_glifo_e_cor_do_projeto` acrescenta as colunas opcionais `glyph` e `color` na tabela `projects`, expostas via
 `ProjectDto` e atualizadas via `PATCH /api/projects/{id}`.
 
-No mesmo dia o catálogo cresceu para 132 glifos em 10 categorias (`PROJECT_GLYPH_CATEGORIES`: formas, rostos e pessoas,
+No mesmo dia o catálogo cresceu para 144 glifos em 10 categorias (`PROJECT_GLYPH_CATEGORIES`: formas, rostos e pessoas,
 natureza e clima, comida e bebida, atividades, lugares e viagens, objetos, tecnologia, plataformas e interface), com busca
 sem acentos na escolha. `NAMED_PROJECT_GLYPH_IDS` continua com os 15 glifos geométricos originais, então o glifo automático
-de um projeto que nunca escolheu um não muda; os 116 novos só entram pela escolha manual. O `CHECK` de `projects.glyph` é
-ampliado pela migration `0011_mais_glifos_do_projeto`, e `PROJECT_GLYPH_IDS` nos contratos, `PROJECT_GLYPHS` na API e o
+de um projeto que nunca escolheu um não muda; os 128 novos só entram pela escolha manual. O `CHECK` de `projects.glyph` é
+ampliado pelas migrations `0011_mais_glifos_do_projeto` e `0012_mais_formas_do_projeto` (esta acrescenta 12 formas
+geométricas: quadrado, triângulo, pentágono, octógono, círculo, camadas, zigue-zague, chevron, pontos, cruz, diagonal e
+arco). `PROJECT_GLYPH_IDS` nos contratos, `PROJECT_GLYPHS` na API e o
 catálogo do app Android (gerado de `packages/theme` por `scripts/mobile/generate-project-glyphs.ts`) seguem a mesma lista.
 
 ## Contexto

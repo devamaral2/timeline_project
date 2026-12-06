@@ -42,6 +42,18 @@ val ProjectGlyphOptions =
         ProjectGlyphOption("spark", "Faísca / estrela", "shapes"),
         ProjectGlyphOption("asterisk", "Asterisco", "shapes"),
         ProjectGlyphOption("circle_half", "Contraste / ciclo", "shapes"),
+        ProjectGlyphOption("square", "Quadrado / caixa", "shapes"),
+        ProjectGlyphOption("triangle", "Triângulo", "shapes"),
+        ProjectGlyphOption("pentagon", "Pentágono", "shapes"),
+        ProjectGlyphOption("octagon", "Octógono", "shapes"),
+        ProjectGlyphOption("circle", "Círculo", "shapes"),
+        ProjectGlyphOption("layers", "Camadas / pilha", "shapes"),
+        ProjectGlyphOption("zigzag", "Zigue-zague / onda", "shapes"),
+        ProjectGlyphOption("chevron", "Chevron / direção", "shapes"),
+        ProjectGlyphOption("dots", "Pontos / matriz", "shapes"),
+        ProjectGlyphOption("cross", "Cruz / soma", "shapes"),
+        ProjectGlyphOption("slash", "Diagonal / corte", "shapes"),
+        ProjectGlyphOption("arc", "Arco / ponte", "shapes"),
         ProjectGlyphOption("smile", "Sorriso", "people"),
         ProjectGlyphOption("smile_heart", "Apaixonado", "people"),
         ProjectGlyphOption("smile_wink", "Piscadela", "people"),
@@ -256,6 +268,56 @@ private val GlyphPathsById: Map<String, List<String>> =
                 "M8 5.2L11.2 5.2",
                 "M8 8L13.5 8",
                 "M8 10.8L11.2 10.8",
+            ),
+        "square" to
+            listOf(
+                "M3 3H13V13H3Z",
+            ),
+        "triangle" to
+            listOf(
+                "M8 2.5L13.8 13H2.2Z",
+            ),
+        "pentagon" to
+            listOf(
+                "M8 2.2L13.5 6.2L11.4 12.7H4.6L2.5 6.2Z",
+            ),
+        "octagon" to
+            listOf(
+                "M5.4 2.5H10.6L13.5 5.4V10.6L10.6 13.5H5.4L2.5 10.6V5.4Z",
+            ),
+        "circle" to
+            listOf(
+                "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z",
+            ),
+        "layers" to
+            listOf(
+                "M8 2.2L14 6L8 9.8L2 6Z",
+                "M2 9L8 12.8L14 9",
+            ),
+        "zigzag" to
+            listOf(
+                "M2.5 5L6 11L9.5 5L13.5 11",
+            ),
+        "chevron" to
+            listOf(
+                "M3.5 10.5L8 6L12.5 10.5",
+            ),
+        "dots" to
+            listOf(
+                "M4 4h0.01M8 4h0.01M12 4h0.01M4 8h0.01M8 8h0.01M12 8h0.01M4 12h0.01M8 12h" +
+                    "0.01M12 12h0.01",
+            ),
+        "cross" to
+            listOf(
+                "M8 2.5V13.5M2.5 8H13.5",
+            ),
+        "slash" to
+            listOf(
+                "M3 13L13 3",
+            ),
+        "arc" to
+            listOf(
+                "M2.5 12.5a5.5 5.5 0 0 1 11 0",
             ),
         "smile" to
             listOf(

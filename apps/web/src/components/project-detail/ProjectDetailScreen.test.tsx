@@ -228,6 +228,9 @@ test("filtra glifos sem distinguir acentos, permite escolher novo glifo e avisa 
   expect(coffeeButton).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Nó / entrelaçado" })).not.toBeInTheDocument();
 
+  fireEvent.change(search, { target: { value: "triangulo" } });
+  expect(screen.getByRole("button", { name: "Triângulo" })).toBeInTheDocument();
+
   fireEvent.change(search, { target: { value: "inexistente-xyz" } });
   expect(screen.getByText("Nenhum glifo encontrado.")).toBeInTheDocument();
 

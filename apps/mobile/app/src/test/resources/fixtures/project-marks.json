@@ -159,6 +159,103 @@
       ]
     },
     {
+      "id": "square",
+      "label": "Quadrado / caixa",
+      "category": "shapes",
+      "paths": [
+        "M3 3H13V13H3Z"
+      ]
+    },
+    {
+      "id": "triangle",
+      "label": "Triângulo",
+      "category": "shapes",
+      "paths": [
+        "M8 2.5L13.8 13H2.2Z"
+      ]
+    },
+    {
+      "id": "pentagon",
+      "label": "Pentágono",
+      "category": "shapes",
+      "paths": [
+        "M8 2.2L13.5 6.2L11.4 12.7H4.6L2.5 6.2Z"
+      ]
+    },
+    {
+      "id": "octagon",
+      "label": "Octógono",
+      "category": "shapes",
+      "paths": [
+        "M5.4 2.5H10.6L13.5 5.4V10.6L10.6 13.5H5.4L2.5 10.6V5.4Z"
+      ]
+    },
+    {
+      "id": "circle",
+      "label": "Círculo",
+      "category": "shapes",
+      "paths": [
+        "M2.5 8a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z"
+      ]
+    },
+    {
+      "id": "layers",
+      "label": "Camadas / pilha",
+      "category": "shapes",
+      "paths": [
+        "M8 2.2L14 6L8 9.8L2 6Z",
+        "M2 9L8 12.8L14 9"
+      ]
+    },
+    {
+      "id": "zigzag",
+      "label": "Zigue-zague / onda",
+      "category": "shapes",
+      "paths": [
+        "M2.5 5L6 11L9.5 5L13.5 11"
+      ]
+    },
+    {
+      "id": "chevron",
+      "label": "Chevron / direção",
+      "category": "shapes",
+      "paths": [
+        "M3.5 10.5L8 6L12.5 10.5"
+      ]
+    },
+    {
+      "id": "dots",
+      "label": "Pontos / matriz",
+      "category": "shapes",
+      "paths": [
+        "M4 4h0.01M8 4h0.01M12 4h0.01M4 8h0.01M8 8h0.01M12 8h0.01M4 12h0.01M8 12h0.01M12 12h0.01"
+      ]
+    },
+    {
+      "id": "cross",
+      "label": "Cruz / soma",
+      "category": "shapes",
+      "paths": [
+        "M8 2.5V13.5M2.5 8H13.5"
+      ]
+    },
+    {
+      "id": "slash",
+      "label": "Diagonal / corte",
+      "category": "shapes",
+      "paths": [
+        "M3 13L13 3"
+      ]
+    },
+    {
+      "id": "arc",
+      "label": "Arco / ponte",
+      "category": "shapes",
+      "paths": [
+        "M2.5 12.5a5.5 5.5 0 0 1 11 0"
+      ]
+    },
+    {
       "id": "smile",
       "label": "Sorriso",
       "category": "people",

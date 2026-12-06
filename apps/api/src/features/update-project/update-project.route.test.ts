@@ -74,7 +74,7 @@ test("lista de glifos da API coincide com os contratos e aceita novos glifos", a
   const { app, repository } = setup();
   const created = await repository.create("auth-user-1", "Braid");
 
-  for (const glyph of ["rocket", "terminal", "coffee"]) {
+  for (const glyph of ["rocket", "terminal", "coffee", "triangle", "layers"]) {
     const res = await patch(app, created.id, { glyph });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: created.id, glyph });
