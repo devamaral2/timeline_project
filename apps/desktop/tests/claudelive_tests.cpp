@@ -443,6 +443,58 @@ private slots:
         answerRequests(rig.process(), "apply_flag_settings", {"", "invalid_effort"});
         QCOMPARE(rig.live->effort(), QString("low"));
     }
+    void aChildThatRefusesInitializationIsReportedAndReplacedOnRetry() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) {
+            process->setControlError("initialize", "invalid_request", "initialize failed");
+        });
+        QSignalSpy changes(rig.live.get(), &ClaudeLiveSession::changed);
+        rig.live->prepare();
+        FakeClaudeProcess *first = rig.process();
+        QTRY_VERIFY(first->terminated());
+        QCOMPARE(rig.live->error().value("kind").toString(), QString("process"));
+        QVERIFY(rig.live->error().value("detail").toString().contains("initialize failed"));
+        QVERIFY(rig.live->error().value("turnId").toString().isEmpty());
+        QVERIFY(rig.live->error().value("retryable").toBool());
+        first->finish(143); // the SIGTERM took effect
+        QCOMPARE(rig.live->state(), QString("ended"));
+        QVERIFY(!rig.live->error().isEmpty());
+        rig.code.setOnStart({});
+        rig.live->start(); // the strip's "try again"
+        QCOMPARE(rig.code.processes().size(), 2);
+        QTRY_COMPARE(rig.live->state(), QString("idle"));
+        QVERIFY(rig.live->error().isEmpty());
+    }
+
+    void aSessionDestroyedWhileInitializeIsPendingIsNotTouchedWhenTheChildAnswers() {
+        FakeClaudeCode code;
+        ClaudeConversation conversation;
+        ClaudeStartOptions options;
+        options.cwd = "/home/user/project";
+        options.resumeId = "982c6625-8a7f-47dd-8aa3-3dcaad5ad435";
+        FakeClaudeProcess *child = nullptr;
+        code.setOnStart([&](FakeClaudeProcess *process) {
+            process->setAnswerControl(false);
+            child = process;
+        });
+        auto live = std::make_unique<ClaudeLiveSession>(&code, &conversation, options);
+        live->prepare();
+        QVERIFY(child);
+        live->close(); // the tab closes: the child is left to leave by itself
+        const QStringList ids = [&] {
+            QStringList out;
+            for (const QJsonObject &object : child->sent())
+                out << object.value("request_id").toString();
+            return out;
+        }();
+        live.reset(); // the session is gone while the child still owes its answers
+        for (const QString &id : ids)
+            child->emitLine({{"type", "control_response"},
+                             {"response", QJsonObject{{"request_id", id}, {"subtype", "success"},
+                                                      {"response", QJsonObject{{"commands", QJsonArray()}}}}}});
+        child->finish(0);
+        QVERIFY(true); // nothing crashed: the callbacks left the destroyed session alone
+    }
 };
 
 QTEST_GUILESS_MAIN(ClaudeLiveTests)

@@ -194,6 +194,7 @@ private:
     void commitNow();
     void worktreeStartTimedOut();
     void markHeard();
+    void onInitializeReply(const ClaudeControlReply &reply);
 
     ClaudeCode *m_code;
     ClaudeConversation *m_conversation;

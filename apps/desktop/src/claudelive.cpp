@@ -305,18 +305,37 @@ void ClaudeLiveSession::ensureProcess() {
         m_worktreeTimer.start(m_worktreeTimeoutMs);
         m_elapsedTimer.start();
     }
-    process->request("initialize", {}, [this, process](const ClaudeControlReply &reply) {
-        if (m_process != process || !reply.ok)
+    // The callbacks live in the process, which can outlive this session (a tab closed while the
+    // child still owes an answer): they check that the session is still there.
+    QPointer<ClaudeLiveSession> self(this);
+    process->request("initialize", {}, [self, process](const ClaudeControlReply &reply) {
+        if (!self || self->m_process != process)
             return;
-        markHeard();
-        m_initialize = reply.response;
-        m_initialize.remove("account"); // the user's e-mail and plan: never kept
-        noteMode(m_initialize.value("current_permission_mode").toString());
-        m_hasCommandList = false;       // this process' own announcement is the list now
-        m_ready = true;
-        emit initialized();
-        emit changed();
+        self->onInitializeReply(reply);
     });
+    emit changed();
+}
+
+void ClaudeLiveSession::onInitializeReply(const ClaudeControlReply &reply) {
+    ClaudeProcess *process = m_process;
+    if (!reply.ok) {
+        // A child that answers `initialize` with an error stays up and says nothing more: it is
+        // of no use, so it is reported and sent away; the next start replaces it.
+        if (reply.errorCode != "process_exited" && process && !process->hasFinished()) {
+            m_error = {{"kind", "process"}, {"detail", reply.error}, {"command", QString()},
+                       {"turnId", QString()}, {"retryable", true}};
+            process->terminate();
+            emit changed();
+        }
+        return;
+    }
+    markHeard();
+    m_initialize = reply.response;
+    m_initialize.remove("account"); // the user's e-mail and plan: never kept
+    noteMode(m_initialize.value("current_permission_mode").toString());
+    m_hasCommandList = false;       // this process' own announcement is the list now
+    m_ready = true;
+    emit initialized();
     emit changed();
 }
 
@@ -357,19 +376,20 @@ bool ClaudeLiveSession::setPermissionMode(const QString &mode) {
     if (m_process && !m_process->hasFinished()) {
         ClaudeProcess *process = m_process;
         const int seq = ++m_modeSeq;
-        process->request("set_permission_mode", {{"mode", mode}}, [this, process, mode, seq](const ClaudeControlReply &reply) {
-            if (m_process != process)
+        QPointer<ClaudeLiveSession> self(this);
+        process->request("set_permission_mode", {{"mode", mode}}, [self, process, mode, seq](const ClaudeControlReply &reply) {
+            if (!self || self->m_process != process)
                 return;
             if (reply.ok) {
-                m_confirmedMode = mode;
-                m_confirmedModeOption = mode;
+                self->m_confirmedMode = mode;
+                self->m_confirmedModeOption = mode;
                 return;
             }
-            if (seq != m_modeSeq)
+            if (seq != self->m_modeSeq)
                 return; // a newer choice was made since: it answers for the chip
-            m_permissionMode = m_confirmedMode; // the process refused: the chip says what it really is
-            m_options.permissionMode = m_confirmedModeOption;
-            emit changed();
+            self->m_permissionMode = self->m_confirmedMode; // the process refused: the chip says what it really is
+            self->m_options.permissionMode = self->m_confirmedModeOption;
+            emit self->changed();
         });
     } else {
         m_confirmedMode = mode; // the next process starts in it
@@ -680,24 +700,25 @@ void ClaudeLiveSession::setModel(const QString &value) {
         return;
     }
     QPointer<ClaudeProcess> process = m_process;
+    QPointer<ClaudeLiveSession> self(this);
     const int seq = ++m_modelSeq;
     m_process->request("set_model", {{"model", next.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(next)}},
-                       [this, process, next, seq](const ClaudeControlReply &reply) {
-        if (!process || m_process != process)
+                       [self, process, next, seq](const ClaudeControlReply &reply) {
+        if (!self || !process || self->m_process != process)
             return;
         if (reply.ok) {
-            m_confirmedModel = next;
-            if (seq == m_modelSeq)
-                m_resolvedModel = str(reply.response.value("model"));
-            emit changed();
+            self->m_confirmedModel = next;
+            if (seq == self->m_modelSeq)
+                self->m_resolvedModel = str(reply.response.value("model"));
+            emit self->changed();
         } else if (reply.errorCode == "not_found" || reply.errorCode.startsWith("invalid")) {
-            if (seq != m_modelSeq)
+            if (seq != self->m_modelSeq)
                 return; // a newer choice answers for the picker
-            m_options.model = m_confirmedModel; // it did not take it, and the old one is still in use
-            emit settingRefused("model", reply.error);
-            emit changed();
+            self->m_options.model = self->m_confirmedModel; // it did not take it, and the old one is still in use
+            emit self->settingRefused("model", reply.error);
+            emit self->changed();
         } else if (reply.errorCode != "process_exited") {
-            requestRestart();
+            self->requestRestart();
         }
     });
     emit changed();
@@ -713,23 +734,24 @@ void ClaudeLiveSession::setEffort(const QString &level) {
         return;
     }
     QPointer<ClaudeProcess> process = m_process;
+    QPointer<ClaudeLiveSession> self(this);
     const int seq = ++m_effortSeq;
     m_process->request("apply_flag_settings", {{"settings", QJsonObject{{"effortLevel", level}}}},
-                       [this, process, level, seq](const ClaudeControlReply &reply) {
-        if (!process || m_process != process)
+                       [self, process, level, seq](const ClaudeControlReply &reply) {
+        if (!self || !process || self->m_process != process)
             return;
         if (reply.ok) {
-            m_confirmedEffort = level;
+            self->m_confirmedEffort = level;
             return;
         }
         if (reply.errorCode.startsWith("invalid")) {
-            if (seq != m_effortSeq)
+            if (seq != self->m_effortSeq)
                 return;
-            m_options.effort = m_confirmedEffort;
-            emit settingRefused("effort", reply.error);
-            emit changed();
+            self->m_options.effort = self->m_confirmedEffort;
+            emit self->settingRefused("effort", reply.error);
+            emit self->changed();
         } else if (reply.errorCode != "process_exited") {
-            requestRestart();
+            self->requestRestart();
         }
     });
     emit changed();
