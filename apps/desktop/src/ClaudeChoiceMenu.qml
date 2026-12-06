@@ -6,8 +6,9 @@ import QtQuick.Layouts
 // `picked(value)`. With no rows it says `emptyText` (the session has not announced them yet).
 // The objectNames of the parts are made from `kind`: `claude<Kind>Menu`, `...List`, `...Loading`,
 // `...Option_<value>` are set by the wrappers through `listName`, `loadingName` and `optionPrefix`.
-// The keyboard: the list takes it when it opens (on the row in use), Up and Down move between the
-// rows, Return, Enter and Space pick the one it is on.
+// The keyboard: the list takes it when it opens (on the row in use, scrolled into view), Up and
+// Down move between the rows (the list scrolls to the one they reach), Return, Enter and Space pick
+// the one it is on. A screen reader's "press" picks a row too.
 Rectangle {
     id: root
 
@@ -18,24 +19,50 @@ Rectangle {
     property string optionPrefix
     signal picked(string value)
 
+    // The menu has just opened and the keyboard has not been given to a row yet: the rows may
+    // arrive after it (the session announces them later). Once a row has it, or the user went
+    // elsewhere, a new list of choices leaves the keyboard where it is (typing in the composer
+    // goes on while the session reports).
+    property bool wantsFocus: false
+
+    // The keyboard goes to the row at `at`, scrolled into view first: a row outside the part
+    // the list draws does not exist yet (`itemAtIndex` is null for it).
+    function focusIndex(at) {
+        if (at < 0 || at >= choices.length)
+            return false;
+        list.positionViewAtIndex(at, ListView.Contain);
+        const row = list.itemAtIndex(at);
+        if (!row)
+            return false;
+        row.forceActiveFocus(Qt.TabFocusReason);
+        return true;
+    }
+
     // The keyboard goes to the row in use (the first when none is), unless it is already in the list.
     function focusRow() {
+        if (!wantsFocus)
+            return;
         let focused = Window.window ? Window.window.activeFocusItem : null;
         while (focused) {
-            if (focused === root)
+            if (focused === root) {
+                wantsFocus = false;
                 return;
+            }
             focused = focused.parent;
         }
         let at = 0;
         for (let i = 0; i < choices.length; ++i)
             if (choices[i].current)
                 at = i;
-        const row = list.itemAtIndex(at);
-        if (row)
-            row.forceActiveFocus(Qt.TabFocusReason);
+        if (focusIndex(at))
+            wantsFocus = false;
     }
-    onVisibleChanged: if (visible) Qt.callLater(focusRow)
-    onChoicesChanged: if (visible) Qt.callLater(focusRow)
+    onVisibleChanged: {
+        wantsFocus = visible;
+        if (visible)
+            Qt.callLater(focusRow);
+    }
+    onChoicesChanged: if (visible && wantsFocus) Qt.callLater(focusRow)
 
     height: choices.length === 0 ? 40 : Math.min(list.contentHeight, 250) + 12
     radius: Math.min(8, theme.radius)
@@ -80,19 +107,12 @@ Rectangle {
             Keys.onReturnPressed: root.picked(choice.modelData.value)
             Keys.onEnterPressed: root.picked(choice.modelData.value)
             Keys.onSpacePressed: root.picked(choice.modelData.value)
-            Keys.onDownPressed: {
-                const next = list.itemAtIndex(choice.index + 1);
-                if (next)
-                    next.forceActiveFocus(Qt.TabFocusReason);
-            }
-            Keys.onUpPressed: {
-                const previous = list.itemAtIndex(choice.index - 1);
-                if (previous)
-                    previous.forceActiveFocus(Qt.TabFocusReason);
-            }
+            Keys.onDownPressed: root.focusIndex(choice.index + 1)
+            Keys.onUpPressed: root.focusIndex(choice.index - 1)
 
             Accessible.role: Accessible.Button
             Accessible.name: choice.modelData.name
+            Accessible.onPressAction: root.picked(choice.modelData.value)
 
             RowLayout {
                 anchors.fill: parent

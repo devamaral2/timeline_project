@@ -1,3 +1,4 @@
+#include <QAccessible>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSignalSpy>
@@ -314,6 +315,67 @@ private slots:
         QVERIFY(focusOn(o.h.find("claudeEffortOption_medium")));
         o.h.key(Qt::Key_Space);
         QTRY_COMPARE(o.process()->requests("apply_flag_settings").size(), 1);
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    // Twenty models: far more rows than the menu shows at once.
+    static void announceManyModels(FakeClaudeProcess *p) {
+        QJsonObject reply = claudeInitializeReply();
+        QJsonArray models;
+        for (int i = 0; i < 20; ++i)
+            models << QJsonObject{{"value", QString("model-%1").arg(i)}, {"displayName", QString("Model %1").arg(i)},
+                                  {"description", "d"}, {"supportsEffort", false}};
+        reply.insert("models", models);
+        p->setControlReply("initialize", reply);
+    }
+
+    void aLongModelListCanBeWalkedToItsLastRowFromTheKeyboard() {
+        Open o;
+        o.h.claudeCode.setOnStart(&announceManyModels);
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeModel"));
+        QVERIFY(focusOn(o.h.find("composerClaudeModel")));
+        o.h.key(Qt::Key_Return);
+        QTRY_VERIFY(laidOut(o.h, "claudeModelOption_model-0"));
+        QTRY_VERIFY(o.h.find("claudeModelOption_model-0")->hasActiveFocus());
+        for (int i = 0; i < 19; ++i) {
+            o.h.key(Qt::Key_Down);
+            QTest::qWait(5);
+        }
+        o.h.key(Qt::Key_Return);
+        QTRY_COMPARE(o.process()->requests("set_model").size(), 1);
+        QCOMPARE(o.process()->requests("set_model").first().value("model").toString(), QString("model-19"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void typingInTheComposerWhileAMenuIsOpenKeepsTheKeyboardThere() {
+        Open o;
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeModel"));
+        o.h.click(o.h.find("composerClaudeModel"));
+        QTRY_VERIFY(laidOut(o.h, "claudeModelMenu"));
+        QTRY_VERIFY(laidOut(o.h, "claudeModelOption_sonnet"));
+        QTest::qWait(100);
+        QVERIFY(focusOn(o.h.find("composerInput"))); // the user goes back to the box while the menu stays open
+        o.h.type("hello there");
+        QTest::qWait(100);
+        QVERIFY(o.h.find("composerInput")->hasActiveFocus());
+        QCOMPARE(o.h.chat.draft(), QString("hello there"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void aScreenReaderCanPressARowOfTheModelList() {
+        Open o;
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeModel"));
+        o.h.click(o.h.find("composerClaudeModel"));
+        QTRY_VERIFY(laidOut(o.h, "claudeModelOption_haiku"));
+        QAccessibleInterface *row = QAccessible::queryAccessibleInterface(o.h.find("claudeModelOption_haiku"));
+        QVERIFY(row);
+        QCOMPARE(row->role(), QAccessible::Button);
+        QAccessibleActionInterface *actions = row->actionInterface();
+        QVERIFY(actions);
+        QVERIFY(actions->actionNames().contains(QAccessibleActionInterface::pressAction()));
+        actions->doAction(QAccessibleActionInterface::pressAction());
+        QTRY_COMPARE(o.process()->requests("set_model").size(), 1);
+        QCOMPARE(o.process()->requests("set_model").first().value("model").toString(), QString("haiku"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 };
