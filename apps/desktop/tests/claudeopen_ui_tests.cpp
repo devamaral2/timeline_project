@@ -44,6 +44,20 @@ QByteArray savedLine(const QString &id, const QString &cwd) {
            + "\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n";
 }
 
+// The keyboard is on this item (Tab would have brought it there).
+bool focusOn(QQuickItem *item) {
+    if (!item)
+        return false;
+    item->forceActiveFocus(Qt::TabFocusReason);
+    return QTest::qWaitFor([item] { return item->hasActiveFocus(); }, 2000);
+}
+
+// The ring the item draws while the keyboard is on it.
+bool ringShown(QQuickItem *item) {
+    QQuickItem *ring = testsupport::item(item, "focusRing");
+    return ring && ring->isVisible();
+}
+
 } // namespace
 
 // Ctrl+O in the window (ticket 277): the folder, the name and the worktree, the confirmation, and the
@@ -257,6 +271,26 @@ private slots:
         }());
         QTRY_VERIFY(!o.h.shown("claudeStartError"));
         QTRY_VERIFY(laidOut(o.h, "claudeStartText"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+    void theWorktreeOptionAndTheButtonsOfTheChoiceWorkFromTheKeyboard() {
+        Open o;
+        o.ctrlO();
+        QTRY_VERIFY(laidOut(o.h, "openFolderRecent-0"));
+        o.h.click(o.h.find("openFolderRecent-0"));
+        QTRY_VERIFY(laidOut(o.h, "openFolderWorktree"));
+        QQuickItem *worktree = o.h.find("openFolderWorktree");
+        QVERIFY(focusOn(worktree));
+        QVERIFY(ringShown(worktree));
+        o.h.key(Qt::Key_Space);
+        QVERIFY(o.h.claudeOpen.useWorktree());
+        o.h.key(Qt::Key_Space);
+        QVERIFY(!o.h.claudeOpen.useWorktree());
+        QQuickItem *cancel = o.h.find("openFolderCancel");
+        QVERIFY(focusOn(cancel));
+        QVERIFY(ringShown(cancel));
+        o.h.key(Qt::Key_Return);
+        QTRY_VERIFY(!o.h.shown("openFolder"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 };

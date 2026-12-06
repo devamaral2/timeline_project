@@ -4,8 +4,8 @@ import QtQuick.Layouts
 // One Claude Code Session in the Claude mode of the left bar: its state mark,
 // the name and the time of the last activity on the first line; for a session
 // open now its state and where it runs (terminal, Claude app, Candeia) on the
-// second; and the git branch. `row` is a ClaudeSessions row; a click asks
-// for the session (`workspace.openClaudeSession`).
+// second; and the git branch. `row` is a ClaudeSessions row; a click, or Return, Enter
+// or Space with the keyboard on it, asks for the session (`workspace.openClaudeSession`).
 Rectangle {
     id: root
 
@@ -35,6 +35,11 @@ Rectangle {
     objectName: "claudeRow-" + rowId
     implicitHeight: content.implicitHeight + 20
     color: hover.hovered ? theme.surface : "transparent"
+
+    activeFocusOnTab: true
+    Keys.onReturnPressed: workspace.openClaudeSession(root.rowId)
+    Keys.onEnterPressed: workspace.openClaudeSession(root.rowId)
+    Keys.onSpacePressed: workspace.openClaudeSession(root.rowId)
 
     Accessible.role: Accessible.Button
     Accessible.name: row ? row.title : ""
@@ -149,5 +154,8 @@ Rectangle {
     }
     TapHandler {
         onTapped: workspace.openClaudeSession(root.rowId)
+    }
+    FocusRing {
+        control: root
     }
 }

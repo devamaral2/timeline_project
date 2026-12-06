@@ -208,6 +208,16 @@ Rectangle {
                             border.width: 1
                             border.color: picked ? theme.brand : theme.border
 
+                            function choose() {
+                                if (root.pending)
+                                    chat.chooseClaudeOption(root.card.id, questionBlock.index, modelData.label);
+                            }
+
+                            activeFocusOnTab: root.pending
+                            Keys.onReturnPressed: choose()
+                            Keys.onEnterPressed: choose()
+                            Keys.onSpacePressed: choose()
+
                             Accessible.role: Accessible.Button
                             Accessible.name: modelData.label
 
@@ -240,7 +250,11 @@ Rectangle {
                             }
                             TapHandler {
                                 enabled: root.pending
-                                onTapped: chat.chooseClaudeOption(root.card.id, questionBlock.index, option.modelData.label)
+                                onTapped: option.choose()
+                            }
+                            FocusRing {
+                                control: option
+                                cornerRadius: option.radius
                             }
                         }
                     }
@@ -281,6 +295,11 @@ Rectangle {
                     border.width: 1
                     border.color: theme.brand
 
+                    activeFocusOnTab: root.pending
+                    Keys.onReturnPressed: if (root.pending) chat.setClaudeOther(root.card.id, questionBlock.index, "")
+                    Keys.onEnterPressed: if (root.pending) chat.setClaudeOther(root.card.id, questionBlock.index, "")
+                    Keys.onSpacePressed: if (root.pending) chat.setClaudeOther(root.card.id, questionBlock.index, "")
+
                     Accessible.role: Accessible.Button
                     Accessible.name: pickedLabel.text
 
@@ -299,6 +318,10 @@ Rectangle {
                     }
                     TapHandler {
                         onTapped: chat.setClaudeOther(root.card.id, questionBlock.index, "")
+                    }
+                    FocusRing {
+                        control: otherPicked
+                        cornerRadius: otherPicked.radius
                     }
                 }
             }

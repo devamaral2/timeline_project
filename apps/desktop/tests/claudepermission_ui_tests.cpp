@@ -23,6 +23,20 @@ bool laidOut(const Harness &h, const QString &name) {
     return h.shown(name) && item->width() > 0 && item->height() > 0;
 }
 
+// The keyboard is on this item (Tab would have brought it there).
+bool focusOn(QQuickItem *item) {
+    if (!item)
+        return false;
+    item->forceActiveFocus(Qt::TabFocusReason);
+    return QTest::qWaitFor([item] { return item->hasActiveFocus(); }, 2000);
+}
+
+// The ring the item draws while the keyboard is on it.
+bool ringShown(QQuickItem *item) {
+    QQuickItem *ring = testsupport::item(item, "focusRing");
+    return ring && ring->isVisible();
+}
+
 } // namespace
 
 // Permission, question and plan cards and the mode chip in the window (ticket 274).
@@ -256,6 +270,41 @@ private slots:
         QTRY_VERIFY(o.h.chat.activeKind() == "task");
         QTest::qWait(50);
         QVERIFY(!o.h.shown("composerMode"));
+    }
+    void aPermissionCardAndAQuestionCardAnswerFromTheKeyboard() {
+        Open o(CLAUDE_STREAM("c_write_allow"));
+        o.type("Write c1.txt");
+        const QString id = o.card();
+        QQuickItem *allow = o.h.find("claudeCardAllow_" + id);
+        QVERIFY(focusOn(allow));
+        QVERIFY(ringShown(allow));
+        o.h.key(Qt::Key_Return);
+        QTRY_COMPARE(o.process()->responseTo(id).value("response").toObject().value("behavior").toString(), QString("allow"));
+
+        Open q(CLAUDE_STREAM("j_ask_user_question"));
+        q.type("ask me");
+        const QString question = q.card();
+        QQuickItem *blue = q.h.find("claudeCardOption_" + question + "_0_Blue");
+        QVERIFY(focusOn(blue));
+        QVERIFY(ringShown(blue));
+        q.h.key(Qt::Key_Space);
+        QTRY_COMPARE(q.process()->responseTo(question).value("response").toObject().value("updatedInput").toObject()
+                         .value("answers").toObject().value("Which color do you prefer?").toString(), QString("Blue"));
+    }
+
+    void theModeChipAndItsListWorkFromTheKeyboard() {
+        Open o;
+        QTRY_VERIFY(laidOut(o.h, "composerMode"));
+        QVERIFY(focusOn(o.h.find("composerMode")));
+        QVERIFY(ringShown(o.h.find("composerMode")));
+        o.h.key(Qt::Key_Return);
+        QTRY_VERIFY(laidOut(o.h, "composerModePopover"));
+        QQuickItem *plan = o.h.find("composerModeOption_plan");
+        QVERIFY(focusOn(plan));
+        o.h.key(Qt::Key_Space);
+        QTRY_COMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Plan"));
+        QVERIFY(!o.h.shown("composerModePopover"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
     }
 };
 

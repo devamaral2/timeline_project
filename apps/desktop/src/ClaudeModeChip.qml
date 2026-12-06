@@ -34,6 +34,11 @@ Rectangle {
     border.width: 1
     border.color: theme.border
 
+    activeFocusOnTab: true
+    Keys.onReturnPressed: chip.open = !chip.open
+    Keys.onEnterPressed: chip.open = !chip.open
+    Keys.onSpacePressed: chip.open = !chip.open
+
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Permission mode: %1").arg(modeName)
 
@@ -58,6 +63,10 @@ Rectangle {
     }
     TapHandler {
         onTapped: chip.open = !chip.open
+    }
+    FocusRing {
+        control: chip
+        cornerRadius: chip.radius
     }
 
     Rectangle {
@@ -97,6 +106,16 @@ Rectangle {
                     radius: Math.min(4, theme.radius)
                     color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
+                    function pick() {
+                        chat.setClaudePermissionMode(choice.modelData.id);
+                        chip.open = false;
+                    }
+
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: pick()
+                    Keys.onEnterPressed: pick()
+                    Keys.onSpacePressed: pick()
+
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.name
 
@@ -135,10 +154,11 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                     }
                     TapHandler {
-                        onTapped: {
-                            chat.setClaudePermissionMode(choice.modelData.id);
-                            chip.open = false;
-                        }
+                        onTapped: choice.pick()
+                    }
+                    FocusRing {
+                        control: choice
+                        cornerRadius: choice.radius
                     }
                 }
             }

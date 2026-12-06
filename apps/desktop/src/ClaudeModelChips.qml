@@ -16,7 +16,12 @@ RowLayout {
     spacing: 6
 
     Rectangle {
+        id: modelChip
         objectName: "composerClaudeModel"
+        activeFocusOnTab: true
+        Keys.onReturnPressed: root.menuRequested()
+        Keys.onEnterPressed: root.menuRequested()
+        Keys.onSpacePressed: root.menuRequested()
         implicitWidth: modelLabel.implicitWidth + 20
         implicitHeight: 28
         radius: Math.min(4, theme.radius)
@@ -42,14 +47,23 @@ RowLayout {
         TapHandler {
             onTapped: root.menuRequested()
         }
+        FocusRing {
+            control: modelChip
+            cornerRadius: modelChip.radius
+        }
         ToolTip.visible: modelHover.hovered
         ToolTip.text: qsTr("Model of this session (/model)")
         ToolTip.delay: 700
     }
 
     Rectangle {
+        id: effortChip
         objectName: "composerClaudeEffort"
         visible: root.info.efforts.length > 0
+        activeFocusOnTab: visible
+        Keys.onReturnPressed: root.effortMenuRequested()
+        Keys.onEnterPressed: root.effortMenuRequested()
+        Keys.onSpacePressed: root.effortMenuRequested()
         implicitWidth: effortLabel.implicitWidth + 20
         implicitHeight: 28
         radius: Math.min(4, theme.radius)
@@ -74,6 +88,10 @@ RowLayout {
         }
         TapHandler {
             onTapped: root.effortMenuRequested()
+        }
+        FocusRing {
+            control: effortChip
+            cornerRadius: effortChip.radius
         }
         ToolTip.visible: effortHover.hovered
         ToolTip.text: qsTr("Reasoning effort of this session")

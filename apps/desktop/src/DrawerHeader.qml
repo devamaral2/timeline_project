@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // The top of a collapsible drawer of a list (ListDrawer, ClaudeDrawer): a divider, then a header
-// with a chevron, the title and the count. A tap on it emits `toggled`. Named after the drawer
+// with a chevron, the title and the count. A tap on it (or Return, Enter or Space with the keyboard on it) emits `toggled`. Named after the drawer
 // it belongs to: the header is `<name>Header`, the count `<name>Count`.
 ColumnLayout {
     id: root
@@ -20,9 +20,14 @@ ColumnLayout {
         Layout.topMargin: 8
     }
     Item {
+        id: header
         objectName: root.name + "Header"
         Layout.fillWidth: true
         implicitHeight: 34
+        activeFocusOnTab: true
+        Keys.onReturnPressed: root.toggled()
+        Keys.onEnterPressed: root.toggled()
+        Keys.onSpacePressed: root.toggled()
         Accessible.role: Accessible.Button
         Accessible.name: root.title
 
@@ -75,6 +80,9 @@ ColumnLayout {
         }
         TapHandler {
             onTapped: root.toggled()
+        }
+        FocusRing {
+            control: header
         }
     }
 }

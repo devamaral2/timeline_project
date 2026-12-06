@@ -38,6 +38,20 @@ void collectTexts(QQuickItem *item, QStringList *texts) {
         collectTexts(child, texts);
 }
 
+// The keyboard is on this item (Tab would have brought it there).
+bool focusOn(QQuickItem *item) {
+    if (!item)
+        return false;
+    item->forceActiveFocus(Qt::TabFocusReason);
+    return QTest::qWaitFor([item] { return item->hasActiveFocus(); }, 2000);
+}
+
+// The ring the item draws while the keyboard is on it.
+bool ringShown(QQuickItem *item) {
+    QQuickItem *ring = testsupport::item(item, "focusRing");
+    return ring && ring->isVisible();
+}
+
 } // namespace
 
 // The Claude mode of the left bar, and the working Claude Code Sessions in the
@@ -236,6 +250,25 @@ private slots:
         QCOMPARE(o.h.find("sidebarSearch")->property("placeholder").toString(),
                  QString("Filter sessions by name, folder or branch…"));
         QCOMPARE(o.h.find("sidebarModeLabel")->property("text").toString(), QString("Claude"));
+    }
+    void theKeyboardOpensADrawerAndASessionAndShowsWhereItIs() {
+        Open o;
+        QTRY_VERIFY(laidOut(o.h, "claudeRow-" + kPlain));
+        QQuickItem *header = o.h.find("claudeDrawerRecentHeader");
+        QVERIFY(focusOn(header));
+        QVERIFY(ringShown(header));
+        o.h.key(Qt::Key_Return);
+        QVERIFY(!o.h.workspace.claudeRecentDrawerOpen());
+        o.h.key(Qt::Key_Space);
+        QVERIFY(o.h.workspace.claudeRecentDrawerOpen());
+        QTRY_VERIFY(laidOut(o.h, "claudeRow-" + kPlain));
+        QQuickItem *row = o.h.find("claudeRow-" + kPlain);
+        QVERIFY(focusOn(row));
+        QVERIFY(ringShown(row));
+        QVERIFY(!ringShown(o.h.find("claudeRow-" + kWorktree)));
+        o.h.key(Qt::Key_Return);
+        QTRY_COMPARE(o.h.workspace.activeClaudeSessionId(), kPlain);
+        QVERIFY_NO_QML_WARNINGS(o.h);
     }
 };
 

@@ -297,6 +297,11 @@ Rectangle {
                     visible: claudeOpen.isGit
                     spacing: 10
 
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: claudeOpen.useWorktree = !claudeOpen.useWorktree
+                    Keys.onReturnPressed: claudeOpen.useWorktree = !claudeOpen.useWorktree
+                    Keys.onEnterPressed: claudeOpen.useWorktree = !claudeOpen.useWorktree
+
                     Accessible.role: Accessible.CheckBox
                     Accessible.name: qsTr("Start in a new git worktree")
                     Accessible.checked: claudeOpen.useWorktree
@@ -316,6 +321,11 @@ Rectangle {
                             text: "✓"
                             color: theme.primaryFg
                             font.pixelSize: theme.textBody
+                        }
+                        FocusRing {
+                            control: worktreeRow
+                            cornerRadius: parent.radius
+                            outset: 3
                         }
                     }
                     ColumnLayout {
@@ -339,6 +349,7 @@ Rectangle {
                     TapHandler {
                         onTapped: claudeOpen.useWorktree = !claudeOpen.useWorktree
                     }
+
                     HoverHandler {
                         cursorShape: Qt.PointingHandCursor
                     }

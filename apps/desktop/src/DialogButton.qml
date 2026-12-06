@@ -2,7 +2,8 @@ import QtQuick
 
 // A text button of the small dialogs and cards: a quiet outlined one, the filled `primary`
 // (the app's primary colour, the one of the send button), or `danger` (a red outline and
-// text). A disabled one (`enabled: false`) is dimmed and inert.
+// text). A disabled one (`enabled: false`) is dimmed and inert. Tab reaches it; Return, Enter and
+// Space press it.
 Rectangle {
     id: root
 
@@ -18,6 +19,12 @@ Rectangle {
     border.width: primary ? 0 : 1
     border.color: danger ? theme.destructive : theme.border
     opacity: enabled ? 1 : 0.5
+
+    // The keyboard: reachable with Tab, a ring where it is, and Return, Enter or Space press it.
+    activeFocusOnTab: true
+    Keys.onReturnPressed: if (enabled) root.clicked()
+    Keys.onEnterPressed: if (enabled) root.clicked()
+    Keys.onSpacePressed: if (enabled) root.clicked()
 
     Accessible.role: Accessible.Button
     Accessible.name: label
@@ -37,5 +44,9 @@ Rectangle {
     TapHandler {
         enabled: root.enabled
         onTapped: root.clicked()
+    }
+    FocusRing {
+        control: root
+        cornerRadius: root.radius
     }
 }
