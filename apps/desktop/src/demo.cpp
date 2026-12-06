@@ -369,9 +369,12 @@ void seedRunner(FakeLocalRunner &runner) {
     // Ticket 276: what `git ls-files` lists in a Claude Code Session's folder, for the `@` list.
     ProcessResult files;
     files.exitCode = 0;
-    files.out = "README.md\npackage.json\nsrc/sync/index.ts\nsrc/sync/queue.ts\nsrc/sync/feed.ts\nsrc/login/redirect.ts\n"
-                "src/login/session.ts\ntests/sync/queue.test.ts\ntests/login/redirect.test.ts\ndocs/release notes.md\n";
-    runner.setResult("git -c core.quotepath=off ls-files --cached --others --exclude-standard", files);
+    // `-z`: every path ends with a NUL.
+    files.out = QStringList({"README.md", "package.json", "src/sync/index.ts", "src/sync/queue.ts", "src/sync/feed.ts",
+                             "src/login/redirect.ts", "src/login/session.ts", "tests/sync/queue.test.ts",
+                             "tests/login/redirect.test.ts", "docs/release notes.md"})
+                    .join(QChar('\0')) + QChar('\0');
+    runner.setResult("git -c core.quotepath=off ls-files -z --cached --others --exclude-standard", files);
     runner.setHandler([](const QString &, const QStringList &args, const QString &) {
         ProcessResult result;
         result.exitCode = 1;

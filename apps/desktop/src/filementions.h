@@ -74,7 +74,7 @@ private:
     void refresh(const QString &folder, bool force);
     void walk(const QString &folder, quint64 generation);
     void walkFolders(const QString &folder, quint64 generation, const GitIgnore &ignore);
-    void setFiles(const QString &folder, const QStringList &paths);
+    void setFiles(const QString &folder, const QStringList &paths, const QStringList &folders = {});
     void recompute();
     static int rank(const Entry &entry, const QString &query);
 

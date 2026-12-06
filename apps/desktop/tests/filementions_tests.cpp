@@ -6,11 +6,12 @@
 namespace {
 
 const QString kFolder = "/home/user/project";
-const QString kLsFiles = "git -c core.quotepath=off ls-files --cached --others --exclude-standard";
+const QString kLsFiles = "git -c core.quotepath=off ls-files -z --cached --others --exclude-standard";
 
 ProcessResult listing(const QStringList &paths) {
     ProcessResult result;
-    result.out = paths.join('\n') + '\n';
+    // `-z`: every path ends with a NUL, so a name with a quote or a newline comes unquoted.
+    result.out = paths.join(QChar('\0')) + QChar('\0');
     result.exitCode = 0;
     return result;
 }
@@ -147,6 +148,28 @@ private slots:
         QCOMPARE(pathsOf(mentions), QStringList({"src/app.js"}));
         mentions.update("@no", 3, kFolder);
         QCOMPARE(pathsOf(mentions), QStringList({"notes.txt"}));
+    }
+
+    void aPathWithAQuoteOrANewlineIsListedByItsRealName() {
+        FakeLocalRunner runner;
+        FileMentions mentions(&runner);
+        runner.setResult(kLsFiles, listing({"src/a\"b.cpp", "src/line\nbreak.txt", "src/plain.cpp"}));
+        mentions.update("@a", 2, kFolder);
+        QTRY_VERIFY(!mentions.loading());
+        QVERIFY(pathsOf(mentions).contains("src/a\"b.cpp"));
+        mentions.update("@line", 5, kFolder);
+        QVERIFY(pathsOf(mentions).contains("src/line\nbreak.txt"));
+    }
+
+    void anEmptyFolderOfAFolderThatIsNotARepositoryIsStillListed() {
+        FakeLocalRunner runner;
+        FileMentions mentions(&runner);
+        runner.setDir(kFolder, {{"assets", true, false, 0}, {"notes.txt", false, false, 5}});
+        runner.setDir(kFolder + "/assets", {});
+        mentions.update("@", 1, kFolder);
+        QTRY_VERIFY(!mentions.loading());
+        QVERIFY(pathsOf(mentions).contains("assets"));
+        QVERIFY(mentions.results().first().toMap().value("isDir").toBool());
     }
 
     void aFolderThatIsNotARepositoryKeepsOutWhatItsGitignoreNames() {

@@ -15,7 +15,7 @@ namespace {
 
 const QString kSession = "5e55a10e-0271-4271-8271-000000000271"; // tool_trace_session
 const QString kCwd = "/home/user/project";
-const QString kLsFiles = "git -c core.quotepath=off ls-files --cached --others --exclude-standard";
+const QString kLsFiles = "git -c core.quotepath=off ls-files -z --cached --others --exclude-standard";
 
 bool laidOut(const Harness &h, const QString &name) {
     QQuickItem *item = h.find(name);
@@ -52,7 +52,7 @@ class ClaudeAttachUiTests : public QObject {
         Open() {
             ProcessResult listing;
             listing.exitCode = 0;
-            listing.out = "README.md\nsrc/main.cpp\nsrc/parser.cpp\nsrc/parser.h\ndocs/my notes.md\n";
+            listing.out = QStringList({"README.md", "src/main.cpp", "src/parser.cpp", "src/parser.h", "docs/my notes.md"}).join(QChar('\0')) + QChar('\0');
             h.runner.setResult(kLsFiles, listing);
             h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, QDateTime::currentDateTimeUtc().addSecs(-3 * 3600));
             QVERIFY(h.load());

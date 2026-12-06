@@ -105,12 +105,12 @@ void FileMentions::refresh(const QString &folder, bool force) {
     }
     const quint64 generation = ++m_generation;
     m_loading = true;
-    m_runner->run("git", {"-c", "core.quotepath=off", "ls-files", "--cached", "--others", "--exclude-standard"}, folder,
+    m_runner->run("git", {"-c", "core.quotepath=off", "ls-files", "-z", "--cached", "--others", "--exclude-standard"}, folder,
                   [this, folder, generation](const ProcessResult &result) {
                       if (generation != m_generation)
                           return;
                       if (result.ok())
-                          setFiles(folder, result.out.split('\n', Qt::SkipEmptyParts));
+                          setFiles(folder, result.out.split('\0', Qt::SkipEmptyParts)); // -z: names come unquoted
                       else
                           walk(folder, generation);
                   });
@@ -132,20 +132,27 @@ void FileMentions::walkFolders(const QString &folder, quint64 generation, const 
     struct Walk {
         QStringList queue{QString()};
         QStringList paths;
+        QStringList dirs; // every folder entered, so an empty one is still listed
         GitIgnore ignore;
     };
     auto state = std::make_shared<Walk>();
     state->ignore = ignore;
+    // The continuation owns itself only through the listing it waits for (the lambda holds it weakly),
+    // so nothing keeps the walk's state alive once it ends or a newer refresh made it stale.
     auto step = std::make_shared<std::function<void()>>();
-    *step = [this, folder, generation, state, step] {
+    std::weak_ptr<std::function<void()>> weakStep = step;
+    *step = [this, folder, generation, state, weakStep] {
         if (generation != m_generation)
             return;
         if (state->queue.isEmpty() || state->paths.size() >= kMaxWalked) {
-            setFiles(folder, state->paths);
+            setFiles(folder, state->paths, state->dirs);
             return;
         }
+        const std::shared_ptr<std::function<void()>> next = weakStep.lock();
+        if (!next)
+            return;
         const QString relative = state->queue.takeFirst();
-        m_runner->listDir(relative.isEmpty() ? folder : folder + '/' + relative, [state, step, relative](const DirListing &listing) {
+        m_runner->listDir(relative.isEmpty() ? folder : folder + '/' + relative, [state, next, relative](const DirListing &listing) {
             for (const DirEntry &entry : listing.entries) {
                 if (entry.name.startsWith('.') || (entry.isDir && kSkippedFolders.contains(entry.name)))
                     continue;
@@ -154,18 +161,20 @@ void FileMentions::walkFolders(const QString &folder, quint64 generation, const 
                 // An ignored folder is not entered, so nothing inside it can come back.
                 if (state->ignore.ignores(path, isDir))
                     continue;
-                if (isDir)
+                if (isDir) {
                     state->queue << path;
-                else
+                    state->dirs << path;
+                } else {
                     state->paths << path;
+                }
             }
-            (*step)();
+            (*next)();
         });
     };
     (*step)();
 }
 
-void FileMentions::setFiles(const QString &folder, const QStringList &paths) {
+void FileMentions::setFiles(const QString &folder, const QStringList &paths, const QStringList &folders) {
     QSet<QString> seen;
     QList<Entry> entries;
     auto add = [&](const QString &path, bool isDir) {
@@ -174,6 +183,8 @@ void FileMentions::setFiles(const QString &folder, const QStringList &paths) {
         seen.insert(path);
         entries << Entry{path, path.toLower(), path.mid(path.lastIndexOf('/') + 1).toLower(), isDir};
     };
+    for (const QString &path : folders)
+        add(path, true);
     for (const QString &path : paths) {
         // Folders are not listed by git: every parent of a file is one.
         for (qsizetype slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1))
