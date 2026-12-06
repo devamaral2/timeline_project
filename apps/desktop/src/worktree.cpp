@@ -118,10 +118,6 @@ void Worktree::claudeChanged() {
     const QString folder = cleanFolder(m_workspace->activeClaudeCwd());
     if (m_workspace->activeClaudeSessionId() == m_claudeId && folder == m_claudeCwd)
         return;
-    // The session moved to another folder: its folder is the default again, a worktree picked
-    // for the old one no longer holds.
-    if (!m_claudeId.isEmpty() && m_workspace->activeClaudeSessionId() == m_claudeId)
-        m_choices.remove("claude:" + m_claudeId);
     reload();
 }
 
@@ -235,8 +231,13 @@ void Worktree::run(const QString &path, const QStringList &args, int generation,
 }
 
 QString Worktree::choice() const {
-    if (!m_claudeId.isEmpty())
+    if (!m_claudeId.isEmpty()) {
+        // A pick holds for the folder it was made for: a session that comes back (or moves) in
+        // another folder starts on that folder's own worktree.
+        if (m_choiceFolders.value("claude:" + m_claudeId) != m_claudeCwd)
+            return {};
         return m_choices.value("claude:" + m_claudeId);
+    }
     const QString id = m_workspace->activeConversationId();
     if (id.isEmpty())
         return {};
@@ -249,6 +250,7 @@ void Worktree::remember(const QString &path) {
     // A session's choice lives as long as the app: its folder is the default.
     if (!m_claudeId.isEmpty()) {
         m_choices.insert("claude:" + m_claudeId, path);
+        m_choiceFolders.insert("claude:" + m_claudeId, m_claudeCwd);
         return;
     }
     const QString id = m_workspace->activeConversationId();

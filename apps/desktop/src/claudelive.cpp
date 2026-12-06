@@ -104,13 +104,6 @@ QVariantList ClaudeLiveSession::queue() const {
     return out;
 }
 
-int ClaudeLiveSession::queuedCount() const {
-    int count = 0;
-    for (const Outgoing &message : m_queue)
-        count += message.withdrawn ? 0 : 1;
-    return count;
-}
-
 // ---- Sending ----
 
 QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &images) {
@@ -119,6 +112,7 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
     m_lastImages = images;
     m_error.clear();
     m_closed = false;
+    flushDeferredFailure(); // a failed prompt still waiting to be drawn is drawn now: this one follows it
     const bool idle = !running();
     if (idle) {
         // Nothing ahead of it: the turn is drawn at once, not when the CLI says it started
@@ -193,11 +187,26 @@ void ClaudeLiveSession::worktreeStartTimedOut() {
     emit changed();
 }
 
+// A failure that came while the first prompt waited for the history belongs to that prompt:
+// draw it (and its failure) now, ahead of whatever is sent next.
+void ClaudeLiveSession::flushDeferredFailure() {
+    if (!m_promptDeferred || !m_deferredFailed)
+        return;
+    m_promptDeferred = false;
+    m_deferredFailed = false;
+    m_conversation->addPrompt(m_deferred.uuid, m_deferred.text);
+    m_conversation->endTurn(m_deferredEnd);
+}
+
 void ClaudeLiveSession::setHeld(bool held) {
     m_held = held;
     if (!held && m_promptDeferred) {
         m_promptDeferred = false;
         m_conversation->addPrompt(m_deferred.uuid, m_deferred.text);
+        if (m_deferredFailed) { // the child failed meanwhile: that turn is this prompt's
+            m_deferredFailed = false;
+            m_conversation->endTurn(m_deferredEnd);
+        }
         commitNow();
     }
     deliver();
@@ -622,6 +631,13 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
     m_asks.cancelAll(); // a request still open when the turn ended will not be answered
     m_conversation->endTurn(end);
     m_conversation->applyResult(line); // the cost and window the right bar shows
+    // Only the turn that failed keeps its messages (for "try again"); the sent pictures of the
+    // others are not held for the life of the tab.
+    {
+        const QString keep = end.failed ? m_error.value("turnId").toString() : QString();
+        for (auto it = m_turnPrompts.begin(); it != m_turnPrompts.end();)
+            it = it.key() == keep ? std::next(it) : m_turnPrompts.erase(it);
+    }
     m_turnOpen = false;
     m_startedSinceResult = false;
     m_turnErrorCode.clear();
@@ -630,7 +646,7 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
         emit sessionConfirmed(str(line.value("session_id")));
     }
     emit turnFinished(end.failed, interrupted);
-    if (m_restartPending && queuedCount() == 0)
+    if (m_restartPending && m_queue.isEmpty())
         restartNow();
 }
 
@@ -638,6 +654,18 @@ void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const Q
     ClaudeConversation::TurnEnd end;
     end.failed = true;
     end.errorCode = errorCode;
+    if (m_promptDeferred) {
+        // The prompt is not in the conversation yet (its history is still being read): the last
+        // turn there is a historical one and keeps its outcome. The failure waits for the prompt.
+        m_deferredFailed = true;
+        m_deferredEnd = end;
+        m_error = {{"kind", kind},
+                   {"detail", detail},
+                   {"command", QString()},
+                   {"turnId", m_deferred.uuid},
+                   {"retryable", true}};
+        return;
+    }
     m_conversation->endTurn(end);
     const QList<Turn> turns = m_conversation->turns();
     m_error = {{"kind", kind},
@@ -824,7 +852,7 @@ bool ClaudeLiveSession::childAcceptsSettings() const {
 void ClaudeLiveSession::requestRestart() {
     if (m_closed || m_restarting)
         return;
-    if (m_turnOpen || queuedCount() > 0) {
+    if (m_turnOpen || !m_queue.isEmpty()) {
         m_restartPending = true; // after the turn, and the messages waiting for the next one
         return;
     }

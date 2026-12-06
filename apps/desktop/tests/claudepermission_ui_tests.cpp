@@ -271,7 +271,7 @@ private slots:
         QTest::qWait(50);
         QVERIFY(!o.h.shown("composerMode"));
     }
-    void aPermissionCardAndAQuestionCardAnswerFromTheKeyboard() {
+    void aPermissionCardAnswersFromTheKeyboard() {
         Open o(CLAUDE_STREAM("c_write_allow"));
         o.type("Write c1.txt");
         const QString id = o.card();
@@ -280,7 +280,9 @@ private slots:
         QVERIFY(ringShown(allow));
         o.h.key(Qt::Key_Return);
         QTRY_COMPARE(o.process()->responseTo(id).value("response").toObject().value("behavior").toString(), QString("allow"));
+    }
 
+    void aQuestionOptionAnswersFromTheKeyboard() {
         Open q(CLAUDE_STREAM("j_ask_user_question"));
         q.type("ask me");
         const QString question = q.card();

@@ -224,6 +224,27 @@ private slots:
         QCOMPARE(f.worktree->path(), feature); // not the main checkout
         QVERIFY(!f.worktree->isMain());
     }
+    void aPickMadeForOneFolderDoesNotSurviveReactivatingTheSessionInAnotherFolder() {
+        Fixture f;
+        f.open(kRepo, "s1");
+        QVERIFY(f.settle());
+        f.worktree->chooseWorktree(kFeature);
+        f.open(kRepo, "s2"); // another session in front meanwhile
+        QVERIFY(QTest::qWaitFor([&] { return f.worktree->path() == kRepo && !f.worktree->loading(); }));
+        f.open(kRepo + "/apps/web", "s1"); // s1 comes back, having moved
+        QVERIFY(QTest::qWaitFor([&] { return f.worktree->path() == kRepo && !f.worktree->loading(); }));
+    }
+
+    void aPickMadeForAFolderSurvivesReactivatingTheSessionInTheSameFolder() {
+        Fixture f;
+        f.open(kRepo, "s1");
+        QVERIFY(f.settle());
+        f.worktree->chooseWorktree(kFeature);
+        f.open(kRepo, "s2");
+        QVERIFY(QTest::qWaitFor([&] { return f.worktree->path() == kRepo && !f.worktree->loading(); }));
+        f.open(kRepo, "s1");
+        QVERIFY(QTest::qWaitFor([&] { return f.worktree->path() == kFeature && !f.worktree->loading(); }));
+    }
 };
 
 QTEST_MAIN(ClaudeWorktreeTests)

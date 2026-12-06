@@ -96,7 +96,7 @@ public:
     // "none" (no process yet), "starting", "idle", "running", "ended".
     QString state() const;
     // A turn is going on or a message waits for one.
-    bool running() const { return m_turnOpen || queuedCount() > 0; }
+    bool running() const { return m_turnOpen || !m_queue.isEmpty(); } // a withdrawn one counts until the CLI resolves it
     bool alive() const { return m_process && m_process->alive(); }
     qint64 pid() const { return m_pid; }
     ClaudeProcess *process() const { return m_process; }
@@ -117,6 +117,9 @@ public:
     // opened it), durationMs, model}; {} before the first turn ended.
     QVariantMap usage() const { return m_usage; }
     QJsonObject initializeInfo() const { return m_initialize; }
+    // How many turns still have their messages kept for "try again": the one running and the one
+    // that failed last, never the ones that finished well.
+    int retryableTurns() const { return int(m_turnPrompts.size()); }
 
     // ---- Permissions and questions (ticket 274) ----
     ClaudeAsks *asks() { return &m_asks; }
@@ -195,7 +198,7 @@ private:
     void commitNow();
     void worktreeStartTimedOut();
     void markHeard();
-    int queuedCount() const;
+    void flushDeferredFailure();
     void onInitializeReply(const ClaudeControlReply &reply);
 
     ClaudeCode *m_code;
@@ -212,6 +215,8 @@ private:
     QString m_turnPromptKey;       // the turn the next merged message joins
     bool m_promptDeferred = false; // the idle message waits (held) to be drawn after the history
     Outgoing m_deferred;
+    bool m_deferredFailed = false; // the child failed before the deferred prompt could be drawn
+    ClaudeConversation::TurnEnd m_deferredEnd;
     QList<ClaudeImage> m_lastImages;
     QString m_turnErrorCode;        // the `error` of the assistant lines of the turn
     QString m_stderr;               // the end of what the process said on stderr

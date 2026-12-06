@@ -186,6 +186,14 @@ private slots:
         QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg").status, QString("done"));
     }
 
+    void aBackgroundSubagentThatFailedIsShownAsFailedNotDone() {
+        ClaudeConversation conversation;
+        feed(conversation, fixture("tool_trace_session"));
+        conversation.applyLine({{"type", "system"}, {"subtype", "task_notification"}, {"tool_use_id", "toolu_bg"},
+                                {"status", "failed"}, {"summary", "Lint crashed"}});
+        QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg").status, QString("failed"));
+    }
+
     void aCallWithoutAResultRunsOnlyWhileTheSessionIsWorking() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));

@@ -549,6 +549,59 @@ private slots:
         QCOMPARE(turns.last().status, QString("running"));
         QCOMPARE(rig.process()->userTexts(), QStringList({"new question"}));
     }
+    void theMessagesOfATurnAreKeptForTryAgainOnlyWhileTheTurnHasFailed() {
+        Rig rig;
+        QByteArray big(1024, 'x');
+        rig.live->send("with a picture", {ClaudeImage{"image/png", big}});
+        QCOMPARE(rig.live->retryableTurns(), 1); // running: may still fail
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QCOMPARE(rig.live->retryableTurns(), 0); // done: nothing to try again
+        rig.live->send("second");
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"is_error", true}, {"result", "boom"}, {"session_id", "s"}});
+        QCOMPARE(rig.live->retryableTurns(), 1); // only the failed one
+        rig.live->send("third");
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QCOMPARE(rig.live->retryableTurns(), 0);
+    }
+
+    void aStartFailureWhileTheHistoryIsHeldFailsTheNewPromptNotTheLastHistoricalTurn() {
+        Rig rig;
+        rig.code.setStartFailure("No such file or directory");
+        rig.live->setHeld(true);
+        rig.live->send("new question");
+        QTRY_COMPARE(rig.live->error().value("kind").toString(), QString("missing"));
+        QCOMPARE(rig.live->error().value("turnId").toString().isEmpty(), false);
+        QVERIFY(!rig.live->running());
+        rig.conversation.applyLine({{"type", "user"}, {"uuid", "h1"}, {"timestamp", "2026-01-01T10:00:00.000Z"},
+                                    {"message", QJsonObject{{"role", "user"}, {"content", "old question"}}}});
+        rig.conversation.commit();
+        rig.live->setHeld(false);
+        const QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 2);
+        QCOMPARE(turns.first().status, QString("done")); // the recorded outcome stays
+        QCOMPARE(turns.last().text, QString("new question"));
+        QCOMPARE(turns.last().status, QString("failed"));
+        QCOMPARE(rig.live->error().value("turnId").toString(), turns.last().id);
+        rig.code.setStartFailure({});
+        rig.live->retry();
+        QCOMPARE(rig.process()->userTexts(), QStringList({"new question"}));
+    }
+
+    void aWithdrawnMessageStillCountsAsRunningUntilTheCliResolvesIt() {
+        Rig rig;
+        rig.live->send("A");
+        const QString b = rig.live->send("B");
+        rig.process()->setAnswerControl(false);
+        rig.live->removeQueued(b);
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QVERIFY(rig.live->running()); // B may still start
+        rig.live->send("C");
+        QCOMPARE(rig.turns().size(), 1); // C waits its turn: it is not drawn ahead of B
+        QCOMPARE(rig.live->queue().size(), 1);
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", b}, {"state", "started"}});
+        QCOMPARE(rig.turns().size(), 2);
+        QCOMPARE(rig.turns().last().text, QString("B"));
+    }
 };
 
 QTEST_GUILESS_MAIN(ClaudeLiveTests)

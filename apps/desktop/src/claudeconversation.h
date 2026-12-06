@@ -63,6 +63,7 @@ public:
         QString model;
         bool background = false;
         bool finished = false;
+        bool failed = false; // it ended with `failed` (a live `task_notification`)
     };
 
     // What the right bar's Context says (ticket 273), all of it reported by Claude

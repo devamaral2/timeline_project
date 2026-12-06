@@ -223,7 +223,7 @@ void ClaudeConversation::setSubagents(const QList<Subagent> &subagents) {
         for (auto it = next.cbegin(); same && it != next.cend(); ++it) {
             const Subagent other = m_subagents.value(it.key());
             same = other.agentType == it->agentType && other.description == it->description && other.model == it->model
-                   && other.background == it->background && other.finished == it->finished && m_subagents.contains(it.key());
+                   && other.background == it->background && other.finished == it->finished && other.failed == it->failed && m_subagents.contains(it.key());
         }
         if (same)
             return;
@@ -585,6 +585,7 @@ void ClaudeConversation::applySystem(const QJsonObject &line) {
             known.toolUseId = id;
             known.background = true;
             known.finished = true;
+            known.failed = status == "failed";
             m_subagents.insert(id, known);
             markDirty();
         }
@@ -658,7 +659,7 @@ QList<Turn> ClaudeConversation::turns() const {
                     entry.source = known->model;
                 }
                 if (background && entry.status != "failed" && (tool.resultSeen || known != m_subagents.cend()))
-                    entry.status = known != m_subagents.cend() && known->finished ? "done" : (working || (known != m_subagents.cend() && !known->finished) ? "running" : "pending");
+                    entry.status = known != m_subagents.cend() && known->finished ? (known->failed ? "failed" : "done") : (working || (known != m_subagents.cend() && !known->finished) ? "running" : "pending");
             }
             if (entry.status == "pending" && working)
                 entry.status = "running";
