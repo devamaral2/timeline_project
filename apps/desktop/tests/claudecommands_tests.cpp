@@ -308,8 +308,12 @@ private slots:
         const QString after = changed.first().first().toString();
         QCOMPARE(changed.first().last().toString(), before);
         QVERIFY(after != before);
+        // The id the recording's new `init` and `result` carry: the lines in between name others
+        // (the id the /clear command ran under, the reset's own), which are not the session.
+        QCOMPARE(after, QString("f397a490-ef88-4218-8614-bdc0d7baa206"));
         QCOMPARE(rig.live->sessionId(), after);
         QTRY_VERIFY(!rig.live->running());
+        QCOMPARE(changed.count(), 1);
         // The screen starts again with the command as its first turn.
         QCOMPARE(rig.conversation.turns().size(), 1);
         QCOMPARE(rig.conversation.turns().first().text, QString("/clear"));
@@ -407,6 +411,7 @@ private slots:
         h.chat.send();
         QTRY_VERIFY(h.chat.activeClaude().value("id").toString() != kSession);
         const QString now = h.chat.activeClaude().value("id").toString();
+        QCOMPARE(now, QString("f397a490-ef88-4218-8614-bdc0d7baa206"));
         QVERIFY(h.chat.claudeLive(now) != nullptr);
         QVERIFY(h.chat.claudeLive(kSession) == nullptr);
         QCOMPARE(h.workspace.activeClaudeSessionId(), now);

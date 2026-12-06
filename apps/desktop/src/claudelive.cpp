@@ -99,8 +99,16 @@ QString ClaudeLiveSession::state() const {
 QVariantList ClaudeLiveSession::queue() const {
     QVariantList out;
     for (const Outgoing &message : m_queue)
-        out << QVariantMap{{"uuid", message.uuid}, {"text", message.text}};
+        if (!message.withdrawn)
+            out << QVariantMap{{"uuid", message.uuid}, {"text", message.text}};
     return out;
+}
+
+int ClaudeLiveSession::queuedCount() const {
+    int count = 0;
+    for (const Outgoing &message : m_queue)
+        count += message.withdrawn ? 0 : 1;
+    return count;
 }
 
 // ---- Sending ----
@@ -113,8 +121,17 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
     m_closed = false;
     const bool idle = !running();
     if (idle) {
-        // Nothing ahead of it: the turn is drawn at once, not when the CLI says it started.
-        m_conversation->addPrompt(uuid, text);
+        // Nothing ahead of it: the turn is drawn at once, not when the CLI says it started
+        // (after the history, when that is still being read).
+        const Outgoing message{uuid, text, images, false};
+        m_turnPrompts[uuid] = {message};
+        m_turnPromptKey = uuid;
+        if (m_held) {
+            m_deferred = message;
+            m_promptDeferred = true;
+        } else {
+            m_conversation->addPrompt(uuid, text);
+        }
         m_shown << uuid;
         m_turnOpen = true;
         m_startedSinceResult = false;
@@ -131,6 +148,14 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
 }
 
 void ClaudeLiveSession::retry() {
+    // The turn that failed, not the last message typed (that may be one queued behind it).
+    const auto failed = m_turnPrompts.constFind(m_error.value("turnId").toString());
+    if (failed != m_turnPrompts.constEnd() && !failed->isEmpty()) {
+        const QList<Outgoing> messages = *failed;
+        for (const Outgoing &message : messages)
+            send(message.text, message.images);
+        return;
+    }
     if (!m_lastText.isEmpty() || !m_lastImages.isEmpty())
         send(m_lastText, m_lastImages);
 }
@@ -170,6 +195,11 @@ void ClaudeLiveSession::worktreeStartTimedOut() {
 
 void ClaudeLiveSession::setHeld(bool held) {
     m_held = held;
+    if (!held && m_promptDeferred) {
+        m_promptDeferred = false;
+        m_conversation->addPrompt(m_deferred.uuid, m_deferred.text);
+        commitNow();
+    }
     deliver();
 }
 
@@ -211,14 +241,30 @@ void ClaudeLiveSession::interrupt() {
 
 void ClaudeLiveSession::removeQueued(const QString &uuid) {
     for (int i = 0; i < m_queue.size(); ++i) {
-        if (m_queue[i].uuid != uuid)
+        if (m_queue[i].uuid != uuid || m_queue[i].withdrawn)
             continue;
-        m_queue.removeAt(i);
         const bool unsent = std::any_of(m_outbox.cbegin(), m_outbox.cend(), [&](const Outgoing &m) { return m.uuid == uuid; });
-        if (unsent)
+        if (unsent) {
             m_outbox.removeIf([&](const Outgoing &m) { return m.uuid == uuid; });
-        else if (alive())
-            m_process->request("cancel_async_message", {{"message_uuid", uuid}});
+            m_queue.removeAt(i);
+        } else if (alive()) {
+            // Written already: the CLI may be starting it right now. It leaves the list the user sees
+            // at once, but is kept until the CLI says it was cancelled or that it started.
+            m_queue[i].withdrawn = true;
+            QPointer<ClaudeLiveSession> self(this);
+            m_process->request("cancel_async_message", {{"message_uuid", uuid}}, [self, uuid](const ClaudeControlReply &reply) {
+                if (!self || !reply.ok)
+                    return;
+                for (int n = 0; n < self->m_queue.size(); ++n)
+                    if (self->m_queue[n].uuid == uuid && self->m_queue[n].withdrawn) {
+                        self->m_queue.removeAt(n); // cancelled: it will never run
+                        break;
+                    }
+                emit self->changed();
+            });
+        } else {
+            m_queue.removeAt(i);
+        }
         emit changed();
         return;
     }
@@ -414,7 +460,7 @@ void ClaudeLiveSession::commitSoon() {
 
 void ClaudeLiveSession::commitNow() {
     m_commit.stop();
-    m_conversation->setRunning(m_turnOpen);
+    m_conversation->setRunning(m_turnOpen && !m_promptDeferred); // nothing of this turn is drawn yet
     m_conversation->commit();
     emit changed();
 }
@@ -436,10 +482,15 @@ void ClaudeLiveSession::onLine(const QJsonObject &line) {
     const QString type = str(line.value("type"));
     bool streamed = false;
     if (m_resetSeen && type != "conversation_reset") {
-        // `/clear` made the process another conversation; its events carry the new id.
-        const QString id = str(line.value("session_id"));
-        if (!id.isEmpty() && id != sessionId())
-            adoptSession(id);
+        // `/clear` made the process another conversation. The lines right after the reset still carry
+        // other ids (the one the command ran under); the id of the new session is the one its
+        // own `init` (or, failing that, `result`) carries.
+        if ((type == "system" && str(line.value("subtype")) == "init") || type == "result") {
+            const QString id = str(line.value("session_id"));
+            if (!id.isEmpty() && id != sessionId())
+                adoptSession(id);
+            m_resetSeen = false;
+        }
     }
     if (type == "conversation_reset") {
         // The screen starts again, like the terminal's: the earlier turns are gone from
@@ -500,6 +551,12 @@ void ClaudeLiveSession::onLifecycle(const QJsonObject &line) {
             return;
         const Outgoing message = m_queue.takeAt(queued);
         // Messages queued together are run as one turn: started one after the other, no answer between.
+        if (m_startedSinceResult && m_turnPrompts.contains(m_turnPromptKey)) {
+            m_turnPrompts[m_turnPromptKey] << message; // the same turn: "try again" sends them all
+        } else {
+            m_turnPrompts[message.uuid] = {message};
+            m_turnPromptKey = message.uuid;
+        }
         m_conversation->addPrompt(message.uuid, message.text, m_startedSinceResult);
         m_shown << message.uuid;
         m_startedSinceResult = true;
@@ -573,7 +630,7 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
         emit sessionConfirmed(str(line.value("session_id")));
     }
     emit turnFinished(end.failed, interrupted);
-    if (m_restartPending && m_queue.isEmpty())
+    if (m_restartPending && queuedCount() == 0)
         restartNow();
 }
 
@@ -767,7 +824,7 @@ bool ClaudeLiveSession::childAcceptsSettings() const {
 void ClaudeLiveSession::requestRestart() {
     if (m_closed || m_restarting)
         return;
-    if (m_turnOpen || !m_queue.isEmpty()) {
+    if (m_turnOpen || queuedCount() > 0) {
         m_restartPending = true; // after the turn, and the messages waiting for the next one
         return;
     }

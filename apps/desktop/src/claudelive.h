@@ -96,7 +96,7 @@ public:
     // "none" (no process yet), "starting", "idle", "running", "ended".
     QString state() const;
     // A turn is going on or a message waits for one.
-    bool running() const { return m_turnOpen || !m_queue.isEmpty(); }
+    bool running() const { return m_turnOpen || queuedCount() > 0; }
     bool alive() const { return m_process && m_process->alive(); }
     qint64 pid() const { return m_pid; }
     ClaudeProcess *process() const { return m_process; }
@@ -174,6 +174,7 @@ private:
         QString uuid;
         QString text;
         QList<ClaudeImage> images;
+        bool withdrawn = false; // the user took it back after it was written: the CLI has the last word
     };
 
     void ensureProcess();
@@ -194,6 +195,7 @@ private:
     void commitNow();
     void worktreeStartTimedOut();
     void markHeard();
+    int queuedCount() const;
     void onInitializeReply(const ClaudeControlReply &reply);
 
     ClaudeCode *m_code;
@@ -204,6 +206,12 @@ private:
     QList<Outgoing> m_queue;        // written (or about to be), waiting for the CLI to take them
     QStringList m_shown;            // uuids already drawn as a turn
     QString m_lastText;
+    // The messages each turn was made of, by the id of the turn (its first message's uuid): what
+    // "try again" on a failed turn sends, whatever was typed after it.
+    QHash<QString, QList<Outgoing>> m_turnPrompts;
+    QString m_turnPromptKey;       // the turn the next merged message joins
+    bool m_promptDeferred = false; // the idle message waits (held) to be drawn after the history
+    Outgoing m_deferred;
     QList<ClaudeImage> m_lastImages;
     QString m_turnErrorCode;        // the `error` of the assistant lines of the turn
     QString m_stderr;               // the end of what the process said on stderr

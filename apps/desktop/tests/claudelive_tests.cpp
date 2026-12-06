@@ -495,6 +495,60 @@ private slots:
         child->finish(0);
         QVERIFY(true); // nothing crashed: the callbacks left the destroyed session alone
     }
+    void tryAgainOnAFailedTurnSendsThatTurnNotTheLastMessageQueuedBehindIt() {
+        Rig rig;
+        rig.live->send("first prompt");
+        rig.live->send("queued prompt"); // typed while the first runs
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"is_error", true},
+                                 {"result", "something broke"}, {"session_id", "s"}});
+        QCOMPARE(rig.live->error().value("turnId").toString(), rig.turns().first().id);
+        rig.live->retry();
+        QCOMPARE(rig.process()->userTexts().last(), QString("first prompt"));
+    }
+
+    void aQueuedMessageWithdrawnAsTheCliStartsItIsStillShownAsAStartedTurn() {
+        Rig rig;
+        rig.live->send("first");
+        const QString second = rig.live->send("second");
+        rig.process()->setAnswerControl(false);
+        rig.live->removeQueued(second);
+        QVERIFY(rig.live->queue().isEmpty()); // withdrawn from the list the user sees
+        QCOMPARE(rig.process()->requests("cancel_async_message").size(), 1);
+        // The CLI had already taken it: the turn is real and must be drawn.
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", second}, {"state", "started"}});
+        QCOMPARE(rig.turns().size(), 2);
+        QCOMPARE(rig.turns().last().text, QString("second"));
+        QVERIFY(rig.live->running());
+    }
+
+    void aWithdrawnQueuedMessageTheCliCancelledLeavesNoTurnAndNoRunningState() {
+        Rig rig;
+        rig.live->send("first");
+        const QString second = rig.live->send("second");
+        rig.live->removeQueued(second);
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", second}, {"state", "cancelled"}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QCOMPARE(rig.turns().size(), 1);
+        QVERIFY(!rig.live->running());
+    }
+
+    void aMessageSentWhileHistoryIsStillBeingReadJoinsTheConversationAfterTheHistory() {
+        Rig rig;
+        rig.live->setHeld(true);
+        rig.live->send("new question");
+        QCOMPARE(rig.turns().size(), 0); // not drawn ahead of the history
+        rig.conversation.applyLine({{"type", "user"}, {"uuid", "h1"}, {"timestamp", "2026-01-01T10:00:00.000Z"},
+                                    {"message", QJsonObject{{"role", "user"}, {"content", "old question"}}}});
+        rig.conversation.commit();
+        rig.live->setHeld(false);
+        const QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 2);
+        QCOMPARE(turns.first().text, QString("old question"));
+        QCOMPARE(turns.last().text, QString("new question"));
+        QCOMPARE(turns.last().status, QString("running"));
+        QCOMPARE(rig.process()->userTexts(), QStringList({"new question"}));
+    }
 };
 
 QTEST_GUILESS_MAIN(ClaudeLiveTests)
