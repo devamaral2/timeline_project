@@ -284,6 +284,7 @@ void ClaudeLiveSession::removeQueued(const QString &uuid) {
                         self->m_queue.removeAt(n); // cancelled: it will never run
                         break;
                     }
+                self->startPendingRestart();
                 emit self->changed();
             });
         } else {
@@ -590,6 +591,7 @@ void ClaudeLiveSession::onLifecycle(const QJsonObject &line) {
         m_turnErrorCode.clear();
     } else if ((state == "completed" || state == "cancelled") && queued >= 0) {
         m_queue.removeAt(queued); // never ran (cancelled), or ran in a turn that has ended
+        startPendingRestart();
     }
 }
 
@@ -663,8 +665,7 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
         emit sessionConfirmed(str(line.value("session_id")));
     }
     emit turnFinished(end.failed, interrupted);
-    if (m_restartPending && m_queue.isEmpty())
-        restartNow();
+    startPendingRestart();
 }
 
 void ClaudeLiveSession::fail(const QString &kind, const QString &detail, const QString &errorCode) {
@@ -890,6 +891,13 @@ void ClaudeLiveSession::requestRestart() {
         return;
     }
     restartNow();
+}
+
+// A restart that waited for the turn and the queue goes ahead once both are over, whichever
+// of them ended last (the result, or the CLI settling a withdrawn message).
+void ClaudeLiveSession::startPendingRestart() {
+    if (m_restartPending && !m_turnOpen && m_queue.isEmpty())
+        restartNow();
 }
 
 void ClaudeLiveSession::restartNow() {

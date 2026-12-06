@@ -692,6 +692,36 @@ private slots:
         QCOMPARE(rig.live->options().permissionMode, QString("plan"));
     }
 
+    void aRestartWaitingForAWithdrawnMessageRunsWhenTheCancelReplyEmptiesTheQueue() {
+        Rig rig;
+        rig.live->send("A");
+        const QString b = rig.live->send("B");
+        rig.process()->setAnswerControl(false);
+        rig.live->setModel("model-x");
+        answerNth(rig.process(), "set_model", 0, "unsupported_request"); // the running child cannot: restart after the queue
+        rig.live->removeQueued(b);
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", rig.process()->userUuids().first()}, {"state", "started"}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QVERIFY(!rig.process()->inputClosed()); // B may still start
+        answerNth(rig.process(), "cancel_async_message", 0, "", {{"cancelled", true}});
+        QVERIFY(rig.process()->inputClosed());
+    }
+
+    void aRestartWaitingForAWithdrawnMessageRunsWhenTheCliReportsItCancelled() {
+        Rig rig;
+        rig.live->send("A");
+        const QString b = rig.live->send("B");
+        rig.process()->setAnswerControl(false);
+        rig.live->setModel("model-x");
+        answerNth(rig.process(), "set_model", 0, "unsupported_request");
+        rig.live->removeQueued(b);
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", rig.process()->userUuids().first()}, {"state", "started"}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        QVERIFY(!rig.process()->inputClosed());
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", b}, {"state", "cancelled"}});
+        QVERIFY(rig.process()->inputClosed());
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

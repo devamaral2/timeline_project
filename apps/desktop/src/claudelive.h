@@ -193,6 +193,7 @@ private:
     bool childAcceptsSettings() const;
     void requestRestart();
     void restartNow();
+    void startPendingRestart();
     void adoptSession(const QString &sessionId);
     void commitSoon();
     void commitNow();
