@@ -189,12 +189,18 @@ private:
     void fail(const QString &kind, const QString &detail, const QString &errorCode);
     void setPid(qint64 pid);
     void onControlRequest(const QString &requestId, const QJsonObject &request);
-    void noteMode(const QString &mode);
+    void noteMode(const QString &mode, bool fromLaunch = false);
     bool childAcceptsSettings() const;
     void requestRestart();
     void restartNow();
     void startPendingRestart();
     bool hasUnansweredWork() const;
+    // The process is gone with work not answered. Nothing the user sent is dropped: the turn
+    // that was running fails (with its "try again"), and every prompt that never started is
+    // drawn as a failed turn behind it and sent again, in order, by that "try again".
+    void failUnansweredWork(const QString &kind, const QString &detail, const QString &errorCode);
+    void drawFailed(const Outgoing &message, const ClaudeConversation::TurnEnd &end);
+    QList<Outgoing> m_retryExtra; // the prompts after the failed turn that "try again" sends with it
     void adoptSession(const QString &sessionId);
     void commitSoon();
     void commitNow();
@@ -264,7 +270,10 @@ private:
     // newest choice still standing and the next restart resumes with it.
     class PendingSetting {
     public:
-        void reset(const QString &value) { m_base = value; m_entries.clear(); }
+        void reset(const QString &value) { m_base = value; m_entries.clear(); m_accepted = false; }
+        // What the launch (the `initialize` answer) says: it is older than any request that was
+        // accepted since, which it must never overwrite.
+        void launchBase(const QString &value) { if (!m_accepted) m_base = value; }
         void setBase(const QString &value) { m_base = value; } // the CLI said so; requests in flight stay
         const QString &base() const { return m_base; }
         QString value() const { return m_entries.isEmpty() ? m_base : m_entries.last().value; }
@@ -276,6 +285,7 @@ private:
                 if (m_entries[i].seq != seq)
                     continue;
                 m_base = m_entries[i].value;
+                m_accepted = true;
                 m_entries = m_entries.mid(i + 1);
                 return;
             }
@@ -296,6 +306,7 @@ private:
         QString m_base;
         QList<Entry> m_entries;
         int m_seq = 0;
+        bool m_accepted = false; // a request was accepted since the last reset
     };
     // The chips and the restart options follow the trackers.
     void syncMode();

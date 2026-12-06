@@ -797,6 +797,93 @@ private slots:
         QCOMPARE(rig.turns().last().status, QString("done"));
     }
 
+    void anInitializeAnswerThatComesAfterAnAcceptedModeDoesNotRevertIt() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) { process->setAnswerControl(false); });
+        rig.live->send("hi");
+        QTRY_VERIFY(rig.process());
+        rig.live->setPermissionMode("plan");
+        rig.live->setPermissionMode("acceptEdits");
+        answerNth(rig.process(), "set_permission_mode", 0, "");                       // plan is accepted ...
+        answerNth(rig.process(), "initialize", 0, "", {{"current_permission_mode", "default"}}); // ... then the launch answer
+        QCOMPARE(rig.live->permissionMode(), QString("acceptEdits")); // still the newest choice
+        answerNth(rig.process(), "set_permission_mode", 1, "invalid_mode");
+        QCOMPARE(rig.live->permissionMode(), QString("plan"));
+        QCOMPARE(rig.live->options().permissionMode, QString("plan"));
+    }
+
+    void anAcceptedModeStaysWhenTheInitializeAnswerComesLast() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) { process->setAnswerControl(false); });
+        rig.live->send("hi");
+        QTRY_VERIFY(rig.process());
+        rig.live->setPermissionMode("acceptEdits");
+        answerNth(rig.process(), "set_permission_mode", 0, "");
+        answerNth(rig.process(), "initialize", 0, "", {{"current_permission_mode", "default"}});
+        QCOMPARE(rig.live->permissionMode(), QString("acceptEdits"));
+        QCOMPARE(rig.live->options().permissionMode, QString("acceptEdits"));
+    }
+
+    void aPromptQueuedBehindAFailedDeferredOneIsKeptAsAFailedTurnAndSentAgainWithIt() {
+        Rig rig;
+        rig.code.setStartFailure("No such file or directory");
+        rig.live->setHeld(true);
+        rig.live->send("A");
+        rig.live->send("B"); // queued behind A
+        QTRY_COMPARE(rig.live->error().value("kind").toString(), QString("missing"));
+        rig.live->setHeld(false);
+        QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 2);
+        QCOMPARE(turns[0].text, QString("A"));
+        QCOMPARE(turns[0].status, QString("failed"));
+        QCOMPARE(turns[1].text, QString("B"));
+        QCOMPARE(turns[1].status, QString("failed"));
+        QCOMPARE(rig.live->error().value("turnId").toString(), turns[0].id);
+        QVERIFY(!rig.live->running());
+        rig.code.setStartFailure({});
+        rig.live->retry();
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"A", "B"}));
+    }
+
+    void aPromptSentWhileTheRefusedChildLeavesIsKeptAsAFailedTurnAndSentAgainWithTheFirst() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) {
+            process->setControlError("initialize", "invalid_request", "initialize failed");
+        });
+        rig.live->send("A");
+        FakeClaudeProcess *first = rig.process();
+        QTRY_VERIFY(first->terminated());
+        rig.code.setOnStart({});
+        rig.live->start();      // Try again, before the child has exited
+        rig.live->send("B");
+        first->finish(143);
+        const QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 2);
+        QCOMPARE(turns[0].status, QString("failed"));
+        QCOMPARE(turns[1].text, QString("B"));
+        QCOMPARE(turns[1].status, QString("failed"));
+        QVERIFY(!rig.live->running());
+        rig.live->retry();
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"A", "B"}));
+    }
+
+    void aPromptQueuedWhenTheProcessEndsAfterTheTurnWasDoneFailsOnlyThatPrompt() {
+        Rig rig;
+        rig.live->send("A");
+        rig.live->send("B");
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", rig.process()->userUuids().first()}, {"state", "started"}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"result", "ok"}, {"session_id", "s"}});
+        rig.process()->finish(1); // before B started
+        const QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 2);
+        QCOMPARE(turns[0].status, QString("done")); // what finished stays finished
+        QCOMPARE(turns[1].text, QString("B"));
+        QCOMPARE(turns[1].status, QString("failed"));
+        QCOMPARE(rig.live->error().value("turnId").toString(), turns[1].id);
+        rig.live->retry();
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"B"}));
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

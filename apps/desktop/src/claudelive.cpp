@@ -111,6 +111,7 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
     m_lastText = text;
     m_lastImages = images;
     m_error.clear();
+    m_retryExtra.clear();
     m_closed = false;
     const bool idle = !running();
     if (idle) {
@@ -143,7 +144,8 @@ void ClaudeLiveSession::retry() {
     // The turn that failed, not the last message typed (that may be one queued behind it).
     const auto failed = m_turnPrompts.constFind(m_error.value("turnId").toString());
     if (failed != m_turnPrompts.constEnd() && !failed->isEmpty()) {
-        const QList<Outgoing> messages = *failed;
+        QList<Outgoing> messages = *failed;
+        messages << m_retryExtra; // what was sent behind it and never started
         for (const Outgoing &message : messages)
             send(message.text, message.images);
         return;
@@ -393,7 +395,7 @@ void ClaudeLiveSession::onInitializeReply(const ClaudeControlReply &reply) {
     markHeard();
     m_initialize = reply.response;
     m_initialize.remove("account"); // the user's e-mail and plan: never kept
-    noteMode(m_initialize.value("current_permission_mode").toString());
+    noteMode(m_initialize.value("current_permission_mode").toString(), true);
     m_hasCommandList = false;       // this process' own announcement is the list now
     m_ready = true;
     emit initialized();
@@ -419,10 +421,13 @@ bool ClaudeLiveSession::isOfferedMode(const QString &mode) {
 // The mode the CLI says the session is in: the chip follows it (a plan was approved, the user
 // allowed edits for the session); a restart resumes in it, when it is one the app offers. A
 // choice of the user the CLI has not answered yet still shows: the report is what was accepted.
-void ClaudeLiveSession::noteMode(const QString &mode) {
+void ClaudeLiveSession::noteMode(const QString &mode, bool fromLaunch) {
     if (mode.isEmpty())
         return;
-    m_mode.setBase(mode);
+    if (fromLaunch)
+        m_mode.launchBase(mode);
+    else
+        m_mode.setBase(mode);
     syncMode();
 }
 
@@ -697,6 +702,41 @@ bool ClaudeLiveSession::hasUnansweredWork() const {
            || std::any_of(m_queue.cbegin(), m_queue.cend(), [](const Outgoing &m) { return !m.withdrawn; });
 }
 
+void ClaudeLiveSession::drawFailed(const Outgoing &message, const ClaudeConversation::TurnEnd &end) {
+    m_turnPrompts[message.uuid] = {message};
+    if (m_held) {
+        m_deferred.append({message, true, end}); // after the history, like the prompts before it
+        return;
+    }
+    m_conversation->addPrompt(message.uuid, message.text);
+    m_conversation->endTurn(end);
+}
+
+void ClaudeLiveSession::failUnansweredWork(const QString &kind, const QString &detail, const QString &errorCode) {
+    QList<Outgoing> unstarted;
+    for (const Outgoing &message : m_queue)
+        if (!message.withdrawn)
+            unstarted << message;
+    ClaudeConversation::TurnEnd end;
+    end.failed = true;
+    end.errorCode = errorCode;
+    m_retryExtra.clear();
+    if (m_turnOpen) {
+        fail(kind, detail, errorCode);
+    } else if (!unstarted.isEmpty()) {
+        // The turn before them had ended: it keeps its outcome, and the first prompt that
+        // never started is the one that failed.
+        const Outgoing first = unstarted.takeFirst();
+        drawFailed(first, end);
+        m_error = {{"kind", kind}, {"detail", detail}, {"command", QString()},
+                   {"turnId", first.uuid}, {"retryable", true}};
+    }
+    for (const Outgoing &message : unstarted) {
+        drawFailed(message, end);
+        m_retryExtra << message;
+    }
+}
+
 void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     ClaudeProcess *process = m_process;
     const bool startFailed = process && process->startFailed();
@@ -711,9 +751,9 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
         m_error.clear();
         if (hasUnansweredWork()) {
             // A message went to that child before it refused: it will never answer. That turn
-            // fails (with its "try again") instead of waiting for an answer from a new child
-            // that was never given the message.
-            fail("process", m_failedDetail.isEmpty() ? QStringLiteral("initialize failed") : m_failedDetail, "process_exited");
+            // fails (with its "try again") instead of waiting for a new child that was never
+            // given the message, and what was sent behind it is kept with it.
+            failUnansweredWork("process", m_failedDetail.isEmpty() ? QStringLiteral("initialize failed") : m_failedDetail, "process_exited");
             m_turnOpen = false;
             m_startedSinceResult = false;
             m_queue.clear();
@@ -744,12 +784,12 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
     const bool midTurn = hasUnansweredWork();
     if (midTurn) {
         if (startFailed)
-            fail("missing", error, "claude_missing");
+            failUnansweredWork("missing", error, "claude_missing");
         else {
             QString detail = m_stderr.trimmed();
             if (detail.isEmpty())
                 detail = error.isEmpty() ? QStringLiteral("exit code %1").arg(exitCode) : error;
-            fail("process", detail, "process_exited");
+            failUnansweredWork("process", detail, "process_exited");
         }
         emit turnFinished(true, false);
     } else if (!heard && !m_closed && m_error.isEmpty()) {
