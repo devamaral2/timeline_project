@@ -24,6 +24,47 @@ Rectangle {
     // elsewhere, a new list of choices leaves the keyboard where it is (typing in the composer
     // goes on while the session reports).
     property bool wantsFocus: false
+    // What the list draws: `choices` as of the last time they differed (the wrappers rebuild
+    // the array at every report of the session; the same rows are not drawn again for it).
+    property var shown: []
+    property string shownKey: ""
+    // The row the keyboard was on when the rows were made again: it gets it back.
+    property string restoreValue: ""
+
+    // The value of the row the keyboard is on, "" when it is not in the list.
+    function focusedValue() {
+        for (let i = 0; i < shown.length; ++i) {
+            const row = list.itemAtIndex(i);
+            if (row && row.activeFocus)
+                return shown[i].value;
+        }
+        return "";
+    }
+
+    function keyboardInside() {
+        let focused = Window.window ? Window.window.activeFocusItem : null;
+        while (focused) {
+            if (focused === root)
+                return true;
+            focused = focused.parent;
+        }
+        return false;
+    }
+
+    function showChoices() {
+        const key = JSON.stringify(choices);
+        if (key === shownKey)
+            return;
+        const row = focusedValue();
+        shownKey = key;
+        shown = choices;
+        if (row !== "") {
+            restoreValue = row;
+            wantsFocus = true;
+        }
+        if (visible && wantsFocus)
+            Qt.callLater(focusRow);
+    }
 
     // The keyboard goes to the row at `at`, scrolled into view first: a row outside the part
     // the list draws does not exist yet (`itemAtIndex` is null for it).
@@ -38,31 +79,34 @@ Rectangle {
         return true;
     }
 
-    // The keyboard goes to the row in use (the first when none is), unless it is already in the list.
+    // The keyboard goes to the row it was on, else the row in use (the first when none is),
+    // unless it is already in the list.
     function focusRow() {
         if (!wantsFocus)
             return;
-        let focused = Window.window ? Window.window.activeFocusItem : null;
-        while (focused) {
-            if (focused === root) {
-                wantsFocus = false;
-                return;
-            }
-            focused = focused.parent;
+        if (restoreValue === "" && keyboardInside()) {
+            wantsFocus = false;
+            return;
         }
         let at = 0;
         for (let i = 0; i < choices.length; ++i)
             if (choices[i].current)
                 at = i;
-        if (focusIndex(at))
+        for (let i = 0; i < choices.length; ++i)
+            if (restoreValue !== "" && choices[i].value === restoreValue)
+                at = i;
+        if (focusIndex(at)) {
             wantsFocus = false;
+            restoreValue = "";
+        }
     }
     onVisibleChanged: {
         wantsFocus = visible;
         if (visible)
             Qt.callLater(focusRow);
     }
-    onChoicesChanged: if (visible && wantsFocus) Qt.callLater(focusRow)
+    onChoicesChanged: showChoices()
+    Component.onCompleted: showChoices()
 
     height: choices.length === 0 ? 40 : Math.min(list.contentHeight, 250) + 12
     radius: Math.min(8, theme.radius)
@@ -88,7 +132,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 6
         clip: true
-        model: root.choices
+        model: root.shown
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: Rectangle {

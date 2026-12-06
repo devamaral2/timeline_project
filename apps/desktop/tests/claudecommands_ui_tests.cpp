@@ -362,6 +362,30 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
+    void aRefreshOfTheEffortListKeepsTheKeyboardOnTheRowItWasOn() {
+        Open o;
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeModel"));
+        o.h.click(o.h.find("composerClaudeModel"));
+        QTRY_VERIFY(laidOut(o.h, "composerClaudeEffort"));
+        QVERIFY(focusOn(o.h.find("composerClaudeEffort")));
+        o.h.key(Qt::Key_Return);
+        QTRY_VERIFY(laidOut(o.h, "claudeEffortOption_medium"));
+        QTRY_VERIFY(o.h.find("claudeEffortOption_low")->hasActiveFocus());
+        o.h.key(Qt::Key_Down);
+        QTRY_VERIFY(o.h.find("claudeEffortOption_medium")->hasActiveFocus());
+        // The session reports a change while the keyboard is in the list: the rows are made again.
+        QSignalSpy refreshed(o.h.find("claudeEffortMenu"), SIGNAL(choicesChanged()));
+        o.h.chat.chooseClaudeEffort("high");
+        QTRY_VERIFY(refreshed.count() >= 1);
+        QTest::qWait(100);
+        QVERIFY(o.h.find("claudeEffortOption_medium")->hasActiveFocus()); // not the first row, not nowhere
+        o.h.key(Qt::Key_Return);
+        QTRY_COMPARE(o.process()->requests("apply_flag_settings").size(), 2);
+        QCOMPARE(o.process()->requests("apply_flag_settings").last().value("settings").toObject().value("effortLevel").toString(),
+                 QString("medium"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
     void aScreenReaderCanPressARowOfTheModelList() {
         Open o;
         QTRY_VERIFY(laidOut(o.h, "composerClaudeModel"));

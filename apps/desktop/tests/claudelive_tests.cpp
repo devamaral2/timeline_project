@@ -884,6 +884,40 @@ private slots:
         QTRY_COMPARE(rig.process()->userTexts(), QStringList({"B"}));
     }
 
+    void aFailedTurnKeepsItsTryAgainWhenAQueuedPromptNeverStarts() {
+        Rig rig;
+        rig.live->send("A");
+        rig.live->send("B");
+        rig.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", rig.process()->userUuids().first()}, {"state", "started"}});
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"is_error", true}, {"result", "boom"}, {"session_id", "s"}});
+        const QString turnA = rig.live->error().value("turnId").toString();
+        QVERIFY(!turnA.isEmpty());
+        rig.process()->finish(1); // before B started
+        const QList<Turn> turns = rig.turns();
+        QCOMPARE(turns.size(), 2);
+        QCOMPARE(turns[1].text, QString("B"));
+        QCOMPARE(turns[1].status, QString("failed"));
+        QCOMPARE(rig.live->error().value("turnId").toString(), turnA); // A is still what "try again" sends
+        rig.live->retry();
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"A", "B"}));
+    }
+
+    void theModelADefaultChoiceResolvedToSurvivesARefusedNewerChoice() {
+        Rig rig;
+        rig.live->setModel("alpha"); // no child yet: the launch model
+        QSignalSpy initialized(rig.live.get(), &ClaudeLiveSession::initialized);
+        rig.live->send("hi");
+        QTRY_COMPARE(initialized.count(), 1);
+        rig.process()->emitLine({{"type", "system"}, {"subtype", "init"}, {"session_id", "s"}, {"model", "claude-alpha-resolved"}});
+        rig.process()->setAnswerControl(false);
+        rig.live->setModel("default");
+        rig.live->setModel("beta");
+        answerNth(rig.process(), "set_model", 0, "", {{"model", "claude-default-resolved"}}); // superseded, but the child runs it
+        answerNth(rig.process(), "set_model", 1, "not_found");
+        QCOMPARE(rig.live->options().model, QString());
+        QCOMPARE(rig.live->modelValue(), QString("claude-default-resolved"));
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

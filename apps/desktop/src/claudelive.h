@@ -126,6 +126,9 @@ public:
     // "default", "acceptEdits", "plan", or whatever else the CLI reported (a mode the user's own
     // settings chose); "" until anybody said.
     QString permissionMode() const { return m_permissionMode; }
+    // The mode the CLI itself reported or accepted, whatever the chip shows for a choice still
+    // waiting for its answer: what a warning about the policy in force follows.
+    QString acknowledgedMode() const { return m_mode.base().isEmpty() ? m_permissionMode : m_mode.base(); }
     // One of the three modes the app offers: applied to the live process (and taken back when it
     // refuses) or, with none, to the next one. False for any other (`bypassPermissions` is never offered).
     bool setPermissionMode(const QString &mode);
@@ -278,17 +281,18 @@ private:
         const QString &base() const { return m_base; }
         QString value() const { return m_entries.isEmpty() ? m_base : m_entries.last().value; }
         int add(const QString &value) { m_entries.append({++m_seq, value}); return m_seq; }
-        bool isNewest(int seq) const { return !m_entries.isEmpty() && m_entries.last().seq == seq; }
         // The CLI took request `seq`; a reply that comes after a newer one settled it is ignored.
-        void accepted(int seq) {
+        // False when a newer acceptance had already settled it.
+        bool accepted(int seq) {
             for (int i = 0; i < m_entries.size(); ++i) {
                 if (m_entries[i].seq != seq)
                     continue;
                 m_base = m_entries[i].value;
                 m_accepted = true;
                 m_entries = m_entries.mid(i + 1);
-                return;
+                return true;
             }
+            return false;
         }
         // The CLI refused request `seq`; true when that changed what the chip shows.
         bool refused(int seq) {

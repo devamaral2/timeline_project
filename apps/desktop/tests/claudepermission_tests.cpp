@@ -438,8 +438,28 @@ private slots:
         // The chip does not offer bypass, but the way out is the default mode.
         f.h.chat.setClaudePermissionMode("default");
         QCOMPARE(f.process()->requests("set_permission_mode").last().value("mode").toString(), QString("default"));
-        QVERIFY(!f.h.chat.activeClaude().value("bypass").toBool());
+        QTRY_VERIFY(!f.h.chat.activeClaude().value("bypass").toBool()); // when the CLI has accepted it
         QCOMPARE(f.h.chat.activeClaude().value("permissionMode").toString(), QString("default"));
+    }
+
+    void theBypassWarningStaysUntilTheCliAcceptsLeavingBypass() {
+        Fixture f;
+        f.say("hello");
+        QTRY_VERIFY(f.process());
+        f.process()->emitLine({{"type", "system"}, {"subtype", "status"}, {"status", QJsonValue::Null}, {"permissionMode", "bypassPermissions"}});
+        QTRY_VERIFY(f.h.chat.activeClaude().value("bypass").toBool());
+        f.process()->setAnswerControl(false);
+        f.h.chat.setClaudePermissionMode("default");
+        QCOMPARE(f.h.chat.activeClaude().value("permissionMode").toString(), QString("default")); // the chip
+        QVERIFY(f.h.chat.activeClaude().value("bypass").toBool());                                // the CLI still runs in bypass
+        QString id;
+        for (const QJsonObject &object : f.process()->sent())
+            if (object.value("request").toObject().value("subtype").toString() == "set_permission_mode")
+                id = object.value("request_id").toString();
+        QVERIFY(!id.isEmpty());
+        f.process()->emitLine({{"type", "control_response"},
+                               {"response", QJsonObject{{"request_id", id}, {"subtype", "success"}, {"response", QJsonObject()}}}});
+        QTRY_VERIFY(!f.h.chat.activeClaude().value("bypass").toBool());
     }
 
     void theChipFollowsTheModeTheProcessReports() {

@@ -458,6 +458,7 @@ bool ClaudeLiveSession::setPermissionMode(const QString &mode) {
             else
                 self->m_mode.refused(seq);  // the chip says what the process really uses
             self->syncMode();
+            emit self->changed(); // the policy in force may be another now (the bypass warning follows it)
         });
     } else {
         m_mode.reset(mode); // the next process starts in it
@@ -720,10 +721,16 @@ void ClaudeLiveSession::failUnansweredWork(const QString &kind, const QString &d
     ClaudeConversation::TurnEnd end;
     end.failed = true;
     end.errorCode = errorCode;
-    m_retryExtra.clear();
+    // A turn that failed on its own keeps its "try again" when the process goes: the prompts
+    // behind it are sent with it.
+    const QString current = m_error.value("turnId").toString();
+    const bool keepsRetry = !m_turnOpen && !current.isEmpty() && m_error.value("retryable").toBool()
+                            && m_turnPrompts.contains(current);
+    if (!keepsRetry)
+        m_retryExtra.clear();
     if (m_turnOpen) {
         fail(kind, detail, errorCode);
-    } else if (!unstarted.isEmpty()) {
+    } else if (!keepsRetry && !unstarted.isEmpty()) {
         // The turn before them had ended: it keeps its outcome, and the first prompt that
         // never started is the one that failed.
         const Outgoing first = unstarted.takeFirst();
@@ -877,10 +884,11 @@ void ClaudeLiveSession::setModel(const QString &value) {
         if (!self || !process || self->m_process != process)
             return;
         if (reply.ok) {
-            const bool newest = self->m_model.isNewest(seq);
-            self->m_model.accepted(seq);
+            // What the child runs now, even when a newer choice is still waiting: should that one
+            // be refused, this is the model the picker has to name.
+            const bool settled = self->m_model.accepted(seq);
             self->m_options.model = self->m_model.value();
-            if (newest)
+            if (settled)
                 self->m_resolvedModel = str(reply.response.value("model"));
             emit self->changed();
         } else if (reply.errorCode == "not_found" || reply.errorCode.startsWith("invalid")) {
