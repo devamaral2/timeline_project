@@ -8,6 +8,8 @@ QtObject {
     function routeName(route) {
         if (route === "hermes")
             return "Hermes";
+        if (route === "claude")
+            return "Claude Code";
         if (route === "model")
             return qsTr("Model");
         return qsTr("Assistant");

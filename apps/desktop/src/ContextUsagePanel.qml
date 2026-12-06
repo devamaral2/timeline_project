@@ -4,7 +4,9 @@ import QtQuick.Layouts
 
 // How full the context of the conversation in front is: the percentage, a bar,
 // and the figures it comes from (input, cache read, output, the model's
-// window). The server tells no limit, so this is an estimate and says so.
+// window). For a chat task the server tells no limit, so it is an estimate and
+// says so. For a Claude Code Session (`usage.real`) every figure is what Claude
+// Code reported, with the cost of the last turn and of the session.
 Item {
     id: root
 
@@ -12,6 +14,11 @@ Item {
 
     readonly property var usage: inspector.context
     readonly property bool known: usage.known === true
+    readonly property bool real: usage.real === true
+
+    function dollars(value) {
+        return "$" + Number(value).toLocaleString(Qt.locale(), "f", 4);
+    }
 
     function count(value) {
         return Number(value).toLocaleString(Qt.locale(), "f", 0);
@@ -22,8 +29,9 @@ Item {
         anchors.fill: parent
         visible: !root.known
         icon: "context"
-        message: inspector.hasConversation ? qsTr("No answer of this conversation has reported its usage yet.")
-                                           : qsTr("Open a conversation to see how full its context is.")
+        message: inspector.claudeActive ? qsTr("Claude Code has not reported the usage of this session yet.")
+                 : inspector.hasConversation ? qsTr("No answer of this conversation has reported its usage yet.")
+                                             : qsTr("Open a conversation to see how full its context is.")
     }
 
     Flickable {
@@ -74,7 +82,7 @@ Item {
                         }
                         Label {
                             objectName: "contextPercentLabel"
-                            text: qsTr("about %1%").arg(inspector.contextPercent)
+                            text: root.real ? (inspector.contextPercent + "%") : qsTr("about %1%").arg(inspector.contextPercent)
                             color: inspector.contextPercent >= 75 ? theme.warning : theme.brand
                             font.family: theme.mono
                             font.pixelSize: theme.textLabel
@@ -105,12 +113,18 @@ Item {
                         Label { objectName: "contextInput"; text: root.count(root.usage.input); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
                         Label { text: qsTr("Read from cache"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextCache"; text: root.count(root.usage.cacheRead); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { visible: root.real; text: qsTr("Written to cache"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                        Label { objectName: "contextCacheWrite"; visible: root.real; text: root.count(root.usage.cacheCreation); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
                         Label { text: qsTr("Output tokens"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextOutput"; text: root.count(root.usage.output); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
                         Label { text: qsTr("In the window (input + cache)"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextUsed"; text: root.count(root.usage.used); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
                         Label { text: qsTr("Model window"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label { objectName: "contextWindow"; text: root.count(root.usage.window); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { visible: root.real && root.usage.turnCostUsd >= 0; text: qsTr("Cost of the last turn"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                        Label { objectName: "contextTurnCost"; visible: root.real && root.usage.turnCostUsd >= 0; text: root.dollars(root.usage.turnCostUsd); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
+                        Label { visible: root.real && root.usage.totalCostUsd >= 0; text: qsTr("Cost of the session"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                        Label { objectName: "contextTotalCost"; visible: root.real && root.usage.totalCostUsd >= 0; text: root.dollars(root.usage.totalCostUsd); color: theme.fg; font.family: theme.mono; font.pixelSize: theme.textBody }
                         Label { text: qsTr("Model"); color: theme.muted; font.pixelSize: theme.textBody; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Label {
                             objectName: "contextModel"
@@ -128,7 +142,9 @@ Item {
             Label {
                 objectName: "contextNote"
                 Layout.fillWidth: true
-                text: qsTr("An estimate: the server does not report the limit, so this uses the last finished answer and a table of model windows.")
+                text: !root.real ? qsTr("An estimate: the server does not report the limit, so this uses the last finished answer and a table of model windows.")
+                      : root.usage.windowReported ? qsTr("As reported by Claude Code: the size of its last request over the window of the model.")
+                      : qsTr("As reported by Claude Code: the size of its last request. It did not say the window of the model, so this uses the usual one.")
                 color: theme.muted
                 font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap

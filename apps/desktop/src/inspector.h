@@ -1,12 +1,14 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
 
 #include "apiclient.h"
 #include "chat.h"
+#include "claudeconversation.h"
 #include "workspace.h"
 
 // What the right bar says about the conversation in front (context object
@@ -18,6 +20,12 @@
 // Chat announces a change on every poll of a running conversation, so each
 // value is compared with the last one and a signal is emitted only when the
 // value really changed.
+//
+// With a Claude Code Session in front (ticket 273) it is the session the bar
+// describes: `claudeActive`, `claude` (its folder and name; the project row and
+// panel show the folder, there is no Candeia project and nothing to move to),
+// the subagents from the session's own trace, and a context read from what
+// Claude Code reported (`ClaudeConversation::usage`), never estimated.
 //
 // The project's details (`GET /api/projects/{id}`) are read only while the
 // Project panel is open: when it opens and when the project changes under it.
@@ -56,9 +64,18 @@ class Inspector : public QObject {
 
     // The context window in use: -1 when no turn has reported its usage, else
     // 0..100. `context` has {known, percent, input, cacheRead, output, used,
-    // window, model}; it is an approximation (see contextOf).
+    // window, model, real}; for a chat task it is an approximation (see
+    // contextOf, `real` false), for a Claude Code Session it is not (see
+    // claudeContextOf): `real` is true and it also has cacheCreation,
+    // windowReported (the window came from Claude Code), turnCostUsd and
+    // totalCostUsd (-1 when not reported).
     Q_PROPERTY(int contextPercent READ contextPercent NOTIFY contextChanged)
     Q_PROPERTY(QVariantMap context READ context NOTIFY contextChanged)
+
+    // A Claude Code Session is in front: {id, title, folder, folderLabel} of it,
+    // empty otherwise. (`hasConversation` is false then: it is about chat tasks.)
+    Q_PROPERTY(bool claudeActive READ claudeActive NOTIFY claudeChanged)
+    Q_PROPERTY(QVariantMap claude READ claude NOTIFY claudeChanged)
 
     // The artifact shown in the Artifacts panel: its id as soon as it is
     // chosen, "idle" | "loading" | "ready" | "failed", and when ready
@@ -87,6 +104,10 @@ public:
     // approximation: the real limit may differ).
     static QVariantMap contextOf(const QVariantList &turns);
     static qint64 contextWindow(const QString &model);
+    // The context of a Claude Code Session, from what it reported. The window is the
+    // one Claude Code gave (`windowReported`), else 1 000 000 for a model written
+    // `[1m]` or a request that no longer fits 200 000, else 200 000.
+    static QVariantMap claudeContextOf(const ClaudeConversation::Usage &usage);
     // "12.345" (pt-BR thousands) to 12345; no digits is 0.
     static qint64 parseCount(const QString &text);
 
@@ -106,6 +127,8 @@ public:
     int runningSubagents() const { return m_running; }
     int contextPercent() const { return m_context.value("percent", -1).toInt(); }
     QVariantMap context() const { return m_context; }
+    bool claudeActive() const { return !m_claude.isEmpty(); }
+    QVariantMap claude() const { return m_claude; }
     QString selectedArtifactId() const { return m_selectedId; }
     QString artifactState() const { return m_artifactState; }
     QVariantMap selectedArtifact() const { return m_artifact; }
@@ -132,6 +155,7 @@ signals:
     void artifactsChanged();
     void subagentsChanged();
     void contextChanged();
+    void claudeChanged();
     void artifactChanged();
 
 private:
@@ -160,6 +184,8 @@ private:
     QVariantList m_subagents;
     int m_running = 0;
     QVariantMap m_context{{"known", false}, {"percent", -1}};
+    QVariantMap m_claude;
+    QPointer<ClaudeConversation> m_claudeConversation;
     QString m_selectedId;
     QString m_artifactState = "idle";
     QVariantMap m_artifact;

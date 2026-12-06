@@ -29,7 +29,8 @@ Item {
         "sidebar": "M5 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3ZM9 3V21",
         "plus": "M12 5V19M5 12H19",
         "context": "M5 12A7 7 0 1 0 19 12A7 7 0 1 0 5 12Z",
-        "close": "M6 6L18 18M18 6L6 18"
+        "close": "M6 6L18 18M18 6L6 18",
+        "claude": "M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4"
     })
 
     implicitWidth: size

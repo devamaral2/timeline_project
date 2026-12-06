@@ -12,8 +12,18 @@ Item {
     objectName: "composer"
     implicitHeight: box.implicitHeight + 24
 
+    // A Claude Code Session (tickets 271, 272): written to through its own `claude`
+    // process, with the queue of messages sent during a turn. One that is open in
+    // another program is read only: the box says so and offers a copy ("Continue here")
+    // instead of a field that does nothing.
+    readonly property bool claude: chat.activeKind === "claude"
+    readonly property bool readOnly: claude && chat.activeClaude.readOnly === true
     property bool attachOpen: false
     property bool modelOpen: false
+    // Ticket 275: the Claude model list, and the `/` list of commands.
+    property bool claudeModelOpen: false
+    property bool claudeEffortOpen: false
+    readonly property bool slashOpen: claude && !readOnly && chat.claudeSlash.active
     readonly property string frontKey: chat.activeKey
     readonly property string chatDraft: chat.draft
 
@@ -28,6 +38,9 @@ Item {
         case "modelOff": return qsTr("Model mode is not available on this server");
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "invalid": return qsTr("The server refused this message");
+        case "terminalOnly": return qsTr("This command only works in the Claude Code terminal");
+        case "modelRefused": return qsTr("Claude Code did not accept this model");
+        case "effortRefused": return qsTr("Claude Code did not accept this effort level");
         default: return qsTr("Could not send. Try again");
         }
     }
@@ -42,21 +55,126 @@ Item {
         modelOpen = !modelOpen;
     }
 
+    // Ticket 276: in a Claude Code Session, `@` cites a file of its folder (fileMentions) and a
+    // picture can be pasted or dropped (chat.images).
+    function updateMentions() {
+        fileMentions.update(input.text, input.cursorPosition,
+                            root.claude && !root.readOnly ? chat.claudeCwd : "");
+    }
+    function pickMention(index) {
+        const picked = fileMentions.accept(input.text, input.cursorPosition, index);
+        if (picked.text !== undefined) {
+            input.text = picked.text;
+            input.cursorPosition = picked.cursor;
+        }
+        input.forceActiveFocus();
+    }
+    // The keys of the open file list and of Ctrl+V with a picture; true when handled.
+    function claudeKey(event) {
+        if (!root.claude)
+            return false;
+        if (event.matches(StandardKey.Paste))
+            return chat.pasteImage();
+        if (!fileMentions.visible || fileMentions.results.length === 0)
+            return false;
+        switch (event.key) {
+        case Qt.Key_Up:
+            fileMentions.move(-1);
+            return true;
+        case Qt.Key_Down:
+            fileMentions.move(1);
+            return true;
+        case Qt.Key_Tab:
+            pickMention(-1);
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            if (event.modifiers & Qt.ShiftModifier)
+                return false;
+            pickMention(-1);
+            return true;
+        case Qt.Key_Escape:
+            fileMentions.close();
+            return true;
+        }
+        return false;
+    }
+
+    // The keys of the open `/` list (ticket 275): the arrows pick, Enter and Tab choose.
+    function slashKey(event) {
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+            chat.slashMove(event.key === Qt.Key_Down ? 1 : -1);
+            return true;
+        }
+        const enter = (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier);
+        return (enter || event.key === Qt.Key_Tab) && chat.slashAccept(event.key === Qt.Key_Tab);
+    }
+
     property bool ready: false
 
     // A tab brought up (a new one, or another picked) takes the keyboard.
     onFrontKeyChanged: {
         attachOpen = false;
         modelOpen = false;
-        if (ready)
+        claudeModelOpen = false;
+        claudeEffortOpen = false;
+        if (ready && !readOnly)
             input.forceActiveFocus();
     }
-    onChatDraftChanged: if (input.text !== chatDraft) input.text = chatDraft
+    onChatDraftChanged: {
+        if (input.text !== chatDraft) {
+            input.text = chatDraft;
+            input.cursorPosition = input.length;
+        }
+    }
+    Connections {
+        target: chat
+        function onClaudeModelPickerRequested() {
+            root.attachOpen = false;
+            root.modelOpen = false;
+            root.claudeEffortOpen = false;
+            root.claudeModelOpen = true;
+            chat.prepareClaude();
+        }
+    }
     // No focus grab at startup: single-key shortcuts (`]`, `?`) work until the
     // user clicks into the box or opens a tab.
     Component.onCompleted: {
         input.text = chat.draft;
         ready = true;
+    }
+
+    // The `/` commands and the Claude models open above the box too.
+    ClaudeSlashList {
+        anchors.left: box.left
+        anchors.right: box.right
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+    }
+    ClaudeModelMenu {
+        visible: root.claudeModelOpen && root.claude
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        width: Math.round(380 * theme.textScale)
+        onChosen: {
+            root.claudeModelOpen = false;
+            input.forceActiveFocus();
+        }
+    }
+
+    ClaudeEffortMenu {
+        visible: root.claudeEffortOpen && root.claude
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        width: Math.round(240 * theme.textScale)
+        onChosen: {
+            root.claudeEffortOpen = false;
+            input.forceActiveFocus();
+        }
     }
 
     // "@ Attach" and the model list open above the box.
@@ -169,6 +287,16 @@ Item {
         }
     }
 
+    FileMentionPopup {
+        id: mentionPopup
+
+        z: 2
+        anchors.left: box.left
+        anchors.bottom: box.top
+        anchors.bottomMargin: 8
+        onPicked: index => root.pickMention(index)
+    }
+
     Rectangle {
         id: modelPopover
 
@@ -214,11 +342,8 @@ Item {
                     anchors.rightMargin: 8
                     spacing: 8
 
-                    Rectangle {
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        radius: Math.min(3, theme.radius)
-                        color: choice.current ? theme.brand : "transparent"
+                    StatusDot {
+                        tone: choice.current ? theme.brand : "transparent"
                     }
                     Text {
                         Layout.fillWidth: true
@@ -259,7 +384,7 @@ Item {
         radius: Math.min(10, theme.radius)
         color: theme.surface
         border.width: 1
-        border.color: input.activeFocus ? theme.brand : theme.border
+        border.color: input.activeFocus || pictureDrop.hot ? theme.brand : theme.border
 
         ColumnLayout {
             id: boxColumn
@@ -329,10 +454,216 @@ Item {
                 }
             }
 
+            // The pictures to send with the message of a Claude Code Session.
+            Flow {
+                objectName: "composerImages"
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                visible: root.claude && chat.images.length > 0
+                spacing: 6
+
+                Repeater {
+                    model: root.claude ? chat.images : []
+
+                    Rectangle {
+                        id: picture
+
+                        required property var modelData
+
+                        objectName: "composerImage_" + modelData.id
+                        implicitWidth: pictureRow.implicitWidth + 12
+                        implicitHeight: 40
+                        radius: Math.min(4, theme.radius)
+                        color: theme.surfaceAlt
+                        border.width: 1
+                        border.color: theme.border
+
+                        RowLayout {
+                            id: pictureRow
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            Image {
+                                objectName: "composerImageThumb_" + picture.modelData.id
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                source: picture.modelData.preview
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: false
+                            }
+                            Text {
+                                text: picture.modelData.name
+                                color: theme.fg
+                                font.pixelSize: theme.textBody
+                                elide: Text.ElideMiddle
+                                Layout.maximumWidth: Math.round(160 * theme.textScale)
+                            }
+                            Rectangle {
+                                objectName: "composerImageRemove_" + picture.modelData.id
+                                Layout.preferredWidth: 14
+                                Layout.preferredHeight: 14
+                                color: "transparent"
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove the image")
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "close"
+                                    size: 10
+                                    color: theme.fg
+                                }
+                                TapHandler {
+                                    onTapped: chat.removeImage(picture.modelData.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                objectName: "composerImageError"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: root.claude && chat.imageError !== ""
+                text: chat.imageError === "tooMany" ? qsTr("At most 10 images go with one message")
+                                                    : qsTr("That file is not an image Claude can read (png, jpeg, gif or webp)")
+                color: theme.destructive
+                font.pixelSize: theme.textBody
+                wrapMode: Text.Wrap
+            }
+
+            Text {
+                objectName: "composerDropHint"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: pictureDrop.hot
+                text: qsTr("Drop the image to attach it")
+                color: theme.brand
+                font.pixelSize: theme.textBody
+            }
+
+            // The messages sent while a turn runs, until the CLI takes them.
+            Column {
+                objectName: "composerQueue"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                visible: root.claude && chat.claudeHasQueue
+                spacing: 4
+
+                Repeater {
+                    model: root.claude ? chat.claudeQueue : []
+
+                    Rectangle {
+                        id: queued
+
+                        required property var modelData
+
+                        objectName: "composerQueued_" + modelData.uuid
+                        width: parent.width
+                        implicitHeight: queuedRow.implicitHeight + 10
+                        radius: Math.min(4, theme.radius)
+                        color: theme.surfaceAlt
+
+                        RowLayout {
+                            id: queuedRow
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 6
+                            spacing: 8
+
+                            Text {
+                                text: qsTr("Queued")
+                                color: theme.muted
+                                font.pixelSize: theme.textSmall
+                                font.weight: Font.Medium
+                            }
+                            Text {
+                                objectName: "composerQueuedText"
+                                Layout.fillWidth: true
+                                text: queued.modelData.text
+                                color: theme.fg
+                                font.pixelSize: theme.textBody
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                            Rectangle {
+                                objectName: "composerQueuedRemove_" + queued.modelData.uuid
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                color: "transparent"
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Withdraw the queued message")
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "close"
+                                    size: 10
+                                    color: theme.muted
+                                }
+                                TapHandler {
+                                    onTapped: chat.removeQueuedMessage(queued.modelData.uuid)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                objectName: "composerReadOnly"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+                visible: root.readOnly
+                text: chat.activeClaude.canContinueHere === true
+                      ? qsTr("Read only. This Claude Code Session is open in another program, and two processes must not write the same history. Continue here to work on a copy in Candeia.")
+                      : qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here.")
+                color: theme.muted
+                font.pixelSize: theme.textLabel
+                wrapMode: Text.Wrap
+            }
+
+            Rectangle {
+                objectName: "composerContinueHere"
+                visible: root.readOnly && chat.activeClaude.canContinueHere === true
+                Layout.leftMargin: 4
+                Layout.bottomMargin: 4
+                implicitWidth: continueLabel.implicitWidth + 24
+                implicitHeight: 28
+                radius: Math.min(4, theme.radius)
+                color: theme.primary
+
+                Accessible.role: Accessible.Button
+                Accessible.name: continueLabel.text
+
+                Text {
+                    id: continueLabel
+                    anchors.centerIn: parent
+                    text: qsTr("Continue here")
+                    color: theme.primaryFg
+                    font.pixelSize: theme.textBody
+                    font.weight: Font.Medium
+                }
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: chat.continueHere()
+                }
+            }
+
             // The text: grows to a few lines, then scrolls.
             Flickable {
                 id: flick
 
+                visible: !root.readOnly
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
@@ -346,6 +677,7 @@ Item {
                     id: input
 
                     objectName: "composerInput"
+                    enabled: !root.readOnly
                     width: flick.width
                     height: Math.max(contentHeight, flick.height)
                     color: theme.fg
@@ -355,7 +687,11 @@ Item {
                     wrapMode: TextEdit.Wrap
                     textFormat: TextEdit.PlainText
 
-                    onTextChanged: chat.draft = text
+                    onTextChanged: {
+                        chat.draft = text;
+                        root.updateMentions();
+                    }
+                    onCursorPositionChanged: root.updateMentions()
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < flick.contentY)
                             flick.contentY = cursorRectangle.y;
@@ -363,14 +699,22 @@ Item {
                             flick.contentY = cursorRectangle.y + cursorRectangle.height - flick.height;
                     }
 
+                    // The file list takes Esc before the shortcut that interrupts the turn does.
+                    Keys.onShortcutOverride: event => {
+                        event.accepted = event.key === Qt.Key_Escape && root.claude && fileMentions.visible;
+                    }
                     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        if (root.slashOpen && root.slashKey(event)) {
+                            event.accepted = true;
+                        } else if (root.claudeKey(event)) {
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             if (event.modifiers & Qt.ShiftModifier)
                                 input.insert(input.cursorPosition, "\n");
                             else
                                 chat.send();
                             event.accepted = true;
-                        } else if (event.text === "@"
+                        } else if (event.text === "@" && !root.claude
                                    && (input.cursorPosition === 0
                                        || /\s/.test(input.getText(input.cursorPosition - 1, input.cursorPosition)))) {
                             // "@" at the start of a word opens the artifact list.
@@ -382,12 +726,26 @@ Item {
                     Text {
                         visible: input.text === "" && input.preeditText === ""
                         width: parent.width
-                        text: qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
+                        text: root.claude ? qsTr("Message Claude Code… (@ for files, paste an image)")
+                                          : qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
                         color: theme.muted
                         font.pixelSize: theme.textTitle
                         wrapMode: Text.Wrap
                     }
                 }
+            }
+
+            Text {
+                objectName: "composerClaudeSetup"
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn")
+                text: chat.activeClaude.setup === "missing"
+                      ? qsTr("Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.")
+                      : qsTr("Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.")
+                color: theme.destructive
+                font.pixelSize: theme.textBody
+                wrapMode: Text.Wrap
             }
 
             Text {
@@ -403,12 +761,14 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
+                visible: !root.readOnly
                 spacing: 6
 
                 // Route: fixed once the conversation exists.
                 Rectangle {
                     id: routeChip
 
+                    visible: !root.claude
                     objectName: "composerRoute"
                     implicitWidth: routeRow.implicitWidth + 20
                     implicitHeight: 28
@@ -431,11 +791,8 @@ Item {
                             size: 13
                             color: theme.fg
                         }
-                        Rectangle {
-                            Layout.preferredWidth: 6
-                            Layout.preferredHeight: 6
-                            radius: Math.min(3, theme.radius)
-                            color: theme.brand
+                        StatusDot {
+                            tone: theme.brand
                         }
                         Text {
                             id: routeLabel
@@ -461,7 +818,7 @@ Item {
 
                 Rectangle {
                     objectName: "composerModel"
-                    visible: chat.modelApplies
+                    visible: chat.modelApplies && !root.claude
                     implicitWidth: modelLabel.implicitWidth + 20
                     implicitHeight: 28
                     radius: Math.min(4, theme.radius)
@@ -490,7 +847,7 @@ Item {
 
                 Rectangle {
                     objectName: "composerEffort"
-                    visible: chat.modelApplies && chat.efforts.length > 0
+                    visible: chat.modelApplies && chat.efforts.length > 0 && !root.claude
                     implicitWidth: effortLabel.implicitWidth + 20
                     implicitHeight: 28
                     radius: Math.min(4, theme.radius)
@@ -520,8 +877,25 @@ Item {
                     ToolTip.delay: 700
                 }
 
+                ClaudeModelChips {
+                    visible: root.claude
+                    onMenuRequested: {
+                        root.attachOpen = false;
+                        root.claudeEffortOpen = false;
+                        root.claudeModelOpen = !root.claudeModelOpen;
+                        if (root.claudeModelOpen)
+                            chat.prepareClaude();
+                    }
+                    onEffortMenuRequested: {
+                        root.attachOpen = false;
+                        root.claudeModelOpen = false;
+                        root.claudeEffortOpen = !root.claudeEffortOpen;
+                    }
+                }
+
                 Rectangle {
                     objectName: "composerAttach"
+                    visible: !root.claude
                     implicitWidth: attachRow.implicitWidth + 20
                     implicitHeight: 28
                     radius: Math.min(4, theme.radius)
@@ -556,6 +930,10 @@ Item {
                     TapHandler {
                         onTapped: root.toggleAttach()
                     }
+                }
+
+                ClaudeModeChip {
+                    visible: root.claude
                 }
 
                 Item {
@@ -629,6 +1007,43 @@ Item {
                         onTapped: chat.send()
                     }
                 }
+            }
+        }
+    }
+
+    // A picture dragged onto the box of a Claude Code Session: files from a file manager (urls), or
+    // the image bytes of a page (an `image/*` format with no file behind it).
+    DropArea {
+        id: pictureDrop
+
+        property bool hot: false
+
+        // The first dragged format that is a picture the CLI takes, "" for none.
+        function imageFormat(formats) {
+            for (const format of formats)
+                if (/^image\/(png|jpeg|gif|webp)$/.test(format))
+                    return format;
+            return "";
+        }
+
+        objectName: "composerDrop"
+        anchors.fill: box
+        onEntered: drag => {
+            hot = root.claude && !root.readOnly && (drag.hasUrls || imageFormat(drag.formats) !== "");
+            if (!hot)
+                drag.accepted = false;
+        }
+        onExited: hot = false
+        onDropped: drop => {
+            hot = false;
+            if (!root.claude || root.readOnly)
+                return;
+            if (drop.hasUrls) {
+                chat.attachImageFiles(drop.urls);
+                drop.accept();
+            } else if (imageFormat(drop.formats) !== "") {
+                chat.attachImageBytes(drop.getDataAsArrayBuffer(imageFormat(drop.formats)), qsTr("Dropped picture"));
+                drop.accept();
             }
         }
     }

@@ -1,0 +1,4 @@
+{"type":"user","uuid":"u1","message":{"role":"user","content":"go"}}
+{"type":"assistant","uuid":"a1","parent_tool_use_id":"t-agent","message":{"content":[{"type":"text","text":"sub talk"}]}}
+{"type":"assistant","uuid":"a2","isSidechain":true,"message":{"content":[{"type":"text","text":"side"}]}}
+{"type":"assistant","uuid":"a3","message":{"content":[{"type":"text","text":"done"}]}}

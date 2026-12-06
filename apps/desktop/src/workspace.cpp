@@ -3,7 +3,7 @@
 #include <QStringList>
 
 QStringList Workspace::sidebarModes() {
-    return {"agenda", "tasks", "artifacts"};
+    return {"agenda", "tasks", "artifacts", "claude"};
 }
 
 QStringList Workspace::tools() {
@@ -135,8 +135,17 @@ void Workspace::toggleDrawerExpanded() {
     setDrawerExpanded(!m_drawerExpanded);
 }
 
+void Workspace::setOpenFolderOpen(bool value) {
+    if (value == m_openFolderOpen)
+        return;
+    m_openFolderOpen = value;
+    emit openFolderOpenChanged();
+}
+
 bool Workspace::escape() {
-    if (m_shortcutsOpen) {
+    if (m_openFolderOpen) {
+        setOpenFolderOpen(false);
+    } else if (m_shortcutsOpen) {
         setShortcutsOpen(false);
     } else if (m_drawerExpanded) {
         setDrawerExpanded(false);
@@ -145,6 +154,7 @@ bool Workspace::escape() {
     } else if (m_sidebarSearchOpen) {
         toggleSearch();
     } else {
+        emit interruptRequested();
         return false;
     }
     return true;
@@ -162,4 +172,27 @@ void Workspace::setActiveConversation(const QString &id, const QString &projectN
     m_activeProjectName = projectName;
     m_activeProjectPersonal = personal;
     emit activeConversationChanged();
+}
+
+void Workspace::setClaudeOpenDrawerOpen(bool value) {
+    if (value == m_claudeOpenDrawerOpen)
+        return;
+    m_claudeOpenDrawerOpen = value;
+    emit claudeDrawersChanged();
+}
+
+void Workspace::setClaudeRecentDrawerOpen(bool value) {
+    if (value == m_claudeRecentDrawerOpen)
+        return;
+    m_claudeRecentDrawerOpen = value;
+    emit claudeDrawersChanged();
+}
+
+void Workspace::setActiveClaudeSession(const QString &id, const QString &cwd, const QString &title) {
+    if (id == m_activeClaudeSessionId && cwd == m_activeClaudeCwd && title == m_activeClaudeTitle)
+        return;
+    m_activeClaudeSessionId = id;
+    m_activeClaudeCwd = cwd;
+    m_activeClaudeTitle = title;
+    emit activeClaudeSessionChanged();
 }

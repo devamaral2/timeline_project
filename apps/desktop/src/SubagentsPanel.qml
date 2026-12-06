@@ -56,8 +56,9 @@ Item {
                 objectName: "subagentsEmpty"
                 Layout.fillWidth: true
                 visible: inspector.subagentsCount === 0
-                text: inspector.hasConversation ? qsTr("No subagent was started in this conversation.")
-                                                : qsTr("Open a conversation to see its subagents.")
+                text: inspector.claudeActive ? qsTr("Claude has not started a subagent in this session.")
+                      : inspector.hasConversation ? qsTr("No subagent was started in this conversation.")
+                                                  : qsTr("Open a conversation to see its subagents.")
                 color: theme.muted
                 font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
