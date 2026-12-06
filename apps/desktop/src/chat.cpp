@@ -1303,11 +1303,22 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
     Tab *owner = tab(key);
     if (!owner)
         return;
+    // The setup check took a while: whoever else opened the session meanwhile keeps it, and the
+    // draft stays where it is.
+    if (!claudeWritable(*owner)) {
+        emit composerChanged();
+        refreshClaudeInfo();
+        return;
+    }
     ClaudeLiveSession *live = ensureLive(*owner);
     if (!live)
         return;
-    owner->draft.clear();
-    owner->images.clear();
+    // What was sent leaves the composer; what was typed or attached while the check ran stays.
+    if (owner->draft.trimmed() == text)
+        owner->draft.clear();
+    owner->images.removeIf([&images](const ImageAttachment &kept) {
+        return std::any_of(images.cbegin(), images.cend(), [&kept](const ImageAttachment &sent) { return sent.id == kept.id; });
+    });
     m_imageError.clear();
     emit draftChanged();
     if (images.isEmpty()) {
@@ -1604,6 +1615,11 @@ void Chat::prepareClaude() {
         Tab *owner = tab(key);
         if (!owner)
             return;
+        if (!claudeWritable(*owner)) { // opened elsewhere while `claude` was being checked
+            emit composerChanged();
+            refreshClaudeInfo();
+            return;
+        }
         if (ClaudeLiveSession *live = ensureLive(*owner))
             live->prepare();
         emit composerChanged();

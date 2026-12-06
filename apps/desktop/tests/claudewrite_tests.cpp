@@ -1,3 +1,5 @@
+#include <QBuffer>
+#include <QImage>
 #include <QSignalSpy>
 #include <QtTest>
 
@@ -43,6 +45,16 @@ struct Fixture {
     }
     FakeClaudeProcess *process() { return h.claudeCode.last(); }
 };
+
+QByteArray pngOf(const QColor &color) {
+    QImage image(8, 8, QImage::Format_RGB32);
+    image.fill(color);
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return bytes;
+}
 
 } // namespace
 
@@ -316,6 +328,39 @@ private slots:
         f.h.chat.confirmClose();
         QCOMPARE(quit.count(), 2);
         QVERIFY(f.process()->inputClosed());
+    }
+    void aSessionOpenedElsewhereWhileTheSetupIsCheckedIsNotWrittenToAndTheDraftStays() {
+        Fixture f;
+        f.open();
+        f.h.claudeCode.holdSetup(true);
+        f.say("hello");
+        QCOMPARE(f.h.claudeCode.setupChecks(), 1);
+        f.openInTerminal(); // somebody else opens the session while `claude` is being checked
+        f.h.claudeCode.holdSetup(false);
+        QTest::qWait(100);
+        QCOMPARE(f.h.claudeCode.processes().size(), 0);
+        QCOMPARE(f.h.chat.draft(), QString("hello"));
+        QVERIFY(!f.h.chat.activeClaude().value("setup").toString().contains("checking"));
+        QVERIFY(!f.h.chat.sending());
+    }
+
+    void whatIsTypedOrAttachedWhileTheSetupIsCheckedStaysInTheComposer() {
+        Fixture f;
+        f.h.claudeCode.setAnswer(CLAUDE_STREAM("a_plain_text"));
+        f.open();
+        QVERIFY(f.h.chat.attachImageBytes(pngOf(Qt::red), "sent.png"));
+        f.h.claudeCode.holdSetup(true);
+        f.say("first message");
+        f.h.chat.setDraft("second draft"); // typed while the check runs
+        QVERIFY(f.h.chat.attachImageBytes(pngOf(Qt::blue), "later.png"));
+        f.h.claudeCode.holdSetup(false);
+        QTRY_COMPARE(f.h.claudeCode.processes().size(), 1);
+        QTRY_COMPARE(f.process()->userTexts().size(), 1);
+        QVERIFY(f.process()->userTexts().first().contains("first message"));
+        QCOMPARE(f.process()->userImages().first().size(), 1); // only the picture of that message
+        QCOMPARE(f.h.chat.draft(), QString("second draft"));
+        QCOMPARE(f.h.chat.images().size(), 1);
+        QCOMPARE(f.h.chat.images().first().toMap().value("name").toString(), QString("later.png"));
     }
 };
 
