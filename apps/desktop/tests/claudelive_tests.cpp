@@ -748,6 +748,26 @@ private slots:
         QVERIFY(rig.live->running());
     }
 
+    void tryAgainWhileTheRefusedChildLeavesWithAPromptAlreadyDeliveredFailsThatTurnAndKeepsItsRetry() {
+        Rig rig;
+        rig.code.setOnStart([](FakeClaudeProcess *process) {
+            process->setControlError("initialize", "invalid_request", "initialize failed");
+        });
+        rig.live->send("A"); // delivered to the child that is about to refuse `initialize`
+        FakeClaudeProcess *first = rig.process();
+        QTRY_VERIFY(first->terminated());
+        const QString turnA = rig.turns().last().id;
+        rig.code.setOnStart({});
+        rig.live->start(); // before the child has exited
+        first->finish(143);
+        QCOMPARE(rig.code.processes().size(), 2);
+        QCOMPARE(rig.live->error().value("turnId").toString(), turnA);
+        QCOMPARE(rig.turns().last().status, QString("failed"));
+        QVERIFY(!rig.live->running());
+        rig.live->retry();
+        QTRY_COMPARE(rig.process()->userTexts(), QStringList({"A"}));
+    }
+
     void tryAgainWhileTheRefusedChildIsStillLeavingStartsTheNewOneWhenItHasGone() {
         Rig rig;
         rig.code.setOnStart([](FakeClaudeProcess *process) {

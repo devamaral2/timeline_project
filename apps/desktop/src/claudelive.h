@@ -253,6 +253,7 @@ private:
     QString m_resolvedModel;        // the model the session said it uses
     bool m_startPending = false;    // `start()` came while the child that failed to initialize was still leaving
     QPointer<ClaudeProcess> m_failedChild; // the child that refused `initialize`
+    QString m_failedDetail;         // what it said
     bool m_restartPending = false;  // a restart waits for the turn (and the queue) to end
     bool m_restarting = false;      // the old process was asked to leave, a new one follows
     bool m_resetSeen = false;       // `/clear`: the next new `session_id` is ours

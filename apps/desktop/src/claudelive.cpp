@@ -384,6 +384,7 @@ void ClaudeLiveSession::onInitializeReply(const ClaudeControlReply &reply) {
             m_error = {{"kind", "process"}, {"detail", reply.error}, {"command", QString()},
                        {"turnId", QString()}, {"retryable", true}};
             m_failedChild = process;
+            m_failedDetail = reply.error;
             process->terminate();
             emit changed();
         }
@@ -699,6 +700,17 @@ void ClaudeLiveSession::onFinished(int exitCode, const QString &error) {
         m_failedChild = nullptr;
         m_ready = false;
         m_error.clear();
+        if (m_turnOpen || !m_outbox.isEmpty() || !m_queue.isEmpty()) {
+            // A message went to that child before it refused: it will never answer. That turn
+            // fails (with its "try again") instead of waiting for an answer from a new child
+            // that was never given the message.
+            fail("process", m_failedDetail.isEmpty() ? QStringLiteral("initialize failed") : m_failedDetail, "process_exited");
+            m_turnOpen = false;
+            m_startedSinceResult = false;
+            m_queue.clear();
+            m_outbox.clear();
+            emit turnFinished(true, false);
+        }
         setPid(0);
         ensureProcess();
         deliver();
