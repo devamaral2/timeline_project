@@ -176,6 +176,16 @@ private slots:
         QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg").status, QString("done"));
     }
 
+    void theLiveStreamsTaskNotificationEndsABackgroundSubagentWithoutAnyFile() {
+        ClaudeConversation conversation;
+        feed(conversation, fixture("tool_trace_session"));
+        // No transcript follower any more (the live process took over): the stream itself says it ended.
+        QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg").status, QString("pending"));
+        conversation.applyLine({{"type", "system"}, {"subtype", "task_notification"}, {"tool_use_id", "toolu_bg"},
+                                {"status", "completed"}, {"summary", "Linted"}});
+        QCOMPARE(entryOf(conversation.turns().first(), "toolu_bg").status, QString("done"));
+    }
+
     void aCallWithoutAResultRunsOnlyWhileTheSessionIsWorking() {
         ClaudeConversation conversation;
         feed(conversation, fixture("tool_trace_session"));

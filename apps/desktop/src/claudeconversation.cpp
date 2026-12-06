@@ -575,6 +575,19 @@ void ClaudeConversation::applySystem(const QJsonObject &line) {
     } else if (subtype == "local_command" && state && state->turn.message.isEmpty()) {
         state->turn.message = localOutput(str(line.value("content")));
         markDirty();
+    } else if (subtype == "task_notification") {
+        // A background subagent ended (live stream). The follower's files say the same while a
+        // transcript is being followed; with the live process in charge this is the only word.
+        const QString id = str(line.value("tool_use_id"));
+        const QString status = str(line.value("status"));
+        if (!id.isEmpty() && (status == "completed" || status == "failed" || status == "stopped")) {
+            Subagent known = m_subagents.value(id);
+            known.toolUseId = id;
+            known.background = true;
+            known.finished = true;
+            m_subagents.insert(id, known);
+            markDirty();
+        }
     } else if (subtype == "compact_boundary" && state) {
         flushNarration();
         TraceEntry entry;
