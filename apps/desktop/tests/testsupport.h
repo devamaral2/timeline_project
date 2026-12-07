@@ -28,6 +28,7 @@
 #include "filementions.h"
 #include "folderlinks.h"
 #include "inspector.h"
+#include "localchatreporter.h"
 #include "newchat.h"
 #include "filetree.h"
 #include "preview.h"
@@ -115,6 +116,8 @@ public:
     NewChat newChat;
     // Ticket 276: the `@` file list of a Claude Code Session, on the fake `runner`, as `fileMentions`.
     FileMentions fileMentions;
+    // Ticket 288: what the local chats tell the API (it keeps what was not accepted in `settings`).
+    LocalChatReporter localChats;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

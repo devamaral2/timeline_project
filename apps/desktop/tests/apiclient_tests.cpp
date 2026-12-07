@@ -329,6 +329,68 @@ private slots:
         QCOMPARE(taken->error.kind, ApiError::Conflict);
     }
 
+    // ADR 0032: the body is strict, so an optional the desktop does not know is left out, never null.
+    void reportingALocalChatPutsTheTurnsUnderTheSessionAndReadsTheTask() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) {
+            return HttpStub::Response{200, R"({"taskId":"01TASK","created":true,"turns":[{"id":"turn-1","status":"interrupted"}]})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        LocalTurnReport turn;
+        turn.id = "turn-1";
+        turn.message = "oi";
+        turn.status = "running";
+        turn.startedAt = "2026-12-06T10:00:00.000Z";
+        LocalChatReport report;
+        report.projectId = "01PROJ";
+        report.turns << turn;
+        std::optional<ApiReply<LocalChatResult>> answer;
+        client.reportLocalChat("5e55a10e-0288", report, [&](const ApiReply<LocalChatResult> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QCOMPARE(answer->value.taskId, QString("01TASK"));
+        QVERIFY(answer->value.created);
+        QCOMPARE(answer->value.turns.value(0).status, QString("interrupted"));
+        const HttpStub::Request sent = server.requestsTo("/api/requests/local/5e55a10e-0288").value(0);
+        QCOMPARE(sent.method, QByteArray("PUT"));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+        QCOMPARE(QJsonDocument::fromJson(sent.body).object(),
+                 (QJsonObject{{"projectId", "01PROJ"},
+                              {"turns", QJsonArray{QJsonObject{{"id", "turn-1"},
+                                                               {"message", "oi"},
+                                                               {"status", "running"},
+                                                               {"startedAt", "2026-12-06T10:00:00.000Z"}}}}}));
+        // What the turn ended with goes along, the tokens and the cost under `usage`.
+        report.title = "Portao";
+        report.projectId.clear();
+        report.turns[0].status = "completed";
+        report.turns[0].answer = "pronto";
+        report.turns[0].trace << LocalTraceItem{"Read", "a.txt"};
+        report.turns[0].model = "claude-x";
+        report.turns[0].effort = "high";
+        report.turns[0].inputTokens = 10;
+        report.turns[0].outputTokens = 20;
+        report.turns[0].costUsd = 0.5;
+        report.turns[0].finishedAt = "2026-12-06T10:00:05.000Z";
+        answer.reset();
+        client.reportLocalChat("5e55a10e-0288", report, [&](const ApiReply<LocalChatResult> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        const QJsonObject body = QJsonDocument::fromJson(server.requests().last().body).object();
+        QCOMPARE(body.keys(), (QStringList{"title", "turns"}));
+        QCOMPARE(body.value("turns").toArray().first().toObject(),
+                 (QJsonObject{{"id", "turn-1"},
+                              {"message", "oi"},
+                              {"status", "completed"},
+                              {"answer", "pronto"},
+                              {"trace", QJsonArray{QJsonObject{{"tool", "Read"}, {"summary", "a.txt"}}}},
+                              {"model", "claude-x"},
+                              {"effort", "high"},
+                              {"usage", QJsonObject{{"inputTokens", 10}, {"outputTokens", 20}, {"costUsd", 0.5}}},
+                              {"startedAt", "2026-12-06T10:00:00.000Z"},
+                              {"finishedAt", "2026-12-06T10:00:05.000Z"}}));
+    }
+
     void theBaseUrlIsNormalised() {
         HttpApiClient client("http://127.0.0.1:3002/");
         QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));

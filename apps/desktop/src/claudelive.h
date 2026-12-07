@@ -105,6 +105,11 @@ public:
     QString sessionId() const;
     // The CLI answered with the session: a restart resumes it instead of starting it.
     bool confirmed() const { return m_confirmed; }
+    // The process answered `initialize` (it is up, and the worktree hook, if any, is over): false while
+    // it starts, and again while a new one replaces it.
+    bool ready() const { return m_ready; }
+    // The CLI is working on a turn now (a message waiting in the queue is not one yet).
+    bool turnOpen() const { return m_turnOpen; }
     // [{uuid, text}] sent during a turn and not started yet, oldest first.
     QVariantList queue() const;
     // {} or {kind, detail, command, turnId, retryable}: kind is `auth`, `usage`, `server`,

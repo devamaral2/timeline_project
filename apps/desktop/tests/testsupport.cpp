@@ -101,7 +101,11 @@ Harness::Harness()
       claudeOpen(claudeJson, &claudeSessions, &chat, &workspace, &settings),
       folderLinks(&session, &workspace, &settings),
       newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
-      fileMentions(&runner) {
+      fileMentions(&runner),
+      localChats(&api, &session, &workspace, &settings) {
+    chat.setLocalReporter(&localChats); // ticket 288
+    chat.setFolderLinks(&folderLinks);
+    newChat.setOpener(&claudeOpen);
     chat.setClaudeSessions(&claudeSessions); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274

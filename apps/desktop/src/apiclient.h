@@ -141,6 +141,15 @@ public:
     // not idempotent: reusing a project of the same name is the caller's job (NewChat does it).
     virtual void createProject(const QString &name, ApiCallback<Project> done) = 0;
 
+    // ---- Local chat (ticket 288, ADR 0032) ----
+
+    // PUT /api/requests/local/{sessionId} with the turns of the conversation with this computer's
+    // `claude` (an upsert by turn id: sending it again is safe, and a turn the API closed is never
+    // reopened). 400 invalid (the first call needs `projectId`), 404 a project that is not the user's,
+    // 413 a body above the gateway's ceiling; the answer is the task, and the status the API holds of each turn.
+    virtual void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
+                                 ApiCallback<LocalChatResult> done) = 0;
+
 signals:
     // The refresh token was refused: the session is gone and the user signs in
     // again. (Not emitted for a refresh that failed on the network.)

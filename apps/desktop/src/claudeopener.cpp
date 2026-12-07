@@ -144,8 +144,20 @@ void ClaudeOpener::reset() {
     m_isGit = false;
     m_known = false;
     m_useWorktree = false;
+    m_project = {};
     emit stateChanged();
     emit recentChanged();
+}
+
+bool ClaudeOpener::openForProject(const Project &project, const QString &folder) {
+    const QString path = normalizedPath(folder);
+    const QFileInfo info(path);
+    if (path.isEmpty() || (m_isFolder ? !m_isFolder(path) : !info.isDir()))
+        return false;
+    m_workspace->setOpenFolderOpen(true); // starts the flow over when it opens
+    reset();
+    m_project = project;
+    return choose(path);
 }
 
 void ClaudeOpener::show() {
@@ -192,8 +204,8 @@ bool ClaudeOpener::choose(const QString &pathOrUrl) {
 void ClaudeOpener::back() {
     if (m_step == "confirm")
         m_step = "options";
-    else if (m_step == "options")
-        m_step = "choose";
+    else if (m_step == "options" && m_project.id.isEmpty())
+        m_step = "choose"; // the folder of a project's chat is not chosen here
     emit stateChanged();
 }
 
@@ -224,7 +236,10 @@ void ClaudeOpener::start() {
     const QString folder = m_folder;
     const QString name = m_name.trimmed();
     const bool worktree = m_useWorktree && m_isGit;
+    const Project project = m_project;
     m_workspace->setOpenFolderOpen(false);
-    const QString key = m_chat->openNewClaudeSession(folder, name, worktree, worktree ? worktreeNameFor(name) : QString());
+    const QString worktreeName = worktree ? worktreeNameFor(name) : QString();
+    const QString key = project.id.isEmpty() ? m_chat->openNewClaudeSession(folder, name, worktree, worktreeName)
+                                             : m_chat->openNewLocalChat(project, folder, name, worktree, worktreeName);
     emit started(key);
 }

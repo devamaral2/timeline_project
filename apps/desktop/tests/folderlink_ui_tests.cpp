@@ -66,6 +66,9 @@ class FolderLinkUiTests : public QObject {
             h.chat.setPollInterval(20);
             repo = makeFolder(h, "work/casa-app");
             other = makeFolder(h, "work/outro");
+            // Folders Claude Code knows, so a local chat starts in them without the trust question.
+            testsupport::write(h.claudeJson, "{\"projects\":{\"" + repo.toUtf8() + "\":{\"hasTrustDialogAccepted\":true},\""
+                                                 + h.dir.filePath("work/CASA").toUtf8() + "\":{\"hasTrustDialogAccepted\":true}}}");
             h.claudeFolder.addTranscriptText("5e55a10e-0286-4286-8286-000000000286", repo,
                                              savedLine("5e55a10e-0286-4286-8286-000000000286", repo),
                                              QDateTime::currentDateTimeUtc().addSecs(-3600));
@@ -78,12 +81,20 @@ class FolderLinkUiTests : public QObject {
             QTRY_VERIFY(h.shown("newChat"));
             QTRY_VERIFY(h.shown("newChatProject-2"));
         }
+        // A chat of a project with a folder is a local one: its options come next (ticket 288).
+        void startLocalChat() {
+            QTRY_VERIFY(h.shown("openFolderStart"));
+            h.click(h.find("openFolderStart"));
+            QTRY_VERIFY(!h.shown("openFolder"));
+        }
         // The project panel of the tab in front, which has the project chosen in the new chat.
         void panelOf(int row) {
             open();
             h.click(h.find(QString("newChatProject-%1").arg(row)));
             h.click(h.find("newChatStart"));
             QTRY_VERIFY(!h.shown("newChat"));
+            if (h.folderLinks.folderExists(h.api.projects().value(row).id))
+                startLocalChat();
             h.workspace.openTool("project");
             QTRY_VERIFY(h.shown("projectFolder"));
         }
@@ -109,7 +120,10 @@ private slots:
         QCOMPARE(w.h.api.calls().last().args.value("name").toString(), QString("casa-app"));
         const QString id = w.h.api.projects().last().id;
         QCOMPARE(w.h.folderLinks.folderOf(id), w.repo);
-        // The chat is in that project, and the folder goes along for ticket 288.
+        // The chat is in that project, a local one in that folder.
+        w.startLocalChat();
+        QTRY_VERIFY(w.h.claudeCode.last());
+        QCOMPARE(w.h.claudeCode.last()->options().cwd, w.repo);
         QTRY_COMPARE(w.h.workspace.activeProjectName(), QString("casa-app"));
         QCOMPARE(w.h.chat.tabs().first().toMap().value("folder").toString(), w.repo);
         // Next time the project is listed as linked, with its folder.
@@ -146,6 +160,7 @@ private slots:
         QCOMPARE(w.h.api.callCount("createProject"), 0);
         QCOMPARE(w.h.api.projects().size(), 3);
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), casa);
+        w.startLocalChat();
         QTRY_COMPARE(w.h.workspace.activeProjectName(), QString("Casa"));
     }
 
@@ -182,6 +197,7 @@ private slots:
         w.h.click(w.h.find("newChatProject-1"));
         w.h.click(w.h.find("newChatStart"));
         QTRY_VERIFY(!w.h.shown("newChat"));
+        w.startLocalChat();
         QTRY_COMPARE(w.h.workspace.activeProjectName(), QString("Casa"));
         QCOMPARE(w.h.chat.tabs().first().toMap().value("folder").toString(), w.repo);
         QCOMPARE(w.h.api.callCount("createProject"), 0);

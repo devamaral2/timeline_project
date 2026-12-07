@@ -32,6 +32,7 @@
 #include "folderlinks.h"
 #include "httpapiclient.h"
 #include "inspector.h"
+#include "localchatreporter.h"
 #include "preview.h"
 #include "processclaudecode.h"
 #include "processrunner.h"
@@ -186,6 +187,12 @@ int main(int argc, char *argv[]) {
         Demo::seedFolderLinks(folderLinks, session);
     // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T).
     NewChat newChat(api.get(), &session, &chat, &workspace, &settings, &folderLinks);
+    // Ticket 288: a project with a folder is a chat with the `claude` of this computer, reported to
+    // the API as it goes. `--demo` keeps what is not sent in its throwaway file.
+    LocalChatReporter localChats(api.get(), &session, &workspace, demo ? demoLinks.get() : &settings);
+    chat.setLocalReporter(&localChats);
+    chat.setFolderLinks(&folderLinks);
+    newChat.setOpener(&claudeOpen);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
 
