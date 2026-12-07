@@ -168,13 +168,17 @@ ONEPASSWORD_SCOPE=mcp-runtime pnpm secrets:exec -- sh -c \
      -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"'
 ```
 
-Depois registre o MCP no Hermes. O `config.yaml` fica no volume; abra-o:
+Depois registre o MCP no Hermes. O `config.yaml` fica no volume e a imagem não tem `vi` nem `nano`: traga o arquivo,
+edite no computador e devolva (é assim para qualquer mudança nele):
 
 ```bash
-docker exec -it braid-hermes sh -c 'ls /opt/data/config.yaml && ${EDITOR:-vi} /opt/data/config.yaml'
+(umask 077; docker exec braid-hermes cat /opt/data/config.yaml > /tmp/hermes-config.yaml)
+${EDITOR:-nano} /tmp/hermes-config.yaml
+docker exec -i braid-hermes sh -c 'cat > /opt/data/config.yaml' < /tmp/hermes-config.yaml
+shred -u /tmp/hermes-config.yaml
 ```
 
-e acrescente (ou una à chave `mcp_servers:` se ela já existir):
+No editor, acrescente (ou una à chave `mcp_servers:` se ela já existir):
 
 ```yaml
 mcp_servers:
@@ -202,6 +206,8 @@ mcp_servers:
         - update_task
         - update_artifact
         - update_recurrence
+        - set_conversation_project
+        - send_conversation_to_review
 ```
 
 `${MCP_TOKEN}` vem do ambiente do container; o token não é escrito no arquivo.
@@ -435,11 +441,17 @@ kubectl -n braid exec deploy/web -- node -e \
 ```
 
 Se a imagem do Hermes não tiver `wget`, use `curl` ou pule o primeiro teste: a
-prova final é a seção seguinte. Registre o MCP no `config.yaml` do volume:
+prova final é a seção seguinte. Registre o MCP no `config.yaml` do volume. A imagem não tem `vi` nem `nano`: traga o
+arquivo, edite na VPS e devolva.
 
 ```bash
-kubectl -n braid exec -it deploy/hermes -- sh -c '${EDITOR:-vi} /opt/data/config.yaml'
+(umask 077; kubectl -n braid exec deploy/hermes -- cat /opt/data/config.yaml > /opt/braid/private/hermes-config.yaml)
+nano /opt/braid/private/hermes-config.yaml
+kubectl -n braid exec -i deploy/hermes -- sh -c 'cat > /opt/data/config.yaml' < /opt/braid/private/hermes-config.yaml
+shred -u /opt/braid/private/hermes-config.yaml
 ```
+
+No editor, acrescente:
 
 ```yaml
 mcp_servers:
@@ -467,6 +479,8 @@ mcp_servers:
         - update_task
         - update_artifact
         - update_recurrence
+        - set_conversation_project
+        - send_conversation_to_review
 ```
 
 `MCP_TOKEN` já está no Secret `hermes-env` (seção 2.2). Reinicie e confira:
@@ -532,9 +546,17 @@ serviço ao Grafana/Prometheus que já existe.
   principal (`3900`) e rode `pnpm hermes:mcp-plugin`. Ele reinicia o container e só põe a `url` nessa porta se o
   container alcançar o MCP; se sair o `AVISO`, a `url` ficou como estava. Para usar outro MCP que esteja no ar, edite
   a `url` no `config.yaml` (seção 1.1) e rode `docker restart braid-hermes`.
-- **Falta só uma ferramenta (por exemplo `save_sleep_night`):** ela está fora do `include` do `config.yaml`, que
-  vive no volume e não acompanha o repositório. Compare com o bloco da seção 1.1 (na VPS, o da 2.7), acrescente a
-  linha e reinicie o Hermes.
+- **Falta só uma ferramenta (por exemplo `save_sleep_night`):** veja primeiro se o MCP a oferece. O teste abaixo lista
+  tudo o que o servidor tem, com ou sem `include` (na VPS, troque `docker exec braid-hermes` por
+  `kubectl -n braid exec deploy/hermes --`):
+
+  ```bash
+  docker exec braid-hermes env HOME=/opt/data /command/s6-setuidgid hermes hermes mcp test braid
+  ```
+
+  Se ela não aparece, o MCP no ar é antigo: atualize-o (local, suba-o de um checkout atualizado; na VPS, faça o
+  deploy). Se aparece, está fora do `include` do `config.yaml`, que vive no volume e não acompanha o repositório:
+  acrescente a linha (edição como na seção 1.1; na VPS, como na 2.7) e reinicie o Hermes.
 - **`HERMES_API_KEY must come from the hermes-runtime scope` (local):** subiu
   com `docker compose` direto. Use `pnpm hermes:up`.
 - **`configuração incompleta ... HERMES_API_KEY` (`secrets:*`):** o campo não

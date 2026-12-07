@@ -395,6 +395,8 @@ mcp_servers:
         - update_task
         - update_artifact
         - update_recurrence
+        - set_conversation_project
+        - send_conversation_to_review
 EOF
 ```
 
@@ -418,8 +420,8 @@ $H mcp list
 $H mcp test braid
 ```
 
-Esperado: servidor `braid` com 17 ferramentas selecionadas e o teste listando
-as 17 (`create_task` ... `update_recurrence`).
+Esperado: servidor `braid` com 20 ferramentas selecionadas e o teste listando
+as 20 (`create_task` ... `send_conversation_to_review`).
 
 ### B4. Provar a criação de uma entidade
 
