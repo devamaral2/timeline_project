@@ -28,10 +28,10 @@ The worktree and commits panels look for the project's repository first in the f
 this machine (the folder link, below) and only then, by name (a folder named like the project), under
 `CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
 
-Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
+Local chats run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
 (it is never asked for a password or token: when it is missing or not signed in the composer shows the command to
-run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|mention|images|commands|models|permission|question|plan|bypass` shows the
-writable tab with a made-up one (`commands`: the `/` list, `models`: the model list).
+run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|mention|images|commands|models|permission|question|plan|bypass` shows a
+local chat with a made-up one (`commands`: the `/` list, `models`: the model list).
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
@@ -54,12 +54,11 @@ the keyboard.
 | Keys | Action |
 |---|---|
 | `Ctrl+B` | Show or hide the left bar |
-| `Ctrl+Shift+A` | Cycle Agenda, Tasks, Artifacts, Claude |
+| `Ctrl+Shift+A` | Cycle Agenda, Tasks and Artifacts |
 | `]` | Fold or expand the right bar (single key) |
-| `Alt+T` | New chat (asks for the Project; the "+" of the tabs and the icon of the left bar do the same) |
-| `Ctrl+O` | Open a folder as a new Claude Code Session (recent folders, name, new git worktree) |
+| `Alt+T`, `Ctrl+O` | New chat (asks for the Project; the "+" of the tabs and the icon of the left bar do the same) |
 | `Ctrl+W` | Close the tab |
-| `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab (chat tasks and Claude Code Sessions alike) |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab |
 | `Alt+1` | Files |
 | `Alt+2` | Artifacts |
 | `Alt+3` | Browser |
@@ -79,16 +78,18 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - `theme`, `translator`: the live Omarchy palette (Braid tokens derived from it), rounding and language.
 - `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
   one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
-- `claudesessions`, `claudetranscript`: the Claude mode of the left bar. The catalog of Claude Code Sessions
-  read (never written) from `$CLAUDE_CONFIG_DIR` or `~/.claude`: the ones open now (the live `claude`
-  processes' registry) and the saved ones (the transcripts). It follows the files with inotify, no timer.
-  Tests and `--demo` give it a fake folder (`tests/claudefake.h`, `Demo::seedClaudeSessions`).
-- `claudeconversation`, `claudefollower`: a Claude Code Session as a tab of the chat (read only only when it is open in another program). The
-  conversation is a reducer that turns the lines of a transcript (or, later, of the live `claude`
-  stream-json) into the same `Turn`s and trace entries the chat tasks use, with expandable results, diffs and
-  subagent states; the follower keeps it in step with the file as another process appends to it. `chat`
-  holds a tab `kind` ("task" or "claude"); `workspace.activeClaudeSessionId` says which session is in front.
-  `--demo --open-claude` opens one.
+- `claudestore`, `claudetranscript`: what the app reads (never writes) of Claude Code's own folder, `$CLAUDE_CONFIG_DIR`
+  or `~/.claude`. One session by its id (its history on disk, its folder and branch, and whether a live `claude` process
+  has it open, from the processes' registry), for the local chat that resumes it, and the folders Claude Code worked in
+  lately, for the folder picker. No session is listed: the app has no catalog of them. It follows the files with inotify,
+  no timer. Tests and `--demo` give it a fake folder (`tests/claudefake.h`, `Demo::seedClaudeSessions`).
+- `claudeconversation`, `claudefollower`: the conversation of a local chat, from the Claude Code Session behind it. The
+  conversation is a reducer that turns the lines of a transcript (or of the live `claude` stream-json) into the same
+  `Turn`s and trace entries the other chat tasks use, with expandable results, diffs and subagent states; the follower
+  keeps it in step with the file as another process appends to it (such a chat is read only, with "Continue here" to work
+  on a copy). The tab is a chat task's tab like the others (project glyph, task name, route "Claude (local)"); inside,
+  `chat` still marks it as driven by the local engine (`kind` "claude") and `workspace.activeClaudeSessionId` says which
+  session is in front. `--demo --open-claude` opens one.
 - `claudecode`, `processclaudecode`, `fakeclaudecode`, `claudelive`: talking to the local `claude`. `ClaudeCode` is
   the interface (like `ApiClient`): `start(ClaudeStartOptions)` gives a `ClaudeProcess` (stream-json lines in,
   lines and control requests out, generic `request`/`respond` for the control protocol); `ProcessClaudeCode`
@@ -104,7 +105,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   permission, and every session is started with `--permission-mode` so the user's own default cannot choose bypass; a session
   the CLI reports in bypass gets a warning with a way back to Default); a window that is inactive gets a desktop notification when a turn ends or a card waits
   (`Chat::setNotifier`, `notify-send` in `main.cpp`).
-- `claudecommands`: the `/` list of a Claude tab. The session announces its commands, skills and agents on
+- `claudecommands`: the `/` list of a local chat. The session announces its commands, skills and agents on
   `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
   ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the
   list (filter by what is typed, highlight, `slashMove`, `slashAccept`), `ClaudeSlashList.qml` draws it; Enter on a
@@ -114,26 +115,25 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `chooseClaudeEffort` and `ClaudeModelChips.qml` are the chips (each opens a list: `ClaudeModelMenu`, `ClaudeEffortMenu`) (also `/model`, `/effort <level>`): a running process is
   asked (`set_model`, `apply_flag_settings`); when it refuses, `ClaudeLiveSession` closes it, waits for it to leave and
   starts a new one resuming the same session. `/clear` swaps the session id inside the process: the tab follows it.
-- `filementions`, `imageattach`: the composer of a Claude Code Session tab. `@` lists the files and folders of the session's
+- `filementions`, `imageattach`: the composer of a local chat. `@` lists the files and folders of the session's
   folder (`git ls-files --cached --others --exclude-standard` on the `LocalRunner`, so .gitignore is respected; a folder that
   is not a repository is walked, honouring its root `.gitignore`), narrows as the word grows and writes `@path` (`@"a path"` with spaces), which is how Claude Code
   reads a file mention. A picture pasted (`Ctrl+V` with only an image on the clipboard, or image files copied) or dropped on the
   box (files, or the image bytes of a page) is attached (`chat.images`, at most 10, scaled down to 2000 px / 3.5 MB) and goes with the message as image blocks ahead
   of the text, which carries `[Image #n]` markers. In a chat task `@` still attaches Artifacts.
-- `claudeopener` (`Ctrl+O`, context `claudeOpen`, `OpenFolder.qml`): open a folder as a new Claude Code Session. The
-  recent folders come from the saved sessions; the folder, an optional name (`-n`) and, inside a git repository, a new
-  worktree (`-w`, made by Claude Code itself so the repository's `WorktreeCreate` hook runs) are chosen; the session gets a
-  fresh id (`--session-id`) and its process starts at once, so it is "Open now" before any message. `-p` skips Claude
-  Code's trust question, so the app asks for a folder it does not know (not `hasTrustDialogAccepted` in `.claude.json`
+- `claudeopener` (context `claudeOpen`, `OpenFolder.qml`): what is asked before a local chat starts in its project's
+  folder: an optional name (`-n`) and, inside a git repository, a new worktree (`-w`, made by Claude Code itself so the
+  repository's `WorktreeCreate` hook runs). The session gets a fresh id (`--session-id`) and its process starts at once.
+  `-p` skips Claude Code's trust question, so the app asks for a folder it does not know (not `hasTrustDialogAccepted` in `.claude.json`
   for exactly that folder, and not confirmed here before); it only ever reads `~/.claude.json`. While the hook runs the
   process is silent: the tab says "Making the git worktree" with the elapsed time (wait up to 20 minutes), and shows the
   hook's own words when it fails (`ClaudeStartStrip.qml`).
-- The right bar follows the Claude Code Session in front (`inspector.claudeActive`): the project row and panel
-  show its folder and repository, `worktree` reads git from the session's folder (so Worktree, Commits, Files,
-  Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported
-  (`ClaudeConversation::usage()`, fed by the transcript lines and by `applyResult` for the live `result`), with
-  the cost of the last turn and of the session. A chat task brings the old bar back.
-- `newchat` (`Alt+T`, the "+" of the tabs and the icon of the left bar, context `newChat`, `NewChat.qml`): the new
+- The right bar follows the local chat in front (`inspector.claudeActive`): the project row and panel show its
+  project and, below the folder link, the folder and repository Claude Code runs in; `worktree` reads git from that
+  folder (so Worktree, Commits, Files, Terminal and Browser follow it), the subagents come from its trace and Context %
+  is what Claude Code reported (`ClaudeConversation::usage()`, fed by the transcript lines and by `applyResult` for the
+  live `result`), with the cost of the last turn and of the session. Any other chat task brings the old bar back.
+- `newchat` (`Alt+T`, `Ctrl+O`, the "+" of the tabs and the icon of the left bar, context `newChat`, `NewChat.qml`): the new
   chat flow. It lists the Projects of the server (the last one used, for each server and user, comes chosen; the
   last row makes a new one from a name of 1 to 60 characters), reuses a project whose name is the typed one
   (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
@@ -148,12 +148,13 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   in the project panel and in the new chat (a folder of this computer becomes the Project of the same name, editable, or
   reuses it whatever the case; a linked project is marked in the list). `folderOf(projectId)` is "the folder of project X on
   this machine" (`folderExists` says whether it is still there: a folder that vanished is warned about with a way to choose
-  another). The folder is chosen among the recent folders (`ClaudeOpener::recent`), a typed path or the system's picker.
+  another). The folder is chosen among the recent folders (`folderLinks.recent`, from `claudestore`), a typed path or the
+  system's picker.
   `Worktree::setFolderLinks`: the repository is found in the linked folder first. `--demo` links two projects, in a file
   of its own that is thrown away.
 - Local chat (ADR 0032, `Chat::openNewLocalChat`, `localchatreporter`): a new chat of a Project that has a folder on this
-  computer goes through the options of Ctrl+O (`ClaudeOpener::openForProject`: session name, new git worktree, the question
-  about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
+  computer goes through the options of `claudeopener` (`ClaudeOpener::openForProject`: session name, new git worktree, the
+  question about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
   folder the server's routes are used, and the Claude of the VPS is never offered: model mode leaves out the `anthropic`
   provider and the `anthropic/*` models for a new chat and for one that never used them (a conversation that already did
   keeps them). `LocalChatReporter` sends each turn to
@@ -162,6 +163,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   settled is kept in the local settings per account, and a turn left open by a previous run is reported interrupted at the
   next sign-in. Known secret shapes are masked before the text leaves. Opened from the list, the session (`localSessionId`)
   is resumed when it is on disk here and the project's folder exists; else the conversation is only read, from the API.
+  The execution drawer lists only what the API reports, so a local chat is in it like any other chat task.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.
