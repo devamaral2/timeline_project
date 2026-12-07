@@ -1,3 +1,4 @@
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSignalSpy>
@@ -329,7 +330,43 @@ private slots:
         QCOMPARE(int(check(fake).state), int(ClaudeSetup::NotLoggedIn));
         qunsetenv("FAKE_CLAUDE_AUTH");
         QCOMPARE(int(check("/nonexistent/claude").state), int(ClaudeSetup::Missing));
+        // A failure that is not an answer is not "signed out": the start shows what is wrong.
+        qputenv("FAKE_CLAUDE_AUTH_BROKEN", "1");
+        QCOMPARE(int(check(fake).state), int(ClaudeSetup::Ready));
+        qunsetenv("FAKE_CLAUDE_AUTH_BROKEN");
         qunsetenv("CANDEIA_CLAUDE");
+    }
+
+    // The app may be started from a folder that is removed while it runs (a worktree).
+    void claudeNeverInheritsAFolderOfTheAppThatMayBeGone() {
+        const QString before = QDir::currentPath();
+        QTemporaryDir root;
+        const QString gone = root.filePath("gone");
+        const QString log = root.filePath("log.json");
+        QVERIFY(QDir().mkpath(gone));
+        QVERIFY(QDir::setCurrent(gone));
+        QVERIFY(QDir().rmdir(gone));
+        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
+        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
+        {
+            ProcessClaudeCode code;
+            for (const bool signedOut : {false, true}) {
+                if (signedOut)
+                    qputenv("FAKE_CLAUDE_AUTH", "1");
+                std::optional<ClaudeSetup> got;
+                code.checkSetup([&](const ClaudeSetup &s) { got = s; });
+                QTRY_VERIFY_WITH_TIMEOUT(got.has_value(), 15000);
+                QCOMPARE(int(got->state), int(signedOut ? ClaudeSetup::NotLoggedIn : ClaudeSetup::Ready));
+            }
+            code.start({});
+            QJsonObject record;
+            QTRY_VERIFY((record = readLog(log)).contains("cwd"));
+            QCOMPARE(record.value("cwd").toString(), QDir(QDir::homePath()).canonicalPath());
+        }
+        qunsetenv("FAKE_CLAUDE_AUTH");
+        qunsetenv("FAKE_CLAUDE_LOG");
+        qunsetenv("CANDEIA_CLAUDE");
+        QVERIFY(QDir::setCurrent(before));
     }
 };
 
