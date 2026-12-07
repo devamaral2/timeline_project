@@ -203,6 +203,21 @@ private slots:
         QTRY_COMPARE(l.held(), QStringList{"running"});
     }
 
+    // The long wait: the program runs (a worktree hook, say) and has not answered `initialize`.
+    void escWhileClaudeIsStillPreparingEndsAsCancelled() {
+        Local l;
+        l.h.claudeCode.setOnStart([](FakeClaudeProcess *process) { process->setAnswerControl(false); });
+        l.start();
+        l.open();
+        l.send("oi");
+        QTRY_COMPARE(l.held(), QStringList{"preparing"});
+        l.h.key(Qt::Key_Escape);
+        QTRY_VERIFY(l.process()->requestSubtypes().contains("interrupt"));
+        l.process()->emitLine({{"type", "result"}, {"subtype", "error_during_execution"}, {"is_error", true},
+                               {"terminal_reason", "aborted_streaming"}, {"num_turns", 1}});
+        QTRY_COMPARE(l.held(), QStringList{"cancelled"});
+    }
+
     void aPermissionAskIsWaitingAndTheAnswerGoesBackToRunning() {
         Local l(CLAUDE_STREAM("c_write_allow"));
         l.start();
