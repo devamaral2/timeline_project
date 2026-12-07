@@ -5,6 +5,8 @@ import { ProjectMark } from "@/components/projects/project-line";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
+import { isScheduledTask, scheduledTaskStatusName, scheduleLabel } from "@/lib/tasks/scheduled-task";
+import { useSchedule } from "@/lib/tasks/use-schedule";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { TaskKindMark } from "./task-kind-mark";
 import styles from "./task-row.module.css";
@@ -42,7 +44,11 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
   const isAgent = card.actor === "agent";
   const readOnly = useReadOnly();
   const overdue = !isAgent && cardIsOverdue(card, now);
-  const when = cardWhenLabel(card, now, { ruleInPlaceOfTime });
+  // A tarefa agendada não tem horário próprio: a segunda linha diz o status por extenso e a regra.
+  const scheduled = isScheduledTask(card);
+  const [schedule] = useSchedule(scheduled ? card.id : null);
+  const scheduledStatus = scheduled ? scheduledTaskStatusName(card.status as AgentTaskStatus) : undefined;
+  const when = scheduled ? null : cardWhenLabel(card, now, { ruleInPlaceOfTime });
   const duration = cardDurationLabel(card);
   // O contrato garante que o status e de agente quando o ator e agente, e de pessoa (ou ausente) no outro caso.
   const agentStatus = card.status as AgentTaskStatus;
@@ -84,16 +90,20 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
           <TaskKindMark kind={card.kind} showCode={false} />
           <span className={styles.title}>{card.name}</span>
           <span className={styles.aside} data-row-aside>
-            <span className={styles.time}>
-              <span className={styles.when} data-overdue={overdue ? "true" : "false"}>{when}</span>
-              {duration ? <span className={styles.duration}>· {duration}</span> : null}
-            </span>
-            {isAgent ? <AgentStatusIcon status={agentStatus} size={16} /> : null}
+            {when === null ? null : (
+              <span className={styles.time}>
+                <span className={styles.when} data-overdue={overdue ? "true" : "false"}>{when}</span>
+                {duration ? <span className={styles.duration}>· {duration}</span> : null}
+              </span>
+            )}
+            {isAgent ? <AgentStatusIcon status={agentStatus} size={16} label={scheduledStatus} /> : null}
             <ProjectMark project={card.project} labelled />
           </span>
         </span>
-        {card.local || visibleTags.length > 0 ? (
+        {card.local || scheduledStatus || visibleTags.length > 0 ? (
           <span className={styles.tags} data-row-tags>
+            {scheduledStatus ? <span className={styles.route}>{scheduledStatus}</span> : null}
+            {schedule ? <span>{scheduleLabel(schedule)}</span> : null}
             {card.local ? <span className={styles.route}>{LOCAL_ROUTE_NAME}</span> : null}
             {visibleTags.map((tag) => (
               <span key={tag} className={styles.tag}>

@@ -4,6 +4,7 @@ import type { TaskDto } from "@repo/contracts";
 import { BackLink, DetailFrame, DetailMessage } from "@/components/detail/detail-parts";
 import { RecordSection } from "@/components/detail/record-section";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { isScheduledRun } from "@/lib/tasks/scheduled-task";
 import { AgentTaskHeader } from "./AgentTaskHeader";
 import { AgentEntriesSection } from "./AgentEntriesSection";
 import { AgentFailureSection } from "./AgentFailureSection";
@@ -63,7 +64,8 @@ export function AgentTaskDetailView({ userId, task, onChanged, onPull, notice }:
           <AgentSessionSection sessionId={request.sessionId} />
           <AgentFailureSection request={request} />
           <RecordSection createdAt={request.createdAt} updatedAt={request.updatedAt} />
-          <AgentRequestBar userId={userId} request={request} onRequestChange={applyRequest} />
+          {/* A execução de uma tarefa agendada não é uma conversa: sem campo de resposta nem "Cancelar pedido". */}
+          {isScheduledRun(task) ? null : <AgentRequestBar userId={userId} request={request} onRequestChange={applyRequest} />}
         </>
       ) : load === "missing" ? (
         <DetailMessage alert>Pedido não encontrado.</DetailMessage>

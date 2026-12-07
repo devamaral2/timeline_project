@@ -1,5 +1,6 @@
 import { isClosedStatus, isInProgressAgentStatus, isOpenAgentStatus } from "@repo/contracts";
 import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto, TaskSituation } from "@repo/contracts";
+import { isScheduledRun } from "./scheduled-task";
 
 /**
  * As quatro gavetas da lista de tarefas, pela ação que a tarefa pede: Para agora, Contínuas, Para depois e
@@ -64,11 +65,11 @@ export function drawerOf(card: TaskCardDto): DrawerKey | null {
 }
 
 /**
- * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução.
- * Vai antes de `nestSubtasks`, para a subtarefa cuja principal está em andamento continuar como linha.
+ * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução,
+ * e as execuções da tarefa agendada, que moram no detalhe dela (senão a linha cresce a cada horário). Vai antes de `nestSubtasks`, para a subtarefa cuja principal está em andamento continuar como linha.
  */
 export function listedCards(cards: readonly TaskCardDto[]): TaskCardDto[] {
-  return cards.filter((card) => drawerOf(card) !== "execution");
+  return cards.filter((card) => drawerOf(card) !== "execution" && !isScheduledRun(card));
 }
 
 /**

@@ -7,6 +7,7 @@ import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskSituationGlyph, situationNames, situationOptions } from "@/components/tasks/task-situation";
 import { TaskStatusGlyph } from "@/components/tasks/task-status-glyph";
 import { setTaskSituation } from "@/lib/api/tasks";
+import { isScheduledRun, scheduledRunStatusName } from "@/lib/tasks/scheduled-task";
 import { TaskChoice } from "./TaskChoice";
 import styles from "./task-detail.module.css";
 
@@ -63,7 +64,7 @@ export function AgentTaskHeader({ task, request, onRequestChange }: AgentTaskHea
           />
         ) : null}
         <span className={styles.agentStatus}>
-          {agentStatusNames[request.status]}
+          {isScheduledRun(task) ? scheduledRunStatusName(request.status) : agentStatusNames[request.status]}
           <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={request.status} size={16} /></span>
         </span>
       </div>
