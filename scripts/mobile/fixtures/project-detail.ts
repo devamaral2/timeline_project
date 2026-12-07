@@ -129,7 +129,7 @@ function olderServerDetail() {
     ...older,
     glyph: "knot",
     tasks: { ...detail.tasks, items: detail.tasks.items.map((card) => ({ ...card, project: reference(card.project) })) },
-    artifacts: { ...detail.artifacts, items: detail.artifacts.items.map((artifact) => ({ ...artifact, project: reference(artifact.project) })) },
+    artifacts: { ...detail.artifacts, items: detail.artifacts.items.map((artifact) => ({ ...artifact, project: artifact.project && reference(artifact.project) })) },
   };
 }
 
