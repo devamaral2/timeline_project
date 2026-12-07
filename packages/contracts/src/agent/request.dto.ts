@@ -8,9 +8,10 @@ import type { ModelProvider, ModelSelection } from "./model.dto";
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
  * entidade (ADR 003); `hermes` entrega a mensagem ao Hermes (ADR 004); `model`
  * conversa com o modelo que o usuario escolheu, que usa a agenda pelo MCP (ADR 0019); `voice`
- * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento.
+ * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento; `local` e a conversa com o Claude Code da
+ * maquina da pessoa (ADR 0032): a API nao a executa, so a registra pelo relato do desktop.
  */
-export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food";
+export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
 
 /** Por que um pedido falhou. */
 export type RequestErrorCode =
@@ -138,6 +139,11 @@ export interface RequestDto {
    */
   turns?: RequestTurnDto[];
   turnId?: string;
+  /**
+   * So na conversa local (`route: "local"`): o id da sessao do Claude Code que a identifica (a chave do relato), para o
+   * desktop de origem retomar a mesma sessao. Ausente nas demais.
+   */
+  localSessionId?: string;
   /**
    * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, o turno que termina bem deixa a
    * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.

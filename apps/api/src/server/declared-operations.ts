@@ -12,6 +12,7 @@ import { deliverTranscriptionOperation } from "../features/deliver-transcription
 import { appendDeployLogOperation } from "../features/append-deploy-log/append-deploy-log.route";
 import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
 import { getDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
+import { reportLocalChatOperation } from "../features/report-local-chat/report-local-chat.route";
 import { reportDeployRunOperation } from "../features/report-deploy-run/report-deploy-run.route";
 import { deleteArtifactOperation } from "../features/delete-artifact/delete-artifact.route";
 import { deleteRecurrenceOperation } from "../features/delete-recurrence/delete-recurrence.route";
@@ -99,6 +100,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   startHermesRequestOperation,
   startModelRequestOperation,
   startVoiceRequestOperation,
+  reportLocalChatOperation,
   getRequestOperation,
   cancelRequestOperation,
   setConversationProjectOperation,

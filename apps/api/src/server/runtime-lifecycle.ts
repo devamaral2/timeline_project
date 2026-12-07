@@ -2,7 +2,7 @@
  * A ordem do processo e parte do contrato operacional (spec #92).
  *
  * No startup: registrar os handlers, iniciar watchers e reconciliadores, deixar
- * o servidor pronto e so entao comecar a pegar jobs e a varrer o deploy. No shutdown, a ordem
+ * o servidor pronto e so entao comecar a pegar jobs e a varrer o ciclo de vida. No shutdown, a ordem
  * inversa: parar de aceitar trabalho e esperar o que ja roda antes de fechar o
  * servidor e o banco.
  */
@@ -12,8 +12,11 @@ export interface RuntimeResources {
   agentFiles: { start(): Promise<void>; stop(): void };
   fastify: { ready(): unknown; close(): Promise<void> };
   jobs: { start(): void; shutdown(): Promise<void> };
-  /** A varredura do ciclo de vida do deploy (execucao parada, retencao do log): comeca com o polling e para primeiro. */
-  deploySweeper: { start(): void; stop(): Promise<void> };
+  /**
+   * As varreduras do ciclo de vida (deploy parado e retencao do log, ADR 0031; turno do chat local sem sinal de vida,
+   * ADR 0032): comecam com o polling e param primeiro.
+   */
+  sweepers: readonly { start(): void; stop(): Promise<void> }[];
   database: { close(): void | Promise<void> };
 }
 
@@ -33,8 +36,8 @@ export function createRuntimeLifecycle(resources: RuntimeResources): RuntimeLife
   const close = (): Promise<void> => {
     closing ??= (async () => {
       try {
-        // Para a varredura do deploy, esperando a que roda: ela escreve no banco.
-        await resources.deploySweeper.stop();
+        // Para as varreduras, esperando a que roda: ela escreve no banco.
+        for (const sweeper of resources.sweepers) await sweeper.stop();
       } finally {
         try {
           // Para de aceitar trabalho, aborta o que roda e espera os jobs ativos.
@@ -62,7 +65,7 @@ export function createRuntimeLifecycle(resources: RuntimeResources): RuntimeLife
       await resources.agentFiles.start();
       await resources.fastify.ready();
       resources.jobs.start();
-      resources.deploySweeper.start();
+      for (const sweeper of resources.sweepers) sweeper.start();
     },
     close,
   };

@@ -35,6 +35,11 @@ function isHermesChat(task: Task): boolean {
   return task.actor === "agent" && isChatKind(task.kind) && task.data.mode === "hermes";
 }
 
+/** A conversa (`chat`) com o Claude Code da maquina da pessoa: a rota do primeiro turno e `local` (ADR 0032). */
+function isLocalChat(task: Task): boolean {
+  return task.actor === "agent" && isChatKind(task.kind) && task.data.mode === "local";
+}
+
 /**
  * A escolha de provedor, modelo e esforco que o pedido levou, gravada em `data.model`. So a tarefa de agente a tem.
  * No Hermes ela nao vale (o Hermes responde com o modelo dele), como no `RequestDto`; um valor que nao e uma escolha
@@ -80,6 +85,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     updatedAt: task.updatedAt.toISOString(),
     ...(model ? { model } : {}),
     ...(isHermesChat(task) ? { hermes: true as const } : {}),
+    ...(isLocalChat(task) ? { local: true as const } : {}),
   };
 }
 

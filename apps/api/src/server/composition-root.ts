@@ -2,7 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
 import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
-import { SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
+import { DEPLOY_SWEEP_INTERVAL_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
+import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
@@ -72,6 +73,8 @@ import { readDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.
 import { ReadDeployLogUseCase } from "../features/read-deploy-log/read-deploy-log.usecase";
 import { getDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
 import { GetDeployRunUseCase } from "../features/get-deploy-run/get-deploy-run.usecase";
+import { reportLocalChatRoute } from "../features/report-local-chat/report-local-chat.route";
+import { ReportLocalChatUseCase } from "../features/report-local-chat/report-local-chat.usecase";
 import { reportDeployRunRoute } from "../features/report-deploy-run/report-deploy-run.route";
 import { ReportDeployRunUseCase } from "../features/report-deploy-run/report-deploy-run.usecase";
 import { saveSleepNightRoute } from "../features/save-sleep-night/save-sleep-night.route";
@@ -97,7 +100,7 @@ import { updateTaskRoute } from "../features/update-task/update-task.route";
 import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
 import type { ApiRoute } from "../http/api-route";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { DeploySweeper } from "../infrastructure/deploy/deploy-sweeper";
+import { LifecycleSweeper } from "../infrastructure/lifecycle-sweeper";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
 import { SqliteEntityBatchWriter } from "../infrastructure/persistence/agent-batch/sqlite-entity-batch-writer";
 import { SqliteScopedSqlQuery } from "../infrastructure/persistence/agent-sql/sqlite-scoped-sql.query";
@@ -118,6 +121,7 @@ import { SqliteTagRepository } from "../infrastructure/persistence/tasks/reposit
 import { SqliteTaskRepository } from "../infrastructure/persistence/tasks/repositories/sqlite-task.repository";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
+import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
 import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
 import {
   createAgentFiles,
@@ -255,7 +259,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
     const readDeployLog = new ReadDeployLogUseCase(deployRuns);
     // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai: varredura periodica (ADR 0031).
-    const deploySweeper = new DeploySweeper(new SweepDeployRunsUseCase(deployRuns), options.logger ?? new Logger(DeploySweeper.name));
+    const deploySweeper = new LifecycleSweeper(new SweepDeployRunsUseCase(deployRuns), options.logger ?? new Logger("DeploySweeper"), DEPLOY_SWEEP_INTERVAL_MS, "Deploy");
+
+    // O chat local e so registrado pela API (sem job, worker ou fila); o turno sem sinal de vida vira interrompido (ADR 0032).
+    const localChats = new SqliteLocalChats(database);
+    const reportLocalChat = new ReportLocalChatUseCase(localChats);
+    const localChatSweeper = new LifecycleSweeper(new SweepLocalChatsUseCase(localChats), options.logger ?? new Logger("LocalChatSweeper"), LOCAL_CHAT_SWEEP_INTERVAL_MS, "Local chat");
 
     const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
@@ -326,6 +335,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startHermesRequestRoute(requestOperations),
       startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
+      // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
+      reportLocalChatRoute(reportLocalChat),
       getRequestRoute(requestOperations),
       cancelRequestRoute(requestOperations, cancelTranscription),
       setConversationProjectRoute(setConversationProject),
@@ -355,7 +366,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
-      deploySweeper,
+      sweepers: [deploySweeper, localChatSweeper],
       database,
     });
 

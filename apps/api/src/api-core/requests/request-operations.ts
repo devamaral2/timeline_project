@@ -239,11 +239,14 @@ export class RequestOperations {
 
   /**
    * `POST /api/requests/:id/cancel`: cancela os jobs vivos do pedido e dos passos e marca como cancelado o que nao
-   * terminou. O pedido que calcula um alimento nao se cancela por aqui: apagar o alimento e o caminho.
+   * terminou. O pedido que calcula um alimento nao se cancela por aqui: apagar o alimento e o caminho. O turno da conversa
+   * local tambem nao (409): so o desktop o cancela.
    */
   async cancel(id: string, actor: AuthenticatedUser): Promise<RequestDto> {
     const request = await this.owned(id, actor);
     if (request.route === "food") throw new ConflictError("Delete the food artifact to stop its generation");
+    // A conversa local roda no computador da pessoa (ADR 0032): a API nao a executa, entao so o desktop cancela.
+    if (request.route === "local") throw new ConflictError("A local chat turn is cancelled on the desktop only; the API does not run it");
     const taskIds = await this.store.cancel(request.id);
     await this.jobs.cancelOfTasks(taskIds, request.userId);
     // Numa conversa, o turno que esperava atras do cancelado comeca so agora: o job dele nao e cancelado junto.

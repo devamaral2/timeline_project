@@ -11,6 +11,8 @@ import {
   deployLogChunkInputSchema,
   deployRunReportResultSchema,
   deployRunSnapshotSchema,
+  localChatReportResultSchema,
+  localChatReportSchema,
   deployStepLogReadSchema,
   dailyReadingResultSchema,
   sleepNightInputSchema,
@@ -87,6 +89,8 @@ export const documentedSchemas = {
   TranscriptionLeaseResult: transcriptionLeaseResultSchema,
   TranscriptionDeliveryInput: transcriptionDeliveryInputSchema,
   TranscriptionDeliveryResult: transcriptionDeliveryResultSchema,
+  LocalChatReport: localChatReportSchema,
+  LocalChatReportResult: localChatReportResultSchema,
   DeployRunSnapshot: deployRunSnapshotSchema,
   DeployRunReportResult: deployRunReportResultSchema,
   DeployLogChunkInput: deployLogChunkInputSchema,
@@ -562,6 +566,18 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
     errors: { 400: invalid },
   },
+  "PUT /api/requests/local/{sessionId}": {
+    tag: "Pedidos ao agente",
+    summary: "Relata a conversa com o Claude Code local",
+    description:
+      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a tarefa `chat` de rota `local` no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela API. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
+    body: "LocalChatReport",
+    success: { status: 200, description: "A tarefa de chat da conversa, se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
+    errors: {
+      400: `${invalid} Ou é a primeira chamada e não traz \`projectId\`.`,
+      404: "O `projectId` não é um projeto deste usuário, ou a conversa foi apagada.",
+    },
+  },
   "GET /api/requests/{requestId}": {
     tag: "Pedidos ao agente",
     summary: "Acompanha um pedido",
@@ -591,7 +607,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Cancela um pedido",
     success: { status: 200, description: "O pedido, já cancelado ou no estado final em que estava.", schema: "Request" },
-    errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento: apague o artefato para interrompê-lo." },
+    errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local, que só o desktop cancela." },
   },
 
   "GET /api/ai/config": {
