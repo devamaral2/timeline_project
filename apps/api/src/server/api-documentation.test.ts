@@ -138,6 +138,19 @@ describe("descrição das operações", () => {
     expect(places.responses).toHaveProperty("200");
   });
 
+  test("a leitura condicional do catálogo da marca aparece com o header e o 304", () => {
+    const document = apiOpenApiDocument(DECLARED_API_OPERATIONS);
+    const catalog = document.paths["/api/projects/mark-catalog"].get as {
+      parameters: Array<{ in: string; name: string }>;
+      responses: Record<string, { content?: unknown }>;
+    };
+
+    expect(catalog.parameters.map((parameter) => `${parameter.in}:${parameter.name}`)).toEqual(["header:If-None-Match"]);
+    expect(catalog.responses["200"].content).toEqual({ "application/json": { schema: { $ref: "#/components/schemas/ProjectMarkCatalog" } } });
+    expect(catalog.responses["304"]).toBeDefined();
+    expect(catalog.responses["304"].content).toBeUndefined();
+  });
+
   test("o documento não descreve rota que não existe", () => {
     const document = apiOpenApiDocument(DECLARED_API_OPERATIONS);
 

@@ -3,6 +3,8 @@ package app.braid.mobile.ui.project
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
+import app.braid.mobile.domain.project.AutomaticProjectMark
+import app.braid.mobile.domain.project.markPreview
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -489,7 +492,10 @@ class ProjectDetailViewModelTest {
             viewModel.saveAppearance()
             val reset = viewModel.until { it.appearanceEdit == null }
 
-            assertNull(reset.project.info.project.glyph)
+            // De volta ao automático, o servidor resolve e o app desenha o que ele mandou.
+            assertEquals("sun", reset.project.info.project.glyph)
+            assertFalse(reset.project.info.project.glyphChosen)
+            assertEquals(227, reset.project.info.project.hue)
             assertNull(reset.project.info.project.color)
             assertEquals(
                 Fixtures.json("project-detail-appearance-reset-input"),
@@ -501,6 +507,66 @@ class ProjectDetailViewModelTest {
                         .readUtf8(),
                 ),
             )
+        }
+
+    @Test
+    fun `an automatic glyph opens as automatic and is not sent when only the colour is chosen`() =
+        runTest {
+            serveByLimits()
+            backend.route("PATCH", PATH, fixture("project-detail-info-saved"))
+            val viewModel = newViewModel()
+            val info = viewModel.ready().project.info
+            assertEquals("sun", info.project.glyph)
+            assertEquals(AutomaticProjectMark(glyph = "sun", hue = 227), info.automatic)
+
+            viewModel.startAppearanceEdit()
+            assertNull(viewModel.ready().appearanceEdit?.glyph)
+            viewModel.selectColor("teal")
+            viewModel.saveAppearance()
+            viewModel.until { it.appearanceEdit == null }
+
+            val body =
+                Json
+                    .parseToJsonElement(
+                        backend
+                            .requestsTo("PATCH", PATH)
+                            .single()
+                            .body
+                            .readUtf8(),
+                    ).jsonObject
+            assertEquals(JsonNull, body.getValue("glyph"))
+            assertEquals("teal", body.getValue("color").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a server from before the project mark still loads, and saving the colour keeps its chosen glyph`() =
+        runTest {
+            backend.route("GET", PATH, fixture("project-detail-older-server"))
+            backend.route("PATCH", PATH, fixture("project-detail-info-saved"))
+            val viewModel = newViewModel()
+            val info = viewModel.ready().project.info
+            assertNull(info.automatic)
+            // Lá o glifo só vinha quando escolhido.
+            assertTrue(info.project.glyphChosen)
+
+            viewModel.startAppearanceEdit()
+            assertEquals("knot", viewModel.ready().appearanceEdit?.glyph)
+            // Sem a marca automática, voltar ao "Automático" não tem prévia.
+            assertNull(info.markPreview(glyph = null, color = null, catalog = null).glyph)
+            viewModel.selectColor("teal")
+            viewModel.saveAppearance()
+            viewModel.until { it.appearanceEdit == null }
+
+            val body =
+                Json
+                    .parseToJsonElement(
+                        backend
+                            .requestsTo("PATCH", PATH)
+                            .single()
+                            .body
+                            .readUtf8(),
+                    ).jsonObject
+            assertEquals("knot", body.getValue("glyph").jsonPrimitive.content)
         }
 
     @Test

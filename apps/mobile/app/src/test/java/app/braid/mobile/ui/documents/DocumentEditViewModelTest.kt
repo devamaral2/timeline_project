@@ -753,7 +753,7 @@ class DocumentEditViewModelTest {
         awaitSaved()
     }
 
-    private val timeline = Project("project-timeline", "timeline_project", personal = false)
+    private val timeline = Project("project-timeline", "timeline_project", personal = false, glyph = "sun", hue = 227)
 
     @Test
     fun `a new document starts without a project and creating it neither lists projects nor sends one`() =

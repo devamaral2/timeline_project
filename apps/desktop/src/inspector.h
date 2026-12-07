@@ -38,13 +38,15 @@ class Inspector : public QObject {
     // The conversation's project (empty without a conversation).
     Q_PROPERTY(QString projectId READ projectId NOTIFY projectChanged)
     Q_PROPERTY(QString projectName READ projectName NOTIFY projectChanged)
-    Q_PROPERTY(bool projectPersonal READ projectPersonal NOTIFY projectChanged)
+    // Its mark in use (see Project): the glyph's id and the hue (-1: neutral).
+    Q_PROPERTY(QString projectGlyph READ projectGlyph NOTIFY projectChanged)
+    Q_PROPERTY(int projectHue READ projectHue NOTIFY projectChanged)
     // "idle" | "loading" | "ready" | "failed", and the details when ready:
     // {id, name, personal, description, tasks, tasksTotal, artifacts, artifactsTotal}.
     Q_PROPERTY(QString projectState READ projectState NOTIFY projectDetailsChanged)
     Q_PROPERTY(QVariantMap projectDetails READ projectDetails NOTIFY projectDetailsChanged)
 
-    // The projects a conversation can be moved to ([{id, name, personal}],
+    // The projects a conversation can be moved to ([{id, name, personal, glyph, hue}],
     // read when the Project panel opens), and the state of the last move:
     // "idle" | "moving" | "refused" (the server found no such project; its
     // sentence is in moveMessage) | "failed" (the call did not get through).
@@ -79,7 +81,7 @@ class Inspector : public QObject {
 
     // The artifact shown in the Artifacts panel: its id as soon as it is
     // chosen, "idle" | "loading" | "ready" | "failed", and when ready
-    // {id, name, type, body, projectName, personal}.
+    // {id, name, type, body, projectName, personal, projectGlyph, projectHue}.
     Q_PROPERTY(QString selectedArtifactId READ selectedArtifactId NOTIFY artifactChanged)
     Q_PROPERTY(QString artifactState READ artifactState NOTIFY artifactChanged)
     Q_PROPERTY(QVariantMap selectedArtifact READ selectedArtifact NOTIFY artifactChanged)
@@ -114,7 +116,8 @@ public:
     bool hasConversation() const { return m_hasConversation; }
     QString projectId() const { return m_projectId; }
     QString projectName() const { return m_projectName; }
-    bool projectPersonal() const { return m_projectPersonal; }
+    QString projectGlyph() const { return m_projectGlyph; }
+    int projectHue() const { return m_projectHue; }
     QString projectState() const { return m_projectState; }
     QVariantMap projectDetails() const { return m_projectDetails; }
     QVariantList projects() const { return m_projects; }
@@ -162,6 +165,7 @@ private:
     void recompute();
     void panelChanged();
     void loadProject();
+    void showMarkOf(const Project &project);
     void loadProjects();
     void setMove(const QString &state, const QString &message = {});
     void setProjectState(const QString &state, const QVariantMap &details = {});
@@ -173,7 +177,12 @@ private:
     bool m_hasConversation = false;
     QString m_projectId;
     QString m_projectName;
-    bool m_projectPersonal = false;
+    // The mark shown is the last one read: from the conversation, or from the project's details.
+    QString m_projectGlyph;
+    int m_projectHue = -1;
+    // The mark the conversation last carried, so that reading it again does not undo the details'.
+    QString m_conversationGlyph;
+    int m_conversationHue = -1;
     QString m_projectState = "idle";
     QVariantMap m_projectDetails;
     quint64 m_projectGeneration = 0;

@@ -3,92 +3,91 @@ package app.braid.mobile.core.designsystem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
+import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.projects.ProjectDto
+import app.braid.mobile.data.projects.ProjectMarkCatalogDto
+import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.project.ProjectMarkCatalog
 import app.braid.mobile.support.Fixtures
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A marca do projeto de `packages/theme` (`project-mark.ts`), conferida contra o fixture gerado da função do web. */
+/** O que a marca de um projeto desenha, dada a referência que a API manda e o catálogo do servidor. */
 class ProjectMarkTest {
-    @Test
-    fun `all 174 glyphs and 10 categories match packages theme and parse on Android`() {
-        val fixture = Fixtures.json("project-marks").jsonObject
-        val categories = fixture.getValue("categories").jsonArray
-        assertEquals(10, categories.size)
-        assertEquals(categories.size, ProjectGlyphCategories.size)
-        for ((index, entry) in categories.withIndex()) {
-            val category = entry.jsonObject
-            val id = category.getValue("id").jsonPrimitive.content
-            val label = category.getValue("label").jsonPrimitive.content
-            assertEquals(ProjectGlyphCategory(id, label), ProjectGlyphCategories[index])
-        }
+    private val catalog: ProjectMarkCatalog =
+        BraidJson.decodeFromString<ProjectMarkCatalogDto>(Fixtures.text("project-mark-catalog")).toDomain()
 
-        val glyphs = fixture.getValue("glyphs").jsonArray
-        assertEquals(174, glyphs.size)
-        assertEquals(glyphs.size, ProjectGlyphOptions.size)
-        for ((index, entry) in glyphs.withIndex()) {
-            val glyph = entry.jsonObject
-            val id = glyph.getValue("id").jsonPrimitive.content
-            val label = glyph.getValue("label").jsonPrimitive.content
-            val category = glyph.getValue("category").jsonPrimitive.content
-            assertEquals(ProjectGlyphOption(id, label, category), ProjectGlyphOptions[index])
-            val expectedPaths = glyph.getValue("paths").jsonArray.map { it.jsonPrimitive.content }
-            val actualPaths = projectGlyphParts(id).map { it.pathData }
-            assertEquals("traços de $id", expectedPaths, actualPaths)
-            for (pathData in actualPaths) {
-                assertTrue("traço vazio em $id", PathParser().parsePathString(pathData).toNodes().isNotEmpty())
+    private val projects: Map<String, Project> =
+        BraidJson
+            .decodeFromString<List<ProjectDto>>(Fixtures.text("projects-list"))
+            .map { it.toDomain() }
+            .associateBy { it.name }
+
+    private val schemes =
+        listOf(
+            Triple("light", false, false),
+            Triple("dark", true, false),
+            Triple("black", true, true),
+        )
+
+    @Test
+    fun `a project is drawn with the catalog paths of its glyph, on the catalog grid`() {
+        val drawing = checkNotNull(projectMarkDrawing(projects.getValue("timeline_project"), catalog, dark = false))
+
+        assertEquals(catalog.glyphs.single { it.id == "sun" }.paths, drawing.parts.map { it.pathData })
+        assertEquals(16f, drawing.grid)
+        assertEquals(1.4f, drawing.strokeWidth)
+    }
+
+    @Test
+    fun `the colour is the hue of the reference in the tone of each theme`() {
+        val tones = Fixtures.json("project-mark-tones").jsonObject
+        for ((scheme, dark, black) in schemes) {
+            for (entry in tones.getValue(scheme).jsonArray) {
+                val tone = entry.jsonObject
+                val hue = tone.getValue("hue").jsonPrimitive.intOrNull
+                val project = projects.getValue("timeline_project").copy(hue = hue)
+
+                val drawing = checkNotNull(projectMarkDrawing(project, catalog, dark, black))
+
+                assertEquals("$scheme $hue", tone.getValue("color").jsonPrimitive.content, hex(drawing.color))
             }
         }
     }
 
     @Test
-    fun `all 8 predefined colors match packages theme`() {
-        val fixture = Fixtures.json("project-marks").jsonObject
-        val colors = fixture.getValue("colors").jsonArray
-        assertEquals(8, colors.size)
-        assertEquals(colors.size, ProjectColorOptions.size)
-        for ((index, entry) in colors.withIndex()) {
-            val color = entry.jsonObject
-            val id = color.getValue("id").jsonPrimitive.content
-            val label = color.getValue("label").jsonPrimitive.content
-            val hue = color.getValue("hue").let { if (it is JsonNull) null else it.jsonPrimitive.intOrNull }
-            assertEquals(ProjectColorOption(id, label, hue), ProjectColorOptions[index])
-        }
+    fun `the colour does not come from the name nor from the chosen colour id`() {
+        val project = projects.getValue("timeline_project")
+        val renamed = project.copy(name = "outro nome", color = "teal")
+
+        assertEquals(
+            projectMarkDrawing(project, catalog, dark = false),
+            projectMarkDrawing(renamed, catalog, dark = false),
+        )
     }
 
     @Test
-    fun `the glyphs and colours match what the web gives in all schemes`() {
-        val fixture = Fixtures.json("project-marks").jsonObject
-        val schemes =
-            listOf(
-                Triple("light", false, false),
-                Triple("dark", true, false),
-                Triple("black", true, true),
-            )
-        for ((scheme, dark, black) in schemes) {
-            for (entry in fixture.getValue(scheme) as JsonArray) {
-                val expected = entry.jsonObject
-                val name = expected.getValue("name").jsonPrimitive.content
-                val personal =
-                    expected
-                        .getValue("personal")
-                        .jsonPrimitive.content
-                        .toBoolean()
-                val customGlyph = expected["customGlyph"]?.jsonPrimitive?.content
-                val customColor = expected["customColor"]?.jsonPrimitive?.content
-                val project = Project("id", name, personal, glyph = customGlyph, color = customColor)
-                val color = projectMarkColor(project, dark, black)
-                val label = "$scheme $name (${customGlyph ?: "auto"}/${customColor ?: "auto"})"
-                assertEquals(label, expected.getValue("glyph").jsonPrimitive.content, projectGlyphId(project))
-                assertEquals(label, expected.getValue("color").jsonPrimitive.content, hex(color))
-                assertEquals(label, expected["hue"]?.jsonPrimitive?.intOrNull, projectHueOf(project))
+    fun `there is nothing to draw without a catalog, for an unknown glyph or for a project not saved yet`() {
+        val project = projects.getValue("timeline_project")
+
+        assertNull(projectMarkDrawing(project, null, dark = false))
+        assertNull(projectMarkDrawing(project.copy(glyph = "ainda-nao-existe"), catalog, dark = false))
+        assertNull(projectMarkDrawing(Project.Personal, catalog, dark = false))
+    }
+
+    @Test
+    fun `every glyph the server has parses on Android`() {
+        assertTrue(catalog.glyphs.isNotEmpty())
+        for (glyph in catalog.glyphs) {
+            for (path in glyph.paths) {
+                assertTrue("traço vazio em ${glyph.id}", PathParser().parsePathString(path).toNodes().isNotEmpty())
             }
         }
     }

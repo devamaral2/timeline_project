@@ -1,17 +1,19 @@
 import type { ProjectDetails, ProjectRef } from "../../../domain";
 import type { ProjectQuery } from "../../../domain/ports";
-import { PROJECT_COLORS, PROJECT_GLYPHS } from "../../../domain/sets";
 import { projects, type ProjectRow } from "../database/tables";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import type { Db } from "../shared/tx";
+import { automaticMarkOf } from "./project-mark-rows";
 import { ensurePersonalProject } from "./resolve-project";
 
-export function toProjectRef(row: Pick<ProjectRow, "id" | "name" | "personal" | "glyph" | "color">): ProjectRef {
+export function toProjectRef(row: Pick<ProjectRow, "id" | "name" | "personal" | "glyph" | "glyphChosen" | "hue" | "color">): ProjectRef {
   return {
     id: row.id,
     name: row.name,
     personal: row.personal,
-    ...(row.glyph ? { glyph: row.glyph } : {}),
+    glyph: row.glyph,
+    glyphChosen: row.glyphChosen,
+    hue: row.hue,
     ...(row.color ? { color: row.color } : {}),
   };
 }
@@ -23,18 +25,15 @@ export async function projectsByIds(db: Pick<Db, "all">, ids: readonly string[])
   return new Map(rows.map((row) => [row.id, toProjectRef(row)]));
 }
 
-export function toProjectDetails(row: ProjectRow): ProjectDetails {
-  const { description, createdAt, updatedAt } = row;
-  return { ...toProjectRef(row), description, createdAt, updatedAt };
-}
-
 /** O projeto do usuario, ou `undefined` quando nao existe ou e de outro. */
 export async function findProject(db: Pick<Db, "all">, userId: string, projectId: string): Promise<ProjectDetails | undefined> {
-  const rows = await db.all(
+  const [row] = await db.all(
     sql`SELECT ${projects.select()} FROM projects WHERE id = ${projectId} AND user_id = ${userId}`,
     projects,
   );
-  return rows[0] ? toProjectDetails(rows[0]) : undefined;
+  if (!row) return undefined;
+  const { description, createdAt, updatedAt } = row;
+  return { ...toProjectRef(row), description, automatic: await automaticMarkOf(db, row), createdAt, updatedAt };
 }
 
 const projectOfTaskRow = rowDecoder({
@@ -42,8 +41,10 @@ const projectOfTaskRow = rowDecoder({
   id: c.text,
   name: c.text,
   personal: c.boolean,
-  glyph: c.oneOf(PROJECT_GLYPHS).nullable(),
-  color: c.oneOf(PROJECT_COLORS).nullable(),
+  glyph: c.text,
+  glyphChosen: c.boolean,
+  hue: c.integer.nullable(),
+  color: c.text.nullable(),
 });
 
 export class SqliteProjectQuery implements ProjectQuery {
@@ -71,7 +72,7 @@ export class SqliteProjectQuery implements ProjectQuery {
     if (taskIds.length === 0) return new Map();
     const rows = await this.db.all(
       sql`SELECT t.id AS "taskId", p.id AS "id", p.name AS "name", p.personal AS "personal",
-            p.glyph AS "glyph", p.color AS "color"
+            p.glyph AS "glyph", p.glyph_chosen AS "glyphChosen", p.hue AS "hue", p.color AS "color"
           FROM tasks t JOIN projects p ON p.id = t.project_id
           WHERE t.id IN ${sql.in(taskIds)}`,
       projectOfTaskRow,

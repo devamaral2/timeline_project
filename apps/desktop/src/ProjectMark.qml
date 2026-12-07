@@ -6,7 +6,8 @@ RowLayout {
     id: root
 
     property string projectName
-    property bool personal: false
+    property string glyph // the project's mark in use (see ProjectGlyph)
+    property int hue: -1
     property real size: 15
     property bool showName: true
     property int nameSize: theme.textTitle
@@ -16,8 +17,8 @@ RowLayout {
     spacing: 8
 
     ProjectGlyph {
-        projectName: root.projectName
-        personal: root.personal
+        glyph: root.glyph
+        hue: root.hue
         size: root.size
     }
     Text {

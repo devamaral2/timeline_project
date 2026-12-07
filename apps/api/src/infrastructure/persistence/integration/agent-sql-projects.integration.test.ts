@@ -9,8 +9,8 @@ let ctx: SqliteTestContext;
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
-  await ctx.db.execute(sql`INSERT INTO projects (id, user_id, name, personal) VALUES
-    (${id("PA", 1)}, 'user-a', 'diario', 1), (${id("PA", 2)}, 'user-a', 'Educação', 0), (${id("PB", 1)}, 'user-b', 'Educação', 0)`);
+  await ctx.db.execute(sql`INSERT INTO projects (id, user_id, name, personal, glyph) VALUES
+    (${id("PA", 1)}, 'user-a', 'diario', 1, 'wave'), (${id("PA", 2)}, 'user-a', 'Educação', 0, 'knot'), (${id("PB", 1)}, 'user-b', 'Educação', 0, 'knot')`);
   for (const [n, owner, project, status, name] of [
     [1, "user-a", id("PA", 2), "todo", "Matricular"],
     [2, "user-a", id("PA", 2), "doing", "Estudar"],

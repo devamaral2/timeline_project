@@ -335,6 +335,18 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect(forwarded?.headers["x-share-token"]).toBeUndefined();
     });
 
+    it("deixa o visitante ler o catálogo da marca do projeto, com a leitura condicional de ponta a ponta", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 304, body: "", headers: { etag: '"versao"' } }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
+
+      const response = await visit(proxy.base, "/api/projects/mark-catalog", { headers: { "if-none-match": '"versao"' } });
+
+      expect(response.status).toBe(304);
+      expect(response.headers.get("etag")).toBe('"versao"');
+      expect(upstream.requests[0]?.headers["if-none-match"]).toBe('"versao"');
+      expect(upstream.requests[0]?.headers["x-auth-access"]).toBe("shared");
+    });
+
     it.each([
       ["POST", "/api/tasks"],
       ["PATCH", "/api/tasks/t1"],
@@ -349,6 +361,8 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       ["GET", "/api/projects"],
       ["GET", "/api/projects/p1"],
       ["PATCH", "/api/projects/p1"],
+      ["POST", "/api/projects/mark-catalog"],
+      ["PATCH", "/api/projects/mark-catalog"],
       ["GET", "/api/recurrences"],
       ["GET", "/api/tags"],
       ["GET", "/api/tasks/t1/situation"],

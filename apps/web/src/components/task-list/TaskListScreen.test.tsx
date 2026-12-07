@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { TaskDto } from "@repo/contracts";
-import { projectGlyphId } from "@repo/theme";
 import { createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
+import { projectFixture } from "@/test/project-fixture";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -652,16 +652,16 @@ test("uma releitura que falha mantém a lista na tela, sem o aviso de erro", asy
 
 test("cada linha mostra a marca e o nome do projeto, o personal inclusive", async () => {
   serve([
-    taskFixture({ id: "braid", name: "Revisar o PR", status: "todo", project: { id: "p-tp", name: "timeline_project", personal: false } }),
+    taskFixture({ id: "braid", name: "Revisar o PR", status: "todo", project: projectFixture("p-tp", "timeline_project") }),
     taskFixture({ id: "casa", name: "Pagar a luz", status: "todo" }),
-    taskFixture({ id: "voos", name: "Pesquisar voos", actor: "agent", kind: "request", status: "waiting", project: { id: "p-as", name: "agent-skills", personal: false } }),
+    taskFixture({ id: "voos", name: "Pesquisar voos", actor: "agent", kind: "request", status: "waiting", project: projectFixture("p-as", "agent-skills") }),
   ]);
   const { container } = render(<TaskListScreen userId="user-1" />);
   await screen.findByRole("link", { name: /Revisar o PR/ });
 
   const lineOf = (title: RegExp) => (screen.getByRole("link", { name: title }).closest("li") as HTMLElement).querySelector("[data-project-mark]");
   expect(lineOf(/Revisar o PR/)).toHaveAccessibleName("timeline_project");
-  expect(lineOf(/Revisar o PR/)).toHaveAttribute("data-project-glyph", projectGlyphId({ name: "timeline_project", personal: false }));
+  expect(lineOf(/Revisar o PR/)).toHaveAttribute("data-project-glyph", "sun");
   expect(lineOf(/Pagar a luz/)).toHaveAccessibleName("diario");
   expect(lineOf(/Pesquisar voos/)).toHaveAccessibleName("agent-skills");
   expect(container.querySelectorAll("[data-project-mark]")).toHaveLength(3);

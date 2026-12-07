@@ -80,30 +80,6 @@ export const JOB_STATUSES = ["queued", "running", "succeeded", "failed", "cancel
 
 export const RECURRENCE_FREQS = ["daily", "weekly", "monthly", "yearly"] as const;
 
-export const PROJECT_GLYPHS = [
-  "knot", "tile", "diamond", "benzene", "grid", "branch", "wave", "target", "cluster", "spark", "asterisk", "circle_half",
-  "square", "triangle", "pentagon", "octagon", "circle", "layers", "zigzag", "chevron", "dots", "cross", "slash", "arc",
-  "hexagon", "rectangle", "rounded_square", "parallel", "angle", "plus_square", "minus", "equals", "percent", "hash",
-  "infinity", "cone", "ellipse", "capsule", "diamond_cross", "nested_squares", "three_bars", "stairs", "t_shape",
-  "u_shape", "star6", "triangle_down", "triangle_right", "half_square", "sphere", "brackets", "arrow_up",
-  "arrow_right", "arrow_diagonal", "checker",
-  "smile", "smile_heart", "smile_wink", "skull", "robot", "alien", "brain", "thumbs_up", "heart", "heartbeat", "user", "users",
-  "sun", "moon", "star", "cloud", "cloud_lightning", "umbrella", "lightning", "flame", "leaf", "feather", "tree", "palm",
-  "burger", "pizza", "bowl", "cookie", "coffee", "cup",
-  "gift", "soccer", "basketball", "dumbbell", "runner", "wand", "joystick", "dice", "music", "paint_roller", "binoculars", "gavel",
-  "house", "flag", "globe", "compass", "mountain", "castle", "building", "store", "car", "bike", "plane", "rocket",
-  "hourglass", "currency", "crown", "graduation", "clock", "bell", "lightbulb", "book", "bookmark", "tag", "credit_card", "mail",
-  "inbox", "box", "pencil", "briefcase", "lock", "shield", "wrench", "flask", "dna", "pill", "first_aid", "cart",
-  "power", "terminal", "code", "cpu", "database", "server", "laptop", "monitor", "smartphone", "watch", "headphones", "mic",
-  "camera", "wifi", "bluetooth", "router", "plug", "bug",
-  "android", "apple", "chrome", "discord", "figma", "github", "gitlab", "linear", "notion", "openai", "claude", "slack",
-  "chart_bar", "chart_pie", "gauge", "chat", "quote", "checklist", "calendar", "settings", "link", "refresh", "map_pin", "check_circle",
-] as const;
-
-export const PROJECT_COLORS = [
-  "teal", "blue", "violet", "rose", "coral", "amber", "green", "neutral",
-] as const;
-
 export type Actor = (typeof ACTORS)[number];
 export type HumanTaskKind = (typeof HUMAN_KINDS)[number];
 export type AgentTaskKind = (typeof AGENT_KINDS)[number];
@@ -119,5 +95,3 @@ export type ArtifactType = (typeof ARTIFACT_TYPES)[number];
 export type TaskTaskRelationKind = (typeof TASK_TASK_RELATIONS)[number];
 export type TaskArtifactRelationKind = (typeof TASK_ARTIFACT_RELATIONS)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
-export type ProjectGlyph = (typeof PROJECT_GLYPHS)[number];
-export type ProjectColor = (typeof PROJECT_COLORS)[number];

@@ -44,6 +44,14 @@ describe("policyFor", () => {
     expect(sharedReadResourceFor("GET", "/api/tasks/task-1/deploy/steps/unit/log")).toBeNull();
   });
 
+  it("opens the project mark catalog to the visitor, read only, and no other project route", () => {
+    expect(policyFor("GET", "/api/projects/mark-catalog")).toEqual({ resource: "task", action: "read" });
+    expect(sharedReadResourceFor("GET", "/api/projects/mark-catalog")).toBe("task");
+    expect(sharedReadResourceFor("POST", "/api/projects/mark-catalog")).toBeNull();
+    expect(sharedReadResourceFor("GET", "/api/projects")).toBeNull();
+    expect(sharedReadResourceFor("GET", "/api/projects/mark-catalog-x")).toBeNull();
+  });
+
   it("treats saving a night of sleep as creating a task", () => {
     expect(policyFor("POST", "/api/tasks/sleep-night")).toEqual({ resource: "task", action: "create" });
   });

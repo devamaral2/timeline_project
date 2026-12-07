@@ -13,7 +13,7 @@ class ArtifactProjectDtoTest {
 
     @Test
     fun `an artifact with an owner carries its project`() {
-        val timeline = Project(id = "project-timeline", name = "timeline_project", personal = false)
+        val timeline = Project(id = "project-timeline", name = "timeline_project", personal = false, glyph = "sun", hue = 227)
 
         assertEquals(timeline, artifact("documents-detail-text-in-project").project)
     }

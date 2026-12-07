@@ -150,6 +150,13 @@ public:
     virtual void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
                                  ApiCallback<LocalChatResult> done) = 0;
 
+    // ---- Project mark (ticket 298, ADR 0034) ----
+
+    // GET /api/projects/mark-catalog: the glyphs, categories and colours of the project mark, the
+    // same for everybody. With the `version` of a copy already held the read is conditional
+    // (`If-None-Match`) and a 304 comes back as `notModified`.
+    virtual void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) = 0;
+
 signals:
     // The refresh token was refused: the session is gone and the user signs in
     // again. (Not emitted for a refresh that failed on the network.)

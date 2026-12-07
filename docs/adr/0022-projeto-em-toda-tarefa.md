@@ -36,6 +36,9 @@ colchetes, setas para cima, para a direita e diagonal, e xadrez). `PROJECT_GLYPH
 API e o catálogo do app Android (gerado de `packages/theme` por `scripts/mobile/generate-project-glyphs.ts`) seguem a
 mesma lista.
 
+Em 2026-12-07 a [ADR 0034](./0034-backend-dono-da-marca-do-projeto.md) substituiu o item 6: o backend passa a ser o dono
+da marca do projeto, com o catálogo no banco da API.
+
 ## Contexto
 
 Com agentes trabalhando em vários projetos ao mesmo tempo e as tarefas pessoais no meio, a lista mistura tudo: não há

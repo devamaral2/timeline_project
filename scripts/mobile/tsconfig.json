@@ -13,6 +13,7 @@
       "@repo/contracts/youtube": ["../../packages/contracts/src/youtube.ts"],
       "@repo/contracts/artifact-types": ["../../packages/contracts/src/artifact-types.ts"],
       "@repo/theme": ["../../packages/theme/src/index.ts"],
+      "@repo/sqlite": ["../../packages/sqlite/src/index.ts"],
       "@repo/timeline": ["../../packages/timeline/src/index.ts"],
       "@/*": ["../../apps/web/src/*"]
     }

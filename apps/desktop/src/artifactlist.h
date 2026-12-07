@@ -21,7 +21,7 @@
 // 30 s while the mode is open.
 class ArtifactList : public QObject {
     Q_OBJECT
-    // Rows {id, title, type, projectName, personal, snippet}; the type is the
+    // Rows {id, title, type, projectName, personal, projectGlyph, projectHue, snippet}; the type is the
     // API's key (the view makes its label and colour); the snippet is empty for
     // a type with no markdown body.
     Q_PROPERTY(QVariantList rows READ rows NOTIFY rowsChanged)

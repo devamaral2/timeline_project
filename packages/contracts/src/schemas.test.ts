@@ -69,7 +69,7 @@ test("the update schema identifies the task by taskId, not by its old name", () 
 
 const card = {
   id: "task", actor: "human", kind: "common", status: "todo", priority: "medium", name: "Ler", description: "",
-  project: { id: "project", name: "diario", personal: true }, longRunning: false, notifyOffsetsMinutes: [], tags: [],
+  project: { id: "project", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null }, longRunning: false, notifyOffsetsMinutes: [], tags: [],
   artifactTypes: [], revision: 1, createdAt: "2026-01-01", updatedAt: "2026-01-01",
 };
 
@@ -78,7 +78,6 @@ test("a task card carries its project, and a card without one is refused", () =>
   const { project: _project, ...withoutProject } = card;
   expect(taskCardSchema.safeParse(withoutProject).success).toBe(false);
   expect(taskCardSchema.safeParse({ ...card, project: { id: "project", name: "diario" } }).success).toBe(false);
-  expect(projectSchema.safeParse({ ...card.project, color: "red" }).success).toBe(false);
   expect(projectSchema.parse({ ...card.project, glyph: "knot", color: "teal" })).toEqual({
     ...card.project,
     glyph: "knot",
@@ -86,15 +85,26 @@ test("a task card carries its project, and a card without one is refused", () =>
   });
 });
 
-test("updateProjectInputSchema accepts partial appearance or description updates and rejects empty or invalid values", () => {
+test("the glyph and the color are ids of the server's catalog: the contract lists none of them", () => {
+  // Um glifo ou uma cor que uma migration acrescente depois vale sem mudar o contrato (ADR 0034).
+  const added = { ...card.project, glyph: "glifo_novo", color: "cor_nova" };
+  expect(projectSchema.parse(added)).toEqual(added);
+  expect(updateProjectInputSchema.safeParse({ glyph: "glifo_novo", color: "cor_nova" }).success).toBe(true);
+  for (const invalid of ["", 7]) {
+    expect(projectSchema.safeParse({ ...card.project, glyph: invalid }).success).toBe(false);
+    expect(projectSchema.safeParse({ ...card.project, color: invalid }).success).toBe(false);
+    expect(updateProjectInputSchema.safeParse({ glyph: invalid }).success).toBe(false);
+    expect(updateProjectInputSchema.safeParse({ color: invalid }).success).toBe(false);
+  }
+});
+
+test("updateProjectInputSchema accepts partial appearance or description updates and rejects an empty body", () => {
   expect(updateProjectInputSchema.safeParse({ description: "Nova" }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({ glyph: "knot", color: "teal" }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({ glyph: "rocket", color: "blue" }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({ glyph: "terminal" }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({ glyph: null, color: null }).success).toBe(true);
   expect(updateProjectInputSchema.safeParse({}).success).toBe(false);
-  expect(updateProjectInputSchema.safeParse({ glyph: "invalid" }).success).toBe(false);
-  expect(updateProjectInputSchema.safeParse({ color: "red" }).success).toBe(false);
 });
 
 test("a request carries its project, and a request without one is refused", () => {

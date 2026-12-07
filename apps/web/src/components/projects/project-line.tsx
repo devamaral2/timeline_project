@@ -1,21 +1,49 @@
-import type { ProjectDto } from "@repo/contracts";
-import { projectGlyphOf, projectHueOf } from "@repo/theme";
+"use client";
+
+import type { ProjectDto, ProjectMarkCatalogDto } from "@repo/contracts";
 import type { CSSProperties } from "react";
+import { useProjectMarkCatalog } from "@/lib/projects/mark-catalog";
 import { projectMarkStyle } from "@/lib/projects/project-mark";
 import styles from "./project-line.module.css";
 
+/** Um glifo do catálogo desenhado: só o traço, na cor de quem o contém. */
+export function GlyphDrawing({ catalog, paths, size, className }: {
+  catalog: ProjectMarkCatalogDto;
+  paths: string[];
+  size: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox={`0 0 ${catalog.grid} ${catalog.grid}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={catalog.strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
 /**
- * A marca do projeto: o glifo em traço puro na cor dele, sem caixa nem borda. A cor e o glifo vêm da escolha do
- * usuário ou, quando ausente, do nome pela regra de `@repo/theme`, compartilhada com o Android (`diario` nasce
- * neutro em `wave`). `labelled` serve para a marca sozinha, sem o nome ao lado: ela passa a ter o nome do projeto
- * como nome acessível. `size` permite ajustar o tamanho do glifo (padrão 16 px).
+ * A marca do projeto: o glifo em traço puro na cor dele, sem caixa nem borda. O glifo e o matiz são os que vêm no
+ * projeto (a marca em uso, que o servidor resolve) e o desenho vem do catálogo; sem ele, ou diante de um glifo que ele
+ * não tem, o espaço fica reservado e vazio. `labelled` serve para a marca sozinha, sem o nome ao lado: ela passa a ter
+ * o nome do projeto como nome acessível. `size` permite ajustar o tamanho do glifo (padrão 16 px).
  */
 export function ProjectMark({ project, labelled = false, size }: { project: ProjectDto; labelled?: boolean; size?: number }) {
-  const glyph = projectGlyphOf(project);
-  const neutral = projectHueOf(project) === null;
-  const markSize = size ?? 16;
+  const catalog = useProjectMarkCatalog(project.glyph);
+  const glyph = catalog?.glyphs.find((item) => item.id === project.glyph);
   const baseStyle = projectMarkStyle(project);
-  const style: CSSProperties | undefined = size
+  const style: CSSProperties = size
     ? { ...baseStyle, "--project-mark-size": `${size}px` } as CSSProperties
     : baseStyle;
   return (
@@ -23,27 +51,14 @@ export function ProjectMark({ project, labelled = false, size }: { project: Proj
       className={styles.mark}
       style={style}
       data-project-mark
-      data-project-glyph={glyph.id}
+      data-project-glyph={project.glyph}
       data-personal={project.personal ? "true" : "false"}
-      data-neutral={neutral ? "true" : "false"}
+      data-neutral={project.hue === null ? "true" : "false"}
       {...(labelled ? { role: "img", "aria-label": project.name } : { "aria-hidden": true })}
     >
-      <svg
-        className={styles.glyph}
-        width={markSize}
-        height={markSize}
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        {glyph.paths.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </svg>
+      {catalog && glyph ? (
+        <GlyphDrawing catalog={catalog} paths={glyph.paths} size={size ?? 16} className={styles.glyph} />
+      ) : null}
     </span>
   );
 }

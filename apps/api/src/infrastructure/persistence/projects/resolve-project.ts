@@ -1,8 +1,9 @@
 import { ulid } from "ulid";
 import { ProjectNotFoundError } from "../../../domain";
-import { PERSONAL_PROJECT_NAME, projects } from "../database/tables";
+import { PERSONAL_PROJECT_NAME } from "../database/tables";
 import { sql } from "@repo/sqlite";
 import type { Tx } from "../shared/tx";
+import { insertProject } from "./insert-project";
 
 /**
  * O projeto `diario` do usuario, criado na primeira necessidade. A transacao ja tem o lock de escrita do arquivo
@@ -13,7 +14,7 @@ export async function ensurePersonalProject(tx: Tx, userId: string): Promise<str
   if (existing) return existing.id;
 
   const id = ulid();
-  await tx.execute(projects.insert({ id, userId, name: PERSONAL_PROJECT_NAME, personal: true }));
+  await insertProject(tx, { id, userId, name: PERSONAL_PROJECT_NAME, personal: true });
   return id;
 }
 

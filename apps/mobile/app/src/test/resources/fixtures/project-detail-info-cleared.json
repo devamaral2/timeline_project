@@ -2,7 +2,14 @@
   "id": "project-timeline",
   "name": "timeline_project",
   "personal": false,
+  "glyph": "sun",
+  "hue": 227,
+  "glyphChosen": false,
   "description": "",
+  "automatic": {
+    "glyph": "sun",
+    "hue": 227
+  },
   "createdAt": "2026-09-01T12:00:00.000Z",
   "updatedAt": "2026-09-14T15:00:00.000Z"
 }

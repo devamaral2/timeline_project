@@ -1,7 +1,7 @@
 import type { TaskCardDto } from "@repo/contracts";
-import { PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import { TaskRow } from "./task-row";
 
 const NOW = new Date("2026-09-14T10:00:00-03:00");
@@ -14,7 +14,7 @@ function cardOf(overrides: Partial<TaskCardDto>): TaskCardDto {
     priority: "medium",
     name: "Revisar proposta",
     description: "",
-    project: { id: "project-1", name: "diario", personal: true },
+    project: projectFixture("project-1", "diario", true),
     longRunning: false,
     notifyOffsetsMinutes: [],
     tags: [],
@@ -46,19 +46,19 @@ describe("TaskRow", () => {
     expect(screen.getByText("Hoje, 09:00")).toBeInTheDocument();
     expect(screen.getByText("· 1h30")).toBeInTheDocument();
     expect(screen.getByText("#trabalho")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
+    expect(screen.getByRole("img", { name: "diario" })).toHaveAttribute("data-project-glyph", "wave");
   });
 
   it("não mostra prioridade nem o nome do projeto: a linha fica silenciosa", () => {
     const { container } = render(
-      <TaskRow card={cardOf({ status: "todo", priority: "urgent", project: { id: "p-tp", name: "timeline_project", personal: false } })} userId="user-1" now={NOW} />,
+      <TaskRow card={cardOf({ status: "todo", priority: "urgent", project: projectFixture("p-tp", "timeline_project") })} userId="user-1" now={NOW} />,
     );
 
     expect(screen.queryByRole("img", { name: /^Prioridade:/ })).not.toBeInTheDocument();
     expect(screen.queryByText("timeline_project")).not.toBeInTheDocument();
     expect(within(container.querySelector("[data-row-aside]") as HTMLElement).getByRole("img", { name: "timeline_project" })).toHaveAttribute(
       "data-project-glyph",
-      projectGlyphId({ name: "timeline_project", personal: false }),
+      "sun",
     );
   });
 

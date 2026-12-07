@@ -72,7 +72,10 @@ Item {
                     objectName: "projectHeader"
                     Layout.fillWidth: true
                     projectName: workspace.activeProjectName
-                    personal: workspace.activeProjectPersonal
+                    // With a conversation the inspector has the newest mark (it also hears the project's
+                    // details); a new chat or a Claude Code Session only has the tab's.
+                    glyph: inspector.hasConversation ? inspector.projectGlyph : workspace.activeProjectGlyph
+                    hue: inspector.hasConversation ? inspector.projectHue : workspace.activeProjectHue
                     size: 18
                     nameSize: theme.textLarge
                 }
@@ -119,7 +122,8 @@ Item {
                             anchors.leftMargin: 6
                             anchors.rightMargin: 6
                             projectName: pickRow.modelData.name
-                            personal: pickRow.modelData.personal
+                            glyph: pickRow.modelData.glyph
+                            hue: pickRow.modelData.hue
                             nameBold: false
                             nameSize: theme.textLabel
                         }

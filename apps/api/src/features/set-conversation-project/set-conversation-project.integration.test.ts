@@ -1,7 +1,8 @@
 import { ulid } from "ulid";
-import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { projectFixture } from "../../api-core/projects/testing/project-fixture";
 import { REQUEST_JOBS } from "../../api-core/requests/request-steps";
+import { insertProject } from "../../infrastructure/persistence/projects/insert-project";
 import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
 import { OTHER_USER, USER } from "../../infrastructure/persistence/testing/fixtures";
@@ -13,7 +14,6 @@ let ctx: SqliteTestContext;
 let store: SqliteRequestStore;
 let useCase: SetConversationProjectUseCase;
 const actor = { userId: USER };
-const run = (text: string, params: unknown[] = []) => ctx.db.execute(sql.unsafe(text, params));
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
@@ -25,7 +25,7 @@ afterAll(() => ctx?.stop());
 
 async function project(name: string, userId = USER): Promise<string> {
   const id = ulid();
-  await run("INSERT INTO projects (id, user_id, name) VALUES ($1, $2, $3)", [id, userId, name]);
+  await ctx.db.transaction((tx) => insertProject(tx, { id, userId, name, personal: false }));
   return id;
 }
 
@@ -49,7 +49,7 @@ test("pedir um projeto que existe grava na tarefa; a resposta diz qual ficou e a
   const result = await useCase.execute({ conversationId: id, project: "casa" }, actor);
 
   expect(result).toMatchObject({ moved: true, project: { id: casa, name: "Casa" }, message: "A conversa está no projeto Casa." });
-  expect((await store.find(id))?.project).toEqual({ id: casa, name: "Casa", personal: false });
+  expect((await store.find(id))?.project).toEqual({ id: casa, name: "Casa", personal: false, glyph: "sun", glyphChosen: false, hue: 196 });
 });
 
 test("um projeto que nao existe nao muda nada e a resposta lista os que existem", async () => {
@@ -75,6 +75,6 @@ test("a gravacao confere o dono do projeto mesmo se o catalogo errar", async () 
   const id = await conversation();
   const foreign = await project("Segredo", OTHER_USER);
 
-  expect(await store.setProject(id, USER, { id: foreign, name: "Segredo", personal: false })).toBe(false);
+  expect(await store.setProject(id, USER, projectFixture(foreign, "Segredo"))).toBe(false);
   expect(await projectNameOf(id)).toBe("diario");
 });

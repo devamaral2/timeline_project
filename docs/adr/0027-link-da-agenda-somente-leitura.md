@@ -22,7 +22,8 @@ visitante só vê e não usa o chat.
 3. **O gateway Auth decide.** O segredo vem em `x-share-token` e só vale sem `Authorization` (um token vencido continua
    401, para a sessão renovar). Passam apenas `GET /api/tasks`, `/api/tasks/tracked`, `/api/tasks/:id`,
    `/api/artifacts` e `/api/artifacts/:id`, com o caminho já normalizado; o resto é 403. A API recebe o dono com
-   `x-auth-access: shared`.
+   `x-auth-access: shared`. Desde a [ADR 0034](./0034-backend-dono-da-marca-do-projeto.md) passa também
+   `GET /api/projects/mark-catalog`, o catálogo da marca do projeto, sem dado de usuário.
 4. **A API confere de novo.** Só um `GET` declarado com `sharedRead` aceita o visitante; rota nova nasce fechada.
 5. **O que o visitante não vê:** as tarefas de agente (guardam os pedidos e as conversas com a IA), as ligações dos
    artefatos e das tarefas com elas, os artefatos de configuração do agente (`router`, `skill`, `agent`) e o chat.

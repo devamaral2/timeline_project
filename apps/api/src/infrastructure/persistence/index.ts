@@ -17,4 +17,5 @@ export * from "./recurrences/repositories/sqlite-recurrence.repository";
 export * from "./idempotency/sqlite-idempotency.store";
 export * from "./projects/sqlite-project.query";
 export * from "./projects/sqlite-project.repository";
+export * from "./projects/sqlite-project-mark-catalog.query";
 export * from "./projects/resolve-project";

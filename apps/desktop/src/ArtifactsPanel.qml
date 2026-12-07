@@ -218,10 +218,12 @@ Item {
                     }
                 }
                 ProjectMark {
+                    objectName: "artifactReaderProject"
                     Layout.fillWidth: true
                     visible: root.shown.projectName !== undefined && root.shown.projectName !== ""
                     projectName: root.shown.projectName !== undefined ? root.shown.projectName : ""
-                    personal: root.shown.personal === true
+                    glyph: root.shown.projectGlyph !== undefined ? root.shown.projectGlyph : ""
+                    hue: root.shown.projectHue !== undefined ? root.shown.projectHue : -1
                     size: 14
                     nameSize: theme.textBody
                     nameBold: false

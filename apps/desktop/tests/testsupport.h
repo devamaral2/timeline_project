@@ -29,6 +29,7 @@
 #include "folderlinks.h"
 #include "inspector.h"
 #include "localchatreporter.h"
+#include "markcatalog.h"
 #include "newchat.h"
 #include "filetree.h"
 #include "preview.h"
@@ -118,6 +119,9 @@ public:
     FileMentions fileMentions;
     // Ticket 288: what the local chats tell the API (it keeps what was not accepted in `settings`).
     LocalChatReporter localChats;
+    // Ticket 298: the drawings of the project mark, as `markCatalog` (its copy is kept in `settings`;
+    // the fake server has no catalog until `api.setMarkCatalog`).
+    MarkCatalog marks;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

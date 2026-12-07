@@ -84,6 +84,7 @@ const artifacts = newestFirst(ARTIFACT_COUNT).map(artifactOf);
 
 const info = {
   ...TIMELINE_PROJECT,
+  automatic: { glyph: TIMELINE_PROJECT.glyph, hue: TIMELINE_PROJECT.hue },
   description: "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
   createdAt: "2026-09-01T12:00:00.000Z",
   updatedAt: "2026-09-14T12:12:00.000Z",
@@ -114,6 +115,24 @@ function rows(now: Date) {
 
 const saved = "A reforma da casa.";
 
+/**
+ * Os detalhes como o servidor de antes da ADR 0034 os mandava, para o APK publicado antes do deploy: sem `automatic`,
+ * `glyphChosen` nem `hue`, e com `glyph` só quando escolhido. Não passa pelo contrato de hoje, que os exige.
+ */
+function olderServerDetail() {
+  const detail = page(10, 10);
+  const { automatic: _automatic, glyphChosen: _chosen, hue: _hue, ...older } = detail;
+  const reference = <P extends { glyph: string; glyphChosen: boolean; hue: number | null }>(
+    { glyph: _glyph, glyphChosen: _glyphChosen, hue: _referenceHue, ...project }: P,
+  ) => project;
+  return {
+    ...older,
+    glyph: "knot",
+    tasks: { ...detail.tasks, items: detail.tasks.items.map((card) => ({ ...card, project: reference(card.project) })) },
+    artifacts: { ...detail.artifacts, items: detail.artifacts.items.map((artifact) => ({ ...artifact, project: artifact.project && reference(artifact.project) })) },
+  };
+}
+
 export function projectDetailFixtures(): Record<string, unknown> {
   return {
     "project-detail": page(10, 10),
@@ -122,6 +141,7 @@ export function projectDetailFixtures(): Record<string, unknown> {
     "project-detail-artifacts-20": page(10, 20),
     "project-detail-empty": projectDetailSchema.parse({
       ...PERSONAL_PROJECT,
+      automatic: { glyph: PERSONAL_PROJECT.glyph, hue: PERSONAL_PROJECT.hue },
       description: "",
       createdAt: "2026-09-01T12:00:00.000Z",
       updatedAt: "2026-09-01T12:00:00.000Z",
@@ -130,11 +150,12 @@ export function projectDetailFixtures(): Record<string, unknown> {
     }),
     "project-detail-info-saved": projectInfoSchema.parse({ ...info, description: saved, updatedAt: DOCUMENTS_NOW }),
     "project-detail-info-cleared": projectInfoSchema.parse({ ...info, description: "", updatedAt: DOCUMENTS_NOW }),
-    "project-detail-info-appearance-saved": projectInfoSchema.parse({ ...info, glyph: "knot", color: "teal", updatedAt: DOCUMENTS_NOW }),
+    "project-detail-info-appearance-saved": projectInfoSchema.parse({ ...info, glyph: "knot", glyphChosen: true, color: "teal", hue: 185, updatedAt: DOCUMENTS_NOW }),
     "project-detail-update-input": updateProjectInputSchema.parse({ description: saved }),
     "project-detail-clear-input": updateProjectInputSchema.parse({ description: "" }),
     "project-detail-appearance-input": updateProjectInputSchema.parse({ glyph: "knot", color: "teal" }),
     "project-detail-appearance-reset-input": updateProjectInputSchema.parse({ glyph: null, color: null }),
     "project-detail-rows": rows(new Date(DOCUMENTS_NOW)),
+    "project-detail-older-server": olderServerDetail(),
   };
 }

@@ -4,6 +4,8 @@
 #include <QString>
 #include <QVariantMap>
 
+#include "domain.h"
+
 // What the window is showing, as plain state: which bars are open, which mode
 // the left bar is in, which panel is open beside the chat. Every property is
 // writable from QML (a click sets it) and has an invokable for the shortcuts,
@@ -34,6 +36,9 @@ class Workspace : public QObject {
     Q_PROPERTY(bool activeProjectPersonal READ activeProjectPersonal NOTIFY activeConversationChanged)
     // The id of that project (empty while the caller did not give it: tests, a made-up conversation).
     Q_PROPERTY(QString activeProjectId READ activeProjectId NOTIFY activeConversationChanged)
+    // And its mark in use (see Project): the glyph's id and the hue (-1: neutral).
+    Q_PROPERTY(QString activeProjectGlyph READ activeProjectGlyph NOTIFY activeConversationChanged)
+    Q_PROPERTY(int activeProjectHue READ activeProjectHue NOTIFY activeConversationChanged)
     // The Claude Code Session behind the tab in front (ticket 271): set by the chat
     // when that tab is a local chat, empty for any other tab. The right bar
     // (ticket 273) follows it: the worktree, the files and the terminal are those of
@@ -132,9 +137,12 @@ public:
     QString activeProjectName() const { return m_activeProjectName; }
     bool activeProjectPersonal() const { return m_activeProjectPersonal; }
     QString activeProjectId() const { return m_activeProjectId; }
+    QString activeProjectGlyph() const { return m_activeProjectGlyph; }
+    int activeProjectHue() const { return m_activeProjectHue; }
     // Set by the chat whenever the tab in front or its project changes.
     Q_INVOKABLE void setActiveConversation(const QString &id, const QString &projectName, bool personal,
-                                           const QString &projectId = {});
+                                           const QString &projectId = {}, const QString &projectGlyph = {},
+                                           int projectHue = -1);
 
     QString activeClaudeSessionId() const { return m_activeClaudeSessionId; }
     QString activeClaudeCwd() const { return m_activeClaudeCwd; }
@@ -175,7 +183,7 @@ signals:
     void previousTabRequested();
     void openFolderOpenChanged();
     void newChatOpenChanged();
-    void chatRunStarted(const QString &key, const QString &title, const QString &projectName, bool personal);
+    void chatRunStarted(const QString &key, const QString &title, const Project &project);
     void chatRunIdentified(const QString &key, const QString &id);
     void chatRunFailed(const QString &key);
 
@@ -197,6 +205,8 @@ private:
     QString m_activeProjectName;
     bool m_activeProjectPersonal = false;
     QString m_activeProjectId;
+    QString m_activeProjectGlyph;
+    int m_activeProjectHue = -1;
     QString m_activeClaudeSessionId;
     QString m_activeClaudeCwd;
     QString m_activeClaudeTitle;
