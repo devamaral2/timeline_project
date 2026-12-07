@@ -28,7 +28,7 @@ então os dois podem rodar na mesma execução.
 ## Cenários por arquivo
 
 Um usuário por arquivo (`signedInTest(__filename)`), seletores por papel e rótulo acessível, navegador sem acesso a
-host externo. Uma linha por arquivo (70 cenários na execução completa, contando o perfil `mobile`):
+host externo. Uma linha por arquivo (71 cenários na execução completa, contando o perfil `mobile`):
 
 | Arquivo | O que prova |
 | --- | --- |
