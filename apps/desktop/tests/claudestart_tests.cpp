@@ -13,7 +13,7 @@ namespace {
 
 const QString kId = "5a1e0277-0277-4277-8277-000000000277";
 
-// A new session (Ctrl+O) on the fake client: a process that has no message to answer.
+// A new session on the fake client: a process that has no message to answer.
 struct Rig {
     FakeClaudeCode code;
     ClaudeConversation conversation;
@@ -41,7 +41,7 @@ QJsonObject readLog(const QString &path) {
 
 } // namespace
 
-// The process of a session started from Ctrl+O, before any message (ticket 277).
+// The process of a new session, before any message (ticket 277).
 class ClaudeStartTests : public QObject {
     Q_OBJECT
 

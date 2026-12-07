@@ -30,9 +30,15 @@ void writeClaudeJson(Harness &h, const QMap<QString, bool> &trust) {
     QVERIFY(testsupport::write(h.claudeJson, QJsonDocument(all).toJson()));
 }
 
+// The flow of the new local chat of a project whose linked folder is `folder`.
+bool openAt(Harness &h, const QString &folder) {
+    return h.claudeOpen.openForProject({"01PROJECT", "Parser", false}, folder);
+}
+
 } // namespace
 
-// Ctrl+O: open a folder as a new Claude Code Session (ticket 277), through ClaudeOpener and the Chat.
+// What is asked before a local chat starts in its project's folder (tickets 277, 288, 289), through
+// ClaudeOpener and the Chat.
 class ClaudeOpenTests : public QObject {
     Q_OBJECT
 
@@ -96,7 +102,7 @@ private slots:
         QVERIFY(original.open(QIODevice::ReadOnly));
         const QByteArray before = original.readAll();
         original.close();
-        QVERIFY(h.claudeOpen.choose(folder));
+        QVERIFY(openAt(h, folder));
         h.claudeOpen.submit();
         QFile file(h.claudeJson);
         QVERIFY(file.open(QIODevice::ReadOnly));
@@ -110,7 +116,7 @@ private slots:
         QCOMPARE(ClaudeOpener::claudeJsonPath(), QDir::homePath() + "/.claude.json");
     }
 
-    // ---- The recent folders ----
+    // ---- The recent folders of the folder picker ----
     void theRecentFoldersAreTheFoldersOfTheSavedSessionsThatStillExist() {
         Harness h;
         const QString a = makeFolder(h, "a-repo");
@@ -122,44 +128,41 @@ private slots:
         };
         saved("5e55a10e-0271-4271-8271-000000000271", a, 3600);
         saved("5e55a10e-0271-4271-8271-000000000272", gone, 7200);
-        QVERIFY(QTest::qWaitFor([&] { return h.claudeSessions.loaded(); }, 5000));
-        const QVariantList recent = h.claudeOpen.recent();
+        h.folderLinks.refresh();
+        const QVariantList recent = h.folderLinks.recent();
         QCOMPARE(recent.size(), 1);
         QCOMPARE(recent.first().toMap().value("path").toString(), a);
         QCOMPARE(recent.first().toMap().value("label").toString(), QString("a-repo"));
     }
 
-    // ---- Choosing ----
-    void aPathThatIsNotAFolderStaysOnTheFirstStepWithAnError() {
+    // ---- Opening the flow ----
+    void aPathThatIsNotAFolderOpensNothing() {
         Harness h;
-        h.claudeOpen.show();
-        QVERIFY(h.workspace.openFolderOpen());
-        QVERIFY(!h.claudeOpen.choose(h.dir.filePath("nothing-here")));
-        QCOMPARE(h.claudeOpen.error(), QString("notFound"));
-        QCOMPARE(h.claudeOpen.step(), QString("choose"));
+        QVERIFY(!openAt(h, h.dir.filePath("nothing-here")));
         QVERIFY(testsupport::write(h.dir.filePath("a-file"), "x"));
-        QVERIFY(!h.claudeOpen.choose(h.dir.filePath("a-file")));
-        QCOMPARE(h.claudeOpen.error(), QString("notFolder"));
-        QVERIFY(h.claudeOpen.choose(makeFolder(h, "ok")));
-        QVERIFY(h.claudeOpen.error().isEmpty());
+        QVERIFY(!openAt(h, h.dir.filePath("a-file")));
+        QVERIFY(!h.workspace.openFolderOpen());
+        QVERIFY(openAt(h, makeFolder(h, "ok")));
+        QVERIFY(h.workspace.openFolderOpen());
         QCOMPARE(h.claudeOpen.step(), QString("options"));
+        QCOMPARE(h.claudeOpen.projectName(), QString("Parser"));
     }
 
-    void theSystemPickerAnswersWithAFileUrl() {
+    void aFileUrlIsThatFolder() {
         Harness h;
         const QString folder = makeFolder(h, "picked");
-        QVERIFY(h.claudeOpen.choose(QUrl::fromLocalFile(folder).toString()));
+        QVERIFY(openAt(h, QUrl::fromLocalFile(folder).toString()));
         QCOMPARE(h.claudeOpen.folder(), folder);
         QCOMPARE(h.claudeOpen.folderLabel(), QString("picked"));
     }
 
     void theWorktreeOptionExistsOnlyInAGitFolder() {
         Harness h;
-        QVERIFY(h.claudeOpen.choose(makeFolder(h, "plain")));
+        QVERIFY(openAt(h, makeFolder(h, "plain")));
         QVERIFY(!h.claudeOpen.isGit());
         h.claudeOpen.setUseWorktree(true);
         QVERIFY(!h.claudeOpen.useWorktree());
-        QVERIFY(h.claudeOpen.choose(makeFolder(h, "repo", true)));
+        QVERIFY(openAt(h, makeFolder(h, "repo", true)));
         QVERIFY(h.claudeOpen.isGit());
         h.claudeOpen.setUseWorktree(true);
         QVERIFY(h.claudeOpen.useWorktree());
@@ -167,21 +170,21 @@ private slots:
 
     void closingTheFlowStartsItOverNextTime() {
         Harness h;
-        h.claudeOpen.show();
-        QVERIFY(h.claudeOpen.choose(makeFolder(h, "x")));
+        const QString folder = makeFolder(h, "x");
+        QVERIFY(openAt(h, folder));
         h.claudeOpen.setName("something");
+        h.claudeOpen.submit(); // the question about a folder Claude Code does not know
         h.claudeOpen.cancel();
         QVERIFY(!h.workspace.openFolderOpen());
-        h.claudeOpen.show();
-        QCOMPARE(h.claudeOpen.step(), QString("choose"));
+        QVERIFY(openAt(h, folder));
+        QCOMPARE(h.claudeOpen.step(), QString("options"));
         QVERIFY(h.claudeOpen.name().isEmpty());
-        QVERIFY(h.claudeOpen.folder().isEmpty());
     }
 
     void escClosesTheFlowBeforeAnythingElse() {
         Harness h;
         h.workspace.setShortcutsOpen(true);
-        h.claudeOpen.show();
+        QVERIFY(openAt(h, makeFolder(h, "x")));
         QVERIFY(h.workspace.escape());
         QVERIFY(!h.workspace.openFolderOpen());
         QVERIFY(h.workspace.shortcutsOpen());
@@ -192,8 +195,7 @@ private slots:
         Harness h;
         const QString folder = makeFolder(h, "proj");
         writeClaudeJson(h, {{folder, true}});
-        h.claudeOpen.show();
-        QVERIFY(h.claudeOpen.choose(folder));
+        QVERIFY(openAt(h, folder));
         QVERIFY(h.claudeOpen.known());
         h.claudeOpen.setName("Fix the parser");
         QSignalSpy started(&h.claudeOpen, &ClaudeOpener::started);
@@ -215,22 +217,23 @@ private slots:
         QVERIFY(!h.chat.activeClaude().value("readOnly").toBool());
         // It opened in the tab that was empty, not in a second one.
         QCOMPARE(h.chat.tabs().size(), 1);
-        // The catalog is told whose process it is.
+        // A process of its own, with nothing sent to it yet.
         QVERIFY(h.claudeCode.last()->pid() > 0);
         QVERIFY(h.claudeCode.last()->userTexts().isEmpty());
     }
 
-    void withoutANameTheTabIsNamedAfterTheFolder() {
+    void withoutANameTheChatStaysUntitledForTheFirstMessageToName() {
         Harness h;
         const QString folder = makeFolder(h, "my-project");
-        QVERIFY(h.claudeOpen.choose(folder));
+        QVERIFY(openAt(h, folder));
         h.claudeOpen.confirm(); // not asked yet: ignored on the options step
         QCOMPARE(h.claudeOpen.step(), QString("options"));
         h.claudeOpen.submit();
-        QCOMPARE(h.chat.activeClaude().value("title").toString(), QString()); // still on the confirmation
+        QCOMPARE(h.chat.activeKind(), QString("task")); // still on the confirmation
         QCOMPARE(h.claudeOpen.step(), QString("confirm"));
         h.claudeOpen.confirm();
-        QCOMPARE(h.chat.activeClaude().value("title").toString(), QString("my-project"));
+        QCOMPARE(h.chat.activeKind(), QString("claude"));
+        QCOMPARE(h.chat.activeClaude().value("title").toString(), QString()); // not the folder's name
         QTRY_COMPARE(h.claudeCode.processes().size(), 1);
         QVERIFY(h.claudeCode.last()->options().name.isEmpty());
     }
@@ -239,8 +242,7 @@ private slots:
         Harness h;
         const QString folder = makeFolder(h, "new-place");
         writeClaudeJson(h, {{folder, false}});
-        h.claudeOpen.show();
-        QVERIFY(h.claudeOpen.choose(folder));
+        QVERIFY(openAt(h, folder));
         QVERIFY(!h.claudeOpen.known());
         h.claudeOpen.submit();
         QCOMPARE(h.claudeOpen.step(), QString("confirm"));
@@ -254,8 +256,7 @@ private slots:
         QVERIFY(!h.workspace.openFolderOpen());
         QTRY_COMPARE(h.claudeCode.processes().size(), 1);
         // The app remembers, in its own settings, without touching ~/.claude.json.
-        h.claudeOpen.show();
-        QVERIFY(h.claudeOpen.choose(folder));
+        QVERIFY(openAt(h, folder));
         QVERIFY(h.claudeOpen.known());
         h.claudeOpen.submit();
         QVERIFY(!h.workspace.openFolderOpen()); // started, no second question
@@ -265,7 +266,7 @@ private slots:
         Harness h;
         const QString repo = makeFolder(h, "repo", true);
         writeClaudeJson(h, {{repo, true}});
-        QVERIFY(h.claudeOpen.choose(repo));
+        QVERIFY(openAt(h, repo));
         h.claudeOpen.setName("Fix the parser");
         h.claudeOpen.setUseWorktree(true);
         h.claudeOpen.submit();
@@ -283,7 +284,7 @@ private slots:
         h.claudeCode.setOnStart([](FakeClaudeProcess *p) { p->setAnswerControl(false); }); // the hook is running
         const QString repo = makeFolder(h, "repo", true);
         writeClaudeJson(h, {{repo, true}});
-        QVERIFY(h.claudeOpen.choose(repo));
+        QVERIFY(openAt(h, repo));
         h.claudeOpen.setUseWorktree(true);
         h.claudeOpen.submit();
         QTRY_COMPARE(h.claudeCode.processes().size(), 1);
@@ -298,7 +299,7 @@ private slots:
         h.claudeCode.setOnStart([](FakeClaudeProcess *p) { p->setAnswerControl(false); });
         const QString repo = makeFolder(h, "repo", true);
         writeClaudeJson(h, {{repo, true}});
-        QVERIFY(h.claudeOpen.choose(repo));
+        QVERIFY(openAt(h, repo));
         h.claudeOpen.setUseWorktree(true);
         h.claudeOpen.submit();
         QTRY_COMPARE(h.claudeCode.processes().size(), 1);
@@ -318,7 +319,7 @@ private slots:
         h.claudeCode.setSetup(ClaudeSetup::Missing);
         const QString folder = makeFolder(h, "proj");
         writeClaudeJson(h, {{folder, true}});
-        QVERIFY(h.claudeOpen.choose(folder));
+        QVERIFY(openAt(h, folder));
         h.claudeOpen.submit();
         QTRY_COMPARE(h.chat.activeClaude().value("setup").toString(), QString("missing"));
         QVERIFY(h.claudeCode.processes().isEmpty());
@@ -330,9 +331,9 @@ private slots:
         const QString a = makeFolder(h, "a");
         const QString b = makeFolder(h, "b");
         writeClaudeJson(h, {{a, true}, {b, true}});
-        QVERIFY(h.claudeOpen.choose(a));
+        QVERIFY(openAt(h, a));
         h.claudeOpen.submit();
-        QVERIFY(h.claudeOpen.choose(b));
+        QVERIFY(openAt(h, b));
         h.claudeOpen.submit();
         QCOMPARE(h.chat.tabs().size(), 2);
         QTRY_COMPARE(h.claudeCode.processes().size(), 2);

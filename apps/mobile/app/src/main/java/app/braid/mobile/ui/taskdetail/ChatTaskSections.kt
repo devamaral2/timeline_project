@@ -38,6 +38,8 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
+import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
+import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
 import app.braid.mobile.domain.request.ConversationModel
@@ -66,12 +68,23 @@ import java.time.Instant
 internal fun ChatConversationSection(
     request: AgentRequest,
     now: Instant,
+    /** O chat local (ADR 0032) só se lê: a faixa diz "Ler a conversa" e a explicação fica embaixo dela. */
+    local: Boolean = false,
     onOpenChat: () -> Unit,
 ) {
     val conversation = chatConversationOf(request)
     val count = "${conversation.turnCount} ${if (conversation.turnCount == 1) "turno" else "turnos"}"
     Section("Conversa", count = count) {
-        ConversationStrip(conversation, now, onOpenChat)
+        ConversationStrip(conversation, now, local, onOpenChat)
+        if (local) {
+            Text(
+                LOCAL_READ_ONLY_TEXT,
+                modifier = Modifier.padding(top = 10.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+            )
+        }
     }
 }
 
@@ -79,6 +92,7 @@ internal fun ChatConversationSection(
 private fun ConversationStrip(
     conversation: ChatConversation,
     now: Instant,
+    local: Boolean,
     onOpenChat: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -89,7 +103,7 @@ private fun ConversationStrip(
             .bleed(PAGE_MARGIN)
             .background(scheme.secondary)
             .clickable(role = Role.Button, onClick = onOpenChat)
-            .semantics { contentDescription = "Continuar a conversa de onde parou" },
+            .semantics { contentDescription = if (local) "Ler a conversa" else "Continuar a conversa de onde parou" },
     ) {
         Column(Modifier.padding(horizontal = PAGE_MARGIN, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -124,7 +138,7 @@ private fun ConversationStrip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Continuar de onde parou",
+                if (local) "Ler a conversa" else "Continuar de onde parou",
                 modifier = Modifier.weight(1f),
                 color = scheme.onBackground,
                 fontSize = 14.sp,
@@ -150,7 +164,7 @@ private fun ConversationStrip(
 }
 
 /**
- * "Informações": modelos, projeto e tags; as datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
+ * "Informações": rota (só no chat local), modelos, projeto e tags; as datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
  * pedido, então uma conversa pode ter vários modelos, de provedores diferentes: um por linha. Sem saber de nenhum, a linha
  * some. A escolha de revisão da conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
  */
@@ -164,6 +178,11 @@ internal fun ChatInfoSection(
     Section("Informações") {
         Column {
             HorizontalDivider(color = hairlineColor())
+            if (task.card.local) {
+                FactRow("Rota") {
+                    Text(LOCAL_ROUTE_NAME, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
+                }
+            }
             if (models.isNotEmpty()) {
                 FactRow("Modelos") {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {

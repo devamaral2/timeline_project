@@ -25,7 +25,7 @@ function messageOf(request: RequestRecord): string | undefined {
 }
 
 /** No Hermes e no modo modelo nao ha passos gravados: o que pensaram e as ferramentas que usaram saem do rastro. */
-function traceSteps(trace: AgentTraceDto | undefined, route: "hermes" | "model"): RequestStepDto[] {
+function traceSteps(trace: AgentTraceDto | undefined, route: "hermes" | "model" | "local"): RequestStepDto[] {
   return (trace?.entries ?? [])
     .filter((entry) => entry.kind === "thought" || entry.kind === "tool" || entry.kind === "agent")
     .map((entry) => ({
@@ -47,6 +47,11 @@ export function answeredBy(record: RequestRecord, steps: readonly StepRecord[]):
     const model = said("Modelo");
     if (provider && !isModelProvider(provider)) return { provider: "openrouter", hermes: true };
     return { provider: isModelProvider(provider) ? provider : "openrouter", ...(model ? { model } : {}), hermes: true };
+  }
+  // A conversa local (ADR 0032) e do Claude Code da maquina da pessoa: Anthropic, com o modelo que o desktop relatou.
+  if (record.route === "local") {
+    const model = record.trace?.fields.find((field) => field.label === "Modelo")?.value;
+    return { provider: "anthropic", ...(model ? { model } : {}) };
   }
   if (record.route !== "model" && (record.route !== "steps" || steps.length === 0)) return undefined;
   if (record.model) return { provider: record.model.provider, model: record.model.model };
@@ -70,7 +75,7 @@ export function toRequestDto(
   const trace = request.route === "steps"
     ? toRequestTrace(request, steps, entities, message)
     : request.trace ?? (open ? options.progress?.trace : undefined);
-  const stepDtos: RequestStepDto[] = request.route === "hermes" || request.route === "model"
+  const stepDtos: RequestStepDto[] = request.route === "hermes" || request.route === "model" || request.route === "local"
     ? traceSteps(trace, request.route)
     : steps.map((step) => ({
       id: step.id, agent: step.agent, label: step.label, status: step.status,
@@ -88,6 +93,7 @@ export function toRequestDto(
     ...(request.situation ? { situation: request.situation } : {}),
     ...(request.sessionId ? { sessionId: request.sessionId } : {}),
     ...(request.turnId ? { turnId: request.turnId } : {}),
+    ...(request.localSessionId ? { localSessionId: request.localSessionId } : {}),
     ...(isChatKind(request.kind) ? { skipReview: request.skipReview !== false && request.bookmarked !== true, bookmarked: request.bookmarked === true } : {}),
     createdAt: request.createdAt.toISOString(),
     updatedAt: request.updatedAt.toISOString(),

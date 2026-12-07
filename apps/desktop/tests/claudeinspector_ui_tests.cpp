@@ -69,11 +69,10 @@ class ClaudeInspectorUiTests : public QObject {
             h.claudeFolder.addTranscript("plain_two_turns", kOther, kCwd, ago(30));
             QVERIFY(h.load());
             QVERIFY(h.signIn());
-            QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
         }
         // Opens the session and waits for its turns and for the repository.
         void session(const QString &id, int turns) {
-            h.workspace.openClaudeSession(id);
+            h.chat.openClaudeSession(id, "Fix the parser test");
             QTRY_VERIFY_WITH_TIMEOUT(h.chat.activeTurns().size() == turns, 5000);
             QTRY_VERIFY_WITH_TIMEOUT(h.worktree.available() && !h.worktree.loading(), 5000);
             QTRY_VERIFY(laidOut(h, "rightBarItem-project"));
@@ -124,7 +123,7 @@ private slots:
             result.exitCode = 128;
             return result;
         });
-        o.h.workspace.openClaudeSession(kSession);
+        o.h.chat.openClaudeSession(kSession);
         QTRY_VERIFY_WITH_TIMEOUT(o.h.worktree.errorCode() == "notGitRepo", 5000);
         o.h.workspace.openTool("project");
         QTRY_VERIFY(laidOut(o.h, "claudeProjectNoRepository"));
@@ -217,9 +216,9 @@ private slots:
         o.h.claudeFolder.addTranscriptText("aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "/home/user/other-repo",
                                            "{\"type\":\"user\",\"uuid\":\"u1\",\"cwd\":\"/home/user/other-repo\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n",
                                            ago(2));
-        o.h.claudeSessions.refresh();
+        o.h.claudeStore.refresh();
         QTest::qWait(150);
-        o.h.workspace.openClaudeSession("aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa");
+        o.h.chat.openClaudeSession("aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa");
         QTRY_COMPARE_WITH_TIMEOUT(o.h.worktree.path(), QString("/home/user/other-repo"), 5000);
         QCOMPARE(o.h.files.root(), QString("/home/user/other-repo"));
         QTRY_COMPARE(textOf(o.h, "rightBarItem-project-label"), QString("other-repo"));

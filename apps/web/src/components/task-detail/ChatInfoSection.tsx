@@ -6,6 +6,7 @@ import { ModelName } from "@/components/detail/model-facts";
 import { HermesAgentMark } from "@/components/hub/hermes-agent-mark";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
 import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
+import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { type ConversationModel, modelKey, modelsOf } from "@/lib/tasks/chat-conversation";
 import styles from "./chat-task-detail.module.css";
 
@@ -23,7 +24,7 @@ function UsedModel({ provider, model, hermes }: ConversationModel) {
 }
 
 /**
- * A seção "Informações" da tarefa `chat`: modelos, projeto e tags. Cada mensagem é um pedido, então uma conversa pode ter
+ * A seção "Informações" da tarefa `chat`: rota (só no chat local), modelos, projeto e tags. Cada mensagem é um pedido, então uma conversa pode ter
  * vários modelos, de provedores diferentes: um por linha. Sem saber de nenhum, a linha some. As datas ficam no Registro,
  * no fim. A escolha de revisão da conversa (Revisada ou Guardada) não mora aqui: ela está embaixo da última resposta do
  * chat (ADR 0026); a situação aparece no topo.
@@ -34,6 +35,7 @@ export function ChatInfoSection({ userId, task, request }: { userId: string; tas
   return (
     <DetailSection title="Informações" labelId="chat-info">
       <DetailFacts label="Informações">
+        {task.local ? <DetailFact label="Rota">{LOCAL_ROUTE_NAME}</DetailFact> : null}
         {models.length > 0 ? (
           <DetailFact label="Modelos">
             <ul className={styles.models} aria-label="Modelos usados">

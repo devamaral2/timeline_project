@@ -30,6 +30,7 @@ import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-
 import type { ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
+import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
@@ -49,6 +50,7 @@ const AGENT_NAMES = { hermes: "Hermes", model: "Modelo" } as const;
 
 /** Quem responde na conversa: o assistente da agenda, o Hermes ou o modelo (pelo nome, numa conversa que fixou um). */
 function responderName(chat: ReturnType<typeof useAgentChat>): string {
+  if (chat.readOnly) return LOCAL_ROUTE_NAME;
   if (!chat.agentMode) return "Assistente";
   if (chat.agentMode === "model" && chat.conversation?.model) return modelName(chat.model.options, chat.conversation.model);
   return AGENT_NAMES[chat.agentMode];
@@ -338,20 +340,21 @@ export function AgentChatPanel({
           type="button"
           className={field.voice}
           onClick={listening ? stop : () => { setQuietVoice(false); start(); }}
-          disabled={!chat.ready || Boolean(chat.pending)}
+          disabled={!chat.ready || chat.readOnly || Boolean(chat.pending)}
           aria-pressed={listening}
           aria-label={listening ? "Parar de transcrever" : "Transcrever o que eu disser"}
         >
           <HermesGlyph />
         </button>
       ) : null}
-      {chat.pending?.requestId ? (
+      {chat.pending?.requestId && !chat.readOnly ? (
         // Com o pedido aceito pela API, a seta vira o quadrado que o cancela: a conversa não tem mais a caixa de processo.
+        // O chat local só se cancela no computador dele (a API responde 409).
         <button type="button" className={field.send} data-stop onClick={chat.cancel} aria-label="Cancelar pedido">
           <Square aria-hidden fill="currentColor" />
         </button>
       ) : (
-        <button type="submit" className={field.send} aria-label={chat.pending ? "Aguardando a resposta" : "Enviar mensagem"} disabled={!chat.ready || Boolean(chat.pending) || (!hasText && !highlighted)}>
+        <button type="submit" className={field.send} aria-label={chat.pending ? "Aguardando a resposta" : "Enviar mensagem"} disabled={!chat.ready || chat.readOnly || Boolean(chat.pending) || (!hasText && !highlighted)}>
           <ArrowUp aria-hidden />
         </button>
       )}
@@ -449,7 +452,7 @@ export function AgentChatPanel({
                 <ChatBubble
                   key={message.id}
                   message={message}
-                  onChoose={message.id === lastMessageId && chat.ready && !chat.pending ? chat.send : undefined}
+                  onChoose={message.id === lastMessageId && chat.ready && !chat.readOnly && !chat.pending ? chat.send : undefined}
                   onRetry={chat.pending ? undefined : chat.retry}
                   entityHref={entityHref}
                   onOpenEntity={onClose}
@@ -472,6 +475,7 @@ export function AgentChatPanel({
 
       <div className={styles.chatField}>
         {voiceError && !quietVoice && <p className={styles.hubComposerHint}>{voiceError}</p>}
+        {chat.readOnly ? <p className={styles.hubComposerHint}>{LOCAL_READ_ONLY_TEXT}</p> : null}
         {statusInLog ? null : statusLine}
         <HermesComposer
           model={picker}
@@ -508,11 +512,11 @@ export function AgentChatPanel({
               updatePrompt(event.target.value.slice(0, 4000));
             }}
             onKeyDown={onKeyDown}
-            placeholder={freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
+            placeholder={chat.readOnly ? "Conversa só para leitura" : freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
             maxLength={4000}
             autoComplete="off"
             enterKeyHint="send"
-            disabled={!chat.ready}
+            disabled={!chat.ready || chat.readOnly}
           />
         </HermesComposer>
       </div>

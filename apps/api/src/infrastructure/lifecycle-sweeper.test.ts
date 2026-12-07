@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { DEPLOY_SWEEP_INTERVAL_MS } from "../../api-core/deploy/deploy-lifecycle";
-import { DeploySweeper } from "./deploy-sweeper";
+import { DEPLOY_SWEEP_INTERVAL_MS } from "../api-core/deploy/deploy-lifecycle";
+import { LifecycleSweeper } from "./lifecycle-sweeper";
 
 afterEach(() => vi.useRealTimers());
 
@@ -9,7 +9,7 @@ const sweepOf = () => vi.fn(async () => ({ interrupted: 0, logsRemoved: 0 }));
 test("a primeira varredura espera um intervalo (o relator reenvia antes de a API interromper), depois varre a cada intervalo, ate parar", async () => {
   vi.useFakeTimers();
   const sweep = sweepOf();
-  const sweeper = new DeploySweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() });
+  const sweeper = new LifecycleSweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() }, DEPLOY_SWEEP_INTERVAL_MS, "Deploy");
 
   sweeper.start();
   await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS - 1);
@@ -30,7 +30,7 @@ test("a varredura que falha nao derruba o processo nem para as seguintes", async
   vi.useFakeTimers();
   const warn = vi.fn();
   const sweep = vi.fn().mockRejectedValueOnce(new Error("database is locked")).mockResolvedValue({ interrupted: 0, logsRemoved: 0 });
-  const sweeper = new DeploySweeper({ execute: sweep }, { warn, error: vi.fn() });
+  const sweeper = new LifecycleSweeper({ execute: sweep }, { warn, error: vi.fn() }, DEPLOY_SWEEP_INTERVAL_MS, "Deploy");
 
   sweeper.start();
   await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS * 2);
@@ -46,7 +46,7 @@ test("parar espera a varredura em curso terminar, para o banco nao fechar no mei
   const sweep = vi.fn(() => new Promise<{ interrupted: number; logsRemoved: number }>((resolve) => {
     finish = () => resolve({ interrupted: 0, logsRemoved: 0 });
   }));
-  const sweeper = new DeploySweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() });
+  const sweeper = new LifecycleSweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() }, DEPLOY_SWEEP_INTERVAL_MS, "Deploy");
   sweeper.start();
   await vi.advanceTimersByTimeAsync(DEPLOY_SWEEP_INTERVAL_MS);
 

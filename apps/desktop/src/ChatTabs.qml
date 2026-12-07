@@ -4,8 +4,8 @@ import QtQuick.Layouts
 
 // The tab strip's contents: one tab per open conversation, then the "+" that
 // starts a new one. The tabs are `chat.tabs`; the "+" and its Alt+T key go
-// through `workspace.requestNewTab()`, which the chat answers with an empty tab
-// even while other conversations run.
+// through `workspace.requestNewChat()`, the new chat flow (`newChat`), which asks for the
+// Project and then opens the tab even while other conversations run.
 Item {
     id: root
 
@@ -91,37 +91,21 @@ Item {
                         PulseDot {
                             id: pulse
 
-                            visible: tabItem.modelData.running && !tabItem.modelData.isClaude
+                            visible: tabItem.modelData.running
                             anchors.centerIn: parent
                             width: 8
                             height: 8
                         }
-                        // A Claude Code Session wears the Claude mark (never a project glyph).
-                        Icon {
-                            id: claudeMark
-
-                            objectName: "chatTabClaude_" + tabItem.index
-                            visible: tabItem.modelData.isClaude
-                            anchors.centerIn: parent
-                            name: "claude"
-                            size: 13
-                            color: tabItem.modelData.active ? theme.brand : theme.muted
-
-                            // It breathes while the session works.
-                            Breath {
-                                target: claudeMark
-                                running: tabItem.modelData.running
-                            }
-                        }
                         ProjectGlyph {
-                            visible: !tabItem.modelData.running && !tabItem.modelData.isClaude && tabItem.modelData.projectName !== ""
+                            objectName: "chatTabProject_" + tabItem.index
+                            visible: !tabItem.modelData.running && tabItem.modelData.projectName !== ""
                             anchors.centerIn: parent
                             size: 13
                             projectName: tabItem.modelData.projectName
                             personal: tabItem.modelData.personal
                         }
                         StatusDot {
-                            visible: !tabItem.modelData.running && !tabItem.modelData.isClaude && tabItem.modelData.projectName === ""
+                            visible: !tabItem.modelData.running && tabItem.modelData.projectName === ""
                             anchors.centerIn: parent
                             width: 8
                             height: 8
@@ -131,9 +115,9 @@ Item {
                     Text {
                         id: label
 
+                        objectName: "chatTabTitle_" + tabItem.index
                         Layout.fillWidth: true
-                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title
-                              : tabItem.modelData.isClaude ? qsTr("Claude Code Session") : qsTr("New chat task")
+                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title : qsTr("New chat task")
                         color: tabItem.modelData.active ? theme.fg : theme.muted
                         font.pixelSize: theme.textLabel
                         font.weight: Font.Medium
@@ -201,7 +185,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                onTapped: workspace.requestNewTab()
+                onTapped: workspace.requestNewChat()
             }
             ToolTip.visible: plusHover.hovered
             ToolTip.text: qsTr("New chat task (Alt+T)")

@@ -174,3 +174,66 @@ test("na conversa nova o botao da tarefa fica desabilitado e habilita quando a p
   expect(link).toHaveAttribute("href", `/user-1/tarefas/${created}`);
   expect(screen.queryByRole("button", { name: "Ver tarefa" })).not.toBeInTheDocument();
 });
+
+// O chat local (ADR 0032): a conversa com o Claude Code da maquina de origem, lida aqui e organizada, nunca continuada.
+const LOCAL_TURNS = TURNS.map((item) => ({ ...item, route: "local" as const, answeredBy: { provider: "anthropic" as const, model: "claude-opus-5" } }));
+
+async function openLocal(overrides: Partial<RequestDto> = {}) {
+  seed({ route: "local", skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+}
+
+test("o chat local abre em leitura: as mensagens e respostas em ordem, a rota no topo e o campo desligado com a explicacao", async () => {
+  await openLocal();
+
+  const items = within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent);
+  expect(items).toEqual([
+    "Monte meus treinos da semana", "Criei os três treinos.",
+    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+  ]);
+  expect(screen.getByRole("heading", { name: "Claude (local)" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Enviar mensagem" })).toBeDisabled();
+  expect(screen.getByText(/Só o computador de origem continua esta conversa/)).toBeInTheDocument();
+  expect(api.calls.some((call) => call.method === "POST")).toBe(false);
+});
+
+// So o computador de origem cancela (Esc): a API responde 409, entao aqui nao ha o que oferecer.
+test("um chat local rodando nao oferece Cancelar pedido", async () => {
+  await openLocal({
+    status: "running", situation: undefined,
+    turns: [LOCAL_TURNS[0] as RequestTurnDto, { ...(LOCAL_TURNS[1] as RequestTurnDto), status: "running", message: undefined, finishedAt: undefined }],
+  });
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "Aguardando a resposta" })).toBeDisabled());
+  expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+});
+
+test("no chat local a situacao continua mudando: Guardar grava na API", async () => {
+  await openLocal();
+
+  fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+  await waitFor(() => expect(api.calls.some((call) => call.method === "PUT" && call.pathname === `/api/requests/${CHAT}/skip-review`)).toBe(true));
+  expect(screen.getByRole("button", { name: "Guardar" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("o + sai do chat local: o campo volta a funcionar na conversa nova e a explicacao some", async () => {
+  await openLocal();
+
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+
+  expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeEnabled();
+  expect(screen.queryByText(/Só o computador de origem continua esta conversa/)).not.toBeInTheDocument();
+});
+
+test("uma conversa que nao e local segue com o campo ligado", async () => {
+  seed({ turns: TURNS });
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+
+  expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeEnabled();
+  expect(screen.queryByText(/Só o computador de origem continua esta conversa/)).not.toBeInTheDocument();
+});

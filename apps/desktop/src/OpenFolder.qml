@@ -1,44 +1,25 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Ctrl+O: open a folder as a new Claude Code Session, over a dimmed window. Three steps,
-// all state in `claudeOpen`: pick the folder (the recent ones on top, a path, the system's
-// picker), then the optional name and a new git worktree, and, only for a folder Claude Code
-// does not know yet, a confirmation. Esc or a click outside closes it.
+// What is asked before Claude Code starts in the folder of a project's new chat, over a dimmed
+// window. Two steps, all state in `claudeOpen`: the optional name and a new git worktree, and,
+// only for a folder Claude Code does not know yet, a confirmation. Esc or a click outside closes it.
 Rectangle {
     id: root
 
     readonly property string step: claudeOpen.step
-    // The recent folder under the keyboard (-1: none).
-    property int highlighted: -1
 
     objectName: "openFolder"
     visible: workspace.openFolderOpen
     color: theme.scrim
 
-    function errorText() {
-        return claudeOpen.error === "notFound" ? qsTr("That folder does not exist")
-               : claudeOpen.error === "notFolder" ? qsTr("That is a file, not a folder") : "";
-    }
-
-    // Made when Ctrl+O opens it (Main.qml loads it only then, so a closed one holds no focus).
-    Component.onCompleted: pathField.forceActiveFocus()
-    onStepChanged: {
-        if (step === "choose")
-            pathField.forceActiveFocus();
-        else if (step === "options")
-            nameField.forceActiveFocus();
-    }
+    // Made when the flow opens (Main.qml loads it only then, so a closed one holds no focus).
+    Component.onCompleted: nameField.forceActiveFocus()
+    onStepChanged: if (step === "options") nameField.forceActiveFocus()
 
     MouseArea {
         anchors.fill: parent
         onClicked: claudeOpen.cancel()
-    }
-
-    // The system's folder picker, made when asked for.
-    Loader {
-        id: chooserLoader
-        objectName: "openFolderChooser"
     }
 
     Rectangle {
@@ -73,7 +54,8 @@ Rectangle {
                 Text {
                     objectName: "openFolderTitle"
                     Layout.fillWidth: true
-                    text: root.step === "confirm" ? qsTr("Open an unknown folder?") : qsTr("Open a folder")
+                    text: root.step === "confirm" ? qsTr("Open an unknown folder?")
+                          : qsTr("New chat in %1").arg(claudeOpen.projectName)
                     color: theme.fg
                     font.pixelSize: theme.textHeadline
                     elide: Text.ElideRight
@@ -90,138 +72,7 @@ Rectangle {
                 Layout.fillWidth: true
             }
 
-            // ---- 1. The folder ----
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                Layout.preferredWidth: card.width
-                Layout.maximumWidth: card.width
-                visible: root.step === "choose"
-                spacing: 8
-
-                Text {
-                    Layout.fillWidth: true
-                    visible: claudeOpen.recent.length > 0
-                    text: qsTr("Recent folders")
-                    color: theme.muted
-                    font.pixelSize: theme.textSmall
-                }
-                Text {
-                    objectName: "openFolderNoRecent"
-                    Layout.fillWidth: true
-                    visible: claudeOpen.recent.length === 0
-                    text: qsTr("No recent folders yet: type a path or choose one.")
-                    color: theme.muted
-                    font.pixelSize: theme.textLabel
-                    wrapMode: Text.Wrap
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Repeater {
-                        model: claudeOpen.recent
-
-                        delegate: Rectangle {
-                            id: row
-
-                            required property var modelData
-                            required property int index
-
-                            objectName: "openFolderRecent-" + index
-                            Layout.fillWidth: true
-                            implicitHeight: 34
-                            radius: Math.min(4, theme.radius)
-                            color: root.highlighted === index || rowHover.hovered ? theme.hover : "transparent"
-
-                            Accessible.role: Accessible.Button
-                            Accessible.name: modelData.path
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                spacing: 8
-
-                                Icon {
-                                    name: "files"
-                                    size: 14
-                                    color: theme.muted
-                                }
-                                Text {
-                                    objectName: "openFolderRecentLabel-" + row.index
-                                    text: row.modelData.label
-                                    color: theme.fg
-                                    font.pixelSize: theme.textLabel
-                                    elide: Text.ElideRight
-                                    Layout.maximumWidth: 180
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: row.modelData.shortPath
-                                    color: theme.muted
-                                    font.pixelSize: theme.textSmall
-                                    font.family: theme.mono
-                                    elide: Text.ElideMiddle
-                                }
-                            }
-                            HoverHandler {
-                                id: rowHover
-                                cursorShape: Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: claudeOpen.choose(row.modelData.path)
-                            }
-                        }
-                    }
-                }
-                Divider {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 4
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Field {
-                        id: pathField
-                        objectName: "openFolderPath"
-                        Layout.fillWidth: true
-                        placeholder: qsTr("Path of a folder")
-                        onAccepted: {
-                            if (text.trim() === "" && root.highlighted >= 0 && root.highlighted < claudeOpen.recent.length)
-                                claudeOpen.choose(claudeOpen.recent[root.highlighted].path);
-                            else
-                                claudeOpen.choose(text);
-                        }
-                        Keys.onDownPressed: root.highlighted = Math.min(root.highlighted + 1, claudeOpen.recent.length - 1)
-                        Keys.onUpPressed: root.highlighted = Math.max(root.highlighted - 1, -1)
-                    }
-                    DialogButton {
-                        objectName: "openFolderOpenPath"
-                        label: qsTr("Open")
-                        onClicked: pathField.accepted()
-                    }
-                    DialogButton {
-                        objectName: "openFolderBrowse"
-                        label: qsTr("Choose another folder…")
-                        onClicked: {
-                            chooserLoader.source = "";
-                            chooserLoader.source = "FolderChooser.qml";
-                        }
-                    }
-                }
-                Text {
-                    objectName: "openFolderError"
-                    Layout.fillWidth: true
-                    visible: claudeOpen.error !== ""
-                    text: root.errorText()
-                    color: theme.destructive
-                    font.pixelSize: theme.textBody
-                }
-            }
-
-            // ---- 2. The name and the worktree ----
+            // ---- 1. The name and the worktree ----
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
@@ -230,6 +81,7 @@ Rectangle {
                 visible: root.step === "options"
                 spacing: 12
 
+                // The folder of a project's chat is its linked one; it is changed there.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -262,11 +114,6 @@ Rectangle {
                             elide: Text.ElideMiddle
                         }
                     }
-                    DialogButton {
-                        objectName: "openFolderChange"
-                        label: qsTr("Change")
-                        onClicked: claudeOpen.back()
-                    }
                 }
 
                 ColumnLayout {
@@ -283,7 +130,7 @@ Rectangle {
                         objectName: "openFolderName"
                         Layout.fillWidth: true
                         text: claudeOpen.name
-                        placeholder: qsTr("Claude Code names it when empty")
+                        placeholder: qsTr("The first message names the chat when empty")
                         onTextChanged: claudeOpen.name = text
                         onAccepted: claudeOpen.submit()
                     }
@@ -370,13 +217,13 @@ Rectangle {
                     DialogButton {
                         objectName: "openFolderStart"
                         primary: true
-                        label: qsTr("Start session")
+                        label: qsTr("Start chat")
                         onClicked: claudeOpen.submit()
                     }
                 }
             }
 
-            // ---- 3. A folder Claude Code does not know ----
+            // ---- 2. A folder Claude Code does not know ----
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0

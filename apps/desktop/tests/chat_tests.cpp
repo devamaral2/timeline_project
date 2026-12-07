@@ -38,7 +38,8 @@ const char *const kRequestJson = R"json({
 const char *const kOptionsJson = R"json({
   "providers": [{"id": "anthropic", "name": "Anthropic",
                  "models": [{"id": "claude-haiku-5-5", "name": "Haiku 5.5"}, {"id": "claude-opus-5-5", "name": "Opus 5.5"}],
-                 "defaultModel": "claude-haiku-5-5"}],
+                 "defaultModel": "claude-haiku-5-5"},
+                {"id": "openai", "name": "OpenAI", "models": [{"id": "gpt-x", "name": "GPT X"}], "defaultModel": "gpt-x"}],
   "efforts": ["low", "medium", "high", "max"],
   "default": {"provider": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"}
 })json";
@@ -302,8 +303,9 @@ private slots:
         QCOMPARE(sent.value("text").toString(), QString("oi, tudo bem?"));
         QCOMPARE(sent.value("sessionId").toString(), QString());
         QVERIFY(QRegularExpression("^[A-Za-z0-9_-]{1,128}$").match(sent.value("clientMessageId").toString()).hasMatch());
-        // The model of the composer goes along with its effort.
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("claude-haiku-5-5"));
+        // The model of the composer goes along with its effort: not the server's default here, which is
+        // its Claude (never offered in a new chat of the desktop).
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
         QCOMPARE(sent.value("model").toMap().value("effort").toString(), QString("medium"));
     }
 
@@ -331,14 +333,14 @@ private slots:
 
         r.workspace.requestNewTab();
         r.chat.chooseRoute("model");
-        r.chat.chooseModel("anthropic", "claude-opus-5-5");
+        r.chat.chooseModel("openai", "gpt-x"); // the server's Claude is not offered on the desktop
         r.chat.cycleEffort(); // medium -> high
         r.type("faca");
         r.chat.send();
         QTRY_COMPARE(r.api.callCount("sendRequest"), 2);
         const QVariantMap sent = r.lastCall("sendRequest");
         QCOMPARE(sent.value("route").toString(), QString("model"));
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("claude-opus-5-5"));
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
         QCOMPARE(sent.value("model").toMap().value("effort").toString(), QString("high"));
     }
 
@@ -693,7 +695,7 @@ private slots:
         QTRY_VERIFY(options.has_value());
         QCOMPARE(options->value.efforts, QStringList({"low", "medium", "high", "max"}));
         QCOMPARE(options->value.defaults.model, QString("claude-haiku-5-5"));
-        QCOMPARE(options->value.choices().size(), 2);
+        QCOMPARE(options->value.choices().size(), 3);
 
         std::optional<ApiReply<QList<ArtifactChoice>>> artifacts;
         client.listArtifactChoices([&](const ApiReply<QList<ArtifactChoice>> &r) { artifacts = r; });

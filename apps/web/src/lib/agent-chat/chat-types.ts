@@ -34,6 +34,12 @@ export type AgentChatMessage =
   | { id: string; role: "hermes-steps"; steps: HermesStep[]; running: boolean };
 
 /**
+ * Quem responde um turno que nao e do assistente da agenda: um agente de modo (`hermes`, `model`) ou o Claude Code da
+ * maquina de origem (`local`, ADR 0032), que o chat so le: nao e um modo em que se escreve.
+ */
+export type AnswerAgent = ChatAgent | "local";
+
+/**
  * O rastro de um pedido, para a aba "Processo": um por pedido enviado, na ordem da conversa. `trace` fica
  * `null` ate o servidor responder o primeiro estado (ou quando ele nao manda rastro).
  */
@@ -41,7 +47,7 @@ export interface AgentChatTrace {
   /** O id da mensagem do usuario. */
   id: string;
   request: string;
-  route: "steps" | ChatAgent;
+  route: "steps" | AnswerAgent;
   running: boolean;
   trace: AgentTraceView | null;
 }
@@ -71,4 +77,6 @@ export interface AgentChatConversation {
   id: string;
   title: string;
   model?: ModelSelection;
+  /** Chat local (rota `local`, ADR 0032): a conversa so se le aqui; o campo fica desligado. */
+  local?: true;
 }

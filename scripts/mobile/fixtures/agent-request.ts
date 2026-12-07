@@ -15,6 +15,7 @@ import {
   stepProgress,
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
 import { chatConversationOf, modelsOf, momentOfDay } from "../../../apps/web/src/lib/tasks/chat-conversation";
+import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "../../../apps/web/src/lib/tasks/local-chat";
 import { taskDetailFixtures } from "./task-detail";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
@@ -239,6 +240,18 @@ export function agentRequestFixtures(): Record<string, unknown> {
     /** As conversas que o chat abre pelo detalhe: por passos, do Hermes, do modelo, com um turno rodando e com um turno que falhou. */
     "chat-open-steps": openConversation({ turns: openSteps }),
     "chat-open-hermes": openConversation({ turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
+    /** O chat local (ADR 0032): os turnos na rota `local`, respondidos pelo Claude da máquina de origem; o chat só os lê. */
+    "chat-open-local": openConversation({
+      route: "local",
+      turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
+    }),
+    /** O chat local com o turno rodando na máquina de origem: o chat o acompanha, mas não o cancela. */
+    "chat-open-local-running": openConversation({
+      route: "local", status: "running", message: undefined,
+      turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [] }],
+    }),
+    /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
+    "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,

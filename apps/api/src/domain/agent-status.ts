@@ -83,6 +83,20 @@ export function agentStatusesBefore(to: AgentTaskStatus): AgentTaskStatus[] {
 }
 
 /**
+ * O que o desktop pode relatar de um turno da conversa local (ADR 0032), a partir do status que a API guarda dele. Um
+ * turno final esta fechado para sempre: o relato atrasado nao o reabre. De um turno aberto vale a tabela de transicoes, mais
+ * o que o relato de uma maquina distante precisa e a tabela nao tem: o Esc num turno que ainda nao comecou ou esta a espera
+ * e o processo que morre em qualquer momento (`preparing`, `running` ou `waiting` para `cancelled` ou `interrupted`), e um
+ * turno que andou duas etapas entre dois relatos (`preparing` direto a `waiting` ou a um final). O que nao anda para tras:
+ * um turno aberto nunca volta a `preparing`.
+ */
+export function canReportLocalTurn(from: AgentTaskStatus, to: AgentTaskStatus): boolean {
+  if (!isOpenAgentStatus(from)) return false;
+  if (isFinalAgentStatus(to)) return true;
+  return isOpenAgentStatus(to) && to !== "preparing";
+}
+
+/**
  * De onde uma conversa (`chat`) volta a andar quando chega uma mensagem nova: do fim de qualquer turno. E a unica
  * volta que a tabela de transicoes nao tem, e so a conversa a faz; `rolled_back` nao reabre.
  */

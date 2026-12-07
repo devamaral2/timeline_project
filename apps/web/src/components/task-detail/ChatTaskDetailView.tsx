@@ -49,7 +49,7 @@ export function ChatTaskDetailView({ userId, task, onChanged, onPull, notice }: 
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
       {request ? (
         <>
-          <ChatConversationSection request={request} hermes={Boolean(task.hermes)} />
+          <ChatConversationSection request={request} hermes={Boolean(task.hermes)} local={Boolean(task.local)} />
           <ChatInfoSection userId={userId} task={task} request={request} />
           <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} changing={isOpenRequest(request.status)} />
         </>

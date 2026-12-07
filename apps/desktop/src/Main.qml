@@ -54,14 +54,14 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
     Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
     Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
-    Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewTab() }
+    Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewChat() }
     Shortcut { sequence: "Ctrl+Tab"; enabled: win.signedIn; onActivated: workspace.requestNextTab() }
     Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.signedIn; onActivated: workspace.requestPreviousTab() }
     Shortcut { sequence: "Alt+1"; enabled: win.signedIn; onActivated: workspace.toggleTool("files") }
     Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
     Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
     Shortcut { sequence: "Alt+4"; enabled: win.signedIn; onActivated: workspace.toggleTool("terminal") }
-    Shortcut { sequence: "Ctrl+O"; enabled: win.signedIn; onActivated: claudeOpen.show() }
+    Shortcut { sequence: "Ctrl+O"; enabled: win.signedIn; onActivated: workspace.requestNewChat() }
     Shortcut { sequence: "F1"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
@@ -210,7 +210,7 @@ ApplicationWindow {
             visible: win.signedIn && workspace.shortcutsOpen
         }
 
-        // Ctrl+O: open a folder as a new Claude Code Session (ticket 277). Loaded only while open:
+        // What is asked before a project's local chat starts (ticket 277). Loaded only while open:
         // its text fields would otherwise hold the keyboard and the single-key shortcuts would give way.
         Loader {
             anchors.fill: parent
@@ -218,6 +218,16 @@ ApplicationWindow {
             sourceComponent: OpenFolder {
                 anchors.fill: parent
                 visible: true
+            }
+        }
+
+        // The icon of the left bar, the "+" of the tabs and Alt+T: the new chat, which asks for the
+        // Project (ticket 285). Loaded only while open, like the one above.
+        Loader {
+            anchors.fill: parent
+            active: win.signedIn && workspace.newChatOpen
+            sourceComponent: NewChat {
+                anchors.fill: parent
             }
         }
 

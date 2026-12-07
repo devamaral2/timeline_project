@@ -55,7 +55,7 @@ Rectangle {
                 text: root.forApp
                       ? (root.ask.count === 1 ? qsTr("A Claude Code Session is still working. Quitting stops its turn; the session stays saved.")
                                               : qsTr("%1 Claude Code Sessions are still working. Quitting stops their turns; the sessions stay saved.").arg(root.ask.count))
-                      : qsTr("%1 is still working. Closing the tab stops the turn; the session stays saved and can be resumed later.").arg(root.ask.title)
+                      : qsTr("%1 is still working. Closing the tab stops the turn; the session stays saved and can be resumed later.").arg(root.ask.title || qsTr("New chat task"))
                 color: theme.muted
                 font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap

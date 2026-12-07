@@ -289,6 +289,7 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   model: modelSelectionSchema.optional(),
   hermes: z.literal(true).optional(),
+  local: z.literal(true).optional(),
 };
 
 /** O status de um cartao pertence ao executor dele: pessoa so tem os seus e agente so tem os seus. */
@@ -481,6 +482,51 @@ export const deployStepLogReadSchema = z.object({
   chunks: z.array(deployStepLogChunkSchema), nextOffset: z.number().int().min(0), cut: z.boolean(), running: z.boolean(), removed: z.boolean(),
 }).strict();
 
+/** Os tetos do relato do chat local (`PUT /api/requests/local/:sessionId`, ADR 0032): acima deles o corpo e recusado (400). */
+export const LOCAL_CHAT_LIMITS = {
+  turnsPerReport: 8,
+  messageChars: 20_000,
+  answerChars: 60_000,
+  traceItems: 200,
+  toolChars: 100,
+  summaryChars: 500,
+  titleChars: 120,
+  modelChars: 200,
+  effortChars: 32,
+} as const;
+
+/** O id da sessao do Claude Code (e o do turno): o que cabe num caminho de URL, sem barra. */
+export const LOCAL_CHAT_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+
+export const localChatTurnStatusSchema = z.enum(["preparing", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
+
+const localChatCount = z.number().int().min(0);
+
+export const localChatTurnReportSchema = z.object({
+  id: z.string().regex(LOCAL_CHAT_ID_PATTERN),
+  message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
+  status: localChatTurnStatusSchema,
+  answer: z.string().max(LOCAL_CHAT_LIMITS.answerChars).optional(),
+  trace: z.array(z.object({
+    tool: z.string().min(1).max(LOCAL_CHAT_LIMITS.toolChars), summary: z.string().max(LOCAL_CHAT_LIMITS.summaryChars).optional(),
+  }).strict()).max(LOCAL_CHAT_LIMITS.traceItems).optional(),
+  model: z.string().min(1).max(LOCAL_CHAT_LIMITS.modelChars).optional(),
+  effort: z.string().min(1).max(LOCAL_CHAT_LIMITS.effortChars).optional(),
+  usage: z.object({ inputTokens: localChatCount.optional(), outputTokens: localChatCount.optional(), costUsd: z.number().min(0).optional() }).strict().optional(),
+  startedAt: deployInstant.optional(),
+  finishedAt: deployInstant.optional(),
+}).strict();
+
+export const localChatReportSchema = z.object({
+  projectId: z.string().min(1).optional(),
+  title: z.string().max(LOCAL_CHAT_LIMITS.titleChars).optional(),
+  turns: z.array(localChatTurnReportSchema).min(1).max(LOCAL_CHAT_LIMITS.turnsPerReport),
+}).strict();
+
+export const localChatReportResultSchema = z.object({
+  taskId: z.string(), created: z.boolean(), turns: z.array(z.object({ id: z.string(), status: localChatTurnStatusSchema }).strict()),
+}).strict();
+
 /** `POST /api/artifacts`: o artefato e as tarefas em que ele ja nasce aparecendo. */
 export const createArtifactRequestSchema = z.union(createArtifactVariants({ taskIds: z.array(z.string()).optional() }));
 
@@ -525,7 +571,7 @@ export const updateRecurrenceInputSchema = z.object(recurrenceRuleShape).partial
 const agentTraceFieldSchema = z.object({ label: z.string(), value: z.string() }).strict();
 
 export const agentTraceSchema = z.object({
-  route: z.enum(["steps", "hermes", "model"]),
+  route: z.enum(["steps", "hermes", "model", "local"]),
   status: z.enum(["running", "done", "failed"]),
   startedAt: z.string().optional(),
   durationMs: z.number().optional(),
@@ -574,7 +620,7 @@ const requestEntitySchema = z.object({
   operation: z.enum(["create", "update", "delete"]),
   linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
 }).strict();
-const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food"]);
+const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
 
 /** Um turno da conversa (`RequestTurnDto`). */
@@ -614,6 +660,7 @@ export const requestSchema = z.object({
   trace: agentTraceSchema.optional(),
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
+  localSessionId: z.string().optional(),
   skipReview: z.boolean().optional(),
   bookmarked: z.boolean().optional(),
   turns: z.array(requestTurnSchema).optional(),

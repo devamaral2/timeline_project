@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The Tasks mode of the left bar: the chat tasks that ask for you at the top,
-// then the For later and Finished drawers. No filter pills, no times. The
+// The Tasks mode of the left bar: the tasks of the agent that ask for you at the
+// top, then the Continuous (scheduled runs), For later and Finished drawers. No filter pills, no times. The
 // execution drawer is not here: it sits under the list in every mode.
 Item {
     id: root
@@ -48,6 +48,14 @@ Item {
                 color: theme.muted
                 font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
+            }
+            ListDrawer {
+                objectName: "drawerContinuous"
+                Layout.fillWidth: true
+                title: qsTr("Continuous")
+                rows: tasks.continuousRows
+                open: tasks.continuousOpen
+                onToggled: workspace.drawerContinuousOpen = !workspace.drawerContinuousOpen
             }
             ListDrawer {
                 objectName: "drawerLater"

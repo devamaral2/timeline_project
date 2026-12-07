@@ -1,21 +1,40 @@
 #include "tasklist.h"
 
+#include <QDateTime>
 #include <QPointer>
 
 #include "drawers.h"
 
 namespace {
 
+// What the card draws left of the title: the Situation's glyph once the task
+// finished well and has one, otherwise the glyph of the status itself (the
+// status name, which SituationGlyph also knows how to draw).
+QString glyphOf(const TaskItem &task) {
+    if (task.status == "completed") {
+        if (task.situation == "bookmarked")
+            return "bookmarked";
+        if (task.situation == "to_review")
+            return "review";
+        if (task.situation == "reviewed")
+            return "reviewed";
+    }
+    return task.status;
+}
+
 QVariantMap listRow(const TaskItem &task) {
-    QString glyph = "reviewed";
-    if (task.situation == "bookmarked")
-        glyph = "bookmarked";
-    else if (task.situation == "to_review" || Drawers::isOpenAgentStatus(task.status))
-        glyph = "review"; // waiting for you
-    const QString route = task.hermes ? "hermes" : !task.modelProvider.isEmpty() ? "provider" : "assistant";
+    const bool chat = task.kind == "chat";
+    const QString route = !chat ? "type"
+                          : task.local ? "local"
+                          : task.hermes ? "hermes"
+                          : !task.modelProvider.isEmpty() ? "provider"
+                                                          : "assistant";
     return {{"id", task.id},
             {"title", task.name},
-            {"glyph", glyph},
+            {"glyph", glyphOf(task)},
+            {"status", task.status},
+            {"kind", task.kind},
+            {"openable", chat},
             {"projectName", task.projectName},
             {"personal", task.personal},
             {"routeKind", route},
@@ -28,6 +47,8 @@ QVariantMap runRow(const TaskItem &task) {
             {"projectName", task.projectName},
             {"personal", task.personal},
             {"kind", task.kind},
+            {"status", task.status},
+            {"glyph", task.status},
             {"openable", task.kind == "chat"}};
 }
 
@@ -54,11 +75,15 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
     // Typing, opening a drawer and expanding the execution drawer all change
     // what is shown, not what was fetched.
     connect(workspace, &Workspace::sidebarSearchChanged, this, &TaskList::rebuild);
+    connect(workspace, &Workspace::drawerContinuousOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::drawerLaterOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::drawerDoneOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::execDrawerExpandedChanged, this, &TaskList::runsChanged);
     connect(workspace, &Workspace::tasksChanged, this, &TaskList::refresh);
     connect(workspace, &Workspace::windowActiveChanged, this, &TaskList::followWindow);
+    connect(workspace, &Workspace::chatRunStarted, this, &TaskList::pendingStarted);
+    connect(workspace, &Workspace::chatRunIdentified, this, &TaskList::pendingIdentified);
+    connect(workspace, &Workspace::chatRunFailed, this, &TaskList::pendingFailed);
     if (session) {
         auto follow = [this, session] {
             if (session->state() == "signedIn")
@@ -74,6 +99,10 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
 
 QString TaskList::query() const {
     return m_workspace->sidebarSearch().trimmed().toLower();
+}
+
+bool TaskList::continuousOpen() const {
+    return searching() ? !m_continuousRows.isEmpty() : m_workspace->drawerContinuousOpen();
 }
 
 bool TaskList::laterOpen() const {
@@ -104,6 +133,7 @@ void TaskList::stop() {
     ++m_generation; // an answer still on its way is for somebody else
     m_timer.stop();
     m_tasks.clear();
+    m_pending.clear();
     m_loaded = false;
     m_failed = false;
     m_anythingOpen = false;
@@ -138,9 +168,22 @@ void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generati
         m_failed = false;
         m_loaded = true;
         m_anythingOpen = false;
-        for (const TaskItem &task : m_tasks)
+        QVariantMap names;
+        for (const TaskItem &task : m_tasks) {
+            names.insert(task.id, task.name);
             if (task.kind != "cron" && Drawers::isOpenAgentStatus(task.status))
                 m_anythingOpen = true;
+        }
+        emit m_workspace->taskNamesRead(names);
+        // The server has the chats the user started (in any drawer): the card is the server's now.
+        // One it never lists (it is not a task of the agent's list after all) is given up after a while.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        for (int i = int(m_pending.size()) - 1; i >= 0; --i) {
+            const Pending &pending = m_pending[i];
+            if (isListed(pending) || (pending.identifiedAt > 0 && now - pending.identifiedAt > kPendingGiveUpMs))
+                m_pending.removeAt(i);
+        }
+        m_anythingOpen = m_anythingOpen || !m_pending.isEmpty();
         rebuild();
     } else {
         m_failed = true; // the rows stay as they were
@@ -171,28 +214,51 @@ void TaskList::followWindow() {
         refresh();
 }
 
+// Whether the server already lists the task of a card started here.
+bool TaskList::isListed(const Pending &pending) const {
+    return !pending.id.isEmpty()
+           && std::any_of(m_tasks.cbegin(), m_tasks.cend(), [&pending](const TaskItem &task) { return task.id == pending.id; });
+}
+
 void TaskList::rebuild() {
     const QString needle = query();
-    QVariantList now, later, done;
-    int chats = 0;
+    QVariantList now, continuous, later, done;
+    int listed = 0;
     for (const TaskItem &task : m_tasks) {
-        if (task.kind != "chat")
+        // Every task of the agent but the steps; a task in progress is in the execution drawer instead.
+        if (task.actor != "agent" || task.kind == "step")
             continue;
         const Drawers::Drawer drawer = Drawers::drawerOf(task);
-        if (drawer != Drawers::Drawer::Now && drawer != Drawers::Drawer::Later && drawer != Drawers::Drawer::Ended)
+        if (drawer == Drawers::Drawer::None || drawer == Drawers::Drawer::Execution)
             continue;
-        ++chats;
+        ++listed;
         if (!needle.isEmpty() && !task.name.toLower().contains(needle) && !task.projectName.toLower().contains(needle))
             continue;
-        (drawer == Drawers::Drawer::Now ? now : drawer == Drawers::Drawer::Later ? later : done) << listRow(task);
+        (drawer == Drawers::Drawer::Now          ? now
+         : drawer == Drawers::Drawer::Continuous ? continuous
+         : drawer == Drawers::Drawer::Later      ? later
+                                                 : done)
+            << listRow(task);
     }
     QVariantList runs;
+    // The chats just started come first, "preparing", until the server lists them.
+    for (const Pending &pending : std::as_const(m_pending)) {
+        if (!isListed(pending))
+            runs << QVariantMap{{"id", pending.id.isEmpty() ? pending.key : pending.id},
+                                {"title", pending.title},
+                                {"projectName", pending.projectName},
+                                {"personal", pending.personal},
+                                {"kind", "chat"},
+                                {"status", "preparing"},
+                                {"glyph", "preparing"},
+                                {"openable", !pending.id.isEmpty()}};
+    }
     for (const TaskItem &task : Drawers::executionRunsOf(m_tasks))
         runs << runRow(task);
 
     const bool wasSearching = m_lastSearching;
-    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_laterRows, later) | assign(m_doneRows, done)
-                            | assign(m_chatCount, chats);
+    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_continuousRows, continuous) | assign(m_laterRows, later) | assign(m_doneRows, done)
+                            | assign(m_listedCount, listed);
     const bool runsDiffer = assign(m_runRows, runs);
     m_lastSearching = searching();
     if (rowsDiffer)
@@ -201,4 +267,32 @@ void TaskList::rebuild() {
         emit openChanged();
     if (runsDiffer)
         emit runsChanged();
+}
+
+void TaskList::pendingStarted(const QString &key, const QString &title, const QString &projectName, bool personal) {
+    if (!m_running)
+        return;
+    for (int i = int(m_pending.size()) - 1; i >= 0; --i)
+        if (m_pending[i].key == key)
+            m_pending.removeAt(i); // the same message sent again
+    m_pending << Pending{key, {}, title, projectName, personal, 0};
+    m_anythingOpen = true;
+    rebuild();
+    schedule();
+}
+
+void TaskList::pendingIdentified(const QString &key, const QString &id) {
+    for (Pending &pending : m_pending)
+        if (pending.key == key) {
+            pending.id = id;
+            pending.identifiedAt = QDateTime::currentMSecsSinceEpoch();
+        }
+    rebuild();
+}
+
+void TaskList::pendingFailed(const QString &key) {
+    for (int i = int(m_pending.size()) - 1; i >= 0; --i)
+        if (m_pending[i].key == key)
+            m_pending.removeAt(i);
+    rebuild();
 }

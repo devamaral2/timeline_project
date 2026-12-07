@@ -9,6 +9,8 @@
 #include <QPointer>
 #include <QRegularExpression>
 
+#include "folderlinks.h"
+
 namespace {
 
 const QChar kField(0x1f);
@@ -119,6 +121,20 @@ void Worktree::claudeChanged() {
     if (m_workspace->activeClaudeSessionId() == m_claudeId && folder == m_claudeCwd)
         return;
     reload();
+}
+
+void Worktree::setFolderLinks(FolderLinks *links) {
+    m_links = links;
+    if (!links)
+        return;
+    // Linking, changing or unlinking the project in front moves the panels at once.
+    connect(links, &FolderLinks::changed, this, [this] {
+        if (m_claudeId.isEmpty() && !m_workspace->activeProjectName().isEmpty()
+            && m_links->folderOf(m_workspace->activeProjectId()) != m_linkSeen)
+            reload();
+    });
+    if (!m_workspace->activeProjectName().isEmpty() && m_claudeId.isEmpty())
+        reload();
 }
 
 QString Worktree::logPath() const {
@@ -299,6 +315,8 @@ void Worktree::reload() {
     m_claudeCwd = cleanFolder(m_workspace->activeClaudeCwd());
     m_project = m_claudeId.isEmpty() ? m_workspace->activeProjectName() : QFileInfo(m_claudeCwd).fileName();
     m_triedRoots.clear();
+    m_linkSeen.clear();
+    m_linkedFolder.clear();
     const bool wasAvailable = m_available;
     m_available = false;
     m_errorCode.clear();
@@ -317,8 +335,26 @@ void Worktree::reload() {
     } else if (m_project.isEmpty()) {
         fail("noProject", generation);
     } else {
-        findRepo(0, generation);
+        findLinked(generation);
     }
+}
+
+// The folder linked to the project (ticket 286) holds the repository when it is there and git knows
+// it; else the repository is the folder named like the project under the roots.
+void Worktree::findLinked(int generation) {
+    const QString id = m_workspace->activeProjectId();
+    m_linkSeen = m_links && !id.isEmpty() ? m_links->folderOf(id) : QString();
+    const QString folder = cleanFolder(m_linkSeen);
+    if (folder.isEmpty()) {
+        findRepo(0, generation);
+        return;
+    }
+    m_runner->exists(folder, guarded(generation, [this, folder, generation](bool found) {
+        if (found)
+            listWorktrees(folder, generation, true);
+        else
+            findRepo(0, generation);
+    }));
 }
 
 QString Worktree::containing(const QString &folder) const {
@@ -378,8 +414,12 @@ void Worktree::findRepo(int index, int generation) {
     }));
 }
 
-void Worktree::listWorktrees(const QString &repo, int generation) {
-    run(repo, {"worktree", "list", "--porcelain"}, generation, [this, repo, generation](const ProcessResult &result) {
+void Worktree::listWorktrees(const QString &repo, int generation, bool viaLink) {
+    run(repo, {"worktree", "list", "--porcelain"}, generation, [this, repo, generation, viaLink](const ProcessResult &result) {
+        if (!result.ok() && viaLink) {
+            findRepo(0, generation); // a linked folder git does not know: by name, as without a link
+            return;
+        }
         if (!result.ok()) {
             // A session's folder that git does not know is not a failure of git.
             fail(m_claudeId.isEmpty() ? "gitFailed" : "notGitRepo", generation);
@@ -416,6 +456,8 @@ void Worktree::listWorktrees(const QString &repo, int generation) {
             return;
         }
         m_entries = entries;
+        if (viaLink)
+            m_linkedFolder = repo;
         const bool wasAvailable = m_available;
         m_available = true;
         m_repoPath = entries.first().path;
@@ -430,6 +472,8 @@ void Worktree::listWorktrees(const QString &repo, int generation) {
         QString path = entries.first().path;
         if (!m_claudeId.isEmpty() && !containing(m_claudeCwd).isEmpty())
             path = containing(m_claudeCwd);
+        else if (!m_linkedFolder.isEmpty() && !containing(m_linkedFolder).isEmpty())
+            path = containing(m_linkedFolder);
         for (const Entry &entry : entries)
             if (entry.path == wanted)
                 path = entry.path;

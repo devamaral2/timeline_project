@@ -21,12 +21,15 @@
 #include "chat.h"
 #include "claudefake.h"
 #include "claudeopener.h"
-#include "claudesessions.h"
+#include "claudestore.h"
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
 #include "fakerunner.h"
 #include "filementions.h"
+#include "folderlinks.h"
 #include "inspector.h"
+#include "localchatreporter.h"
+#include "newchat.h"
 #include "filetree.h"
 #include "preview.h"
 #include "terminal.h"
@@ -93,22 +96,28 @@ public:
     Agenda agenda; // ticket 262, as `agenda`
     ArtifactList artifacts; // ticket 262, as `artifacts`
     Inspector inspector; // ticket 264, as `inspector`
-    // Ticket 270: a fake Claude Code data folder and /proc under `dir`, and the
-    // catalog reading them, as `claudeSessions`. Write into claudeFolder, the
-    // catalog follows by itself; it never reads the real ~/.claude.
+    // Ticket 270: a fake Claude Code data folder and /proc under `dir`, and what
+    // reads them (`claudeStore`). Write into claudeFolder: the sessions the chat
+    // asked about are followed by themselves. It never reads the real ~/.claude.
     FakeClaudeFolder claudeFolder;
-    ClaudeSessions claudeSessions;
+    ClaudeStore claudeStore;
     // Ticket 272: the `claude` of the Claude Code Session tabs, a fake that records what
     // was written and plays recorded streams (tests/fixtures/claude-stream). Never the real one.
     FakeClaudeCode claudeCode;
     // Ticket 274: what the chat would have sent to the desktop's notifications, as (title, body).
     QList<QPair<QString, QString>> notifications;
-    // Ticket 277: Ctrl+O, as `claudeOpen`, reading a fake `.claude.json` (`claudeJson`, in `dir`;
-    // write it to make a folder known) and never the real one.
+    // Ticket 277: what is asked before a local chat starts, as `claudeOpen`, reading a fake
+    // `.claude.json` (`claudeJson`, in `dir`; write it to make a folder known) and never the real one.
     QString claudeJson;
     ClaudeOpener claudeOpen;
+    // Ticket 286: the folders linked to projects on this computer, as `folderLinks` (kept in `settings`).
+    FolderLinks folderLinks;
+    // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T), as `newChat`.
+    NewChat newChat;
     // Ticket 276: the `@` file list of a Claude Code Session, on the fake `runner`, as `fileMentions`.
     FileMentions fileMentions;
+    // Ticket 288: what the local chats tell the API (it keeps what was not accepted in `settings`).
+    LocalChatReporter localChats;
 
     void setContext(const QString &name, QObject *object);
     // Loads qrc:/Main.qml, shows the window and waits until it is active.

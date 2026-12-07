@@ -363,3 +363,21 @@ void HttpApiClient::moveConversationProject(const QString &requestId, const QStr
              done({result.error, result.error.ok() ? ProjectMove::fromJson(result.json.object()) : ProjectMove()});
          });
 }
+
+// ---- New chat (ticket 285) ----
+
+void HttpApiClient::createProject(const QString &name, ApiCallback<Project> done) {
+    call("POST", "/api/projects", QJsonObject{{"name", name}}, [done](const Result &result) {
+        done({result.error, result.error.ok() ? Project::fromJson(result.json.object()) : Project()});
+    });
+}
+
+// ---- Local chat (ticket 288) ----
+
+void HttpApiClient::reportLocalChat(const QString &sessionId, const LocalChatReport &report,
+                                    ApiCallback<LocalChatResult> done) {
+    call("PUT", "/api/requests/local/" + QString::fromUtf8(QUrl::toPercentEncoding(sessionId)), report.toJson(),
+         [done](const Result &result) {
+             done({result.error, result.error.ok() ? LocalChatResult::fromJson(result.json.object()) : LocalChatResult()});
+         });
+}

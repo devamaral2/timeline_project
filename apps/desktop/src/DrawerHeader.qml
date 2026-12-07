@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// The top of a collapsible drawer of a list (ListDrawer, ClaudeDrawer): a divider, then a header
+// The top of a collapsible drawer of a list (ListDrawer): a divider, then a header
 // with a chevron, the title and the count. A tap on it (or Return, Enter or Space with the keyboard on it) emits `toggled`. Named after the drawer
 // it belongs to: the header is `<name>Header`, the count `<name>Count`.
 ColumnLayout {

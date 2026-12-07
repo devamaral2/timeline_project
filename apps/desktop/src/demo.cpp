@@ -2,6 +2,8 @@
 #include "claudeopener.h"
 
 #include "filetree.h"
+#include "folderlinks.h"
+#include "session.h"
 #include "terminal.h"
 
 #include <QBuffer>
@@ -158,7 +160,44 @@ void seedTasks(FakeApiClient &api) {
     runTwo.hermes = true;
     TaskItem deploy = chat("11", "Deploy the preview", "running", {}, "timeline_project", "2026-12-05T10:00:00.000Z");
     deploy.kind = "deploy";
-    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy});
+    // The other agent tasks and the other ways a task ends: a scheduled run (Continuous), a saved page
+    // and a video waiting for the transcriber, a deploy that failed, a chat that was interrupted
+    // and one that was cancelled, a chat just asked (preparing), and a step (never listed).
+    TaskItem cron = chat("13", "Nightly backup of the notes", "running", {}, "omarchy-notes");
+    cron.kind = "cron";
+    TaskItem savedPage = chat("14", "Saved page: Hyprland rounding", "completed", {}, "omarchy-notes");
+    savedPage.kind = "save_content";
+    TaskItem video = chat("15", "Video: the Qt Quick scene graph", "awaiting_transcription", {}, "omarchy-notes", "2026-12-05T09:30:00.000Z");
+    video.kind = "save_content_with_transcription";
+    TaskItem failedDeploy = chat("16", "Deploy the API to the VPS", "failed", {}, "timeline_project");
+    failedDeploy.kind = "deploy";
+    TaskItem interrupted = chat("17", "Rebuild the search index", "interrupted", "to_review", "timeline_project");
+    TaskItem cancelled = chat("18", "Plan the trip to Gramado", "cancelled", "reviewed", "casa");
+    TaskItem preparing = chat("19", "Which plants need water this week?", "preparing", {}, "casa", "2026-12-05T10:45:00.000Z");
+    TaskItem step = chat("20", "Step: read the config", "completed", {}, "timeline_project");
+    step.kind = "step";
+    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy,
+                  cron, savedPage, video, failedDeploy, interrupted, cancelled, preparing, step});
+    // Ticket 288: chats with the Claude Code of a computer, one done and one still working. The
+    // demo has no session of theirs on disk, so they open read only.
+    Project project{"01DEMOPROJECT0000000000288", "timeline_project", false};
+    for (const Project &candidate : api.projects())
+        if (candidate.name == project.name)
+            project = candidate;
+    auto localTurn = [](const QString &id, const QString &message, const QString &status, const QString &answer) {
+        LocalTurnReport turn;
+        turn.id = id;
+        turn.message = message;
+        turn.status = status;
+        turn.answer = answer;
+        turn.startedAt = "2026-12-05T08:00:00.000Z";
+        return turn;
+    };
+    api.seedLocalChat("5e55a10e-demo-4288-8288-000000000001", project,
+                      {localTurn("demo-local-1", "Why does the preview port change?", "completed",
+                                 "Each worktree gets its own port, kept in `.env.local`.")});
+    api.seedLocalChat("5e55a10e-demo-4288-8288-000000000002", project,
+                      {localTurn("demo-local-2", "Run the tests of the timeline package", "running", {})});
 }
 
 // Made-up blocks for today (Sao Paulo), one of them running at this very moment
@@ -721,19 +760,38 @@ void seedOpenFolder(ClaudeOpener &opener) {
                           [](const QString &path) { return path.startsWith("/home/demo/projects"); });
 }
 
+void seedFolderLinks(FolderLinks &links, Session &session) {
+    // Everything under /home/demo and the repositories of the made-up computer is a folder.
+    links.setFolderProbe([](const QString &path) {
+        return path.startsWith("/home/demo") || path.startsWith(QString(kReposRoot) + "/");
+    });
+    const auto make = [&links] {
+        for (const char *name : {"timeline_project", "casa"}) {
+            const QString project = QString(name) == "casa" ? "01DEMOPROJECT0000000000004" : "01DEMOPROJECT0000000000002";
+            links.link(project, QString(kReposRoot) + "/" + name);
+        }
+    };
+    if (!session.userId().isEmpty())
+        make();
+    else
+        QObject::connect(&session, &Session::userChanged, &links, make, Qt::SingleShotConnection);
+}
+
+// The local chats of the demo are of timeline_project, on the made-up sessions above.
+static Project demoLocalProject() {
+    return {"01DEMOPROJECT0000000000002", "timeline_project", false};
+}
+
 bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {
     if (!scene.startsWith("open") && !scene.startsWith("worktree"))
         return false;
-    opener.show();
-    if (scene == "open")
-        return true;
     if (scene == "open-confirm") {
-        opener.choose("/home/demo/projects/lighthouse");
+        opener.openForProject(demoLocalProject(), "/home/demo/projects/lighthouse");
         opener.setName("Release notes for 0.4");
         opener.submit();
         return true;
     }
-    opener.choose("/home/demo/projects/atlas");
+    opener.openForProject(demoLocalProject(), "/home/demo/projects/atlas");
     opener.setName("Fix the login redirect");
     opener.setUseWorktree(true);
     if (scene == "open-options")
@@ -788,11 +846,14 @@ QJsonObject demoAnnouncement() {
                                   model("haiku", "Haiku 5.5", "Fastest for quick answers")}}};
 }
 
-void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {
-    const QString closed = "d0000005-0000-4000-8000-000000000005"; // "Rename the sync module", saved
-    const QString terminal = "d0000001-0000-4000-8000-000000000001"; // open in a terminal, working
+void openLocalChat(Chat &chat) {
+    // Open in a terminal and working: followed, with a copy on offer.
+    chat.openClaudeSession("d0000001-0000-4000-8000-000000000001", "Fix the login redirect", demoLocalProject());
+}
+
+void scriptClaudeScene(const QString &scene, Chat &chat, FakeClaudeCode &code) {
     if (scene == "continue") {
-        workspace.openClaudeSession(terminal);
+        openLocalChat(chat);
         return;
     }
     const auto delta = [](FakeClaudeProcess *process, const QString &text) {
@@ -800,7 +861,7 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
                            {"event", QJsonObject{{"type", "content_block_delta"},
                                                  {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
     };
-    workspace.openClaudeSession(closed);
+    chat.openClaudeSession("d0000005-0000-4000-8000-000000000005", "Rename the sync module", demoLocalProject()); // saved
     // Ticket 274: the turn stops at a card the user has to answer.
     const auto askTool = [](FakeClaudeProcess *process, const QString &tool, const QJsonObject &input, const QJsonObject &extra) {
         process->emitLine({{"type", "assistant"},

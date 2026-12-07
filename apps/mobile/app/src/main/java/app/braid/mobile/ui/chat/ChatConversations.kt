@@ -131,7 +131,14 @@ internal class ChatConversations(
             }
         }
         val tail = turns.lastOrNull()?.takeIf { isOpenAgentStatus(it.status) }
-        val shownMode = if (mode == ChatAgent.Hermes && hermes == false) null else mode
+        // O chat local só se lê: a rota do primeiro turno é a da conversa inteira, e não é um modo em que se escreve.
+        val local = mode == ChatAgent.Local
+        val shownMode =
+            when {
+                mode == ChatAgent.Hermes && hermes == false -> null
+                local -> null
+                else -> mode
+            }
         fixed = FixedConversation(id, shownMode, view.model)
         store.commit {
             it.copy(
@@ -148,7 +155,7 @@ internal class ChatConversations(
                     },
                 agentMode = shownMode,
                 taskId = id,
-                conversation = OpenedConversation(id, view.title, view.model),
+                conversation = OpenedConversation(id, view.title, view.model, local),
                 conversationModel = view.model,
                 review = view.reviewChoice,
                 // Um turno em andamento segue como um recém-enviado: o passo vai na linha de status.

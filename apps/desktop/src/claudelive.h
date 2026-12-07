@@ -55,8 +55,9 @@ public:
     // `images` go with it as image blocks ahead of the text (ticket 276); the text then carries
     // their "[Image #n]" markers, which the caller writes.
     QString send(const QString &text, const QList<ClaudeImage> &images = {});
-    // The text of the last message again (after an error), as a new message.
-    void retry();
+    // The text of the last message again (after an error), as a new message. Returns what was sent,
+    // [{uuid, text}] in order.
+    QList<QPair<QString, QString>> retry();
     // Stops the running turn; the process stays. Queued messages run next.
     void interrupt();
     // Withdraws a queued message that did not start yet.
@@ -66,7 +67,7 @@ public:
     void close();
     // Hold every write back (the history is still being read) / release them.
     void setHeld(bool held);
-    // Ticket 277: a new session (Ctrl+O) starts its process before any message is typed, so it
+    // Ticket 277: a new session starts its process before any message is typed, so it
     // is open in the catalog at once (and, with `useWorktree`, the worktree is made meanwhile).
     // Also tries again after a start that failed.
     void start();
@@ -105,6 +106,11 @@ public:
     QString sessionId() const;
     // The CLI answered with the session: a restart resumes it instead of starting it.
     bool confirmed() const { return m_confirmed; }
+    // The process answered `initialize` (it is up, and the worktree hook, if any, is over): false while
+    // it starts, and again while a new one replaces it.
+    bool ready() const { return m_ready; }
+    // The CLI is working on a turn now (a message waiting in the queue is not one yet).
+    bool turnOpen() const { return m_turnOpen; }
     // [{uuid, text}] sent during a turn and not started yet, oldest first.
     QVariantList queue() const;
     // {} or {kind, detail, command, turnId, retryable}: kind is `auth`, `usage`, `server`,

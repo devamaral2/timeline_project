@@ -1,7 +1,7 @@
 #pragma once
 
 // A fake Claude Code data folder (and a fake /proc) in a directory the test
-// owns, for ClaudeSessions' tests and the window tests. Nothing here touches
+// owns, for ClaudeStore's tests and the window tests. Nothing here touches
 // the real ~/.claude. Header-only so a test needs no CMake line.
 
 #include <QByteArray>

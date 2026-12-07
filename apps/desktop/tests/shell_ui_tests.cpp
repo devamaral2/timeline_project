@@ -225,17 +225,12 @@ private slots:
         QCOMPARE(h.workspace.sidebarMode(), QString("artifacts"));
         QCOMPARE(h.find("sidebarModeLabel")->property("text").toString(), QString("Artifacts"));
         h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
-        QCOMPARE(h.workspace.sidebarMode(), QString("claude"));
-        QCOMPARE(h.find("sidebarModeLabel")->property("text").toString(), QString("Claude"));
-        h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(h.workspace.sidebarMode(), QString("agenda"));
         QCOMPARE(h.find("sidebarModeLabel")->property("text").toString(), QString("Agenda"));
         h.click(h.find("modeTasks"));
         QCOMPARE(h.workspace.sidebarMode(), QString("tasks"));
         h.click(h.find("modeArtifacts"));
         QCOMPARE(h.workspace.sidebarMode(), QString("artifacts"));
-        h.click(h.find("modeClaude"));
-        QCOMPARE(h.workspace.sidebarMode(), QString("claude"));
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
@@ -243,7 +238,7 @@ private slots:
         Harness h;
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        for (const char *mode : {"agenda", "tasks", "artifacts", "claude"}) {
+        for (const char *mode : {"agenda", "tasks", "artifacts"}) {
             h.workspace.setSidebarMode(mode);
             QTRY_VERIFY2(h.shown(QString("%1View").arg(mode)), mode);
         }
@@ -358,11 +353,13 @@ private slots:
         Harness h;
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        QSignalSpy open(&h.workspace, &Workspace::newTabRequested);
+        // Alt+T opens the new chat flow (ticket 285), which makes the tab once it ends.
+        QSignalSpy open(&h.workspace, &Workspace::newChatOpenChanged);
         QSignalSpy close(&h.workspace, &Workspace::closeTabRequested);
         h.key(Qt::Key_T, Qt::AltModifier);
         h.key(Qt::Key_W, Qt::ControlModifier);
         QCOMPARE(open.count(), 1);
+        QVERIFY(h.workspace.newChatOpen());
         QCOMPARE(close.count(), 1);
     }
 

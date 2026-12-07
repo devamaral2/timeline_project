@@ -17,7 +17,10 @@ Item {
     // another program is read only: the box says so and offers a copy ("Continue here")
     // instead of a field that does nothing.
     readonly property bool claude: chat.activeKind === "claude"
-    readonly property bool readOnly: claude && chat.activeClaude.readOnly === true
+    // A local chat of another computer, or without its session or folder here, is only read (ticket 288):
+    // the Claude of the server is never offered in its place.
+    readonly property bool elsewhereChat: !claude && chat.route === "local"
+    readonly property bool readOnly: elsewhereChat || (claude && chat.activeClaude.readOnly === true)
     property bool attachOpen: false
     property bool modelOpen: false
     // Ticket 275: the Claude model list, and the `/` list of commands.
@@ -622,7 +625,9 @@ Item {
                 Layout.topMargin: 4
                 Layout.bottomMargin: 4
                 visible: root.readOnly
-                text: chat.activeClaude.canContinueHere === true
+                text: root.elsewhereChat
+                      ? qsTr("Read only. This chat runs with the Claude Code of a computer, and its session or the project's folder is not on this one.")
+                      : chat.activeClaude.canContinueHere === true
                       ? qsTr("Read only. This Claude Code Session is open in another program, and two processes must not write the same history. Continue here to work on a copy in Candeia.")
                       : qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here.")
                 color: theme.muted
@@ -768,7 +773,6 @@ Item {
                 Rectangle {
                     id: routeChip
 
-                    visible: !root.claude
                     objectName: "composerRoute"
                     implicitWidth: routeRow.implicitWidth + 20
                     implicitHeight: 28
@@ -796,6 +800,7 @@ Item {
                         }
                         Text {
                             id: routeLabel
+                            objectName: "composerRouteLabel"
                             text: wording.routeName(chat.route)
                             color: theme.fg
                             font.pixelSize: theme.textBody

@@ -99,6 +99,8 @@ export function tasksFixtures(): Record<string, unknown> {
         card({ id: "model-none", name: "Sem escolha de modelo", actor: "agent", kind: "request", status: "failed", startedAt: "2026-09-14T13:00:00.000Z" }),
         /** A conversa com o Hermes (tarefa `chat`): o cartão traz `hermes: true`, e a linha desenha a marca do OpenRouter e o robô. */
         card({ id: "chat-hermes", name: "Ideias para o fim de semana", actor: "agent", kind: "chat", status: "completed", hermes: true, startedAt: "2026-09-14T14:40:00.000Z" }),
+        /** O chat local (rota `local`, ADR 0032): o cartão traz `local: true` e a linha diz "Claude (local)". */
+        card({ id: "chat-local", name: "Ajustar o desktop", actor: "agent", kind: "chat", status: "completed", local: true, startedAt: "2026-09-14T14:30:00.000Z" }),
         card({ id: "chat-model", name: "Roteiro de viagem", actor: "agent", kind: "chat", status: "running", startedAt: "2026-09-14T14:45:00.000Z", model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }),
       ],
     }),

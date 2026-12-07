@@ -21,10 +21,10 @@ function setup(options: { shutdown?: () => Promise<void> } = {}) {
         await options.shutdown?.();
       }),
     },
-    deploySweeper: {
+    sweepers: [{
       start: vi.fn(() => void calls.push("deploy-sweeper:start")),
       stop: vi.fn(async () => void calls.push("deploy-sweeper:stop")),
-    },
+    }],
     database: { close: vi.fn(async () => void calls.push("database:close")) },
   };
   return { calls, resources, lifecycle: createRuntimeLifecycle(resources) };

@@ -10,6 +10,8 @@
 #include "fakerunner.h"
 
 class ClaudeOpener;
+class FolderLinks;
+class Session;
 class FileTree;
 class Terminal;
 #include "sessionstore.h"
@@ -49,26 +51,33 @@ void scriptTerminal(Terminal &terminal, FakeLocalRunner &runner);
 void scriptFiles(FileTree &tree);
 
 // Ticket 270: a made-up Claude Code data folder and /proc under `root` (a folder
-// the caller owns), so the Claude mode shows open and saved sessions without
-// reading the real ~/.claude or running the real `claude`.
+// the caller owns), so local chats have sessions and the folder picker recent
+// folders without reading the real ~/.claude or running the real `claude`.
 struct ClaudeFolder {
     QString dataDir;
     QString procRoot;
 };
 ClaudeFolder seedClaudeSessions(const QString &root);
 
+// `--demo --open-claude`: a local chat whose session is open in a terminal.
+void openLocalChat(Chat &chat);
+
 // Ticket 272: what the made-up `claude` does for `--demo --claude-scene <name>`, to look
-// at the writable tab without the real program: "continue" (a session open in a
+// at a local chat without the real program: "continue" (its session open in a
 // terminal, offering a copy), "streaming" (an answer being written and a message in the
 // queue), "error" (a usage limit, with Try again), "missing" (no claude on this machine).
-// Call it once the catalog has loaded.
-void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code);
+void scriptClaudeScene(const QString &scene, Chat &chat, FakeClaudeCode &code);
 
-// Ticket 277: Ctrl+O on the made-up folders (everything under /home/demo is a folder, the ones
-// under /home/demo/projects are git repositories, only atlas is trusted in the made-up
-// `.claude.json`). `--demo --claude-scene open | open-options | open-confirm | worktree |
+// Ticket 277: the start of a local chat on the made-up folders (everything under /home/demo is a
+// folder, the ones under /home/demo/projects are git repositories, only atlas is trusted in the
+// made-up `.claude.json`). `--demo --claude-scene open-options | open-confirm | worktree |
 // worktree-failed`; false when the scene is not one of these.
 void seedOpenFolder(ClaudeOpener &opener);
 bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code);
+
+// Ticket 286: two of the demo projects (timeline_project and casa) are linked to the folders of the made-up
+// computer (the repositories of seedRunner()), the others are not. The links are made once the demo user
+// is signed in (they are kept per user) and only in `links`, which must not be the user's real settings.
+void seedFolderLinks(FolderLinks &links, Session &session);
 
 } // namespace Demo

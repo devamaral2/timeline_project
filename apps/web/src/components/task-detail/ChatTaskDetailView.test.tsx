@@ -239,3 +239,47 @@ test("a chave Pular revisão saiu das Informações: Revisada e Guardada moram e
   expect(screen.queryByText("Pular revisão")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Guardar" })).not.toBeInTheDocument();
 });
+
+const CLAUDE_LOCAL = { provider: "anthropic", model: "claude-opus-5" } as const;
+
+/** O chat local (ADR 0032): a tarefa traz `local: true` e os turnos, a rota `local`, com o Claude da maquina de origem. */
+function seedLocal() {
+  return seed(
+    { local: true, situation: "to_review" },
+    {
+      route: "local", situation: "to_review",
+      turns: [turn({ id: "t1", route: "local", text: "Ajuste o desktop", message: "Ajustei.", answeredBy: CLAUDE_LOCAL })],
+    },
+  );
+}
+
+test("o chat local diz a rota Claude (local) nas Informacoes, ao lado do modelo que respondeu", async () => {
+  view(seedLocal());
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).getByText("Rota")).toBeInTheDocument();
+  expect(within(info).getByText("Claude (local)")).toBeInTheDocument();
+  await waitFor(() => expect(modelsIn(info)).toEqual([["Anthropic", "claude-opus-5"]]));
+});
+
+test("o chat comum nao tem a linha Rota", async () => {
+  view(seed({}, {}));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).queryByText("Rota")).not.toBeInTheDocument();
+});
+
+test("o chat local e so leitura: a faixa leva a ler a conversa e explica que so o computador de origem a continua", async () => {
+  const opened = vi.fn();
+  window.addEventListener(hubOpenEvent, opened);
+  view(seedLocal());
+  const conversation = await screen.findByRole("region", { name: "Conversa" });
+  expect(within(conversation).queryByText("Continuar de onde parou")).not.toBeInTheDocument();
+  expect(within(conversation).getByText(/Só o computador de origem continua esta conversa/)).toBeInTheDocument();
+  fireEvent.click(within(conversation).getByRole("button", { name: "Ler a conversa" }));
+  window.removeEventListener(hubOpenEvent, opened);
+  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1", hermes: false } });
+});
+
+test("a situacao do chat local continua mudando no topo do detalhe", async () => {
+  view(seedLocal());
+  expect(await screen.findByRole("button", { name: "Para revisar. Mudar situação" })).toBeInTheDocument();
+});

@@ -245,7 +245,7 @@ internal fun AssistantPanelContent(
                         sendOnEnter = true,
                     ),
                 send =
-                    if (pending?.requestId != null) {
+                    if (state.canCancel) {
                         // Com o pedido aceito pela API, a seta vira o quadrado que o cancela, como no chat.
                         HermesSend(enabled = true, label = "Cancelar pedido", onSend = actions.onCancel, stop = true)
                     } else {

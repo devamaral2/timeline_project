@@ -51,7 +51,7 @@ class ChatUiTests : public QObject {
 
     static ModelOptions options() {
         return ModelOptions::fromJson(QJsonDocument::fromJson(R"j({
-          "providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-haiku-5-5","name":"Haiku 5.5"},{"id":"claude-opus-5-5","name":"Opus 5.5"}],"defaultModel":"claude-haiku-5-5"}],
+          "providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-haiku-5-5","name":"Haiku 5.5"},{"id":"claude-opus-5-5","name":"Opus 5.5"}],"defaultModel":"claude-haiku-5-5"},{"id":"openai","name":"OpenAI","models":[{"id":"gpt-x","name":"GPT X"},{"id":"gpt-y","name":"GPT Y"}],"defaultModel":"gpt-x"}],
           "efforts":["low","medium","high"],"default":{"provider":"anthropic","model":"claude-haiku-5-5","effort":"medium"}})j").object());
     }
 
@@ -89,9 +89,19 @@ private slots:
     void plusAndAltTOpenNewEmptyTabsAndCtrlWClosesTheFront() {
         Harness h;
         QVERIFY(open(h));
+        // Both ask for the Project first (ticket 285); the tab comes when the flow ends (Enter takes
+        // the project chosen). An empty tab in front is reused, so this one has something typed in it.
+        h.api.setProjects({{"01PROJ", "diario", true}});
+        typeInComposer(h, "rascunho");
         h.click(h.find("newTabButton"));
+        QTRY_VERIFY(h.shown("newChatProject-0"));
+        h.key(Qt::Key_Return);
         QTRY_VERIFY(h.shown("chatTab_1"));
+        QVERIFY(!h.shown("newChat"));
+        typeInComposer(h, "outro rascunho");
         h.key(Qt::Key_T, Qt::AltModifier);
+        QTRY_VERIFY(h.shown("newChatProject-0"));
+        h.key(Qt::Key_Return);
         QTRY_VERIFY(h.shown("chatTab_2"));
         QCOMPARE(h.chat.tabs().size(), 3);
         h.key(Qt::Key_W, Qt::ControlModifier);
@@ -246,13 +256,21 @@ private slots:
         Harness h;
         QVERIFY(open(h));
         QTRY_COMPARE(h.chat.effort(), QString("medium"));
+        // The chips appear with the options: until the row is laid out they sit on top of the route's.
+        const auto laidOutBesideTheRoute = [&h](const char *name) {
+            QQuickItem *route = h.find("composerRoute"), *chip = h.find(name);
+            return route && chip && chip->mapToScene({}).x() >= route->mapToScene({}).x() + route->width();
+        };
+        QTRY_VERIFY(laidOutBesideTheRoute("composerEffort") && laidOutBesideTheRoute("composerModel"));
         h.click(h.find("composerEffort"));
         QTRY_COMPARE(h.chat.effort(), QString("high"));
         h.click(h.find("composerModel"));
-        QTRY_VERIFY(h.shown("modelOption_claude-opus-5-5"));
+        QCOMPARE(h.chat.route(), QString("steps"));
+        QTRY_VERIFY(h.shown("modelOption_gpt-y"));
+        QVERIFY(!h.find("modelOption_claude-opus-5-5")); // the server's Claude is not offered in a new chat
         QTest::qWait(60);
-        h.click(h.find("modelOption_claude-opus-5-5"));
-        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("claude-opus-5-5"));
+        h.click(h.find("modelOption_gpt-y"));
+        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("gpt-y"));
         QTRY_VERIFY(!h.shown("modelPopover"));
         QVERIFY_NO_QML_WARNINGS(h);
     }

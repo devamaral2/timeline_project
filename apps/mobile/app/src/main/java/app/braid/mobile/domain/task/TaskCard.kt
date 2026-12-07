@@ -165,4 +165,6 @@ data class TaskCard(
     val model: ModelSelection? = null,
     /** Só na tarefa `chat` com o Hermes: a conversa roda pelo OpenRouter, e a linha e o detalhe desenham o robô ao lado da marca. */
     val hermes: Boolean = false,
+    /** Só na tarefa `chat` de rota `local` (ADR 0032): a conversa com o Claude Code da máquina de origem, que o app só lê. */
+    val local: Boolean = false,
 )

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Over the conversation of a Claude Code Session started with Ctrl+O, while its process has
+// Over the conversation of a local chat just started, while its process has
 // not said anything yet or could not start: "making the worktree" (Claude Code runs the
 // repository's WorktreeCreate hook first and is silent until it is done, which can take
 // minutes: this is a wait, not a hang) and what went wrong. State is `chat.activeClaude`.

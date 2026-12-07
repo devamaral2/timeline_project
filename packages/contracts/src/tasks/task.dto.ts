@@ -284,6 +284,11 @@ export interface TaskCardDto {
    * provedor (o Hermes roda pelo OpenRouter, que e a marca). Ausente nas demais; nunca `false`.
    */
   hermes?: true;
+  /**
+   * So na conversa (tarefa `chat`) com o Claude Code da maquina da pessoa (rota `local`, ADR 0032): a lista diz de onde veio
+   * a conversa e o campo de mensagem fica desligado fora do computador de origem. Ausente nas demais; nunca `false`.
+   */
+  local?: true;
 }
 
 export interface TaskArtifactDto {

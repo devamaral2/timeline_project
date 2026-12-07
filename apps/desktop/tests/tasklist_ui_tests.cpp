@@ -3,6 +3,7 @@
 #include <QSignalSpy>
 #include <QtTest>
 
+#include "drawers.h"
 #include "testsupport.h"
 
 using testsupport::Harness;
@@ -37,6 +38,21 @@ QList<TaskItem> sample() {
             task("R1", "Draft the spec", "running"),
             task("R2", "Deploy the preview", "queued", {}, "timeline_project", "deploy"),
             task("R3", "Review the diff", "preparing", {}, "diario")};
+}
+
+// Each status of the agent with the word its card shows.
+QList<std::pair<QString, QString>> statusWords() {
+    return {{"preparing", "Preparing"},
+            {"queued", "Queued"},
+            {"starting", "Starting"},
+            {"running", "Running"},
+            {"waiting", "Waiting for you"},
+            {"awaiting_transcription", "Awaiting transcription"},
+            {"completed", "Completed"},
+            {"interrupted", "Interrupted"},
+            {"failed", "Failed"},
+            {"cancelled", "Cancelled"},
+            {"rolled_back", "Rolled back"}};
 }
 
 // On screen and given its place by the layout (which happens a frame after an
@@ -102,11 +118,11 @@ private slots:
         QStringList plain, hermes;
         collectTexts(o.h.find("taskRow-A"), &plain);
         collectTexts(o.h.find("taskRow-H"), &hermes);
-        // Exactly the title, the route and the project: nothing else, in particular no time.
+        // Exactly the title, the status, the route and the project: nothing else, in particular no time.
         plain.sort();
         hermes.sort();
-        QCOMPARE(plain, QStringList({"Assistant", "Plan the database move", "timeline_project"}));
-        QCOMPARE(hermes, QStringList({"Ask Hermes about the router", "Hermes", "omarchy-notes"}));
+        QCOMPARE(plain, QStringList({"Assistant", "Completed", "Plan the database move", "timeline_project"}));
+        QCOMPARE(hermes, QStringList({"Ask Hermes about the router", "Completed", "Hermes", "omarchy-notes"}));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskGlyph"));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskProject"));
     }
@@ -257,6 +273,111 @@ private slots:
         o.h.click(o.h.find("executionRow-R2"));
         QTest::qWait(50);
         QCOMPARE(spy.count(), 0);
+    }
+
+    // ---- the status on every card (ticket 283) ----
+
+    void everyStatusHasAGlyphAndAWordOnItsCardInTheExecutionDrawer() {
+        QList<TaskItem> tasks;
+        for (const auto &[status, word] : statusWords())
+            if (Drawers::isInProgressAgentStatus(status))
+                tasks << task("x-" + status, "Run " + status, status);
+        Open o(tasks);
+        o.h.workspace.setExecDrawerExpanded(true);
+        for (const auto &[status, word] : statusWords()) {
+            if (!Drawers::isInProgressAgentStatus(status))
+                continue;
+            const QString row = "executionRow-x-" + status;
+            QTRY_VERIFY2(laidOut(o.h, row), qPrintable(status));
+            QQuickItem *glyph = testsupport::item(o.h.find(row), "executionGlyph");
+            QVERIFY2(glyph, qPrintable(status));
+            QCOMPARE(glyph->property("kind").toString(), status);
+            QCOMPARE(testsupport::item(o.h.find(row), "executionStatus")->property("text").toString(), word);
+        }
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void everyStatusHasAGlyphAndAWordOnItsCardInTheList() {
+        QList<TaskItem> tasks;
+        tasks << task("x-waiting", "Needs you", "waiting");
+        for (const char *status : {"interrupted", "failed", "cancelled", "rolled_back"})
+            tasks << task(QString("x-") + status, QString("Ended ") + status, status, "reviewed");
+        tasks << task("x-completed", "Done well", "completed", "reviewed");
+        Open o(tasks);
+        o.h.workspace.setDrawerDoneOpen(true);
+        for (const auto &[status, word] : statusWords()) {
+            if (Drawers::isInProgressAgentStatus(status))
+                continue;
+            const QString row = "taskRow-x-" + status;
+            QTRY_VERIFY2(laidOut(o.h, row), qPrintable(status));
+            QQuickItem *glyph = testsupport::item(o.h.find(row), "taskGlyph");
+            QVERIFY2(glyph, qPrintable(status));
+            // Completed shows the glyph of its Situation; every other status its own.
+            QCOMPARE(glyph->property("kind").toString(), status == "completed" ? QString("reviewed") : status);
+            QCOMPARE(testsupport::item(o.h.find(row), "taskStatus")->property("text").toString(), word);
+        }
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void theOtherAgentTasksSitInTheirDrawersAndStepsNeverShow() {
+        TaskItem cron = task("cron1", "Nightly backup", "running", {}, "casa", "cron");
+        Open o({cron, task("dep", "Ship it", "completed", {}, "timeline_project", "deploy"),
+                task("page", "Saved page", "completed", {}, "diario", "save_content"),
+                task("video", "Saved video", "awaiting_transcription", {}, "diario", "save_content_with_transcription"),
+                task("ask", "Ask the agent", "waiting", {}, "timeline_project", "request"),
+                task("stp", "A step", "completed", {}, "timeline_project", "step"), task("A", "Plan it", "completed", "to_review")});
+        QTRY_VERIFY(laidOut(o.h, "drawerContinuousHeader"));
+        QCOMPARE(o.h.find("drawerContinuousCount")->property("text").toString(), QString("1"));
+        QVERIFY(o.h.shown("taskRow-cron1")); // starts open
+        QVERIFY(o.h.shown("taskRow-ask")); // waiting: Now
+        QVERIFY(o.h.shown("taskRow-A"));
+        QVERIFY(!o.h.find("taskRow-dep")); // Finished is closed
+        o.h.click(o.h.find("drawerDoneHeader"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-dep"));
+        QVERIFY(o.h.shown("taskRow-page"));
+        QCOMPARE(o.h.find("drawerDoneCount")->property("text").toString(), QString("2"));
+        QVERIFY(!o.h.find("taskRow-stp") && !o.h.find("executionRow-stp"));
+        QVERIFY(o.h.shown("executionRow-video")); // the transcription waits in the execution drawer only
+        QVERIFY(!o.h.find("taskRow-video"));
+        o.h.click(o.h.find("drawerContinuousHeader")); // the header closes it
+        QTRY_VERIFY(!o.h.find("taskRow-cron1"));
+        QVERIFY(!o.h.workspace.drawerContinuousOpen());
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void aTaskThatIsNotAChatShowsItsKindAndOpensNoTab() {
+        Open o({task("cron1", "Nightly backup", "running", {}, "casa", "cron"),
+                task("dep", "Ship it", "completed", {}, "timeline_project", "deploy")});
+        o.h.workspace.setDrawerDoneOpen(true);
+        QSignalSpy spy(&o.h.workspace, &Workspace::conversationRequested);
+        QTRY_VERIFY(laidOut(o.h, "taskRow-cron1"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-dep"));
+        QCOMPARE(testsupport::item(o.h.find("taskRow-cron1"), "taskRouteLabel")->property("text").toString(), QString("cron"));
+        QCOMPARE(testsupport::item(o.h.find("taskRow-dep"), "taskRouteLabel")->property("text").toString(), QString("deploy"));
+        QStringList texts;
+        collectTexts(o.h.find("taskRow-cron1"), &texts);
+        QVERIFY(texts.contains("casa"));
+        QVERIFY(texts.contains("Running"));
+        o.h.click(o.h.find("taskRow-cron1"));
+        o.h.click(o.h.find("taskRow-dep"));
+        QTest::qWait(50);
+        QCOMPARE(spy.count(), 0);
+        QVERIFY_NO_QML_WARNINGS(o.h);
+    }
+
+    void theSearchFindsTheOtherAgentTasksByTitleAndProject() {
+        Open o({task("cron1", "Nightly backup", "running", {}, "casa", "cron"),
+                task("dep", "Ship it", "completed", {}, "omarchy-notes", "deploy"), task("A", "Plan it", "completed", "to_review")});
+        QTRY_VERIFY(laidOut(o.h, "taskRow-A"));
+        o.h.workspace.setDrawerContinuousOpen(false);
+        o.h.workspace.setSidebarSearchOpen(true);
+        o.h.workspace.setSidebarSearch("backup");
+        QTRY_VERIFY(laidOut(o.h, "taskRow-cron1")); // the drawer opened itself
+        QVERIFY(!o.h.find("taskRow-A") && !o.h.find("taskRow-dep"));
+        o.h.workspace.setSidebarSearch("omarchy");
+        QTRY_VERIFY(laidOut(o.h, "taskRow-dep"));
+        QVERIFY(!o.h.find("taskRow-cron1"));
+        QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     void aTurnThatFinishesMovesTheRunToTheList() {

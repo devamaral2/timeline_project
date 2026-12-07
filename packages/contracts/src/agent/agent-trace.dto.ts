@@ -53,7 +53,7 @@ export interface AgentTraceEntryDto {
 }
 
 export interface AgentTraceDto {
-  route: "steps" | "hermes" | "model";
+  route: "steps" | "hermes" | "model" | "local";
   status: "running" | "done" | "failed";
   startedAt?: string;
   durationMs?: number;

@@ -28,9 +28,10 @@ Item {
             size: 52
         }
         Label {
+            objectName: "chatWelcomeTitle"
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: root.claude ? qsTr("Claude Code Session") : qsTr("New chat task")
+            text: qsTr("New chat task")
             color: theme.fg
             font.pixelSize: theme.textHero
         }
@@ -39,9 +40,9 @@ Item {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: root.claude ? (chat.activeLoading ? qsTr("Reading the session…") : qsTr("No messages in this session yet"))
-                  : chat.activeLoading ? qsTr("Loading the conversation…")
-                                       : qsTr("Pick a task on the left, or press %1 to start a new one").arg("Alt+T")
+            text: chat.activeLoading ? qsTr("Loading the conversation…")
+                  : root.claude ? qsTr("Claude Code answers here, on this computer")
+                                : qsTr("Pick a task on the left, or press %1 to start a new one").arg("Alt+T")
             color: theme.muted
             font.pixelSize: theme.textLabel
         }

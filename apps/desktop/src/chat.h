@@ -22,8 +22,10 @@
 class ClaudeCode;
 class ClaudeConversation;
 class ClaudeLiveSession;
-class ClaudeSessions;
+class ClaudeStore;
 class ClaudeTranscriptFollower;
+class FolderLinks;
+class LocalChatReporter;
 
 // The turns of the conversation in front, one row each. The rows are updated
 // in place while a turn runs, so the stream keeps its delegates and scroll
@@ -75,12 +77,13 @@ class Chat : public QObject {
     // True while the front conversation is being read for the first time.
     Q_PROPERTY(bool activeLoading READ activeLoading NOTIFY activeChanged)
     Q_PROPERTY(QObject *turnsModel READ turnsModel CONSTANT)
-    // What the tab in front is: "task" (a chat task of the Candeia, from the API)
-    // or "claude" (a Claude Code Session read from this machine, ticket 271).
+    // Every tab is a chat task's. This says what answers it: "task" (the Candeia's
+    // server, read from the API) or "claude" (the Claude Code of this computer: a
+    // local chat, whose engine is a Claude Code Session, ticket 271).
     Q_PROPERTY(QString activeKind READ activeKind NOTIFY activeChanged)
     // The Claude Code Session of the tab in front ({} for a task): id, title, cwd,
     // folderLabel, branch, open, status (busy|idle|waiting), origin
-    // (terminal|claudeApp|candeia|sdk|other), pid, known (the catalog has it),
+    // (terminal|claudeApp|candeia|sdk|other), pid, known (it is on this computer),
     // loading (the history is still being read), banner (open somewhere that
     // is not this app: the strip says where), readOnly (open elsewhere, or no
     // client), openElsewhere, canContinueHere (a copy can be made here), live (the
@@ -195,6 +198,12 @@ public:
     // ---- Tabs ----
     // A new empty tab in front, always (even while other turns run).
     Q_INVOKABLE void newTab();
+    // Ticket 285: the new chat flow's result. A tab of a chat task that will start in `project`
+    // (its first message carries the project's id), in front: the empty front tab when nobody
+    // typed in it, else a new one. Returns the tab's key. `folder` (ticket 286) is the folder of this
+    // computer linked to the project that the chat is for ("" when it has none, or it is gone): the
+    // tab keeps it (`tabs()` entry `folder`) for the chat that runs Claude Code there (ticket 288).
+    QString openNewChat(const Project &project, const QString &folder = {});
     Q_INVOKABLE void closeTab(const QString &key);
     Q_INVOKABLE void closeActiveTab();
     Q_INVOKABLE void activate(const QString &key);
@@ -205,13 +214,14 @@ public:
     Q_INVOKABLE void nextTab();
     Q_INVOKABLE void previousTab();
     // ---- Claude Code Sessions (ticket 271) ----
-    // The catalog the tabs of Claude Code Sessions read their name, state and
-    // origin from; set once by main.cpp (and the test Harness) before any tab.
-    void setClaudeSessions(ClaudeSessions *sessions);
-    // Opens that session's tab (read only for now), or brings it to the front;
-    // an id the catalog does not know opens nothing. Workspace::openClaudeSession
-    // lands here.
-    Q_INVOKABLE void openClaudeSession(const QString &id);
+    // Where a tab reads the session of its local chat from (its history, folder and whether
+    // another program has it); set once by main.cpp (and the test Harness) before any tab.
+    void setClaudeStore(ClaudeStore *store);
+    // The tab of a session saved on this computer (or open in another program), or brings it to
+    // the front; nothing for an id this computer does not hold. With a `project` it is a local
+    // chat of it. The app itself resumes sessions through the chat task's id (a local chat
+    // reopened from the list); this is for `--demo` and for the tests of the engine.
+    void openClaudeSession(const QString &id, const QString &title = {}, const Project &project = {});
     // The conversation of a Claude Code Session tab, for the live process of
     // ticket 272 to feed (the same operations the transcript follower uses).
     ClaudeConversation *claudeConversation(const QString &claudeId) const;
@@ -226,15 +236,27 @@ public:
     // read `process()`, `options()` and the signals from it).
     ClaudeLiveSession *claudeLive(const QString &claudeId) const;
     // "Continuar aqui": a session open somewhere else is copied (a fork, with a new id)
-    // into a new tab that can be written to; the original stays as it is. Returns the new tab's key.
+    // into a new tab that can be written to, as a new local chat of the same project; the original
+    // stays as it is. Returns the new tab's key.
     Q_INVOKABLE QString continueHere();
-    // Ctrl+O (ticket 277): a new Claude Code Session in `cwd`, in a tab of its own (or the empty
-    // front one), with its id made here (`--session-id`), `name` as the session's name (`-n`, may be
-    // empty) and, with `useWorktree`, in a new worktree made by Claude Code itself (`-w <worktree>`,
-    // which runs the repository's WorktreeCreate hook; `worktree` may be empty, Claude Code names it).
-    // The process starts at once (so the session is open in the catalog before any message), after
-    // the same `claude` check as a first message. Returns the tab's key, "" when there is no client.
-    Q_INVOKABLE QString openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree);
+    // ---- Local chats (ticket 288, ADR 0032) ----
+    // A chat with the `claude` of this computer, in `folder`, as a chat task of `project` (route
+    // `local`), in a tab of its own (or the empty front one). Its session's id is made here
+    // (`--session-id`), `name` is the session's name (`-n`, may be empty: the first message names the
+    // chat then) and, with `useWorktree`, it runs in a new worktree made by Claude Code itself
+    // (`-w <worktree>`, which runs the repository's WorktreeCreate hook; `worktree` may be empty,
+    // Claude Code names it). The process starts at once, after the same `claude` check as a first
+    // message. Its turns are reported to the API (`LocalChatReporter`) as they go: preparing while
+    // the process or the worktree hook starts, running, waiting for a permission, a question or a plan,
+    // and how it ended. Returns the tab's key, "" when there is no client.
+    QString openNewLocalChat(const Project &project, const QString &folder, const QString &name, bool useWorktree,
+                             const QString &worktree);
+    // Where the turns of the local chats are told to the API (main.cpp and the test Harness set it; without
+    // one nothing is reported).
+    void setLocalReporter(LocalChatReporter *reporter);
+    // Which folder of this computer a project is linked to: a local chat reopened from the list resumes
+    // its Claude Code session there. Without it every local chat opens read only.
+    void setFolderLinks(FolderLinks *links) { m_folderLinks = links; }
     // Starts the process of the front new session again (after the worktree could not be made).
     Q_INVOKABLE void retryClaudeStart();
     // The failed turn's message again.
@@ -360,6 +382,7 @@ private:
         QList<Chip> chips;
         QList<ImageAttachment> images;
         QString chosenRoute; // a tab with no conversation chooses
+        QString folder; // ticket 286: the linked folder a new chat was started with
         QSet<QString> openTraces;
         bool sending = false;
         QString sendError;
@@ -384,7 +407,7 @@ private:
         QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
         // Ticket 274: chosen before the process exists ("" leaves the user's own default).
         QString permissionMode;
-        // Ticket 277: a session made here (Ctrl+O) that Claude Code has not saved yet.
+        // Ticket 277: a session made here that Claude Code has not saved yet.
         bool fresh = false;
         QString startName;
         bool startWorktree = false;
@@ -394,6 +417,15 @@ private:
         int slashIndex = 0;
         bool preparing = false; // a setup check for prepareClaude() is running
         bool prepareTried = false; // asked for this `/`; asked again after the draft leaves it
+        // Ticket 288: a local chat, the Claude Code of this computer as a chat task of `request.project`
+        // (kind "claude" inside: that is the engine that answers it; the tab is a chat task's).
+        bool local = false;
+        QString taskId;            // the chat task of the API ("" until the first report was accepted)
+        bool localStarted = false; // the first message was sent (its card is in the execution drawer)
+        QSet<QString> localSent;   // the turns made from here (what was sent): only these are told to the API
+        QHash<QString, QString> localStatus;    // the status each was told with
+        QHash<QString, QString> localText;      // the message each was told with (queued ones join a turn)
+        QHash<QString, QString> localStartedAt; // when each began, kept the same in every report
     };
 
     Tab *tab(const QString &key);
@@ -410,6 +442,8 @@ private:
     QVariantMap turnVariant(const Tab &tab, const Turn &turn) const;
     QString effectiveRoute(const Tab &tab) const;
     bool routeAvailable(const QString &route) const;
+    bool hidesServerClaude(const QString &route) const;
+    ModelChoice choiceFor(const QString &route) const;
     QString encodedText(const Tab &tab) const;
     void fetch(const QString &key);
     void applyRequest(const QString &key, const RequestDto &request);
@@ -419,7 +453,8 @@ private:
     void markGone(const QString &key);
     void startClaudeTab(Tab &tab, const QVariantMap &row);
     void releaseClaudeTab(Tab &tab);
-    void claudeRowsChanged();
+    void claudeStoreChanged();
+    void nameLocalTabs(const QVariantMap &names);
     QVariantMap claudeInfo(const Tab &tab) const;
     void refreshClaudeInfo();
     bool openElsewhere(const Tab &tab) const;
@@ -435,8 +470,17 @@ private:
     void notifyClaude(const QString &key, const QString &body);
     bool interceptClaudeCommand(Tab &tab, const QString &text);
     void removeTab(const QString &key);
+    // Ticket 288
+    void reportLocal(const QString &key);
+    LocalTurnReport localSnapshot(Tab &tab, const Turn &turn, const QString &status);
+    void noteLocalSend(const QString &key, const QString &turnId, const QString &text, bool idle);
+    void tellLocal(Tab &tab, const Turn &turn, const QString &status);
+    void adoptLocal(const QString &key);
+    void afterRequestRead(const QString &key);
 
     ApiClient *m_api;
+    LocalChatReporter *m_reporter = nullptr;
+    FolderLinks *m_folderLinks = nullptr;
     Session *m_session;
     Workspace *m_workspace;
     QList<Tab> m_tabs;
@@ -445,7 +489,7 @@ private:
     QVariantList m_tabsVariant;
     QVariantMap m_activeRequest;
     QVariantMap m_activeClaude;
-    ClaudeSessions *m_claude = nullptr;
+    ClaudeStore *m_store = nullptr;
     ClaudeCode *m_code = nullptr;
     QVariantMap m_closeConfirm;
     Notifier m_notifier;

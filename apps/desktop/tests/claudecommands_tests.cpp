@@ -333,8 +333,7 @@ private slots:
         h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, QDateTime::currentDateTimeUtc().addSecs(-3 * 3600));
         h.claudeCode.setAnswer(CLAUDE_STREAM("a_plain_text"));
         h.claudeCode.setOnStart([](FakeClaudeProcess *p) { p->setControlReply("initialize", claudeInitializeReply()); });
-        QVERIFY(QTest::qWaitFor([&] { return h.claudeSessions.loaded(); }, 5000));
-        h.workspace.openClaudeSession(kSession);
+        h.chat.openClaudeSession(kSession);
         QTRY_COMPARE(h.chat.activeTurns().size(), 2);
         QTRY_VERIFY(!h.chat.activeLoading());
         h.chat.setDraft("pong please");
@@ -366,8 +365,7 @@ private slots:
         Harness h;
         h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, QDateTime::currentDateTimeUtc().addSecs(-3 * 3600));
         h.claudeCode.setOnStart([](FakeClaudeProcess *p) { p->setControlReply("initialize", claudeInitializeReply()); });
-        QVERIFY(QTest::qWaitFor([&] { return h.claudeSessions.loaded(); }, 5000));
-        h.workspace.openClaudeSession(kSession);
+        h.chat.openClaudeSession(kSession);
         h.chat.prepareClaude();
         QTRY_VERIFY(h.chat.claudeModelInfo().value("announced").toBool());
         FakeClaudeProcess *process = h.claudeCode.last();
@@ -399,8 +397,7 @@ private slots:
         Harness h;
         h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, QDateTime::currentDateTimeUtc().addSecs(-3 * 3600));
         h.claudeCode.setAnswer(CLAUDE_STREAM("g_slash_clear"));
-        QVERIFY(QTest::qWaitFor([&] { return h.claudeSessions.loaded(); }, 5000));
-        h.workspace.openClaudeSession(kSession);
+        h.chat.openClaudeSession(kSession);
         QTRY_VERIFY(!h.chat.activeLoading());
         h.chat.setDraft("hello");
         h.chat.send();

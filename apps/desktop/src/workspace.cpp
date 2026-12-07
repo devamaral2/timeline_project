@@ -3,7 +3,7 @@
 #include <QStringList>
 
 QStringList Workspace::sidebarModes() {
-    return {"agenda", "tasks", "artifacts", "claude"};
+    return {"agenda", "tasks", "artifacts"};
 }
 
 QStringList Workspace::tools() {
@@ -50,6 +50,13 @@ void Workspace::setDrawerDoneOpen(bool value) {
         return;
     m_drawerDoneOpen = value;
     emit drawerDoneOpenChanged();
+}
+
+void Workspace::setDrawerContinuousOpen(bool value) {
+    if (value == m_drawerContinuousOpen)
+        return;
+    m_drawerContinuousOpen = value;
+    emit drawerContinuousOpenChanged();
 }
 
 void Workspace::setExecDrawerExpanded(bool value) {
@@ -142,8 +149,17 @@ void Workspace::setOpenFolderOpen(bool value) {
     emit openFolderOpenChanged();
 }
 
+void Workspace::setNewChatOpen(bool value) {
+    if (value == m_newChatOpen)
+        return;
+    m_newChatOpen = value;
+    emit newChatOpenChanged();
+}
+
 bool Workspace::escape() {
-    if (m_openFolderOpen) {
+    if (m_newChatOpen) {
+        setNewChatOpen(false);
+    } else if (m_openFolderOpen) {
         setOpenFolderOpen(false);
     } else if (m_shortcutsOpen) {
         setShortcutsOpen(false);
@@ -165,27 +181,16 @@ void Workspace::openArtifact(const QString &id) {
     emit artifactRequested(id);
 }
 
-void Workspace::setActiveConversation(const QString &id, const QString &projectName, bool personal) {
-    if (id == m_activeConversationId && projectName == m_activeProjectName && personal == m_activeProjectPersonal)
+void Workspace::setActiveConversation(const QString &id, const QString &projectName, bool personal,
+                                      const QString &projectId) {
+    if (id == m_activeConversationId && projectName == m_activeProjectName && personal == m_activeProjectPersonal
+        && projectId == m_activeProjectId)
         return;
     m_activeConversationId = id;
+    m_activeProjectId = projectId;
     m_activeProjectName = projectName;
     m_activeProjectPersonal = personal;
     emit activeConversationChanged();
-}
-
-void Workspace::setClaudeOpenDrawerOpen(bool value) {
-    if (value == m_claudeOpenDrawerOpen)
-        return;
-    m_claudeOpenDrawerOpen = value;
-    emit claudeDrawersChanged();
-}
-
-void Workspace::setClaudeRecentDrawerOpen(bool value) {
-    if (value == m_claudeRecentDrawerOpen)
-        return;
-    m_claudeRecentDrawerOpen = value;
-    emit claudeDrawersChanged();
 }
 
 void Workspace::setActiveClaudeSession(const QString &id, const QString &cwd, const QString &title) {

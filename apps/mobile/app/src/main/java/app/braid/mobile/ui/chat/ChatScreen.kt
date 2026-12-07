@@ -76,6 +76,7 @@ import app.braid.mobile.core.designsystem.braidBrand
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatCommand
+import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
 import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.parseCommand
 import app.braid.mobile.domain.chat.start
@@ -140,7 +141,7 @@ fun ChatOverlay(
             if (state.voice.available) {
                 VoiceButton(
                     listening = state.voice.listening,
-                    enabled = state.ready && state.pending == null,
+                    enabled = state.ready && !state.readOnly && state.pending == null,
                     onClick = chat::toggleVoice,
                     square = true,
                 )
@@ -272,7 +273,7 @@ fun ChatScreen(
                     onTyped(it.take(PROMPT_MAX_LENGTH))
                     prompt = it.take(PROMPT_MAX_LENGTH)
                 },
-                canSend = state.ready && state.pending == null && (shown.isNotBlank() || matches.isNotEmpty()),
+                canSend = state.ready && !state.readOnly && state.pending == null && (shown.isNotBlank() || matches.isNotEmpty()),
                 onSubmit = ::submit,
                 onCancel = onCancel,
                 onClearWindow = onClearWindow,
@@ -608,7 +609,8 @@ private fun Conversation(
                     Column {
                         // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.
                         // Os botões de escolha só valem na última mensagem, com o chat livre.
-                        ChatAnswer(message.text, onChoose = if (message.id == lastId && state.ready && free) onChoose else null)
+                        val choosable = message.id == lastId && state.ready && !state.readOnly && free
+                        ChatAnswer(message.text, onChoose = if (choosable) onChoose else null)
                         EntityRows(message.entities, links, onClose)
                         message.model?.let { ModelFooter(state.model.options, it) }
                     }
@@ -677,6 +679,16 @@ private fun ChatField(
         Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // O chat local só se lê: a explicação fica em cima do campo desligado.
+        if (state.readOnly) {
+            Text(
+                text = LOCAL_READ_ONLY_TEXT,
+                modifier = Modifier.padding(start = 6.dp),
+                color = scheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+            )
+        }
         val notice = state.voice.notice
         if (notice != null) {
             Text(
@@ -693,14 +705,19 @@ private fun ChatField(
                 HermesDraft(
                     text = prompt,
                     onChange = onPrompt,
-                    placeholder = if (window != null) "Diga o que quer fazer nesse tempo" else "Diga ou escreva o que precisa",
+                    placeholder =
+                        when {
+                            state.readOnly -> "Conversa só para leitura"
+                            window != null -> "Diga o que quer fazer nesse tempo"
+                            else -> "Diga ou escreva o que precisa"
+                        },
                     label = "Mensagem para a IA",
-                    enabled = state.ready,
+                    enabled = state.ready && !state.readOnly,
                     sendOnEnter = true,
                     modifier = Modifier.focusRequester(focus),
                 ),
             send =
-                if (state.pending?.requestId != null) {
+                if (state.canCancel) {
                     // Com o pedido aceito pela API, a seta vira o quadrado que o cancela: a conversa não tem mais a caixa de processo.
                     HermesSend(enabled = true, label = "Cancelar pedido", onSend = onCancel, stop = true)
                 } else {

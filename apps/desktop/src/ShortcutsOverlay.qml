@@ -13,14 +13,14 @@ Rectangle {
 
     readonly property var shortcuts: [
         {"keys": "Ctrl + B", "action": qsTr("Show or hide the left bar")},
-        {"keys": "Ctrl + Shift + A", "action": qsTr("Cycle Agenda, Tasks, Artifacts and Claude")},
+        {"keys": "Ctrl + Shift + A", "action": qsTr("Cycle Agenda, Tasks and Artifacts")},
         {"keys": "]", "action": qsTr("Fold or expand the right bar")},
         {"keys": "Alt + T", "action": qsTr("New chat task")},
         {"keys": "Ctrl + W", "action": qsTr("Close the tab")},
         {"keys": "Ctrl + Tab", "action": qsTr("Next tab")},
         {"keys": "Ctrl + Shift + Tab", "action": qsTr("Previous tab")},
-        {"keys": "Ctrl + O", "action": qsTr("Open a folder as a new Claude Code Session")},
-        {"keys": "/", "action": qsTr("List the commands of the Claude Code Session (first character of the message)")},
+        {"keys": "Ctrl + O", "action": qsTr("New chat task")},
+        {"keys": "/", "action": qsTr("List the commands of Claude Code, in a local chat (first character of the message)")},
         {"keys": "Alt + 1", "action": qsTr("Files")},
         {"keys": "Alt + 2", "action": qsTr("Artifacts")},
         {"keys": "Alt + 3", "action": qsTr("Browser")},

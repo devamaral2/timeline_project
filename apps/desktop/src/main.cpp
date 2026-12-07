@@ -22,14 +22,17 @@
 #include "chat.h"
 #include "claudecode.h"
 #include "claudeopener.h"
-#include "claudesessions.h"
+#include "newchat.h"
+#include "claudestore.h"
 #include "demo.h"
 #include "fakeapiclient.h"
 #include "fakerunner.h"
 #include "filementions.h"
 #include "filetree.h"
+#include "folderlinks.h"
 #include "httpapiclient.h"
 #include "inspector.h"
+#include "localchatreporter.h"
 #include "preview.h"
 #include "processclaudecode.h"
 #include "processrunner.h"
@@ -67,9 +70,10 @@ int main(int argc, char *argv[]) {
     // conversation is then the one in front) and optionally expand it.
     parser.addOption({"open-tool", "With --demo: open this right-bar panel on start.", "tool"});
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
-    parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
-    parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing, mention, images, commands, models, permission, question, plan, bypass), or Ctrl+O (open, open-options, open-confirm, worktree, worktree-failed).", "scene"});
-    parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
+    parser.addOption({"open-claude", "With --demo: open a local chat (Claude Code of this computer) in a tab."});
+    parser.addOption({"claude-scene", "With --demo: show a local chat being written to (continue, streaming, error, missing, mention, images, commands, models, permission, question, plan, bypass), or one being started (open-options, open-confirm, worktree, worktree-failed).", "scene"});
+    parser.addOption({"new-chat", "With --demo: open the new chat flow (the Project to start in) at once."});
+    parser.addOption({"fold-right-bar","With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
 
@@ -139,19 +143,18 @@ int main(int argc, char *argv[]) {
     ArtifactList artifacts(api.get(), &workspace, &session);
     Chat chat(api.get(), &session, &workspace);
     Inspector inspector(api.get(), &workspace, &chat);
-    // Ticket 270: the Claude Code Sessions of this machine, read from
-    // $CLAUDE_CONFIG_DIR or ~/.claude. `--demo` reads a made-up folder instead
-    // and never the real one.
+    // Ticket 270: what Claude Code keeps on this machine ($CLAUDE_CONFIG_DIR or
+    // ~/.claude): the sessions of the local chats and the recent folders. `--demo`
+    // reads a made-up folder instead and never the real one.
     std::unique_ptr<QTemporaryDir> demoClaudeRoot;
     Demo::ClaudeFolder demoClaude;
     if (demo) {
         demoClaudeRoot = std::make_unique<QTemporaryDir>();
         demoClaude = Demo::seedClaudeSessions(demoClaudeRoot->path());
     }
-    ClaudeSessions claudeSessions(demo ? demoClaude.dataDir : ClaudeSessions::defaultDataDir(),
-                                  demo ? demoClaude.procRoot : QString("/proc"), &workspace);
-    // Ticket 271: the chat opens Claude Code Sessions as tabs, named and placed by the catalog.
-    chat.setClaudeSessions(&claudeSessions);
+    ClaudeStore claudeStore(demo ? demoClaude.dataDir : ClaudeStore::defaultDataDir(),
+                            demo ? demoClaude.procRoot : QString("/proc"), &workspace);
+    chat.setClaudeStore(&claudeStore);
     // Ticket 272: the `claude` of this machine ($CANDEIA_CLAUDE, else PATH); `--demo` has a
     // fake that never starts it.
     ProcessClaudeCode realClaude;
@@ -163,11 +166,33 @@ int main(int argc, char *argv[]) {
         chat.setNotifier([](const QString &title, const QString &body) {
             QProcess::startDetached("notify-send", {"--app-name=Candeia", "--icon=candeia", "--", title, body});
         });
-    // Ticket 277: Ctrl+O. `--demo` reads a made-up `.claude.json`, never the user's.
-    ClaudeOpener claudeOpen(demo ? demoClaude.dataDir + "/.claude.json" : ClaudeOpener::claudeJsonPath(), &claudeSessions,
-                            &chat, &workspace, &settings);
+    // Ticket 277: what is asked before a local chat starts. `--demo` reads a made-up
+    // `.claude.json`, never the user's.
+    ClaudeOpener claudeOpen(demo ? demoClaude.dataDir + "/.claude.json" : ClaudeOpener::claudeJsonPath(), &chat,
+                            &workspace, &settings);
     if (demo)
         Demo::seedOpenFolder(claudeOpen);
+    // Ticket 286: the folders linked to projects, kept in the local settings per server and user.
+    // `--demo` keeps its made-up links in a file of its own that is thrown away, never in the user's.
+    std::unique_ptr<QTemporaryDir> demoLinksRoot;
+    std::unique_ptr<QSettings> demoLinks;
+    if (demo) {
+        demoLinksRoot = std::make_unique<QTemporaryDir>();
+        demoLinks = std::make_unique<QSettings>(demoLinksRoot->filePath("links.ini"), QSettings::IniFormat);
+    }
+    FolderLinks folderLinks(&session, &workspace, demo ? demoLinks.get() : &settings);
+    folderLinks.setStore(&claudeStore);
+    worktree.setFolderLinks(&folderLinks);
+    if (demo)
+        Demo::seedFolderLinks(folderLinks, session);
+    // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T).
+    NewChat newChat(api.get(), &session, &chat, &workspace, &settings, &folderLinks);
+    // Ticket 288: a project with a folder is a chat with the `claude` of this computer, reported to
+    // the API as it goes. `--demo` keeps what is not sent in its throwaway file.
+    LocalChatReporter localChats(api.get(), &session, &workspace, demo ? demoLinks.get() : &settings);
+    chat.setLocalReporter(&localChats);
+    chat.setFolderLinks(&folderLinks);
+    newChat.setOpener(&claudeOpen);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
 
@@ -186,8 +211,9 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("artifacts", &artifacts);
     engine.rootContext()->setContextProperty("chat", &chat);
     engine.rootContext()->setContextProperty("inspector", &inspector);
-    engine.rootContext()->setContextProperty("claudeSessions", &claudeSessions);
     engine.rootContext()->setContextProperty("claudeOpen", &claudeOpen);
+    engine.rootContext()->setContextProperty("folderLinks", &folderLinks);
+    engine.rootContext()->setContextProperty("newChat", &newChat);
     engine.rootContext()->setContextProperty("fileMentions", &fileMentions);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
@@ -208,28 +234,16 @@ int main(int argc, char *argv[]) {
     }
 
     if (demo && parser.isSet("open-claude")) {
-        // The catalog reads the folder a few slices at a time: ask once it is done.
         // With the edit and the test run open, so a look shows a diff and a command's output.
-        const auto openDemoSession = [&workspace, &chat] {
-            workspace.openClaudeSession("d0000001-0000-4000-8000-000000000001");
-            chat.toggleEntry("d1000000-0000-4000-8000-000000000001", "toolu_demo_edit");
-            chat.toggleEntry("d1000000-0000-4000-8000-000000000001", "toolu_demo_bash");
-        };
-        if (claudeSessions.loaded())
-            openDemoSession();
-        else
-            QObject::connect(&claudeSessions, &ClaudeSessions::loadedChanged, &claudeSessions, openDemoSession, Qt::SingleShotConnection);
+        Demo::openLocalChat(chat);
+        chat.toggleEntry("d1000000-0000-4000-8000-000000000001", "toolu_demo_edit");
+        chat.toggleEntry("d1000000-0000-4000-8000-000000000001", "toolu_demo_bash");
     }
-    if (demo && parser.isSet("claude-scene")) {
-        const auto scene = [&] {
-            if (!Demo::scriptOpenScene(parser.value("claude-scene"), claudeOpen, fakeClaude))
-                Demo::scriptClaudeScene(parser.value("claude-scene"), chat, workspace, fakeClaude);
-        };
-        if (claudeSessions.loaded())
-            scene();
-        else
-            QObject::connect(&claudeSessions, &ClaudeSessions::loadedChanged, &claudeSessions, scene, Qt::SingleShotConnection);
-    }
+    if (demo && parser.isSet("claude-scene")
+        && !Demo::scriptOpenScene(parser.value("claude-scene"), claudeOpen, fakeClaude))
+        Demo::scriptClaudeScene(parser.value("claude-scene"), chat, fakeClaude);
+    if (demo && parser.isSet("new-chat"))
+        workspace.setNewChatOpen(true);
     if (demo && parser.isSet("fold-right-bar"))
         workspace.setRightBarCollapsed(true);
 

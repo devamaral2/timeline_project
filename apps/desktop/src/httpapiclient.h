@@ -39,6 +39,9 @@ public:
     void projectDetails(const QString &id, int taskLimit, int artifactLimit, ApiCallback<ProjectDetails> done) override;
     void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;
     void artifact(const QString &id, ApiCallback<Artifact> done) override;
+    void createProject(const QString &name, ApiCallback<Project> done) override;
+    void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
+                         ApiCallback<LocalChatResult> done) override;
 
 protected:
     // What an authenticated call hands back before a method parses it. Methods

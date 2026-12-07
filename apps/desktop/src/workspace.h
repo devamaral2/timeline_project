@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantMap>
 
 // What the window is showing, as plain state: which bars are open, which mode
 // the left bar is in, which panel is open beside the chat. Every property is
@@ -16,6 +17,7 @@ class Workspace : public QObject {
     Q_PROPERTY(QString sidebarSearch READ sidebarSearch WRITE setSidebarSearch NOTIFY sidebarSearchChanged)
     Q_PROPERTY(bool drawerLaterOpen READ drawerLaterOpen WRITE setDrawerLaterOpen NOTIFY drawerLaterOpenChanged)
     Q_PROPERTY(bool drawerDoneOpen READ drawerDoneOpen WRITE setDrawerDoneOpen NOTIFY drawerDoneOpenChanged)
+    Q_PROPERTY(bool drawerContinuousOpen READ drawerContinuousOpen WRITE setDrawerContinuousOpen NOTIFY drawerContinuousOpenChanged)
     Q_PROPERTY(bool execDrawerExpanded READ execDrawerExpanded WRITE setExecDrawerExpanded NOTIFY execDrawerExpandedChanged)
     Q_PROPERTY(bool rightBarCollapsed READ rightBarCollapsed WRITE setRightBarCollapsed NOTIFY rightBarCollapsedChanged)
     Q_PROPERTY(QString drawerTool READ drawerTool WRITE setDrawerTool NOTIFY drawerToolChanged)
@@ -30,23 +32,27 @@ class Workspace : public QObject {
     Q_PROPERTY(QString activeConversationId READ activeConversationId NOTIFY activeConversationChanged)
     Q_PROPERTY(QString activeProjectName READ activeProjectName NOTIFY activeConversationChanged)
     Q_PROPERTY(bool activeProjectPersonal READ activeProjectPersonal NOTIFY activeConversationChanged)
-    // The two drawers of the Claude mode of the left bar ("Open now", "Recent"), drawn open.
-    Q_PROPERTY(bool claudeOpenDrawerOpen READ claudeOpenDrawerOpen WRITE setClaudeOpenDrawerOpen NOTIFY claudeDrawersChanged)
-    Q_PROPERTY(bool claudeRecentDrawerOpen READ claudeRecentDrawerOpen WRITE setClaudeRecentDrawerOpen NOTIFY claudeDrawersChanged)
-    // The Claude Code Session in front (ticket 271): set by the chat when the tab
-    // in front is one, empty when it is a chat task or an empty tab. The right bar
-    // (ticket 273) follows it: its folder is the project, the worktree, the files
-    // and the terminal. `activeConversationId` is empty while this is set.
+    // The id of that project (empty while the caller did not give it: tests, a made-up conversation).
+    Q_PROPERTY(QString activeProjectId READ activeProjectId NOTIFY activeConversationChanged)
+    // The Claude Code Session behind the tab in front (ticket 271): set by the chat
+    // when that tab is a local chat, empty for any other tab. The right bar
+    // (ticket 273) follows it: the worktree, the files and the terminal are those of
+    // its folder. `activeConversationId` is then the local chat's task ("" until the
+    // API has made it).
     Q_PROPERTY(QString activeClaudeSessionId READ activeClaudeSessionId NOTIFY activeClaudeSessionChanged)
     Q_PROPERTY(QString activeClaudeCwd READ activeClaudeCwd NOTIFY activeClaudeSessionChanged)
     Q_PROPERTY(QString activeClaudeTitle READ activeClaudeTitle NOTIFY activeClaudeSessionChanged)
-    // Ctrl+O (ticket 277): the "open a folder" flow is on screen (its state is `claudeOpen`).
+    // Ticket 277: the questions asked before Claude Code starts in a folder (session name,
+    // worktree, trust) are on screen (their state is `claudeOpen`).
     Q_PROPERTY(bool openFolderOpen READ openFolderOpen WRITE setOpenFolderOpen NOTIFY openFolderOpenChanged)
+    // Ticket 285: the new chat flow (the icon of the left bar, the "+" of the tabs, Alt+T) is on
+    // screen (its state is `newChat`).
+    Q_PROPERTY(bool newChatOpen READ newChatOpen WRITE setNewChatOpen NOTIFY newChatOpenChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
 
-    // "agenda" | "tasks" | "artifacts" | "claude"
+    // "agenda" | "tasks" | "artifacts"
     static QStringList sidebarModes();
     // "project" | "worktree" | "commits" | "files" | "artifacts" | "browser" |
     // "terminal" | "subagents" | "context"
@@ -65,6 +71,8 @@ public:
     void setDrawerLaterOpen(bool value);
     bool drawerDoneOpen() const { return m_drawerDoneOpen; }
     void setDrawerDoneOpen(bool value);
+    bool drawerContinuousOpen() const { return m_drawerContinuousOpen; }
+    void setDrawerContinuousOpen(bool value);
     bool execDrawerExpanded() const { return m_execDrawerExpanded; }
     void setExecDrawerExpanded(bool value);
     bool rightBarCollapsed() const { return m_rightBarCollapsed; }
@@ -78,6 +86,8 @@ public:
     void setShortcutsOpen(bool value);
     bool openFolderOpen() const { return m_openFolderOpen; }
     void setOpenFolderOpen(bool value);
+    bool newChatOpen() const { return m_newChatOpen; }
+    void setNewChatOpen(bool value);
     bool windowActive() const { return m_windowActive; }
     void setWindowActive(bool value);
 
@@ -97,6 +107,9 @@ public:
     // Alt+T and Ctrl+W: the chat tabs (ticket 263) listen for these.
     Q_INVOKABLE void requestNewTab() { emit newTabRequested(); }
     Q_INVOKABLE void requestCloseTab() { emit closeTabRequested(); }
+    // The icon, the "+" and Alt+T (ticket 285): the new chat flow, which asks for the Project
+    // first and then opens the tab. `requestNewTab` stays the plain empty tab.
+    Q_INVOKABLE void requestNewChat() { setNewChatOpen(true); }
 
     // A small bus between the parts of the window, so the left bar, the chat
     // and the right bar never call each other directly:
@@ -108,24 +121,20 @@ public:
     // - the left bar, chat references and the panel open an artifact in the
     //   Artifacts panel (always opens it, never toggles it closed);
     Q_INVOKABLE void openArtifact(const QString &id);
-    // - "+ @ attach" anywhere puts an artifact chip in the composer.
+    // - "+ @ attach" anywhere puts an artifact chip in the composer;
     Q_INVOKABLE void attachArtifact(const QString &id, const QString &name) { emit attachRequested(id, name); }
+    // - a chat task being born (ticket 285): the first message of a new conversation left, so the
+    //   execution drawer shows its card at once as "preparing" under `key` (the message's id); the
+    //   server's answer gives the conversation's id (which is the task's id), or it failed.
+    //   (the signals chatRunStarted, chatRunIdentified and chatRunFailed below)
 
     QString activeConversationId() const { return m_activeConversationId; }
     QString activeProjectName() const { return m_activeProjectName; }
     bool activeProjectPersonal() const { return m_activeProjectPersonal; }
+    QString activeProjectId() const { return m_activeProjectId; }
     // Set by the chat whenever the tab in front or its project changes.
-    Q_INVOKABLE void setActiveConversation(const QString &id, const QString &projectName, bool personal);
-
-    bool claudeOpenDrawerOpen() const { return m_claudeOpenDrawerOpen; }
-    void setClaudeOpenDrawerOpen(bool value);
-    bool claudeRecentDrawerOpen() const { return m_claudeRecentDrawerOpen; }
-    void setClaudeRecentDrawerOpen(bool value);
-    // The left bar and the execution drawer ask for a Claude Code Session (by
-    // its id; `claudeSessions.session(id)` says where it is and what it is
-    // called); the chat that shows it listens. Not `openConversation`: that
-    // one is a chat task of the API.
-    Q_INVOKABLE void openClaudeSession(const QString &id) { emit claudeSessionRequested(id); }
+    Q_INVOKABLE void setActiveConversation(const QString &id, const QString &projectName, bool personal,
+                                           const QString &projectId = {});
 
     QString activeClaudeSessionId() const { return m_activeClaudeSessionId; }
     QString activeClaudeCwd() const { return m_activeClaudeCwd; }
@@ -143,6 +152,7 @@ signals:
     void sidebarSearchChanged();
     void drawerLaterOpenChanged();
     void drawerDoneOpenChanged();
+    void drawerContinuousOpenChanged();
     void execDrawerExpandedChanged();
     void rightBarCollapsedChanged();
     void drawerToolChanged();
@@ -156,14 +166,18 @@ signals:
     void attachRequested(const QString &id, const QString &name);
     void activeConversationChanged();
     void windowActiveChanged();
-    void claudeDrawersChanged();
-    void claudeSessionRequested(const QString &id);
+    // Task id to name, each time the task list is read (the tab of a local chat follows its task's).
+    void taskNamesRead(const QVariantMap &names);
     void activeClaudeSessionChanged();
     // Esc and nothing to close: the chat stops the running turn of the front Claude Code Session.
     void interruptRequested();
     void nextTabRequested();
     void previousTabRequested();
     void openFolderOpenChanged();
+    void newChatOpenChanged();
+    void chatRunStarted(const QString &key, const QString &title, const QString &projectName, bool personal);
+    void chatRunIdentified(const QString &key, const QString &id);
+    void chatRunFailed(const QString &key);
 
 private:
     bool m_sidebarOpen = true;
@@ -172,6 +186,7 @@ private:
     QString m_sidebarSearch;
     bool m_drawerLaterOpen = false;
     bool m_drawerDoneOpen = false;
+    bool m_drawerContinuousOpen = true;
     bool m_execDrawerExpanded = false;
     bool m_rightBarCollapsed = false;
     QString m_drawerTool;
@@ -181,10 +196,10 @@ private:
     QString m_activeConversationId;
     QString m_activeProjectName;
     bool m_activeProjectPersonal = false;
-    bool m_claudeOpenDrawerOpen = true;
-    bool m_claudeRecentDrawerOpen = true;
+    QString m_activeProjectId;
     QString m_activeClaudeSessionId;
     QString m_activeClaudeCwd;
     QString m_activeClaudeTitle;
     bool m_openFolderOpen = false;
+    bool m_newChatOpen = false;
 };
