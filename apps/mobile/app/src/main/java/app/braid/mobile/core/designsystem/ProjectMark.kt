@@ -2,10 +2,14 @@ package app.braid.mobile.core.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,72 +21,47 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.project.ProjectMarkCatalog
 
 /*
- * A marca do projeto de `packages/theme/src/project-mark.ts`: o glifo em traço puro de 16×16 na cor do projeto, sem
- * caixa nem borda. O glifo e a cor vêm da escolha do usuário ou, quando ausentes, do nome (`wave` e neutro para o
- * `diario`; hash DJB2 e `hueForTag` para os demais). Conferida contra o fixture `project-marks` (`ProjectMarkTest`).
+ * A marca do projeto (ADR 0034): o glifo em traço puro na cor do projeto, sem caixa nem borda. O servidor manda o id do
+ * glifo e o matiz em cada projeto, e os traços no catálogo; aqui só se desenha. O tom (luminosidade, croma e o cinza do
+ * neutro) é do tema.
  */
 
-internal const val PERSONAL_PROJECT_GLYPH_ID = "wave"
-
-data class ProjectColorOption(
-    val id: String,
-    val label: String,
-    val hue: Int?,
+/** O catálogo à mão de quem desenha marcas, e o aviso de um glifo que ele não tem. */
+class ProjectMarkSource(
+    val catalog: ProjectMarkCatalog? = null,
+    val onUnknownGlyph: (String) -> Unit = {},
 )
 
-private val GlyphOptionsById = ProjectGlyphOptions.associateBy { it.id }
+val LocalProjectMarks = compositionLocalOf { ProjectMarkSource() }
 
-val ProjectColorOptions =
-    listOf(
-        ProjectColorOption("teal", "Verde-água", 185),
-        ProjectColorOption("blue", "Azul", 245),
-        ProjectColorOption("violet", "Violeta", 288),
-        ProjectColorOption("rose", "Rosa", 345),
-        ProjectColorOption("coral", "Coral", 22),
-        ProjectColorOption("amber", "Âmbar", 77),
-        ProjectColorOption("green", "Verde", 140),
-        ProjectColorOption("neutral", "Neutro", null),
+/** Os traços de uma marca, na grade e na espessura do catálogo, e a cor deles no tema. */
+internal data class ProjectMarkDrawing(
+    val parts: List<SvgPart>,
+    val color: Color,
+    val grid: Float,
+    val strokeWidth: Float,
+)
+
+/** Nulo quando não há o que desenhar: sem catálogo, glifo que ele não conhece ou projeto ainda não salvo. */
+internal fun projectMarkDrawing(
+    project: Project,
+    catalog: ProjectMarkCatalog?,
+    dark: Boolean,
+    black: Boolean = false,
+): ProjectMarkDrawing? {
+    val glyph = catalog?.glyph(project.glyph) ?: return null
+    return ProjectMarkDrawing(
+        parts = glyph.paths.map { SvgPart(it) },
+        color = projectMarkColor(project, dark, black),
+        grid = catalog.grid,
+        strokeWidth = catalog.strokeWidth,
     )
-
-private val ColorOptionsById = ProjectColorOptions.associateBy { it.id }
-
-private const val GLYPH_HASH_SEED = 5381L
-private const val GLYPH_HASH_MULTIPLIER = 33L
-private const val UINT_MASK = 0xFFFFFFFFL
-
-private fun glyphHash(name: String): Long {
-    var hash = GLYPH_HASH_SEED
-    for (unit in name) hash = (hash * GLYPH_HASH_MULTIPLIER + unit.code) and UINT_MASK
-    return hash
 }
 
-/** O identificador do glifo do projeto: usa o escolhido se válido; senão `wave` no padrão e hash nos demais. */
-fun projectGlyphId(project: Project): String {
-    val custom = project.glyph
-    if (custom != null && GlyphOptionsById.containsKey(custom)) return custom
-    if (project.personal) return PERSONAL_PROJECT_GLYPH_ID
-    val index = (glyphHash(project.name) % NamedProjectGlyphIds.size).toInt()
-    return NamedProjectGlyphIds[index]
-}
-
-/** O matiz (0–359) da marca do projeto, ou nulo quando neutra. */
-fun projectHueOf(project: Project): Int? {
-    val custom = project.color?.let { ColorOptionsById[it] }
-    if (custom != null) return custom.hue
-    if (project.personal) return null
-    return hueForTag(project.name)
-}
-
-/** Resumo curto da aparência atual do projeto nos detalhes. */
-fun projectAppearanceSummary(project: Project): String {
-    if (project.glyph == null && project.color == null) return "Automático"
-    val glyphLabel = GlyphOptionsById[projectGlyphId(project)]?.label ?: projectGlyphId(project)
-    val colorLabel = project.color?.let { ColorOptionsById[it]?.label ?: it } ?: "Cor automática"
-    return "${if (project.glyph != null) glyphLabel else "Glifo automático"} · $colorLabel"
-}
-
+/** A cor de um matiz no tema escuro ([dark]) ou claro; [black] é o Preto. Sem matiz, o cinza neutro de cada um. */
 internal fun projectHueColor(
     hue: Int?,
     dark: Boolean,
@@ -105,28 +84,19 @@ internal fun projectHueColor(
     return Color(0xFF000000.toInt() or rgb)
 }
 
-/** A cor da linha do glifo de [project] no tema escuro ([dark]) ou claro; [black] é o Preto, com cinza próprio. */
+/** A cor da linha do glifo de [project] no tema. */
 internal fun projectMarkColor(
     project: Project,
     dark: Boolean,
     black: Boolean = false,
-): Color = projectHueColor(projectHueOf(project), dark, black)
-
-/** A cor da amostra predefinida no seletor de cores. */
-internal fun projectColorOptionColor(
-    option: ProjectColorOption,
-    dark: Boolean,
-    black: Boolean = false,
-): Color = projectHueColor(option.hue, dark, black)
+): Color = projectHueColor(project.hue, dark, black)
 
 /** O tamanho do glifo de projeto, alinhado ao ícone de status de agente a 16 dp (`AgentStatusIcon`). */
 private val MarkSize = 16.dp
-private const val MARK_GRID = 16f
-private const val MARK_STROKE_WIDTH = 1.4f
 
 /**
  * A marca do projeto. [labelled] serve à marca sozinha, sem o nome ao lado: ela passa a ter o nome do projeto como
- * descrição para o leitor de tela; ao lado do nome, é decorativa.
+ * descrição para o leitor de tela; ao lado do nome, é decorativa. Sem desenho, o lugar dela fica guardado e vazio.
  */
 @Composable
 fun ProjectMark(
@@ -135,18 +105,27 @@ fun ProjectMark(
     labelled: Boolean = false,
     size: Dp = MarkSize,
 ) {
-    val color = projectMarkColor(project, LocalBraidDarkTheme.current, LocalBraidBlackTheme.current)
-    val parts = projectGlyphParts(projectGlyphId(project))
+    val marks = LocalProjectMarks.current
+    val glyph = project.glyph
+    if (glyph != null && marks.catalog?.glyph(glyph) == null) {
+        LaunchedEffect(glyph) { marks.onUnknownGlyph(glyph) }
+    }
+    val drawing = projectMarkDrawing(project, marks.catalog, LocalBraidDarkTheme.current, LocalBraidBlackTheme.current)
+    val described =
+        modifier.then(
+            if (labelled) Modifier.semantics { contentDescription = project.name } else Modifier.clearAndSetSemantics {},
+        )
+    if (drawing == null) {
+        Spacer(described.size(size))
+        return
+    }
     SvgIcon(
-        parts = parts,
-        modifier =
-            modifier.then(
-                if (labelled) Modifier.semantics { contentDescription = project.name } else Modifier.clearAndSetSemantics {},
-            ),
+        parts = drawing.parts,
+        modifier = described,
         size = size,
-        color = color,
-        strokeWidth = MARK_STROKE_WIDTH,
-        grid = MARK_GRID,
+        color = drawing.color,
+        strokeWidth = drawing.strokeWidth,
+        grid = drawing.grid,
     )
 }
 

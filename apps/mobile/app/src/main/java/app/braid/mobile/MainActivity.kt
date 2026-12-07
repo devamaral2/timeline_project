@@ -9,30 +9,40 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.braid.mobile.core.designsystem.BraidTheme
+import app.braid.mobile.core.designsystem.LocalProjectMarks
+import app.braid.mobile.core.designsystem.ProjectMarkSource
+import app.braid.mobile.domain.project.ProjectMarkCatalogRepository
 import app.braid.mobile.domain.reminder.ReminderSync
 import app.braid.mobile.domain.session.SessionRepository
+import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.settings.ThemeRepository
 import app.braid.mobile.domain.settings.isBlack
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.domain.task.TaskChanges
 import app.braid.mobile.ui.navigation.AppNavHost
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var projectMarks: ProjectMarkCatalogRepository
+
     @Inject lateinit var reminders: ReminderSync
 
     @Inject lateinit var session: SessionRepository
@@ -60,6 +70,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { reminders.keepFreshWhileSignedIn(session.state, taskChanges.signals) }
         }
+        // A cada vez que o app vem à frente com a sessão aberta, o catálogo da marca é revalidado.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                session.state
+                    .map { it is SessionState.SignedIn }
+                    .distinctUntilChanged()
+                    .collect { signedIn -> if (signedIn) projectMarks.refresh() }
+            }
+        }
         // Lida antes do primeiro quadro: quem escolheu um tema não vê o do sistema piscar na abertura.
         val savedTheme = runBlocking { themes.choice.first() }
         setContent {
@@ -74,13 +93,20 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
+            val catalog by projectMarks.catalog.collectAsStateWithLifecycle()
+            val marks =
+                remember(catalog) {
+                    ProjectMarkSource(catalog) { glyph -> lifecycleScope.launch { projectMarks.lookUp(glyph) } }
+                }
             BraidTheme(darkTheme = dark, black = choice.isBlack()) {
-                AppNavHost(
-                    openTaskId = requestedTask,
-                    onOpenTaskHandled = { requestedTask = null },
-                    openChat = requestedChat,
-                    onOpenChatHandled = { requestedChat = false },
-                )
+                CompositionLocalProvider(LocalProjectMarks provides marks) {
+                    AppNavHost(
+                        openTaskId = requestedTask,
+                        onOpenTaskHandled = { requestedTask = null },
+                        openChat = requestedChat,
+                        onOpenChatHandled = { requestedChat = false },
+                    )
+                }
             }
         }
     }

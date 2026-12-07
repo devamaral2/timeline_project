@@ -65,17 +65,17 @@ import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.LocalBraidBlackTheme
 import app.braid.mobile.core.designsystem.LocalBraidDarkTheme
-import app.braid.mobile.core.designsystem.ProjectColorOptions
-import app.braid.mobile.core.designsystem.ProjectGlyphCategories
-import app.braid.mobile.core.designsystem.ProjectGlyphOptions
+import app.braid.mobile.core.designsystem.LocalProjectMarks
 import app.braid.mobile.core.designsystem.ProjectMark
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
-import app.braid.mobile.core.designsystem.projectAppearanceSummary
-import app.braid.mobile.core.designsystem.projectColorOptionColor
-import app.braid.mobile.core.designsystem.projectGlyphParts
+import app.braid.mobile.core.designsystem.projectHueColor
 import app.braid.mobile.core.designsystem.projectMarkColor
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.project.ProjectInfo
+import app.braid.mobile.domain.project.markPreview
+import app.braid.mobile.domain.project.projectAppearanceSummary
 import app.braid.mobile.ui.documents.DocumentIcons
 import app.braid.mobile.ui.documents.IconLinkRow
 import app.braid.mobile.ui.documents.SavePill
@@ -88,7 +88,6 @@ import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.TaskRecordSection
 import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import app.braid.mobile.ui.taskedit.TaskEditIcons
-import java.text.Normalizer
 
 /**
  * Os detalhes de um projeto (o `ProjectDetailScreen` do web), no molde dos outros detalhes: voltar para a tarefa ou o
@@ -247,7 +246,7 @@ private fun Body(
     state.notice?.let { NoticeLine(it) }
     state.appearanceEdit?.let { editingAppearance ->
         Section("Aparência") {
-            AppearanceForm(info.project, editingAppearance, appearance)
+            AppearanceForm(info, editingAppearance, appearance)
         }
     }
     Section("Descrição") {
@@ -346,35 +345,20 @@ private fun EmptyLine(text: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceForm(
-    project: Project,
+    info: ProjectInfo,
     form: ProjectAppearanceEdit,
     actions: AppearanceActions,
 ) {
-    val preview = project.copy(glyph = form.glyph, color = form.color)
+    val project = info.project
+    val catalog = LocalProjectMarks.current.catalog
+    val preview = info.markPreview(form.glyph, form.color, catalog)
     val dark = LocalBraidDarkTheme.current
     val black = LocalBraidBlackTheme.current
     val previewColor = projectMarkColor(preview, dark, black)
     val enabled = !form.saving
     val cardShape = RoundedCornerShape(8.dp)
     var glyphQuery by rememberSaveable { mutableStateOf("") }
-    val normalizedQuery = normalizeGlyphSearch(glyphQuery)
-    val filteredSections =
-        remember(normalizedQuery) {
-            ProjectGlyphCategories.mapNotNull { category ->
-                val categoryMatches = normalizedQuery.isNotEmpty() && normalizeGlyphSearch(category.label).contains(normalizedQuery)
-                val items =
-                    ProjectGlyphOptions.filter { option ->
-                        option.category == category.id &&
-                            (
-                                normalizedQuery.isEmpty() ||
-                                    categoryMatches ||
-                                    normalizeGlyphSearch(option.label).contains(normalizedQuery) ||
-                                    normalizeGlyphSearch(option.id).contains(normalizedQuery)
-                            )
-                    }
-                if (items.isEmpty()) null else category to items
-            }
-        }
+    val filteredSections = remember(catalog, glyphQuery) { catalog?.search(glyphQuery).orEmpty() }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
@@ -398,7 +382,7 @@ private fun AppearanceForm(
                     lineHeight = 18.sp,
                 )
                 Text(
-                    text = projectAppearanceSummary(preview),
+                    text = projectAppearanceSummary(preview, catalog),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -435,14 +419,14 @@ private fun AppearanceForm(
                 ) {
                     if (filteredSections.isEmpty()) {
                         Text(
-                            text = "Nenhum glifo encontrado.",
+                            text = if (catalog == null) "Catálogo de glifos indisponível." else "Nenhum glifo encontrado.",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
                         )
                     } else {
-                        for ((category, items) in filteredSections) {
+                        for ((category, glyphs) in filteredSections) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = category.label,
@@ -452,7 +436,7 @@ private fun AppearanceForm(
                                     fontWeight = FontWeight.Medium,
                                     lineHeight = 14.sp,
                                 )
-                                for (row in items.chunked(6)) {
+                                for (row in glyphs.chunked(6)) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         for (option in row) {
                                             val isSelected = form.glyph == option.id
@@ -472,11 +456,11 @@ private fun AppearanceForm(
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 SvgIcon(
-                                                    parts = projectGlyphParts(option.id),
+                                                    parts = remember(option) { option.paths.map { SvgPart(it) } },
                                                     size = 16.dp,
                                                     color = if (isSelected) previewColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    strokeWidth = 1.4f,
-                                                    grid = 16f,
+                                                    strokeWidth = checkNotNull(catalog).strokeWidth,
+                                                    grid = catalog.grid,
                                                 )
                                                 if (isSelected) {
                                                     Box(
@@ -516,9 +500,9 @@ private fun AppearanceForm(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                for (option in ProjectColorOptions) {
+                for (option in catalog?.colors.orEmpty()) {
                     val isSelected = form.color == option.id
-                    val swatch = projectColorOptionColor(option, dark, black)
+                    val swatch = projectHueColor(option.hue, dark, black)
                     val selectedBorder =
                         if (isSelected) {
                             Modifier.border(1.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
@@ -687,10 +671,3 @@ private fun <T> ProjectListSection(
         }
     }
 }
-
-private fun normalizeGlyphSearch(value: String): String =
-    Normalizer
-        .normalize(value, Normalizer.Form.NFD)
-        .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-        .lowercase()
-        .trim()

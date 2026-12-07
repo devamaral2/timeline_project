@@ -2,8 +2,10 @@ package app.braid.mobile.data.projects
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -13,6 +15,15 @@ import retrofit2.http.Query
 interface ProjectsApi {
     @GET("api/projects")
     suspend fun list(): List<ProjectDto>
+
+    /**
+     * O catálogo da marca. Com o `ETag` da cópia que o app tem em [ifNoneMatch], a resposta é 304 sem corpo; por isso
+     * vem a [Response], e não o corpo.
+     */
+    @GET("api/projects/mark-catalog")
+    suspend fun markCatalog(
+        @Header("If-None-Match") ifNoneMatch: String?,
+    ): Response<ProjectMarkCatalogDto>
 
     /** O corpo é `{ name }`; responde 201 com o projeto, 409 para nome repetido e 400 para nome inválido. */
     @POST("api/projects")
@@ -36,13 +47,14 @@ interface ProjectsApi {
     ): ProjectInfoDto
 }
 
-/** `projectSchema` do `packages/contracts`: `{ id, name, personal, glyph, glyphChosen, hue, color? }`, sem o `hue` aqui. */
+/** `projectSchema` do `packages/contracts`: `glyph` e `hue` são a marca em uso; `color`, só a cor escolhida. */
 @Serializable
 data class ProjectDto(
     val id: String,
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
-    val glyphChosen: Boolean? = null,
+    val glyphChosen: Boolean = false,
+    val hue: Int? = null,
     val color: String? = null,
 )

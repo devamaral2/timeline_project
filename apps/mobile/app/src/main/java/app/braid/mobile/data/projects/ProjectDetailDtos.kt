@@ -4,11 +4,19 @@ import app.braid.mobile.data.artifacts.ArtifactDto
 import app.braid.mobile.data.artifacts.toDomain
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
+import app.braid.mobile.domain.project.AutomaticProjectMark
 import app.braid.mobile.domain.project.ProjectDetail
 import app.braid.mobile.domain.project.ProjectInfo
 import app.braid.mobile.domain.project.ProjectItems
 import kotlinx.serialization.Serializable
 import java.time.OffsetDateTime
+
+/** `projectMarkSchema`: a marca que o projeto tem sem escolha da pessoa. */
+@Serializable
+data class AutomaticProjectMarkDto(
+    val glyph: String,
+    val hue: Int?,
+)
 
 /** `projectInfoSchema`: a resposta do `PATCH`. */
 @Serializable
@@ -17,8 +25,10 @@ data class ProjectInfoDto(
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
-    val glyphChosen: Boolean? = null,
+    val glyphChosen: Boolean = false,
+    val hue: Int? = null,
     val color: String? = null,
+    val automatic: AutomaticProjectMarkDto,
     val description: String,
     val createdAt: String,
     val updatedAt: String,
@@ -31,8 +41,10 @@ data class ProjectDetailDto(
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
-    val glyphChosen: Boolean? = null,
+    val glyphChosen: Boolean = false,
+    val hue: Int? = null,
     val color: String? = null,
+    val automatic: AutomaticProjectMarkDto,
     val description: String,
     val createdAt: String,
     val updatedAt: String,
@@ -54,7 +66,8 @@ data class ProjectArtifactsDto(
 
 fun ProjectInfoDto.toDomain() =
     ProjectInfo(
-        project = ProjectDto(id, name, personal, glyph, glyphChosen, color).toDomain(),
+        project = ProjectDto(id, name, personal, glyph, glyphChosen, hue, color).toDomain(),
+        automatic = AutomaticProjectMark(automatic.glyph, automatic.hue),
         description = description,
         createdAt = OffsetDateTime.parse(createdAt).toInstant(),
         updatedAt = OffsetDateTime.parse(updatedAt).toInstant(),
@@ -62,7 +75,9 @@ fun ProjectInfoDto.toDomain() =
 
 fun ProjectDetailDto.toDomain() =
     ProjectDetail(
-        info = ProjectInfoDto(id, name, personal, glyph, glyphChosen, color, description, createdAt, updatedAt).toDomain(),
+        info =
+            ProjectInfoDto(id, name, personal, glyph, glyphChosen, hue, color, automatic, description, createdAt, updatedAt)
+                .toDomain(),
         tasks = ProjectItems(tasks.items.map { it.toDomain() }, tasks.total),
         artifacts = ProjectItems(artifacts.items.map { it.toDomain() }, artifacts.total),
     )
