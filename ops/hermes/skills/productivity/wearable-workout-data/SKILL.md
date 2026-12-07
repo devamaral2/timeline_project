@@ -98,6 +98,10 @@ a bare `create_task`, never a text note.
    safe.
 4. Report one line per session: name and date.
 
+A file the script prints as `skipped:` (more than one session, or more laps than
+`save_workout` accepts) is not saved: tell the user which one and why. Do not
+split it, trim it or type its numbers by hand.
+
 If `save_workout` is not among your tools, say so and stop: do not fall back to a
 text artifact. Without a file (the user told you about a workout), call
 `save_workout` with only what they said: `type`, `startedAt`, `durationSeconds`

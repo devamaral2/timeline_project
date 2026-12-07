@@ -20,6 +20,7 @@ import fitdecode
 
 DEFAULT_OFFSET_MINUTES = -180  # America/Sao_Paulo, when the file name has no local time
 MAX_ROUTE_POINTS = 120
+MAX_SPLITS = 1000  # o limite do `save_workout`
 SEMICIRCLES = 180.0 / 2 ** 31
 
 
@@ -219,6 +220,9 @@ def convert(path):
         if cadence:
             split["cadenceSpm"] = cadence
         splits.append(split)
+    if len(splits) > MAX_SPLITS:
+        # O `save_workout` recusaria a saída, e cortar parciais gravaria um treino incompleto sem avisar.
+        raise ValueError("%d laps in %s: save_workout accepts at most %d, none was dropped" % (len(splits), path, MAX_SPLITS))
     if splits:
         out["splits"] = splits
 
