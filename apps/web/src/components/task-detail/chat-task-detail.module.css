@@ -21,6 +21,9 @@
 .preview:hover { background: var(--accent); }
 .preview:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
+/* A explicação do chat local, embaixo da faixa: só o computador de origem continua a conversa. */
+.readOnlyNote { margin: 10px 0 0; font-size: var(--font-size-xs); line-height: 1.5; color: var(--muted); }
+
 .first { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; }
 .firstMeta { font-family: var(--font-mono); font-size: var(--font-size-xs); line-height: 16px; color: var(--faint); }
 .firstText { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }

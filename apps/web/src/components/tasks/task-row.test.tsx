@@ -134,6 +134,31 @@ describe("TaskRow", () => {
     expect(within(link).getByText("Revisar proposta")).toBeInTheDocument();
   });
 
+  describe("chat local (rota local, ADR 0032)", () => {
+    const local = (overrides: Partial<TaskCardDto> = {}) =>
+      cardOf({ id: "ch-1", actor: "agent", kind: "chat", status: "completed", situation: "to_review", name: "Ajustar o desktop", local: true, ...overrides });
+
+    it("a linha diz a rota \"Claude (local)\", de onde veio a conversa", () => {
+      render(<TaskRow card={local()} userId="user-1" now={NOW} onSituationClick={vi.fn()} />);
+
+      expect(screen.getByText("Claude (local)")).toBeInTheDocument();
+    });
+
+    it("a situação do chat local continua mudando pelo glifo da esquerda", () => {
+      const onSituationClick = vi.fn();
+      render(<TaskRow card={local()} userId="user-1" now={NOW} onSituationClick={onSituationClick} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Para revisar. Mudar situação de “Ajustar o desktop”" }));
+      expect(onSituationClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("sem a marca, o chat comum não diz rota nenhuma", () => {
+      render(<TaskRow card={local({ local: undefined })} userId="user-1" now={NOW} />);
+
+      expect(screen.queryByText("Claude (local)")).not.toBeInTheDocument();
+    });
+  });
+
   describe("situação da tarefa de agente", () => {
     const finished = (overrides: Partial<TaskCardDto> = {}) =>
       cardOf({

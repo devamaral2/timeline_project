@@ -130,6 +130,13 @@
   white-space: nowrap;
 }
 
+/* A rota do chat local ("Claude (local)"): a mesma fileira das tags, só mais legível, para dizer de onde veio a conversa. */
+.route {
+  flex: none;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
 .tagMore {
   flex: none;
   color: var(--faint);
