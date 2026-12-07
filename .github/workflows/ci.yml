@@ -39,7 +39,9 @@ jobs:
               - 'scripts/mobile/**'
               - 'scripts/theme/**'
               # O gerador de fixtures (scripts/mobile) importa funções do web como elas são; o fecho dos imports dele
-              # está nestas pastas, e o gerador do tema lê o --faint do globals.css.
+              # no web está nestas pastas, e o gerador do tema lê o --faint do globals.css. Ele também importa
+              # apps/api/src e packages/sqlite e lê apps/api/migrations (o catálogo da marca), que ficam fora do
+              # filtro de propósito: o job mobile só faz lint e o APK de debug, não roda o gerador.
               - 'apps/web/src/lib/**'
               - 'apps/web/src/components/agenda/**'
               - 'apps/web/src/components/detail/**'

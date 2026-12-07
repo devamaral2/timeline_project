@@ -4,7 +4,7 @@ import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-da
 
 /** O `diario` de um usuario nos testes sem banco: nasce junto da primeira leitura, com um id que so depende do usuario. */
 export function personalProjectOf(userId: string): ProjectRef {
-  return { id: `personal-${userId}`, name: "diario", personal: true };
+  return { id: `personal-${userId}`, name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null };
 }
 
 /**
@@ -22,7 +22,8 @@ export class InMemoryProjectQuery implements ProjectQuery {
   async find(userId: string, projectId: string): Promise<ProjectDetails | undefined> {
     const personal = personalProjectOf(userId);
     if (projectId !== personal.id) return undefined;
-    return { ...personal, description: "", createdAt: new Date(0), updatedAt: new Date(0) };
+    const automatic = { glyph: personal.glyph, hue: personal.hue };
+    return { ...personal, description: "", automatic, createdAt: new Date(0), updatedAt: new Date(0) };
   }
 
   /** Resolve so os `diario`, pelo id que `personalProjectOf` monta. */

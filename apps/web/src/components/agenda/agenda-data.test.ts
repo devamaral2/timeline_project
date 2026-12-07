@@ -1,5 +1,6 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { expect, test } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import { type AgendaCard, agendaTaskFromCard, agendaTasksByDay } from "./agenda-data";
 
 function card(overrides: Partial<TaskCardDto> = {}): TaskCardDto {
@@ -11,7 +12,7 @@ function card(overrides: Partial<TaskCardDto> = {}): TaskCardDto {
     priority: "medium",
     name: "Planejar o dia",
     description: "",
-    project: { id: "project-1", name: "diario", personal: true },
+    project: projectFixture("project-1", "diario", true),
     startedAt: "2026-09-14T12:00:00.000Z",
     estimatedFinishAt: "2026-09-14T12:30:00.000Z",
     longRunning: false,

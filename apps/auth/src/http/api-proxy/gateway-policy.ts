@@ -32,10 +32,12 @@ const ID = "[A-Za-z0-9_-]+";
  * Tudo o que o visitante com o link da agenda pode ler (ADR 0027). A lista e fechada: rota nova nasce fechada para ele.
  * Conversas (`/api/requests`), configuracao do agente (`/api/ai`) e `/api/places` (servico externo) ficam de fora.
  * Recorrencias, tags e projetos ja chegam dentro das tarefas e dos artefatos: as rotas deles so servem a edicao.
+ * A excecao e o catalogo da marca do projeto (ADR 0034), sem dado de usuario, de que o visitante precisa para desenha-la.
  */
 const SHARED_READ_PATHS: readonly { pattern: RegExp; resource: SharedReadResource }[] = [
   { pattern: new RegExp(`^/api/tasks(?:/${ID})?$`), resource: "task" },
   { pattern: new RegExp(`^/api/artifacts(?:/${ID})?$`), resource: "artifact" },
+  { pattern: /^\/api\/projects\/mark-catalog$/, resource: "task" },
 ];
 
 /**

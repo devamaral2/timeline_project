@@ -16,6 +16,7 @@
 
 #include <QCommandLineParser>
 #include <QSettings>
+#include <QStandardPaths>
 
 #include "agenda.h"
 #include "artifactlist.h"
@@ -33,6 +34,7 @@
 #include "httpapiclient.h"
 #include "inspector.h"
 #include "localchatreporter.h"
+#include "markcatalog.h"
 #include "preview.h"
 #include "processclaudecode.h"
 #include "processrunner.h"
@@ -195,6 +197,11 @@ int main(int argc, char *argv[]) {
     newChat.setOpener(&claudeOpen);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
+    // Ticket 298: the drawings of the project mark, from the server, with a copy in the cache folder
+    // for the next start. `--demo` keeps its copy in the file that is thrown away.
+    QSettings markCache(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/mark-catalog.ini",
+                        QSettings::IniFormat);
+    MarkCatalog markCatalog(api.get(), &session, demo ? demoLinks.get() : &markCache);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -215,6 +222,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("folderLinks", &folderLinks);
     engine.rootContext()->setContextProperty("newChat", &newChat);
     engine.rootContext()->setContextProperty("fileMentions", &fileMentions);
+    engine.rootContext()->setContextProperty("markCatalog", &markCatalog);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
@@ -224,7 +232,9 @@ int main(int argc, char *argv[]) {
     if (demo)
         Demo::openConversations(workspace, chat);
     if (demo && parser.isSet("open-tool")) {
-        workspace.setActiveConversation(Demo::kConversationId, Demo::kConversationProject, false);
+        const Project front = Demo::conversationProject();
+        workspace.setActiveConversation(Demo::kConversationId, front.name, front.personal, {}, front.glyph,
+                                        front.hue);
         if (parser.value("open-tool") == "files")
             Demo::scriptFiles(files);
         if (parser.value("open-tool") == "terminal" && demoRunner)

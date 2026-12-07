@@ -25,6 +25,7 @@ import { executorFixtures } from "./fixtures/executor";
 import { modelFavoritesFixtures } from "./fixtures/model-favorites";
 import { notificationsFixtures } from "./fixtures/notifications";
 import { projectDetailFixtures } from "./fixtures/project-detail";
+import { projectMarkFixtures } from "./fixtures/project-mark";
 import { projectsFixtures } from "./fixtures/projects";
 import { recurrenceFixtures } from "./fixtures/recurrence";
 import { sessionFixtures } from "./fixtures/session";
@@ -52,13 +53,13 @@ export type FixtureContext = { z: any };
 
 export const fixtureDirectory = fileURLToPath(new URL("../../apps/mobile/app/src/test/resources/fixtures/", import.meta.url));
 
-export function collectFixtures(): Record<string, unknown> {
+export async function collectFixtures(): Promise<Record<string, unknown>> {
   const context: FixtureContext = { z: requireFromContracts("zod").z };
-  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskDrawersFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...chatFixtures(), ...modelFavoritesFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...sleepNightFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures() };
+  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskDrawersFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...modelFavoritesFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...sleepNightFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures() };
 }
 
-export function generateFixtures(): string[] {
-  const fixtures = collectFixtures();
+export async function generateFixtures(): Promise<string[]> {
+  const fixtures = await collectFixtures();
   mkdirSync(fixtureDirectory, { recursive: true });
   // Fixture que o script não gera mais some junto, em vez de apodrecer.
   for (const file of readdirSync(fixtureDirectory)) {
@@ -71,6 +72,11 @@ export function generateFixtures(): string[] {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const names = generateFixtures();
-  console.log(`Generated ${names.length} fixtures in ${fixtureDirectory}`);
+  generateFixtures().then(
+    (names) => console.log(`Generated ${names.length} fixtures in ${fixtureDirectory}`),
+    (error) => {
+      console.error(error);
+      process.exitCode = 1;
+    },
+  );
 }

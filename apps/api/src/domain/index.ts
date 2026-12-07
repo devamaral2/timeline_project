@@ -13,6 +13,8 @@ export * from "./tasks/errors/task.errors";
 export type * from "./projects/types/project";
 export * from "./projects/types/project-appearance";
 export * from "./projects/types/project-description";
+export * from "./projects/types/project-mark";
+export * from "./projects/types/project-mark-catalog";
 export * from "./projects/types/project-name";
 export * from "./projects/errors/project.errors";
 

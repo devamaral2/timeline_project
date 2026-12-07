@@ -74,6 +74,8 @@ test("the generated link shows the agenda without a session and without any edit
     await expect(visitor.page).toHaveURL(webUrl(`/${owner.id}`));
     await expect(visitor.page.getByRole("complementary", { name: "Visualização por link" })).toContainText("somente leitura");
     await expect(visitor.page.getByRole("link", { name: title })).toBeVisible();
+    // A marca do projeto aparece como para o dono: o visitante também lê o catálogo (ADR 0034).
+    await expect(visitor.page.getByRole("img", { name: "diario" }).first().locator("svg path").first()).toBeAttached();
 
     await expect(visitor.page.getByRole("button", { name: /Mudar status/ })).toHaveCount(0);
     await expect(visitor.page.getByRole("button", { name: "Buscar e criar" })).toHaveCount(0);

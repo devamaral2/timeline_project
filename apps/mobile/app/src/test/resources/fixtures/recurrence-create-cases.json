@@ -364,7 +364,10 @@
       "project": {
         "id": "project-skills",
         "name": "agent-skills",
-        "personal": false
+        "personal": false,
+        "glyph": "cluster",
+        "glyphChosen": false,
+        "hue": 338
       }
     },
     "timeZone": "America/Sao_Paulo",
@@ -415,7 +418,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
       }
     },
     "timeZone": "America/Sao_Paulo",

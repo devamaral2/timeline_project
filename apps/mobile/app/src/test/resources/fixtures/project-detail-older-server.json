@@ -1,0 +1,443 @@
+{
+  "id": "project-timeline",
+  "name": "timeline_project",
+  "personal": false,
+  "glyph": "knot",
+  "description": "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
+  "createdAt": "2026-09-01T12:00:00.000Z",
+  "updatedAt": "2026-09-14T12:12:00.000Z",
+  "tasks": {
+    "items": [
+      {
+        "id": "task-23",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Tarefa 23",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "startedAt": "2026-09-14T12:00:00.000Z",
+        "estimatedFinishAt": "2026-09-14T13:00:00.000Z",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:23:00.000Z"
+      },
+      {
+        "id": "task-22",
+        "actor": "human",
+        "kind": "meal",
+        "status": "done",
+        "priority": "medium",
+        "name": "Tarefa 22",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "startedAt": "2026-09-13T15:00:00.000Z",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:22:00.000Z"
+      },
+      {
+        "id": "task-21",
+        "actor": "human",
+        "kind": "common",
+        "priority": "medium",
+        "name": "Tarefa 21",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "startedAt": "2026-09-15T18:00:00.000Z",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:21:00.000Z"
+      },
+      {
+        "id": "task-20",
+        "actor": "agent",
+        "kind": "build_request",
+        "status": "running",
+        "priority": "medium",
+        "name": "Tarefa 20",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "startedAt": "2026-09-14T14:48:00.000Z",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:20:00.000Z"
+      },
+      {
+        "id": "task-19",
+        "actor": "agent",
+        "kind": "chat",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Tarefa 19",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "startedAt": "2026-09-12T15:00:00.000Z",
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:19:00.000Z"
+      },
+      {
+        "id": "task-18",
+        "actor": "human",
+        "kind": "common",
+        "status": "doing",
+        "priority": "medium",
+        "name": "Tarefa 18",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "estimatedFinishAt": "2026-11-30T15:00:00.000Z",
+        "longRunning": true,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:18:00.000Z"
+      },
+      {
+        "id": "task-17",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Tarefa 17",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:17:00.000Z"
+      },
+      {
+        "id": "task-16",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Tarefa 16",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:16:00.000Z"
+      },
+      {
+        "id": "task-15",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Tarefa 15",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:15:00.000Z"
+      },
+      {
+        "id": "task-14",
+        "actor": "human",
+        "kind": "common",
+        "status": "todo",
+        "priority": "medium",
+        "name": "Tarefa 14",
+        "description": "",
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:14:00.000Z"
+      }
+    ],
+    "total": 23
+  },
+  "artifacts": {
+    "items": [
+      {
+        "id": "art-12",
+        "name": "Artefato 12",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-14T12:12:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-11",
+        "name": "Artefato 11",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-13T21:00:00.000Z",
+        "type": "food",
+        "data": {
+          "description": "Arroz e feijão",
+          "items": [],
+          "totals": {
+            "totalCaloriesKcal": 0,
+            "totalProteinGrams": 0,
+            "totalCarbohydrateGrams": 0,
+            "totalFatGrams": 0,
+            "totalFiberGrams": 0
+          }
+        }
+      },
+      {
+        "id": "art-10",
+        "name": "Artefato 10",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:10:00.000Z",
+        "type": "news",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-09",
+        "name": "Artefato 09",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:09:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-08",
+        "name": "Artefato 08",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:08:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-07",
+        "name": "Artefato 07",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:07:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-06",
+        "name": "Artefato 06",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:06:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-05",
+        "name": "Artefato 05",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:05:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-04",
+        "name": "Artefato 04",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:04:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      },
+      {
+        "id": "art-03",
+        "name": "Artefato 03",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [],
+        "project": {
+          "id": "project-timeline",
+          "name": "timeline_project",
+          "personal": false
+        },
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-10T10:03:00.000Z",
+        "type": "text",
+        "data": {
+          "body": "Texto"
+        }
+      }
+    ],
+    "total": 12
+  }
+}

@@ -46,9 +46,9 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
   // As linhas de B entram primeiro, para que uma varredura que ignorasse o escopo as encontrasse antes das de A.
   function seed(): void {
     ctx.database.handle.exec(`
-      INSERT INTO projects (id, user_id, name, personal) VALUES
-        ('${id("PB", 1)}', 'user-b', 'diario', 1),
-        ('${id("PA", 1)}', 'user-a', 'diario', 1);
+      INSERT INTO projects (id, user_id, name, personal, glyph) VALUES
+        ('${id("PB", 1)}', 'user-b', 'diario', 1, 'wave'),
+        ('${id("PA", 1)}', 'user-a', 'diario', 1, 'wave');
       INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
         ('${B_TASK}', '${id("PB", 1)}', 'user-b', 'human', 'common', NULL, 'Segredo do B', '2026-09-15T12:00:00.000Z'),
         ('${B_TRACKED}', '${id("PB", 1)}', 'user-b', 'human', 'common', 'todo', 'Tarefa do B', NULL),
@@ -149,7 +149,7 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
 
   test("tasks traz o nome do projeto da tarefa de pessoa, e o projeto de outro usuario nao aparece", async () => {
     ctx.database.handle.exec(`
-      INSERT INTO projects (id, user_id, name) VALUES ('${id("PA", 2)}', 'user-a', 'braid'), ('${id("PB", 2)}', 'user-b', 'segredo-do-b');
+      INSERT INTO projects (id, user_id, name, glyph) VALUES ('${id("PA", 2)}', 'user-a', 'braid', 'knot'), ('${id("PB", 2)}', 'user-b', 'segredo-do-b', 'knot');
       UPDATE tasks SET project_id = '${id("PA", 2)}' WHERE id = '${A_TRACKED}';
       UPDATE tasks SET project_id = '${id("PB", 2)}' WHERE id = '${B_TRACKED}';
     `);

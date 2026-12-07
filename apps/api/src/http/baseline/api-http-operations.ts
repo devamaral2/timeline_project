@@ -55,6 +55,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
 
   { method: "GET", path: "/api/projects", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/projects", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/projects/mark-catalog", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/projects/{projectId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PATCH", path: "/api/projects/{projectId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
 

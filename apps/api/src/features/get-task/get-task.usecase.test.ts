@@ -188,5 +188,8 @@ test("returns the project of the task, which is the personal project while nothi
     id: `personal-${actor.userId}`,
     name: "diario",
     personal: true,
+    glyph: "wave",
+    glyphChosen: false,
+    hue: null,
   });
 });

@@ -7,7 +7,10 @@
   "project": {
     "id": "project-skills",
     "name": "agent-skills",
-    "personal": false
+    "personal": false,
+    "glyph": "cluster",
+    "hue": 338,
+    "glyphChosen": false
   },
   "situation": "to_review",
   "sessionId": "req-first",

@@ -10,11 +10,13 @@ HttpApiClient::HttpApiClient(const QString &baseUrl, QObject *parent)
     : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {}
 
 void HttpApiClient::send(const QByteArray &method, const QString &path, const QJsonValue &body, const QString &token,
-                         std::function<void(const Raw &)> done) {
+                         std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch) {
     QNetworkRequest request(QUrl(m_baseUrl + path));
     request.setTransferTimeout(15000);
     if (!token.isEmpty())
         request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    if (!ifNoneMatch.isEmpty())
+        request.setRawHeader("If-None-Match", ifNoneMatch);
     QByteArray payload;
     if (!body.isNull() && !body.isUndefined()) {
         request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -75,26 +77,29 @@ HttpApiClient::Result HttpApiClient::resultFor(const Raw &raw) {
 }
 
 void HttpApiClient::call(const QByteArray &method, const QString &path, const QJsonValue &body,
-                         std::function<void(const Result &)> done) {
-    authed(method, path, body, 0, std::move(done));
+                         std::function<void(const Result &)> done, const QByteArray &ifNoneMatch) {
+    authed(method, path, body, 0, std::move(done), ifNoneMatch);
 }
 
 void HttpApiClient::authed(const QByteArray &method, const QString &path, const QJsonValue &body, int attempt,
-                           std::function<void(const Result &)> done) {
+                           std::function<void(const Result &)> done, const QByteArray &ifNoneMatch) {
     const QString token = m_session.accessToken;
-    send(method, path, body, token, [=](const Raw &raw) {
-        if (raw.status == 401 && attempt == 0 && m_session.isValid()) {
-            renew(token, [=](const ApiError &error) {
-                if (!error.ok()) {
-                    done(Result{error, {}});
-                    return;
-                }
-                authed(method, path, body, 1, done);
-            });
-            return;
-        }
-        done(resultFor(raw));
-    });
+    send(
+        method, path, body, token,
+        [=](const Raw &raw) {
+            if (raw.status == 401 && attempt == 0 && m_session.isValid()) {
+                renew(token, [=](const ApiError &error) {
+                    if (!error.ok()) {
+                        done(Result{error, {}});
+                        return;
+                    }
+                    authed(method, path, body, 1, done, ifNoneMatch);
+                });
+                return;
+            }
+            done(resultFor(raw));
+        },
+        ifNoneMatch);
 }
 
 // Renews the token pair once for everybody who got a 401. A caller whose
@@ -380,4 +385,20 @@ void HttpApiClient::reportLocalChat(const QString &sessionId, const LocalChatRep
          [done](const Result &result) {
              done({result.error, result.error.ok() ? LocalChatResult::fromJson(result.json.object()) : LocalChatResult()});
          });
+}
+
+// ---- Project mark (ticket 298) ----
+
+void HttpApiClient::markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) {
+    // The route's ETag is the version in quotes.
+    const QByteArray held = version.isEmpty() ? QByteArray() : '"' + version.toUtf8() + '"';
+    call(
+        "GET", "/api/projects/mark-catalog", QJsonValue(),
+        [done](const Result &result) {
+            if (result.error.status == 304)
+                done({{}, {true, {}}});
+            else
+                done({result.error, {false, result.json.object()}});
+        },
+        held);
 }

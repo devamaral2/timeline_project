@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentTraceDto, TaskDto, RequestDto } from "@repo/contracts";
-import { projectGlyphId } from "@repo/theme";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
+import { projectFixture } from "@/test/project-fixture";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back: vi.fn(), replace: vi.fn() }) }));
@@ -189,17 +189,14 @@ test("Informações mostra o início com o tempo decorrido e 'ainda não conclu�
 });
 
 test("o detalhe do pedido mostra o projeto como primeira linha das Informações, só para leitura, e não no cabeçalho", async () => {
-  install([agentTask({ project: { id: "p-tp", name: "timeline_project", personal: false } })], [agentRequest()]);
+  install([agentTask({ project: projectFixture("p-tp", "timeline_project") })], [agentRequest()]);
   renderPage();
   await loaded();
 
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).getByText("Projeto")).toBeInTheDocument();
   expect(within(info).getByText("timeline_project")).toBeInTheDocument();
-  expect(info.querySelector("[data-project-mark]")).toHaveAttribute(
-    "data-project-glyph",
-    projectGlyphId({ name: "timeline_project", personal: false }),
-  );
+  expect(info.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", "sun");
   expect(within(info).getByText("Projeto").compareDocumentPosition(within(info).getByText("Início"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(within(info).queryByRole("button", { name: /timeline_project/ })).not.toBeInTheDocument();
   const top = screen.getByRole("region", { name: "Resumo da tarefa" });

@@ -42,6 +42,7 @@ public:
     void createProject(const QString &name, ApiCallback<Project> done) override;
     void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
                          ApiCallback<LocalChatResult> done) override;
+    void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) override;
 
 protected:
     // What an authenticated call hands back before a method parses it. Methods
@@ -50,9 +51,10 @@ protected:
         ApiError error;
         QJsonDocument json;
     };
-    // `body` is sent as JSON when it is not null (an empty object counts).
+    // `body` is sent as JSON when it is not null (an empty object counts);
+    // `ifNoneMatch`, when given, makes the read conditional.
     void call(const QByteArray &method, const QString &path, const QJsonValue &body,
-              std::function<void(const Result &)> done);
+              std::function<void(const Result &)> done, const QByteArray &ifNoneMatch = {});
 
 private:
     void agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
@@ -65,9 +67,9 @@ private:
         QString message;
     };
     void send(const QByteArray &method, const QString &path, const QJsonValue &body, const QString &token,
-              std::function<void(const Raw &)> done);
+              std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch = {});
     void authed(const QByteArray &method, const QString &path, const QJsonValue &body, int attempt,
-                std::function<void(const Result &)> done);
+                std::function<void(const Result &)> done, const QByteArray &ifNoneMatch);
     void renew(const QString &rejectedToken, std::function<void(const ApiError &)> done);
     void finishRefresh(const ApiError &error);
     static ApiError errorFor(const Raw &raw);

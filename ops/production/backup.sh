@@ -11,10 +11,10 @@ mkdir -p "$DEST"
 
 # A API e o auth em SQLite (ADR 0024 e 0025): copia consistente com o banco no ar (`VACUUM INTO`, nunca o arquivo e o
 # `-wal` soltos), conferida com `integrity_check` antes de sair do pod. O primeiro deploy do SQLite ainda nao tem o arquivo.
-# Uso: backup_sqlite <deployment> <variavel do caminho> <arquivo de saida>; devolve 3 quando o pod ainda nao tem banco.
-backup_sqlite() {
-  local app=$1 variable=$2 output=$3
-  timeout 600 kubectl -n braid exec deploy/"$app" -- env DB_VAR="$variable" node -e '
+# Uso: copy_sqlite <alvo do exec> <variavel do caminho> <arquivo de saida>; devolve 3 quando o alvo nao tem banco.
+copy_sqlite() {
+  local target=$1 variable=$2 output=$3
+  timeout 600 kubectl -n braid exec "$target" -- env DB_VAR="$variable" node -e '
     const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
     const fs = process.getBuiltinModule("node:fs");
     const source = process.env[process.env.DB_VAR];
@@ -22,6 +22,7 @@ backup_sqlite() {
     const target = "/data/.backup.sqlite";
     fs.rmSync(target, { force: true });
     const db = new DatabaseSync(source, { readOnly: true });
+    db.exec("PRAGMA busy_timeout = 30000");
     db.prepare("VACUUM INTO ?").run(target);
     db.close();
     const copy = new DatabaseSync(target, { readOnly: true });
@@ -29,7 +30,82 @@ backup_sqlite() {
     copy.close();
     if (result !== "ok") { console.error("integrity_check: " + result); process.exit(1); }
   ' || return $?
-  timeout 600 kubectl -n braid exec deploy/"$app" -- sh -c 'cat /data/.backup.sqlite && rm -f /data/.backup.sqlite' > "$DEST/$output"
+  timeout 600 kubectl -n braid exec "$target" -- sh -c 'cat /data/.backup.sqlite && rm -f /data/.backup.sqlite' > "$DEST/$output"
+}
+
+HELPER_POD=""
+remove_helper() {
+  [[ -z "$HELPER_POD" ]] || kubectl -n braid delete pod "$HELPER_POD" --ignore-not-found --wait=false >&2 || true
+  HELPER_POD=""
+}
+trap remove_helper EXIT
+
+# Sem container onde entrar (uma migration que falha na subida deixa o pod reiniciando), o backup parava o deploy e a
+# correcao nunca era publicada. Um pod auxiliar monta o mesmo volume, com a imagem que o deployment ja usa, e faz a
+# mesma copia. O deployment nao e tocado: quem troca o pod quebrado e o `kubectl apply` do deploy. O rotulo fica fora
+# dos seletores dos Services. Sem `nodeName`: o PV do local-path ja prende o pod ao no do volume, e o ReadWriteOnce
+# deixa dois pods do mesmo no monta-lo. Roda dentro de um `if`, onde o `set -e` nao vale: cada passo devolve o proprio
+# erro.
+copy_from_volume() {
+  local app=$1 variable=$2 output=$3 image path rc=0
+  local container="{.spec.template.spec.containers[?(@.name==\"$app\")]"
+  image=$(kubectl -n braid get deployment "$app" -o jsonpath="$container.image}") || return 1
+  path=$(kubectl -n braid get deployment "$app" -o jsonpath="$container.env[?(@.name==\"$variable\")].value}") || return 1
+  # Sem o caminho, o pod auxiliar diria "sem banco" e o backup seria pulado.
+  [[ -n "$image" && -n "$path" ]] || { echo "Deployment $app sem imagem ou sem $variable" >&2; return 1; }
+  HELPER_POD="backup-$app"
+  kubectl -n braid delete pod "$HELPER_POD" --ignore-not-found >&2 || return 1
+  kubectl apply -f - >&2 <<YAML || return 1
+apiVersion: v1
+kind: Pod
+metadata:
+  name: $HELPER_POD
+  namespace: braid
+  labels: {app: braid-backup}
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 1800
+  automountServiceAccountToken: false
+  securityContext: {fsGroup: 1000}
+  volumes:
+    - name: data
+      persistentVolumeClaim: {claimName: $app-data}
+  containers:
+    - name: backup
+      image: "$image"
+      imagePullPolicy: Never
+      command: ["sleep", "1800"]
+      env:
+        - {name: $variable, value: "$path"}
+      volumeMounts:
+        - {name: data, mountPath: /data}
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {cpu: 500m, memory: 512Mi}
+YAML
+  kubectl -n braid wait --for=condition=Ready "pod/$HELPER_POD" --timeout=300s >&2 || return 1
+  copy_sqlite "pod/$HELPER_POD" "$variable" "$output" || rc=$?
+  remove_helper
+  return "$rc"
+}
+
+# Nenhuma replica pronta. Se o kubectl nao responde, nao se conclui nada e a falha original vale.
+app_is_down() {
+  local ready
+  ready=$(kubectl -n braid get deployment "$1" -o jsonpath='{.status.readyReplicas}') || return 1
+  [[ -z "$ready" || "$ready" == 0 ]]
+}
+
+# Uso: backup_sqlite <deployment> <variavel do caminho> <arquivo de saida>; devolve 3 quando ainda nao ha banco.
+# Com a aplicacao no ar, uma copia que falha para o deploy: o volume so e usado quando ela esta fora do ar.
+backup_sqlite() {
+  local app=$1 variable=$2 output=$3 rc=0
+  copy_sqlite "deploy/$app" "$variable" "$output" || rc=$?
+  if [[ $rc -eq 0 || $rc -eq 3 ]] || ! app_is_down "$app"; then
+    return "$rc"
+  fi
+  echo "::warning title=Backup pelo volume::$app fora do ar (exec falhou com $rc); copiando o volume por um pod auxiliar." >&2
+  copy_from_volume "$app" "$variable" "$output"
 }
 SQLITE_ARCHIVE=()
 for spec in "api API_DATABASE_PATH api.sqlite" "auth AUTH_DATABASE_PATH auth.sqlite"; do

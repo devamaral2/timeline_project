@@ -101,8 +101,8 @@ Item {
                             visible: !tabItem.modelData.running && tabItem.modelData.projectName !== ""
                             anchors.centerIn: parent
                             size: 13
-                            projectName: tabItem.modelData.projectName
-                            personal: tabItem.modelData.personal
+                            glyph: tabItem.modelData.projectGlyph
+                            hue: tabItem.modelData.projectHue
                         }
                         StatusDot {
                             visible: !tabItem.modelData.running && tabItem.modelData.projectName === ""

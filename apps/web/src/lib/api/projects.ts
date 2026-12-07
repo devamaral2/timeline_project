@@ -1,4 +1,4 @@
-import type { ProjectDetailDto, ProjectDto, ProjectInfoDto, UpdateProjectInput } from "@repo/contracts";
+import type { ProjectDetailDto, ProjectDto, ProjectInfoDto, ProjectMarkCatalogDto, UpdateProjectInput } from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
@@ -7,7 +7,13 @@ export const projectsRoutes = {
   createProject: "POST /api/projects",
   getProject: "GET /api/projects/{projectId}",
   updateProjectDescription: "PATCH /api/projects/{projectId}",
+  getProjectMarkCatalog: "GET /api/projects/mark-catalog",
 } as const;
+
+/** O catalogo da marca do projeto; `undefined` quando `knownVersion` ainda e a atual. */
+export function getProjectMarkCatalog(knownVersion?: string): Promise<ProjectMarkCatalogDto | undefined> {
+  return apiRequest<ProjectMarkCatalogDto | undefined>("GET", "/api/projects/mark-catalog", { ifNoneMatch: knownVersion });
+}
 
 /** Os projetos do usuario: `diario` primeiro e os outros por nome. */
 export function listProjects(): Promise<ProjectDto[]> {

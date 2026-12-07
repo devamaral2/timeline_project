@@ -4,6 +4,7 @@ import type { TaskDto } from "@repo/contracts";
 import { createFakeApi } from "@/test/fake-api";
 import { projectsArea } from "@/test/fake-api/projects";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { projectFixture } from "@/test/project-fixture";
 
 const route = vi.hoisted(() => ({ pathname: "/user-1/tarefas" }));
 vi.mock("next/navigation", () => ({
@@ -49,7 +50,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const TP = { id: "project-tp", name: "timeline_project", personal: false };
+const TP = projectFixture("project-tp", "timeline_project");
 
 /** Uma execução de agente; `minute` define o início (quanto maior, mais recente). */
 function run(id: string, name: string, minute: number, overrides: Partial<TaskDto> = {}): TaskDto {

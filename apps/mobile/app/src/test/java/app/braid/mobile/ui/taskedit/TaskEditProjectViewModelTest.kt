@@ -52,10 +52,10 @@ import java.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskEditProjectViewModelTest {
     private val now = Instant.parse("2026-09-14T15:30:45.123Z")
-    private val timeline = Project("project-timeline", "timeline_project", personal = false)
-    private val skills = Project("project-skills", "agent-skills", personal = false)
-    private val personal = Project("project-personal", "diario", personal = true)
-    private val created = Project("project-new", "braid", personal = false)
+    private val timeline = Project("project-timeline", "timeline_project", personal = false, glyph = "sun", hue = 227)
+    private val skills = Project("project-skills", "agent-skills", personal = false, glyph = "cluster", hue = 338)
+    private val personal = Project("project-personal", "diario", personal = true, glyph = "wave")
+    private val created = Project("project-new", "braid", personal = false, glyph = "benzene", hue = 4)
 
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph

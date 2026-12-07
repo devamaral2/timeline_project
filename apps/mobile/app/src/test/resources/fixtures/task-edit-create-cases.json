@@ -97,7 +97,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "glyphChosen": false,
+        "hue": 227
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -131,7 +134,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
       }
     },
     "now": "2026-09-14T15:30:45.123Z",

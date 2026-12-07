@@ -12,7 +12,7 @@ export interface SqliteTestContext {
   path: string;
   /** SQL de conferencia com `$1`, `$2`..., no formato do `pool.query` do `pg` (sempre pelo escritor). */
   query<T = Record<string, unknown>>(text: string, params?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number }>;
-  /** Apaga os dados de todas as tabelas, menos o catalogo global de exercicios que a migration semeia. */
+  /** Apaga os dados de todas as tabelas, menos os catalogos que as migrations semeiam (exercicios e marca do projeto). */
   reset(): Promise<void>;
   stop(): Promise<void>;
 }

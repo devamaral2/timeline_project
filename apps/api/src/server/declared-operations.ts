@@ -5,6 +5,7 @@ import { setConversationProjectOperation } from "../features/set-conversation-pr
 import { createArtifactOperation } from "../features/create-artifact/create-artifact.route";
 import { createProjectOperation } from "../features/create-project/create-project.route";
 import { getProjectOperation } from "../features/get-project/get-project.route";
+import { getProjectMarkCatalogOperation } from "../features/get-project-mark-catalog/get-project-mark-catalog.route";
 import { updateProjectOperation } from "../features/update-project/update-project.route";
 import { createRecurrenceOperation } from "../features/create-recurrence/create-recurrence.route";
 import { createTaskOperation } from "../features/create-task/create-task.route";
@@ -79,6 +80,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   deleteTaskOperation,
   listProjectsOperation,
   createProjectOperation,
+  getProjectMarkCatalogOperation,
   getProjectOperation,
   updateProjectOperation,
   suggestTagsOperation,

@@ -14,7 +14,7 @@ using testsupport::Harness;
 namespace {
 
 const Project kDiario{"01PROJDIARIO", "diario", true};
-const Project kCasa{"01PROJCASA", "Casa", false};
+const Project kCasa{"01PROJCASA", "Casa", false, "pentagon", 196};
 const QString kSession = "5e55a10e-0288-4288-8288-000000000288";
 
 QString textOf(QQuickItem *from, const QString &name) {
@@ -568,7 +568,9 @@ private slots:
         QCOMPARE(textOf(l.h.window()->contentItem(), "chatTabTitle_0"), QString("New chat task"));
         QVERIFY(!l.h.find("chatTabClaude_0"));
         QTRY_VERIFY(laidOut(l.h, "chatTabProject_0"));
-        QCOMPARE(l.h.find("chatTabProject_0")->property("projectName").toString(), QString("Casa"));
+        // The mark of the project.
+        QCOMPARE(l.h.find("chatTabProject_0")->property("glyph").toString(), kCasa.glyph);
+        QCOMPARE(l.h.find("chatTabProject_0")->property("hue").toInt(), kCasa.hue);
         // The right bar names the project, not the folder.
         QTRY_COMPARE(textOf(l.h.window()->contentItem(), "rightBarItem-project-label"), QString("Casa"));
         QCOMPARE(textOf(l.h.window()->contentItem(), "chatWelcomeTitle"), QString("New chat task"));

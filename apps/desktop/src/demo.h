@@ -40,6 +40,8 @@ void probe(const QUrl &url, std::function<void(bool)> done);
 // The conversation the demo shows when started with --open-tool.
 extern const char *const kConversationId;
 extern const char *const kConversationProject;
+// Its project, with the mark the made-up server gives it (as seed() lists it).
+Project conversationProject();
 
 // Ticket 266: made-up folders, files and git state under every demo worktree
 // (for the Files panel), and a console session played on the fake runner (for

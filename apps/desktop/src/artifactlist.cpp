@@ -133,6 +133,8 @@ void ArtifactList::rebuild() {
                             {"type", artifact.type},
                             {"projectName", artifact.projectName},
                             {"personal", artifact.personal},
+                            {"projectGlyph", artifact.projectGlyph},
+                            {"projectHue", artifact.projectHue},
                             {"snippet", snippet}};
     }
     if (rows == m_rows)

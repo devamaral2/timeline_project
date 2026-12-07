@@ -7,8 +7,10 @@ import {
   Task,
   TaskRevisionConflictError,
 } from "../../../domain";
+import { ProjectPlan } from "../../../api-core/projects/project-plan";
 import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
+import { insertProject } from "../projects/insert-project";
 import { SqliteProjectQuery } from "../projects/sqlite-project.query";
 import { SqliteProjectRepository } from "../projects/sqlite-project.repository";
 import { ensurePersonalProject } from "../projects/resolve-project";
@@ -35,6 +37,9 @@ interface ProjectRow extends Record<string, unknown> {
   name: string;
   personal: boolean;
 }
+
+const DIARIO_MARK = { glyph: "wave", glyphChosen: false, hue: null };
+const BRAID_MARK = { glyph: "benzene", glyphChosen: false, hue: 4 };
 
 describe("projetos", () => {
   let ctx: SqliteTestContext;
@@ -101,7 +106,7 @@ describe("projetos", () => {
 
   async function otherProject(userId: string, name: string): Promise<string> {
     const id = ulid();
-    await run("INSERT INTO projects (id, user_id, name) VALUES ($1, $2, $3)", [id, userId, name]);
+    await ctx.db.transaction((tx) => insertProject(tx, { id, userId, name, personal: false }));
     return id;
   }
 
@@ -243,7 +248,7 @@ describe("projetos", () => {
       const first = await query.list(USER);
       const again = await query.list(USER);
 
-      expect(first).toEqual([{ id: (await personalOf(USER)).id, name: "diario", personal: true }]);
+      expect(first).toEqual([{ id: (await personalOf(USER)).id, name: "diario", personal: true, ...DIARIO_MARK }]);
       expect(again).toEqual(first);
       expect(await projectsOf(USER)).toHaveLength(1);
     });
@@ -272,12 +277,12 @@ describe("projetos", () => {
       const found = await cards.cardsOf([task.id, other.id]);
 
       expect(found.map((card) => card.project)).toEqual([
-        { id: personal.id, name: "diario", personal: true },
-        { id: braid, name: "braid", personal: false },
+        { id: personal.id, name: "diario", personal: true, ...DIARIO_MARK },
+        { id: braid, name: "braid", personal: false, ...BRAID_MARK },
       ]);
       expect(Object.fromEntries(await query.ofTasks([task.id, other.id]))).toEqual({
-        [task.id]: { id: personal.id, name: "diario", personal: true },
-        [other.id]: { id: braid, name: "braid", personal: false },
+        [task.id]: { id: personal.id, name: "diario", personal: true, ...DIARIO_MARK },
+        [other.id]: { id: braid, name: "braid", personal: false, ...BRAID_MARK },
       });
     });
 
@@ -288,17 +293,52 @@ describe("projetos", () => {
         id: (await personalOf(USER)).id,
         name: "diario",
         personal: true,
+        ...DIARIO_MARK,
       });
       expect((await store.list(USER, 10)).map((request) => request.project.personal)).toEqual([true]);
+    });
+
+    test("o cartao, o pedido e o artefato trazem a marca escolhida", async () => {
+      const braid = await otherProject(USER, "braid");
+      await projects.update(USER, braid, { glyph: "rocket", color: "neutral" });
+      const { requestId } = await store.start({ userId: USER, route: "steps", text: "x", projectId: braid, job: "request-dispatch" });
+      const chosen = { id: braid, name: "braid", personal: false, glyph: "rocket", glyphChosen: true, hue: null, color: "neutral" };
+
+      expect((await cards.cardsOf([requestId]))[0]?.project).toEqual(chosen);
+      expect((await store.find(requestId))?.project).toEqual(chosen);
+      expect((await query.byIds([braid])).get(braid)).toEqual(chosen);
+    });
+  });
+
+  describe("todo caminho que cria projeto grava a marca automatica", () => {
+    const marksOf = async (userId: string) =>
+      Object.fromEntries((await query.list(userId)).map(({ name, glyph, glyphChosen, hue }) => [name, [glyph, glyphChosen, hue]]));
+
+    test("o diario na primeira necessidade e a criacao explicita", async () => {
+      await tasks.save(trackedTask(USER, "Ler"));
+      await projects.create(USER, "🚀 Foguete");
+
+      expect(await marksOf(USER)).toEqual({ diario: ["wave", false, null], "🚀 Foguete": ["house", false, 330] });
+    });
+
+    test("o nome dito no chat, gravado no lote do agente", async () => {
+      const plan = new ProjectPlan(await query.list(USER));
+      const projectId = plan.idOf("Educação") as string;
+      const task = trackedTask(USER, "Estudar", { projectId });
+
+      await writer.commit({ userId: USER, projects: plan.created, tasks: [{ op: "create", entity: task }], artifacts: [] });
+
+      expect(await marksOf(USER)).toEqual({ diario: ["wave", false, null], "Educação": ["spark", false, 303] });
+      expect((await cards.cardsOf([task.id]))[0]?.project).toMatchObject({ id: projectId, glyph: "spark", hue: 303 });
     });
   });
   describe("criar um projeto", () => {
     test("grava o projeto do usuario, que passa a aparecer na lista depois do personal", async () => {
       const created = await projects.create(USER, "timeline_project");
 
-      expect(created).toEqual({ id: expect.any(String), name: "timeline_project", personal: false });
+      expect(created).toEqual({ id: expect.any(String), name: "timeline_project", personal: false, glyph: "sun", glyphChosen: false, hue: 227 });
       expect(await query.list(USER)).toEqual([
-        { id: (await personalOf(USER)).id, name: "diario", personal: true },
+        { id: (await personalOf(USER)).id, name: "diario", personal: true, ...DIARIO_MARK },
         created,
       ]);
     });
@@ -319,7 +359,7 @@ describe("projetos", () => {
 
       // A recusa desfaz tudo; o personal de verdade nasce na primeira necessidade, sem esbarrar num "Personal" criado antes.
       expect(await projectsOf(USER)).toEqual([]);
-      expect(await query.list(USER)).toEqual([{ id: expect.any(String), name: "diario", personal: true }]);
+      expect(await query.list(USER)).toEqual([{ id: expect.any(String), name: "diario", personal: true, ...DIARIO_MARK }]);
     });
 
     test("duas criacoes do mesmo nome ao mesmo tempo: uma vale e a outra e recusada", async () => {
@@ -347,7 +387,7 @@ describe("projetos", () => {
       await tasks.save(task);
 
       expect((await projectOfTask(task.id)).id).toBe(braid);
-      expect((await cards.cardsOf([task.id]))[0]?.project).toEqual({ id: braid, name: "braid", personal: false });
+      expect((await cards.cardsOf([task.id]))[0]?.project).toEqual({ id: braid, name: "braid", personal: false, ...BRAID_MARK });
     });
 
     test("o projeto de outro usuario e recusado, e nada e gravado", async () => {

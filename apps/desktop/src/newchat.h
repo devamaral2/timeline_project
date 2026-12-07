@@ -33,7 +33,7 @@ class Workspace;
 class NewChat : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool open READ isOpen NOTIFY openChanged)
-    // [{id, name, personal, linked, folder, missing}] as the server lists them (the personal one
+    // [{id, name, personal, glyph, hue, linked, folder, missing}] as the server lists them (the personal one
     // first): `folder` is the short path of the folder linked on this computer, `missing` when it is gone.
     Q_PROPERTY(QVariantList projects READ projects NOTIFY projectsChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY projectsChanged)

@@ -13,7 +13,7 @@ test("a migration de glifo e cor do projeto preserva projetos existentes com NUL
     INSERT INTO projects (id, user_id, name, personal) VALUES ('d1', 'user-1', 'diario', 1), ('casa', 'user-1', 'Casa', 0);
   `);
 
-  migrateDatabase(db, { migrations });
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
   const initial = db.prepare("SELECT id, glyph, color FROM projects ORDER BY id").all();
   expect(initial.map((row) => ({ ...(row as object) }))).toEqual([

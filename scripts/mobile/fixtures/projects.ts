@@ -11,7 +11,7 @@ const list = [PERSONAL_PROJECT, ACAI_PROJECT, AGENT_SKILLS_PROJECT, TIMELINE_PRO
 export function projectsFixtures(): Record<string, unknown> {
   return {
     "projects-list": projectSchema.array().parse(list),
-    "projects-created": projectSchema.parse({ id: "project-new", name: "braid", personal: false }),
+    "projects-created": projectSchema.parse({ id: "project-new", name: "braid", personal: false, glyph: "benzene", glyphChosen: false, hue: 4 }),
     "projects-create-input": createProjectInputSchema.parse({ name: "braid" }),
   };
 }

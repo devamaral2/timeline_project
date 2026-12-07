@@ -8,7 +8,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "createdAt": "2026-09-14T14:48:00.000Z",
     "updatedAt": "2026-09-14T14:48:00.000Z",
@@ -32,7 +35,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "createdAt": "2026-09-14T14:48:00.000Z",
     "updatedAt": "2026-09-14T14:48:00.000Z",
@@ -49,7 +55,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "createdAt": "2026-09-14T14:48:00.000Z",
     "updatedAt": "2026-09-14T14:48:00.000Z",
@@ -66,7 +75,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "createdAt": "2026-09-14T14:48:00.000Z",
     "updatedAt": "2026-09-14T14:48:00.000Z",
@@ -82,7 +94,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "createdAt": "2026-09-14T14:48:00.000Z",
     "updatedAt": "2026-09-14T14:48:00.000Z",

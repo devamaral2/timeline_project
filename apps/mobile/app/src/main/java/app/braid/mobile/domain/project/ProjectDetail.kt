@@ -4,9 +4,17 @@ import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.task.TaskCard
 import java.time.Instant
 
+/** A marca que o projeto tem sem escolha da pessoa, como o servidor a resolve. */
+data class AutomaticProjectMark(
+    val glyph: String,
+    val hue: Int?,
+)
+
 /** O projeto com a descrição e as datas (`projectInfoSchema`). */
 data class ProjectInfo(
     val project: Project,
+    /** Nula no servidor de antes da marca em uso. */
+    val automatic: AutomaticProjectMark?,
     /** Vazia enquanto a pessoa não escreve. */
     val description: String,
     val createdAt: Instant,

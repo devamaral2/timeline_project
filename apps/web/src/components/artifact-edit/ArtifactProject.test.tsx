@@ -5,6 +5,7 @@ import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 import { FAKE_PERSONAL_PROJECT, projectsArea } from "@/test/fake-api/projects";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { projectFixture } from "@/test/project-fixture";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -20,7 +21,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 
 const { EditNoteRoute, NewNoteRoute } = await import("@/components/new-item/NewItemRoutes");
 
-const CASA: ProjectDto = { id: "project-casa", name: "Casa", personal: false };
+const CASA: ProjectDto = projectFixture("project-casa", "Casa");
 
 let api: FakeApi;
 

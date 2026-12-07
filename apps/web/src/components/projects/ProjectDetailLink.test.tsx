@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
+import { projectFixture } from "@/test/project-fixture";
 import { ProjectDetailLink } from "./ProjectDetailLink";
 
-const project = { id: "p2", name: "Casa", personal: false };
+const project = projectFixture("p2", "Casa");
 afterEach(() => setReadOnly(false));
 
 test("a linha do projeto abre os detalhes dele e leva de onde se saiu", () => {

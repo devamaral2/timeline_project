@@ -99,7 +99,7 @@ describe("servidor Fastify", () => {
     const projects = await call("GET", "/api/projects", { headers: session(user) });
     expect(projects.status).toBe(200);
     expect(projects.json).toEqual([
-      { id: expect.any(String), name: "diario", personal: true },
+      { id: expect.any(String), name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null },
       project.json,
     ]);
 

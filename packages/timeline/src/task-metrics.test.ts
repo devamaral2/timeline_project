@@ -25,7 +25,7 @@ function task(startedAt: string, estimatedFinishAt: string | null): AgendaTaskCa
     notifyOffsetsMinutes: [],
     name: "tarefa",
     description: "",
-    project: { id: "project-1", name: "diario", personal: true },
+    project: { id: "project-1", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null },
     startedAt,
     estimatedFinishAt: estimatedFinishAt ?? undefined,
     tags: [],

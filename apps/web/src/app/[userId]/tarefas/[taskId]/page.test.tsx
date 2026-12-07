@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { TaskDto } from "@repo/contracts";
-import { projectGlyphId } from "@repo/theme";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
+import { projectFixture } from "@/test/project-fixture";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back: vi.fn(), replace: vi.fn() }) }));
@@ -250,16 +250,13 @@ test("o menu Mais ações leva à rota de edição", async () => {
 });
 
 test("o detalhe da tarefa mostra o projeto, só para leitura", async () => {
-  install([training({ project: { id: "p-tp", name: "timeline_project", personal: false } })]);
+  install([training({ project: projectFixture("p-tp", "timeline_project") })]);
   renderPage();
 
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).getByText("Projeto")).toBeInTheDocument();
   expect(within(info).getByText("timeline_project")).toBeInTheDocument();
-  expect(info.querySelector("[data-project-mark]")).toHaveAttribute(
-    "data-project-glyph",
-    projectGlyphId({ name: "timeline_project", personal: false }),
-  );
+  expect(info.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", "sun");
   expect(within(info).queryByRole("button", { name: /projeto/i })).not.toBeInTheDocument();
 });
 
