@@ -31,6 +31,8 @@ public:
     // The one account that can sign in.
     void setAccount(const UserInfo &user, const QString &password);
     void setProjects(const QList<Project> &projects) { m_projects = projects; }
+    // Ticket 298: what GET /api/projects/mark-catalog answers; without one it is a 404.
+    void setMarkCatalog(const QJsonObject &catalog) { m_markCatalog = catalog; }
     // Chat (ticket 263): conversations the server already has; `std::nullopt`
     // options answer 404 like a server with no provider key.
     void setRequests(const QList<RequestDto> &requests);
@@ -104,6 +106,8 @@ public:
     // Ticket 285: POST /api/projects with the server's rules (trimmed name of 1 to 60 characters,
     // 409 for a name the user has, whatever the case, and for `diario`, 400 for a bad one).
     void createProject(const QString &name, ApiCallback<Project> done) override;
+    // A 304 (`notModified`) when `version` is the one seeded.
+    void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) override;
     // The projects the server holds now (setProjects and what createProject added).
     QList<Project> projects() const { return m_projects; }
 
@@ -160,6 +164,7 @@ private:
     UserInfo m_user;
     QString m_password;
     QList<Project> m_projects;
+    QJsonObject m_markCatalog;
     QList<RequestDto> m_requests;
     ModelOptions m_modelOptions;
     QList<ArtifactChoice> m_artifactChoices;

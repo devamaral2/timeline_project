@@ -65,7 +65,7 @@ private:
 // `activeTurns` (see Turn::toVariant: steps, trace.entries, entities, answeredBy).
 class Chat : public QObject {
     Q_OBJECT
-    // Tabs: [{key, id, title, running, active, projectName, personal, route}].
+    // Tabs: [{key, id, title, running, active, projectName, personal, projectGlyph, projectHue, route}].
     Q_PROPERTY(QVariantList tabs READ tabs NOTIFY tabsChanged)
     Q_PROPERTY(QString activeKey READ activeKey NOTIFY activeChanged)
     Q_PROPERTY(int activeIndex READ activeIndex NOTIFY activeChanged)

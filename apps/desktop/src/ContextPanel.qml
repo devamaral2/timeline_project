@@ -62,10 +62,11 @@ Rectangle {
                     percent: inspector.contextPercent
                 }
                 ProjectGlyph {
+                    objectName: "contextPanelProject"
                     visible: root.tool === "project" && inspector.projectName !== "" && !inspector.claudeActive
                     size: 15
-                    projectName: inspector.projectName
-                    personal: inspector.projectPersonal
+                    glyph: inspector.projectGlyph
+                    hue: inspector.projectHue
                 }
                 Icon {
                     visible: root.tool === "project" && (inspector.projectName === "" || inspector.claudeActive)

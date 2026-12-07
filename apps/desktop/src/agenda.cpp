@@ -157,6 +157,8 @@ void Agenda::rebuild() {
                             {"kind", block.kind},
                             {"projectName", block.projectName},
                             {"personal", block.personal},
+                            {"projectGlyph", block.projectGlyph},
+                            {"projectHue", block.projectHue},
                             {"allDay", allDay},
                             {"start", from},
                             {"end", to},

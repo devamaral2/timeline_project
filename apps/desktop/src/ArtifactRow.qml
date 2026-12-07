@@ -78,7 +78,8 @@ Rectangle {
                     objectName: "artifactProject"
                     Layout.fillWidth: true
                     projectName: root.row ? root.row.projectName : ""
-                    personal: root.row ? root.row.personal : false
+                    glyph: root.row ? root.row.projectGlyph : ""
+                    hue: root.row ? root.row.projectHue : -1
                     size: 14
                     nameSize: theme.textBody
                     nameBold: false
