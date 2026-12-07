@@ -26,6 +26,7 @@ _STAGE_INDEX=0
 ENV_FILE="${ENV_FILE:-.env}"
 WRITTEN_ENV=()    # KEYs written to ENV_FILE this run
 WRITTEN_SECRET=() # secret NAMEs set this run
+SECRET_KEYS=" "   # KEYs captured with ask_secret
 SKIPPED=()        # things we couldn't do (e.g. gh missing)
 
 # _clear wipes the terminal so only the current step is on screen. No-op when
@@ -131,20 +132,41 @@ ask_secret() {
   printf '\n'
   if (( rc )) && [[ -z "$input" ]]; then return 1; fi
   [[ -z "$input" && -n "$current" ]] && input="$current"
+  SECRET_KEYS+="$key "
   printf -v "$key" '%s' "$input"
 }
 
 # write_env KEY VALUE upserts KEY='VALUE' into ENV_FILE (replaces any existing
 # line) and sets $KEY. Idempotent. Creates ENV_FILE at mode 0600; writes through
-# a symlink and keeps an existing file's mode.
+# a symlink and keeps an existing file's mode. The file is replaced only once the
+# new content is complete, and a secret never goes into a file others can read.
 write_env() {
-  local key="$1" value="$2" tmp sq="'\\''"
-  [[ -e "$ENV_FILE" ]] || (umask 077 && : > "$ENV_FILE")
-  tmp=$(mktemp)
-  grep -vE "^${key}=" "$ENV_FILE" > "$tmp" || true
-  printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$tmp"
-  cat "$tmp" > "$ENV_FILE"
-  rm -f "$tmp"
+  local key="$1" value="$2" target="$ENV_FILE" link tmp status=0 sq="'\\''"
+  while [[ -L "$target" ]]; do
+    link=$(readlink "$target")
+    [[ "$link" == /* ]] || link="$(dirname "$target")/$link"
+    target="$link"
+  done
+  [[ -e "$target" ]] || (umask 077 && : > "$target")
+  if [[ "$SECRET_KEYS" == *" $key "* && "$(ls -ld "$target" | cut -c5-10)" != "------" ]]; then
+    warn "$target can be read by others, so $key was not written. Run: chmod 600 $target"
+    return 1
+  fi
+  # Next to the target, so the final rename is atomic; the copy carries the mode over.
+  tmp=$(mktemp "$target.XXXXXX")
+  cp -p "$target" "$tmp" || status=1
+  if (( status == 0 )); then
+    grep -vE "^${key}=" "$target" > "$tmp" || status=$?
+    (( status == 1 )) && status=0 # no other line to keep
+  fi
+  if (( status == 0 )); then
+    printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$tmp" || status=1
+  fi
+  if (( status != 0 )) || ! mv -f "$tmp" "$target"; then
+    rm -f "$tmp"
+    warn "could not update $target, so it was left as it was"
+    return 1
+  fi
   printf -v "$key" '%s' "$value"
   WRITTEN_ENV+=("$key")
   printf '  %s✓ wrote%s %s → %s\n' "$GREEN" "$RESET" "$key" "$ENV_FILE"

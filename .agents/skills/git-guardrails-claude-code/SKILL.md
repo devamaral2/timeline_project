@@ -15,6 +15,8 @@ Sets up a PreToolUse hook that intercepts and blocks dangerous git commands befo
 - `git branch -D`
 - `git checkout .` / `git restore .`
 
+Git's global options (`git -C <dir> push`) and combined flags (`git clean -df`) are matched too. The hook needs `jq`, and blocks every command when it cannot read the input. It reads the command text only, so an alias, a script or a variable gets past it.
+
 When blocked, Claude sees a message telling it that it does not have authority to access these commands.
 
 ## Steps

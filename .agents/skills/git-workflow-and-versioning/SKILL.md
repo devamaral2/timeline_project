@@ -186,7 +186,7 @@ Agent starts work
     └── Feature complete → All commits form a clean history
 ```
 
-This pattern means you never lose more than one increment of work. If an agent goes off the rails, `git reset --hard HEAD` takes you back to the last successful state.
+This pattern means you never lose more than one increment of work, as long as you start from a clean tree (commit what was already there first). If an agent goes off the rails, undo only what the failed increment touched: `git restore <paths>` for the files it changed, and delete the ones it created. `git reset --hard HEAD` also discards every other uncommitted edit, so never run it while `git status` shows work that is not part of that increment.
 
 ## Change Summaries
 
