@@ -773,7 +773,6 @@ Item {
                 Rectangle {
                     id: routeChip
 
-                    visible: !root.claude
                     objectName: "composerRoute"
                     implicitWidth: routeRow.implicitWidth + 20
                     implicitHeight: 28
@@ -801,6 +800,7 @@ Item {
                         }
                         Text {
                             id: routeLabel
+                            objectName: "composerRouteLabel"
                             text: wording.routeName(chat.route)
                             color: theme.fg
                             font.pixelSize: theme.textBody

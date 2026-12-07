@@ -23,7 +23,6 @@ struct Fixture {
     Harness h;
     Fixture() {
         h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, ago(3));
-        QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
     }
     // The session is open in a terminal (somebody else's process).
     void openInTerminal() {
@@ -32,10 +31,10 @@ struct Fixture {
                                     {"name", "Fix the parser test"}, {"nameSource", "user"},
                                     {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
         h.claudeFolder.setLive(4343, h.claudeFolder.procStartOf(4343));
-        h.claudeSessions.refresh();
+        h.claudeStore.refresh();
     }
     void open() {
-        h.workspace.openClaudeSession(kSession);
+        h.chat.openClaudeSession(kSession, "Fix the parser test");
         QTRY_VERIFY(!h.chat.activeLoading());
     }
     // Types a message and sends it, through the setup check.
@@ -88,7 +87,7 @@ private slots:
     void theHistoryIsNotDrawnTwiceOnceTheProcessWritesToTheSameFile() {
         Fixture f;
         f.h.claudeCode.setAnswer(CLAUDE_STREAM("a_plain_text"));
-        f.h.workspace.openClaudeSession(kSession); // not waited for: the history is still being read
+        f.h.chat.openClaudeSession(kSession, "Fix the parser test"); // not waited for: the history is still being read
         const int saved = 2;
         f.say("one more");
         QTRY_VERIFY(!f.h.chat.activeRunning() && f.process() && !f.process()->userTexts().isEmpty());
@@ -96,26 +95,26 @@ private slots:
         // What the process would append to the transcript is not read back: the follower is gone.
         const QByteArray line =
             "{\"type\":\"user\",\"uuid\":\"u-from-file\",\"message\":{\"role\":\"user\",\"content\":\"one more\"}}\n";
-        QVERIFY(FakeClaudeFolder::append(f.h.claudeSessions.transcriptPath(kSession), line));
+        QVERIFY(FakeClaudeFolder::append(f.h.claudeStore.session(kSession).value("transcriptPath").toString(), line));
         QTest::qWait(300);
         QCOMPARE(f.h.chat.activeTurns().size(), saved + 1);
     }
 
-    void theProcessIsAnnouncedToTheCatalogAsOwnedSoTheSessionReadsAsOpenInCandeia() {
+    void theProcessOfTheTabIsItsOwnSoItsSessionIsNotOpenElsewhere() {
         Fixture f;
         f.open();
         f.say("hi");
         QTRY_COMPARE(f.h.claudeCode.processes().size(), 1);
         const qint64 pid = f.process()->pid();
-        // The registry file the real process would write (the catalog reads it, not the app).
+        // The registry file the real process would write (Claude Code writes it, the app only reads).
         f.h.claudeFolder.addRegistry("4343", pid,
                                      {{"sessionId", kSession}, {"cwd", kCwd}, {"entrypoint", "sdk-cli"}, {"status", "busy"},
                                       {"name", "Fix the parser test"}, {"nameSource", "user"},
                                       {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
         f.h.claudeFolder.setLive(pid, f.h.claudeFolder.procStartOf(pid));
-        f.h.claudeSessions.refresh();
-        QTRY_COMPARE(f.h.claudeSessions.session(kSession).value("origin").toString(), QString("candeia"));
-        QVERIFY(f.h.claudeSessions.session(kSession).value("open").toBool());
+        f.h.claudeStore.refresh();
+        QVERIFY(f.h.claudeStore.session(kSession).value("open").toBool());
+        QCOMPARE(f.h.claudeStore.session(kSession).value("pid").toLongLong(), pid);
         // Open here: no strip, and still writable.
         QCOMPARE(f.h.chat.activeClaude().value("banner").toBool(), false);
         QVERIFY(!f.h.chat.activeClaude().value("readOnly").toBool());
@@ -125,8 +124,8 @@ private slots:
         QVERIFY(f.process()->inputClosed());
         f.h.claudeFolder.removeRegistry(pid);
         f.h.claudeFolder.kill(pid);
-        f.h.claudeSessions.refresh();
-        QTRY_VERIFY(!f.h.claudeSessions.session(kSession).value("open").toBool());
+        f.h.claudeStore.refresh();
+        QTRY_VERIFY(!f.h.claudeStore.session(kSession).value("open").toBool());
     }
 
     void aSessionOpenInATerminalCannotBeWrittenToUntilItIsContinuedHere() {
@@ -296,7 +295,7 @@ private slots:
         QCOMPARE(f.process()->requests("interrupt").size(), 1);
         QCOMPARE(f.h.chat.tabs().first().toMap().value("kind").toString(), QString("task"));
         // The session is still there, saved.
-        QVERIFY(!f.h.claudeSessions.session(kSession).isEmpty());
+        QVERIFY(!f.h.claudeStore.session(kSession).isEmpty());
     }
 
     void escDismissesTheConfirmationBeforeAnythingElse() {

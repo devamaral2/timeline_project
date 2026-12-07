@@ -91,37 +91,21 @@ Item {
                         PulseDot {
                             id: pulse
 
-                            visible: tabItem.modelData.running && !tabItem.modelData.isClaude
+                            visible: tabItem.modelData.running
                             anchors.centerIn: parent
                             width: 8
                             height: 8
                         }
-                        // A Claude Code Session wears the Claude mark (never a project glyph).
-                        Icon {
-                            id: claudeMark
-
-                            objectName: "chatTabClaude_" + tabItem.index
-                            visible: tabItem.modelData.isClaude
-                            anchors.centerIn: parent
-                            name: "claude"
-                            size: 13
-                            color: tabItem.modelData.active ? theme.brand : theme.muted
-
-                            // It breathes while the session works.
-                            Breath {
-                                target: claudeMark
-                                running: tabItem.modelData.running
-                            }
-                        }
                         ProjectGlyph {
-                            visible: !tabItem.modelData.running && !tabItem.modelData.isClaude && tabItem.modelData.projectName !== ""
+                            objectName: "chatTabProject_" + tabItem.index
+                            visible: !tabItem.modelData.running && tabItem.modelData.projectName !== ""
                             anchors.centerIn: parent
                             size: 13
                             projectName: tabItem.modelData.projectName
                             personal: tabItem.modelData.personal
                         }
                         StatusDot {
-                            visible: !tabItem.modelData.running && !tabItem.modelData.isClaude && tabItem.modelData.projectName === ""
+                            visible: !tabItem.modelData.running && tabItem.modelData.projectName === ""
                             anchors.centerIn: parent
                             width: 8
                             height: 8
@@ -131,9 +115,9 @@ Item {
                     Text {
                         id: label
 
+                        objectName: "chatTabTitle_" + tabItem.index
                         Layout.fillWidth: true
-                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title
-                              : tabItem.modelData.isClaude ? qsTr("Claude Code Session") : qsTr("New chat task")
+                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title : qsTr("New chat task")
                         color: tabItem.modelData.active ? theme.fg : theme.muted
                         font.pixelSize: theme.textLabel
                         font.weight: Font.Medium

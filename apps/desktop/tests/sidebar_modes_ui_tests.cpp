@@ -144,9 +144,7 @@ private slots:
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(o.h.workspace.sidebarMode(), QString("artifacts"));
         QTRY_VERIFY(o.h.shown("artifactsView"));
-        o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
-        QCOMPARE(o.h.workspace.sidebarMode(), QString("claude"));
-        QTRY_VERIFY(o.h.shown("claudeView"));
+        QVERIFY(!o.h.find("modeClaude")); // three modes (ticket 289)
         o.h.key(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(o.h.workspace.sidebarMode(), QString("agenda"));
         QTRY_VERIFY(o.h.shown("agendaView"));

@@ -39,7 +39,7 @@ void collectTexts(QQuickItem *item, QStringList *texts) {
 
 } // namespace
 
-// A Claude Code Session opened from the left bar, in the real window: its turns
+// The engine tab of a Claude Code Session (a local chat), in the real window: its turns
 // with the trace entries that open, the strip that says where it is open, the
 // composer that cannot write, and the tabs that switch from the keyboard.
 class ClaudeChatUiTests : public QObject {
@@ -48,7 +48,7 @@ class ClaudeChatUiTests : public QObject {
     struct Open {
         Harness h;
         QString path;
-        // kSession saved (a terminal session when `inTerminal`), kOther saved; the Claude mode is showing.
+        // kSession saved (a terminal session when `inTerminal`), kOther saved.
         explicit Open(bool inTerminal = false) {
             path = h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, ago(3));
             h.claudeFolder.addTranscript("plain_two_turns", kOther, kCwd, ago(30));
@@ -61,12 +61,9 @@ class ClaudeChatUiTests : public QObject {
             }
             QVERIFY(h.load());
             QVERIFY(h.signIn());
-            QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
-            h.workspace.setSidebarMode("claude");
         }
-        void openFromTheBar(const QString &id) {
-            QTRY_VERIFY_WITH_TIMEOUT(laidOut(h, "claudeRow-" + id), 5000);
-            h.click(h.find("claudeRow-" + id));
+        void open(const QString &id) {
+            h.chat.openClaudeSession(id);
         }
         // The first turn is above the fold of a conversation that follows its end.
         void scrollToTop() {
@@ -78,12 +75,11 @@ class ClaudeChatUiTests : public QObject {
 private slots:
     void initTestCase() { qputenv("QT_QUICK_CONTROLS_STYLE", "Material"); }
 
-    void clickingASessionInTheLeftBarOpensItsTabWithTheClaudeMark() {
+    void aSessionOpensInATabWithItsConversation() {
         Open o;
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "chatTab_0"));
         QCOMPARE(o.h.chat.activeKind(), QString("claude"));
-        QVERIFY(o.h.shown("chatTabClaude_0"));
         QTRY_VERIFY(laidOut(o.h, "turnView"));
         QStringList texts;
         collectTexts(o.h.find("turnList"), &texts);
@@ -95,7 +91,7 @@ private slots:
 
     void theTraceListsEveryToolAndAnEditOpensAsADiff() {
         Open o;
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "turnView"));
         o.scrollToTop();
         QTRY_VERIFY(laidOut(o.h, "claudeEntry-toolu_edit"));
@@ -116,7 +112,7 @@ private slots:
 
     void aBashCallOpensToItsCommandAndOutput() {
         Open o;
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "turnView"));
         o.scrollToTop();
         QTRY_VERIFY(laidOut(o.h, "claudeEntry-toolu_bash"));
@@ -131,7 +127,7 @@ private slots:
 
     void subagentsShowTheirStateTheForegroundOneDoneAndTheBackgroundOneRunning() {
         Open o;
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "turnView"));
         o.scrollToTop();
         QTRY_VERIFY(laidOut(o.h, "claudeEntry-toolu_agent"));
@@ -151,17 +147,17 @@ private slots:
 
     void aSessionOpenInATerminalShowsTheStripAndAClosedOneDoesNot() {
         Open o(true);
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "claudeBanner"));
         QCOMPARE(textOf(o.h.find("claudeBanner"), "claudeBannerText"), QString("Open in Terminal · Working · followed live, read only"));
-        o.h.workspace.openClaudeSession(kOther);
+        o.h.chat.openClaudeSession(kOther);
         QTRY_VERIFY(!o.h.shown("claudeBanner"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     void theComposerOfASessionOpenElsewhereExplainsWhyItCannotWrite() {
         Open o(true);
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "composerReadOnly"));
         QVERIFY(!o.h.shown("composerInput"));
         QVERIFY(!o.h.shown("composerSend"));
@@ -175,7 +171,7 @@ private slots:
 
     void theKeyboardIsNotInTheHiddenComposerOfAReadOnlySessionTab() {
         Open o(true);
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "composerReadOnly"));
         QQuickItem *focused = o.h.window()->activeFocusItem();
         QVERIFY(!focused || focused->objectName() != "composerInput");
@@ -190,7 +186,7 @@ private slots:
 
     void linesAppendedLaterShowInTheOpenTab() {
         Open o;
-        o.openFromTheBar(kSession);
+        o.open(kSession);
         QTRY_VERIFY(laidOut(o.h, "turnView"));
         const QByteArray line =
             "{\"type\":\"user\",\"uuid\":\"u-live\",\"message\":{\"role\":\"user\",\"content\":\"And one more\"}}\n"
@@ -207,12 +203,9 @@ private slots:
     void severalSessionTabsLiveWithChatTasksAndSwitchWithTheKeyboard() {
         Open o;
         o.h.workspace.openConversation("01CHAT", "A chat task");
-        o.openFromTheBar(kSession);
-        o.h.workspace.openClaudeSession(kOther);
+        o.open(kSession);
+        o.h.chat.openClaudeSession(kOther);
         QTRY_VERIFY(laidOut(o.h, "chatTab_2"));
-        QVERIFY(o.h.shown("chatTabClaude_1"));
-        QVERIFY(o.h.shown("chatTabClaude_2"));
-        QVERIFY(!o.h.shown("chatTabClaude_0")); // the chat task has none
         QCOMPARE(o.h.chat.activeIndex(), 2);
         o.h.key(Qt::Key_Tab, Qt::ControlModifier);
         QCOMPARE(o.h.chat.activeIndex(), 0);

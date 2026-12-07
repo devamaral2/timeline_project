@@ -476,6 +476,15 @@ void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &proje
     applyLocalReport(sessionId, report, &error);
 }
 
+void FakeApiClient::renameTask(const QString &id, const QString &name) {
+    for (TaskItem &task : m_tasks)
+        if (task.id == id)
+            task.name = name;
+    for (RequestDto &request : m_requests)
+        if (request.id == id)
+            request.title = name;
+}
+
 // ---- New chat (ticket 285) ----
 
 void FakeApiClient::createProject(const QString &name, ApiCallback<Project> done) {

@@ -51,10 +51,7 @@ class ClaudePermissionUiTests : public QObject {
             h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, QDateTime::currentDateTimeUtc().addSecs(-3 * 3600));
             QVERIFY(h.load());
             QVERIFY(h.signIn());
-            QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
-            h.workspace.setSidebarMode("claude");
-            QTRY_VERIFY_WITH_TIMEOUT(laidOut(h, "claudeRow-" + kSession), 5000);
-            h.click(h.find("claudeRow-" + kSession));
+            h.chat.openClaudeSession(kSession);
             QTRY_VERIFY(!h.chat.activeLoading());
         }
         void type(const QString &text) {

@@ -74,7 +74,6 @@ class FolderLinkUiTests : public QObject {
                                              QDateTime::currentDateTimeUtc().addSecs(-3600));
             QVERIFY(h.load());
             QVERIFY(h.signIn());
-            QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
         }
         void open() {
             h.key(Qt::Key_T, Qt::AltModifier);

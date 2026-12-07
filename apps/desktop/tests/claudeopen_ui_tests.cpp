@@ -39,11 +39,6 @@ void trust(Harness &h, const QStringList &folders) {
     QVERIFY(testsupport::write(h.claudeJson, QJsonDocument(QJsonObject{{"projects", projects}}).toJson()));
 }
 
-QByteArray savedLine(const QString &id, const QString &cwd) {
-    return QByteArray("{\"type\":\"user\",\"uuid\":\"u1\",\"sessionId\":\"") + id.toUtf8() + "\",\"cwd\":\"" + cwd.toUtf8()
-           + "\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n";
-}
-
 // The keyboard is on this item (Tab would have brought it there).
 bool focusOn(QQuickItem *item) {
     if (!item)
@@ -60,12 +55,13 @@ bool ringShown(QQuickItem *item) {
 
 } // namespace
 
-// Ctrl+O in the window (ticket 277): the folder, the name and the worktree, the confirmation, and the
-// new session as a tab that shows up in "Open now".
+// What the window asks before a local chat starts in its project's folder (tickets 277, 288, 289): the
+// name and the worktree, the confirmation, and how the start goes. The way in is the new chat
+// (newchat_ui_tests, localchat_ui_tests); here the flow is opened as the new chat opens it.
 class ClaudeOpenUiTests : public QObject {
     Q_OBJECT
 
-    // The window, signed in, with one saved session in a repository (a recent folder).
+    // The window, signed in, with a repository and a plain folder on this computer.
     struct Open {
         Harness h;
         QString repo;
@@ -75,21 +71,12 @@ class ClaudeOpenUiTests : public QObject {
             plain = makeFolder(h, "plain-folder");
             if (silentStart)
                 h.claudeCode.setOnStart([](FakeClaudeProcess *p) { p->setAnswerControl(false); });
-            h.claudeFolder.addTranscriptText("5e55a10e-0271-4271-8271-000000000277", repo, savedLine("5e55a10e-0271-4271-8271-000000000277", repo),
-                                             QDateTime::currentDateTimeUtc().addSecs(-3600));
             QVERIFY(h.load());
             QVERIFY(h.signIn());
-            QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
         }
-        void ctrlO() {
-            h.key(Qt::Key_O, Qt::ControlModifier);
-            QTRY_VERIFY(laidOut(h, "openFolder"));
-        }
-        // Types in the path field and presses Enter.
-        void typePath(const QString &path) {
-            h.click(h.find("openFolderPath"));
-            h.type(path);
-            h.key(Qt::Key_Return);
+        void openAt(const QString &folder) {
+            QVERIFY(h.claudeOpen.openForProject({"01PROJECT", "Parser", false}, folder));
+            QTRY_VERIFY(laidOut(h, "openFolderStart"));
         }
         FakeClaudeProcess *process() { return h.claudeCode.last(); }
     };
@@ -97,28 +84,14 @@ class ClaudeOpenUiTests : public QObject {
 private slots:
     void initTestCase() { qputenv("QT_QUICK_CONTROLS_STYLE", "Material"); }
 
-    void ctrlOOpensTheChoiceWithTheRecentFoldersAndEscClosesIt() {
+    void theFlowNamesTheProjectAndEscClosesIt() {
         Open o;
         QVERIFY(!o.h.shown("openFolder"));
-        o.ctrlO();
-        QTRY_VERIFY(laidOut(o.h, "openFolderRecent-0"));
-        QCOMPARE(textOf(o.h.find("openFolder"), "openFolderRecentLabel-0"), QString("my-repo"));
-        QVERIFY(laidOut(o.h, "openFolderBrowse"));
-        QVERIFY(laidOut(o.h, "openFolderPath"));
+        o.openAt(o.plain);
+        QCOMPARE(textOf(o.h.find("openFolder"), "openFolderTitle"), QString("New chat in Parser"));
         o.h.key(Qt::Key_Escape);
         QTRY_VERIFY(!o.h.shown("openFolder"));
         QVERIFY_NO_QML_WARNINGS(o.h);
-    }
-
-    void withNoSessionsYetThereIsAHintAndTheFieldStillWorks() {
-        Harness h;
-        QVERIFY(h.load());
-        QVERIFY(h.signIn());
-        QVERIFY(QTest::qWaitFor([&] { return h.claudeSessions.loaded(); }, 5000));
-        h.key(Qt::Key_O, Qt::ControlModifier);
-        QTRY_VERIFY(laidOut(h, "openFolderNoRecent"));
-        QVERIFY(!h.shown("openFolderRecent-0"));
-        QVERIFY_NO_QML_WARNINGS(h);
     }
 
     void theShortcutIsListedInTheF1Window() {
@@ -128,47 +101,30 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void aWrongPathShowsAnErrorAndAGoodOneMovesOn() {
+    void aGitRepositoryShowsItsNameTheNameFieldAndTheWorktreeOption() {
         Open o;
-        o.ctrlO();
-        o.typePath(o.h.dir.filePath("not-there"));
-        QTRY_VERIFY(laidOut(o.h, "openFolderError"));
-        QVERIFY(textOf(o.h.find("openFolder"), "openFolderError").contains("does not exist"));
-        QVERIFY(!o.h.shown("openFolderStart"));
-        QVERIFY_NO_QML_WARNINGS(o.h);
-    }
-
-    void pickingARecentFolderShowsTheNameFieldAndTheWorktreeOptionInAGitRepository() {
-        Open o;
-        o.ctrlO();
-        QTRY_VERIFY(laidOut(o.h, "openFolderRecent-0"));
-        o.h.click(o.h.find("openFolderRecent-0"));
-        QTRY_VERIFY(laidOut(o.h, "openFolderName"));
+        o.openAt(o.repo);
+        QVERIFY(laidOut(o.h, "openFolderName"));
         QCOMPARE(textOf(o.h.find("openFolder"), "openFolderChosen"), QString("my-repo"));
-        QVERIFY(laidOut(o.h, "openFolderWorktree"));
-        QVERIFY(!o.h.shown("openFolderRecent-0"));
+        QTRY_VERIFY(laidOut(o.h, "openFolderWorktree"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     void aPlainFolderHasNoWorktreeOption() {
         Open o;
-        o.ctrlO();
-        o.typePath(o.plain);
-        QTRY_VERIFY(laidOut(o.h, "openFolderName"));
+        o.openAt(o.plain);
+        QVERIFY(laidOut(o.h, "openFolderName"));
         QVERIFY(!o.h.shown("openFolderWorktree"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void aKnownRepositoryWithANameAndAWorktreeStartsATabThatShowsUpInOpenNow() {
+    void aKnownRepositoryWithANameAndAWorktreeStartsTheChatAtOnce() {
         Open o;
         trust(o.h, {o.repo});
-        o.h.workspace.setSidebarMode("claude");
-        o.ctrlO();
-        QTRY_VERIFY(laidOut(o.h, "openFolderRecent-0"));
-        o.h.click(o.h.find("openFolderRecent-0"));
-        QTRY_VERIFY(laidOut(o.h, "openFolderName"));
+        o.openAt(o.repo);
         o.h.click(o.h.find("openFolderName"));
         o.h.type("fix the parser");
+        QTRY_VERIFY(laidOut(o.h, "openFolderWorktree"));
         o.h.click(o.h.find("openFolderWorktree"));
         QVERIFY(o.h.claudeOpen.useWorktree());
         o.h.click(o.h.find("openFolderStart"));
@@ -180,26 +136,13 @@ private slots:
         QVERIFY(options.useWorktree);
         QCOMPARE(options.worktree, QString("fix-the-parser"));
         QCOMPARE(o.h.chat.activeKind(), QString("claude"));
-        // The registry file Claude Code writes for the process makes it open now, started by this app.
-        const QString id = options.sessionId;
-        o.h.claudeFolder.addRegistry("4343", o.process()->pid(),
-                                     {{"sessionId", id}, {"cwd", o.repo}, {"entrypoint", "sdk-cli"}, {"status", "idle"},
-                                      {"name", "fix the parser"}, {"nameSource", "user"},
-                                      {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
-        o.h.claudeFolder.setLive(o.process()->pid(), o.h.claudeFolder.procStartOf(o.process()->pid()));
-        o.h.claudeSessions.refresh();
-        QTRY_VERIFY(laidOut(o.h, "claudeRow-" + id));
-        QCOMPARE(o.h.claudeSessions.session(id).value("origin").toString(), QString("candeia"));
-        QCOMPARE(textOf(o.h.find("claudeRow-" + id), "claudeTitle"), QString("fix the parser"));
-        QCOMPARE(o.h.claudeSessions.openRows().size(), 1);
+        QTRY_COMPARE(textOf(o.h.find("chatTab_0"), "chatTabTitle_0"), QString("fix the parser"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     void aFolderClaudeDoesNotKnowAsksForConfirmationBeforeAnythingStarts() {
         Open o;
-        o.ctrlO();
-        o.typePath(o.plain);
-        QTRY_VERIFY(laidOut(o.h, "openFolderStart"));
+        o.openAt(o.plain);
         o.h.click(o.h.find("openFolderStart"));
         QTRY_VERIFY(laidOut(o.h, "openFolderConfirmBody"));
         QCOMPARE(textOf(o.h.find("openFolder"), "openFolderTitle"), QString("Open an unknown folder?"));
@@ -214,9 +157,7 @@ private slots:
         QTRY_VERIFY(!o.h.shown("openFolder"));
         QVERIFY(o.h.claudeCode.processes().isEmpty());
         // And confirming starts it.
-        o.ctrlO();
-        o.typePath(o.plain);
-        QTRY_VERIFY(laidOut(o.h, "openFolderStart"));
+        o.openAt(o.plain);
         o.h.click(o.h.find("openFolderStart"));
         QTRY_VERIFY(laidOut(o.h, "openFolderConfirmOpen"));
         o.h.click(o.h.find("openFolderConfirmOpen"));
@@ -230,8 +171,7 @@ private slots:
     void whileTheWorktreeIsMadeTheTabSaysSoWithTheElapsedTimeAndStopsSayingItWhenTheProcessSpeaks() {
         Open o(true);
         trust(o.h, {o.repo});
-        o.ctrlO();
-        o.typePath(o.repo);
+        o.openAt(o.repo);
         QTRY_VERIFY(laidOut(o.h, "openFolderWorktree"));
         o.h.click(o.h.find("openFolderWorktree"));
         o.h.click(o.h.find("openFolderStart"));
@@ -250,8 +190,7 @@ private slots:
     void aWorktreeThatCouldNotBeMadeShowsWhyAndTryAgainStartsOver() {
         Open o(true);
         trust(o.h, {o.repo});
-        o.ctrlO();
-        o.typePath(o.repo);
+        o.openAt(o.repo);
         QTRY_VERIFY(laidOut(o.h, "openFolderWorktree"));
         o.h.click(o.h.find("openFolderWorktree"));
         o.h.click(o.h.find("openFolderStart"));
@@ -273,11 +212,10 @@ private slots:
         QTRY_VERIFY(laidOut(o.h, "claudeStartText"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
+
     void theWorktreeOptionAndTheButtonsOfTheChoiceWorkFromTheKeyboard() {
         Open o;
-        o.ctrlO();
-        QTRY_VERIFY(laidOut(o.h, "openFolderRecent-0"));
-        o.h.click(o.h.find("openFolderRecent-0"));
+        o.openAt(o.repo);
         QTRY_VERIFY(laidOut(o.h, "openFolderWorktree"));
         QQuickItem *worktree = o.h.find("openFolderWorktree");
         QVERIFY(focusOn(worktree));

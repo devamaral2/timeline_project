@@ -8,7 +8,6 @@
 #include <QUrl>
 
 #include "chat.h"
-#include "claudesessions.h"
 #include "workspace.h"
 
 namespace {
@@ -24,17 +23,10 @@ QString clean(const QString &path) {
 
 } // namespace
 
-ClaudeOpener::ClaudeOpener(const QString &claudeJson, ClaudeSessions *sessions, Chat *chat, Workspace *workspace,
-                           QSettings *settings, QObject *parent)
-    : QObject(parent), m_claudeJson(claudeJson), m_sessions(sessions), m_chat(chat), m_workspace(workspace),
-      m_settings(settings) {
-    connect(m_workspace, &Workspace::openFolderOpenChanged, this, [this] {
-        if (m_workspace->openFolderOpen())
-            reset();
-        emit openChanged();
-    });
-    if (m_sessions)
-        connect(m_sessions, &ClaudeSessions::rowsChanged, this, &ClaudeOpener::recentChanged);
+ClaudeOpener::ClaudeOpener(const QString &claudeJson, Chat *chat, Workspace *workspace, QSettings *settings,
+                           QObject *parent)
+    : QObject(parent), m_claudeJson(claudeJson), m_chat(chat), m_workspace(workspace), m_settings(settings) {
+    connect(m_workspace, &Workspace::openFolderOpenChanged, this, &ClaudeOpener::openChanged);
 }
 
 QString ClaudeOpener::claudeJsonPath() {
@@ -94,23 +86,6 @@ bool ClaudeOpener::isOpen() const {
     return m_workspace->openFolderOpen();
 }
 
-QVariantList ClaudeOpener::recent() const {
-    QVariantList out;
-    if (!m_sessions)
-        return out;
-    for (const QString &path : m_sessions->recentFolders()) {
-        if (m_isFolder ? !m_isFolder(path) : !QFileInfo(path).isDir())
-            continue;
-        QString shortPath = path;
-        if (const QString home = QDir::homePath(); shortPath == home || shortPath.startsWith(home + '/'))
-            shortPath = "~" + shortPath.mid(home.size());
-        out << QVariantMap{{"path", path}, {"label", QFileInfo(path).fileName()}, {"shortPath", shortPath}};
-        if (out.size() >= kRecentShown)
-            break;
-    }
-    return out;
-}
-
 QString ClaudeOpener::folderLabel() const {
     return m_folder.isEmpty() ? QString() : QFileInfo(m_folder).fileName();
 }
@@ -137,31 +112,28 @@ void ClaudeOpener::setUseWorktree(bool value) {
 }
 
 void ClaudeOpener::reset() {
-    m_step = "choose";
+    m_step = "options";
     m_folder.clear();
-    m_error.clear();
     m_name.clear();
     m_isGit = false;
     m_known = false;
     m_useWorktree = false;
     m_project = {};
     emit stateChanged();
-    emit recentChanged();
 }
 
 bool ClaudeOpener::openForProject(const Project &project, const QString &folder) {
     const QString path = normalizedPath(folder);
-    const QFileInfo info(path);
-    if (path.isEmpty() || (m_isFolder ? !m_isFolder(path) : !info.isDir()))
+    if (path.isEmpty() || (m_isFolder ? !m_isFolder(path) : !QFileInfo(path).isDir()))
         return false;
-    m_workspace->setOpenFolderOpen(true); // starts the flow over when it opens
     reset();
     m_project = project;
-    return choose(path);
-}
-
-void ClaudeOpener::show() {
-    m_workspace->setOpenFolderOpen(!m_workspace->openFolderOpen());
+    m_folder = path;
+    m_isGit = m_gitProbe ? m_gitProbe(path) : isGitFolder(path);
+    m_known = confirmedFolders().contains(path) || trustedInClaudeJson(m_claudeJson, path);
+    emit stateChanged();
+    m_workspace->setOpenFolderOpen(true);
+    return true;
 }
 
 void ClaudeOpener::cancel() {
@@ -172,40 +144,8 @@ QStringList ClaudeOpener::confirmedFolders() const {
     return m_settings ? m_settings->value(kConfirmedKey).toStringList() : QStringList();
 }
 
-bool ClaudeOpener::choose(const QString &pathOrUrl) {
-    const QString path = normalizedPath(pathOrUrl);
-    m_error.clear();
-    if (path.isEmpty()) {
-        emit stateChanged();
-        return false;
-    }
-    const QFileInfo info(path);
-    if (m_isFolder) {
-        if (!m_isFolder(path))
-            m_error = "notFound";
-    } else if (!info.exists()) {
-        m_error = "notFound";
-    } else if (!info.isDir()) {
-        m_error = "notFolder";
-    }
-    if (!m_error.isEmpty()) {
-        emit stateChanged();
-        return false;
-    }
-    m_folder = path;
-    m_isGit = m_gitProbe ? m_gitProbe(path) : isGitFolder(path);
-    m_useWorktree = false;
-    m_known = confirmedFolders().contains(path) || trustedInClaudeJson(m_claudeJson, path);
-    m_step = "options";
-    emit stateChanged();
-    return true;
-}
-
 void ClaudeOpener::back() {
-    if (m_step == "confirm")
-        m_step = "options";
-    else if (m_step == "options" && m_project.id.isEmpty())
-        m_step = "choose"; // the folder of a project's chat is not chosen here
+    m_step = "options";
     emit stateChanged();
 }
 
@@ -238,8 +178,5 @@ void ClaudeOpener::start() {
     const bool worktree = m_useWorktree && m_isGit;
     const Project project = m_project;
     m_workspace->setOpenFolderOpen(false);
-    const QString worktreeName = worktree ? worktreeNameFor(name) : QString();
-    const QString key = project.id.isEmpty() ? m_chat->openNewClaudeSession(folder, name, worktree, worktreeName)
-                                             : m_chat->openNewLocalChat(project, folder, name, worktree, worktreeName);
-    emit started(key);
+    emit started(m_chat->openNewLocalChat(project, folder, name, worktree, worktree ? worktreeNameFor(name) : QString()));
 }

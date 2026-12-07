@@ -61,7 +61,7 @@ ApplicationWindow {
     Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
     Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
     Shortcut { sequence: "Alt+4"; enabled: win.signedIn; onActivated: workspace.toggleTool("terminal") }
-    Shortcut { sequence: "Ctrl+O"; enabled: win.signedIn; onActivated: claudeOpen.show() }
+    Shortcut { sequence: "Ctrl+O"; enabled: win.signedIn; onActivated: workspace.requestNewChat() }
     Shortcut { sequence: "F1"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
@@ -210,7 +210,7 @@ ApplicationWindow {
             visible: win.signedIn && workspace.shortcutsOpen
         }
 
-        // Ctrl+O: open a folder as a new Claude Code Session (ticket 277). Loaded only while open:
+        // What is asked before a project's local chat starts (ticket 277). Loaded only while open:
         // its text fields would otherwise hold the keyboard and the single-key shortcuts would give way.
         Loader {
             anchors.fill: parent
