@@ -127,6 +127,43 @@ describe("POST /api/tasks/workout", () => {
     expect((await read(user, `/api/tasks/${first.taskId}`)).kind).toBe("common");
   });
 
+  test("moves only its own task when other tasks also say they create the session", async () => {
+    const user = newUser();
+    const earlier = { startedAt: "2027-02-01T08:00:00.000Z", estimatedFinishAt: "2027-02-01T09:00:00.000Z" };
+    const newTask = async (name: string) =>
+      ((await call("POST", "/api/tasks", { headers: session(user), body: { name, kind: "common", ...earlier } })).json as { taskId: string }).taskId;
+    // Uma já existia quando o treino chegou, a outra nasceu depois; as duas começam antes da tarefa do treino.
+    const older = await newTask("Antiga");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const first = (await save(user, free)).json as Saved;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const newer = await newTask("Nova");
+    for (const taskId of [older, newer]) {
+      const { revision } = await read(user, `/api/tasks/${taskId}`);
+      const patched = await call("PATCH", `/api/tasks/${taskId}`, {
+        headers: session(user),
+        body: { artifacts: [{ id: first.artifactId, relation: "creates" }], expectedRevision: revision },
+      });
+      expect(patched.status).toBe(204);
+    }
+
+    const again = (await save(user, { ...free, durationSeconds: 1800 })).json as Saved;
+
+    expect(again).toEqual({ ...first, artifactCreated: false, taskCreated: false });
+    expect(await read(user, `/api/tasks/${first.taskId}`)).toMatchObject({ estimatedFinishAt: "2027-03-01T10:00:00.000Z" });
+    for (const taskId of [older, newer]) expect(await read(user, `/api/tasks/${taskId}`)).toMatchObject(earlier);
+
+    // Apagada a tarefa do treino, uma anterior ao artefato continua sem ser tomada por ela.
+    for (const taskId of [first.taskId, newer]) {
+      const { revision } = await read(user, `/api/tasks/${taskId}`);
+      expect((await call("DELETE", `/api/tasks/${taskId}?expectedRevision=${revision}`, { headers: session(user) })).status).toBe(204);
+    }
+    const reborn = (await save(user, free)).json as Saved;
+
+    expect(reborn).toMatchObject({ artifactId: first.artifactId, artifactCreated: false, taskCreated: true });
+    expect(await read(user, `/api/tasks/${older}`)).toMatchObject(earlier);
+  });
+
   test("uses the project the person already has, ignoring case and accents", async () => {
     const user = newUser();
     await call("POST", "/api/projects", { headers: session(user), body: { name: "saude" } });
