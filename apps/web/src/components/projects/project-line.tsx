@@ -1,3 +1,5 @@
+"use client";
+
 import type { ProjectDto, ProjectMarkCatalogDto } from "@repo/contracts";
 import type { CSSProperties } from "react";
 import { useProjectMarkCatalog } from "@/lib/projects/mark-catalog";
