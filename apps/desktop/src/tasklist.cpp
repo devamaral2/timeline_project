@@ -1,5 +1,6 @@
 #include "tasklist.h"
 
+#include <QDateTime>
 #include <QPointer>
 
 #include "drawers.h"
@@ -76,6 +77,9 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
     connect(workspace, &Workspace::execDrawerExpandedChanged, this, &TaskList::runsChanged);
     connect(workspace, &Workspace::tasksChanged, this, &TaskList::refresh);
     connect(workspace, &Workspace::windowActiveChanged, this, &TaskList::followWindow);
+    connect(workspace, &Workspace::chatRunStarted, this, &TaskList::pendingStarted);
+    connect(workspace, &Workspace::chatRunIdentified, this, &TaskList::pendingIdentified);
+    connect(workspace, &Workspace::chatRunFailed, this, &TaskList::pendingFailed);
     if (session) {
         auto follow = [this, session] {
             if (session->state() == "signedIn")
@@ -125,6 +129,7 @@ void TaskList::stop() {
     ++m_generation; // an answer still on its way is for somebody else
     m_timer.stop();
     m_tasks.clear();
+    m_pending.clear();
     m_loaded = false;
     m_failed = false;
     m_anythingOpen = false;
@@ -162,6 +167,18 @@ void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generati
         for (const TaskItem &task : m_tasks)
             if (task.kind != "cron" && Drawers::isOpenAgentStatus(task.status))
                 m_anythingOpen = true;
+        // The server has the chats the user started (in any drawer): the card is the server's now.
+        // One it never lists (it is not a task of the agent's list after all) is given up after a while.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        for (int i = int(m_pending.size()) - 1; i >= 0; --i) {
+            const Pending &pending = m_pending[i];
+            bool listed = false;
+            for (const TaskItem &task : std::as_const(m_tasks))
+                listed = listed || (!pending.id.isEmpty() && task.id == pending.id);
+            if (listed || (pending.identifiedAt > 0 && now - pending.identifiedAt > kPendingGiveUpMs))
+                m_pending.removeAt(i);
+        }
+        m_anythingOpen = m_anythingOpen || !m_pending.isEmpty();
         rebuild();
     } else {
         m_failed = true; // the rows stay as they were
@@ -213,6 +230,21 @@ void TaskList::rebuild() {
             << listRow(task);
     }
     QVariantList runs;
+    // The chats just started come first, "preparing", until the server lists them.
+    for (const Pending &pending : std::as_const(m_pending)) {
+        bool listed = false;
+        for (const TaskItem &task : std::as_const(m_tasks))
+            listed = listed || (!pending.id.isEmpty() && task.id == pending.id);
+        if (!listed)
+            runs << QVariantMap{{"id", pending.id.isEmpty() ? pending.key : pending.id},
+                                {"title", pending.title},
+                                {"projectName", pending.projectName},
+                                {"personal", pending.personal},
+                                {"kind", "chat"},
+                                {"status", "preparing"},
+                                {"glyph", "preparing"},
+                                {"openable", !pending.id.isEmpty()}};
+    }
     for (const TaskItem &task : Drawers::executionRunsOf(m_tasks))
         runs << runRow(task);
 
@@ -227,4 +259,32 @@ void TaskList::rebuild() {
         emit openChanged();
     if (runsDiffer)
         emit runsChanged();
+}
+
+void TaskList::pendingStarted(const QString &key, const QString &title, const QString &projectName, bool personal) {
+    if (!m_running)
+        return;
+    for (int i = int(m_pending.size()) - 1; i >= 0; --i)
+        if (m_pending[i].key == key)
+            m_pending.removeAt(i); // the same message sent again
+    m_pending << Pending{key, {}, title, projectName, personal, 0};
+    m_anythingOpen = true;
+    rebuild();
+    schedule();
+}
+
+void TaskList::pendingIdentified(const QString &key, const QString &id) {
+    for (Pending &pending : m_pending)
+        if (pending.key == key) {
+            pending.id = id;
+            pending.identifiedAt = QDateTime::currentMSecsSinceEpoch();
+        }
+    rebuild();
+}
+
+void TaskList::pendingFailed(const QString &key) {
+    for (int i = int(m_pending.size()) - 1; i >= 0; --i)
+        if (m_pending[i].key == key)
+            m_pending.removeAt(i);
+    rebuild();
 }

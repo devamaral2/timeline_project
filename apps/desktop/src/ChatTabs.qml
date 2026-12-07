@@ -4,8 +4,8 @@ import QtQuick.Layouts
 
 // The tab strip's contents: one tab per open conversation, then the "+" that
 // starts a new one. The tabs are `chat.tabs`; the "+" and its Alt+T key go
-// through `workspace.requestNewTab()`, which the chat answers with an empty tab
-// even while other conversations run.
+// through `workspace.requestNewChat()`, the new chat flow (`newChat`), which asks for the
+// Project and then opens the tab even while other conversations run.
 Item {
     id: root
 
@@ -201,7 +201,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                onTapped: workspace.requestNewTab()
+                onTapped: workspace.requestNewChat()
             }
             ToolTip.visible: plusHover.hovered
             ToolTip.text: qsTr("New chat task (Alt+T)")

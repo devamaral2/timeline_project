@@ -211,6 +211,22 @@ void Chat::newTab() {
     activateIndex(int(m_tabs.size()) - 1);
 }
 
+QString Chat::openNewChat(const Project &project) {
+    // An empty front tab nobody typed in is the place for it, as for a conversation opened from the list.
+    int index = m_active;
+    if (!(front() && pristine(*front()))) {
+        addTab({}, {});
+        index = int(m_tabs.size()) - 1;
+    }
+    Tab &target = m_tabs[index];
+    target.request.project = project;
+    const QString key = target.key;
+    ensureOptions();
+    m_active = -1; // force a full refresh even when the index is unchanged
+    activateIndex(index);
+    return key;
+}
+
 void Chat::closeTab(const QString &key) {
     // A turn running in it asks first: closing ends the process.
     if (const Tab *t = tab(key); t && t->live && t->live->running()) {
@@ -274,6 +290,7 @@ void Chat::openConversation(const QString &id, const QString &title) {
         front()->id = id;
         front()->title = title;
         front()->request.id = id;
+        front()->request.project = {}; // what the new chat flow chose belongs to the chat that was not made
         const int index = m_active;
         m_active = -1;
         activateIndex(index);
@@ -1033,6 +1050,11 @@ void Chat::send() {
         current->pendingPayload = signature;
     }
     request.clientMessageId = current->pendingId;
+    // A new conversation starts in the project the new chat flow chose (ticket 285); the next
+    // messages of it stay where the server holds it.
+    const bool startsConversation = current->id.isEmpty();
+    if (startsConversation)
+        request.projectId = current->request.project.id;
     if (route != "hermes" && m_options.isValid() && m_model.isValid()) {
         request.model = m_model;
         request.model.effort = m_effort;
@@ -1052,9 +1074,21 @@ void Chat::send() {
     emit draftChanged();
     emit composerChanged();
 
-    m_api->sendRequest(request, [this, key, route, payload, sentDraft, sentChips,
+    // The card of a new chat is in the execution drawer from now on, "preparing" (ticket 285),
+    // under the message's id until the server says which task it is.
+    if (startsConversation)
+        emit m_workspace->chatRunStarted(request.clientMessageId, payload.section('\n', -1).left(60),
+                                         current->request.project.name, current->request.project.personal);
+
+    m_api->sendRequest(request, [this, key, route, payload, sentDraft, sentChips, startsConversation,
                                  messageId = request.clientMessageId](const ApiReply<RequestDto> &reply) {
         Tab *t = tab(key);
+        if (startsConversation) {
+            if (reply.ok())
+                emit m_workspace->chatRunIdentified(messageId, reply.value.id);
+            else
+                emit m_workspace->chatRunFailed(messageId);
+        }
         if (!reply.ok()) {
             if (!t)
                 return;

@@ -303,6 +303,32 @@ private slots:
         QVERIFY(!reply->value.moved);
     }
 
+    void creatingAProjectPostsItsNameAndReadsTheNewOneOrTheConflict() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            if (request.path != "/api/projects" || request.method != "POST")
+                return HttpStub::Response{404, {}, {}};
+            if (QJsonDocument::fromJson(request.body).object().value("name").toString() == "casa")
+                return HttpStub::Response{409, R"({"error":"Project already exists: casa"})", {}};
+            return HttpStub::Response{201, R"({"id":"01NEW","name":"Reforma","personal":false})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        std::optional<ApiReply<Project>> made, taken;
+        client.createProject("Reforma", [&](const ApiReply<Project> &r) { made = r; });
+        QTRY_VERIFY(made.has_value());
+        QVERIFY(made->ok());
+        QCOMPARE(made->value.id, QString("01NEW"));
+        QCOMPARE(made->value.name, QString("Reforma"));
+        QVERIFY(!made->value.personal);
+        const HttpStub::Request sent = server.requestsTo("/api/projects").value(0);
+        QCOMPARE(QJsonDocument::fromJson(sent.body).object(), (QJsonObject{{"name", "Reforma"}}));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+        client.createProject("casa", [&](const ApiReply<Project> &r) { taken = r; });
+        QTRY_VERIFY(taken.has_value());
+        QCOMPARE(taken->error.kind, ApiError::Conflict);
+    }
+
     void theBaseUrlIsNormalised() {
         HttpApiClient client("http://127.0.0.1:3002/");
         QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));

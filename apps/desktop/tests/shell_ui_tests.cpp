@@ -358,11 +358,13 @@ private slots:
         Harness h;
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        QSignalSpy open(&h.workspace, &Workspace::newTabRequested);
+        // Alt+T opens the new chat flow (ticket 285), which makes the tab once it ends.
+        QSignalSpy open(&h.workspace, &Workspace::newChatOpenChanged);
         QSignalSpy close(&h.workspace, &Workspace::closeTabRequested);
         h.key(Qt::Key_T, Qt::AltModifier);
         h.key(Qt::Key_W, Qt::ControlModifier);
         QCOMPARE(open.count(), 1);
+        QVERIFY(h.workspace.newChatOpen());
         QCOMPARE(close.count(), 1);
     }
 

@@ -149,8 +149,17 @@ void Workspace::setOpenFolderOpen(bool value) {
     emit openFolderOpenChanged();
 }
 
+void Workspace::setNewChatOpen(bool value) {
+    if (value == m_newChatOpen)
+        return;
+    m_newChatOpen = value;
+    emit newChatOpenChanged();
+}
+
 bool Workspace::escape() {
-    if (m_openFolderOpen) {
+    if (m_newChatOpen) {
+        setNewChatOpen(false);
+    } else if (m_openFolderOpen) {
         setOpenFolderOpen(false);
     } else if (m_shortcutsOpen) {
         setShortcutsOpen(false);

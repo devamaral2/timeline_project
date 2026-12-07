@@ -22,6 +22,7 @@
 #include "chat.h"
 #include "claudecode.h"
 #include "claudeopener.h"
+#include "newchat.h"
 #include "claudesessions.h"
 #include "demo.h"
 #include "fakeapiclient.h"
@@ -69,7 +70,8 @@ int main(int argc, char *argv[]) {
     parser.addOption({"expand", "With --demo: open the panel over the whole chat area."});
     parser.addOption({"open-claude", "With --demo: open the first Claude Code Session of the demo in a tab."});
     parser.addOption({"claude-scene", "With --demo: show a Claude Code Session being written to (continue, streaming, error, missing, mention, images, commands, models, permission, question, plan, bypass), or Ctrl+O (open, open-options, open-confirm, worktree, worktree-failed).", "scene"});
-    parser.addOption({"fold-right-bar", "With --demo: start with the right bar folded to icons."});
+    parser.addOption({"new-chat", "With --demo: open the new chat flow (the Project to start in) at once."});
+    parser.addOption({"fold-right-bar","With --demo: start with the right bar folded to icons."});
     parser.process(app);
     const bool demo = parser.isSet("demo");
 
@@ -168,6 +170,8 @@ int main(int argc, char *argv[]) {
                             &chat, &workspace, &settings);
     if (demo)
         Demo::seedOpenFolder(claudeOpen);
+    // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T).
+    NewChat newChat(api.get(), &session, &chat, &workspace, &settings);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
 
@@ -188,6 +192,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("claudeSessions", &claudeSessions);
     engine.rootContext()->setContextProperty("claudeOpen", &claudeOpen);
+    engine.rootContext()->setContextProperty("newChat", &newChat);
     engine.rootContext()->setContextProperty("fileMentions", &fileMentions);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
@@ -230,6 +235,8 @@ int main(int argc, char *argv[]) {
         else
             QObject::connect(&claudeSessions, &ClaudeSessions::loadedChanged, &claudeSessions, scene, Qt::SingleShotConnection);
     }
+    if (demo && parser.isSet("new-chat"))
+        workspace.setNewChatOpen(true);
     if (demo && parser.isSet("fold-right-bar"))
         workspace.setRightBarCollapsed(true);
 

@@ -415,5 +415,17 @@
   "Awaiting transcription": "Esperando transcrição",
   "Completed": "Concluída",
   "Rolled back": "Revertida",
-  "Continuous": "Contínuas"
+  "Continuous": "Contínuas",
+  "New chat": "Novo chat",
+  "New chat (Alt+T)": "Novo chat (Alt+T)",
+  "Loading the projects…": "Carregando os projetos…",
+  "Could not read the projects: you can still make a new one.": "Não foi possível ler os projetos: você ainda pode criar um novo.",
+  "New project": "Projeto novo",
+  "Name of the project (up to 60 characters)": "Nome do projeto (até 60 caracteres)",
+  "%1 already exists: the chat will use it.": "%1 já existe: o chat vai usá-lo.",
+  "Give the new project a name": "Dê um nome ao projeto novo",
+  "A project name has at most 60 characters": "O nome de um projeto tem no máximo 60 caracteres",
+  "The server did not accept that name": "O servidor não aceitou esse nome",
+  "Could not reach the server, try again": "Não foi possível falar com o servidor, tente de novo",
+  "Start chat": "Começar chat"
 }
