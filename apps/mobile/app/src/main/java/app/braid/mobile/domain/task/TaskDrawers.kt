@@ -50,7 +50,7 @@ private fun drawerOfHuman(status: TaskStatus): TaskDrawerKey =
 
 /**
  * A gaveta de um cartão. Pedido de agente em andamento é [TaskDrawerKey.Execution] (fora da lista); esperando a resposta é
- * Para agora; terminado vai pela situação (sem nenhuma, Finalizadas). A execução agendada é sempre Contínuas, com qualquer
+ * Para agora; terminado vai pela situação (sem nenhuma, Finalizadas). A tarefa agendada é sempre Contínuas, com qualquer
  * status, assim como a tarefa longa de pessoa que ainda não acabou. Sem status (referência) não há gaveta, nem para a
  * execução agendada, que mora no detalhe da tarefa agendada.
  */

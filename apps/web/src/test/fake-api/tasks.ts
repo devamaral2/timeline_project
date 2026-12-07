@@ -316,7 +316,7 @@ function remove(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 204 };
 }
 
-/** A API aceita só o pedido de agente que terminou: pessoa, passo, execução agendada e tarefa aberta dão 409. */
+/** A API aceita só o pedido de agente que terminou: pessoa, passo, tarefa agendada, execução agendada e tarefa aberta dão 409. */
 function setSituation(request: FakeRequest, store: FakeStore): FakeResult {
   const task = table(store).get(request.params.taskId ?? "");
   if (!task) return { status: 404 };

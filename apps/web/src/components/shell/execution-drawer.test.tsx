@@ -197,7 +197,7 @@ test("com uma só execução não há +N na linha recolhida", async () => {
   expect(region).not.toHaveTextContent("+0");
 });
 
-test("passos e execuções agendadas não entram na gaveta", async () => {
+test("passos e tarefas agendadas não entram na gaveta", async () => {
   chooseThreeRows();
   serve([
     run("a", "Pedido do chat", 10),

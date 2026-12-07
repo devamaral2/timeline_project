@@ -50,7 +50,7 @@ fun TaskRow(
     onStatusClick: (() -> Unit)? = null,
     /**
      * Na tarefa de agente que terminou, o toque no glifo da esquerda, que mostra a situação; sem isso ou sem situação
-     * (esperando você, execução agendada) o glifo é o ponto inerte.
+     * (esperando você, tarefa agendada) o glifo é o ponto inerte.
      */
     onSituationClick: (() -> Unit)? = null,
     /** A lista pede a regra da série no lugar do horário, quando a ocorrência segue uma. */

@@ -368,7 +368,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma. Vale a última gravação, sem `expectedRevision`.",
     body: "SetTaskSituationInput",
     success: { status: 200, description: "O cartão da tarefa com a situação nova.", schema: "TaskCard" },
-    errors: { 400: invalid, 404: "Tarefa não encontrada (não existe ou não é do usuário).", 409: "A tarefa não aceita situação: é de pessoa, passo, execução agendada ou ainda está aberta." },
+    errors: { 400: invalid, 404: "Tarefa não encontrada (não existe ou não é do usuário).", 409: "A tarefa não aceita situação: é de pessoa, passo, tarefa agendada, execução agendada ou ainda está aberta." },
   },
   "DELETE /api/tasks/{taskId}": {
     tag: "Tarefas",

@@ -191,9 +191,10 @@ describe("situacao da tarefa de agente", () => {
     expect(reviewChoiceOf({ skipReview: true, bookmarked: true })).toBe("bookmarked");
   });
 
-  test("passo, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {
+  test("passo, tarefa agendada, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {
     expect(acceptsSituation({ actor: "agent", kind: "step", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "cron", status: "completed" })).toBe(false);
+    expect(acceptsSituation({ actor: "agent", kind: "cron_run", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "save_content", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "save_content_with_transcription", status: "failed" })).toBe(false);
     expect(acceptsSituation({ actor: "human", kind: "common", status: "done" })).toBe(false);
