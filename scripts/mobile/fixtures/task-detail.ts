@@ -146,6 +146,20 @@ const chatHermes = task({
   updatedAt: "2026-09-14T14:49:00.000Z",
 });
 
+/** O chat local (ADR 0032): o cartão traz `local: true`, sem escolha de modelo. */
+const chatLocal = task({
+  id: "chat-local",
+  name: "Ajustar o desktop",
+  actor: "agent",
+  kind: "chat",
+  status: "completed",
+  situation: "to_review",
+  local: true,
+  startedAt: "2026-09-14T14:48:00.000Z",
+  createdAt: "2026-09-14T14:48:00.000Z",
+  updatedAt: "2026-09-14T14:49:00.000Z",
+});
+
 const parent = task({ id: "task-parent", name: "Planejar o trimestre", status: "doing", startedAt: "2026-09-13T15:00:00.000Z", subtaskIds: ["task-1"] });
 const subOne = task({ id: "task-sub-1", name: "Preparar a pauta", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", parentTaskId: "task-1" });
 const subTwo = task({
@@ -210,6 +224,7 @@ export function taskDetailFixtures(): Record<string, unknown> {
     "task-detail-agent": agent,
     "task-detail-chat": chat,
     "task-detail-chat-hermes": chatHermes,
+    "task-detail-chat-local": chatLocal,
     "task-detail-parent": parent,
     "task-detail-sub-1": subOne,
     "task-detail-sub-2": subTwo,

@@ -33,7 +33,17 @@ class ChatTaskDetailDtoTest {
     }
 
     @Test
+    fun `a local chat carries the local flag, no Hermes mark and no model`() {
+        val card = detail("task-detail-chat-local").card
+
+        assertTrue(card.local)
+        assertFalse(card.hermes)
+        assertNull(card.model)
+    }
+
+    @Test
     fun `a task of another kind has no Hermes mark`() {
         assertFalse(detail("task-detail-agent").card.hermes)
+        assertFalse(detail("task-detail-agent").card.local)
     }
 }

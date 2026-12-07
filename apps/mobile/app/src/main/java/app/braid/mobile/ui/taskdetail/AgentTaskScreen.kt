@@ -204,7 +204,8 @@ private fun Body(
     Header(content.task, request, content.situationError, onSituationPick)
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
-        ChatConversationSection(request, content.now) { onOpenChat(content.task.card.id, content.task.card.hermes) }
+        val card = content.task.card
+        ChatConversationSection(request, content.now, local = card.local) { onOpenChat(card.id, card.hermes) }
         ChatInfoSection(content.task, request, onOpenProject)
         TaskRecordSection(
             content.task.createdAt ?: request.createdAt,

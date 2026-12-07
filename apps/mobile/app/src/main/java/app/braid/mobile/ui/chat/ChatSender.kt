@@ -57,7 +57,8 @@ internal class ChatSender(
         id: String,
     ): Boolean {
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || userId == null || mutableState.value.pending != null) return false
+        // O chat local só se lê: nada sai dele.
+        if (trimmed.isEmpty() || userId == null || mutableState.value.pending != null || mutableState.value.readOnly) return false
         val command = parseChatCommand(trimmed)
         val notice = { text: String -> ChatMessage.Assistant("$id-notice", text) }
 
@@ -195,6 +196,7 @@ internal class ChatSender(
             val request =
                 try {
                     when (agent) {
+                        ChatAgent.Local -> error("O chat local só se lê: o app não o continua.")
                         ChatAgent.Hermes -> repository.sendHermes(user, text, sessionId, id)
                         ChatAgent.Model -> {
                             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.

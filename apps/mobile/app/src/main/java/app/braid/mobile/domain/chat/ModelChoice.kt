@@ -91,6 +91,7 @@ fun pendingLabelOf(
     when (agent) {
         ChatAgent.Hermes -> "Falando com o Hermes"
         ChatAgent.Model -> if (selection != null) "Falando com ${modelName(options, selection)}" else "Falando com o modelo"
+        ChatAgent.Local -> "Lendo $LOCAL_ROUTE_NAME"
     }
 
 /**

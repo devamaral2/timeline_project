@@ -50,6 +50,8 @@ data class TaskDetailDto(
     val model: ModelSelectionDto? = null,
     /** `hermes: true` do contrato: a conversa com o Hermes; o detalhe desenha o robô ao lado da marca. */
     val hermes: Boolean = false,
+    /** `local: true` do contrato: a conversa com o Claude Code da máquina de origem (ADR 0032), só para leitura. */
+    val local: Boolean = false,
     val createdAt: String? = null,
     val updatedAt: String? = null,
 )
@@ -91,6 +93,7 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 situation = TaskSituation.fromCode(situation),
                 model = model?.toDomain(),
                 hermes = hermes,
+                local = local,
             ),
         priority = TaskPriority.fromCode(priority),
         description = description,
