@@ -72,6 +72,19 @@ Worktree::Probe Worktree::networkProbe(QObject *owner) {
     };
 }
 
+namespace {
+
+// The folder as git names it: through its symlinks when it exists (`git worktree list` prints
+// the physical paths), else only tidied.
+QString cleanFolder(const QString &folder) {
+    if (folder.isEmpty())
+        return {};
+    const QString canonical = QFileInfo(folder).canonicalFilePath();
+    return canonical.isEmpty() ? QDir::cleanPath(folder) : canonical;
+}
+
+} // namespace
+
 Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *settings, QStringList roots, QObject *parent)
     : QObject(parent), m_runner(runner), m_workspace(workspace), m_settings(settings), m_roots(std::move(roots)),
       m_probe(networkProbe(this)),
@@ -84,6 +97,7 @@ Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *setting
             updatePolling();
     });
     connect(workspace, &Workspace::activeConversationChanged, this, [this] { reload(); });
+    connect(workspace, &Workspace::activeClaudeSessionChanged, this, [this] { claudeChanged(); });
     connect(workspace, &Workspace::windowActiveChanged, this, [this] {
         if (m_workspace->windowActive() && m_available && !m_loading)
             refresh();
@@ -95,8 +109,16 @@ Worktree::Worktree(LocalRunner *runner, Workspace *workspace, QSettings *setting
             refresh();
         updatePolling();
     });
-    if (!workspace->activeProjectName().isEmpty())
+    if (!workspace->activeProjectName().isEmpty() || !workspace->activeClaudeSessionId().isEmpty())
         reload();
+}
+
+// The session in front changed, or its name did (that alone changes nothing here).
+void Worktree::claudeChanged() {
+    const QString folder = cleanFolder(m_workspace->activeClaudeCwd());
+    if (m_workspace->activeClaudeSessionId() == m_claudeId && folder == m_claudeCwd)
+        return;
+    reload();
 }
 
 QString Worktree::logPath() const {
@@ -124,6 +146,12 @@ void Worktree::updatePolling() {
 }
 
 QString Worktree::errorText() const {
+    if (!m_claudeId.isEmpty()) {
+        if (m_errorCode == "noProject")
+            return tr("This session has no folder, so there is no repository to look at.");
+        if (m_errorCode == "notGitRepo")
+            return tr("The folder %1 of this session is not inside a git repository.").arg(m_claudeCwd);
+    }
     if (m_errorCode == "noProject")
         return tr("This conversation has no project, so there is no repository to look at.");
     if (m_errorCode == "repoNotFound")
@@ -203,6 +231,13 @@ void Worktree::run(const QString &path, const QStringList &args, int generation,
 }
 
 QString Worktree::choice() const {
+    if (!m_claudeId.isEmpty()) {
+        // A pick holds for the folder it was made for: a session that comes back (or moves) in
+        // another folder starts on that folder's own worktree.
+        if (m_choiceFolders.value("claude:" + m_claudeId) != m_claudeCwd)
+            return {};
+        return m_choices.value("claude:" + m_claudeId);
+    }
     const QString id = m_workspace->activeConversationId();
     if (id.isEmpty())
         return {};
@@ -212,6 +247,12 @@ QString Worktree::choice() const {
 }
 
 void Worktree::remember(const QString &path) {
+    // A session's choice lives as long as the app: its folder is the default.
+    if (!m_claudeId.isEmpty()) {
+        m_choices.insert("claude:" + m_claudeId, path);
+        m_choiceFolders.insert("claude:" + m_claudeId, m_claudeCwd);
+        return;
+    }
     const QString id = m_workspace->activeConversationId();
     if (id.isEmpty())
         return;
@@ -254,7 +295,9 @@ void Worktree::clearWorktree() {
 void Worktree::reload() {
     const int generation = ++m_generation;
     m_pending = 0;
-    m_project = m_workspace->activeProjectName();
+    m_claudeId = m_workspace->activeClaudeSessionId();
+    m_claudeCwd = cleanFolder(m_workspace->activeClaudeCwd());
+    m_project = m_claudeId.isEmpty() ? m_workspace->activeProjectName() : QFileInfo(m_claudeCwd).fileName();
     m_triedRoots.clear();
     const bool wasAvailable = m_available;
     m_available = false;
@@ -265,10 +308,27 @@ void Worktree::reload() {
         emit availableChanged();
     setLoading(true);
     begin(generation);
-    if (m_project.isEmpty())
+    if (!m_claudeId.isEmpty()) {
+        // Git knows the repository from any folder inside it.
+        if (m_claudeCwd.isEmpty())
+            fail("noProject", generation);
+        else
+            listWorktrees(m_claudeCwd, generation);
+    } else if (m_project.isEmpty()) {
         fail("noProject", generation);
-    else
+    } else {
         findRepo(0, generation);
+    }
+}
+
+QString Worktree::containing(const QString &folder) const {
+    QString best;
+    for (const Entry &entry : m_entries) {
+        const bool inside = folder == entry.path || folder.startsWith(entry.path + "/");
+        if (inside && entry.path.size() > best.size())
+            best = entry.path;
+    }
+    return best;
 }
 
 void Worktree::refresh() {
@@ -321,7 +381,8 @@ void Worktree::findRepo(int index, int generation) {
 void Worktree::listWorktrees(const QString &repo, int generation) {
     run(repo, {"worktree", "list", "--porcelain"}, generation, [this, repo, generation](const ProcessResult &result) {
         if (!result.ok()) {
-            fail("gitFailed", generation);
+            // A session's folder that git does not know is not a failure of git.
+            fail(m_claudeId.isEmpty() ? "gitFailed" : "notGitRepo", generation);
             return;
         }
         QList<Entry> entries;
@@ -367,6 +428,8 @@ void Worktree::listWorktrees(const QString &repo, int generation) {
 
         const QString wanted = choice();
         QString path = entries.first().path;
+        if (!m_claudeId.isEmpty() && !containing(m_claudeCwd).isEmpty())
+            path = containing(m_claudeCwd);
         for (const Entry &entry : entries)
             if (entry.path == wanted)
                 path = entry.path;

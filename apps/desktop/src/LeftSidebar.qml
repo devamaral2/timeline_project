@@ -17,6 +17,8 @@ Rectangle {
             return qsTr("Agenda");
         case "artifacts":
             return qsTr("Artifacts");
+        case "claude":
+            return qsTr("Claude");
         default:
             return qsTr("Tasks");
         }
@@ -66,6 +68,13 @@ Rectangle {
                     tip: qsTr("Artifacts (Ctrl+Shift+A)")
                     active: workspace.sidebarMode === "artifacts"
                     onClicked: workspace.setSidebarMode("artifacts")
+                }
+                IconButton {
+                    objectName: "modeClaude"
+                    icon: "claude"
+                    tip: qsTr("Claude Code sessions (Ctrl+Shift+A)")
+                    active: workspace.sidebarMode === "claude"
+                    onClicked: workspace.setSidebarMode("claude")
                 }
                 Label {
                     objectName: "sidebarModeLabel"
@@ -120,7 +129,8 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: 8
                 anchors.topMargin: 8
-                placeholder: qsTr("Filter agenda, tasks or artifacts…")
+                placeholder: workspace.sidebarMode === "claude" ? qsTr("Filter sessions by name, folder or branch…")
+                             : qsTr("Filter agenda, tasks or artifacts…")
                 text: workspace.sidebarSearch
                 onTextChanged: workspace.sidebarSearch = text
             }
@@ -136,13 +146,15 @@ Rectangle {
             objectName: "sidebarList"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: Math.max(0, ["agenda", "tasks", "artifacts"].indexOf(workspace.sidebarMode))
+            currentIndex: Math.max(0, ["agenda", "tasks", "artifacts", "claude"].indexOf(workspace.sidebarMode))
 
             AgendaView {
             }
             TasksView {
             }
             ArtifactsView {
+            }
+            ClaudeView {
             }
         }
 

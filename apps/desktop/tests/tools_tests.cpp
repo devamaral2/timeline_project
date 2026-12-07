@@ -907,7 +907,7 @@ private slots:
         h.workspace.setShortcutsOpen(true);
         QTRY_VERIFY(h.shown("shortcutsOverlay"));
         for (const char *keys : {"Ctrl + B", "Ctrl + Shift + A", "]", "Alt + T", "Ctrl + W", "Alt + 1", "Alt + 2", "Alt + 3",
-                                 "Alt + 4", "Esc", "?", "F1", "Ctrl + ?", "Ctrl + C", "↑ / ↓", "Ctrl + Q"})
+                                 "Alt + 4", "Esc", "?", "F1", "Ctrl + ?", "Ctrl + C", "↑ / ↓", "Ctrl + Q", "/"})
             QVERIFY2(h.shown(QString("shortcut ") + keys), keys);
         QVERIFY_NO_QML_WARNINGS(h);
     }

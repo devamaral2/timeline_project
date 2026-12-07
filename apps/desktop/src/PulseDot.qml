@@ -1,6 +1,7 @@
 import QtQuick
 
-// A small dot that breathes while something runs (a deploy, a subagent).
+// A small dot that breathes while something runs (a deploy, a subagent). With `running` off it
+// is a still status dot (see StatusDot).
 Rectangle {
     id: root
 
@@ -9,13 +10,11 @@ Rectangle {
 
     implicitWidth: 6
     implicitHeight: 6
-    radius: width / 2
+    radius: Math.min(width / 2, theme.radius)
     color: tone
 
-    SequentialAnimation on opacity {
+    Breath {
+        target: root
         running: root.running && root.visible
-        loops: Animation.Infinite
-        NumberAnimation { to: 0.35; duration: 700 }
-        NumberAnimation { to: 1; duration: 700 }
     }
 }

@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""A `claude` for the tests of ProcessClaudeCode (CANDEIA_CLAUDE points at it).
+
+Writes what it was started with to $FAKE_CLAUDE_LOG (one JSON object: argv, cwd, the
+CLAUDE*/ANTHROPIC* variable names it inherited, every stdin line it read), answers the
+control requests with an empty success, and answers each user message with the next
+turn of the recording in $FAKE_CLAUDE_FIXTURE (through its `result` and the lines that
+close the turn). Other behaviours: FAKE_CLAUDE_EXIT=<code> prints $FAKE_CLAUDE_STDERR
+and exits at once (a startup failure); `--version`; `auth status` exits with
+$FAKE_CLAUDE_AUTH (default 0). FAKE_CLAUDE_START_DELAY=<seconds> makes it silent that long
+before it reads anything (what `-w` is while the repository's WorktreeCreate hook runs).
+"""
+import json
+import os
+import sys
+import time
+
+
+def log(extra=None):
+    path = os.environ.get("FAKE_CLAUDE_LOG")
+    if not path:
+        return
+    record = {
+        "argv": sys.argv[1:],
+        "cwd": os.getcwd(),
+        "env": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
+        "emit_state": os.environ.get("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"),
+        "stdin": extra or [],
+    }
+    with open(path, "w") as handle:
+        json.dump(record, handle)
+
+
+def emit(obj):
+    sys.stdout.write(json.dumps(obj) + "\n")
+    sys.stdout.flush()
+
+
+if sys.argv[1:2] == ["--version"]:
+    print("2.1.337 (Claude Code)")
+    sys.exit(0)
+if sys.argv[1:3] == ["auth", "status"]:
+    code = int(os.environ.get("FAKE_CLAUDE_AUTH", "0"))
+    print(json.dumps({"loggedIn": code == 0}))
+    sys.exit(code)
+
+if os.environ.get("FAKE_CLAUDE_EXIT"):
+    log()
+    sys.stderr.write(os.environ.get("FAKE_CLAUDE_STDERR", "") + "\n")
+    sys.exit(int(os.environ["FAKE_CLAUDE_EXIT"]))
+
+if os.environ.get("FAKE_CLAUDE_START_DELAY"):
+    log()
+    time.sleep(float(os.environ["FAKE_CLAUDE_START_DELAY"]))
+
+lines = []
+fixture = []
+fixture_path = os.environ.get("FAKE_CLAUDE_FIXTURE")
+if fixture_path:
+    for raw in open(fixture_path):
+        obj = json.loads(raw)
+        if obj.get("type") != "control_response":
+            fixture.append(obj)
+cursor = 0
+log()
+
+for raw in sys.stdin:
+    raw = raw.strip()
+    if not raw:
+        continue
+    lines.append(json.loads(raw))
+    log(lines)
+    message = lines[-1]
+    if message.get("type") == "control_request":
+        emit({"type": "control_response", "response": {
+            "subtype": "success", "request_id": message["request_id"], "response": {}}})
+    elif message.get("type") == "user":
+        while cursor < len(fixture) and fixture[cursor].get("type") != "result":
+            emit(fixture[cursor]); cursor += 1
+        if cursor < len(fixture):
+            emit(fixture[cursor]); cursor += 1
+        while cursor < len(fixture):
+            nxt = fixture[cursor]
+            closing = (nxt.get("type") == "command_lifecycle" and nxt.get("state") != "started") or \
+                      (nxt.get("subtype") == "session_state_changed" and nxt.get("state") == "idle")
+            if not closing:
+                break
+            emit(nxt); cursor += 1
+sys.exit(0)

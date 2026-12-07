@@ -98,6 +98,7 @@ struct TraceSection {
     QString title;
     QString text;
     bool code = false;
+    bool diff = false; // unified-diff lines (" ", "-", "+", "@@"), drawn with colours (Claude Code turns)
 };
 
 // One line of a turn's trace. `kind`: request, routing, thought, agent, tool,

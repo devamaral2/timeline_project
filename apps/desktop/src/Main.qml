@@ -33,16 +33,35 @@ ApplicationWindow {
         value: win.active
     }
 
+    // Quitting (Ctrl+Q or closing the window) asks first while a Claude Code turn runs.
+    property bool quitApproved: false
+    onClosing: close => {
+        if (!win.quitApproved && chat.claudeRunningCount > 0) {
+            close.accepted = false;
+            chat.requestQuit();
+        }
+    }
+    Connections {
+        target: chat
+        function onQuitApproved() {
+            win.quitApproved = true;
+            Qt.quit();
+        }
+    }
+
     // Every key binding lives here, as a Shortcut of the window.
-    Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: chat.requestQuit() }
     Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
     Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
     Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
     Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewTab() }
+    Shortcut { sequence: "Ctrl+Tab"; enabled: win.signedIn; onActivated: workspace.requestNextTab() }
+    Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.signedIn; onActivated: workspace.requestPreviousTab() }
     Shortcut { sequence: "Alt+1"; enabled: win.signedIn; onActivated: workspace.toggleTool("files") }
     Shortcut { sequence: "Alt+2"; enabled: win.signedIn; onActivated: workspace.toggleTool("artifacts") }
     Shortcut { sequence: "Alt+3"; enabled: win.signedIn; onActivated: workspace.toggleTool("browser") }
     Shortcut { sequence: "Alt+4"; enabled: win.signedIn; onActivated: workspace.toggleTool("terminal") }
+    Shortcut { sequence: "Ctrl+O"; enabled: win.signedIn; onActivated: claudeOpen.show() }
     Shortcut { sequence: "F1"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "Ctrl+?"; enabled: win.signedIn; onActivated: workspace.toggleShortcuts() }
     Shortcut { sequence: "?"; enabled: win.signedIn && !win.typing; onActivated: workspace.toggleShortcuts() }
@@ -146,6 +165,18 @@ ApplicationWindow {
                         visible: !(workspace.drawerTool !== "" && workspace.drawerExpanded)
                         spacing: 0
 
+                        // Where a Claude Code Session is open, when not here (ticket 271).
+                        ClaudeBanner {
+                            Layout.fillWidth: true
+                        }
+                        // A new session's worktree being made, or that it could not start (ticket 277).
+                        ClaudeStartStrip {
+                            Layout.fillWidth: true
+                        }
+                        // The CLI runs in the mode that skips every permission (ticket 274 review).
+                        ClaudeBypassWarning {
+                            Layout.fillWidth: true
+                        }
                         ChatStream {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -177,6 +208,22 @@ ApplicationWindow {
         ShortcutsOverlay {
             anchors.fill: parent
             visible: win.signedIn && workspace.shortcutsOpen
+        }
+
+        // Ctrl+O: open a folder as a new Claude Code Session (ticket 277). Loaded only while open:
+        // its text fields would otherwise hold the keyboard and the single-key shortcuts would give way.
+        Loader {
+            anchors.fill: parent
+            active: win.signedIn && workspace.openFolderOpen
+            sourceComponent: OpenFolder {
+                anchors.fill: parent
+                visible: true
+            }
+        }
+
+        // A Claude Code turn is running and a tab or the app is closing (ticket 272).
+        CloseConfirm {
+            anchors.fill: parent
         }
     }
 }

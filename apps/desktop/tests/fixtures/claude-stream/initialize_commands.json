@@ -1,0 +1,264 @@
+{
+ "commands": [
+  {
+   "name": "code-review",
+   "description": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\". (user)",
+   "argumentHint": "",
+   "descriptionEnding": " (user)"
+  },
+  {
+   "name": "tdd",
+   "description": "Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests. (user)",
+   "argumentHint": "",
+   "descriptionEnding": " (user)"
+  },
+  {
+   "name": "hello",
+   "description": "Say hello in one word (test skill) (project)",
+   "argumentHint": "[language]",
+   "descriptionEnding": " (project)"
+  },
+  {
+   "name": "greet",
+   "description": "Greet someone by name (test command) (project)",
+   "argumentHint": "<name>",
+   "descriptionEnding": " (project)"
+  },
+  {
+   "name": "grill-me-mod:doc-prd",
+   "description": "(grill-me-mod) Formato do PRD (Product Requirements Document). Use somente quando o grill-me-mod mandar escrever um PRD.",
+   "argumentHint": "",
+   "aliases": [
+    "doc-prd"
+   ]
+  },
+  {
+   "name": "design:ux-copy",
+   "description": "(Design) Write or review UX copy — microcopy, error messages, empty states, CTAs. Trigger with \"write copy for\", \"what should this button say?\", \"review this error message\", or when naming a CTA, wording a confirmation dialog, filling an empty state, or writing onboarding text.",
+   "argumentHint": "<context or copy to review>",
+   "aliases": [
+    "ux-copy"
+   ]
+  },
+  {
+   "name": "engineering:debug",
+   "description": "(engineering) Structured debugging session — reproduce, isolate, diagnose, and fix. Trigger with an error message or stack trace, \"this works in staging but not prod\", \"something broke after the deploy\", or when behavior diverges from expected and the cause isn't obvious.",
+   "argumentHint": "<error message or problem description>"
+  },
+  {
+   "name": "doctor",
+   "description": "Health-check the user's Claude Code setup and fix issues: diagnose installation health — what the `claude doctor` terminal diagnostics cover — from local data (duplicate or leftover installs, PATH, unparseable settings files, broken or colliding agent definitions, skills whose frontmatter fails to parse); find unused skills, MCP servers, and plugins versus their context cost and disable dead weight; deduplicate local CLAUDE.md files against checked-in ones; trim checked-in CLAUDE.md files by cutting content a session could derive from the codebase (directory layouts, tech-stack lists, architecture overviews) while keeping gotchas, rationale, and non-standard conventions; migrate always-loaded CLAUDE.md guidance into lazy skills and nested CLAUDE.md files; flag slow hooks and context-heavy extensions; check the installed version is current; make auto mode the default permission mode; and pre-approve frequently denied read-only commands. Use when the user asks for a doctor run, checkup, audit, tune-up, or cleanup of their Claude Code setup or configuration.",
+   "argumentHint": "[prompt-audit [<path>]]",
+   "aliases": [
+    "checkup"
+   ],
+   "builtin": true,
+   "menuDescription": "Health-check your setup and fix issues: installation, unused extensions, duplicated or bloated memory files, slow hooks, updates, permissions"
+  },
+  {
+   "name": "loop",
+   "description": "Run a prompt or slash command on a recurring interval (e.g. /loop 5m /foo). Omit the interval to let the model self-pace.",
+   "argumentHint": "[interval] [prompt]",
+   "aliases": [
+    "proactive"
+   ],
+   "builtin": true,
+   "menuDescription": "Repeat a prompt or command on an interval (e.g. /loop 5m /foo)"
+  },
+  {
+   "name": "schedule",
+   "description": "Create, update, list, or run cloud scheduled tasks (formerly \"routines\"): each starts a cloud agent on a cron schedule or once at a set time.",
+   "argumentHint": "",
+   "aliases": [
+    "routines"
+   ],
+   "builtin": true,
+   "menuDescription": "Create and manage scheduled tasks that run in the cloud"
+  },
+  {
+   "name": "clear",
+   "description": "Start a new session with empty context; loops carry over, and the old one stays in /resume",
+   "argumentHint": "[name]",
+   "aliases": [
+    "reset",
+    "new"
+   ],
+   "builtin": true
+  },
+  {
+   "name": "compact",
+   "description": "Free up context by summarizing the conversation so far",
+   "argumentHint": "<optional custom summarization instructions>",
+   "builtin": true,
+   "hostLineRunsOwn": true
+  },
+  {
+   "name": "context",
+   "description": "Show current context usage",
+   "argumentHint": "",
+   "builtin": true
+  },
+  {
+   "name": "effort",
+   "description": "Set the model's effort level",
+   "argumentHint": "<low|medium|high|xhigh|max|auto|ultracode [on|off]>",
+   "builtin": true
+  },
+  {
+   "name": "init",
+   "description": "Initialize a new CLAUDE.md file with codebase documentation",
+   "argumentHint": "",
+   "builtin": true
+  },
+  {
+   "name": "mcp",
+   "description": "Manage MCP servers",
+   "argumentHint": "[reconnect|enable|disable [<server>|all]]",
+   "builtin": true
+  },
+  {
+   "name": "model",
+   "description": "Set the AI model for Claude Code",
+   "argumentHint": "<model>",
+   "builtin": true
+  },
+  {
+   "name": "usage",
+   "description": "Show session cost, plan usage, and what's contributing to your limits",
+   "argumentHint": "",
+   "aliases": [
+    "cost",
+    "stats"
+   ],
+   "builtin": true
+  },
+  {
+   "name": "docs",
+   "description": "docs (editable docs people share and comment on; the default for any document, named as a doc or not: a document, report, proposal, resume, cover letter, letter, contract, policy, form, template, worksheet, essay, handbook, guide, how-to, cheat sheet, SOP or other writing to keep, share, collaborate on, send, submit, print or sign; a doc exports to Word, PDF, Markdown or Google Docs, so needing a file to send, attach, upload, submit or print is no reason to pick Word, and a file nobody asked for is a doc, not Word; a plan, comparison, summary or notes asked in chat stays in chat; a pasted claude.ai artifact link may be a doc: check with docs tools first; Word or another file format named, tracked changes wanted, or a .docx to change or use as a template → that format's skill): making one → if no docs-connector instructions are in context, call its `guide` (topic.instructions) first; then create the doc (headings only, no body) before any search, file read or plan, even with files attached. (claude.ai sync)",
+   "argumentHint": "",
+   "aliases": [
+    "anthropic-skills:docs"
+   ],
+   "descriptionEnding": " (claude.ai sync)"
+  },
+  {
+   "name": "pdf",
+   "description": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill. (claude.ai sync)",
+   "argumentHint": "",
+   "aliases": [
+    "anthropic-skills:pdf"
+   ],
+   "descriptionEnding": " (claude.ai sync)"
+  }
+ ],
+ "agents": [
+  {
+   "name": "claude",
+   "description": "Catch-all for any task that doesn't fit a more specific agent. FleetView's default when no agent name is typed."
+  },
+  {
+   "name": "Explore",
+   "description": "Fast read-only search agent for locating code. Use it to find files by pattern (eg. \"src/components/**/*.tsx\"), grep for symbols or keywords (eg. \"API endpoints\"), or answer \"where is X defined / which files reference Y.\" Do NOT use it for code review, design-doc auditing, cross-file consistency checks, or open-ended analysis — it reads excerpts rather than whole files and will miss content past its read window. When calling, specify search breadth: \"quick\" for a single targeted lookup, \"medium\" for moderate exploration, or \"very thorough\" to search across multiple locations and naming conventions.",
+   "model": "inherit"
+  },
+  {
+   "name": "general-purpose",
+   "description": "General-purpose agent for researching complex questions, searching for code, and executing multi-step tasks. When you are searching for a keyword or file and are not confident that you will find the right match in the first few tries use this agent to perform the search for you."
+  }
+ ],
+ "models": [
+  {
+   "value": "default",
+   "resolvedModel": "claude-opus-5-5",
+   "displayName": "Default (recommended)",
+   "description": "Opus 5.5 · Best for everyday, complex tasks",
+   "supportsEffort": true,
+   "supportedEffortLevels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "supportsAdaptiveThinking": true,
+   "supportsFastMode": true,
+   "supportsAutoMode": true,
+   "supportsThinkingOff": false
+  },
+  {
+   "value": "opus",
+   "resolvedModel": "claude-opus-5-5",
+   "displayName": "Opus 5.5",
+   "description": "For complex work and everyday tasks",
+   "supportsEffort": true,
+   "supportedEffortLevels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "supportsAdaptiveThinking": true,
+   "supportsFastMode": true,
+   "supportsAutoMode": true,
+   "supportsThinkingOff": false
+  },
+  {
+   "value": "fable",
+   "resolvedModel": "claude-fable-5-2",
+   "displayName": "Fable 5.2",
+   "description": "For your toughest challenges",
+   "supportsEffort": true,
+   "supportedEffortLevels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "supportsAdaptiveThinking": true,
+   "supportsFastMode": true,
+   "supportsAutoMode": true,
+   "supportsThinkingOff": false
+  },
+  {
+   "value": "sonnet",
+   "resolvedModel": "claude-sonnet-5-5",
+   "displayName": "Sonnet 5.5",
+   "description": "Most efficient for simpler tasks",
+   "supportsEffort": true,
+   "supportedEffortLevels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "supportsAdaptiveThinking": true,
+   "supportsAutoMode": true,
+   "supportsThinkingOff": false
+  },
+  {
+   "value": "haiku",
+   "resolvedModel": "claude-haiku-5-5",
+   "displayName": "Haiku 5.5",
+   "description": "Fastest for quick answers",
+   "supportsEffort": true,
+   "supportedEffortLevels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "supportsAdaptiveThinking": true,
+   "supportsAutoMode": true,
+   "supportsThinkingOff": false
+  }
+ ],
+ "output_style": "default",
+ "claude_code_version": "2.1.337",
+ "current_permission_mode": "default",
+ "session_state": "idle",
+ "pid": 7001
+}

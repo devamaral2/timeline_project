@@ -17,8 +17,15 @@ Rectangle {
 
     readonly property bool folded: workspace.rightBarCollapsed
     readonly property bool conversation: inspector.hasConversation
+    // A Claude Code Session in front: the bar describes its folder, its subagents
+    // and the usage Claude Code reported. The share of the context is exact only once Claude
+    // Code has reported the window of the model; until then it is over a guessed one ("≈").
+    readonly property bool claude: inspector.claudeActive
+    readonly property string folderName: inspector.claude.folderLabel ? inspector.claude.folderLabel : "—"
     readonly property int percent: inspector.contextPercent
-    readonly property string contextText: percent >= 0 ? qsTr("≈%1% of context").arg(percent) : qsTr("context")
+    readonly property string contextText: percent < 0 ? qsTr("context")
+                                          : claude && inspector.context.windowReported === true ? qsTr("%1% of context").arg(percent)
+                                          : qsTr("≈%1% of context").arg(percent)
 
     Divider {
         anchors.left: parent.left
@@ -72,13 +79,15 @@ Rectangle {
             RailItem {
                 tool: "project"
                 Layout.rightMargin: root.folded ? 0 : 26
-                label: inspector.projectName !== "" ? inspector.projectName : root.conversation ? "—" : qsTr("No conversation")
-                tip: inspector.projectName !== "" ? qsTr("Project: %1").arg(inspector.projectName) : qsTr("Project")
-                icon: inspector.projectName === "" ? "tasks" : ""
-                // The project's name is the row's title; without a conversation
-                // the plain muted label is shorter and fits beside the toggle.
-                bold: root.conversation
-                labelColor: root.conversation ? theme.fg : theme.muted
+                label: root.claude ? root.folderName
+                       : inspector.projectName !== "" ? inspector.projectName : root.conversation ? "—" : qsTr("No conversation")
+                tip: root.claude ? qsTr("Folder: %1").arg(inspector.claude.folder)
+                     : inspector.projectName !== "" ? qsTr("Project: %1").arg(inspector.projectName) : qsTr("Project")
+                icon: root.claude ? "claude" : inspector.projectName === "" ? "tasks" : ""
+                // The project's name (a session's folder) is the row's title; without
+                // a conversation the plain muted label is shorter and fits beside the toggle.
+                bold: root.conversation || root.claude
+                labelColor: root.conversation || root.claude ? theme.fg : theme.muted
 
                 ProjectGlyph {
                     anchors.centerIn: parent
@@ -184,7 +193,7 @@ Rectangle {
                 tool: "subagents"
                 icon: "subagents"
                 pulsing: inspector.runningSubagents > 0
-                label: root.conversation ? qsTr("%n subagents", "", inspector.subagentsCount) : qsTr("subagents")
+                label: root.conversation || root.claude ? qsTr("%n subagents", "", inspector.subagentsCount) : qsTr("subagents")
                 tip: inspector.runningSubagents > 0 ? qsTr("%1 · %n running", "", inspector.runningSubagents).arg(label) : label
             }
             RailItem {

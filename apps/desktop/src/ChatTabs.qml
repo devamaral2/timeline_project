@@ -88,44 +88,52 @@ Item {
                         Layout.preferredWidth: 14
                         Layout.preferredHeight: 14
 
-                        Rectangle {
+                        PulseDot {
                             id: pulse
 
-                            visible: tabItem.modelData.running
+                            visible: tabItem.modelData.running && !tabItem.modelData.isClaude
                             anchors.centerIn: parent
                             width: 8
                             height: 8
-                            radius: Math.min(4, theme.radius)
-                            color: theme.brand
+                        }
+                        // A Claude Code Session wears the Claude mark (never a project glyph).
+                        Icon {
+                            id: claudeMark
 
-                            SequentialAnimation on opacity {
-                                running: pulse.visible
-                                loops: Animation.Infinite
-                                NumberAnimation { to: 0.35; duration: 700 }
-                                NumberAnimation { to: 1; duration: 700 }
+                            objectName: "chatTabClaude_" + tabItem.index
+                            visible: tabItem.modelData.isClaude
+                            anchors.centerIn: parent
+                            name: "claude"
+                            size: 13
+                            color: tabItem.modelData.active ? theme.brand : theme.muted
+
+                            // It breathes while the session works.
+                            Breath {
+                                target: claudeMark
+                                running: tabItem.modelData.running
                             }
                         }
                         ProjectGlyph {
-                            visible: !tabItem.modelData.running && tabItem.modelData.projectName !== ""
+                            visible: !tabItem.modelData.running && !tabItem.modelData.isClaude && tabItem.modelData.projectName !== ""
                             anchors.centerIn: parent
                             size: 13
                             projectName: tabItem.modelData.projectName
                             personal: tabItem.modelData.personal
                         }
-                        Rectangle {
-                            visible: !tabItem.modelData.running && tabItem.modelData.projectName === ""
+                        StatusDot {
+                            visible: !tabItem.modelData.running && !tabItem.modelData.isClaude && tabItem.modelData.projectName === ""
                             anchors.centerIn: parent
                             width: 8
                             height: 8
-                            radius: Math.min(4, theme.radius)
-                            color: theme.input
+                            tone: theme.input
                         }
                     }
                     Text {
                         id: label
 
                         Layout.fillWidth: true
-                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title : qsTr("New chat task")
+                        text: tabItem.modelData.title !== "" ? tabItem.modelData.title
+                              : tabItem.modelData.isClaude ? qsTr("Claude Code Session") : qsTr("New chat task")
                         color: tabItem.modelData.active ? theme.fg : theme.muted
                         font.pixelSize: theme.textLabel
                         font.weight: Font.Medium

@@ -26,7 +26,8 @@ Item {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: qsTr("No worktree linked to this conversation")
+            text: inspector.claudeActive ? qsTr("No worktree for this session's folder")
+                                         : qsTr("No worktree linked to this conversation")
             color: theme.fg
             font.pixelSize: theme.textLabel
             font.weight: Font.DemiBold

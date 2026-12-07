@@ -14,6 +14,16 @@ Item {
     readonly property var entries: turn.trace.entries
     readonly property bool hasTrace: turn.traceCount > 0
     readonly property bool hasAnswer: turn.message !== ""
+    // A Claude Code Session's turn (ticket 271): its trace entries open to show
+    // the result, the diff or the report.
+    readonly property bool claude: turn.route === "claude"
+    // Ticket 272: what went wrong in this turn, from the live process of the tab.
+    readonly property var claudeError: claude && chat.activeClaude.error !== undefined ? chat.activeClaude.error : ({})
+    readonly property bool errorHere: claude && claudeError.turnId !== undefined && claudeError.turnId === turn.id
+    readonly property var usage: claude && turn.usage !== undefined ? turn.usage : ({})
+    // Ticket 274: what Claude asks in this turn (permissions, questions, the plan), answered or not.
+    readonly property var cards: claude && turn.cards !== undefined ? turn.cards : []
+    readonly property bool hasUsage: usage.costUsd !== undefined && !turn.open
 
     Wording {
         id: wording
@@ -27,6 +37,23 @@ Item {
         case "browser": return qsTr("Browser");
         default: return qsTr("Artifacts");
         }
+    }
+    function errorSentence(kind) {
+        switch (kind) {
+        case "auth": return qsTr("Claude Code is not signed in. Run `claude auth login` in a terminal, then try again.");
+        case "usage": return qsTr("The usage limit of your Claude plan was reached. Try again when it resets.");
+        case "server": return qsTr("The Claude servers are overloaded or failing. Try again in a moment.");
+        case "network": return qsTr("Could not reach the Claude servers. Check the connection and try again.");
+        case "model": return qsTr("The model chosen for this session is not available.");
+        case "request": return qsTr("Claude Code refused the request.");
+        case "notFound": return qsTr("Claude Code does not have this session any more.");
+        case "missing": return qsTr("Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.");
+        case "process": return qsTr("The Claude Code process ended before the turn did.");
+        default: return qsTr("Claude Code reported an error.");
+        }
+    }
+    function tokens(count) {
+        return count >= 1000 ? (count / 1000).toFixed(1) + "k" : String(count);
     }
     function statusColor(status) {
         if (status === "failed")
@@ -133,7 +160,7 @@ Item {
             objectName: "turnAnswer"
             Layout.fillWidth: true
             spacing: 10
-            visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed
+            visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed || root.cards.length > 0
 
             Rectangle {
                 id: traceButton
@@ -155,11 +182,8 @@ Item {
                     anchors.centerIn: parent
                     spacing: 8
 
-                    Rectangle {
-                        Layout.preferredWidth: 6
-                        Layout.preferredHeight: 6
-                        radius: Math.min(3, theme.radius)
-                        color: theme.brand
+                    StatusDot {
+                        tone: theme.brand
                     }
                     Text {
                         id: traceLabel
@@ -207,9 +231,22 @@ Item {
                     anchors.margins: 10
                     spacing: 6
 
+                    Repeater {
+                        model: root.claude ? root.entries : []
+
+                        ClaudeTraceEntry {
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            entry: modelData
+                            turnId: root.turn.id
+                            open: root.turn.openEntries.indexOf(modelData.id) >= 0
+                        }
+                    }
+
                     // The trace's own entries; the Assistente route shows its steps.
                     Repeater {
-                        model: root.entries.length > 0 ? root.entries : root.turn.steps
+                        model: root.claude ? [] : root.entries.length > 0 ? root.entries : root.turn.steps
 
                         RowLayout {
                             id: traceLine
@@ -220,13 +257,10 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
 
-                            Rectangle {
+                            StatusDot {
                                 Layout.alignment: Qt.AlignTop
                                 Layout.topMargin: 5
-                                Layout.preferredWidth: 6
-                                Layout.preferredHeight: 6
-                                radius: Math.min(3, theme.radius)
-                                color: root.statusColor(traceLine.modelData.status)
+                                tone: root.statusColor(traceLine.modelData.status)
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -253,6 +287,18 @@ Item {
                 }
             }
 
+            // Permission, question and plan cards of a Claude Code turn: outside the trace, so a folded trace never hides one.
+            Repeater {
+                model: root.cards
+
+                ClaudeCard {
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    card: modelData
+                }
+            }
+
             // Still working: the server's one-line progress.
             RowLayout {
                 objectName: "turnWorking"
@@ -274,7 +320,8 @@ Item {
                     }
                 }
                 Text {
-                    text: root.turn.progress !== "" ? root.turn.progress : qsTr("Working…")
+                    text: root.cards.some(card => card.state === "pending") ? qsTr("Waiting for your answer…")
+                          : root.turn.progress !== "" ? root.turn.progress : qsTr("Working…")
                     color: theme.muted
                     font.pixelSize: theme.textLabel
                 }
@@ -300,6 +347,77 @@ Item {
                       : root.turn.status === "interrupted" ? qsTr("Interrupted") : qsTr("Failed")
                 color: theme.destructive
                 font.pixelSize: theme.textLabel
+            }
+
+            // The live process failed this turn: what happened, the CLI's own words, and a way to try again.
+            ColumnLayout {
+                objectName: "turnClaudeError"
+                Layout.fillWidth: true
+                visible: root.errorHere
+                spacing: 6
+
+                Text {
+                    objectName: "turnClaudeErrorText"
+                    Layout.fillWidth: true
+                    text: root.errorSentence(root.claudeError.kind)
+                    color: theme.destructive
+                    font.pixelSize: theme.textBody
+                    wrapMode: Text.Wrap
+                }
+                Text {
+                    objectName: "turnClaudeErrorDetail"
+                    Layout.fillWidth: true
+                    visible: root.claudeError.detail !== undefined && root.claudeError.detail !== "" && root.claudeError.detail !== root.turn.message
+                    text: root.claudeError.detail !== undefined ? root.claudeError.detail : ""
+                    color: theme.muted
+                    font.family: theme.mono
+                    font.pixelSize: theme.textSmall
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                    elide: Text.ElideRight
+                }
+                Rectangle {
+                    objectName: "turnRetry"
+                    visible: root.claudeError.retryable === true && chat.activeClaude.readOnly !== true
+                    implicitWidth: retryLabel.implicitWidth + 24
+                    implicitHeight: 26
+                    radius: Math.min(4, theme.radius)
+                    color: retryHover.hovered ? theme.hover : "transparent"
+                    border.width: 1
+                    border.color: theme.border
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: retryLabel.text
+
+                    Text {
+                        id: retryLabel
+                        anchors.centerIn: parent
+                        text: qsTr("Try again")
+                        color: theme.fg
+                        font.pixelSize: theme.textBody
+                        font.weight: Font.Medium
+                    }
+                    HoverHandler {
+                        id: retryHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: chat.retryClaude()
+                    }
+                }
+            }
+
+            // What the turn cost, as the process reported it.
+            Text {
+                objectName: "turnUsage"
+                visible: root.hasUsage && (root.usage.costUsd > 0 || root.usage.outputTokens > 0)
+                text: qsTr("%1 in · %2 out · $%3")
+                          .arg(root.tokens((root.usage.inputTokens || 0) + (root.usage.cacheReadTokens || 0) + (root.usage.cacheCreationTokens || 0)))
+                          .arg(root.tokens(root.usage.outputTokens || 0))
+                          .arg((root.usage.costUsd || 0).toFixed(4))
+                color: theme.muted
+                font.family: theme.mono
+                font.pixelSize: theme.textSmall
             }
 
             // What the turn points at: its artifacts and the panels that show more.

@@ -13,6 +13,7 @@ Item {
     // Follow the end of the conversation until the reader scrolls away.
     property bool stick: true
     readonly property string frontKey: chat.activeKey
+    readonly property bool claude: chat.activeKind === "claude"
     onFrontKeyChanged: stick = true
 
     ColumnLayout {
@@ -29,16 +30,18 @@ Item {
         Label {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("New chat task")
+            text: root.claude ? qsTr("Claude Code Session") : qsTr("New chat task")
             color: theme.fg
             font.pixelSize: theme.textHero
         }
         Label {
+            objectName: "chatWelcomeText"
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            text: chat.activeLoading ? qsTr("Loading the conversation…")
-                                     : qsTr("Pick a task on the left, or press %1 to start a new one").arg("Alt+T")
+            text: root.claude ? (chat.activeLoading ? qsTr("Reading the session…") : qsTr("No messages in this session yet"))
+                  : chat.activeLoading ? qsTr("Loading the conversation…")
+                                       : qsTr("Pick a task on the left, or press %1 to start a new one").arg("Alt+T")
             color: theme.muted
             font.pixelSize: theme.textLabel
         }

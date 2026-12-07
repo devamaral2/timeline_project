@@ -97,8 +97,9 @@ Item {
                     objectName: "artifactsPanelEmpty"
                     Layout.fillWidth: true
                     visible: inspector.artifactsCount === 0
-                    text: inspector.hasConversation ? qsTr("No artifact was created in this conversation yet.")
-                                                    : qsTr("Open a conversation to see its artifacts.")
+                    text: inspector.claudeActive ? qsTr("A Claude Code Session creates files in its folder, not Candeia artifacts.")
+                          : inspector.hasConversation ? qsTr("No artifact was created in this conversation yet.")
+                                                      : qsTr("Open a conversation to see its artifacts.")
                     color: theme.muted
                     font.pixelSize: theme.textLabel
                     wrapMode: Text.Wrap

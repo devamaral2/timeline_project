@@ -116,7 +116,7 @@ TraceEntry TraceEntry::fromJson(const QJsonObject &object) {
 QVariantMap TraceEntry::toVariant() const {
     QVariantList sectionList;
     for (const TraceSection &section : sections)
-        sectionList << QVariantMap{{"title", section.title}, {"text", section.text}, {"code", section.code}};
+        sectionList << QVariantMap{{"title", section.title}, {"text", section.text}, {"code", section.code}, {"diff", section.diff}};
     return {{"id", id},         {"kind", kind},
             {"label", label},   {"source", source},
             {"summary", summary}, {"status", status},

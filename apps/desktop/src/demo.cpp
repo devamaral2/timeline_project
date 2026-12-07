@@ -1,9 +1,18 @@
 #include "demo.h"
+#include "claudeopener.h"
 
 #include "filetree.h"
 #include "terminal.h"
 
+#include <QBuffer>
+#include <QDateTime>
+#include <QImage>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QMap>
 #include <QTimeZone>
 #include <QTimer>
@@ -332,10 +341,16 @@ const QString record(const DemoCommit &commit) {
 
 } // namespace
 
+// The repository of the demo Claude Code Sessions (ticket 273: the right bar follows their folder).
+const char *const kClaudeRepo = "/home/demo/projects/atlas";
+
 void seedRunner(FakeLocalRunner &runner) {
     const QString root = kReposRoot;
-    for (const char *project : {"timeline_project", "omarchy-notes", "casa"}) {
-        const QString repo = root + "/" + project;
+    QStringList repos;
+    for (const char *project : {"timeline_project", "omarchy-notes", "casa"})
+        repos << root + "/" + project;
+    repos << kClaudeRepo;
+    for (const QString &repo : repos) {
         runner.setDir(repo, {});
         runner.setExists(repo + "/.git");
         for (const DemoWorktree &worktree : worktreesOf(repo)) {
@@ -351,6 +366,15 @@ void seedRunner(FakeLocalRunner &runner) {
         }
     }
     runner.setExists("/proc/4242");
+    // Ticket 276: what `git ls-files` lists in a Claude Code Session's folder, for the `@` list.
+    ProcessResult files;
+    files.exitCode = 0;
+    // `-z`: every path ends with a NUL.
+    files.out = QStringList({"README.md", "package.json", "src/sync/index.ts", "src/sync/queue.ts", "src/sync/feed.ts",
+                             "src/login/redirect.ts", "src/login/session.ts", "tests/sync/queue.test.ts",
+                             "tests/login/redirect.test.ts", "docs/release notes.md"})
+                    .join(QChar('\0')) + QChar('\0');
+    runner.setResult("git -c core.quotepath=off ls-files -z --cached --others --exclude-standard", files);
     runner.setHandler([](const QString &, const QStringList &args, const QString &) {
         ProcessResult result;
         result.exitCode = 1;
@@ -435,8 +459,12 @@ void seedCheckout(FakeLocalRunner &runner, const QString &path, bool agenda) {
 
 void seedTools(FakeLocalRunner &runner) {
     const QString root = kReposRoot;
+    QStringList repos;
     for (const char *project : {"timeline_project", "omarchy-notes", "casa"})
-        for (const DemoWorktree &worktree : worktreesOf(root + "/" + project))
+        repos << root + "/" + project;
+    repos << kClaudeRepo;
+    for (const QString &repo : repos)
+        for (const DemoWorktree &worktree : worktreesOf(repo))
             seedCheckout(runner, worktree.path, worktree.path.contains("agenda"));
 }
 
@@ -517,6 +545,379 @@ void openConversations(Workspace &workspace, Chat &chat) {
     workspace.openConversation(kRunningId, "Refatorar a fila de turnos");
     workspace.openConversation(kFinishedId, "Resumo da semana de estudos");
     chat.toggleTrace("demo-turn-2");
+}
+
+} // namespace Demo
+
+namespace {
+
+QString demoSlug(const QString &cwd) {
+    QString slug = cwd;
+    for (QChar &ch : slug)
+        if (ch.unicode() > 127 || !ch.isLetterOrNumber())
+            ch = '-';
+    return slug;
+}
+
+// What the first demo session did (made-up): searched, read, edited a file,
+// ran the tests, and sent a subagent that is still working, so a look shows a
+// diff, a command with its output, a subagent and the working state.
+QByteArray demoConversation(const QString &id, const QString &cwd, const QDateTime &now) {
+    QByteArray lines;
+    int n = 0;
+    QString previous;
+    const auto stamp = [&](int secondsAgo) { return now.addSecs(-secondsAgo).toString(Qt::ISODateWithMs); };
+    const auto add = [&](const QString &type, int secondsAgo, QJsonObject extra) {
+        QJsonObject line{{"type", type}, {"uuid", QString("d1000000-0000-4000-8000-%1").arg(++n, 12, 10, QChar('0'))},
+                         {"parentUuid", previous.isEmpty() ? QJsonValue() : QJsonValue(previous)}, {"sessionId", id},
+                         {"cwd", cwd}, {"gitBranch", "fix/login-redirect"}, {"timestamp", stamp(secondsAgo)}};
+        for (auto it = extra.begin(); it != extra.end(); ++it)
+            line[it.key()] = it.value();
+        previous = line["uuid"].toString();
+        lines += QJsonDocument(line).toJson(QJsonDocument::Compact) + "\n";
+    };
+    const auto assistant = [&](int secondsAgo, QJsonObject block) {
+        // The size of each request grows with the turn, like a real session's.
+        const int cached = 38000 + (300 - secondsAgo) * 40;
+        add("assistant", secondsAgo,
+            {{"message", QJsonObject{{"model", "claude-sonnet-5-5"},
+                                     {"role", "assistant"},
+                                     {"content", QJsonArray{block}},
+                                     {"usage", QJsonObject{{"input_tokens", 6},
+                                                           {"cache_read_input_tokens", cached},
+                                                           {"cache_creation_input_tokens", 5800},
+                                                           {"output_tokens", 180}}}}}});
+    };
+    const auto call = [&](int secondsAgo, const QString &tool, const QString &name, QJsonObject input) {
+        assistant(secondsAgo, {{"type", "tool_use"}, {"id", tool}, {"name", name}, {"input", input}});
+    };
+    const auto result = [&](int secondsAgo, const QString &tool, const QString &text, QJsonObject structured = {}) {
+        QJsonObject extra{{"message", QJsonObject{{"role", "user"},
+                                                  {"content", QJsonArray{QJsonObject{{"type", "tool_result"}, {"tool_use_id", tool}, {"content", text}}}}}}};
+        if (!structured.isEmpty())
+            extra["toolUseResult"] = structured;
+        add("user", secondsAgo, extra);
+    };
+    add("user", 300, {{"message", QJsonObject{{"role", "user"}, {"content", "The login redirect loops after the session expires"}}}});
+    assistant(296, {{"type", "text"}, {"text", "I'll find where the redirect after login is built."}});
+    call(295, "toolu_demo_grep", "Grep", {{"pattern", "redirectTo"}, {"path", cwd + "/src"}});
+    result(294, "toolu_demo_grep", "src/auth/redirect.ts\nsrc/auth/session.ts\nsrc/pages/login.tsx");
+    call(290, "toolu_demo_read", "Read", {{"file_path", cwd + "/src/auth/redirect.ts"}});
+    result(289, "toolu_demo_read", "     1\texport function nextUrl(req: Request) {\n     2\t  const target = req.query.redirectTo;\n     3\t  return target ?? \"/login\";\n     4\t}\n");
+    assistant(285, {{"type", "text"}, {"text", "An expired session sends people back to `/login`, which sends them to the same redirect again. The target has to leave the login page out."}});
+    call(280, "toolu_demo_edit", "Edit",
+         {{"file_path", cwd + "/src/auth/redirect.ts"}, {"old_string", "  return target ?? \"/login\";"}, {"new_string", "  return target && target !== \"/login\" ? target : \"/\";"}});
+    result(278, "toolu_demo_edit", "The file has been updated successfully.",
+           {{"filePath", cwd + "/src/auth/redirect.ts"},
+            {"structuredPatch", QJsonArray{QJsonObject{{"oldStart", 1}, {"oldLines", 4}, {"newStart", 1}, {"newLines", 4},
+                                                       {"lines", QJsonArray{"export function nextUrl(req: Request) {", "  const target = req.query.redirectTo;",
+                                                                            "-  return target ?? \"/login\";", "+  return target && target !== \"/login\" ? target : \"/\";", "}"}}}}}});
+    call(270, "toolu_demo_bash", "Bash", {{"command", "pnpm test auth"}, {"description", "Run the auth tests"}});
+    result(255, "toolu_demo_bash", "PASS src/auth/redirect.test.ts\nTests: 6 passed, 6 total");
+    assistant(250, {{"type", "text"}, {"text", "The tests pass. I'll ask a subagent to check the other places that build a redirect."}});
+    call(245, "toolu_demo_agent", "Agent",
+         {{"description", "Find other redirect builders"}, {"subagent_type", "general-purpose"}, {"prompt", "List every place that builds a redirect URL"}});
+    return lines;
+}
+
+struct DemoSession {
+    QString id, cwd, branch, title, firstPrompt;
+    int minutesAgo;
+    // Open now: the process, its state and who started it. pid 0 = saved only.
+    int pid;
+    QString status, entrypoint;
+
+    DemoSession(QString id_, QString cwd_, QString branch_, QString title_, QString firstPrompt_, int minutesAgo_,
+                int pid_ = 0, QString status_ = {}, QString entrypoint_ = {})
+        : id(std::move(id_)), cwd(std::move(cwd_)), branch(std::move(branch_)), title(std::move(title_)),
+          firstPrompt(std::move(firstPrompt_)), minutesAgo(minutesAgo_), pid(pid_), status(std::move(status_)),
+          entrypoint(std::move(entrypoint_)) {}
+};
+
+void writeFile(const QString &path, const QByteArray &contents) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly))
+        file.write(contents);
+}
+
+} // namespace
+
+namespace Demo {
+
+ClaudeFolder seedClaudeSessions(const QString &root) {
+    const ClaudeFolder folder{root + "/claude", root + "/proc"};
+    const QString atlas = "/home/demo/projects/atlas";
+    const QString lighthouse = "/home/demo/projects/lighthouse";
+    const QList<DemoSession> sessions = {
+        {"d0000001-0000-4000-8000-000000000001", atlas, "fix/login-redirect", "Fix the login redirect",
+         "The login redirect loops after the session expires", 1, 9101, "busy", "cli"},
+        {"d0000002-0000-4000-8000-000000000002", atlas + "/.claude/worktrees/migration", "migration-plan",
+         "Review the migration plan", "Review the migration plan for the new database", 12, 9102, "waiting", "claude-desktop"},
+        {"d0000003-0000-4000-8000-000000000003", atlas, "main", "Candeia chat", "Where does the retry live?", 55, 9103,
+         "idle", "candeia"},
+        {"d0000004-0000-4000-8000-000000000004", lighthouse, "main", "Draft the release notes",
+         "Draft the release notes for 0.4", 3, 9104, "busy", "cli"},
+        {"d0000005-0000-4000-8000-000000000005", atlas, "main", "Rename the sync module", "Rename the sync module to feed", 180},
+        {"d0000006-0000-4000-8000-000000000006", atlas, "fix/login-redirect", {}, "Why does the cookie not survive a redirect?", 300},
+        {"d0000007-0000-4000-8000-000000000007", lighthouse, "docs/changelog", "Changelog format", "Move the changelog to a table", 540},
+        {"d0000008-0000-4000-8000-000000000008", "/home/demo/projects/notes-site", "main", "Fix the RSS feed",
+         "The RSS feed lists drafts", 1800},
+        {"d0000009-0000-4000-8000-000000000009", "/home/demo/projects/notes-site", "", {}, "Add a dark theme to the site", 3120},
+        {"d000000a-0000-4000-8000-00000000000a", "/home/demo/dotfiles", "main", "Waybar module", "Write a waybar module for the VPN", 7200},
+    };
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    for (const DemoSession &session : sessions) {
+        const QDateTime modified = now.addSecs(-session.minutesAgo * 60);
+        QByteArray lines;
+        const auto line = [&](const QJsonObject &object) { lines += QJsonDocument(object).toJson(QJsonDocument::Compact) + "\n"; };
+        line({{"type", "user"}, {"cwd", session.cwd}, {"gitBranch", session.branch.isEmpty() ? "HEAD" : session.branch},
+              {"sessionId", session.id},
+              {"message", QJsonObject{{"role", "user"}, {"content", session.firstPrompt}}}});
+        if (!session.title.isEmpty())
+            line({{"type", "custom-title"}, {"customTitle", session.title}});
+        line({{"type", "last-prompt"}, {"lastPrompt", session.firstPrompt}});
+        if (session.id.startsWith("d0000001")) {
+            lines = demoConversation(session.id, session.cwd, now);
+            lines += QJsonDocument(QJsonObject{{"type", "custom-title"}, {"customTitle", session.title}}).toJson(QJsonDocument::Compact) + "\n";
+            lines += QJsonDocument(QJsonObject{{"type", "cost-state"}, {"sessionId", session.id}, {"totalCostUSD", 0.0842}}).toJson(QJsonDocument::Compact) + "\n";
+        }
+        const QString path = folder.dataDir + "/projects/" + demoSlug(session.cwd) + "/" + session.id + ".jsonl";
+        writeFile(path, lines);
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+        QFile stamp(path);
+        if (stamp.open(QIODevice::ReadWrite))
+            stamp.setFileTime(modified, QFileDevice::FileModificationTime);
+        if (session.pid == 0)
+            continue;
+        const QString start = QString::number(1000 + session.pid);
+        writeFile(folder.dataDir + "/sessions/" + QString::number(session.pid) + ".json",
+                  QJsonDocument(QJsonObject{{"pid", session.pid},
+                                            {"sessionId", session.id},
+                                            {"cwd", session.cwd},
+                                            {"startedAt", double(now.toMSecsSinceEpoch() - 3600000)},
+                                            {"procStart", start},
+                                            {"kind", "interactive"},
+                                            {"entrypoint", session.entrypoint},
+                                            {"name", session.title},
+                                            {"nameSource", "user"},
+                                            {"status", session.status},
+                                            {"updatedAt", double(modified.toMSecsSinceEpoch())}})
+                      .toJson(QJsonDocument::Compact));
+        writeFile(folder.procRoot + "/" + QString::number(session.pid) + "/stat",
+                  QByteArray::number(session.pid) + " (claude) S 1 1 1 0 -1 4194560 100 0 0 0 1 1 0 0 20 0 1 0 "
+                      + start.toUtf8() + " 123456 789\n");
+    }
+    // The made-up `.claude.json` of Claude Code: only atlas was ever trusted.
+    writeFile(folder.dataDir + "/.claude.json",
+              QJsonDocument(QJsonObject{{"projects", QJsonObject{{atlas, QJsonObject{{"hasTrustDialogAccepted", true}}},
+                                                                 {lighthouse, QJsonObject{{"hasTrustDialogAccepted", false}}}}}})
+                  .toJson(QJsonDocument::Compact));
+    return folder;
+}
+
+void seedOpenFolder(ClaudeOpener &opener) {
+    opener.setFolderProbe([](const QString &path) { return path.startsWith("/home/demo"); },
+                          [](const QString &path) { return path.startsWith("/home/demo/projects"); });
+}
+
+bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {
+    if (!scene.startsWith("open") && !scene.startsWith("worktree"))
+        return false;
+    opener.show();
+    if (scene == "open")
+        return true;
+    if (scene == "open-confirm") {
+        opener.choose("/home/demo/projects/lighthouse");
+        opener.setName("Release notes for 0.4");
+        opener.submit();
+        return true;
+    }
+    opener.choose("/home/demo/projects/atlas");
+    opener.setName("Fix the login redirect");
+    opener.setUseWorktree(true);
+    if (scene == "open-options")
+        return true;
+    // The repository's hook is running: the process says nothing; or it fails.
+    code.setOnStart([scene](FakeClaudeProcess *process) {
+        process->setAnswerControl(false);
+        if (scene == "worktree-failed")
+            QTimer::singleShot(400, process, [process] {
+                process->emitStderr("Falha ao preparar a worktree 'fix-the-login-redirect'\n"
+                                    "pnpm worktree:new: o servidor de dev nao subiu na porta 3012\n");
+                process->finish(1);
+            });
+    });
+    opener.submit();
+    return true;
+}
+
+// Ticket 275: what a made-up session announces on `initialize` (commands, agents, models).
+QJsonObject demoAnnouncement() {
+    const auto command = [](const QString &name, const QString &description, const QString &ending, const QString &hint,
+                            bool builtin = false) {
+        QJsonObject out{{"name", name}, {"description", description + ending}, {"argumentHint", hint}, {"descriptionEnding", ending}};
+        if (builtin)
+            out.insert("builtin", true);
+        return out;
+    };
+    const auto model = [](const QString &value, const QString &name, const QString &description) {
+        return QJsonObject{{"value", value},
+                           {"resolvedModel", "claude-" + value + "-5-5"},
+                           {"displayName", name},
+                           {"description", description},
+                           {"supportsEffort", true},
+                           {"supportedEffortLevels", QJsonArray{"low", "medium", "high", "xhigh", "max"}}};
+    };
+    return {{"commands",
+             QJsonArray{command("migrate", "Plan and run a database migration", " (project)", "<migration name>"),
+                        command("review-pr", "Review a pull request against the repository guide", " (project)", "[number]"),
+                        command("release-notes", "Write the notes of the next release", " (user)", ""),
+                        command("atlas:deploy", "Deploy the current branch to staging", "", "[environment]"),
+                        command("clear", "Start a new session with empty context", "", "[name]", true),
+                        command("compact", "Free up context by summarizing the conversation", "", "<instructions>", true),
+                        command("context", "Show current context usage", "", "", true),
+                        command("effort", "Set the model's effort level", "", "<low|medium|high|xhigh|max>", true),
+                        command("model", "Set the AI model for this session", "", "<model>", true),
+                        command("doctor", "Health-check the setup", "", "", true)}},
+            {"agents", QJsonArray{QJsonObject{{"name", "Explore"}, {"description", "Fast read-only search of the code"}},
+                                  QJsonObject{{"name", "Plan"}, {"description", "Designs an implementation plan"}}}},
+            {"models", QJsonArray{model("default", "Default (recommended)", "Opus 5.5 · Best for everyday, complex tasks"),
+                                  model("opus", "Opus 5.5", "For complex work and everyday tasks"),
+                                  model("sonnet", "Sonnet 5.5", "Most efficient for simpler tasks"),
+                                  model("haiku", "Haiku 5.5", "Fastest for quick answers")}}};
+}
+
+void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {
+    const QString closed = "d0000005-0000-4000-8000-000000000005"; // "Rename the sync module", saved
+    const QString terminal = "d0000001-0000-4000-8000-000000000001"; // open in a terminal, working
+    if (scene == "continue") {
+        workspace.openClaudeSession(terminal);
+        return;
+    }
+    const auto delta = [](FakeClaudeProcess *process, const QString &text) {
+        process->emitLine({{"type", "stream_event"},
+                           {"event", QJsonObject{{"type", "content_block_delta"},
+                                                 {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
+    };
+    workspace.openClaudeSession(closed);
+    // Ticket 274: the turn stops at a card the user has to answer.
+    const auto askTool = [](FakeClaudeProcess *process, const QString &tool, const QJsonObject &input, const QJsonObject &extra) {
+        process->emitLine({{"type", "assistant"},
+                           {"message", QJsonObject{{"model", "claude-sonnet-5-5"},
+                                                   {"content", QJsonArray{QJsonObject{{"type", "text"},
+                                                                                    {"text", "I will make the change now."}},
+                                                                          QJsonObject{{"type", "tool_use"}, {"id", "toolu_demo_ask"},
+                                                                                      {"name", tool}, {"input", input}}}}}}});
+        QJsonObject request{{"subtype", "can_use_tool"}, {"tool_name", tool}, {"input", input}, {"tool_use_id", "toolu_demo_ask"}};
+        for (auto it = extra.begin(); it != extra.end(); ++it)
+            request.insert(it.key(), it.value());
+        process->askHost(request);
+    };
+    if (scene == "permission")
+        code.setOnStart([askTool](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, askTool] {
+                askTool(process, "Edit",
+                        {{"file_path", "/home/demo/projects/atlas/src/sync/index.ts"},
+                         {"old_string", "export { SyncQueue } from \"./queue\";"},
+                         {"new_string", "export { FeedQueue } from \"./queue\";"}},
+                        {{"description", "index.ts"}});
+            });
+        });
+    else if (scene == "question")
+        code.setOnStart([askTool](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, askTool] {
+                const QJsonArray options{QJsonObject{{"label", "feed"}, {"description", "Short, matches the product name."}},
+                                         QJsonObject{{"label", "inbox"}, {"description", "Describes what it holds."}},
+                                         QJsonObject{{"label", "sync"}, {"description", "Keep the current name."}}};
+                askTool(process, "AskUserQuestion",
+                        {{"questions", QJsonArray{QJsonObject{{"question", "Which name should the module get?"}, {"header", "Name"},
+                                                              {"options", options}, {"multiSelect", false}}}}},
+                        {{"requires_user_interaction", true}});
+            });
+        });
+    else if (scene == "plan")
+        code.setOnStart([askTool](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, askTool] {
+                askTool(process, "ExitPlanMode",
+                        {{"plan", "## Rename the sync module\n\n1. Move `src/sync` to `src/feed` with `git mv`.\n2. Update the imports "
+                                  "in `src/app` and `tests/sync`.\n3. Run the tests and the type check.\n\nNothing outside `src` changes."},
+                         {"planFilePath", "/home/demo/.claude/plans/rename-sync.md"}},
+                        {{"requires_user_interaction", true}});
+            });
+        });
+    if (scene == "plan")
+        chat.setClaudePermissionMode("plan");
+    if (scene == "mention") {
+        chat.setDraft("Look at @sy");
+        return;
+    }
+    if (scene == "images") {
+        // Two made-up pictures, as if pasted and dropped.
+        for (const QPair<QString, QColor> &picture : {QPair<QString, QColor>{"Screenshot 1.png", QColor("#3b82f6")},
+                                                       QPair<QString, QColor>{"error-dialog.png", QColor("#ef4444")}}) {
+            QImage image(640, 360, QImage::Format_RGB32);
+            image.fill(picture.second);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            chat.attachImageBytes(bytes, picture.first);
+        }
+        chat.setDraft("Why does this dialog show up after the rename?");
+        return;
+    }
+    if (scene == "commands" || scene == "models") {
+        // The `/` list of the session (or its models), from what the made-up session announces.
+        code.setOnStart([](FakeClaudeProcess *process) { process->setControlReply("initialize", demoAnnouncement()); });
+        chat.setDraft(scene == "commands" ? "/" : "/model");
+        if (scene == "models")
+            QTimer::singleShot(400, &chat, [&chat] { chat.send(); });
+        return;
+    }
+    if (scene == "missing")
+        code.setSetup(ClaudeSetup::Missing);
+    else if (scene == "streaming")
+        code.setOnStart([delta](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process, delta] {
+                delta(process, "I renamed the module to `feed` and I am updating the imports in `src/sync/`. ");
+                delta(process, "So far the tests under `tests/sync` still pass, and the");
+            });
+        });
+    else if (scene == "bypass")
+        // The made-up CLI says it runs in the mode that skips every permission.
+        code.setOnStart([](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process] {
+                process->emitLine({{"type", "system"}, {"subtype", "status"}, {"status", QJsonValue::Null},
+                                   {"permissionMode", "bypassPermissions"}});
+            });
+        });
+    else if (scene == "error")
+        code.setOnStart([](FakeClaudeProcess *process) {
+            QTimer::singleShot(250, process, [process] {
+                process->emitLine({{"type", "assistant"},
+                                   {"error", "rate_limit"},
+                                   {"is_api_error_message", true},
+                                   {"message", QJsonObject{{"model", "<synthetic>"},
+                                                           {"content", QJsonArray{QJsonObject{{"type", "text"},
+                                                                                            {"text", "You've hit your limit · resets 2pm"}}}}}}});
+                process->emitLine({{"type", "result"},
+                                   {"subtype", "success"},
+                                   {"is_error", true},
+                                   {"terminal_reason", "api_error"},
+                                   {"api_error_status", 429},
+                                   {"result", "You've hit your limit · resets 2pm"},
+                                   {"session_id", "d0000005-0000-4000-8000-000000000005"},
+                                   {"total_cost_usd", 0}});
+            });
+        });
+    chat.setDraft("Rename it to feed everywhere, and update the imports");
+    chat.send();
+    if (scene == "streaming")
+        QTimer::singleShot(700, &chat, [&chat] {
+            chat.setDraft("Then run the tests again");
+            chat.send();
+        });
 }
 
 } // namespace Demo

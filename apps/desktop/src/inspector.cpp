@@ -1,5 +1,6 @@
 #include "inspector.h"
 
+#include <QFileInfo>
 #include <QPointer>
 #include <QSet>
 #include <algorithm>
@@ -140,10 +141,36 @@ QVariantMap Inspector::contextOf(const QVariantList &turns) {
     return {{"known", false}, {"percent", -1}};
 }
 
+QVariantMap Inspector::claudeContextOf(const ClaudeConversation::Usage &usage) {
+    QVariantMap context{{"real", true},
+                        {"turnCostUsd", usage.turnCostUsd},
+                        {"totalCostUsd", usage.totalCostUsd},
+                        {"known", usage.known},
+                        {"percent", -1}};
+    if (!usage.known)
+        return context;
+    const qint64 used = usage.used();
+    qint64 window = usage.contextWindow;
+    const bool reported = window > 0;
+    if (!reported)
+        window = usage.model.contains("[1m]") || used > kDefaultWindow ? 1000000 : kDefaultWindow;
+    context.insert("input", usage.input);
+    context.insert("cacheRead", usage.cacheRead);
+    context.insert("cacheCreation", usage.cacheCreation);
+    context.insert("output", usage.output);
+    context.insert("used", used);
+    context.insert("window", window);
+    context.insert("windowReported", reported);
+    context.insert("model", usage.model);
+    context.insert("percent", int(std::min<qint64>(100, (used * 100 + window / 2) / window)));
+    return context;
+}
+
 Inspector::Inspector(ApiClient *api, Workspace *workspace, Chat *chat, QObject *parent)
     : QObject(parent), m_api(api), m_workspace(workspace), m_chat(chat) {
     connect(chat, &Chat::activeChanged, this, &Inspector::recompute);
     connect(workspace, &Workspace::activeConversationChanged, this, &Inspector::recompute);
+    connect(workspace, &Workspace::activeClaudeSessionChanged, this, &Inspector::recompute);
     connect(workspace, &Workspace::drawerToolChanged, this, &Inspector::panelChanged);
     connect(workspace, &Workspace::artifactRequested, this, &Inspector::selectArtifact);
     recompute();
@@ -176,6 +203,30 @@ void Inspector::recompute() {
         }
     }
 
+    // A Claude Code Session in front: its folder, and its conversation's own usage.
+    const QString claudeId = m_workspace->activeClaudeSessionId();
+    QVariantMap claude;
+    if (!claudeId.isEmpty()) {
+        const QString folder = m_workspace->activeClaudeCwd();
+        claude = {{"id", claudeId},
+                  {"title", m_workspace->activeClaudeTitle()},
+                  {"folder", folder},
+                  {"folderLabel", QFileInfo(folder).fileName()}};
+    }
+    if (claude != m_claude) {
+        m_claude = claude;
+        emit claudeChanged();
+    }
+    ClaudeConversation *conversation = claudeId.isEmpty() ? nullptr : m_chat->claudeConversation(claudeId);
+    if (conversation != m_claudeConversation) {
+        if (m_claudeConversation)
+            disconnect(m_claudeConversation, nullptr, this, nullptr);
+        m_claudeConversation = conversation;
+        // The usage can change with no turn changing (a `result` with the cost).
+        if (conversation)
+            connect(conversation, &ClaudeConversation::changed, this, &Inspector::recompute);
+    }
+
     const QVariantList turns = m_chat->activeTurns();
     const QVariantList artifacts = artifactsOf(turns);
     if (artifacts != m_artifacts) {
@@ -191,7 +242,7 @@ void Inspector::recompute() {
         m_running = runningCount(subagents);
         emit subagentsChanged();
     }
-    const QVariantMap context = contextOf(turns);
+    const QVariantMap context = conversation ? claudeContextOf(conversation->usage()) : contextOf(turns);
     if (context != m_context) {
         m_context = context;
         emit contextChanged();

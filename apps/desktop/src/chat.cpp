@@ -1,10 +1,23 @@
 #include "chat.h"
 
+#include <QClipboard>
 #include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QMimeData>
 #include <QRegularExpression>
 #include <QUuid>
 
 #include "chatrefs.h"
+#include <QFileInfo>
+
+#include "claudecode.h"
+#include "claudecommands.h"
+#include "claudeconversation.h"
+#include "claudefollower.h"
+#include "claudelive.h"
+#include "claudesessions.h"
 
 // ---- TurnModel ----
 
@@ -93,6 +106,10 @@ Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *pare
     connect(m_workspace, &Workspace::closeTabRequested, this, &Chat::closeActiveTab);
     connect(m_workspace, &Workspace::conversationRequested, this, &Chat::openConversation);
     connect(m_workspace, &Workspace::attachRequested, this, &Chat::addChip);
+    connect(m_workspace, &Workspace::claudeSessionRequested, this, &Chat::openClaudeSession);
+    connect(m_workspace, &Workspace::nextTabRequested, this, &Chat::nextTab);
+    connect(m_workspace, &Workspace::previousTabRequested, this, &Chat::previousTab);
+    connect(m_workspace, &Workspace::interruptRequested, this, &Chat::interruptActive);
     connect(m_session, &Session::stateChanged, this, &Chat::ensureOptions);
 
     addTab({}, {});
@@ -126,11 +143,19 @@ QString Chat::activeConversationId() const {
     return front() ? front()->id : QString();
 }
 
+QString Chat::activeKind() const {
+    return front() ? front()->kind : QString("task");
+}
+
 bool Chat::activeRunning() const {
+    if (front() && front()->isClaude())
+        return front()->conversation && front()->conversation->running();
     return front() && !front()->id.isEmpty() && front()->request.isOpen();
 }
 
 bool Chat::activeLoading() const {
+    if (front() && front()->isClaude())
+        return front()->follower && !front()->follower->loaded();
     return front() && !front()->id.isEmpty() && !front()->loaded && !front()->gaveUp;
 }
 
@@ -156,7 +181,7 @@ Chat::Tab &Chat::addTab(const QString &id, const QString &title) {
 }
 
 bool Chat::pristine(const Tab &candidate) const {
-    return candidate.id.isEmpty() && candidate.draft.trimmed().isEmpty() && candidate.chips.isEmpty()
+    return candidate.kind == "task" && candidate.id.isEmpty() && candidate.draft.trimmed().isEmpty() && candidate.chips.isEmpty()
            && !candidate.sending;
 }
 
@@ -187,6 +212,17 @@ void Chat::newTab() {
 }
 
 void Chat::closeTab(const QString &key) {
+    // A turn running in it asks first: closing ends the process.
+    if (const Tab *t = tab(key); t && t->live && t->live->running()) {
+        m_closeKey = key;
+        m_closeConfirm = {{"kind", "tab"}, {"title", titleOf(*t)}, {"count", 1}};
+        emit closeConfirmChanged();
+        return;
+    }
+    removeTab(key);
+}
+
+void Chat::removeTab(const QString &key) {
     int index = -1;
     for (int i = 0; i < m_tabs.size(); ++i)
         if (m_tabs[i].key == key)
@@ -194,6 +230,7 @@ void Chat::closeTab(const QString &key) {
     if (index < 0)
         return;
     const QString frontKey = activeKey();
+    releaseClaudeTab(m_tabs[index]);
     m_tabs.removeAt(index);
     if (m_tabs.isEmpty())
         addTab({}, {});
@@ -320,6 +357,11 @@ bool Chat::sending() const {
 
 bool Chat::canSend() const {
     const Tab *current = front();
+    // A Claude Code Session is read only here (ticket 271); the live process of
+    // ticket 272 lifts this for the ones it can write to.
+    if (current && current->isClaude())
+        return claudeWritable(*current) && !current->sending
+               && (!current->draft.trimmed().isEmpty() || !current->images.isEmpty());
     if (!current || current->sending || current->draft.trimmed().isEmpty())
         return false;
     const QString route = effectiveRoute(*current);
@@ -332,14 +374,18 @@ void Chat::changed(bool tabsToo) {
     QVariantList list;
     for (int i = 0; i < m_tabs.size(); ++i) {
         const Tab &t = m_tabs[i];
+        const bool claude = t.isClaude();
         list << QVariantMap{{"key", t.key},
                             {"id", t.id},
                             {"title", titleOf(t)},
-                            {"running", t.sending || (!t.id.isEmpty() && t.request.isOpen())},
+                            {"running", claude ? (t.conversation && t.conversation->running())
+                                               : (t.sending || (!t.id.isEmpty() && t.request.isOpen()))},
                             {"active", i == m_active},
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
-                            {"route", effectiveRoute(t)}};
+                            {"route", claude ? QString("claude") : effectiveRoute(t)},
+                            {"kind", t.kind},
+                            {"isClaude", claude}};
     }
     if (list != m_tabsVariant) {
         m_tabsVariant = list;
@@ -352,10 +398,28 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
     QVariantList refs;
     for (const ChatRef &ref : ChatRefs::of(turn))
         refs << ref.toVariant();
+    map.insert("refs", refs);
+    if (owner.isClaude()) {
+        // A Claude turn's text is what was typed, whole; its trace is open until
+        // the reader folds it (the set holds the folded ones), and each entry
+        // opens on its own.
+        QStringList opened;
+        const QString prefix = turn.id + '\n';
+        for (const QString &key : owner.openEntries)
+            if (key.startsWith(prefix))
+                opened << key.mid(prefix.size());
+        opened.sort();
+        map.insert("userText", turn.text);
+        map.insert("userChips", QVariantList());
+        map.insert("usage", owner.conversation ? owner.conversation->usageOf(turn.id) : QVariantMap());
+        map.insert("traceOpen", !owner.openTraces.contains(turn.id));
+        map.insert("openEntries", opened);
+        map.insert("cards", owner.live ? owner.live->asks()->cards(turn.id) : QVariantList());
+        return map;
+    }
     QVariantList chips;
     QString body;
     splitChips(turn.text, &chips, &body);
-    map.insert("refs", refs);
     map.insert("userText", body);
     map.insert("userChips", chips);
     map.insert("traceOpen", owner.openTraces.contains(turn.id));
@@ -365,7 +429,14 @@ QVariantMap Chat::turnVariant(const Tab &owner, const Turn &turn) const {
 void Chat::refreshActive() {
     QVariantMap request;
     QVariantList turns;
-    if (const Tab *current = front()) {
+    if (const Tab *current = front(); current && current->isClaude()) {
+        const bool working = current->conversation && current->conversation->running();
+        request = {{"id", QString()},     {"key", current->key},         {"kind", "claude"}, {"route", "claude"},
+                   {"title", current->title}, {"status", working ? "running" : "completed"}, {"open", working}};
+        if (current->conversation)
+            for (const Turn &turn : current->conversation->turns())
+                turns << turnVariant(*current, turn);
+    } else if (current) {
         request = current->request.toVariant();
         request.insert("key", current->key);
         for (const Turn &turn : current->request.turns)
@@ -378,14 +449,24 @@ void Chat::refreshActive() {
     if (different)
         emit activeChanged();
     syncWorkspace();
+    refreshClaudeInfo();
 }
 
 void Chat::syncWorkspace() {
     const Tab *current = front();
     if (!current) {
         m_workspace->setActiveConversation({}, {}, false);
+        m_workspace->setActiveClaudeSession({}, {}, {});
         return;
     }
+    if (current->isClaude()) {
+        // A Claude Code Session is not a conversation of the API: the task panels see none.
+        m_workspace->setActiveConversation({}, {}, false);
+        const QVariantMap info = claudeInfo(*current);
+        m_workspace->setActiveClaudeSession(current->claudeId, info.value("cwd").toString(), current->title);
+        return;
+    }
+    m_workspace->setActiveClaudeSession({}, {}, {});
     m_workspace->setActiveConversation(current->id, current->request.project.name, current->request.project.personal);
 }
 
@@ -396,6 +477,202 @@ void Chat::toggleTrace(const QString &turnId) {
     if (!current->openTraces.remove(turnId))
         current->openTraces.insert(turnId);
     refreshActive();
+}
+
+void Chat::toggleEntry(const QString &turnId, const QString &entryId) {
+    Tab *current = front();
+    if (!current || turnId.isEmpty() || entryId.isEmpty())
+        return;
+    const QString key = turnId + '\n' + entryId;
+    if (!current->openEntries.remove(key))
+        current->openEntries.insert(key);
+    refreshActive();
+}
+
+void Chat::nextTab() {
+    if (m_tabs.size() > 1)
+        activateIndex((m_active + 1) % int(m_tabs.size()));
+}
+
+void Chat::previousTab() {
+    if (m_tabs.size() > 1)
+        activateIndex((m_active + int(m_tabs.size()) - 1) % int(m_tabs.size()));
+}
+
+// ---- Claude Code Sessions (ticket 271) ----
+
+void Chat::setClaudeSessions(ClaudeSessions *sessions) {
+    if (m_claude)
+        disconnect(m_claude, nullptr, this, nullptr);
+    m_claude = sessions;
+    if (m_claude)
+        connect(m_claude, &ClaudeSessions::rowsChanged, this, &Chat::claudeRowsChanged);
+}
+
+QString Chat::claudeTabKey(const QString &claudeId) const {
+    for (const Tab &candidate : m_tabs)
+        if (candidate.isClaude() && candidate.claudeId == claudeId)
+            return candidate.key;
+    return {};
+}
+
+ClaudeConversation *Chat::claudeConversation(const QString &claudeId) const {
+    for (const Tab &candidate : m_tabs)
+        if (candidate.isClaude() && candidate.claudeId == claudeId)
+            return candidate.conversation;
+    return nullptr;
+}
+
+void Chat::openClaudeSession(const QString &id) {
+    if (id.isEmpty() || !m_claude)
+        return;
+    if (const QString key = claudeTabKey(id); !key.isEmpty()) {
+        activate(key);
+        return;
+    }
+    const QVariantMap row = m_claude->session(id);
+    if (row.isEmpty())
+        return;
+    if (front() && pristine(*front())) {
+        startClaudeTab(*front(), row);
+        const int index = m_active;
+        m_active = -1;
+        activateIndex(index);
+        return;
+    }
+    Tab &created = addTab({}, {});
+    startClaudeTab(created, row);
+    activateIndex(int(m_tabs.size()) - 1);
+}
+
+void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
+    t.kind = "claude";
+    t.claudeId = row.value("id").toString();
+    t.claudeCwd = row.value("cwd").toString();
+    t.title = row.value("title").toString();
+    t.conversation = new ClaudeConversation(this);
+    t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
+    const QString key = t.key;
+    connect(t.conversation, &ClaudeConversation::changed, this, [this, key] {
+        changed();
+        if (activeKey() == key)
+            refreshActive();
+    });
+    if (const QString transcript = row.value("transcriptPath").toString(); !transcript.isEmpty()) {
+        t.follower = new ClaudeTranscriptFollower(transcript, t.conversation, this);
+        connect(t.follower, &ClaudeTranscriptFollower::loadedChanged, this, [this, key] {
+            if (activeKey() == key)
+                refreshActive();
+        });
+    }
+}
+
+void Chat::releaseClaudeTab(Tab &t) {
+    if (t.live) {
+        t.live->close(); // interrupts a running turn, closes the process; the session stays saved
+        t.live->deleteLater();
+        t.live = nullptr;
+    }
+    if (t.follower)
+        t.follower->deleteLater();
+    if (t.conversation)
+        t.conversation->deleteLater();
+    t.follower = nullptr;
+    t.conversation = nullptr;
+}
+
+// The catalog changed (a session opened, closed, started or stopped working, was
+// renamed): the tabs follow it.
+void Chat::claudeRowsChanged() {
+    bool any = false;
+    for (Tab &t : m_tabs) {
+        if (!t.isClaude())
+            continue;
+        const QVariantMap row = m_claude->session(t.claudeId);
+        if (row.isEmpty())
+            continue;
+        any = true;
+        if (const QString title = row.value("title").toString(); !title.isEmpty())
+            t.title = title;
+        if (!row.value("cwd").toString().isEmpty()) {
+            t.claudeCwd = row.value("cwd").toString();
+            if (t.live)
+                t.live->adoptFolder(t.claudeCwd); // a worktree session: restarts work in it
+        }
+        if (t.conversation && !t.live) { // with its own process the tab knows better than the registry
+            t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
+            t.conversation->commit();
+        }
+    }
+    if (!any)
+        return;
+    changed();
+    refreshActive();
+}
+
+bool Chat::openElsewhere(const Tab &t) const {
+    if (!t.isClaude() || (t.live && t.live->alive()))
+        return false;
+    const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
+    return row.value("open").toBool() && row.value("pid").toLongLong() != t.ownedPid;
+}
+
+bool Chat::claudeWritable(const Tab &t) const {
+    return m_code && !openElsewhere(t);
+}
+
+QVariantMap Chat::claudeInfo(const Tab &t) const {
+    if (!t.isClaude())
+        return {};
+    const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
+    const bool open = row.value("open").toBool();
+    const QString origin = row.value("origin").toString();
+    const QString cwd = !row.value("cwd").toString().isEmpty() ? row.value("cwd").toString() : t.claudeCwd;
+    const bool elsewhere = openElsewhere(t);
+    QVariantMap startError;
+    if (t.live && !t.live->error().isEmpty() && t.live->error().value("turnId").toString().isEmpty())
+        startError = {{"kind", t.live->error().value("kind")}, {"detail", t.live->error().value("detail")}};
+    return {{"id", t.claudeId},
+            {"title", t.title},
+            {"cwd", cwd},
+            {"folderLabel", row.value("folderLabel").toString()},
+            {"branch", row.value("branch").toString()},
+            {"open", open},
+            {"status", row.value("status").toString()},
+            {"origin", origin},
+            {"pid", row.value("pid").toLongLong()},
+            {"known", !row.isEmpty()},
+            {"loading", t.follower && !t.follower->loaded()},
+            {"banner", elsewhere},
+            {"openElsewhere", elsewhere},
+            {"readOnly", !claudeWritable(t)},
+            {"canContinueHere", elsewhere && m_code != nullptr},
+            {"live", t.live ? t.live->state() : QString("none")},
+            {"running", t.live && t.live->running()},
+            {"queue", t.live ? t.live->queue() : QVariantList()},
+            {"error", t.live ? t.live->error() : QVariantMap()},
+            {"usage", t.live ? t.live->usage() : QVariantMap()},
+            {"setup", t.sending && !t.live ? QString("checking") : t.setupProblem},
+            {"forked", !t.forkFrom.isEmpty()},
+            {"permissionMode", t.live ? (t.live->permissionMode().isEmpty() ? QString("default") : t.live->permissionMode())
+                                      : !t.permissionMode.isEmpty() ? t.permissionMode
+                                                                    : QString("default")},
+            {"bypass", t.live && t.live->acknowledgedMode() == "bypassPermissions"},
+            {"pending", t.live ? t.live->asks()->pending() : QVariantList()},
+            {"fresh", t.fresh},
+            {"worktree", t.startWorktree},
+            {"creatingWorktree", t.live && t.live->creatingWorktree()},
+            {"startError", startError},
+            {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)},
+            {"elapsed", t.live ? t.live->elapsedSeconds() : 0}};
+}
+
+void Chat::refreshClaudeInfo() {
+    const QVariantMap info = front() ? claudeInfo(*front()) : QVariantMap();
+    if (info == m_activeClaude)
+        return;
+    m_activeClaude = info;
+    emit claudeChanged();
 }
 
 // ---- Reading conversations ----
@@ -501,8 +778,23 @@ void Chat::setDraft(const QString &text) {
     if (!current || current->draft == text)
         return;
     current->draft = text;
-    if (current->sendError == "tooLong")
+    if (current->sendError == "tooLong" || current->sendError == "terminalOnly" || current->sendError == "modelRefused"
+        || current->sendError == "effortRefused")
         current->sendError.clear();
+    current->slashIndex = 0;
+    static const QRegularExpression slashWord("^/\\S*$");
+    if (current->isClaude() && slashWord.match(text).hasMatch()) {
+        // `/`: the session has to announce its commands, which it does once it runs.
+        if (!current->prepareTried) {
+            current->prepareTried = true;
+            emit draftChanged();
+            prepareClaude();
+            emit composerChanged();
+            return;
+        }
+    } else {
+        current->prepareTried = false;
+    }
     emit draftChanged();
     emit composerChanged();
 }
@@ -571,6 +863,99 @@ void Chat::removeChip(const QString &id) {
         }
 }
 
+// ---- Pictures for a Claude Code Session (ticket 276) ----
+
+namespace {
+constexpr int kMaxImages = 10;
+constexpr qint64 kMaxImageFile = 40'000'000;
+const QStringList kImageSuffixes = {"png", "jpg", "jpeg", "gif", "webp"};
+} // namespace
+
+QVariantList Chat::images() const {
+    QVariantList list;
+    if (front())
+        for (const ImageAttachment &image : front()->images)
+            list << QVariantMap{{"id", image.id},
+                                {"name", image.name},
+                                {"preview", image.image.preview},
+                                {"width", image.image.width},
+                                {"height", image.image.height}};
+    return list;
+}
+
+bool Chat::addImage(const PreparedImage &image, const QString &name) {
+    Tab *current = front();
+    if (!current || !current->isClaude() || !claudeWritable(*current))
+        return false;
+    if (!image.ok || current->images.size() >= kMaxImages) {
+        m_imageError = image.ok ? QStringLiteral("tooMany") : image.error;
+        emit composerChanged();
+        return false;
+    }
+    current->images << ImageAttachment{newMessageId(), name, image};
+    m_imageError.clear();
+    emit composerChanged();
+    return true;
+}
+
+bool Chat::attachImageBytes(const QByteArray &bytes, const QString &name) {
+    return addImage(prepareImage(bytes), name);
+}
+
+bool Chat::attachImageFiles(const QVariantList &urls) {
+    bool any = false;
+    for (const QVariant &value : urls) {
+        const QString text = value.toString();
+        const QString path = value.userType() == QMetaType::QUrl ? value.toUrl().toLocalFile()
+                             : text.startsWith("file:")          ? QUrl(text).toLocalFile()
+                                                                 : text;
+        QFile file(path);
+        if (path.isEmpty() || !file.exists() || file.size() > kMaxImageFile || !file.open(QIODevice::ReadOnly)) {
+            m_imageError = "notAnImage";
+            emit composerChanged();
+            continue;
+        }
+        any = attachImageBytes(file.readAll(), QFileInfo(path).fileName()) || any;
+    }
+    return any;
+}
+
+bool Chat::pasteImage() {
+    ClipboardContent content;
+    if (m_clipboard) {
+        content = m_clipboard();
+    } else if (const QMimeData *mime = QGuiApplication::clipboard()->mimeData()) {
+        content.hasText = mime->hasText();
+        content.urls = mime->urls();
+        if (mime->hasImage())
+            content.image = qvariant_cast<QImage>(mime->imageData());
+    }
+    // Files copied in a file manager come as urls with their names as text: they are the pictures.
+    QVariantList files;
+    for (const QUrl &url : std::as_const(content.urls))
+        if (url.isLocalFile() && kImageSuffixes.contains(QFileInfo(url.toLocalFile()).suffix().toLower()))
+            files << url;
+    if (!files.isEmpty())
+        return attachImageFiles(files);
+    // A picture copied from a page comes with its text; only a bare one is attached.
+    if (content.image.isNull() || content.hasText)
+        return false;
+    return addImage(prepareImage(content.image), QStringLiteral("image.png"));
+}
+
+void Chat::removeImage(const QString &id) {
+    Tab *current = front();
+    if (!current)
+        return;
+    for (int i = 0; i < current->images.size(); ++i)
+        if (current->images[i].id == id) {
+            current->images.removeAt(i);
+            m_imageError.clear();
+            emit composerChanged();
+            return;
+        }
+}
+
 void Chat::loadAttachChoices() {
     if (m_attachLoading)
         return;
@@ -623,6 +1008,10 @@ void Chat::send() {
         return;
     if (!canSend())
         return;
+    if (current->isClaude()) {
+        sendClaude(*current);
+        return;
+    }
     const QString key = current->key;
     const QString route = effectiveRoute(*current);
     const QString payload = encodedText(*current);
@@ -737,6 +1126,11 @@ void Chat::send() {
 }
 
 void Chat::cancel() {
+    if (front() && front()->isClaude()) {
+        if (front()->live)
+            front()->live->interrupt();
+        return;
+    }
     const Tab *current = front();
     if (!current || current->id.isEmpty() || !current->request.isOpen())
         return;
@@ -748,3 +1142,620 @@ void Chat::cancel() {
         fetch(key);
     });
 }
+
+// ---- Writing to a Claude Code Session (ticket 272) ----
+
+void Chat::setClaudeCode(ClaudeCode *code) {
+    m_code = code;
+    refreshClaudeInfo();
+    emit composerChanged();
+}
+
+ClaudeLiveSession *Chat::claudeLive(const QString &claudeId) const {
+    for (const Tab &candidate : m_tabs)
+        if (candidate.isClaude() && candidate.claudeId == claudeId)
+            return candidate.live;
+    return nullptr;
+}
+
+int Chat::claudeRunningCount() const {
+    int count = 0;
+    for (const Tab &candidate : m_tabs)
+        if (candidate.live && candidate.live->running())
+            ++count;
+    return count;
+}
+
+ClaudeLiveSession *Chat::ensureLive(Tab &t) {
+    if (t.live || !m_code || !t.isClaude() || !t.conversation)
+        return t.live;
+    ClaudeStartOptions options;
+    options.cwd = !t.claudeCwd.isEmpty() ? t.claudeCwd : t.conversation->cwd();
+    if (t.fresh) {
+        // Made here: a session with this id does not exist yet, so it is started, not resumed.
+        options.sessionId = t.claudeId;
+        options.name = t.startName;
+        options.useWorktree = t.startWorktree;
+        options.worktree = t.startWorktreeName;
+    } else if (!t.forkFrom.isEmpty()) {
+        options.resumeId = t.forkFrom;
+        options.fork = true;
+        options.sessionId = t.claudeId;
+    } else {
+        options.resumeId = t.claudeId;
+    }
+    options.permissionMode = t.permissionMode;
+    auto *live = new ClaudeLiveSession(m_code, t.conversation, options, this);
+    t.live = live;
+    const QString key = t.key;
+    connect(live, &ClaudeLiveSession::changed, this, [this, key, live] {
+        const QString kind = live->error().value("kind").toString();
+        if (kind == "auth" || kind == "missing")
+            m_setup = "unknown"; // check again at the next message
+        changed();
+        if (activeKey() == key)
+            refreshActive();
+        emit composerChanged();
+    });
+    connect(live, &ClaudeLiveSession::elapsedChanged, this, [this, key] {
+        if (activeKey() == key)
+            refreshClaudeInfo();
+    });
+    connect(live, &ClaudeLiveSession::turnFinished, this, [this, key](bool failed, bool interrupted) {
+        if (!interrupted)
+            notifyClaude(key, failed ? tr("The turn failed") : tr("The turn is done"));
+    });
+    connect(live->asks(), &ClaudeAsks::asked, this, [this, key](const QVariantMap &card) {
+        const QString kind = card.value("kind").toString();
+        notifyClaude(key, kind == "question" ? tr("Claude asks you a question")
+                          : kind == "plan"   ? tr("Claude waits for your approval of the plan")
+                                             : tr("Claude asks permission to use %1").arg(card.value("tool").toString()));
+    });
+    connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid, qint64 previous) {
+        if (Tab *owner = tab(key); owner && pid)
+            owner->ownedPid = pid;
+        if (!m_claude)
+            return;
+        if (previous)
+            m_claude->removeOwnedPid(previous);
+        if (pid)
+            m_claude->addOwnedPid(pid); // the catalog then names Candeia as the origin
+    });
+    connect(live, &ClaudeLiveSession::sessionIdChanged, this, [this, key](const QString &id) {
+        // `/clear`: the process is another conversation now.
+        if (Tab *owner = tab(key)) {
+            owner->claudeId = id;
+            owner->forkFrom.clear();
+        }
+        changed();
+        refreshClaudeInfo();
+        if (activeKey() == key)
+            refreshActive();
+    });
+    connect(live, &ClaudeLiveSession::settingRefused, this, [this, key](const QString &what) {
+        if (Tab *owner = tab(key))
+            owner->sendError = what == "model" ? "modelRefused" : "effortRefused";
+        emit composerChanged();
+    });
+    connect(live, &ClaudeLiveSession::sessionConfirmed, this, [this, key] {
+        if (Tab *owner = tab(key))
+            owner->forkFrom.clear(); // the copy exists: a restart resumes it
+        refreshClaudeInfo();
+    });
+    // The history is read before anything is written: the process writes to the same
+    // file, and what it adds comes through the live lines from then on.
+    if (t.follower) {
+        QPointer<ClaudeTranscriptFollower> follower = t.follower;
+        if (follower->loaded()) {
+            follower->deleteLater();
+            t.follower = nullptr;
+        } else {
+            live->setHeld(true);
+            connect(follower, &ClaudeTranscriptFollower::loadedChanged, live, [this, key, live, follower] {
+                if (!follower || !follower->loaded())
+                    return;
+                follower->deleteLater();
+                if (Tab *owner = tab(key))
+                    owner->follower = nullptr;
+                live->setHeld(false);
+                if (activeKey() == key)
+                    refreshActive();
+            });
+        }
+    }
+    return live;
+}
+
+void Chat::sendClaude(Tab &t) {
+    const QString key = t.key;
+    const QString draft = t.draft; // as typed: what is still exactly this after the check is what was sent
+    const QString text = draft.trimmed();
+    const QList<ImageAttachment> images = t.images;
+    t.sendError.clear();
+    t.setupProblem.clear();
+    if (interceptClaudeCommand(t, text))
+        return;
+    if (m_setup == "ready") {
+        performClaudeSend(key, text, images, draft);
+        return;
+    }
+    // Is `claude` there, and signed in? Asked once, and again after a failure that says it is not.
+    t.sending = true;
+    emit composerChanged();
+    refreshClaudeInfo();
+    m_code->checkSetup([this, key, text, images, draft](const ClaudeSetup &setup) {
+        Tab *owner = tab(key);
+        if (!owner)
+            return;
+        owner->sending = false;
+        if (setup.state == ClaudeSetup::Ready) {
+            m_setup = "ready";
+            performClaudeSend(key, text, images, draft);
+            return;
+        }
+        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
+        owner->setupProblem = m_setup; // the draft stays where it is
+        emit composerChanged();
+        refreshClaudeInfo();
+    });
+}
+
+void Chat::performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images, const QString &draft) {
+    Tab *owner = tab(key);
+    if (!owner)
+        return;
+    // The setup check took a while: whoever else opened the session meanwhile keeps it, and the
+    // draft stays where it is.
+    if (!claudeWritable(*owner)) {
+        emit composerChanged();
+        refreshClaudeInfo();
+        return;
+    }
+    ClaudeLiveSession *live = ensureLive(*owner);
+    if (!live)
+        return;
+    // What was sent leaves the composer; what was typed or attached while the check ran stays.
+    if (owner->draft == draft)
+        owner->draft.clear();
+    owner->images.removeIf([&images](const ImageAttachment &kept) {
+        return std::any_of(images.cbegin(), images.cend(), [&kept](const ImageAttachment &sent) { return sent.id == kept.id; });
+    });
+    m_imageError.clear();
+    emit draftChanged();
+    if (images.isEmpty()) {
+        live->send(text);
+    } else {
+        // Like the terminal: "[Image #1]" in the text says where each picture belongs.
+        QStringList markers;
+        QList<ClaudeImage> blocks;
+        for (const ImageAttachment &image : images) {
+            markers << QStringLiteral("[Image #%1]").arg(markers.size() + 1);
+            blocks << ClaudeImage{image.image.mediaType, image.image.data};
+        }
+        live->send(text.isEmpty() ? markers.join(' ') : markers.join(' ') + ' ' + text, blocks);
+    }
+    emit composerChanged();
+    changed();
+    refreshActive();
+}
+
+void Chat::notifyClaude(const QString &key, const QString &body) {
+    if (!m_notifier || m_workspace->windowActive())
+        return;
+    if (const Tab *owner = tab(key))
+        m_notifier(owner->title.isEmpty() ? tr("Claude Code") : owner->title, body);
+}
+
+void Chat::answerClaudeAsk(const QString &requestId, const QString &choice) {
+    if (front() && front()->live)
+        front()->live->asks()->answer(requestId, choice);
+}
+
+void Chat::chooseClaudeOption(const QString &requestId, int question, const QString &label) {
+    if (front() && front()->live)
+        front()->live->asks()->chooseOption(requestId, question, label);
+}
+
+void Chat::setClaudeOther(const QString &requestId, int question, const QString &text) {
+    if (front() && front()->live)
+        front()->live->asks()->setOther(requestId, question, text);
+}
+
+void Chat::submitClaudeQuestion(const QString &requestId) {
+    if (front() && front()->live)
+        front()->live->asks()->submitQuestion(requestId);
+}
+
+void Chat::setClaudePermissionMode(const QString &mode) {
+    Tab *current = front();
+    if (!current || !current->isClaude() || !ClaudeLiveSession::isOfferedMode(mode))
+        return;
+    if (current->live)
+        current->live->setPermissionMode(mode); // the process answers for itself, and takes it back if it refuses
+    else
+        current->permissionMode = mode;
+    refreshClaudeInfo();
+    emit composerChanged();
+}
+
+QString Chat::openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree) {
+    if (!m_code || cwd.isEmpty())
+        return {};
+    const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                          {"cwd", cwd},
+                          {"title", !name.isEmpty() ? name : QFileInfo(cwd).fileName()},
+                          {"open", false},
+                          {"status", QString()},
+                          {"transcriptPath", QString()}};
+    Tab *target = nullptr;
+    if (front() && pristine(*front())) {
+        target = front();
+    } else {
+        target = &addTab({}, {});
+    }
+    startClaudeTab(*target, row);
+    target->fresh = true;
+    target->startName = name;
+    target->startWorktree = useWorktree;
+    target->startWorktreeName = worktree;
+    const QString key = target->key;
+    int index = 0;
+    for (int i = 0; i < m_tabs.size(); ++i)
+        if (m_tabs[i].key == key)
+            index = i;
+    m_active = -1;
+    activateIndex(index);
+    beginNewClaude(key);
+    return key;
+}
+
+// The same check as a first message (is `claude` there, signed in?), then the process.
+void Chat::beginNewClaude(const QString &key) {
+    Tab *owner = tab(key);
+    if (!owner)
+        return;
+    if (m_setup == "ready") {
+        startFreshProcess(key);
+        return;
+    }
+    owner->sending = true;
+    emit composerChanged();
+    refreshClaudeInfo();
+    m_code->checkSetup([this, key](const ClaudeSetup &setup) {
+        Tab *current = tab(key);
+        if (!current)
+            return;
+        current->sending = false;
+        if (setup.state == ClaudeSetup::Ready) {
+            m_setup = "ready";
+            startFreshProcess(key);
+            return;
+        }
+        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
+        current->setupProblem = m_setup;
+        emit composerChanged();
+        refreshClaudeInfo();
+    });
+}
+
+void Chat::startFreshProcess(const QString &key) {
+    Tab *owner = tab(key);
+    if (!owner)
+        return;
+    if (ClaudeLiveSession *live = ensureLive(*owner))
+        live->start();
+    emit composerChanged();
+    changed();
+    refreshActive();
+}
+
+void Chat::retryClaudeStart() {
+    Tab *current = front();
+    if (!current || !current->live || !claudeWritable(*current))
+        return;
+    current->live->start();
+    emit composerChanged();
+    changed();
+    refreshActive();
+}
+
+void Chat::retryClaude() {
+    Tab *current = front();
+    if (current && current->live && claudeWritable(*current))
+        current->live->retry();
+}
+
+void Chat::removeQueuedMessage(const QString &uuid) {
+    if (front() && front()->live)
+        front()->live->removeQueued(uuid);
+}
+
+QString Chat::continueHere() {
+    Tab *source = front();
+    if (!source || !source->isClaude() || !m_code || !openElsewhere(*source))
+        return {};
+    const QVariantMap row = m_claude ? m_claude->session(source->claudeId) : QVariantMap();
+    QVariantMap copy{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                     {"cwd", !row.value("cwd").toString().isEmpty() ? row.value("cwd") : QVariant(source->claudeCwd)},
+                     {"title", source->title},
+                     {"open", false},
+                     {"status", QString()},
+                     {"transcriptPath", row.value("transcriptPath")}};
+    const QString from = source->claudeId;
+    Tab &created = addTab({}, {});
+    startClaudeTab(created, copy);
+    created.forkFrom = from;
+    const QString key = created.key;
+    // The copy starts from the history as it is now: the original keeps being written
+    // by whoever has it open, and none of that belongs to the copy.
+    if (created.follower)
+        connect(created.follower, &ClaudeTranscriptFollower::loadedChanged, this, [this, key] {
+            Tab *owner = tab(key);
+            if (!owner || !owner->follower || !owner->follower->loaded() || owner->live)
+                return;
+            owner->follower->deleteLater();
+            owner->follower = nullptr;
+            if (activeKey() == key)
+                refreshActive();
+        });
+    activateIndex(int(m_tabs.size()) - 1);
+    return key;
+}
+
+void Chat::interruptActive() {
+    if (!m_closeConfirm.isEmpty()) {
+        dismissClose();
+        return;
+    }
+    if (Tab *current = front(); current && claudeSlash().value("active").toBool()) {
+        current->slashDismissed = current->draft; // Esc closes the `/` list, it does not stop the turn
+        emit composerChanged();
+        return;
+    }
+    if (front() && front()->isClaude() && front()->live)
+        front()->live->interrupt();
+}
+
+void Chat::requestQuit() {
+    if (const int running = claudeRunningCount(); running > 0) {
+        m_closeKey.clear();
+        m_closeConfirm = {{"kind", "app"}, {"title", QString()}, {"count", running}};
+        emit closeConfirmChanged();
+        return;
+    }
+    for (Tab &t : m_tabs)
+        if (t.live)
+            t.live->close();
+    emit quitApproved();
+}
+
+void Chat::confirmClose() {
+    const QString kind = m_closeConfirm.value("kind").toString();
+    const QString key = m_closeKey;
+    m_closeConfirm.clear();
+    m_closeKey.clear();
+    emit closeConfirmChanged();
+    if (kind == "tab") {
+        removeTab(key);
+    } else if (kind == "app") {
+        for (Tab &t : m_tabs)
+            if (t.live)
+                t.live->close();
+        emit quitApproved();
+    }
+}
+
+void Chat::dismissClose() {
+    if (m_closeConfirm.isEmpty())
+        return;
+    m_closeConfirm.clear();
+    m_closeKey.clear();
+    emit closeConfirmChanged();
+}
+
+// ---- Commands, model and effort (ticket 275) ----
+
+QVariantMap Chat::claudeSlash() const {
+    const QVariantMap off{{"active", false}, {"loading", false}, {"query", QString()}, {"index", 0}, {"items", QVariantList()}};
+    const Tab *t = front();
+    if (!t || !t->isClaude() || !claudeWritable(*t) || !t->setupProblem.isEmpty())
+        return off;
+    static const QRegularExpression slashWord("^/\\S*$");
+    if (!slashWord.match(t->draft).hasMatch() || t->draft == t->slashDismissed)
+        return off;
+    const bool announced = t->live && t->live->announced();
+    const QString query = t->draft.mid(1);
+    const QVariantList items = announced ? ClaudeCommands::filter(t->live->commands(), query) : QVariantList();
+    const bool loading = !announced && (t->preparing || (t->live && t->live->state() == "starting"));
+    const bool active = announced ? !items.isEmpty() : loading;
+    return {{"active", active},
+            {"loading", loading},
+            {"query", query},
+            {"index", items.isEmpty() ? 0 : qBound(0, t->slashIndex, int(items.size()) - 1)},
+            {"items", items}};
+}
+
+QVariantMap Chat::claudeModelInfo() const {
+    QVariantMap out{{"announced", false}, {"models", QVariantList()}, {"model", QVariantMap{{"value", QString()}, {"name", QString()}}},
+                    {"efforts", QStringList()}, {"effort", QString()}, {"restarting", false}};
+    const Tab *t = front();
+    if (!t || !t->isClaude() || !t->live)
+        return out;
+    const ClaudeLiveSession *live = t->live;
+    const QString current = live->modelValue();
+    QVariantList models;
+    QVariantMap model{{"value", current}, {"name", current == "default" ? QString() : current}};
+    QStringList efforts;
+    for (const QVariant &item : live->models()) {
+        QVariantMap entry = item.toMap();
+        const bool isCurrent = entry.value("value").toString() == current;
+        entry.insert("current", isCurrent);
+        if (isCurrent) {
+            model = {{"value", current}, {"name", entry.value("name").toString()}};
+            efforts = entry.value("efforts").toStringList();
+        }
+        models << entry;
+    }
+    out.insert("announced", live->announced());
+    out.insert("models", models);
+    out.insert("model", model);
+    out.insert("efforts", efforts);
+    out.insert("effort", live->effort());
+    out.insert("restarting", live->restarting());
+    return out;
+}
+
+void Chat::prepareClaude() {
+    Tab *t = front();
+    if (!t || !t->isClaude() || !m_code || !claudeWritable(*t) || t->preparing)
+        return;
+    if (t->live && (t->live->alive() || t->live->state() == "starting"))
+        return;
+    const QString key = t->key;
+    const auto start = [this, key] {
+        Tab *owner = tab(key);
+        if (!owner)
+            return;
+        if (!claudeWritable(*owner)) { // opened elsewhere while `claude` was being checked
+            emit composerChanged();
+            refreshClaudeInfo();
+            return;
+        }
+        if (ClaudeLiveSession *live = ensureLive(*owner))
+            live->prepare();
+        emit composerChanged();
+    };
+    if (m_setup == "ready") {
+        start();
+        return;
+    }
+    t->preparing = true;
+    emit composerChanged();
+    m_code->checkSetup([this, key, start](const ClaudeSetup &setup) {
+        Tab *owner = tab(key);
+        if (!owner)
+            return;
+        owner->preparing = false;
+        if (setup.state == ClaudeSetup::Ready) {
+            m_setup = "ready";
+            owner->setupProblem.clear();
+            start();
+            return;
+        }
+        m_setup = setup.state == ClaudeSetup::Missing ? "missing" : "notLoggedIn";
+        owner->setupProblem = m_setup;
+        emit composerChanged();
+        refreshClaudeInfo();
+    });
+}
+
+void Chat::slashMove(int delta) {
+    Tab *t = front();
+    const QVariantMap slash = claudeSlash();
+    const int count = slash.value("items").toList().size();
+    if (!t || count == 0)
+        return;
+    t->slashIndex = ((slash.value("index").toInt() + delta) % count + count) % count;
+    emit composerChanged();
+}
+
+bool Chat::slashAccept(bool completeOnly) {
+    const QVariantMap slash = claudeSlash();
+    const QVariantList items = slash.value("items").toList();
+    if (!slash.value("active").toBool() || items.isEmpty())
+        return false;
+    chooseClaudeCommand(items.at(slash.value("index").toInt()).toMap().value("label").toString(), completeOnly);
+    return true;
+}
+
+void Chat::chooseClaudeCommand(const QString &label, bool completeOnly) {
+    Tab *t = front();
+    if (!t || !t->isClaude() || !t->live)
+        return;
+    QVariantMap entry;
+    for (const QVariant &item : t->live->commands()) {
+        const QVariantMap candidate = item.toMap();
+        if (candidate.value("label").toString() == label || (entry.isEmpty() && candidate.value("name").toString() == label))
+            entry = candidate;
+    }
+    if (entry.isEmpty())
+        return;
+    if (entry.value("kind").toString() == "command" && entry.value("name").toString() == "model"
+        && entry.value("source").toString() == "builtin") {
+        setDraft(QString());
+        emit claudeModelPickerRequested();
+        return;
+    }
+    const bool takesMore = entry.value("kind").toString() == "agent" || entry.value("hasArgument").toBool() || completeOnly;
+    setDraft(entry.value("insert").toString() + (takesMore ? " " : ""));
+    if (!takesMore)
+        send();
+}
+
+bool Chat::interceptClaudeCommand(Tab &t, const QString &text) {
+    if (!text.startsWith('/'))
+        return false;
+    const bool announced = t.live && t.live->announced();
+    // What only works in the terminal never goes to the session (`/doctor` as text starts a long run).
+    if (ClaudeCommands::isHiddenCommand(text, announced ? t.live->hiddenCommands() : ClaudeCommands::terminalOnly())) {
+        t.sendError = "terminalOnly";
+        emit composerChanged();
+        return true;
+    }
+    static const QRegularExpression modelOrEffort("^/(model|effort)(?:\\s+(\\S+))?\\s*$");
+    const QRegularExpressionMatch match = modelOrEffort.match(text);
+    if (!announced || !match.hasMatch())
+        return false;
+    const QString command = match.captured(1);
+    const QString argument = match.captured(2).toLower();
+    const auto clear = [this, &t] {
+        t.draft.clear();
+        emit draftChanged();
+        emit composerChanged();
+    };
+    if (command == "model") {
+        if (argument.isEmpty()) {
+            clear();
+            emit claudeModelPickerRequested();
+            return true;
+        }
+        for (const QVariant &item : t.live->models()) {
+            const QVariantMap model = item.toMap();
+            if (model.value("value").toString().toLower() == argument || model.value("resolvedModel").toString().toLower() == argument
+                || model.value("name").toString().toLower() == argument) {
+                const QString value = model.value("value").toString();
+                clear();
+                chooseClaudeModel(value);
+                return true;
+            }
+        }
+        return false; // a model the list does not name: the session decides
+    }
+    if (!argument.isEmpty() && claudeModelInfo().value("efforts").toStringList().contains(argument)) {
+        clear();
+        chooseClaudeEffort(argument);
+        return true;
+    }
+    return false;
+}
+
+void Chat::chooseClaudeModel(const QString &value) {
+    Tab *t = front();
+    if (!t || !t->isClaude() || !claudeWritable(*t))
+        return;
+    t->sendError.clear();
+    if (ClaudeLiveSession *live = ensureLive(*t))
+        live->setModel(value);
+    emit composerChanged();
+}
+
+void Chat::chooseClaudeEffort(const QString &level) {
+    Tab *t = front();
+    if (!t || !t->isClaude() || !claudeWritable(*t))
+        return;
+    t->sendError.clear();
+    if (ClaudeLiveSession *live = ensureLive(*t))
+        live->setEffort(level);
+    emit composerChanged();
+}
+
