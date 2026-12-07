@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    @font-face {
+      font-family: "BraidFigtree";
+      src: url("./fonts/Figtree.ttf") format("truetype");
+      font-weight: 300 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "BraidNewsreader";
+      src: url("./fonts/Newsreader.ttf") format("truetype");
+      font-weight: 200 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "BraidMono";
+      src: url("./fonts/JetBrainsMono.ttf") format("truetype");
+      font-weight: 100 800;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-family: "BraidFigtree", "Figtree", ui-sans-serif, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .inline-wrap { padding: 6px 0 4px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+    }
+    .seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted-foreground);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-weight: 600;
+    }
+    .canvas-box {
+      --font-mono: "BraidMono", ui-monospace, monospace;
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--b-card-border);
+      background: var(--b-bg);
+      color: var(--b-fg);
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .canvas-box[data-theme="nevoa"] {
+      --b-bg: oklch(0.967 0.004 214.3);
+      --b-fg: oklch(0.249 0.022 220.8);
+      --b-card: oklch(1 0 0);
+      --b-card-alt: oklch(0.984 0.003 216);
+      --b-card-border: oklch(0.909 0.012 217.5);
+      --b-card-border-strong: oklch(0.845 0.016 218);
+      --b-hairline: oklch(0.885 0.013 218);
+      --b-secondary: oklch(0.941 0.009 222.1);
+      --b-muted-fg: oklch(0.512 0.024 220);
+      --b-brand: oklch(0.575 0.089 179.2);
+      --b-brand-accent: oklch(0.5208 0.0853 180.1);
+      --b-brand-soft: oklch(0.955 0.02 185.5);
+      --b-warning: oklch(0.53 0.1 72);
+      --b-success: oklch(0.575 0.089 179.2);
+      --b-routine: oklch(0.529 0.0995 231.7);
+      --b-kind-l: 0.52;
+      --b-kind-c: 0.098;
+      --b-tag-l: 0.50;
+      --b-tag-c: 0.082;
+    }
+    .canvas-box[data-theme="hermes"] {
+      --b-bg: oklch(0.2089 0.0177 284.76);
+      --b-fg: oklch(0.932 0.013 86.8);
+      --b-card: oklch(0.2396 0.023 280.79);
+      --b-card-alt: oklch(0.224 0.020 282);
+      --b-card-border: oklch(0.3299 0.0284 279.15);
+      --b-card-border-strong: oklch(0.40 0.032 279);
+      --b-hairline: oklch(0.302 0.027 278.7);
+      --b-secondary: oklch(0.2591 0.0249 274.44);
+      --b-muted-fg: oklch(0.7351 0.0526 276.4);
+      --b-brand: oklch(0.6965 0.1212 187.82);
+      --b-brand-accent: oklch(0.775 0.1244 187.69);
+      --b-brand-soft: oklch(0.305 0.042 198);
+      --b-warning: oklch(0.801 0.09 72.5);
+      --b-success: oklch(0.6965 0.1212 187.82);
+      --b-routine: oklch(0.799 0.09 232.5);
+      --b-kind-l: 0.80;
+      --b-kind-c: 0.092;
+      --b-tag-l: 0.78;
+      --b-tag-c: 0.075;
+    }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+    .pmark {
+      display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4.6px;
+      background: oklch(var(--b-tag-l) var(--b-tag-c) var(--hue, 196)); color: var(--b-card);
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    }
+    .tag { font-size: 12px; color: var(--b-muted-fg); }
+
+    /* Borda sempre cinza neutra (--b-card-border), sem listra verde */
+    .v4-card {
+      background: var(--b-card);
+      border: 1px solid var(--b-card-border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .v4-top {
+      padding: 13px 16px 11px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .v4-left-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--b-secondary);
+      border: 1px solid var(--b-card-border);
+      display: grid;
+      place-items: center;
+      flex: none;
+      cursor: pointer;
+      color: var(--b-muted-fg);
+      padding: 0;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 90ms ease;
+    }
+    .v4-left-btn:hover {
+      border-color: var(--b-card-border-strong);
+      background: color-mix(in oklab, var(--b-fg) 6%, var(--b-secondary));
+    }
+    .v4-left-btn:active { transform: scale(0.93); }
+    .v4-left-btn[data-sit="reviewed"] {
+      color: var(--b-success);
+      background: var(--b-brand-soft);
+      border-color: color-mix(in oklab, var(--b-success) 38%, var(--b-card-border));
+    }
+    .v4-left-btn[data-sit="bookmarked"] {
+      color: var(--b-routine);
+      background: color-mix(in oklab, var(--b-routine) 12%, var(--b-card));
+      border-color: color-mix(in oklab, var(--b-routine) 40%, var(--b-card-border));
+    }
+    .v4-left-inert {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      color: var(--b-muted-fg);
+      opacity: 0.45;
+    }
+    .v4-right-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px 3px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex: none;
+      background: var(--b-secondary);
+      color: var(--b-muted-fg);
+    }
+    .v4-right-status[data-tone="brand"] {
+      background: var(--b-brand-soft);
+      color: var(--b-brand-accent);
+    }
+    .v4-right-status[data-tone="success"] {
+      background: var(--b-brand-soft);
+      color: var(--b-success);
+    }
+    .v4-foot {
+      padding: 8px 16px;
+      background: var(--b-card-alt);
+      border-top: 1px solid var(--b-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    /* Tipo de tarefa: ícone próprio + cor própria por matiz semântico */
+    .kind-chip {
+      --k-color: oklch(var(--b-kind-l) var(--b-kind-c) var(--k-hue, 220));
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px 2px 6px;
+      border-radius: 6px;
+      background: color-mix(in oklab, var(--k-color) 12%, transparent);
+      color: var(--k-color);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+    @keyframes pulseSq { 50% { opacity: 0.35; } }
+    .pulse { animation: pulseSq 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div class="inline-wrap">
+    <div class="toolbar">
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-foreground)">
+        <strong style="color:var(--foreground);font-weight:600">04 · Dois Andares</strong>
+        <span>· borda cinza uniforme + ícone e cor por tipo</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        <div class="seg">
+          <button type="button" data-actor="agent" aria-selected="true">Agente</button>
+          <button type="button" data-actor="human" aria-selected="false">Pessoa</button>
+        </div>
+        <div class="seg">
+          <button type="button" data-theme="nevoa" aria-selected="true">Névoa</button>
+          <button type="button" data-theme="hermes" aria-selected="false">Hermes</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="box" class="canvas-box" data-theme="nevoa"></div>
+  </div>
+
+  <script>
+    (function () {
+      const s = { actor: "agent", theme: "nevoa", sit: "to_review", hStatus: "doing" };
+      const SIT_ORDER = ["to_review", "reviewed", "bookmarked"];
+      const SIT_LABELS = { to_review: "Para revisar", reviewed: "Revisada", bookmarked: "Guardada" };
+      const H_ORDER = ["todo", "doing", "done"];
+      const H_LABELS = { todo: "A fazer", doing: "Em curso", done: "Feito" };
+
+      const KIND_META = {
+        review_request: {
+          hue: 38,
+          svg: `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`
+        },
+        build_request: {
+          hue: 212,
+          svg: `<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>`
+        },
+        training: {
+          hue: 135,
+          svg: `<path d="M6.5 6v12"/><path d="M17.5 6v12"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/>`
+        },
+        meal: {
+          hue: 72,
+          svg: `<path d="M2.5 4.5V8a1.5 1.5 0 0 0 3 0V4.5"/><path d="M4 9.5v10"/><circle cx="12" cy="12" r="4"/><path d="M21 19.5v-15c-1.5 1-2.25 3.2-2.25 5.5v3H21"/>`
+        }
+      };
+
+      function kindBadge(kind) {
+        const m = KIND_META[kind];
+        return `<span class="kind-chip" style="--k-hue:${m.hue}">
+          <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+          <span>${kind}</span>
+        </span>`;
+      }
+
+      function svgSit(sit) {
+        if (sit === "bookmarked") {
+          return `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m18 20.5-6-3.8-6 3.8V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2Z"/></svg>`;
+        }
+        if (sit === "reviewed") {
+          return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m6.6 12.4 2.2 2.2 4.4-4.7M12.3 14.6l4.5-4.8"/></svg>`;
+        }
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="12" cy="12" r="9"/></svg>`;
+      }
+
+      function svgHuman(st) {
+        if (st === "done") {
+          return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--b-success)" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-4.9"/></svg>`;
+        }
+        if (st === "doing") {
+          return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--b-warning)" stroke-width="1.85"><circle cx="12" cy="12" r="9"/><path d="M12 6a6 6 0 0 1 0 12Z" fill="var(--b-warning)" stroke="none"/><circle cx="19" cy="5" r="3" fill="var(--b-brand)" stroke="var(--b-card)" stroke-width="2"/></svg>`;
+        }
+        return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--b-muted-fg)" stroke-width="1.85"><circle cx="12" cy="12" r="9"/></svg>`;
+      }
+
+      const sqDone = `<svg width="15" height="15" viewBox="0 0 20 20" fill="none"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path d="m6.2 10.2 2.6 2.6 5-5.4" stroke="var(--b-card)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const sqRun = `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="18" height="18" rx="5"/><rect class="pulse" x="6" y="6" width="8" height="8" rx="1.5" fill="currentColor" stroke="none"/></svg>`;
+      const anthro = `<svg viewBox="0 0 256 176" width="14" height="10" fill="var(--b-muted-fg)"><path d="M147.487 0l70.081 175.78H256L185.919 0z"/><path fill-rule="evenodd" d="M70.071 0L0 175.78h39.179l14.331-36.914h73.308l14.328 36.914h39.179L110.254 0zM66.183 106.221l23.979-61.774 23.98 61.774z"/></svg>`;
+      const prioHigh = `<svg width="18" height="14" viewBox="0 0 20 16" fill="none" stroke="var(--b-warning)" stroke-width="2.5" stroke-linecap="round"><path d="M3 13V10"/><path d="M8 13V7.5"/><path d="M13 13V5"/><path d="M18 13V2.5" opacity=".25"/></svg>`;
+
+      function render() {
+        document.querySelectorAll("[data-actor]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.actor === s.actor)));
+        document.querySelectorAll("[data-theme]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.theme === s.theme)));
+        const box = document.getElementById("box");
+        box.setAttribute("data-theme", s.theme);
+
+        if (s.actor === "agent") {
+          box.innerHTML = `<div class="stack">
+            <article class="v4-card">
+              <div class="v4-top">
+                <button type="button" class="v4-left-btn" data-cycle="sit" data-sit="${s.sit}" title="${SIT_LABELS[s.sit]} (clique para alternar)">
+                  ${svgSit(s.sit)}
+                </button>
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+                    <span style="font-size:15.5px;font-weight:600;line-height:21px">Revisar PR de lembretes em tela cheia (Standards + Spec)</span>
+                    <span class="v4-right-status" data-tone="success"><span>Concluído</span>${sqDone}</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--b-muted-fg);margin-top:3px">há 14 min · 3 min · ${SIT_LABELS[s.sit]}</div>
+                </div>
+              </div>
+              <div class="v4-foot">
+                <span style="display:inline-flex;gap:8px;align-items:center">${kindBadge("review_request")}<span class="tag">#code-review</span><span class="tag">#mobile</span></span>
+                <span style="display:inline-flex;gap:6px;align-items:center">${anthro}<span class="pmark" style="--hue:196">BR</span><span class="mono" style="color:var(--b-muted-fg)">braid</span></span>
+              </div>
+            </article>
+
+            <article class="v4-card">
+              <div class="v4-top">
+                <span class="v4-left-inert" title="Em andamento">
+                  <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>
+                </span>
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+                    <span style="font-size:15.5px;font-weight:600;line-height:21px">Investigar falha intermitente no worker de transcrição</span>
+                    <span class="v4-right-status" data-tone="brand"><span>Trabalhando</span>${sqRun}</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--b-muted-fg);margin-top:3px">há 6 min · 18 min</div>
+                </div>
+              </div>
+              <div class="v4-foot">
+                <span style="display:inline-flex;gap:8px;align-items:center">${kindBadge("build_request")}<span class="tag">#transcriber</span></span>
+                <span style="display:inline-flex;gap:6px;align-items:center">${anthro}<span class="pmark" style="--hue:196">BR</span><span class="mono" style="color:var(--b-muted-fg)">braid</span></span>
+              </div>
+            </article>
+          </div>`;
+        } else {
+          const isDone = s.hStatus === "done";
+          box.innerHTML = `<div class="stack">
+            <article class="v4-card">
+              <div class="v4-top">
+                <button type="button" class="v4-left-btn" data-cycle="human" title="${H_LABELS[s.hStatus]}">
+                  ${svgHuman(s.hStatus)}
+                </button>
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+                    <span style="font-size:15.5px;font-weight:600;line-height:21px;${isDone ? "text-decoration:line-through;opacity:.55" : ""}">Treino de força superior e mobilidade escapular</span>
+                    <span class="v4-right-status">55 min</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--b-muted-fg);margin-top:3px">Hoje, 07:30 · Pinheiros · ${H_LABELS[s.hStatus]}</div>
+                </div>
+              </div>
+              <div class="v4-foot">
+                <span style="display:inline-flex;gap:8px;align-items:center">${kindBadge("training")}<span class="tag">#força</span><span class="tag">#ombro</span></span>
+                <span style="display:inline-flex;gap:6px;align-items:center">${prioHigh}<span class="pmark" style="--hue:142">SA</span><span class="mono" style="color:var(--b-muted-fg)">saude</span></span>
+              </div>
+            </article>
+
+            <article class="v4-card">
+              <div class="v4-top">
+                <button type="button" class="v4-left-btn" data-cycle="human">
+                  ${svgHuman("todo")}
+                </button>
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+                    <span style="font-size:15.5px;font-weight:600;line-height:21px">Almoço: tilápia grelhada, arroz sete grãos e salada</span>
+                    <span class="v4-right-status">35 min</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--b-muted-fg);margin-top:3px">Hoje, 12:30</div>
+                </div>
+              </div>
+              <div class="v4-foot">
+                <span style="display:inline-flex;gap:8px;align-items:center">${kindBadge("meal")}<span class="tag">#refeição</span></span>
+                <span style="display:inline-flex;gap:6px;align-items:center"><span class="pmark" style="background:var(--b-muted-fg)">DI</span><span class="mono" style="color:var(--b-muted-fg)">diario</span></span>
+              </div>
+            </article>
+          </div>`;
+        }
+      }
+
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.actor) s.actor = b.dataset.actor;
+        if (b.dataset.theme) s.theme = b.dataset.theme;
+        if (b.dataset.cycle === "sit") {
+          s.sit = SIT_ORDER[(SIT_ORDER.indexOf(s.sit) + 1) % SIT_ORDER.length];
+        }
+        if (b.dataset.cycle === "human") {
+          s.hStatus = H_ORDER[(H_ORDER.indexOf(s.hStatus) + 1) % H_ORDER.length];
+        }
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

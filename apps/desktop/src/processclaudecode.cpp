@@ -1,5 +1,7 @@
 #include "processclaudecode.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
@@ -10,10 +12,17 @@ namespace {
 // How long a process gets to leave after SIGTERM before SIGKILL.
 constexpr int kKillAfterMs = 4000;
 
+// Where `claude` runs when no folder was chosen. Never the app's own current folder: it may
+// have been removed since the app started (a worktree), and `claude` refuses to run there.
+QString folderOr(const QString &cwd) {
+    return cwd.isEmpty() ? QDir::homePath() : cwd;
+}
+
 // A short command (`claude --version`), collected whole.
 void runShort(const QString &program, const QStringList &args, QObject *context,
               std::function<void(bool started, int exitCode, const QString &out)> done) {
     auto *process = new QProcess(context);
+    process->setWorkingDirectory(folderOr({}));
     process->setProcessEnvironment(claudeEnvironment(QProcessEnvironment::systemEnvironment(), {}));
     auto finished = std::make_shared<bool>(false);
     auto finish = [process, done, finished](bool started, int code) {
@@ -45,8 +54,7 @@ ProcessClaudeProcess::ProcessClaudeProcess(const QString &program, const ClaudeS
 
     m_process.setProgram(program);
     m_process.setArguments(claudeArguments(options));
-    if (!options.cwd.isEmpty())
-        m_process.setWorkingDirectory(options.cwd);
+    m_process.setWorkingDirectory(folderOr(options.cwd));
     m_process.setProcessEnvironment(claudeEnvironment(QProcessEnvironment::systemEnvironment(), options));
 
     connect(&m_process, &QProcess::started, this, [this] { markStarted(m_process.processId()); });
@@ -107,7 +115,8 @@ ProcessClaudeCode::~ProcessClaudeCode() {
 
 QString ProcessClaudeCode::executable() {
     if (const QString chosen = qEnvironmentVariable("CANDEIA_CLAUDE"); !chosen.isEmpty())
-        return chosen;
+        // A path is resolved here: `claude` runs in another folder. A bare name stays for PATH.
+        return chosen.contains('/') ? QFileInfo(chosen).absoluteFilePath() : chosen;
     const QString found = QStandardPaths::findExecutable("claude");
     return found.isEmpty() ? QStringLiteral("claude") : found;
 }
@@ -127,9 +136,12 @@ void ProcessClaudeCode::checkSetup(std::function<void(const ClaudeSetup &)> done
             return;
         }
         const QString version = out.trimmed();
-        // Exit 0 when signed in, 1 when not; the JSON is never read (it has the account).
-        runShort(program, {"auth", "status"}, this, [version, done](bool ok, int status, const QString &) {
-            done({!ok ? ClaudeSetup::Missing : status != 0 ? ClaudeSetup::NotLoggedIn : ClaudeSetup::Ready, version});
+        // Only `loggedIn: false` means signed out (the rest of the JSON has the account and is
+        // not read). Any other failure goes on to the start, which shows its own error.
+        runShort(program, {"auth", "status"}, this, [version, done](bool, int, const QString &out) {
+            const QJsonValue loggedIn = QJsonDocument::fromJson(out.toUtf8()).object().value("loggedIn");
+            const bool signedOut = loggedIn.isBool() && !loggedIn.toBool();
+            done({signedOut ? ClaudeSetup::NotLoggedIn : ClaudeSetup::Ready, version});
         });
     });
 }

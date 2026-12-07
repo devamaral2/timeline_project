@@ -1,5 +1,7 @@
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -318,7 +320,8 @@ private slots:
             ProcessClaudeCode code;
             std::optional<ClaudeSetup> got;
             code.checkSetup([&](const ClaudeSetup &s) { got = s; });
-            (void)QTest::qWaitFor([&] { return got.has_value(); }, 15000);
+            if (!QTest::qWaitFor([&] { return got.has_value(); }, 15000))
+                QTest::qFail("the setup check never answered", __FILE__, __LINE__);
             return got.value_or(ClaudeSetup{ClaudeSetup::Ready, "timeout"});
         };
         const QString fake = FAKE_CLAUDE_EXECUTABLE();
@@ -329,7 +332,48 @@ private slots:
         QCOMPARE(int(check(fake).state), int(ClaudeSetup::NotLoggedIn));
         qunsetenv("FAKE_CLAUDE_AUTH");
         QCOMPARE(int(check("/nonexistent/claude").state), int(ClaudeSetup::Missing));
+        // A failure that is not an answer is not "signed out": the start shows what is wrong.
+        qputenv("FAKE_CLAUDE_AUTH_BROKEN", "1");
+        QCOMPARE(int(check(fake).state), int(ClaudeSetup::Ready));
+        qunsetenv("FAKE_CLAUDE_AUTH_BROKEN");
+        // A relative override is relative to where the app is, not to where claude runs.
+        QCOMPARE(int(check(QDir::current().relativeFilePath(fake)).state), int(ClaudeSetup::Ready));
+        QCOMPARE(check(QDir::current().relativeFilePath(fake)).version, QString("2.1.337 (Claude Code)"));
         qunsetenv("CANDEIA_CLAUDE");
+    }
+
+    // The app may be started from a folder that is removed while it runs (a worktree).
+    void claudeNeverInheritsAFolderOfTheAppThatMayBeGone() {
+        // Restored even when an assertion returns early: the next tests must not inherit this.
+        const auto restore = qScopeGuard([before = QDir::currentPath()] {
+            qunsetenv("FAKE_CLAUDE_AUTH");
+            qunsetenv("FAKE_CLAUDE_LOG");
+            qunsetenv("CANDEIA_CLAUDE");
+            QDir::setCurrent(before);
+        });
+        QTemporaryDir root;
+        const QString gone = root.filePath("gone");
+        const QString log = root.filePath("log.json");
+        QVERIFY(QDir().mkpath(gone));
+        QVERIFY(QDir::setCurrent(gone));
+        QVERIFY(QDir().rmdir(gone));
+        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
+        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
+        {
+            ProcessClaudeCode code;
+            for (const bool signedOut : {false, true}) {
+                if (signedOut)
+                    qputenv("FAKE_CLAUDE_AUTH", "1");
+                std::optional<ClaudeSetup> got;
+                code.checkSetup([&](const ClaudeSetup &s) { got = s; });
+                QTRY_VERIFY_WITH_TIMEOUT(got.has_value(), 15000);
+                QCOMPARE(int(got->state), int(signedOut ? ClaudeSetup::NotLoggedIn : ClaudeSetup::Ready));
+            }
+            code.start({});
+            QJsonObject record;
+            QTRY_VERIFY((record = readLog(log)).contains("cwd"));
+            QCOMPARE(record.value("cwd").toString(), QDir(QDir::homePath()).canonicalPath());
+        }
     }
 };
 

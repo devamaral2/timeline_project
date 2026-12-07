@@ -1,0 +1,6 @@
+interface:
+  display_name: "Writing Beats"
+  short_description: "Assemble raw material into beats"
+  default_prompt: "Use $writing-beats for this task."
+policy:
+  allow_implicit_invocation: false

@@ -157,7 +157,7 @@ struct ClaudeSetup {
     enum State {
         Ready,
         Missing,     // not installed (not on PATH, or CANDEIA_CLAUDE is wrong)
-        NotLoggedIn, // `claude auth status` says so: run `claude auth login`
+        NotLoggedIn, // `claude auth status` answers `loggedIn: false`: run `claude auth login`
     };
     State state = Ready;
     QString version;
