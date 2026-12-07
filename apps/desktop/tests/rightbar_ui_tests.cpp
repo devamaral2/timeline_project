@@ -355,9 +355,34 @@ private slots:
         QVERIFY(!h.shown("projectPanel"));
     }
 
+    void aNewChatShowsItsProjectMarkBeforeTheFirstMessage() {
+        Harness h;
+        QVERIFY(open(h, false));
+        Project project{"01PROJ", "timeline_project", false};
+        project.glyph = "leaf";
+        project.hue = 142;
+        h.chat.openNewChat(project);
+        clickRow(h, "project");
+        QTRY_VERIFY(h.shown("projectPanel"));
+        QTRY_COMPARE(h.find("projectHeader")->property("glyph").toString(), QString("leaf"));
+        QCOMPARE(h.find("projectHeader")->property("hue").toInt(), 142);
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void theMarkFollowsTheProjectDetailsReadAfterTheConversation() {
         Harness h;
-        QVERIFY(open(h));
+        QVERIFY(open(h, false));
+        // A running conversation, so that it keeps being read, carrying the project's older mark.
+        QJsonObject conversation = QJsonDocument::fromJson(kConversation).object();
+        conversation["status"] = "running";
+        QJsonObject project = conversation["project"].toObject();
+        project["glyph"] = "leaf";
+        project["hue"] = 142;
+        conversation["project"] = project;
+        h.api.setRequests({RequestDto::fromJson(conversation)});
+        h.workspace.openConversation("01CHAT", "Planejar");
+        QTRY_COMPARE(h.inspector.projectGlyph(), QString("leaf"));
+        QTRY_COMPARE(h.inspector.artifactsCount(), 2);
         // The mark changed on another platform: only the project, read again, knows it.
         ProjectDetails details;
         details.project = {"01PROJ", "timeline_project", false};
@@ -367,8 +392,17 @@ private slots:
         clickRow(h, "project");
         QTRY_COMPARE(h.find("projectHeader")->property("glyph").toString(), QString("rocket"));
         QCOMPARE(h.find("projectHeader")->property("hue").toInt(), 288);
-        // The conversation keeps being read with the older mark, which does not come back.
-        QTest::qWait(100);
+        // The conversation is read again, changed but with the older mark, which does not come back.
+        QJsonArray turns = conversation["turns"].toArray();
+        QJsonObject turn = turns[0].toObject();
+        QJsonArray entities = turn["entities"].toArray();
+        entities.append(QJsonObject{{"kind", "artifact"}, {"id", "01ART3"}, {"name", "Notas"},
+                                    {"artifactType", "text"}, {"operation", "create"}});
+        turn["entities"] = entities;
+        turns[0] = turn;
+        conversation["turns"] = turns;
+        h.api.setRequests({RequestDto::fromJson(conversation)});
+        QTRY_COMPARE(h.inspector.artifactsCount(), 3);
         QCOMPARE(h.inspector.projectGlyph(), QString("rocket"));
         QCOMPARE(h.inspector.projectHue(), 288);
         QVERIFY_NO_QML_WARNINGS(h);
