@@ -128,6 +128,7 @@ private:
     void pendingStarted(const QString &key, const QString &title, const QString &projectName, bool personal);
     void pendingIdentified(const QString &key, const QString &id);
     void pendingFailed(const QString &key);
+    bool isListed(const Pending &pending) const;
 
     QList<Pending> m_pending;
     ApiClient *m_api;
