@@ -266,6 +266,16 @@ export const projectSchema = z.object({
   color: projectColorSchema.optional(),
 }).strict();
 
+/** `GET /api/projects/mark-catalog`: o catalogo da marca do projeto (`ProjectMarkCatalogDto`). */
+export const projectMarkCatalogSchema = z.object({
+  version: z.string().min(1),
+  grid: z.number().positive(),
+  strokeWidth: z.number().positive(),
+  categories: z.array(z.object({ id: z.string(), label: z.string() }).strict()),
+  glyphs: z.array(z.object({ id: z.string(), label: z.string(), category: z.string(), paths: z.array(z.string()).min(1) }).strict()),
+  colors: z.array(z.object({ id: z.string(), label: z.string(), hue: z.number().int().min(0).max(359).nullable() }).strict()),
+}).strict();
+
 /** `POST /api/projects`: o nome do projeto novo. A API tira os espacos das pontas e confere o tamanho. */
 export const createProjectInputSchema = z.object({ name: z.string() }).strict();
 

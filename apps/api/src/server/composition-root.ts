@@ -50,6 +50,8 @@ import { setConversationSkipReviewRoute } from "../features/set-conversation-ski
 import { SetConversationSkipReviewUseCase } from "../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
 import { setConversationProjectRoute } from "../features/set-conversation-project/set-conversation-project.route";
 import { SetConversationProjectUseCase } from "../features/set-conversation-project/set-conversation-project.usecase";
+import { getProjectMarkCatalogRoute } from "../features/get-project-mark-catalog/get-project-mark-catalog.route";
+import { GetProjectMarkCatalogUseCase } from "../features/get-project-mark-catalog/get-project-mark-catalog.usecase";
 import { listProjectsRoute } from "../features/list-projects/list-projects.route";
 import { ListProjectsUseCase } from "../features/list-projects/list-projects.usecase";
 import { listRecurrencesRoute } from "../features/list-recurrences/list-recurrences.route";
@@ -110,6 +112,7 @@ import { SqliteArtifactRepository } from "../infrastructure/persistence/artifact
 import { openApiDatabase } from "../infrastructure/persistence/database/api-database";
 import { SqliteIdempotencyStore } from "../infrastructure/persistence/idempotency/sqlite-idempotency.store";
 import { SqliteJobStore } from "../infrastructure/persistence/jobs/sqlite-job.store";
+import { SqliteProjectMarkCatalogQuery } from "../infrastructure/persistence/projects/sqlite-project-mark-catalog.query";
 import { SqliteProjectQuery } from "../infrastructure/persistence/projects/sqlite-project.query";
 import { SqliteProjectRepository } from "../infrastructure/persistence/projects/sqlite-project.repository";
 import { SqliteRecurrenceRepository } from "../infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository";
@@ -206,6 +209,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
     const listProjects = new ListProjectsUseCase(projectQuery);
+    const getProjectMarkCatalog = new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database));
     const suggestTags = new SuggestTagsUseCase(tagRepository);
     const searchPlaces = new SearchPlacesUseCase(placeSearch);
     const createProject = new CreateProjectUseCase(projectRepository);
@@ -314,6 +318,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       deleteTaskRoute(deleteTask),
       listProjectsRoute(listProjects),
       createProjectRoute(createProject),
+      // Estatica antes de `/api/projects/:projectId`.
+      getProjectMarkCatalogRoute(getProjectMarkCatalog),
       getProjectRoute(getProject),
       updateProjectRoute(updateProject),
       suggestTagsRoute(suggestTags),

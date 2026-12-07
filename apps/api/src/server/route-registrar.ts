@@ -99,6 +99,11 @@ function header(request: FastifyRequest, name: string): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** `If-None-Match` aceita uma lista, e um proxy que recomprime pode devolver a tag como fraca (`W/`). */
+function matchesEntityTag(ifNoneMatch: string | undefined, etag: string): boolean {
+  return ifNoneMatch?.split(",").some((candidate) => candidate.trim().replace(/^W\//, "") === etag) ?? false;
+}
+
 /**
  * O registrador declarativo: converte `ApiRoute` para o Fastify e aplica a
  * identidade, a idempotencia e o corpo `{ error }`. Nao tem plugins proprios,
@@ -178,7 +183,14 @@ async function handleRoute(
     ? await runIdempotent(route, request, reply, options.idempotencyStore, actor.userId, execute)
     : await execute();
 
-  const status = route.statusWhenEmpty !== undefined && result === undefined ? route.statusWhenEmpty : route.status;
+  if (route.entityTag) {
+    const etag = `"${route.entityTag(result)}"`;
+    // `no-cache` guarda a copia, mas manda revalidar a cada leitura.
+    reply.header("etag", etag).header("cache-control", "private, no-cache");
+    if (matchesEntityTag(header(request, "if-none-match"), etag)) return reply.code(304).send();
+  }
+
+  const status =route.statusWhenEmpty !== undefined && result === undefined ? route.statusWhenEmpty : route.status;
   if (status === 204) return reply.code(204).send();
   return reply.code(status).send(result);
 }

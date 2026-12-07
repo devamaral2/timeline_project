@@ -59,6 +59,8 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
+  // Provisória: o catálogo da marca (ADR 0034) ainda não tem cliente; sai daqui quando o web passar a desenhar por ele.
+  "GET /api/projects/mark-catalog",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {

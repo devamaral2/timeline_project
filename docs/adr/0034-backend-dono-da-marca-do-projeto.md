@@ -1,0 +1,53 @@
+---
+status: accepted
+date: 2026-12-07
+---
+
+# O backend é o dono da marca do projeto
+
+Spec #293, entregue em fatias; este ADR nasce com a fatia do catálogo (#294). Substitui o item 6 da
+[ADR 0022](./0022-projeto-em-toda-tarefa.md) (a marca como regra pura em `packages/theme`) e o que as notas de 2026-12-04
+e 2026-12-05 dela dizem sobre onde moram os glifos e as cores. Altera a
+[ADR 0027](./0027-link-da-agenda-somente-leitura.md): o visitante do link da agenda ganha uma leitura.
+
+## Contexto
+
+A marca do projeto (o glifo e a cor) não era a mesma em todas as plataformas: o desktop ignorava a escolha da pessoa, e
+o backend não sabia qual marca estava em uso, porque cada app a calculava do nome com a própria cópia da regra. O
+catálogo de glifos estava repetido no tema compartilhado, nos contratos, na API, numa restrição do banco, no Android e no
+desktop: um glifo novo pedia mexer em todos e publicar o APK e o desktop.
+
+## Decisão
+
+1. **O catálogo mora no banco da API**: categorias, glifos (com os traços) e cores, nas tabelas
+   `project_glyph_categories`, `project_glyphs` e `project_colors`. O sorteio automático também é dado dele
+   (`auto_position`, os 15 glifos e o lugar de cada um). **Muda só por migration**; não há tela nem rota de edição. A
+   carga inicial (`0015_catalogo_da_marca_do_projeto`) foi gerada por programa a partir da definição que havia em
+   `packages/theme`, com os mesmos ids, rótulos, traços e ordem.
+2. **`GET /api/projects/mark-catalog` entrega o catálogo**, com a grade (16) e a espessura (1,4) do desenho e uma
+   versão. A versão é o hash do conteúdo, então nenhuma migration a atualiza à mão. Ela sai também no `ETag`: o pedido
+   que a traz em `If-None-Match` recebe 304 sem corpo. O sorteio não vai na resposta.
+3. **O visitante do link da agenda lê o catálogo** (lista do gateway e `sharedRead` na rota): não há dado de usuário
+   nele, e sem ele o visitante não desenha as marcas. As outras rotas de projeto continuam fechadas para ele.
+4. **A marca em uso é gravada no projeto** (glifo, se ele foi escolhido, e matiz), e a regra automática passa a ser do
+   domínio da API. O glifo automático é resolvido uma vez, na criação.
+5. **Os clientes só desenham o que o servidor manda**, com o catálogo em cache; nenhum calcula glifo ou cor do nome. O
+   tom (luminosidade, croma e o cinza do neutro) continua sendo do tema de cada plataforma.
+
+Os itens 1 a 3 valem desde #294. Os itens 4 e 5 vêm nas fatias seguintes da spec; até lá os apps seguem com as cópias
+deles e nada foi removido.
+
+## Alternativas rejeitadas
+
+- Manter a regra no pacote de tema, compartilhada por fixture: o desktop não é TypeScript, e todo glifo novo continuaria
+  pedindo uma publicação de cada app.
+- O catálogo num arquivo no código da API: os projetos não poderiam apontar para ele por chave estrangeira, e as listas
+  fixas na restrição do banco continuariam.
+- Um número de versão mantido à mão: esquecê-lo deixaria os apps com o catálogo velho sem nenhum erro.
+
+## Consequências
+
+- Acrescentar um glifo passa a ser uma migration. Ele entra sem `auto_position`, então não muda a marca de projeto
+  nenhum.
+- O Android já instalado continua desenhando certo, mas não desenha glifos acrescentados depois: o catálogo dele é o que
+  foi publicado com o APK.

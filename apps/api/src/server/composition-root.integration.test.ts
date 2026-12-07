@@ -97,10 +97,12 @@ describe("composition root", () => {
         "POST /api/transcription-worker/lease",
         "POST /api/transcription-worker/deliver",
         "GET /api/projects",
+        "GET /api/projects/mark-catalog",
       ]) {
         expect(keys, key).toContain(key);
       }
       // As estaticas vem antes das parametrizadas.
+      expect(keys.indexOf("GET /api/projects/mark-catalog")).toBeLessThan(keys.indexOf("GET /api/projects/{projectId}"));
       expect(keys.indexOf("GET /api/requests/model/options")).toBeLessThan(keys.indexOf("GET /api/requests/{requestId}"));
       expect(keys.indexOf("POST /api/tasks/daily-reading")).toBeLessThan(keys.indexOf("GET /api/tasks/{taskId}"));
       expect(keys.indexOf("POST /api/tasks/transcription-requests")).toBeLessThan(

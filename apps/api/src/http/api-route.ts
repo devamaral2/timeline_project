@@ -49,4 +49,9 @@ export interface ApiRouteOperation {
 /** Uma operacao declarada mais o handler que a executa. */
 export interface ApiRoute extends ApiRouteOperation {
   handler(request: ApiRequest): Promise<unknown> | unknown;
+  /**
+   * Leitura condicional: a versao do que o handler devolveu. Ela sai no `ETag`, e o pedido que a traz em
+   * `If-None-Match` recebe 304 sem corpo.
+   */
+  entityTag?(result: unknown): string;
 }
