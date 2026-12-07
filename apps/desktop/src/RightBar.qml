@@ -22,6 +22,10 @@ Rectangle {
     // Code has reported the window of the model; until then it is over a guessed one ("≈").
     readonly property bool claude: inspector.claudeActive
     readonly property string folderName: inspector.claude.folderLabel ? inspector.claude.folderLabel : "—"
+    // The project of the tab in front: a local chat has it from the start (the inspector only
+    // knows the project of a conversation it reads from the server).
+    readonly property string projectName: claude ? workspace.activeProjectName : inspector.projectName
+    readonly property bool projectPersonal: claude ? workspace.activeProjectPersonal : inspector.projectPersonal
     readonly property int percent: inspector.contextPercent
     readonly property string contextText: percent < 0 ? qsTr("context")
                                           : claude && inspector.context.windowReported === true ? qsTr("%1% of context").arg(percent)
@@ -79,11 +83,11 @@ Rectangle {
             RailItem {
                 tool: "project"
                 Layout.rightMargin: root.folded ? 0 : 26
-                label: inspector.projectName !== "" ? inspector.projectName
+                label: root.projectName !== "" ? root.projectName
                        : root.claude ? root.folderName : root.conversation ? "—" : qsTr("No conversation")
                 tip: root.claude ? qsTr("Folder: %1").arg(inspector.claude.folder)
-                     : inspector.projectName !== "" ? qsTr("Project: %1").arg(inspector.projectName) : qsTr("Project")
-                icon: inspector.projectName !== "" ? "" : root.claude ? "claude" : "tasks"
+                     : root.projectName !== "" ? qsTr("Project: %1").arg(root.projectName) : qsTr("Project")
+                icon: root.projectName !== "" ? "" : root.claude ? "claude" : "tasks"
                 // The project's name (without one, a session's folder) is the row's title; without
                 // a conversation the plain muted label is shorter and fits beside the toggle.
                 bold: root.conversation || root.claude
@@ -91,10 +95,10 @@ Rectangle {
 
                 ProjectGlyph {
                     anchors.centerIn: parent
-                    visible: inspector.projectName !== ""
+                    visible: root.projectName !== ""
                     size: 15
-                    projectName: inspector.projectName
-                    personal: inspector.projectPersonal
+                    projectName: root.projectName
+                    personal: root.projectPersonal
                 }
             }
         }

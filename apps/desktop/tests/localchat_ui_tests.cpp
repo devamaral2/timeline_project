@@ -391,6 +391,8 @@ private slots:
         QVERIFY(!l.h.find("chatTabClaude_0"));
         QTRY_VERIFY(laidOut(l.h, "chatTabProject_0"));
         QCOMPARE(l.h.find("chatTabProject_0")->property("projectName").toString(), QString("Casa"));
+        // The right bar names the project, not the folder.
+        QTRY_COMPARE(textOf(l.h.window()->contentItem(), "rightBarItem-project-label"), QString("Casa"));
         QCOMPARE(textOf(l.h.window()->contentItem(), "chatWelcomeTitle"), QString("New chat task"));
         // The route is fixed and says where it runs; the controls of the local engine stay.
         QTRY_VERIFY(laidOut(l.h, "composerRoute"));
