@@ -9,6 +9,9 @@
     "food",
     "sleep",
     "training",
+    "walking_running",
+    "treadmill",
+    "free_training",
     "workout",
     "skill",
     "agent",
@@ -54,6 +57,21 @@
       "type": "training",
       "label": "Treino",
       "visual": "training"
+    },
+    {
+      "type": "walking_running",
+      "label": "Caminhada ou corrida",
+      "visual": "walking_running"
+    },
+    {
+      "type": "treadmill",
+      "label": "Esteira",
+      "visual": "treadmill"
+    },
+    {
+      "type": "free_training",
+      "label": "Treino livre",
+      "visual": "free_training"
     },
     {
       "type": "workout",

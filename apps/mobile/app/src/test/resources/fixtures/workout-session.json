@@ -1,0 +1,1536 @@
+{
+  "sessions": [
+    {
+      "artifact": {
+        "id": "doc-walk",
+        "name": "Caminhada",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "walking_running",
+        "data": {
+          "startedAt": "2027-03-02T07:00:00-03:00",
+          "finishedAt": "2027-03-02T07:40:00-03:00",
+          "durationSeconds": 2400,
+          "calories": 200,
+          "avgHeartRateBpm": 120,
+          "maxHeartRateBpm": 150,
+          "minHeartRateBpm": 90,
+          "hrZoneSeconds": [
+            600,
+            1200,
+            600,
+            0,
+            0,
+            0
+          ],
+          "aerobicTrainingEffect": 2.4,
+          "anaerobicTrainingEffect": 0.3,
+          "trainingLoad": 41.5,
+          "sourceFile": "exemplo.fit",
+          "distanceMeters": 2500,
+          "avgSpeedKmh": 3.75,
+          "maxSpeedKmh": 5.125,
+          "cadenceSpm": 104.5,
+          "maxCadenceSpm": 121,
+          "steps": 4120,
+          "strideLengthMeters": 0.605,
+          "groundContactMs": {
+            "average": 300,
+            "min": 200,
+            "max": 600
+          },
+          "verticalOscillationCm": {
+            "average": 6.25,
+            "min": 4.05,
+            "max": 9.15
+          },
+          "verticalRatioPercent": {
+            "average": 8.5,
+            "min": 8.5,
+            "max": 8.5
+          },
+          "splits": [
+            {
+              "distanceMeters": 1000,
+              "durationSeconds": 1000,
+              "heartRateBpm": 110.5,
+              "calories": 80.4,
+              "cadenceSpm": 103
+            },
+            {
+              "distanceMeters": 995,
+              "durationSeconds": 900
+            },
+            {
+              "distanceMeters": 505,
+              "durationSeconds": 500,
+              "heartRateBpm": 128
+            }
+          ],
+          "activity": "walking",
+          "route": [
+            [
+              0,
+              0
+            ],
+            [
+              0.0021,
+              0.0004
+            ],
+            [
+              0.0043,
+              0.0019
+            ],
+            [
+              0.0051,
+              0.0047
+            ],
+            [
+              0.0032,
+              0.0068
+            ],
+            [
+              0.0008,
+              0.0055
+            ],
+            [
+              -0.0006,
+              0.0023
+            ],
+            [
+              0.0001,
+              0.0002
+            ]
+          ]
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 07:00 → 07:40",
+        "headline": {
+          "label": "Distância",
+          "value": "2,50",
+          "unit": "km"
+        },
+        "side": {
+          "label": "Duração",
+          "value": "40:00"
+        },
+        "stats": [
+          {
+            "value": "16:00",
+            "label": "ritmo médio /km"
+          },
+          {
+            "value": "120",
+            "label": "FC média, bpm"
+          },
+          {
+            "value": "200",
+            "label": "kcal"
+          }
+        ],
+        "route": {
+          "path": "M98.1 137.9L107.5 88.5L142.7 36.8L208.6 18L257.9 62.7L227.4 119.1L152.1 152L102.8 135.5",
+          "start": [
+            98.1,
+            137.9
+          ],
+          "end": [
+            102.8,
+            135.5
+          ]
+        },
+        "splits": [
+          {
+            "order": 1,
+            "label": "km 1",
+            "pace": "16:40",
+            "speed": 90,
+            "partial": false,
+            "heartRate": "111",
+            "calories": "80",
+            "cadence": "103"
+          },
+          {
+            "order": 2,
+            "label": "km 2",
+            "pace": "15:05",
+            "speed": 100,
+            "partial": false,
+            "heartRate": null,
+            "calories": null,
+            "cadence": null
+          },
+          {
+            "order": 3,
+            "label": "0,51 km",
+            "pace": "16:30",
+            "speed": 91,
+            "partial": true,
+            "heartRate": "128",
+            "calories": null,
+            "cadence": null
+          }
+        ],
+        "form": [
+          {
+            "name": "Contato com o solo",
+            "value": "300 ms",
+            "min": "200",
+            "max": "600",
+            "position": 25
+          },
+          {
+            "name": "Oscilação vertical",
+            "value": "6,3 cm",
+            "min": "4,1",
+            "max": "9,2",
+            "position": 43
+          },
+          {
+            "name": "Razão vertical",
+            "value": "8,5 %",
+            "min": "8,5",
+            "max": "8,5",
+            "position": 50
+          }
+        ],
+        "zones": [
+          {
+            "zone": 1,
+            "seconds": 600,
+            "time": "10:00",
+            "percent": "25,0%"
+          },
+          {
+            "zone": 2,
+            "seconds": 1200,
+            "time": "20:00",
+            "percent": "50,0%"
+          },
+          {
+            "zone": 3,
+            "seconds": 600,
+            "time": "10:00",
+            "percent": "25,0%"
+          },
+          {
+            "zone": 4,
+            "seconds": 0,
+            "time": null,
+            "percent": null
+          },
+          {
+            "zone": 5,
+            "seconds": 0,
+            "time": null,
+            "percent": null
+          },
+          {
+            "zone": 6,
+            "seconds": 0,
+            "time": null,
+            "percent": null
+          }
+        ],
+        "signals": [
+          {
+            "name": "FC máxima",
+            "value": "150 bpm",
+            "aside": "mín 90"
+          },
+          {
+            "name": "Velocidade média",
+            "value": "3,75 km/h",
+            "aside": "máx 5,13"
+          },
+          {
+            "name": "Cadência",
+            "value": "105 passos/min",
+            "aside": "máx 121"
+          },
+          {
+            "name": "Passos",
+            "value": "4.120"
+          },
+          {
+            "name": "Passada média",
+            "value": "0,61 m"
+          }
+        ],
+        "effect": {
+          "rows": [
+            {
+              "name": "Aeróbico",
+              "amount": 2.4,
+              "value": "2,4"
+            },
+            {
+              "name": "Anaeróbico",
+              "amount": 0.3,
+              "value": "0,3"
+            }
+          ],
+          "load": "42"
+        }
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "2,50 km",
+            "style": "mono"
+          },
+          {
+            "text": "16:00 /km"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "2,50 km",
+        "figure": false,
+        "secondLine": "16:00 /km",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-run-long",
+        "name": "Corrida longa",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "walking_running",
+        "data": {
+          "startedAt": "2027-03-07T02:30:00Z",
+          "durationSeconds": 4396.6,
+          "calories": 1234.5,
+          "avgHeartRateBpm": 151.5,
+          "distanceMeters": 12345.6,
+          "avgSpeedKmh": 10,
+          "splits": [
+            {
+              "distanceMeters": 1005,
+              "durationSeconds": 300
+            },
+            {
+              "distanceMeters": 1006,
+              "durationSeconds": 3600
+            },
+            {
+              "distanceMeters": 994,
+              "durationSeconds": 330
+            }
+          ],
+          "activity": "running",
+          "route": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.01
+            ]
+          ]
+        }
+      },
+      "view": {
+        "title": "Sábado, 6 de março · 23:30 → 00:43",
+        "headline": {
+          "label": "Distância",
+          "value": "12,35",
+          "unit": "km"
+        },
+        "side": {
+          "label": "Duração",
+          "value": "1:13:17"
+        },
+        "stats": [
+          {
+            "value": "5:56",
+            "label": "ritmo médio /km"
+          },
+          {
+            "value": "152",
+            "label": "FC média, bpm"
+          },
+          {
+            "value": "1.235",
+            "label": "kcal"
+          }
+        ],
+        "route": {
+          "path": "M18 85L338 85",
+          "start": [
+            18,
+            85
+          ],
+          "end": [
+            338,
+            85
+          ]
+        },
+        "splits": [
+          {
+            "order": 1,
+            "label": "km 1",
+            "pace": "4:59",
+            "speed": 100,
+            "partial": false,
+            "heartRate": null,
+            "calories": null,
+            "cadence": null
+          },
+          {
+            "order": 2,
+            "label": "1,01 km",
+            "pace": "59:39",
+            "speed": 8,
+            "partial": true,
+            "heartRate": null,
+            "calories": null,
+            "cadence": null
+          },
+          {
+            "order": 3,
+            "label": "0,99 km",
+            "pace": "5:32",
+            "speed": 90,
+            "partial": true,
+            "heartRate": null,
+            "calories": null,
+            "cadence": null
+          }
+        ],
+        "form": [],
+        "zones": [],
+        "signals": [
+          {
+            "name": "Velocidade média",
+            "value": "10,00 km/h"
+          }
+        ],
+        "effect": null
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "12,35 km",
+            "style": "mono"
+          },
+          {
+            "text": "5:56 /km"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "12,35 km",
+        "figure": false,
+        "secondLine": "5:56 /km",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-walk-still",
+        "name": "Caminhada parada",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "walking_running",
+        "data": {
+          "startedAt": "2027-03-02T07:00:00-03:00",
+          "durationSeconds": 59,
+          "calories": 0,
+          "maxHeartRateBpm": 99,
+          "minHeartRateBpm": 61,
+          "hrZoneSeconds": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "trainingLoad": 0,
+          "distanceMeters": 0,
+          "steps": 0,
+          "splits": [],
+          "activity": "walking",
+          "route": [
+            [
+              0.001,
+              0.001
+            ],
+            [
+              0.001,
+              0.001
+            ]
+          ]
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 07:00 → 07:00",
+        "headline": {
+          "label": "Duração",
+          "value": "0:59"
+        },
+        "side": {
+          "label": "Calorias",
+          "value": "0 kcal"
+        },
+        "stats": [
+          {
+            "value": "99",
+            "label": "FC máxima"
+          },
+          {
+            "value": "61",
+            "label": "FC mínima"
+          }
+        ],
+        "route": null,
+        "splits": [],
+        "form": [],
+        "zones": [],
+        "signals": [
+          {
+            "name": "Passos",
+            "value": "0"
+          }
+        ],
+        "effect": {
+          "rows": [],
+          "load": "0"
+        }
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "1 min",
+            "style": "mono"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "1 min",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-treadmill",
+        "name": "Esteira",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "treadmill",
+        "data": {
+          "startedAt": "2027-03-02T07:00:00-03:00",
+          "finishedAt": "2027-03-02T07:40:00-03:00",
+          "durationSeconds": 2400,
+          "calories": 200,
+          "avgHeartRateBpm": 120,
+          "maxHeartRateBpm": 150,
+          "minHeartRateBpm": 90,
+          "hrZoneSeconds": [
+            600,
+            1200,
+            600,
+            0,
+            0,
+            0
+          ],
+          "aerobicTrainingEffect": 2.4,
+          "anaerobicTrainingEffect": 0.3,
+          "trainingLoad": 41.5,
+          "sourceFile": "exemplo.fit",
+          "distanceMeters": 2500,
+          "avgSpeedKmh": 3.75,
+          "maxSpeedKmh": 5.125,
+          "cadenceSpm": 104.5,
+          "maxCadenceSpm": 121,
+          "steps": 4120,
+          "strideLengthMeters": 0.605,
+          "groundContactMs": {
+            "average": 300,
+            "min": 200,
+            "max": 600
+          },
+          "verticalOscillationCm": {
+            "average": 6.25,
+            "min": 4.05,
+            "max": 9.15
+          },
+          "verticalRatioPercent": {
+            "average": 8.5,
+            "min": 8.5,
+            "max": 8.5
+          },
+          "splits": [
+            {
+              "distanceMeters": 1000,
+              "durationSeconds": 1000,
+              "heartRateBpm": 110.5,
+              "calories": 80.4,
+              "cadenceSpm": 103
+            },
+            {
+              "distanceMeters": 995,
+              "durationSeconds": 900
+            },
+            {
+              "distanceMeters": 505,
+              "durationSeconds": 500,
+              "heartRateBpm": 128
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 07:00 → 07:40",
+        "headline": {
+          "label": "Distância",
+          "value": "2,50",
+          "unit": "km"
+        },
+        "side": {
+          "label": "Duração",
+          "value": "40:00"
+        },
+        "stats": [
+          {
+            "value": "16:00",
+            "label": "ritmo médio /km"
+          },
+          {
+            "value": "120",
+            "label": "FC média, bpm"
+          },
+          {
+            "value": "200",
+            "label": "kcal"
+          }
+        ],
+        "route": null,
+        "splits": [
+          {
+            "order": 1,
+            "label": "km 1",
+            "pace": "16:40",
+            "speed": 90,
+            "partial": false,
+            "heartRate": "111",
+            "calories": "80",
+            "cadence": "103"
+          },
+          {
+            "order": 2,
+            "label": "km 2",
+            "pace": "15:05",
+            "speed": 100,
+            "partial": false,
+            "heartRate": null,
+            "calories": null,
+            "cadence": null
+          },
+          {
+            "order": 3,
+            "label": "0,51 km",
+            "pace": "16:30",
+            "speed": 91,
+            "partial": true,
+            "heartRate": "128",
+            "calories": null,
+            "cadence": null
+          }
+        ],
+        "form": [
+          {
+            "name": "Contato com o solo",
+            "value": "300 ms",
+            "min": "200",
+            "max": "600",
+            "position": 25
+          },
+          {
+            "name": "Oscilação vertical",
+            "value": "6,3 cm",
+            "min": "4,1",
+            "max": "9,2",
+            "position": 43
+          },
+          {
+            "name": "Razão vertical",
+            "value": "8,5 %",
+            "min": "8,5",
+            "max": "8,5",
+            "position": 50
+          }
+        ],
+        "zones": [
+          {
+            "zone": 1,
+            "seconds": 600,
+            "time": "10:00",
+            "percent": "25,0%"
+          },
+          {
+            "zone": 2,
+            "seconds": 1200,
+            "time": "20:00",
+            "percent": "50,0%"
+          },
+          {
+            "zone": 3,
+            "seconds": 600,
+            "time": "10:00",
+            "percent": "25,0%"
+          },
+          {
+            "zone": 4,
+            "seconds": 0,
+            "time": null,
+            "percent": null
+          },
+          {
+            "zone": 5,
+            "seconds": 0,
+            "time": null,
+            "percent": null
+          },
+          {
+            "zone": 6,
+            "seconds": 0,
+            "time": null,
+            "percent": null
+          }
+        ],
+        "signals": [
+          {
+            "name": "FC máxima",
+            "value": "150 bpm",
+            "aside": "mín 90"
+          },
+          {
+            "name": "Velocidade média",
+            "value": "3,75 km/h",
+            "aside": "máx 5,13"
+          },
+          {
+            "name": "Cadência",
+            "value": "105 passos/min",
+            "aside": "máx 121"
+          },
+          {
+            "name": "Passos",
+            "value": "4.120"
+          },
+          {
+            "name": "Passada média",
+            "value": "0,61 m"
+          }
+        ],
+        "effect": {
+          "rows": [
+            {
+              "name": "Aeróbico",
+              "amount": 2.4,
+              "value": "2,4"
+            },
+            {
+              "name": "Anaeróbico",
+              "amount": 0.3,
+              "value": "0,3"
+            }
+          ],
+          "load": "42"
+        }
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "2,50 km",
+            "style": "mono"
+          },
+          {
+            "text": "16:00 /km"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "2,50 km",
+        "figure": false,
+        "secondLine": "16:00 /km",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-treadmill-bare",
+        "name": "Esteira sem medidas",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "treadmill",
+        "data": {
+          "startedAt": "2027-03-02T07:00:00-03:00",
+          "durationSeconds": 1800
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 07:00 → 07:30",
+        "headline": {
+          "label": "Duração",
+          "value": "30:00"
+        },
+        "side": null,
+        "stats": [],
+        "route": null,
+        "splits": [],
+        "form": [],
+        "zones": [],
+        "signals": [],
+        "effect": null
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "30 min",
+            "style": "mono"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "30 min",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-free",
+        "name": "Treino livre",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "free_training",
+        "data": {
+          "startedAt": "2027-03-02T18:00:00-03:00",
+          "durationSeconds": 3725,
+          "calories": 300,
+          "avgHeartRateBpm": 130,
+          "maxHeartRateBpm": 170,
+          "minHeartRateBpm": 80,
+          "hrZoneSeconds": [
+            1,
+            725,
+            1500,
+            1000,
+            450,
+            49
+          ],
+          "aerobicTrainingEffect": 2.5
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 18:00 → 19:02",
+        "headline": {
+          "label": "Duração",
+          "value": "1:02:05"
+        },
+        "side": {
+          "label": "Calorias",
+          "value": "300 kcal"
+        },
+        "stats": [
+          {
+            "value": "130",
+            "label": "FC média, bpm"
+          },
+          {
+            "value": "170",
+            "label": "FC máxima"
+          },
+          {
+            "value": "80",
+            "label": "FC mínima"
+          }
+        ],
+        "route": null,
+        "splits": [],
+        "form": [],
+        "zones": [
+          {
+            "zone": 1,
+            "seconds": 1,
+            "time": "0:01",
+            "percent": "0,0%"
+          },
+          {
+            "zone": 2,
+            "seconds": 725,
+            "time": "12:05",
+            "percent": "19,5%"
+          },
+          {
+            "zone": 3,
+            "seconds": 1500,
+            "time": "25:00",
+            "percent": "40,3%"
+          },
+          {
+            "zone": 4,
+            "seconds": 1000,
+            "time": "16:40",
+            "percent": "26,8%"
+          },
+          {
+            "zone": 5,
+            "seconds": 450,
+            "time": "7:30",
+            "percent": "12,1%"
+          },
+          {
+            "zone": 6,
+            "seconds": 49,
+            "time": "0:49",
+            "percent": "1,3%"
+          }
+        ],
+        "signals": [],
+        "effect": {
+          "rows": [
+            {
+              "name": "Aeróbico",
+              "amount": 2.5,
+              "value": "2,5"
+            }
+          ],
+          "load": null
+        }
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "1 h 2",
+            "style": "mono"
+          },
+          {
+            "text": "FC média 130"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "1 h 2",
+        "figure": false,
+        "secondLine": "FC média 130",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-free-load",
+        "name": "Treino só com carga",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "free_training",
+        "data": {
+          "startedAt": "2027-12-31T23:50:00-03:00",
+          "durationSeconds": 1200,
+          "trainingLoad": 1500
+        }
+      },
+      "view": {
+        "title": "Sexta, 31 de dezembro · 23:50 → 00:10",
+        "headline": {
+          "label": "Duração",
+          "value": "20:00"
+        },
+        "side": null,
+        "stats": [],
+        "route": null,
+        "splits": [],
+        "form": [],
+        "zones": [],
+        "signals": [],
+        "effect": {
+          "rows": [],
+          "load": "1.500"
+        }
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "20 min",
+            "style": "mono"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "20 min",
+        "figure": false,
+        "secondLine": "",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
+        "id": "doc-free-brief",
+        "name": "Treino curtíssimo",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "free_training",
+        "data": {
+          "startedAt": "2027-03-02T07:00:00-03:00",
+          "durationSeconds": 29,
+          "avgHeartRateBpm": 88.5
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 07:00 → 07:00",
+        "headline": {
+          "label": "Duração",
+          "value": "0:29"
+        },
+        "side": null,
+        "stats": [
+          {
+            "value": "89",
+            "label": "FC média, bpm"
+          }
+        ],
+        "route": null,
+        "splits": [],
+        "form": [],
+        "zones": [],
+        "signals": [],
+        "effect": null
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "0 min",
+            "style": "mono"
+          },
+          {
+            "text": "FC média 89"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "0 min",
+        "figure": false,
+        "secondLine": "FC média 89",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    }
+  ],
+  "now": "2027-03-02T15:00:00.000Z",
+  "workoutRouteOf": [
+    {
+      "args": [
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        []
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          [
+            0.001,
+            0.001
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          [
+            0.001,
+            0.001
+          ],
+          [
+            0.001,
+            0.001
+          ]
+        ]
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ]
+        ]
+      ],
+      "result": {
+        "path": "M178 152L178 18",
+        "start": [
+          178,
+          152
+        ],
+        "end": [
+          178,
+          18
+        ]
+      }
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0.01
+          ]
+        ]
+      ],
+      "result": {
+        "path": "M18 85L338 85",
+        "start": [
+          18,
+          85
+        ],
+        "end": [
+          338,
+          85
+        ]
+      }
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            0.01,
+            0.01
+          ]
+        ]
+      ],
+      "result": {
+        "path": "M111 152L111 18L245 18",
+        "start": [
+          111,
+          152
+        ],
+        "end": [
+          245,
+          18
+        ]
+      }
+    },
+    {
+      "args": [
+        [
+          [
+            -0.002,
+            -0.009
+          ],
+          [
+            0.004,
+            -0.001
+          ],
+          [
+            0.0007,
+            0.0093
+          ],
+          [
+            -0.0031,
+            0.0012
+          ]
+        ]
+      ],
+      "result": {
+        "path": "M18 127.8L157.9 22.9L338 80.6L196.4 147.1",
+        "start": [
+          18,
+          127.8
+        ],
+        "end": [
+          196.4,
+          147.1
+        ]
+      }
+    },
+    {
+      "args": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0.0021,
+            0.0004
+          ],
+          [
+            0.0043,
+            0.0019
+          ],
+          [
+            0.0051,
+            0.0047
+          ],
+          [
+            0.0032,
+            0.0068
+          ],
+          [
+            0.0008,
+            0.0055
+          ],
+          [
+            -0.0006,
+            0.0023
+          ],
+          [
+            0.0001,
+            0.0002
+          ]
+        ]
+      ],
+      "result": {
+        "path": "M98.1 137.9L107.5 88.5L142.7 36.8L208.6 18L257.9 62.7L227.4 119.1L152.1 152L102.8 135.5",
+        "start": [
+          98.1,
+          137.9
+        ],
+        "end": [
+          102.8,
+          135.5
+        ]
+      }
+    }
+  ],
+  "workoutClock": [
+    {
+      "args": [
+        0
+      ],
+      "result": "0:00"
+    },
+    {
+      "args": [
+        0.4
+      ],
+      "result": "0:00"
+    },
+    {
+      "args": [
+        0.5
+      ],
+      "result": "0:01"
+    },
+    {
+      "args": [
+        59
+      ],
+      "result": "0:59"
+    },
+    {
+      "args": [
+        59.5
+      ],
+      "result": "1:00"
+    },
+    {
+      "args": [
+        60
+      ],
+      "result": "1:00"
+    },
+    {
+      "args": [
+        61
+      ],
+      "result": "1:01"
+    },
+    {
+      "args": [
+        600
+      ],
+      "result": "10:00"
+    },
+    {
+      "args": [
+        3599.5
+      ],
+      "result": "1:00:00"
+    },
+    {
+      "args": [
+        3600
+      ],
+      "result": "1:00:00"
+    },
+    {
+      "args": [
+        3725
+      ],
+      "result": "1:02:05"
+    },
+    {
+      "args": [
+        4000
+      ],
+      "result": "1:06:40"
+    },
+    {
+      "args": [
+        36000
+      ],
+      "result": "10:00:00"
+    },
+    {
+      "args": [
+        -3
+      ],
+      "result": "0:00"
+    }
+  ],
+  "workoutKilometres": [
+    {
+      "args": [
+        0
+      ],
+      "result": "0,00"
+    },
+    {
+      "args": [
+        4
+      ],
+      "result": "0,00"
+    },
+    {
+      "args": [
+        5
+      ],
+      "result": "0,01"
+    },
+    {
+      "args": [
+        995
+      ],
+      "result": "1,00"
+    },
+    {
+      "args": [
+        1000
+      ],
+      "result": "1,00"
+    },
+    {
+      "args": [
+        1005
+      ],
+      "result": "1,01"
+    },
+    {
+      "args": [
+        2500
+      ],
+      "result": "2,50"
+    },
+    {
+      "args": [
+        12345.6
+      ],
+      "result": "12,35"
+    },
+    {
+      "args": [
+        1234567
+      ],
+      "result": "1.234,57"
+    }
+  ],
+  "workoutPaceSeconds": [
+    {
+      "args": [
+        null,
+        600
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        0,
+        600
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        1000,
+        300.5
+      ],
+      "result": 301
+    },
+    {
+      "args": [
+        2500,
+        2400
+      ],
+      "result": 960
+    },
+    {
+      "args": [
+        12345.6,
+        4396.6
+      ],
+      "result": 356
+    }
+  ]
+}

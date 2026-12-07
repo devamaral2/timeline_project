@@ -4,7 +4,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import type { ArtifactDto, ArtifactType, HumanTaskKind, TaskArtifactDto, TaskDto } from "@repo/contracts";
-import { TEXT_BODY_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
+import { TEXT_BODY_ARTIFACT_TYPES, WORKOUT_SESSION_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { DetailSection } from "@/components/detail/detail-parts";
 import { ArtifactContent } from "@/components/notes/ArtifactContent";
 import { ArtifactTypeCapsule } from "@/components/notes/ArtifactTypeCapsule";
@@ -39,7 +39,7 @@ interface TaskArtifactsSectionProps {
  * roteador, alimento, treino e sono. Skill e agente ficam só na linha (o arquivo do Hermes tem
  * leitura, backups e edição próprios, no detalhe do artefato), e o exercício do catálogo também.
  */
-const INLINE_TYPES: ReadonlySet<ArtifactType> = new Set([...TEXT_BODY_ARTIFACT_TYPES, "food", "training", "sleep"]);
+const INLINE_TYPES: ReadonlySet<ArtifactType> = new Set([...TEXT_BODY_ARTIFACT_TYPES, "food", "training", "sleep", ...WORKOUT_SESSION_ARTIFACT_TYPES]);
 
 /**
  * A seção Artefatos do detalhe: os artefatos da tarefa, na ordem em que vieram

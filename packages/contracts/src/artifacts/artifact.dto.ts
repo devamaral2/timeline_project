@@ -7,6 +7,7 @@ import type { SleepData, SleepPreviousNight } from "./types/sleep-data";
 import type { TextData } from "./types/text-data";
 import type { TrainingData } from "./types/training-data";
 import type { WorkoutData } from "./types/workout-data";
+import type { FreeTrainingData, TreadmillData, WalkingRunningData } from "./types/workout-session-data";
 
 export type ArtifactType =
   | "text"
@@ -18,6 +19,9 @@ export type ArtifactType =
   | "sleep"
   | "training"
   | "workout"
+  | "walking_running"
+  | "treadmill"
+  | "free_training"
   | "skill"
   | "agent"
   | "router";
@@ -83,6 +87,9 @@ export type ArtifactDto =
     })
   | ArtifactDtoOf<"training", TrainingData>
   | ArtifactDtoOf<"workout", WorkoutData>
+  | ArtifactDtoOf<"walking_running", WalkingRunningData>
+  | ArtifactDtoOf<"treadmill", TreadmillData>
+  | ArtifactDtoOf<"free_training", FreeTrainingData>
   | ArtifactDtoOf<"skill", AgentFileData>
   | ArtifactDtoOf<"agent", AgentFileData>
   | ArtifactDtoOf<"router", TextData>;

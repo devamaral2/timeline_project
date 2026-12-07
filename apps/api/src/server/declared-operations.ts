@@ -38,6 +38,7 @@ import { reserveTranscriptionOperation } from "../features/reserve-transcription
 import { restoreAgentFileOperation } from "../features/restore-agent-file/restore-agent-file.route";
 import { saveDailyReadingOperation } from "../features/save-daily-reading/save-daily-reading.route";
 import { saveSleepNightOperation } from "../features/save-sleep-night/save-sleep-night.route";
+import { saveWorkoutOperation } from "../features/save-workout/save-workout.route";
 import { saveWhatsAppSummaryOperation } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { searchPlacesOperation } from "../features/search-places/search-places.route";
 import { setTaskSituationOperation } from "../features/set-task-situation/set-task-situation.route";
@@ -65,6 +66,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   saveDailyReadingOperation,
   saveWhatsAppSummaryOperation,
   saveSleepNightOperation,
+  saveWorkoutOperation,
   requestTranscriptionOperation,
   reserveTranscriptionOperation,
   renewTranscriptionLeaseOperation,

@@ -60,6 +60,33 @@ object DocumentIcons {
             SvgPart("M7.5 21l4.5-6 4.5 6"),
         )
 
+    /** Caminhada ou corrida: o trajeto entre a largada e a chegada. */
+    val route =
+        listOf(
+            SvgPart(svgCircle(6f, 19f, 2f)),
+            SvgPart(svgCircle(18f, 5f, 2f)),
+            SvgPart("M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"),
+        )
+
+    /** Esteira: a lona vista de lado e o painel. */
+    val treadmill =
+        listOf(
+            SvgPart("M5 16h13a2.5 2.5 0 0 1 0 5H5a2.5 2.5 0 0 1 0-5z"),
+            SvgPart("M16 16l3-12h-5"),
+            SvgPart("M6.5 18.5h.01"),
+            SvgPart("M16.5 18.5h.01"),
+        )
+
+    /** Treino livre: o coração com o pulso. */
+    val pulse =
+        listOf(
+            SvgPart(
+                "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5" +
+                    "c0 2.3 1.5 4.05 3 5.5l7 7z",
+            ),
+            SvgPart("M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"),
+        )
+
     /**
      * O ícone do tipo na linha da lista: o do tipo de tarefa nas estruturadas, o do arquivo nas do Hermes, o próprio das
      * notícias, do resumo de e-mail e da transcrição, a letra no texto e no tipo desconhecido.
@@ -71,6 +98,9 @@ object DocumentIcons {
             "agent" -> BraidIcons.bot
             "router" -> compass
             "workout" -> movement
+            "walking_running" -> route
+            "treadmill" -> treadmill
+            "free_training" -> pulse
             "news" -> newspaper
             "email_summary" -> letter
             "whatsapp_summary" -> chat

@@ -260,6 +260,57 @@
     }
   },
   {
+    "id": "doc-walking-running",
+    "name": "Caminhada",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "type": "walking_running",
+    "data": {
+      "startedAt": "2026-09-12T07:00:00-03:00",
+      "durationSeconds": 5400,
+      "activity": "walking"
+    }
+  },
+  {
+    "id": "doc-treadmill",
+    "name": "Esteira",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "type": "treadmill",
+    "data": {
+      "startedAt": "2026-09-13T07:00:00-03:00",
+      "durationSeconds": 1800,
+      "distanceMeters": 3000
+    }
+  },
+  {
+    "id": "doc-free-training",
+    "name": "Treino livre",
+    "schemaVersion": 1,
+    "global": false,
+    "derived": false,
+    "tags": [],
+    "revision": 1,
+    "createdAt": "2026-09-10T12:00:00.000Z",
+    "updatedAt": "2026-09-14T12:12:00.000Z",
+    "type": "free_training",
+    "data": {
+      "startedAt": "2026-09-14T07:00:00-03:00",
+      "durationSeconds": 1500,
+      "avgHeartRateBpm": 118
+    }
+  },
+  {
     "id": "doc-workout",
     "name": "Corrida",
     "schemaVersion": 1,

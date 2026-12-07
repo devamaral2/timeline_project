@@ -1,0 +1,84 @@
+/*
+ * O treino do relógio (ADR 0034), na gramática do sono: Sans com números tabulares, mono nas medidas, fios
+ * --hairline e todas as cores vindas dos tokens do tema. O matiz do tipo (o mesmo da cápsula) pinta só o
+ * trajeto e a barra dos trechos.
+ */
+.session { display: flex; flex-direction: column; gap: 26px; --hue: 134.8; --sport: oklch(var(--kind-lightness) var(--kind-chroma) var(--hue)); }
+.session[data-workout="treadmill"] { --hue: 232.5; }
+.session[data-workout="free_training"] { --hue: 38; }
+
+.lead { display: flex; flex-direction: column; gap: 16px; }
+.title { margin: 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; line-height: 22px; color: var(--ink); }
+.figures { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.bigNumber { display: flex; flex-direction: column; gap: 6px; }
+.label { color: var(--muted); font-size: 13px; line-height: 20px; }
+.bigValue { display: inline-flex; align-items: baseline; gap: 5px; font-size: 38px; font-weight: 600; line-height: 42px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.bigValue small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.metric { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.metricValue { font-family: var(--font-mono); font-size: 22px; font-weight: 600; line-height: 26px; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); }
+.stats li { display: flex; flex-direction: column; gap: 3px; padding: 12px 10px 10px 12px; }
+.stats li + li { border-left: 1px solid var(--hairline); }
+.stats b { font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.stats span { font-size: 12px; color: var(--muted); }
+
+.section { display: flex; flex-direction: column; gap: 10px; }
+.heading { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--font-size-xs); font-weight: 500; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.heading::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+
+.route { border: 1px solid var(--hairline); border-radius: 12px; background: var(--card); overflow: hidden; }
+.route svg { display: block; width: 100%; height: auto; max-height: 260px; }
+.routeLine { fill: none; stroke: var(--sport); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.routeStart { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.routeEnd { fill: var(--ink); }
+
+.splits { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.splits th, .splits td { height: 36px; padding: 0 0 0 8px; border-bottom: 1px solid var(--hairline); text-align: right; font-weight: 400; color: var(--muted); }
+.splits th:first-child { padding-left: 0; text-align: left; }
+.splits thead th { height: 22px; font-family: var(--font-sans); font-size: 11px; color: var(--faint); }
+.splits abbr { text-decoration: none; }
+.splits .speedCell { width: 100%; min-width: 48px; }
+.splits .pace { font-weight: 500; color: var(--ink); }
+.speed { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--line); }
+.speed > i { display: block; height: 100%; border-radius: 3px; background: var(--sport); }
+.splits tr[data-partial] .speed > i { opacity: .45; }
+
+.rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+.formRow { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+.formHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.formHead strong { font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+.range { position: relative; height: 4px; margin: 0 4px; border-radius: 2px; background: var(--line); }
+.range > i { position: absolute; top: -2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--ink); }
+.formEnds { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--faint); }
+
+/* A cor de cada zona, da mais leve à mais forte; o nome e o tempo vêm escritos, a cor nunca é a única pista. */
+.zoneBar [data-zone="1"], .zoneName[data-zone="1"] { --zone: var(--faint); }
+.zoneBar [data-zone="2"], .zoneName[data-zone="2"] { --zone: var(--routine); }
+.zoneBar [data-zone="3"], .zoneName[data-zone="3"] { --zone: var(--brand); }
+.zoneBar [data-zone="4"], .zoneName[data-zone="4"] { --zone: var(--warning); }
+.zoneBar [data-zone="5"], .zoneName[data-zone="5"] { --zone: var(--destructive); }
+.zoneBar [data-zone="6"], .zoneName[data-zone="6"] { --zone: var(--sleep); }
+.zoneBar { display: flex; height: 5px; gap: 2px; }
+.session[data-workout="free_training"] .zoneBar { height: 12px; }
+.zoneBar > i { display: block; flex-basis: 0; min-width: 2px; border-radius: 2px; background: var(--zone); }
+.zoneRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; border-bottom: 1px solid var(--hairline); }
+.zoneName { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.zoneName > i { width: 8px; height: 8px; border-radius: 50%; background: var(--zone); }
+.zoneMeta { display: inline-flex; align-items: baseline; gap: 10px; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.zoneMeta strong { font-weight: 500; }
+.zoneMeta span { width: 44px; text-align: right; font-size: 11.5px; color: var(--faint); }
+
+.facts { margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+.fact { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 42px; border-bottom: 1px solid var(--hairline); }
+.fact:last-child { border-bottom: 0; }
+.fact dt { flex: none; margin: 0; font-size: 13px; color: var(--muted); }
+.fact dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 10px; margin: 0; font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+.aside { font-size: 11.5px; font-weight: 400; color: var(--faint); }
+
+.effectRow { display: grid; grid-template-columns: 90px minmax(0, 1fr) 34px; align-items: center; gap: 12px; min-height: 36px; }
+.effectRow > span:first-child { font-size: 13px; color: var(--muted); }
+.effectRow strong { text-align: right; font-family: var(--font-mono); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+.segments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.segments > span { height: 6px; overflow: hidden; border-radius: 2px; background: var(--line); }
+.segments i { display: block; height: 100%; background: var(--ink); }

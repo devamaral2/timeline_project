@@ -1,0 +1,110 @@
+{
+  "id": "doc-walk",
+  "name": "Caminhada",
+  "schemaVersion": 1,
+  "global": false,
+  "derived": false,
+  "tags": [
+    "treino"
+  ],
+  "revision": 1,
+  "createdAt": "2027-03-02T12:00:00.000Z",
+  "updatedAt": "2027-03-02T12:00:00.000Z",
+  "type": "walking_running",
+  "data": {
+    "startedAt": "2027-03-02T07:00:00-03:00",
+    "finishedAt": "2027-03-02T07:40:00-03:00",
+    "durationSeconds": 2400,
+    "calories": 200,
+    "avgHeartRateBpm": 120,
+    "maxHeartRateBpm": 150,
+    "minHeartRateBpm": 90,
+    "hrZoneSeconds": [
+      600,
+      1200,
+      600,
+      0,
+      0,
+      0
+    ],
+    "aerobicTrainingEffect": 2.4,
+    "anaerobicTrainingEffect": 0.3,
+    "trainingLoad": 41.5,
+    "sourceFile": "exemplo.fit",
+    "distanceMeters": 2500,
+    "avgSpeedKmh": 3.75,
+    "maxSpeedKmh": 5.125,
+    "cadenceSpm": 104.5,
+    "maxCadenceSpm": 121,
+    "steps": 4120,
+    "strideLengthMeters": 0.605,
+    "groundContactMs": {
+      "average": 300,
+      "min": 200,
+      "max": 600
+    },
+    "verticalOscillationCm": {
+      "average": 6.25,
+      "min": 4.05,
+      "max": 9.15
+    },
+    "verticalRatioPercent": {
+      "average": 8.5,
+      "min": 8.5,
+      "max": 8.5
+    },
+    "splits": [
+      {
+        "distanceMeters": 1000,
+        "durationSeconds": 1000,
+        "heartRateBpm": 110.5,
+        "calories": 80.4,
+        "cadenceSpm": 103
+      },
+      {
+        "distanceMeters": 995,
+        "durationSeconds": 900
+      },
+      {
+        "distanceMeters": 505,
+        "durationSeconds": 500,
+        "heartRateBpm": 128
+      }
+    ],
+    "activity": "walking",
+    "route": [
+      [
+        0,
+        0
+      ],
+      [
+        0.0021,
+        0.0004
+      ],
+      [
+        0.0043,
+        0.0019
+      ],
+      [
+        0.0051,
+        0.0047
+      ],
+      [
+        0.0032,
+        0.0068
+      ],
+      [
+        0.0008,
+        0.0055
+      ],
+      [
+        -0.0006,
+        0.0023
+      ],
+      [
+        0.0001,
+        0.0002
+      ]
+    ]
+  }
+}

@@ -95,6 +95,57 @@ data class SleepPreviousNight(
     val data: SleepData,
 )
 
+/** Uma medida com a média e os extremos da sessão. */
+data class WorkoutRange(
+    val average: Double,
+    val min: Double,
+    val max: Double,
+)
+
+/** Um trecho da sessão (a volta do relógio): em geral 1 km, e o último com o que sobrou. */
+data class WorkoutSplit(
+    val distanceMeters: Double,
+    val durationSeconds: Double,
+    val heartRateBpm: Double? = null,
+    val calories: Double? = null,
+    /** Passos por minuto. */
+    val cadenceSpm: Double? = null,
+)
+
+/**
+ * O treino que o relógio registrou (`workout-session-data.ts` do contrato), um por sessão, nos três tipos de
+ * [WORKOUT_SESSION_ARTIFACT_TYPES]. Um campo nulo não foi informado; o treino livre não usa os de deslocamento.
+ */
+data class WorkoutSessionData(
+    val startedAt: Instant,
+    /** Ausente, o fim é o início mais a duração. */
+    val finishedAt: Instant? = null,
+    val durationSeconds: Double,
+    val calories: Double? = null,
+    val avgHeartRateBpm: Double? = null,
+    val maxHeartRateBpm: Double? = null,
+    val minHeartRateBpm: Double? = null,
+    /** Segundos em cada zona de frequência cardíaca, de Z1 a Z6. */
+    val hrZoneSeconds: List<Double>? = null,
+    /** Efeito do treino, de 0 a 5. */
+    val aerobicTrainingEffect: Double? = null,
+    val anaerobicTrainingEffect: Double? = null,
+    val trainingLoad: Double? = null,
+    val distanceMeters: Double? = null,
+    val avgSpeedKmh: Double? = null,
+    val maxSpeedKmh: Double? = null,
+    val cadenceSpm: Double? = null,
+    val maxCadenceSpm: Double? = null,
+    val steps: Double? = null,
+    val strideLengthMeters: Double? = null,
+    val groundContactMs: WorkoutRange? = null,
+    val verticalOscillationCm: WorkoutRange? = null,
+    val verticalRatioPercent: WorkoutRange? = null,
+    val splits: List<WorkoutSplit>? = null,
+    /** O trajeto do GPS como pares latitude e longitude. */
+    val route: List<Pair<Double, Double>>? = null,
+) : ArtifactData
+
 data class WorkoutCatalogData(
     val code: String,
     val category: WorkoutCategory,

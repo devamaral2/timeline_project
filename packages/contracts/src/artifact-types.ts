@@ -20,6 +20,14 @@ export type FreeTextArtifactType = (typeof FREE_TEXT_ARTIFACT_TYPES)[number];
 export const TEXT_BODY_ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "router"] as const satisfies readonly ArtifactType[];
 export type TextBodyArtifactType = (typeof TEXT_BODY_ARTIFACT_TYPES)[number];
 
+/** Os treinos registrados pelo relógio (ADR 0034): só leitura no app, escritos pelo `save_workout` do MCP. */
+export const WORKOUT_SESSION_ARTIFACT_TYPES = ["walking_running", "treadmill", "free_training"] as const satisfies readonly ArtifactType[];
+export type WorkoutSessionArtifactType = (typeof WORKOUT_SESSION_ARTIFACT_TYPES)[number];
+
+export function isWorkoutSessionArtifact<T extends { type: string }>(artifact: T): artifact is Extract<T, { type: WorkoutSessionArtifactType }> {
+  return (WORKOUT_SESSION_ARTIFACT_TYPES as readonly string[]).includes(artifact.type);
+}
+
 export function isFreeTextArtifactType(type: unknown): type is FreeTextArtifactType {
   return (FREE_TEXT_ARTIFACT_TYPES as readonly unknown[]).includes(type);
 }

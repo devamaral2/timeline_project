@@ -1,3 +1,4 @@
+import { parseFreeTrainingData, parseTreadmillData, parseWalkingRunningData } from "./workout-session-data";
 import { ARTIFACT_TYPES, GLOBAL_ARTIFACT_TYPES, type ArtifactType } from "../../sets";
 import { ArtifactValidationError } from "../errors/artifact.errors";
 import { parseAgentFileData } from "./agent-file-data";
@@ -67,6 +68,9 @@ export const defaultArtifactTypeRegistry = new ArtifactTypeRegistry([
   { type: "sleep", currentSchemaVersion: 1, parse: parseSleepData },
   { type: "training", currentSchemaVersion: 1, parse: parseTrainingData },
   { type: "workout", currentSchemaVersion: 1, parse: parseWorkoutData },
+  { type: "walking_running", currentSchemaVersion: 1, parse: parseWalkingRunningData },
+  { type: "treadmill", currentSchemaVersion: 1, parse: parseTreadmillData },
+  { type: "free_training", currentSchemaVersion: 1, parse: parseFreeTrainingData },
   { type: "router", currentSchemaVersion: 1, parse: parseTextData },
   { type: "skill", currentSchemaVersion: 1, parse: parseAgentFileData },
   { type: "agent", currentSchemaVersion: 1, parse: parseAgentFileData },

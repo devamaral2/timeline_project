@@ -262,6 +262,57 @@
       }
     },
     {
+      "id": "doc-walking-running",
+      "name": "Caminhada",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "walking_running",
+      "data": {
+        "startedAt": "2026-09-12T07:00:00-03:00",
+        "durationSeconds": 5400,
+        "activity": "walking"
+      }
+    },
+    {
+      "id": "doc-treadmill",
+      "name": "Esteira",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "treadmill",
+      "data": {
+        "startedAt": "2026-09-13T07:00:00-03:00",
+        "durationSeconds": 1800,
+        "distanceMeters": 3000
+      }
+    },
+    {
+      "id": "doc-free-training",
+      "name": "Treino livre",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "type": "free_training",
+      "data": {
+        "startedAt": "2026-09-14T07:00:00-03:00",
+        "durationSeconds": 1500,
+        "avgHeartRateBpm": 118
+      }
+    },
+    {
       "id": "doc-workout",
       "name": "Corrida",
       "schemaVersion": 1,
@@ -744,6 +795,27 @@
       ]
     },
     {
+      "type": "walking_running",
+      "title": "Caminhada ou corrida",
+      "ids": [
+        "doc-walking-running"
+      ]
+    },
+    {
+      "type": "treadmill",
+      "title": "Esteira",
+      "ids": [
+        "doc-treadmill"
+      ]
+    },
+    {
+      "type": "free_training",
+      "title": "Treino livre",
+      "ids": [
+        "doc-free-training"
+      ]
+    },
+    {
       "type": "workout",
       "title": "Exercício",
       "ids": [
@@ -977,6 +1049,78 @@
         "rightMeta": "1 h 30",
         "figure": true,
         "secondLine": "Hoje, 09:12 · Corrida, Musculação, Alongamento",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-walking-running",
+      "facts": {
+        "support": [
+          {
+            "text": "1 h 30",
+            "style": "mono"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "1 h 30",
+        "figure": false,
+        "secondLine": "",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-treadmill",
+      "facts": {
+        "support": [
+          {
+            "text": "3,00 km",
+            "style": "mono"
+          },
+          {
+            "text": "10:00 /km"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "3,00 km",
+        "figure": false,
+        "secondLine": "10:00 /km",
+        "tags": [],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "id": "doc-free-training",
+      "facts": {
+        "support": [
+          {
+            "text": "25 min",
+            "style": "mono"
+          },
+          {
+            "text": "FC média 118"
+          }
+        ],
+        "tags": [],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "25 min",
+        "figure": false,
+        "secondLine": "FC média 118",
         "tags": [],
         "hiddenTags": 0,
         "agentStatus": null
@@ -1396,6 +1540,21 @@
       "type": "training",
       "hue": 134.8,
       "name": "Treino"
+    },
+    {
+      "type": "walking_running",
+      "hue": 134.8,
+      "name": "Caminhada ou corrida"
+    },
+    {
+      "type": "treadmill",
+      "hue": 232.5,
+      "name": "Esteira"
+    },
+    {
+      "type": "free_training",
+      "hue": 38,
+      "name": "Treino livre"
     },
     {
       "type": "workout",
