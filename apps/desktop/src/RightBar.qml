@@ -25,7 +25,8 @@ Rectangle {
     // The project of the tab in front: a local chat has it from the start (the inspector only
     // knows the project of a conversation it reads from the server).
     readonly property string projectName: claude ? workspace.activeProjectName : inspector.projectName
-    readonly property bool projectPersonal: claude ? workspace.activeProjectPersonal : inspector.projectPersonal
+    readonly property string projectGlyph: claude ? workspace.activeProjectGlyph : inspector.projectGlyph
+    readonly property int projectHue: claude ? workspace.activeProjectHue : inspector.projectHue
     readonly property int percent: inspector.contextPercent
     readonly property string contextText: percent < 0 ? qsTr("context")
                                           : claude && inspector.context.windowReported === true ? qsTr("%1% of context").arg(percent)
@@ -97,8 +98,8 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: root.projectName !== ""
                     size: 15
-                    projectName: root.projectName
-                    personal: root.projectPersonal
+                    glyph: root.projectGlyph
+                    hue: root.projectHue
                 }
             }
         }

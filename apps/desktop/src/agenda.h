@@ -29,7 +29,7 @@
 // asks for the new day. The clock is injectable for the tests.
 class Agenda : public QObject {
     Q_OBJECT
-    // Rows {id, title, kind, projectName, personal, allDay, start, end, range,
+    // Rows {id, title, kind, projectName, personal, projectGlyph, projectHue, allDay, start, end, range,
     // current, linked}; start/end/range are "HH:mm" in Sao Paulo and empty for a
     // day without hour (a block that starts at local midnight).
     Q_PROPERTY(QVariantList rows READ rows NOTIFY rowsChanged)

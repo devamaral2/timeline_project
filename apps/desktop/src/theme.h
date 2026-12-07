@@ -121,11 +121,10 @@ public:
     int textDisplay() const { return scaled(24); }
     int textHero() const { return scaled(26); }
 
-    // A project's colour and glyph (see projectglyphs.h). Read `theme.light`
-    // or `theme.muted` in the binding that calls these so it re-evaluates when
-    // the palette changes.
-    Q_INVOKABLE QColor projectColor(const QString &name, bool personal) const;
-    Q_INVOKABLE QString projectGlyph(const QString &name, bool personal) const;
+    // The colour of a project's hue (-1: the neutral one) and of an artifact
+    // type (see tones.h). Read `theme.light` or `theme.muted` in the binding
+    // that calls these so it re-evaluates when the palette changes.
+    Q_INVOKABLE QColor projectColor(int hue) const;
     Q_INVOKABLE QColor typeColor(const QString &type) const;
 
     struct Palette {

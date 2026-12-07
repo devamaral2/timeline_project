@@ -102,7 +102,8 @@ Harness::Harness()
       folderLinks(&session, &workspace, &settings),
       newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
       fileMentions(&runner),
-      localChats(&api, &session, &workspace, &settings) {
+      localChats(&api, &session, &workspace, &settings),
+      marks(&api, &session, &settings) {
     chat.setLocalReporter(&localChats); // ticket 288
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
@@ -153,6 +154,7 @@ Harness::Harness()
     setContext("folderLinks", &folderLinks);
     setContext("newChat", &newChat);
     setContext("fileMentions", &fileMentions);
+    setContext("markCatalog", &marks);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
 }
 

@@ -72,7 +72,8 @@ Item {
                     objectName: "projectHeader"
                     Layout.fillWidth: true
                     projectName: workspace.activeProjectName
-                    personal: workspace.activeProjectPersonal
+                    glyph: workspace.activeProjectGlyph
+                    hue: workspace.activeProjectHue
                     size: 18
                     nameSize: theme.textLarge
                 }
@@ -119,7 +120,8 @@ Item {
                             anchors.leftMargin: 6
                             anchors.rightMargin: 6
                             projectName: pickRow.modelData.name
-                            personal: pickRow.modelData.personal
+                            glyph: pickRow.modelData.glyph
+                            hue: pickRow.modelData.hue
                             nameBold: false
                             nameSize: theme.textLabel
                         }

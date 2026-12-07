@@ -170,8 +170,8 @@ FocusScope {
 
                             ProjectGlyph {
                                 size: 14
-                                projectName: row.modelData.name
-                                personal: row.modelData.personal
+                                glyph: row.modelData.glyph
+                                hue: row.modelData.hue
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true

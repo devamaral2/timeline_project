@@ -186,12 +186,14 @@ void Inspector::recompute() {
     const QVariantMap project = m_chat->activeRequest().value("project").toMap();
     const QString id = project.value("id").toString();
     const QString name = has ? project.value("name").toString() : QString();
-    const bool personal = has && project.value("personal").toBool();
-    if (id != m_projectId || name != m_projectName || personal != m_projectPersonal) {
+    const QString glyph = has ? project.value("glyph").toString() : QString();
+    const int hue = has ? project.value("hue", -1).toInt() : -1;
+    if (id != m_projectId || name != m_projectName || glyph != m_projectGlyph || hue != m_projectHue) {
         const bool idChanged = id != m_projectId;
         m_projectId = id;
         m_projectName = name;
-        m_projectPersonal = personal;
+        m_projectGlyph = glyph;
+        m_projectHue = hue;
         emit projectChanged();
         if (idChanged) {
             // Details of another project are no use; read the new ones only
@@ -364,7 +366,9 @@ void Inspector::selectArtifact(const QString &id) {
                                 {"type", artifact.type},
                                 {"body", artifact.body},
                                 {"projectName", artifact.projectName},
-                                {"personal", artifact.personal}};
+                                {"personal", artifact.personal},
+                                {"projectGlyph", artifact.projectGlyph},
+                                {"projectHue", artifact.projectHue}};
             self->m_artifactState = "ready";
         } else {
             self->m_artifact.clear();

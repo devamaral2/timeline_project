@@ -168,7 +168,13 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   The execution drawer lists only what the API reports, so a local chat is in it like any other chat task.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
-- `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.
+- `domain`: data from the API. Every project reference carries the project's mark in use, a glyph id and a hue
+  (ADR 0034); the desktop works none of it out.
+- `markcatalog` (context `markCatalog`): the drawings of those glyphs, from `GET /api/projects/mark-catalog`. The
+  copy kept for each server in `mark-catalog.ini` of the app's cache folder is read at sign-in and revalidated
+  (`If-None-Match`); a glyph it does not know asks again. With no drawing the mark's place stays empty
+  (`ProjectGlyph.qml`).
+- `tones`: the oklch tones of a project's hue (the neutral one is the theme's `muted`) and of the artifact types.
 - `*.qml`: the shell (`Main`, `LeftSidebar`, `ChatTabs`, `ChatStream`, `Composer`, `RightBar`,
   `ContextPanel`, `ShortcutsOverlay`, `LoginView`), the shared atoms (`Icon`, `ProjectGlyph`,
   `ProjectMark`, `Divider`, `IconButton`, `Field`) and one file per panel.

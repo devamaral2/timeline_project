@@ -22,12 +22,17 @@ UserInfo UserInfo::fromJson(const QJsonObject &object) {
     return {object.value("userId").toString(), object.value("email").toString(), object.value("name").toString()};
 }
 
+int projectHueOf(const QJsonObject &project) {
+    return project.value("hue").toInt(-1);
+}
+
 Project Project::fromJson(const QJsonObject &object) {
-    return {object.value("id").toString(), object.value("name").toString(), object.value("personal").toBool()};
+    return {object.value("id").toString(), object.value("name").toString(), object.value("personal").toBool(),
+            object.value("glyph").toString(), projectHueOf(object)};
 }
 
 QVariantMap Project::toVariant() const {
-    return {{"id", id}, {"name", name}, {"personal", personal}};
+    return {{"id", id}, {"name", name}, {"personal", personal}, {"glyph", glyph}, {"hue", hue}};
 }
 
 // ---- Chat: requests, turns and traces (ticket 263) ----
@@ -273,6 +278,8 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.projectId = project.value("id").toString();
     task.projectName = project.value("name").toString();
     task.personal = project.value("personal").toBool();
+    task.projectGlyph = project.value("glyph").toString();
+    task.projectHue = projectHueOf(project);
     task.longRunning = object.value("longRunning").toBool();
     task.startedAt = object.value("startedAt").toString();
     task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
@@ -285,8 +292,8 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
 QVariantMap TaskItem::toVariant() const {
     return {{"id", id},         {"actor", actor},         {"kind", kind},
             {"status", status}, {"name", name},           {"situation", situation},
-            {"projectName", projectName}, {"personal", personal}, {"hermes", hermes}, {"local", local},
-            {"provider", modelProvider}};
+            {"projectName", projectName}, {"personal", personal}, {"projectGlyph", projectGlyph},
+            {"projectHue", projectHue}, {"hermes", hermes}, {"local", local}, {"provider", modelProvider}};
 }
 
 // ---- Local chat (ticket 288, ADR 0032) ----
@@ -387,6 +394,8 @@ Artifact Artifact::fromJson(const QJsonObject &object) {
     artifact.body = object.value("data").toObject().value("body").toString();
     artifact.projectName = project.value("name").toString();
     artifact.personal = project.value("personal").toBool();
+    artifact.projectGlyph = project.value("glyph").toString();
+    artifact.projectHue = projectHueOf(project);
     return artifact;
 }
 
