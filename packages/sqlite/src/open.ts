@@ -1,4 +1,4 @@
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, linkSync, renameSync, rmSync } from "node:fs";
 import { SqliteDatabase } from "./database";
 import { migrateDatabase, type Migration } from "./migrate";
 
@@ -8,6 +8,35 @@ export interface OpenMigratedOptions {
   memory?: boolean;
   /** Onde contar a copia e as migrations aplicadas. */
   log?: (message: string) => void;
+}
+
+/**
+ * Uma migration que falha e tentada a cada subida do pod, e o disco nao aguenta uma copia por tentativa: ficam a da
+ * primeira (`<base>.sqlite`), que nunca e sobrescrita, e a da ultima (`<base>-ultima.sqlite`). A copia nasce num
+ * arquivo do proprio processo, porque o servidor e um CLI podem abrir o banco juntos e uma copia interrompida nao pode
+ * passar por boa.
+ */
+function writeCopy(database: SqliteDatabase, base: string): string {
+  const initial = `${base}.sqlite`;
+  const retry = existsSync(initial);
+  const partial = `${base}.${process.pid}.parcial`;
+  rmSync(partial, { force: true });
+  try {
+    database.handle.prepare("VACUUM INTO ?").run(partial);
+    if (retry) {
+      renameSync(partial, `${base}-ultima.sqlite`);
+      return `${base}-ultima.sqlite`;
+    }
+    try {
+      // `link` publica de uma vez e falha se o arquivo ja existe: outro processo guardou a dele antes, e ela vale.
+      linkSync(partial, initial);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+    return initial;
+  } finally {
+    rmSync(partial, { force: true });
+  }
 }
 
 /**
@@ -28,14 +57,7 @@ export function openMigratedDatabase(path: string, options: OpenMigratedOptions)
         const [first] = pending;
         if (!first) throw new Error("beforeApply foi chamado sem migrations pendentes");
         const base = `${path}.antes-de-${first.name.replace(/\.sql$/, "")}`;
-        // Uma migration que falha e tentada a cada subida do pod, e o disco nao aguenta uma copia por tentativa: ficam a
-        // da primeira, que nunca e sobrescrita, e a da ultima. `VACUUM INTO` nao sobrescreve, e uma copia interrompida
-        // nao pode passar por boa: grava num arquivo a parte e renomeia.
-        const target = existsSync(`${base}.sqlite`) ? `${base}-ultima.sqlite` : `${base}.sqlite`;
-        const partial = `${target}.parcial`;
-        rmSync(partial, { force: true });
-        database.handle.prepare("VACUUM INTO ?").run(partial);
-        renameSync(partial, target);
+        const target = writeCopy(database, base);
         options.log?.(`Copia do banco antes das migrations: ${target}`);
       },
     });

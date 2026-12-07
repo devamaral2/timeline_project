@@ -1,10 +1,19 @@
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Migration } from "./migrate";
 import { DatabaseSync } from "./node-sqlite";
 import { openMigratedDatabase } from "./open";
+
+// Liga o caso de dois processos: o que olha o disco antes de o outro publicar a copia dele nao a enxerga.
+const race = vi.hoisted(() => ({ unseen: false }));
+vi.mock("node:fs", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs")>();
+  const existsSync = (path: Parameters<typeof fs.existsSync>[0]) =>
+    !(race.unseen && String(path).includes(".antes-de-")) && fs.existsSync(path);
+  return { ...fs, existsSync };
+});
 
 const first: Migration = { name: "0000_first.sql", sql: "CREATE TABLE notes (text TEXT)" };
 const broken: Migration = { name: "0001_broken.sql", sql: "INSERT INTO missing VALUES (1)" };
@@ -18,7 +27,10 @@ describe("openMigratedDatabase", () => {
     path = join(dir, "app.sqlite");
     openMigratedDatabase(path, { migrations: [first] }).close();
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => {
+    race.unseen = false;
+    rmSync(dir, { recursive: true, force: true });
+  });
 
   const copies = () => readdirSync(dir).filter((file) => file.includes(".antes-de-")).sort();
   const write = (text: string) => {
@@ -54,5 +66,17 @@ describe("openMigratedDatabase", () => {
       "before the release",
       "written between two attempts",
     ]);
+  });
+
+  it("never replaces the first copy, even from a process that did not see it", () => {
+    write("before the release");
+    restart();
+    write("written after the first copy");
+
+    race.unseen = true;
+    restart();
+
+    expect(copies()).toEqual(["app.sqlite.antes-de-0001_broken.sqlite"]);
+    expect(notesIn("app.sqlite.antes-de-0001_broken.sqlite")).toEqual(["before the release"]);
   });
 });
