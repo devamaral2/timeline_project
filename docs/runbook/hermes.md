@@ -529,7 +529,9 @@ serviço ao Grafana/Prometheus que já existe.
 - **O Hermes não chama nenhuma ferramenta `mcp__braid__*` (local):** o MCP da `url` do `config.yaml` não
   respondia quando o container subiu, e o Hermes deixou o servidor parado (`failed initial connection ... parking`
   nos logs). O plugin por requisição não resolve: ele só troca o destino de ferramentas já listadas. Suba o MCP da
-  principal (`3900`) e rode `pnpm hermes:mcp-plugin`, que põe a `url` nessa porta e reinicia o container.
+  principal (`3900`) e rode `pnpm hermes:mcp-plugin`. Ele reinicia o container e só põe a `url` nessa porta se o
+  container alcançar o MCP; se sair o `AVISO`, a `url` ficou como estava. Para usar outro MCP que esteja no ar, edite
+  a `url` no `config.yaml` (seção 1.1) e rode `docker restart braid-hermes`.
 - **Falta só uma ferramenta (por exemplo `save_sleep_night`):** ela está fora do `include` do `config.yaml`, que
   vive no volume e não acompanha o repositório. Compare com o bloco da seção 1.1 (na VPS, o da 2.7), acrescente a
   linha e reinicie o Hermes.
