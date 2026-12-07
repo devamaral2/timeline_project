@@ -193,6 +193,9 @@ struct RequestDto {
     QString progress;
     ModelChoice model;
     QString turnId;
+    // Route `local` (ticket 288): the id of the Claude Code session that holds the conversation on the
+    // computer it ran in.
+    QString localSessionId;
     QList<Turn> turns;
 
     bool isOpen() const { return isOpenRequestStatus(status); }
@@ -243,9 +246,65 @@ struct TaskItem {
     QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
     bool hermes = false;
+    bool local = false; // a chat of the Claude Code of a computer (route `local`, ADR 0032)
 
     static TaskItem fromJson(const QJsonObject &object);
     QVariantMap toVariant() const;
+};
+
+// ---- Local chat (ticket 288, ADR 0032) ----
+
+// What the desktop reports to `PUT /api/requests/local/{sessionId}`: the turns of the conversation with
+// the `claude` of this computer (packages/contracts/src/tasks/local-chat-report.ts). The body is strict:
+// an empty optional is left out, never sent as null.
+struct LocalTraceItem {
+    QString tool;
+    QString summary;
+};
+
+struct LocalTurnReport {
+    QString id; // chosen here; the key of the upsert
+    QString message;
+    // preparing | running | waiting | completed | failed | cancelled | interrupted
+    QString status;
+    QString answer;
+    QList<LocalTraceItem> trace;
+    QString model;
+    QString effort;
+    qint64 inputTokens = -1; // -1: not reported
+    qint64 outputTokens = -1;
+    double costUsd = -1;
+    QString startedAt;  // ISO 8601
+    QString finishedAt; // ISO 8601, final turns only
+
+    bool isFinal() const;
+    QJsonObject toJson() const;
+    static LocalTurnReport fromJson(const QJsonObject &object);
+};
+
+// Whether a status of a local turn is one the API never leaves.
+bool isFinalLocalStatus(const QString &status);
+
+struct LocalChatReport {
+    QString projectId;
+    QString title;
+    QList<LocalTurnReport> turns; // 1 to 8
+
+    QJsonObject toJson() const;
+};
+
+// How the API answered: the id of the task, whether this call made it, and the status it holds of each
+// turn of the body (a turn it closed meanwhile comes back final).
+struct LocalChatResult {
+    struct Turn {
+        QString id;
+        QString status;
+    };
+    QString taskId;
+    bool created = false;
+    QList<Turn> turns;
+
+    static LocalChatResult fromJson(const QJsonObject &object);
 };
 
 // ---- Agenda and artifacts (ticket 262) ----

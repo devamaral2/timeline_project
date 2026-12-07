@@ -138,6 +138,10 @@ public:
 
     QList<Turn> turns() const;
     int turnCount() const { return int(m_turns.size()); }
+    // The id and the content of the last turn as the reducer holds it (no copy of the others), "" / an
+    // empty turn without one. The local chat's report (ticket 288) reads these as a turn changes.
+    QString lastTurnId() const { return m_turns.isEmpty() ? QString() : m_turns.last().turn.id; }
+    Turn lastTurn() const { return m_turns.isEmpty() ? Turn() : m_turns.last().turn; }
     // The folder of the last line that had one.
     QString cwd() const { return m_cwd; }
 

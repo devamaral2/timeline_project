@@ -10,6 +10,8 @@ QtObject {
             return "Hermes";
         if (route === "claude")
             return "Claude Code";
+        if (route === "local")
+            return "Claude (local)";
         if (route === "model")
             return qsTr("Model");
         return qsTr("Assistant");

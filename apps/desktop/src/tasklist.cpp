@@ -24,7 +24,11 @@ QString glyphOf(const TaskItem &task) {
 
 QVariantMap listRow(const TaskItem &task) {
     const bool chat = task.kind == "chat";
-    const QString route = !chat ? "type" : task.hermes ? "hermes" : !task.modelProvider.isEmpty() ? "provider" : "assistant";
+    const QString route = !chat ? "type"
+                          : task.local ? "local"
+                          : task.hermes ? "hermes"
+                          : !task.modelProvider.isEmpty() ? "provider"
+                                                          : "assistant";
     return {{"id", task.id},
             {"title", task.name},
             {"glyph", glyphOf(task)},

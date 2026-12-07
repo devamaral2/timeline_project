@@ -18,6 +18,8 @@
 #include "claudefollower.h"
 #include "claudelive.h"
 #include "claudesessions.h"
+#include "folderlinks.h"
+#include "localchatreporter.h"
 
 // ---- TurnModel ----
 
@@ -66,6 +68,12 @@ void TurnModel::setTurns(const QVariantList &turns) {
 namespace {
 
 const QStringList kRoutes = {"steps", "hermes", "model"};
+
+// The Claude of model mode runs on the server, which cannot touch this computer: the desktop does not
+// offer it there (spec #282, story 20; ADR 0032), the web and Android do. Here Claude is the local one.
+bool isServerClaude(const QString &provider, const QString &model) {
+    return provider == "anthropic" || model.startsWith("anthropic/");
+}
 
 QString newMessageId() {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -163,7 +171,7 @@ int Chat::indexOfConversation(const QString &id) const {
     if (id.isEmpty())
         return -1;
     for (int i = 0; i < m_tabs.size(); ++i)
-        if (m_tabs[i].id == id)
+        if (m_tabs[i].id == id || (!m_tabs[i].taskId.isEmpty() && m_tabs[i].taskId == id)) // a local chat is its task
             return i;
     return -1;
 }
@@ -247,6 +255,13 @@ void Chat::removeTab(const QString &key) {
     if (index < 0)
         return;
     const QString frontKey = activeKey();
+    if (m_tabs[index].local && m_reporter) {
+        // Closing the tab ends the process: what was running was given up here.
+        reportLocal(key);
+        m_reporter->closeOpenTurns(m_tabs[index].claudeId, "cancelled");
+        if (m_tabs[index].taskId.isEmpty())
+            emit m_workspace->chatRunFailed(key); // nobody is left to name the card
+    }
     releaseClaudeTab(m_tabs[index]);
     m_tabs.removeAt(index);
     if (m_tabs.isEmpty())
@@ -316,9 +331,34 @@ QString Chat::effectiveRoute(const Tab &candidate) const {
 bool Chat::routeAvailable(const QString &route) const {
     if (route == "hermes")
         return !m_hermesOff;
-    if (route == "model")
-        return !m_modelOff;
+    if (route == "model") // not when the server has nothing but its Claude
+        return !m_modelOff && (!m_options.isValid() || choiceFor(route).isValid());
     return route == "steps";
+}
+
+// Whether model mode leaves the server's Claude out, for the tab in front: in a new chat, and in one
+// that never used it. A conversation already on it (started on the web or the phone) goes on as it is.
+bool Chat::hidesServerClaude(const QString &route) const {
+    if (route != "model")
+        return false;
+    const Tab *current = front();
+    if (!current || current->id.isEmpty())
+        return true;
+    bool onIt = isServerClaude(current->request.model.provider, current->request.model.model);
+    for (const Turn &turn : current->request.turns)
+        onIt = onIt || (!turn.answeredBy.hermes && isServerClaude(turn.answeredBy.provider, turn.answeredBy.model));
+    return !onIt;
+}
+
+// The model that goes with a message of this route: the one picked, unless it is not offered here.
+ModelChoice Chat::choiceFor(const QString &route) const {
+    if (!hidesServerClaude(route) || !isServerClaude(m_model.provider, m_model.model))
+        return m_model;
+    for (const ModelProvider &provider : m_options.providers)
+        for (const ModelEntry &entry : provider.models)
+            if (!isServerClaude(provider.id, entry.id))
+                return {provider.id, entry.id, m_model.effort};
+    return {};
 }
 
 QString Chat::route() const {
@@ -341,13 +381,19 @@ bool Chat::modelApplies() const {
 }
 
 QVariantList Chat::modelChoices() const {
-    return m_options.choices();
+    QVariantList choices = m_options.choices();
+    if (hidesServerClaude(route()))
+        choices.removeIf([](const QVariant &choice) {
+            return isServerClaude(choice.toMap().value("provider").toString(), choice.toMap().value("model").toString());
+        });
+    return choices;
 }
 
 QVariantMap Chat::modelChoice() const {
+    const ModelChoice chosen = choiceFor(route());
     for (const QVariant &choice : m_options.choices()) {
         const QVariantMap map = choice.toMap();
-        if (map.value("provider") == m_model.provider && map.value("model") == m_model.model)
+        if (map.value("provider") == chosen.provider && map.value("model") == chosen.model)
             return map;
     }
     return {};
@@ -394,7 +440,8 @@ void Chat::changed(bool tabsToo) {
         const Tab &t = m_tabs[i];
         const bool claude = t.isClaude();
         list << QVariantMap{{"key", t.key},
-                            {"id", t.id},
+                            {"id", t.local ? t.taskId : t.id},
+                            {"local", t.local},
                             {"title", titleOf(t)},
                             {"running", claude ? (t.conversation && t.conversation->running())
                                                : (t.sending || (!t.id.isEmpty() && t.request.isOpen()))},
@@ -402,7 +449,7 @@ void Chat::changed(bool tabsToo) {
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
                             {"folder", t.folder},
-                            {"route", claude ? QString("claude") : effectiveRoute(t)},
+                            {"route", t.local ? QString("local") : claude ? QString("claude") : effectiveRoute(t)},
                             {"kind", t.kind},
                             {"isClaude", claude}};
     }
@@ -452,6 +499,11 @@ void Chat::refreshActive() {
         const bool working = current->conversation && current->conversation->running();
         request = {{"id", QString()},     {"key", current->key},         {"kind", "claude"}, {"route", "claude"},
                    {"title", current->title}, {"status", working ? "running" : "completed"}, {"open", working}};
+        if (current->local) {
+            request.insert("local", true);
+            request.insert("taskId", current->taskId);
+            request.insert("project", current->request.project.toVariant());
+        }
         if (current->conversation)
             for (const Turn &turn : current->conversation->turns())
                 turns << turnVariant(*current, turn);
@@ -479,8 +531,10 @@ void Chat::syncWorkspace() {
         return;
     }
     if (current->isClaude()) {
-        // A Claude Code Session is not a conversation of the API: the task panels see none.
-        m_workspace->setActiveConversation({}, {}, false);
+        // A Claude Code Session is not a conversation of the API: the task panels see none. A local chat
+        // still belongs to a project, which the panels of the project follow.
+        m_workspace->setActiveConversation({}, current->request.project.name, current->request.project.personal,
+                                           current->request.project.id);
         const QVariantMap info = claudeInfo(*current);
         m_workspace->setActiveClaudeSession(current->claudeId, info.value("cwd").toString(), current->title);
         return;
@@ -574,6 +628,7 @@ void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
     t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
     const QString key = t.key;
     connect(t.conversation, &ClaudeConversation::changed, this, [this, key] {
+        reportLocal(key);
         changed();
         if (activeKey() == key)
             refreshActive();
@@ -604,6 +659,13 @@ void Chat::releaseClaudeTab(Tab &t) {
 // The catalog changed (a session opened, closed, started or stopped working, was
 // renamed): the tabs follow it.
 void Chat::claudeRowsChanged() {
+    // Local chats that were opened before the sessions on disk were read.
+    QStringList waiting;
+    for (const Tab &t : std::as_const(m_tabs))
+        if (t.awaitingCatalog && m_claude->loaded())
+            waiting << t.key;
+    for (const QString &key : std::as_const(waiting))
+        afterRequestRead(key);
     bool any = false;
     for (Tab &t : m_tabs) {
         if (!t.isClaude())
@@ -753,7 +815,7 @@ void Chat::fetch(const QString &key) {
 
 void Chat::applyRequest(const QString &key, const RequestDto &request) {
     Tab *t = tab(key);
-    if (!t)
+    if (!t || t->isClaude()) // a local chat that took up its session on disk reads that, not the API
         return;
     RequestDto next = request;
     // A reply that does not know the route (the Assistente's bare id) keeps
@@ -772,6 +834,7 @@ void Chat::applyRequest(const QString &key, const RequestDto &request) {
     refreshActive();
     emit composerChanged();
     updatePolling();
+    afterRequestRead(key);
 }
 
 void Chat::poll() {
@@ -853,6 +916,8 @@ void Chat::cycleEffort() {
 }
 
 void Chat::chooseModel(const QString &provider, const QString &model) {
+    if (hidesServerClaude(route()) && isServerClaude(provider, model))
+        return;
     m_model.provider = provider;
     m_model.model = model;
     emit composerChanged();
@@ -1059,7 +1124,7 @@ void Chat::send() {
     if (startsConversation)
         request.projectId = current->request.project.id;
     if (route != "hermes" && m_options.isValid() && m_model.isValid()) {
-        request.model = m_model;
+        request.model = choiceFor(route);
         request.model.effort = m_effort;
     }
     if (route == "steps" && !current->chips.isEmpty()) {
@@ -1229,6 +1294,7 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         const QString kind = live->error().value("kind").toString();
         if (kind == "auth" || kind == "missing")
             m_setup = "unknown"; // check again at the next message
+        reportLocal(key);
         changed();
         if (activeKey() == key)
             refreshActive();
@@ -1238,10 +1304,15 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (activeKey() == key)
             refreshClaudeInfo();
     });
-    connect(live, &ClaudeLiveSession::turnFinished, this, [this, key](bool failed, bool interrupted) {
+    connect(live, &ClaudeLiveSession::turnFinished, this, [this, key, live](bool failed, bool interrupted) {
+        reportLocal(key);
+        // A message whose turn never began (the process could not start) must not stay open.
+        if (const Tab *owner = tab(key); failed && owner && owner->local && m_reporter && !live->running())
+            m_reporter->closeOpenTurns(owner->claudeId, "failed");
         if (!interrupted)
             notifyClaude(key, failed ? tr("The turn failed") : tr("The turn is done"));
     });
+    connect(live->asks(), &ClaudeAsks::changed, this, [this, key] { reportLocal(key); });
     connect(live->asks(), &ClaudeAsks::asked, this, [this, key](const QVariantMap &card) {
         const QString kind = card.value("kind").toString();
         notifyClaude(key, kind == "question" ? tr("Claude asks you a question")
@@ -1263,6 +1334,12 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (Tab *owner = tab(key)) {
             owner->claudeId = id;
             owner->forkFrom.clear();
+            if (owner->local) { // another conversation, so another chat task
+                owner->taskId.clear();
+                owner->localStarted = false;
+                owner->localSent.clear();
+                owner->localStatus.clear();
+            }
         }
         changed();
         refreshClaudeInfo();
@@ -1351,6 +1428,8 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
     ClaudeLiveSession *live = ensureLive(*owner);
     if (!live)
         return;
+    const bool idle = !live->running(); // a message behind a running turn is told once it starts
+    QString turnId, sentText = text;
     // What was sent leaves the composer; what was typed or attached while the check ran stays.
     if (owner->draft == draft)
         owner->draft.clear();
@@ -1360,7 +1439,7 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
     m_imageError.clear();
     emit draftChanged();
     if (images.isEmpty()) {
-        live->send(text);
+        turnId = live->send(text);
     } else {
         // Like the terminal: "[Image #1]" in the text says where each picture belongs.
         QStringList markers;
@@ -1369,11 +1448,198 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
             markers << QStringLiteral("[Image #%1]").arg(markers.size() + 1);
             blocks << ClaudeImage{image.image.mediaType, image.image.data};
         }
-        live->send(text.isEmpty() ? markers.join(' ') : markers.join(' ') + ' ' + text, blocks);
+        sentText = text.isEmpty() ? markers.join(' ') : markers.join(' ') + ' ' + text;
+        turnId = live->send(sentText, blocks);
     }
+    noteLocalSend(key, turnId, sentText, idle);
     emit composerChanged();
     changed();
     refreshActive();
+}
+
+// ---- Local chats (ticket 288) ----
+
+QStringList Chat::localSessionIds() const {
+    QStringList ids;
+    for (const Tab &t : m_tabs)
+        if (t.local && !t.claudeId.isEmpty())
+            ids << t.claudeId;
+    return ids;
+}
+
+void Chat::setLocalReporter(LocalChatReporter *reporter) {
+    if (m_reporter)
+        disconnect(m_reporter, nullptr, this, nullptr);
+    m_reporter = reporter;
+    if (!m_reporter)
+        return;
+    connect(m_reporter, &LocalChatReporter::taskIdentified, this, [this](const QString &sessionId, const QString &taskId) {
+        bool any = false;
+        for (Tab &t : m_tabs) {
+            if (!t.local || t.claudeId != sessionId || t.taskId == taskId)
+                continue;
+            t.taskId = taskId;
+            any = true;
+            emit m_workspace->chatRunIdentified(t.key, taskId);
+        }
+        if (any) {
+            changed();
+            refreshActive();
+        }
+    });
+    connect(m_reporter, &LocalChatReporter::refused, this, [this](const QString &sessionId) {
+        for (const Tab &t : std::as_const(m_tabs))
+            if (t.local && t.claudeId == sessionId)
+                emit m_workspace->chatRunFailed(t.key);
+    });
+}
+
+void Chat::noteLocalSend(const QString &key, const QString &turnId, const QString &text, bool idle) {
+    Tab *t = tab(key);
+    if (!t || !t->local || !m_reporter || turnId.isEmpty())
+        return;
+    t->localSent.insert(turnId);
+    if (!t->localStarted) {
+        t->localStarted = true;
+        // The card is in the execution drawer from the first message, before the API knows of it.
+        const QString title = !t->startName.isEmpty() ? t->startName : text.section('\n', 0, 0).left(60);
+        emit m_workspace->chatRunStarted(t->key, title, t->request.project.name, t->request.project.personal);
+    }
+    if (idle && !t->localStatus.contains(turnId)) {
+        bool begun = false;
+        for (const Turn &turn : t->conversation->turns())
+            begun = begun || turn.id == turnId;
+        if (!begun) { // the process, or the worktree hook, is still starting
+            Turn queued;
+            queued.id = turnId;
+            queued.text = text;
+            tellLocal(*t, queued, "preparing");
+        }
+    }
+    reportLocal(key);
+}
+
+void Chat::tellLocal(Tab &t, const Turn &turn, const QString &status) {
+    const bool first = t.taskId.isEmpty() && (t.localStatus.isEmpty() || t.localStatus.contains(turn.id));
+    t.localStatus.insert(turn.id, status);
+    // The title names the task the first call makes; a later call must not rename it.
+    const QString title = !first ? QString() : !t.startName.isEmpty() ? t.startName : turn.text.section('\n', 0, 0).left(60);
+    m_reporter->report(t.claudeId, t.request.project.id, localSnapshot(t, turn, status), title);
+}
+
+// Tells the API what changed in the turns made from here: running, waiting for an answer, or how one ended.
+void Chat::reportLocal(const QString &key) {
+    Tab *t = tab(key);
+    if (!t || !t->local || !m_reporter || !t->conversation || t->localSent.isEmpty())
+        return;
+    const QList<Turn> turns = t->conversation->turns();
+    for (int i = 0; i < turns.size(); ++i) {
+        const Turn &turn = turns[i];
+        if (!t->localSent.contains(turn.id))
+            continue;
+        const QString was = t->localStatus.value(turn.id);
+        if (isFinalLocalStatus(was))
+            continue;
+        QString status;
+        if (turn.status == "failed") // a `claude` that died mid turn did not fail: it was cut off
+            status = turn.errorCode == "process_exited" ? "interrupted" : "failed";
+        else if (turn.status == "interrupted") // Esc
+            status = "cancelled";
+        else if (i == turns.size() - 1 && t->live && t->live->turnOpen())
+            status = !t->live->ready() ? "preparing" // the process, or the worktree hook, is still starting
+                     : t->live->asks()->pending().isEmpty() ? "running"
+                                                            : "waiting";
+        else
+            status = "completed";
+        if (status != was)
+            tellLocal(*t, turn, status);
+    }
+}
+
+LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &status) {
+    LocalTurnReport report;
+    report.id = turn.id;
+    report.message = turn.text.isEmpty() ? QStringLiteral("-") : turn.text;
+    report.status = status;
+    report.answer = turn.message;
+    for (const TraceEntry &entry : turn.traceEntries)
+        if (entry.kind == "tool" || entry.kind == "agent")
+            report.trace << LocalTraceItem{entry.kind == "agent" ? QStringLiteral("Agent") : entry.label, entry.summary};
+    if (t.live) {
+        const QVariantMap failure = t.live->error();
+        if (report.answer.isEmpty() && status == "failed" && failure.value("turnId").toString() == turn.id)
+            report.answer = failure.value("detail").toString();
+        report.effort = t.live->effort();
+    }
+    const QVariantMap usage = t.conversation ? t.conversation->usageOf(turn.id) : QVariantMap();
+    if (!usage.isEmpty()) {
+        report.model = usage.value("model").toString();
+        report.inputTokens = usage.value("inputTokens").toLongLong();
+        report.outputTokens = usage.value("outputTokens").toLongLong();
+        report.costUsd = usage.value("costUsd").toDouble();
+    }
+    QString &startedAt = t.localStartedAt[turn.id];
+    if (startedAt.isEmpty())
+        startedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+    report.startedAt = startedAt;
+    return report;
+}
+
+// A local chat read from the API (opened from the list): when this computer holds its Claude Code
+// session and the folder of its project is here, the session is resumed; else it is only read.
+void Chat::afterRequestRead(const QString &key) {
+    Tab *t = tab(key);
+    if (!t || t->isClaude() || t->request.route != "local" || t->request.localSessionId.isEmpty())
+        return;
+    t->awaitingCatalog = false;
+    if (!m_claude || !m_code || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
+        return;
+    if (!m_claude->loaded()) {
+        t->awaitingCatalog = true;
+        return;
+    }
+    adoptLocal(key);
+}
+
+void Chat::adoptLocal(const QString &key) {
+    Tab *t = tab(key);
+    if (!t)
+        return;
+    const QString sessionId = t->request.localSessionId;
+    const QVariantMap row = m_claude->session(sessionId);
+    const QString cwd = row.value("cwd").toString();
+    if (row.isEmpty() || row.value("transcriptPath").toString().isEmpty() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
+        return;
+    const QString taskId = t->id;
+    const QString title = t->title;
+    // The session already has a tab (opened among the Claude Code Sessions): that one is the chat.
+    if (const QString open = claudeTabKey(sessionId); !open.isEmpty()) {
+        Tab *existing = tab(open);
+        existing->local = true;
+        existing->localStarted = true;
+        existing->taskId = taskId;
+        existing->request.project = t->request.project;
+        const bool wasFront = activeKey() == key;
+        if (wasFront)
+            activate(open);
+        removeTab(key);
+        return;
+    }
+    startClaudeTab(*t, row);
+    t->local = true;
+    t->localStarted = true;
+    t->taskId = taskId;
+    t->id.clear(); // nothing asks the API about the tab from now on: the session on disk is what it shows
+    t->folder = m_folderLinks->folderOf(t->request.project.id);
+    if (!title.isEmpty())
+        t->title = title;
+    if (t->claudeCwd.isEmpty())
+        t->claudeCwd = t->folder;
+    changed();
+    if (activeKey() == key)
+        refreshActive();
+    emit composerChanged();
+    updatePolling();
 }
 
 void Chat::notifyClaude(const QString &key, const QString &body) {
@@ -1416,6 +1682,17 @@ void Chat::setClaudePermissionMode(const QString &mode) {
 }
 
 QString Chat::openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree) {
+    return openClaudeTab(cwd, name, useWorktree, worktree, {});
+}
+
+QString Chat::openNewLocalChat(const Project &project, const QString &folder, const QString &name, bool useWorktree,
+                               const QString &worktree) {
+    return openClaudeTab(folder, name, useWorktree, worktree, project);
+}
+
+// A new session of `claude` in `cwd`; with a project it is a local chat of it (ticket 288).
+QString Chat::openClaudeTab(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree,
+                            const Project &project) {
     if (!m_code || cwd.isEmpty())
         return {};
     const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
@@ -1431,6 +1708,9 @@ QString Chat::openNewClaudeSession(const QString &cwd, const QString &name, bool
         target = &addTab({}, {});
     }
     startClaudeTab(*target, row);
+    target->request.project = project;
+    target->local = !project.id.isEmpty();
+    target->folder = target->local ? cwd : QString();
     target->fresh = true;
     target->startName = name;
     target->startWorktree = useWorktree;
@@ -1575,9 +1855,12 @@ void Chat::confirmClose() {
     if (kind == "tab") {
         removeTab(key);
     } else if (kind == "app") {
-        for (Tab &t : m_tabs)
+        for (Tab &t : m_tabs) {
+            if (t.local && m_reporter)
+                m_reporter->closeOpenTurns(t.claudeId, "interrupted"); // kept, and sent at the next start if not now
             if (t.live)
                 t.live->close();
+        }
         emit quitApproved();
     }
 }

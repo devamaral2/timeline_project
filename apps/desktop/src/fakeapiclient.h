@@ -107,6 +107,26 @@ public:
     // The projects the server holds now (setProjects and what createProject added).
     QList<Project> projects() const { return m_projects; }
 
+    // Ticket 288: PUT /api/requests/local/{sessionId} with the server's rules: 400 for no turns or more
+    // than 8, or no `projectId` on the first call, 404 for a project the user does not have; a turn is an
+    // upsert by id, a final one never reopens (the answer says the status the server holds), a new turn
+    // closes the open one as interrupted. The conversation becomes a chat task (kind chat, route `local`)
+    // that the lists and `getRequest` serve, so the card follows what was reported.
+    void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
+                         ApiCallback<LocalChatResult> done) override;
+    // What each call of `reportLocalChat` carried that the server accepted or refused, in order, as sent.
+    struct LocalReport {
+        QString sessionId;
+        LocalChatReport report;
+    };
+    const QList<LocalReport> &localReports() const { return m_localReports; }
+    // The statuses the server holds of the turns of a conversation, in order ("id:status").
+    QStringList localTurnStatuses(const QString &sessionId) const;
+    // The task id the server gave the conversation ("" when it has none).
+    QString localTaskId(const QString &sessionId) const { return m_localTasks.value(sessionId); }
+    // Seeds a conversation the server already has, as another run of the app left it.
+    void seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns);
+
 protected:
     // Records the call, then answers with `make()` or with a failure set by
     // failNext(), honouring holdReplies().
@@ -145,6 +165,10 @@ private:
     QHash<QString, QList<TaskRequestRef>> m_taskRequests;
     QList<Artifact> m_artifacts;
     QHash<QString, ProjectDetails> m_projectDetails;
+    QList<LocalReport> m_localReports;
+    QHash<QString, QString> m_localTasks; // session id -> task id
+    int m_localCount = 0;
+    LocalChatResult applyLocalReport(const QString &sessionId, const LocalChatReport &report, ApiError *error);
     QList<Call> m_calls;
     QHash<QString, QPair<ApiError, int>> m_failures;
     bool m_hold = false;

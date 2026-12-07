@@ -369,6 +369,8 @@
   "Start in a new git worktree": "Start in a new git worktree",
   "Claude Code makes the worktree and runs the repository's own setup hooks, so it can take a few minutes before the session answers.": "Claude Code makes the worktree and runs the repository's own setup hooks, so it can take a few minutes before the session answers.",
   "Start session": "Start session",
+  "New chat in %1": "New chat in %1",
+  "Read only. This chat runs with the Claude Code of a computer, and its session or the project's folder is not on this one.": "Read only. This chat runs with the Claude Code of a computer, and its session or the project's folder is not on this one.",
   "Claude Code has not been trusted in this folder yet. A session started from here runs without Claude Code's own trust question, so the folder's settings, hooks and MCP servers take effect at once. Only open folders you trust.": "Claude Code has not been trusted in this folder yet. A session started from here runs without Claude Code's own trust question, so the folder's settings, hooks and MCP servers take effect at once. Only open folders you trust.",
   "Back": "Back",
   "I trust it, open": "I trust it, open",

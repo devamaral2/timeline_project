@@ -224,6 +224,7 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.progress = str(object, "progress");
     request.model = ModelChoice::fromJson(object.value("model").toObject());
     request.turnId = str(object, "turnId");
+    request.localSessionId = str(object, "localSessionId");
     for (const QJsonValue &value : object.value("turns").toArray())
         request.turns << Turn::fromJson(value.toObject());
     return request;
@@ -245,6 +246,7 @@ QVariantMap RequestDto::toVariant() const {
             {"progress", progress},
             {"model", model.toVariant()},
             {"turnId", turnId},
+            {"localSessionId", localSessionId},
             {"open", isOpen()},
             {"turns", turnList}};
 }
@@ -276,14 +278,100 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
     task.modelProvider = object.value("model").toObject().value("provider").toString();
     task.hermes = object.value("hermes").toBool();
+    task.local = object.value("local").toBool();
     return task;
 }
 
 QVariantMap TaskItem::toVariant() const {
     return {{"id", id},         {"actor", actor},         {"kind", kind},
             {"status", status}, {"name", name},           {"situation", situation},
-            {"projectName", projectName}, {"personal", personal}, {"hermes", hermes},
+            {"projectName", projectName}, {"personal", personal}, {"hermes", hermes}, {"local", local},
             {"provider", modelProvider}};
+}
+
+// ---- Local chat (ticket 288, ADR 0032) ----
+
+bool isFinalLocalStatus(const QString &status) {
+    return status == "completed" || status == "failed" || status == "cancelled" || status == "interrupted";
+}
+
+bool LocalTurnReport::isFinal() const {
+    return isFinalLocalStatus(status);
+}
+
+QJsonObject LocalTurnReport::toJson() const {
+    QJsonObject object{{"id", id}, {"message", message}, {"status", status}};
+    if (!answer.isEmpty())
+        object.insert("answer", answer);
+    if (!trace.isEmpty()) {
+        QJsonArray items;
+        for (const LocalTraceItem &item : trace) {
+            QJsonObject entry{{"tool", item.tool}};
+            if (!item.summary.isEmpty())
+                entry.insert("summary", item.summary);
+            items << entry;
+        }
+        object.insert("trace", items);
+    }
+    if (!model.isEmpty())
+        object.insert("model", model);
+    if (!effort.isEmpty())
+        object.insert("effort", effort);
+    QJsonObject usage;
+    if (inputTokens >= 0)
+        usage.insert("inputTokens", double(inputTokens));
+    if (outputTokens >= 0)
+        usage.insert("outputTokens", double(outputTokens));
+    if (costUsd >= 0)
+        usage.insert("costUsd", costUsd);
+    if (!usage.isEmpty())
+        object.insert("usage", usage);
+    if (!startedAt.isEmpty())
+        object.insert("startedAt", startedAt);
+    if (!finishedAt.isEmpty())
+        object.insert("finishedAt", finishedAt);
+    return object;
+}
+
+LocalTurnReport LocalTurnReport::fromJson(const QJsonObject &object) {
+    LocalTurnReport turn;
+    turn.id = str(object, "id");
+    turn.message = str(object, "message");
+    turn.status = str(object, "status");
+    turn.answer = str(object, "answer");
+    for (const QJsonValue &value : object.value("trace").toArray())
+        turn.trace << LocalTraceItem{str(value.toObject(), "tool"), str(value.toObject(), "summary")};
+    turn.model = str(object, "model");
+    turn.effort = str(object, "effort");
+    const QJsonObject usage = object.value("usage").toObject();
+    turn.inputTokens = usage.contains("inputTokens") ? qint64(usage.value("inputTokens").toDouble()) : -1;
+    turn.outputTokens = usage.contains("outputTokens") ? qint64(usage.value("outputTokens").toDouble()) : -1;
+    turn.costUsd = usage.contains("costUsd") ? usage.value("costUsd").toDouble() : -1;
+    turn.startedAt = str(object, "startedAt");
+    turn.finishedAt = str(object, "finishedAt");
+    return turn;
+}
+
+QJsonObject LocalChatReport::toJson() const {
+    QJsonObject object;
+    if (!projectId.isEmpty())
+        object.insert("projectId", projectId);
+    if (!title.isEmpty())
+        object.insert("title", title);
+    QJsonArray list;
+    for (const LocalTurnReport &turn : turns)
+        list << turn.toJson();
+    object.insert("turns", list);
+    return object;
+}
+
+LocalChatResult LocalChatResult::fromJson(const QJsonObject &object) {
+    LocalChatResult result;
+    result.taskId = str(object, "taskId");
+    result.created = object.value("created").toBool();
+    for (const QJsonValue &value : object.value("turns").toArray())
+        result.turns << Turn{str(value.toObject(), "id"), str(value.toObject(), "status")};
+    return result;
 }
 
 TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {

@@ -151,6 +151,17 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   another). The folder is chosen among the recent folders (`ClaudeOpener::recent`), a typed path or the system's picker.
   `Worktree::setFolderLinks`: the repository is found in the linked folder first. `--demo` links two projects, in a file
   of its own that is thrown away.
+- Local chat (ADR 0032, `Chat::openNewLocalChat`, `localchatreporter`): a new chat of a Project that has a folder on this
+  computer goes through the options of Ctrl+O (`ClaudeOpener::openForProject`: session name, new git worktree, the question
+  about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
+  folder the server's routes are used, and the Claude of the VPS is never offered: model mode leaves out the `anthropic`
+  provider and the `anthropic/*` models for a new chat and for one that never used them (a conversation that already did
+  keeps them). `LocalChatReporter` sends each turn to
+  `PUT /api/requests/local/{sessionId}`: preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
+  process died), at once and then about once a minute while open. What the network lost is sent again in order; what was not
+  settled is kept in the local settings per account, and a turn left open by a previous run is reported interrupted at the
+  next sign-in. Known secret shapes are masked before the text leaves. Opened from the list, the session (`localSessionId`)
+  is resumed when it is on disk here and the project's folder exists; else the conversation is only read, from the API.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.

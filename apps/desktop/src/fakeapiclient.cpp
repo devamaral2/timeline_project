@@ -333,6 +333,149 @@ void FakeApiClient::moveConversationProject(const QString &requestId, const QStr
     });
 }
 
+// ---- Local chat (ticket 288) ----
+
+namespace {
+
+// ADR 0032: an ended turn leaves the chat to be reviewed ("skip review" is not simulated).
+QString situationOfLocal(const QString &status) {
+    return isFinalLocalStatus(status) ? "to_review" : QString();
+}
+
+} // namespace
+
+LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const LocalChatReport &report, ApiError *error) {
+    LocalChatResult result;
+    const auto refuse = [error](ApiError::Kind kind, int status, const QString &message) {
+        *error = {kind, status, 0, message};
+        return LocalChatResult();
+    };
+    if (report.turns.isEmpty() || report.turns.size() > 8)
+        return refuse(ApiError::Invalid, 400, "1 to 8 turns");
+    RequestDto *chat = nullptr;
+    for (RequestDto &existing : m_requests)
+        if (existing.route == "local" && existing.localSessionId == sessionId)
+            chat = &existing;
+    if (!chat) {
+        if (report.projectId.isEmpty())
+            return refuse(ApiError::Invalid, 400, "projectId is required on the first call");
+        Project project;
+        for (const Project &candidate : std::as_const(m_projects))
+            if (candidate.id == report.projectId)
+                project = candidate;
+        if (project.id.isEmpty())
+            return refuse(ApiError::NotFound, 404, "Project not found");
+        RequestDto created;
+        created.id = QStringLiteral("01FAKELOCAL%1").arg(++m_localCount, 6, 10, QChar('0'));
+        created.kind = "chat";
+        created.route = "local";
+        created.localSessionId = sessionId;
+        created.project = project;
+        created.title = report.turns.first().message.left(60);
+        m_requests << created;
+        chat = &m_requests.last();
+        m_localTasks.insert(sessionId, created.id);
+        result.created = true;
+    }
+    for (const LocalTurnReport &sent : report.turns) {
+        Turn *turn = nullptr;
+        for (Turn &existing : chat->turns)
+            if (existing.id == sent.id)
+                turn = &existing;
+        if (!turn) {
+            // A turn behind an open one: the open one died without saying so.
+            for (Turn &open : chat->turns)
+                if (!isFinalLocalStatus(open.status)) {
+                    open.status = "interrupted";
+                    open.finishedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+                }
+            Turn created;
+            created.id = sent.id;
+            created.route = "local";
+            created.status = "preparing";
+            created.text = sent.message;
+            created.createdAt = !sent.startedAt.isEmpty() ? sent.startedAt : QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+            chat->turns << created;
+            turn = &chat->turns.last();
+        }
+        if (!isFinalLocalStatus(turn->status)) {
+            turn->status = sent.status;
+            if (sent.isFinal()) {
+                turn->message = sent.answer;
+                turn->finishedAt = !sent.finishedAt.isEmpty() ? sent.finishedAt : QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+                turn->answeredBy = {"anthropic", sent.model, false};
+            }
+        }
+        result.turns << LocalChatResult::Turn{sent.id, turn->status};
+    }
+    const Turn &last = chat->turns.last();
+    chat->status = last.status;
+    chat->situation = situationOfLocal(last.status);
+    chat->turnId = last.id;
+    chat->message = last.message;
+    // The card of the lists follows the conversation.
+    TaskItem task;
+    bool found = false;
+    for (TaskItem &existing : m_tasks)
+        if (existing.id == chat->id) {
+            task = existing;
+            found = true;
+        }
+    task.id = chat->id;
+    task.actor = "agent";
+    task.kind = "chat";
+    task.local = true;
+    task.name = chat->title;
+    task.status = chat->status;
+    task.situation = chat->situation;
+    task.projectId = chat->project.id;
+    task.projectName = chat->project.name;
+    task.personal = chat->project.personal;
+    if (task.startedAt.isEmpty())
+        task.startedAt = chat->turns.first().createdAt;
+    if (found) {
+        for (TaskItem &existing : m_tasks)
+            if (existing.id == chat->id)
+                existing = task;
+    } else {
+        m_tasks << task;
+    }
+    result.taskId = chat->id;
+    return result;
+}
+
+void FakeApiClient::reportLocalChat(const QString &sessionId, const LocalChatReport &report, ApiCallback<LocalChatResult> done) {
+    m_localReports << LocalReport{sessionId, report};
+    respond<LocalChatResult>("reportLocalChat", {{"sessionId", sessionId}, {"body", report.toJson().toVariantMap()}}, std::move(done),
+                             [this, sessionId, report] {
+                                 ApiReply<LocalChatResult> reply;
+                                 reply.value = applyLocalReport(sessionId, report, &reply.error);
+                                 return reply;
+                             });
+}
+
+QStringList FakeApiClient::localTurnStatuses(const QString &sessionId) const {
+    QStringList statuses;
+    for (const RequestDto &chat : m_requests)
+        if (chat.route == "local" && chat.localSessionId == sessionId)
+            for (const Turn &turn : chat.turns)
+                statuses << turn.id + ":" + turn.status;
+    return statuses;
+}
+
+void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns) {
+    bool known = false;
+    for (const Project &candidate : std::as_const(m_projects))
+        known = known || candidate.id == project.id;
+    if (!known)
+        m_projects << project;
+    LocalChatReport report;
+    report.projectId = project.id;
+    report.turns = turns;
+    ApiError error;
+    applyLocalReport(sessionId, report, &error);
+}
+
 // ---- New chat (ticket 285) ----
 
 void FakeApiClient::createProject(const QString &name, ApiCallback<Project> done) {

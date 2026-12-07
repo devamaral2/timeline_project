@@ -5,6 +5,7 @@
 #include <QUrl>
 
 #include "chat.h"
+#include "claudeopener.h"
 #include "folderlinks.h"
 #include "session.h"
 #include "workspace.h"
@@ -203,6 +204,11 @@ void NewChat::finish(const Project &project, const QString &folder) {
         m_settings->setValue(settingsKey(), project.id);
     m_busy = false;
     m_workspace->setNewChatOpen(false);
+    // A project with a folder is a chat with the Claude Code of this computer, in that folder (ticket
+    // 288): the session name, a new git worktree and the question about a folder it does not know come
+    // next. Without a folder the chat goes to the server's routes, as before.
+    if (!chatFolder.isEmpty() && m_opener && m_opener->openForProject(project, chatFolder))
+        return;
     const QString key = m_chat->openNewChat(project, chatFolder);
     emit started(key);
 }

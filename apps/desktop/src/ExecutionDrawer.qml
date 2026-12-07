@@ -13,12 +13,16 @@ Rectangle {
 
     objectName: "executionDrawer"
     // The sessions that wait for you, then the runs of the API, then the working Claude Code
-    // Sessions (same fields, `kind: "claude"`, the folder where a project would be).
-    readonly property var allRows: claudeSessions.waitingRows.map(function (row) {
+    // Sessions (same fields, `kind: "claude"`, the folder where a project would be). A session that is
+    // a local chat open here (ticket 288) is already among the runs as its task, so it is left out.
+    readonly property var allRows: claudeSessions.waitingRows.filter(notLocalChat).map(function (row) {
         return claudeRow(row, true);
-    }).concat(tasks.runRows, claudeSessions.workingRows.map(function (row) {
+    }).concat(tasks.runRows, claudeSessions.workingRows.filter(notLocalChat).map(function (row) {
         return claudeRow(row, false);
     }))
+    function notLocalChat(row) {
+        return chat.localSessionIds.indexOf(row.id) < 0;
+    }
     function claudeRow(row, waiting) {
         const status = waiting ? "waiting" : "running";
         return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true, "waiting": waiting, "status": status, "glyph": status};

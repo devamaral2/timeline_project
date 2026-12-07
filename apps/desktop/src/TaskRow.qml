@@ -147,6 +147,7 @@ Rectangle {
                         objectName: "taskRouteLabel"
                         Layout.fillWidth: true
                         text: parent.kind === "hermes" ? "Hermes"
+                              : parent.kind === "local" ? "Claude (local)"
                               : parent.kind === "provider" ? root.providerLabel(root.row.provider)
                               : parent.kind === "type" ? root.row.kind : qsTr("Assistant")
                         color: theme.muted

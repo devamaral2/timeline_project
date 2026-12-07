@@ -9,6 +9,7 @@
 #include "apiclient.h"
 
 class Chat;
+class ClaudeOpener;
 class FolderLinks;
 class Session;
 class Workspace;
@@ -67,6 +68,9 @@ public:
 
     NewChat(ApiClient *api, Session *session, Chat *chat, Workspace *workspace, QSettings *settings,
             FolderLinks *folderLinks, QObject *parent = nullptr);
+
+    // The folder flow a project with a folder ends in (ticket 288): the options of a local chat there.
+    void setOpener(ClaudeOpener *opener) { m_opener = opener; }
 
     bool isOpen() const;
     QVariantList projects() const;
@@ -127,6 +131,7 @@ private:
     Workspace *m_workspace;
     QSettings *m_settings;
     FolderLinks *m_folderLinks;
+    ClaudeOpener *m_opener = nullptr;
     QList<Project> m_projects;
     bool m_loading = false;
     bool m_failed = false;

@@ -7,6 +7,8 @@
 #include <QVariantList>
 #include <functional>
 
+#include "domain.h"
+
 class Chat;
 class ClaudeSessions;
 class Workspace;
@@ -47,6 +49,9 @@ class ClaudeOpener : public QObject {
     Q_PROPERTY(bool known READ known NOTIFY stateChanged)
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY stateChanged)
     Q_PROPERTY(bool useWorktree READ useWorktree WRITE setUseWorktree NOTIFY stateChanged)
+    // Ticket 288: the name of the Project when the flow is the new chat of a project linked to this
+    // folder ("" for Ctrl+O): the folder is not asked again, and what starts is a local chat of that project.
+    Q_PROPERTY(QString projectName READ projectName NOTIFY stateChanged)
 
 public:
     static constexpr int kRecentShown = 12;
@@ -91,6 +96,13 @@ public:
     bool useWorktree() const { return m_useWorktree; }
     void setUseWorktree(bool value);
 
+    QString projectName() const { return m_project.name; }
+    // The new chat of a project linked to `folder` (ticket 288): the flow opens at the options (the
+    // session name, a new git worktree, then the question about a folder Claude Code does not know)
+    // and ends in a local chat of that project (`Chat::openNewLocalChat`). False, with nothing on
+    // screen, when the folder is not a folder.
+    bool openForProject(const Project &project, const QString &folder);
+
     // Ctrl+O: open the flow at the first step (closes it when already open).
     Q_INVOKABLE void show();
     Q_INVOKABLE void cancel();
@@ -128,6 +140,7 @@ private:
     bool m_isGit = false;
     bool m_known = false;
     bool m_useWorktree = false;
+    Project m_project; // the project of a new chat (empty for Ctrl+O)
     Probe m_isFolder;
     Probe m_gitProbe;
 };

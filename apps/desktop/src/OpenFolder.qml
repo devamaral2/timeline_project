@@ -80,7 +80,9 @@ Rectangle {
                 Text {
                     objectName: "openFolderTitle"
                     Layout.fillWidth: true
-                    text: root.step === "confirm" ? qsTr("Open an unknown folder?") : qsTr("Open a folder")
+                    text: root.step === "confirm" ? qsTr("Open an unknown folder?")
+                          : claudeOpen.projectName !== "" ? qsTr("New chat in %1").arg(claudeOpen.projectName)
+                          : qsTr("Open a folder")
                     color: theme.fg
                     font.pixelSize: theme.textHeadline
                     elide: Text.ElideRight
@@ -271,6 +273,8 @@ Rectangle {
                     }
                     DialogButton {
                         objectName: "openFolderChange"
+                        // The folder of a project's chat is its linked one; it is changed there.
+                        visible: claudeOpen.projectName === ""
                         label: qsTr("Change")
                         onClicked: claudeOpen.back()
                     }
@@ -377,7 +381,7 @@ Rectangle {
                     DialogButton {
                         objectName: "openFolderStart"
                         primary: true
-                        label: qsTr("Start session")
+                        label: claudeOpen.projectName !== "" ? qsTr("Start chat") : qsTr("Start session")
                         onClicked: claudeOpen.submit()
                     }
                 }
