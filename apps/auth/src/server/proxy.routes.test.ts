@@ -3,6 +3,7 @@ import {
   DEPLOY_LOG_BODY_LIMIT_BYTES,
   DEPLOY_LOG_CHUNK_MAX_BYTES,
   DEPLOY_REPORT_BODY_LIMIT_BYTES,
+  LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
   DEVICE_PERMISSIONS_HEADER,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
   TRANSCRIPTION_WORK_PERMISSION,
@@ -465,6 +466,17 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect((await fetch(path, { method: "PUT", headers, body: worstCase })).status).toBe(401);
       expect((await fetch(path, { method: "PUT", headers, body: bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES) })).status).toBe(401);
       expect((await fetch(path, { method: "PUT", headers, body: bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES + 1) })).status).toBe(413);
+    });
+
+    it("aceita no relato do chat local até o teto próprio e recusa um byte acima, sem alargar o resto de /api/requests", async () => {
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const headers = { "content-type": "application/json" };
+      const path = `${proxy.base}/api/requests/local/claude-session-1`;
+
+      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES) })).status).toBe(401);
+      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES + 1) })).status).toBe(413);
+      const other = await fetch(`${proxy.base}/api/requests`, { method: "POST", headers, body: bodyOf("text", SECURITY_POLICY.maxRequestBodyBytes + 1) });
+      expect(other.status).toBe(413);
     });
 
     it("aceita na entrega da transcrição até o teto e recusa um byte acima", async () => {

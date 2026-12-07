@@ -1,4 +1,9 @@
-import { DEPLOY_LOG_BODY_LIMIT_BYTES, DEPLOY_REPORT_BODY_LIMIT_BYTES, TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
+import {
+  DEPLOY_LOG_BODY_LIMIT_BYTES,
+  DEPLOY_REPORT_BODY_LIMIT_BYTES,
+  LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
+  TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
+} from "@repo/contracts/device-key";
 
 /** Security durations and limits are deliberately not deployment knobs. */
 export const SECURITY_POLICY = {
@@ -31,4 +36,10 @@ export const SECURITY_POLICY = {
    * bytes em JSON, entao o corpo chega a seis vezes o texto e tem teto proprio, acima do do instantaneo.
    */
   maxDeployLogBodyBytes: DEPLOY_LOG_BODY_LIMIT_BYTES,
+  /**
+   * O relato do chat local do desktop (`PUT /api/requests/local/:sessionId`, ADR 0032): leva ate oito turnos com mensagem,
+   * resposta e rastro, entao tem teto proprio acima do das demais rotas de sessao; as outras de `/api/requests` seguem
+   * em `maxRequestBodyBytes`.
+   */
+  maxLocalChatReportBodyBytes: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
 } as const;
