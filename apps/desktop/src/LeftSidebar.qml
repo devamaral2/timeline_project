@@ -87,6 +87,16 @@ Rectangle {
                     elide: Text.ElideRight
                 }
                 IconButton {
+                    objectName: "newChatButton"
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    icon: "plus"
+                    iconSize: 14
+                    outlined: false
+                    tip: qsTr("New chat (Alt+T)")
+                    onClicked: workspace.requestNewChat()
+                }
+                IconButton {
                     objectName: "sidebarSearchButton"
                     implicitWidth: 26
                     implicitHeight: 26

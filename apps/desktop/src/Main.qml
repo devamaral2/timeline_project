@@ -54,7 +54,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+B"; enabled: win.signedIn; onActivated: workspace.toggleSidebar() }
     Shortcut { sequence: "Ctrl+Shift+A"; enabled: win.signedIn; onActivated: workspace.cycleSidebarMode() }
     Shortcut { sequence: "Ctrl+W"; enabled: win.signedIn; onActivated: workspace.requestCloseTab() }
-    Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewTab() }
+    Shortcut { sequence: "Alt+T"; enabled: win.signedIn; onActivated: workspace.requestNewChat() }
     Shortcut { sequence: "Ctrl+Tab"; enabled: win.signedIn; onActivated: workspace.requestNextTab() }
     Shortcut { sequence: "Ctrl+Shift+Tab"; enabled: win.signedIn; onActivated: workspace.requestPreviousTab() }
     Shortcut { sequence: "Alt+1"; enabled: win.signedIn; onActivated: workspace.toggleTool("files") }
@@ -218,6 +218,16 @@ ApplicationWindow {
             sourceComponent: OpenFolder {
                 anchors.fill: parent
                 visible: true
+            }
+        }
+
+        // The icon of the left bar, the "+" of the tabs and Alt+T: the new chat, which asks for the
+        // Project (ticket 285). Loaded only while open, like the one above.
+        Loader {
+            anchors.fill: parent
+            active: win.signedIn && workspace.newChatOpen
+            sourceComponent: NewChat {
+                anchors.fill: parent
             }
         }
 

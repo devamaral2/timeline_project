@@ -195,6 +195,10 @@ public:
     // ---- Tabs ----
     // A new empty tab in front, always (even while other turns run).
     Q_INVOKABLE void newTab();
+    // Ticket 285: the new chat flow's result. A tab of a chat task that will start in `project`
+    // (its first message carries the project's id), in front: the empty front tab when nobody
+    // typed in it, else a new one. Returns the tab's key.
+    QString openNewChat(const Project &project);
     Q_INVOKABLE void closeTab(const QString &key);
     Q_INVOKABLE void closeActiveTab();
     Q_INVOKABLE void activate(const QString &key);

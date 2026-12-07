@@ -55,7 +55,7 @@ the keyboard.
 | `Ctrl+B` | Show or hide the left bar |
 | `Ctrl+Shift+A` | Cycle Agenda, Tasks, Artifacts, Claude |
 | `]` | Fold or expand the right bar (single key) |
-| `Alt+T` | New chat task |
+| `Alt+T` | New chat (asks for the Project; the "+" of the tabs and the icon of the left bar do the same) |
 | `Ctrl+O` | Open a folder as a new Claude Code Session (recent folders, name, new git worktree) |
 | `Ctrl+W` | Close the tab |
 | `Ctrl+Tab`, `Ctrl+Shift+Tab` | Next or previous tab (chat tasks and Claude Code Sessions alike) |
@@ -132,6 +132,14 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   Terminal and Browser follow it), the subagents come from its trace and Context % is what Claude Code reported
   (`ClaudeConversation::usage()`, fed by the transcript lines and by `applyResult` for the live `result`), with
   the cost of the last turn and of the session. A chat task brings the old bar back.
+- `newchat` (`Alt+T`, the "+" of the tabs and the icon of the left bar, context `newChat`, `NewChat.qml`): the new
+  chat flow. It lists the Projects of the server (the last one used, for each server and user, comes chosen; the
+  last row makes a new one from a name of 1 to 60 characters), reuses a project whose name is the typed one
+  (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
+  `Chat::openNewChat(project)`: a tab whose first message goes with that `projectId`. Without a folder the route is
+  still chosen in the composer (assistant, Hermes or model, ADR 0019). That first message also puts the chat's card in the
+  execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `TaskList` pending rows), until the list of the API has
+  the task with the same id. `--demo --new-chat` opens the flow.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.

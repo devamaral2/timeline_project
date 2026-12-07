@@ -363,3 +363,11 @@ void HttpApiClient::moveConversationProject(const QString &requestId, const QStr
              done({result.error, result.error.ok() ? ProjectMove::fromJson(result.json.object()) : ProjectMove()});
          });
 }
+
+// ---- New chat (ticket 285) ----
+
+void HttpApiClient::createProject(const QString &name, ApiCallback<Project> done) {
+    call("POST", "/api/projects", QJsonObject{{"name", name}}, [done](const Result &result) {
+        done({result.error, result.error.ok() ? Project::fromJson(result.json.object()) : Project()});
+    });
+}

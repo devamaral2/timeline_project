@@ -43,6 +43,9 @@ class Workspace : public QObject {
     Q_PROPERTY(QString activeClaudeTitle READ activeClaudeTitle NOTIFY activeClaudeSessionChanged)
     // Ctrl+O (ticket 277): the "open a folder" flow is on screen (its state is `claudeOpen`).
     Q_PROPERTY(bool openFolderOpen READ openFolderOpen WRITE setOpenFolderOpen NOTIFY openFolderOpenChanged)
+    // Ticket 285: the new chat flow (the icon of the left bar, the "+" of the tabs, Alt+T) is on
+    // screen (its state is `newChat`).
+    Q_PROPERTY(bool newChatOpen READ newChatOpen WRITE setNewChatOpen NOTIFY newChatOpenChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
@@ -81,6 +84,8 @@ public:
     void setShortcutsOpen(bool value);
     bool openFolderOpen() const { return m_openFolderOpen; }
     void setOpenFolderOpen(bool value);
+    bool newChatOpen() const { return m_newChatOpen; }
+    void setNewChatOpen(bool value);
     bool windowActive() const { return m_windowActive; }
     void setWindowActive(bool value);
 
@@ -100,6 +105,9 @@ public:
     // Alt+T and Ctrl+W: the chat tabs (ticket 263) listen for these.
     Q_INVOKABLE void requestNewTab() { emit newTabRequested(); }
     Q_INVOKABLE void requestCloseTab() { emit closeTabRequested(); }
+    // The icon, the "+" and Alt+T (ticket 285): the new chat flow, which asks for the Project
+    // first and then opens the tab. `requestNewTab` stays the plain empty tab.
+    Q_INVOKABLE void requestNewChat() { setNewChatOpen(true); }
 
     // A small bus between the parts of the window, so the left bar, the chat
     // and the right bar never call each other directly:
@@ -111,8 +119,12 @@ public:
     // - the left bar, chat references and the panel open an artifact in the
     //   Artifacts panel (always opens it, never toggles it closed);
     Q_INVOKABLE void openArtifact(const QString &id);
-    // - "+ @ attach" anywhere puts an artifact chip in the composer.
+    // - "+ @ attach" anywhere puts an artifact chip in the composer;
     Q_INVOKABLE void attachArtifact(const QString &id, const QString &name) { emit attachRequested(id, name); }
+    // - a chat task being born (ticket 285): the first message of a new conversation left, so the
+    //   execution drawer shows its card at once as "preparing" under `key` (the message's id); the
+    //   server's answer gives the conversation's id (which is the task's id), or it failed.
+    //   (the signals chatRunStarted, chatRunIdentified and chatRunFailed below)
 
     QString activeConversationId() const { return m_activeConversationId; }
     QString activeProjectName() const { return m_activeProjectName; }
@@ -168,6 +180,10 @@ signals:
     void nextTabRequested();
     void previousTabRequested();
     void openFolderOpenChanged();
+    void newChatOpenChanged();
+    void chatRunStarted(const QString &key, const QString &title, const QString &projectName, bool personal);
+    void chatRunIdentified(const QString &key, const QString &id);
+    void chatRunFailed(const QString &key);
 
 private:
     bool m_sidebarOpen = true;
@@ -192,4 +208,5 @@ private:
     QString m_activeClaudeCwd;
     QString m_activeClaudeTitle;
     bool m_openFolderOpen = false;
+    bool m_newChatOpen = false;
 };

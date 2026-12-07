@@ -89,9 +89,19 @@ private slots:
     void plusAndAltTOpenNewEmptyTabsAndCtrlWClosesTheFront() {
         Harness h;
         QVERIFY(open(h));
+        // Both ask for the Project first (ticket 285); the tab comes when the flow ends (Enter takes
+        // the project chosen). An empty tab in front is reused, so this one has something typed in it.
+        h.api.setProjects({{"01PROJ", "diario", true}});
+        typeInComposer(h, "rascunho");
         h.click(h.find("newTabButton"));
+        QTRY_VERIFY(h.shown("newChatProject-0"));
+        h.key(Qt::Key_Return);
         QTRY_VERIFY(h.shown("chatTab_1"));
+        QVERIFY(!h.shown("newChat"));
+        typeInComposer(h, "outro rascunho");
         h.key(Qt::Key_T, Qt::AltModifier);
+        QTRY_VERIFY(h.shown("newChatProject-0"));
+        h.key(Qt::Key_Return);
         QTRY_VERIFY(h.shown("chatTab_2"));
         QCOMPARE(h.chat.tabs().size(), 3);
         h.key(Qt::Key_W, Qt::ControlModifier);
