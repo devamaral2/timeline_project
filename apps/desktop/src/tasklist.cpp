@@ -6,16 +6,30 @@
 
 namespace {
 
+// What the card draws left of the title: the Situation's glyph once the task
+// finished well and has one, otherwise the glyph of the status itself (the
+// status name, which SituationGlyph also knows how to draw).
+QString glyphOf(const TaskItem &task) {
+    if (task.status == "completed") {
+        if (task.situation == "bookmarked")
+            return "bookmarked";
+        if (task.situation == "to_review")
+            return "review";
+        if (task.situation == "reviewed")
+            return "reviewed";
+    }
+    return task.status;
+}
+
 QVariantMap listRow(const TaskItem &task) {
-    QString glyph = "reviewed";
-    if (task.situation == "bookmarked")
-        glyph = "bookmarked";
-    else if (task.situation == "to_review" || Drawers::isOpenAgentStatus(task.status))
-        glyph = "review"; // waiting for you
-    const QString route = task.hermes ? "hermes" : !task.modelProvider.isEmpty() ? "provider" : "assistant";
+    const bool chat = task.kind == "chat";
+    const QString route = !chat ? "type" : task.hermes ? "hermes" : !task.modelProvider.isEmpty() ? "provider" : "assistant";
     return {{"id", task.id},
             {"title", task.name},
-            {"glyph", glyph},
+            {"glyph", glyphOf(task)},
+            {"status", task.status},
+            {"kind", task.kind},
+            {"openable", chat},
             {"projectName", task.projectName},
             {"personal", task.personal},
             {"routeKind", route},
@@ -28,6 +42,8 @@ QVariantMap runRow(const TaskItem &task) {
             {"projectName", task.projectName},
             {"personal", task.personal},
             {"kind", task.kind},
+            {"status", task.status},
+            {"glyph", task.status},
             {"openable", task.kind == "chat"}};
 }
 
@@ -54,6 +70,7 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
     // Typing, opening a drawer and expanding the execution drawer all change
     // what is shown, not what was fetched.
     connect(workspace, &Workspace::sidebarSearchChanged, this, &TaskList::rebuild);
+    connect(workspace, &Workspace::drawerContinuousOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::drawerLaterOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::drawerDoneOpenChanged, this, &TaskList::openChanged);
     connect(workspace, &Workspace::execDrawerExpandedChanged, this, &TaskList::runsChanged);
@@ -74,6 +91,10 @@ TaskList::TaskList(ApiClient *api, Workspace *workspace, Session *session, QObje
 
 QString TaskList::query() const {
     return m_workspace->sidebarSearch().trimmed().toLower();
+}
+
+bool TaskList::continuousOpen() const {
+    return searching() ? !m_continuousRows.isEmpty() : m_workspace->drawerContinuousOpen();
 }
 
 bool TaskList::laterOpen() const {
@@ -173,26 +194,31 @@ void TaskList::followWindow() {
 
 void TaskList::rebuild() {
     const QString needle = query();
-    QVariantList now, later, done;
-    int chats = 0;
+    QVariantList now, continuous, later, done;
+    int listed = 0;
     for (const TaskItem &task : m_tasks) {
-        if (task.kind != "chat")
+        // Every task of the agent but the steps; a task in progress is in the execution drawer instead.
+        if (task.actor != "agent" || task.kind == "step")
             continue;
         const Drawers::Drawer drawer = Drawers::drawerOf(task);
-        if (drawer != Drawers::Drawer::Now && drawer != Drawers::Drawer::Later && drawer != Drawers::Drawer::Ended)
+        if (drawer == Drawers::Drawer::None || drawer == Drawers::Drawer::Execution)
             continue;
-        ++chats;
+        ++listed;
         if (!needle.isEmpty() && !task.name.toLower().contains(needle) && !task.projectName.toLower().contains(needle))
             continue;
-        (drawer == Drawers::Drawer::Now ? now : drawer == Drawers::Drawer::Later ? later : done) << listRow(task);
+        (drawer == Drawers::Drawer::Now          ? now
+         : drawer == Drawers::Drawer::Continuous ? continuous
+         : drawer == Drawers::Drawer::Later      ? later
+                                                 : done)
+            << listRow(task);
     }
     QVariantList runs;
     for (const TaskItem &task : Drawers::executionRunsOf(m_tasks))
         runs << runRow(task);
 
     const bool wasSearching = m_lastSearching;
-    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_laterRows, later) | assign(m_doneRows, done)
-                            | assign(m_chatCount, chats);
+    const bool rowsDiffer = assign(m_nowRows, now) | assign(m_continuousRows, continuous) | assign(m_laterRows, later) | assign(m_doneRows, done)
+                            | assign(m_listedCount, listed);
     const bool runsDiffer = assign(m_runRows, runs);
     m_lastSearching = searching();
     if (rowsDiffer)

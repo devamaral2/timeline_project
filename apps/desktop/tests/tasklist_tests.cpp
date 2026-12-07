@@ -156,23 +156,110 @@ private slots:
 
     // ---- the list ----
 
-    void theListHoldsTheChatTasksOfTheAgentInTheirDrawers() {
+    void theListHoldsTheTasksOfTheAgentInTheFourDrawersAndNeverTheSteps() {
         FakeApiClient api;
         Workspace workspace;
-        api.setTasks(sample() + QList<TaskItem>{task("F", "completed", "reviewed", "deploy"),
-                                               task("G", "completed", "to_review", "cron"),
+        api.setTasks(sample() + QList<TaskItem>{task("F", "completed", {}, "deploy"),
+                                               task("G", "running", {}, "cron"),
+                                               task("S", "completed", {}, "step"),
+                                               task("V", "completed", {}, "save_content"),
+                                               task("Q", "waiting", {}, "request"),
                                                task("H", "done", {}, "common", "diario", "human")});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
         QCOMPARE(api.calls().first().method, QString("tasksTracked"));
         QCOMPARE(api.calls().first().args.value("actor").toString(), QString("agent"));
-        QCOMPARE(ids(list.nowRows()), QStringList({"A"}));
+        QCOMPARE(ids(list.nowRows()), QStringList({"A", "Q"}));
+        QCOMPARE(ids(list.continuousRows()), QStringList({"G"}));
         QCOMPARE(ids(list.laterRows()), QStringList({"B"}));
-        QCOMPARE(ids(list.doneRows()), QStringList({"C", "D"}));
+        QCOMPARE(ids(list.doneRows()), QStringList({"C", "D", "F", "V"}));
+        QCOMPARE(list.continuousCount(), 1);
         QCOMPARE(list.laterCount(), 1);
-        QCOMPARE(list.doneCount(), 2);
+        QCOMPARE(list.doneCount(), 4);
         QVERIFY(!list.empty());
+    }
+
+    void theContinuousDrawerStartsOpenAndFollowsTheWorkspace() {
+        FakeApiClient api;
+        Workspace workspace;
+        TaskList list(&api, &workspace);
+        QVERIFY(workspace.drawerContinuousOpen());
+        QVERIFY(list.continuousOpen());
+        QSignalSpy spy(&list, &TaskList::openChanged);
+        workspace.setDrawerContinuousOpen(false);
+        QVERIFY(!list.continuousOpen());
+        QCOMPARE(spy.count(), 1);
+    }
+
+    void everyStatusGivesTheRowItsStatusAndTheGlyphOfItsStatus() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("w", "waiting"), task("f", "failed", "to_review"), task("i", "interrupted", "bookmarked"),
+                      task("c", "cancelled", "reviewed"), task("r", "rolled_back", "reviewed"),
+                      task("k", "completed", {}, "deploy")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QMap<QString, QVariantMap> byId;
+        for (const QVariantList &rows : {list.nowRows(), list.laterRows(), list.doneRows()})
+            for (const QVariant &row : rows)
+                byId.insert(row.toMap().value("id").toString(), row.toMap());
+        for (const char *status : {"waiting", "failed", "interrupted", "cancelled", "rolled_back"}) {
+            const QVariantMap row = byId.value(QString(status).left(1));
+            QCOMPARE(row.value("status").toString(), QString(status));
+            QCOMPARE(row.value("glyph").toString(), QString(status));
+        }
+        // Finished well without a Situation (a deploy): the status glyph too.
+        QCOMPARE(byId.value("k").value("glyph").toString(), QString("completed"));
+    }
+
+    void aCompletedTaskWithASituationShowsTheGlyphOfTheSituationAndKeepsItsStatus() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("a", "completed", "to_review"), task("b", "completed", "bookmarked"),
+                      task("c", "completed", "reviewed")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QCOMPARE(list.nowRows().value(0).toMap().value("glyph").toString(), QString("review"));
+        QCOMPARE(list.laterRows().value(0).toMap().value("glyph").toString(), QString("bookmarked"));
+        QCOMPARE(list.doneRows().value(0).toMap().value("glyph").toString(), QString("reviewed"));
+        QCOMPARE(list.doneRows().value(0).toMap().value("status").toString(), QString("completed"));
+    }
+
+    void aTaskThatIsNotAChatShowsItsKindInPlaceOfTheRouteAndDoesNotOpen() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("c", "running", {}, "cron"), task("d", "completed", {}, "deploy"), task("a", "waiting")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        const QVariantMap cron = list.continuousRows().value(0).toMap();
+        QCOMPARE(cron.value("routeKind").toString(), QString("type"));
+        QCOMPARE(cron.value("kind").toString(), QString("cron"));
+        QVERIFY(!cron.value("openable").toBool());
+        const QVariantMap deploy = list.doneRows().value(0).toMap();
+        QCOMPARE(deploy.value("routeKind").toString(), QString("type"));
+        QCOMPARE(deploy.value("kind").toString(), QString("deploy"));
+        QVERIFY(!deploy.value("openable").toBool());
+        const QVariantMap chat = list.nowRows().value(0).toMap();
+        QVERIFY(chat.value("openable").toBool());
+        QCOMPARE(chat.value("routeKind").toString(), QString("assistant"));
+    }
+
+    void anExecutionRunCarriesItsStatusAndGlyph() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("a", "preparing"), task("b", "awaiting_transcription", {}, "save_content_with_transcription")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        for (const QVariant &run : list.runRows()) {
+            const QVariantMap row = run.toMap();
+            QCOMPARE(row.value("glyph").toString(), row.value("status").toString());
+        }
+        QCOMPARE(list.runRows().value(0).toMap().value("status").toString(), QString("awaiting_transcription"));
     }
 
     void aWaitingChatIsInTheNowDrawerAndARunningOneIsOnlyInTheExecutionDrawer() {
@@ -246,6 +333,28 @@ private slots:
         QCOMPARE(ids(list.doneRows()), QStringList({"D"}));
         workspace.setSidebarSearch("");
         QCOMPARE(list.nowRows().size() + list.laterRows().size() + list.doneRows().size(), 4);
+    }
+
+    void aSearchAlsoFindsTheOtherAgentTasksByTitleAndProjectAndOpensContinuous() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks(sample() + QList<TaskItem>{named(task("G", "running", {}, "cron", "casa"), "Nightly backup"),
+                                               named(task("F", "completed", {}, "deploy", "omarchy-notes"), "Ship the notes")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        workspace.setDrawerContinuousOpen(false);
+        workspace.setSidebarSearch("backup");
+        QCOMPARE(ids(list.continuousRows()), QStringList({"G"}));
+        QVERIFY(list.continuousOpen()); // forced open by the match
+        QVERIFY(list.nowRows().isEmpty() && list.doneRows().isEmpty());
+        workspace.setSidebarSearch("omarchy");
+        QVERIFY(ids(list.doneRows()).contains("F"));
+        QVERIFY(list.continuousRows().isEmpty());
+        QVERIFY(!list.continuousOpen());
+        QVERIFY(!list.noMatches());
+        workspace.setSidebarSearch("");
+        QVERIFY(!list.continuousOpen()); // the user's choice is back
     }
 
     void aSearchWithNoMatchSaysSoAndLeavesTheExecutionDrawerAlone() {

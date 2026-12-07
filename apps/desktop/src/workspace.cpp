@@ -52,6 +52,13 @@ void Workspace::setDrawerDoneOpen(bool value) {
     emit drawerDoneOpenChanged();
 }
 
+void Workspace::setDrawerContinuousOpen(bool value) {
+    if (value == m_drawerContinuousOpen)
+        return;
+    m_drawerContinuousOpen = value;
+    emit drawerContinuousOpenChanged();
+}
+
 void Workspace::setExecDrawerExpanded(bool value) {
     if (value == m_execDrawerExpanded)
         return;

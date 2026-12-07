@@ -16,6 +16,7 @@ class Workspace : public QObject {
     Q_PROPERTY(QString sidebarSearch READ sidebarSearch WRITE setSidebarSearch NOTIFY sidebarSearchChanged)
     Q_PROPERTY(bool drawerLaterOpen READ drawerLaterOpen WRITE setDrawerLaterOpen NOTIFY drawerLaterOpenChanged)
     Q_PROPERTY(bool drawerDoneOpen READ drawerDoneOpen WRITE setDrawerDoneOpen NOTIFY drawerDoneOpenChanged)
+    Q_PROPERTY(bool drawerContinuousOpen READ drawerContinuousOpen WRITE setDrawerContinuousOpen NOTIFY drawerContinuousOpenChanged)
     Q_PROPERTY(bool execDrawerExpanded READ execDrawerExpanded WRITE setExecDrawerExpanded NOTIFY execDrawerExpandedChanged)
     Q_PROPERTY(bool rightBarCollapsed READ rightBarCollapsed WRITE setRightBarCollapsed NOTIFY rightBarCollapsedChanged)
     Q_PROPERTY(QString drawerTool READ drawerTool WRITE setDrawerTool NOTIFY drawerToolChanged)
@@ -65,6 +66,8 @@ public:
     void setDrawerLaterOpen(bool value);
     bool drawerDoneOpen() const { return m_drawerDoneOpen; }
     void setDrawerDoneOpen(bool value);
+    bool drawerContinuousOpen() const { return m_drawerContinuousOpen; }
+    void setDrawerContinuousOpen(bool value);
     bool execDrawerExpanded() const { return m_execDrawerExpanded; }
     void setExecDrawerExpanded(bool value);
     bool rightBarCollapsed() const { return m_rightBarCollapsed; }
@@ -143,6 +146,7 @@ signals:
     void sidebarSearchChanged();
     void drawerLaterOpenChanged();
     void drawerDoneOpenChanged();
+    void drawerContinuousOpenChanged();
     void execDrawerExpandedChanged();
     void rightBarCollapsedChanged();
     void drawerToolChanged();
@@ -172,6 +176,7 @@ private:
     QString m_sidebarSearch;
     bool m_drawerLaterOpen = false;
     bool m_drawerDoneOpen = false;
+    bool m_drawerContinuousOpen = true;
     bool m_execDrawerExpanded = false;
     bool m_rightBarCollapsed = false;
     QString m_drawerTool;
