@@ -1,0 +1,206 @@
+// Roda o backup.sh de verdade, com o kubectl trocado por um stub e uma "VPS" de mentira num diretorio temporario (o
+// script usa /opt/braid; o teste reescreve o prefixo). Cobre de onde sai a copia do SQLite quando a aplicacao esta no
+// ar e quando nao ha container onde entrar (migration que falha na subida). O tar e o openssl sao os de verdade.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, before, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+describe("backup.sh com kubectl de mentira", () => {
+  let root;
+  let box; // o "/opt/braid"
+
+  const write = (path, content, mode) => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+    if (mode) chmodSync(path, mode);
+  };
+
+  // `api` e `auth`: o estado do deployment. `up` (no ar), `down` (sem container), `starting` (container de pe, ainda nao
+  // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
+  // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
+  // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
+  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [] } = {}) => {
+    for (const file of ["calls.log", "manifests.yaml"]) rmSync(join(root, file), { force: true });
+    for (const dir of [join(box, "backups"), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
+    mkdirSync(join(root, "pods"));
+    for (const pod of leftover) write(join(root, "pods", pod), "");
+    write(join(root, "state-api"), api);
+    write(join(root, "state-auth"), auth);
+    write(join(root, "helper"), helper);
+    const run = spawnSync("bash", [join(root, "backup.sh")], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, STUB_ROOT: root },
+    });
+    const read = (file) => (existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "");
+    return {
+      status: run.status,
+      stderr: run.stderr,
+      calls: read("calls.log").split("\n").filter(Boolean),
+      manifests: read("manifests.yaml"),
+      pods: readdirSync(join(root, "pods")),
+    };
+  };
+
+  const destination = () => join(box, "backups", readdirSync(join(box, "backups"))[0]);
+
+  /** O conteudo de um arquivo dentro do pacote cifrado, ou null quando ele nao entrou. */
+  const archived = (name) => {
+    const [stamp] = readdirSync(join(box, "backups"));
+    const bundle = execFileSync("openssl", [
+      "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000",
+      "-pass", `file:${join(box, "private/backup-passphrase")}`,
+      "-in", join(destination(), "bundle.tar.gz.enc"),
+    ]);
+    const run = spawnSync("tar", ["-xzOf", "-", `backups/${stamp}/${name}`], { input: bundle, encoding: "utf8" });
+    return run.status === 0 ? run.stdout.trim() : null;
+  };
+
+  const helperCalls = ({ calls }) => calls.filter((call) => /backup-(api|auth)|^apply| wait /.test(call));
+
+  before(() => {
+    root = mkdtempSync(join(tmpdir(), "backup-"));
+    box = join(root, "opt/braid");
+    for (const dir of ["k8s", "bin"]) mkdirSync(join(box, dir), { recursive: true });
+    write(join(box, "env.sh"), "export DOMAIN=x.test\n");
+    write(join(box, "private/backup-passphrase"), "segredo-de-teste\n");
+    write(join(box, "k3s-version.txt"), "v\n");
+    write(join(box, "monitoring-version.txt"), "v\n");
+    write(join(root, "backup.sh"), readFileSync(join(HERE, "backup.sh"), "utf8").replaceAll("/opt/braid", box));
+    write(
+      join(root, "bin/kubectl"),
+      `#!/bin/bash
+echo "$*" | head -n 1 >> "$STUB_ROOT/calls.log"
+args="$*"
+if [[ "$args" == *"get deployment"* ]]; then
+  app=$5
+  state=$(cat "$STUB_ROOT/state-$app")
+  case "$args" in
+    *readyReplicas*) [[ "$state" == down || "$state" == starting ]] || echo 1 ;;
+    *".value}"*) echo "/data/$app.sqlite" ;;
+    *".image}"*) echo "braid-$app:abc123" ;;
+  esac
+  exit 0
+fi
+if [[ "$args" == *" exec deploy/"* || "$args" == *" exec pod/backup-"* ]]; then
+  target=$4
+  if [[ "$target" == pod/* ]]; then
+    state=$(cat "$STUB_ROOT/helper")
+  else
+    state=$(cat "$STUB_ROOT/state-\${target#deploy/}")
+  fi
+  [[ "$state" != down ]] || { echo "error: unable to upgrade connection: container not found" >&2; exit 1; }
+  if [[ "$args" == *"cat /data/.backup.sqlite"* ]]; then echo "copia de $target"; exit 0; fi
+  [[ "$state" != broken ]] || { echo "integrity_check: corrompido" >&2; exit 1; }
+  [[ "$state" != empty ]] || { echo "sem banco SQLite" >&2; exit 3; }
+  exit 0
+fi
+if [[ "$args" == *"apply -f -"* ]]; then
+  manifest=$(cat)
+  printf '%s\\n' "$manifest" >> "$STUB_ROOT/manifests.yaml"
+  pod=$(printf '%s\\n' "$manifest" | sed -n 's/^  name: //p')
+  [[ ! -e "$STUB_ROOT/pods/$pod" ]] || { echo "error: pod ja existe e nao pode ser alterado" >&2; exit 1; }
+  touch "$STUB_ROOT/pods/$pod"
+  exit 0
+fi
+if [[ "$args" == *"delete pod"* ]]; then
+  [[ "$(cat "$STUB_ROOT/helper")" != stuck ]] || exit 1
+  rm -f "$STUB_ROOT/pods/$5"
+  exit 0
+fi
+if [[ "$args" == *" wait "* ]]; then [[ "$(cat "$STUB_ROOT/helper")" != never-ready ]] || exit 1; exit 0; fi
+if [[ "$args" == *"get pod postgres-0"* ]]; then exit 1; fi
+if [[ "$args" == *"get secrets"* ]]; then echo "kind: Secret"; fi
+exit 0
+`,
+      0o755,
+    );
+  });
+  after(() => rmSync(root, { recursive: true, force: true }));
+
+  test("com as aplicacoes no ar, a copia sai do proprio pod e nenhum pod auxiliar e criado", () => {
+    const result = backup();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
+    assert.deepEqual(helperCalls(result), []);
+  });
+
+  for (const app of ["api", "auth"]) {
+    test(`${app} sem container no ar: a copia sai do volume por um pod auxiliar, que e removido`, () => {
+      const result = backup({ [app]: "down" });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(archived(`${app}.sqlite`), `copia de pod/backup-${app}`);
+      assert.match(result.manifests, new RegExp(`claimName: ${app}-data`));
+      assert.match(result.manifests, new RegExp(`image: "braid-${app}:abc123"`));
+      assert.match(result.manifests, /imagePullPolicy: Never/);
+      assert.match(result.manifests, new RegExp(`name: ${app.toUpperCase()}_DATABASE_PATH, value: "/data/${app}.sqlite"`));
+      // Fora do seletor do Service: o pod auxiliar nao pode receber trafego.
+      assert.doesNotMatch(result.manifests, new RegExp(`app: ${app}\\b`));
+      assert.deepEqual(result.pods, [], "o pod auxiliar nao fica no cluster");
+      assert.match(result.stderr, /Backup pelo volume/);
+      // O deployment fica como estava: quem troca o pod quebrado e o apply do deploy.
+      assert.deepEqual(result.calls.filter((call) => /\b(scale|patch|rollout|edit)\b/.test(call)), []);
+    });
+  }
+
+  test("container de pe mas ainda nao pronto: a copia sai dele, sem pod auxiliar", () => {
+    const result = backup({ api: "starting" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    assert.deepEqual(helperCalls(result), []);
+  });
+
+  test("aplicacao no ar e copia que falha: o backup para, sem contornar pelo volume", () => {
+    const result = backup({ api: "broken" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Backup do SQLite de api falhou/);
+    assert.deepEqual(helperCalls(result), []);
+  });
+
+  for (const helper of ["never-ready", "broken"]) {
+    test(`pod auxiliar ${helper}: o backup para e o pod e removido`, () => {
+      const result = backup({ api: "down", helper });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Backup do SQLite de api falhou/);
+      assert.deepEqual(result.pods, []);
+      assert.equal(existsSync(join(destination(), "bundle.tar.gz.enc")), false);
+    });
+  }
+
+  test("pod que sobrou de uma execucao interrompida: e apagado antes de criar o novo", () => {
+    const result = backup({ api: "down", leftover: ["backup-api"] });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(archived("api.sqlite"), "copia de pod/backup-api");
+    assert.deepEqual(result.pods, []);
+  });
+
+  test("pod que sobrou e nao se deixa apagar: o backup para sem criar outro", () => {
+    const result = backup({ api: "down", helper: "stuck", leftover: ["backup-api"] });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Backup do SQLite de api falhou/);
+    assert.equal(result.manifests, "");
+    assert.equal(existsSync(join(destination(), "bundle.tar.gz.enc")), false);
+  });
+
+  test("volume sem arquivo de banco: pula so esse banco e avisa", () => {
+    const result = backup({ api: "down", helper: "empty" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /api ainda sem banco SQLite/);
+    assert.equal(archived("api.sqlite"), null);
+    assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
+  });
+
+  test("primeiro deploy, com a aplicacao no ar e sem banco: pula como antes", () => {
+    const result = backup({ auth: "empty" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /auth ainda sem banco SQLite/);
+    assert.deepEqual(helperCalls(result), []);
+  });
+});

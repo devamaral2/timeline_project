@@ -1401,6 +1401,49 @@ Senha do PostgreSQL já inicializada exige também alterar a credencial
 no próprio serviço; editar apenas Secret não basta.
 Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
+### Migration que falha na subida (API ou auth reiniciando)
+
+A API e o auth migram o próprio SQLite ao subir, uma transação por arquivo, e o pod antigo já saiu (`Recreate`).
+Se um arquivo falha, o deploy para no rollout e o pod fica em `CrashLoopBackOff`
+(`kubectl -n braid logs deploy/api --previous` mostra o erro). O arquivo que falhou é desfeito; os anteriores da mesma
+release ficam aplicados, e por isso a imagem antiga **não** volta a subir sozinha: ela recusa um banco mais novo.
+
+**O caminho é corrigir para frente.** A migration que falhou não está registrada no banco, então a correção é no
+próprio arquivo (um arquivo novo viria depois dela e não ajudaria). É a exceção à regra de migrations imutáveis: quem
+já a aplicou num banco local precisa recriar esse banco. Publique o commit corrigido como qualquer outro. O
+`backup.sh`, não achando container onde entrar, copia o banco por um pod auxiliar (`backup-api` ou `backup-auth`) que
+monta o mesmo volume, e avisa `Backup pelo volume` no log. A cópia entra no pacote cifrado como as outras. Se o pod auxiliar não
+subir, o deploy para; veja o motivo com
+`kubectl -n braid get events --field-selector involvedObject.name=backup-api`.
+
+O pod pode ficar reiniciando enquanto a correção não sai: no volume ficam, de cada migration que falha, só a cópia da
+primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`).
+
+**Voltar à release anterior** só quando não houver correção. A cópia sem `-ultima` da **primeira** migration da release
+é o banco como estava antes dela; como a aplicação não chegou a ficar pronta depois, não há escrita posterior a perder.
+Pare a aplicação, ache a pasta do volume e troque os arquivos, guardando os atuais (para o auth, troque `api` por
+`auth`):
+
+```bash
+kubectl -n braid scale deployment/api --replicas=0
+VOLUME=$(kubectl -n braid get pvc api-data -o jsonpath='{.spec.volumeName}')
+sudo ls -l "$(kubectl get pv "$VOLUME" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')"
+```
+
+```bash
+DIR=$(kubectl get pv "$VOLUME" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')
+kubectl -n braid wait --for=delete pod -l app=api --timeout=120s || true   # "no matching resources" é esperado
+read -rp "Nome da cópia, ex. api.sqlite.antes-de-0015_nome.sqlite: " COPY
+sudo test -f "$DIR/$COPY" &&
+  sudo sh -c "cd '$DIR' && mkdir guardado &&
+    for f in api.sqlite api.sqlite-wal api.sqlite-shm; do [ ! -e \$f ] || mv \$f guardado/; done &&
+    cp '$COPY' api.sqlite && chown 1000:1000 api.sqlite"
+```
+
+Depois publique a imagem anterior pelos comandos de rollback acima, que também restauram a réplica. Sem essa cópia no
+volume, o `api.sqlite` está no pacote cifrado do backup (o ensaio de restauração do passo 20 mostra como abri-lo).
+Estes comandos de troca de arquivo não foram ensaiados no cluster.
+
 ### Quais imagens cada release reconstrói
 
 O `deploy-release.sh` só constrói a imagem do serviço cujas entradas mudaram. Para cada um de `api`, `auth`, `mcp` e
