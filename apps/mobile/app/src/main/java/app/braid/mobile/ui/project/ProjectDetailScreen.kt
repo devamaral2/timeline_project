@@ -417,7 +417,7 @@ private fun AppearanceForm(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (filteredSections.isEmpty()) {
+                    if (catalog == null || filteredSections.isEmpty()) {
                         Text(
                             text = if (catalog == null) "Os glifos ainda não carregaram." else "Nenhum glifo encontrado.",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
@@ -459,7 +459,7 @@ private fun AppearanceForm(
                                                     parts = remember(option) { option.paths.map { SvgPart(it) } },
                                                     size = 16.dp,
                                                     color = if (isSelected) previewColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    strokeWidth = checkNotNull(catalog).strokeWidth,
+                                                    strokeWidth = catalog.strokeWidth,
                                                     grid = catalog.grid,
                                                 )
                                                 if (isSelected) {

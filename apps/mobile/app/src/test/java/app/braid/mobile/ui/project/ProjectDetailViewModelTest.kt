@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
 import app.braid.mobile.domain.project.AutomaticProjectMark
+import app.braid.mobile.domain.project.markPreview
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
@@ -535,6 +536,37 @@ class ProjectDetailViewModelTest {
                     ).jsonObject
             assertEquals(JsonNull, body.getValue("glyph"))
             assertEquals("teal", body.getValue("color").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a server from before the project mark still loads, and saving the colour keeps its chosen glyph`() =
+        runTest {
+            backend.route("GET", PATH, fixture("project-detail-older-server"))
+            backend.route("PATCH", PATH, fixture("project-detail-info-saved"))
+            val viewModel = newViewModel()
+            val info = viewModel.ready().project.info
+            assertNull(info.automatic)
+            // Lá o glifo só vinha quando escolhido.
+            assertTrue(info.project.glyphChosen)
+
+            viewModel.startAppearanceEdit()
+            assertEquals("knot", viewModel.ready().appearanceEdit?.glyph)
+            // Sem a marca automática, voltar ao "Automático" não tem prévia.
+            assertNull(info.markPreview(glyph = null, color = null, catalog = null).glyph)
+            viewModel.selectColor("teal")
+            viewModel.saveAppearance()
+            viewModel.until { it.appearanceEdit == null }
+
+            val body =
+                Json
+                    .parseToJsonElement(
+                        backend
+                            .requestsTo("PATCH", PATH)
+                            .single()
+                            .body
+                            .readUtf8(),
+                    ).jsonObject
+            assertEquals("knot", body.getValue("glyph").jsonPrimitive.content)
         }
 
     @Test

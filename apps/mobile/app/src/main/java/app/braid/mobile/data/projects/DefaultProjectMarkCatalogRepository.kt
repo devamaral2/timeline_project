@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.net.HttpURLConnection
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -32,27 +33,29 @@ class DefaultProjectMarkCatalogRepository
 
         private val network = Mutex()
 
-        /** Os glifos desconhecidos à espera de uma busca, e os que uma busca já cobriu desde o último [refresh]. */
+        /** Os glifos desconhecidos à espera de uma busca, e os que o servidor já respondeu desde o último [refresh]. */
         private val wanted: MutableSet<String> = ConcurrentHashMap.newKeySet()
         private val searched: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-        override suspend fun refresh() =
+        override suspend fun refresh() {
             network.withLock {
                 searched.clear()
                 restore()
                 fetch()
             }
+        }
 
         override suspend fun lookUp(glyph: String) {
             if (isSettled(glyph)) return
             wanted += glyph
             network.withLock {
                 restore()
-                if (isSettled(glyph)) return@withLock
+                // Fora de [wanted], uma busca feita enquanto este esperava já respondeu por ele, com ou sem sucesso.
+                if (isSettled(glyph) || glyph !in wanted) return@withLock
                 // Uma busca só responde por todos os que esperavam por ela.
                 val covered = wanted.toSet()
-                fetch()
-                searched += covered
+                // A que falha não conta: a próxima marca a citar o glifo busca de novo.
+                if (fetch()) searched += covered
                 wanted -= covered
             }
         }
@@ -67,16 +70,23 @@ class DefaultProjectMarkCatalogRepository
                 runCatching { BraidJson.decodeFromString<ProjectMarkCatalogDto>(stored).toDomain() }.getOrNull()
         }
 
-        private suspend fun fetch() {
+        /** Falso quando o servidor não respondeu: sem rede ou com uma recusa. */
+        private suspend fun fetch(): Boolean {
+            var answered = false
             try {
+                val response = api.markCatalog(mutableCatalog.value?.let { "\"${it.version}\"" })
+                val body = response.body()
                 // Sem corpo: 304 (a cópia está em dia) ou uma recusa; nos dois casos vale o que há.
-                val body = api.markCatalog(mutableCatalog.value?.let { "\"${it.version}\"" }).body() ?: return
-                mutableCatalog.value = body.toDomain()
-                store.edit { it[CATALOG] = BraidJson.encodeToString(ProjectMarkCatalogDto.serializer(), body) }
+                answered = body != null || response.code() == HttpURLConnection.HTTP_NOT_MODIFIED
+                if (body != null) {
+                    mutableCatalog.value = body.toDomain()
+                    store.edit { it[CATALOG] = BraidJson.encodeToString(ProjectMarkCatalogDto.serializer(), body) }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                // Sem rede, ou sem onde gravar: a marca nunca derruba a tela, e o próximo abrir tenta de novo.
+                // Sem rede, ou sem onde gravar: a marca nunca derruba a tela.
             }
+            return answered
         }
     }

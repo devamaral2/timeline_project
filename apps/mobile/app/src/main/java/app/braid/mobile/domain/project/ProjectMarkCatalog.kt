@@ -76,15 +76,15 @@ interface ProjectMarkCatalogRepository {
     suspend fun refresh()
 
     /**
-     * Um projeto cita [glyph]: se o catálogo não o conhece, busca de novo. Pede uma vez por glifo até o próximo
-     * [refresh], para uma lista cheia dele não repetir o pedido a cada linha.
+     * Um projeto cita [glyph]: se o catálogo não o conhece, busca de novo. Respondida a busca, o glifo só é pedido
+     * outra vez depois do próximo [refresh]; a que falha vale só para as linhas que esperavam por ela.
      */
     suspend fun lookUp(glyph: String)
 }
 
 /**
  * Como o projeto fica com a escolha em curso no editor, antes de salvar: sem glifo ou sem cor escolhidos, vale a marca
- * automática que o servidor resolveu.
+ * automática que o servidor resolveu. Sem ela (servidor antigo), o que é automático não tem prévia.
  */
 fun ProjectInfo.markPreview(
     glyph: String?,
@@ -93,11 +93,11 @@ fun ProjectInfo.markPreview(
 ): Project {
     val chosenColor = catalog?.color(color)
     return project.copy(
-        glyph = glyph ?: automatic.glyph,
+        glyph = glyph ?: automatic?.glyph,
         glyphChosen = glyph != null,
         hue =
             when {
-                color == null -> automatic.hue
+                color == null -> automatic?.hue
                 chosenColor != null -> chosenColor.hue
                 else -> project.hue
             },

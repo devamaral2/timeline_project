@@ -133,6 +133,23 @@ class ProjectMarkCatalogRepositoryTest {
         }
 
     @Test
+    fun `a search that fails is made once for all who waited, and the next reference tries again`() =
+        runBlocking {
+            backend.route("GET", PATH, fixture("project-mark-catalog-older"), status(500), fixture("project-mark-catalog"))
+            val marks = openApp()
+            marks.refresh()
+
+            coroutineScope { List(5) { async { marks.lookUp("sun") } }.awaitAll() }
+
+            assertEquals(2, requests().size)
+
+            marks.lookUp("sun")
+
+            assertNotNull(marks.catalog.value?.glyph("sun"))
+            assertEquals(3, requests().size)
+        }
+
+    @Test
     fun `a known glyph asks nothing, and an unknown one asks once until the next open`() =
         runBlocking {
             backend.route("GET", PATH, fixture("project-mark-catalog-older"), status(304))

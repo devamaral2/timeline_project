@@ -11,24 +11,24 @@ import app.braid.mobile.domain.project.ProjectItems
 import kotlinx.serialization.Serializable
 import java.time.OffsetDateTime
 
-/** `projectMarkSchema`: a marca que o projeto tem sem escolha da pessoa. */
+/** `ProjectMarkDto` do `packages/contracts`: a marca que o projeto tem sem escolha da pessoa. */
 @Serializable
 data class AutomaticProjectMarkDto(
     val glyph: String,
     val hue: Int?,
 )
 
-/** `projectInfoSchema`: a resposta do `PATCH`. */
+/** `projectInfoSchema`: a resposta do `PATCH`. Os campos da marca têm os padrões do [ProjectDto]. */
 @Serializable
 data class ProjectInfoDto(
     val id: String,
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
-    val glyphChosen: Boolean = false,
+    val glyphChosen: Boolean? = null,
     val hue: Int? = null,
     val color: String? = null,
-    val automatic: AutomaticProjectMarkDto,
+    val automatic: AutomaticProjectMarkDto? = null,
     val description: String,
     val createdAt: String,
     val updatedAt: String,
@@ -41,10 +41,10 @@ data class ProjectDetailDto(
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
-    val glyphChosen: Boolean = false,
+    val glyphChosen: Boolean? = null,
     val hue: Int? = null,
     val color: String? = null,
-    val automatic: AutomaticProjectMarkDto,
+    val automatic: AutomaticProjectMarkDto? = null,
     val description: String,
     val createdAt: String,
     val updatedAt: String,
@@ -67,7 +67,7 @@ data class ProjectArtifactsDto(
 fun ProjectInfoDto.toDomain() =
     ProjectInfo(
         project = ProjectDto(id, name, personal, glyph, glyphChosen, hue, color).toDomain(),
-        automatic = AutomaticProjectMark(automatic.glyph, automatic.hue),
+        automatic = automatic?.let { AutomaticProjectMark(it.glyph, it.hue) },
         description = description,
         createdAt = OffsetDateTime.parse(createdAt).toInstant(),
         updatedAt = OffsetDateTime.parse(updatedAt).toInstant(),

@@ -13,7 +13,8 @@ data class AutomaticProjectMark(
 /** O projeto com a descrição e as datas (`projectInfoSchema`). */
 data class ProjectInfo(
     val project: Project,
-    val automatic: AutomaticProjectMark,
+    /** Nula no servidor de antes da marca em uso. */
+    val automatic: AutomaticProjectMark?,
     /** Vazia enquanto a pessoa não escreve. */
     val description: String,
     val createdAt: Instant,

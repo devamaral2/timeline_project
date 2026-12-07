@@ -115,6 +115,24 @@ function rows(now: Date) {
 
 const saved = "A reforma da casa.";
 
+/**
+ * Os detalhes como o servidor de antes da ADR 0034 os mandava, para o APK publicado antes do deploy: sem `automatic`,
+ * `glyphChosen` nem `hue`, e com `glyph` só quando escolhido. Não passa pelo contrato de hoje, que os exige.
+ */
+function olderServerDetail() {
+  const detail = page(10, 10);
+  const { automatic: _automatic, glyphChosen: _chosen, hue: _hue, ...older } = detail;
+  const reference = <P extends { glyph: string; glyphChosen: boolean; hue: number | null }>(
+    { glyph: _glyph, glyphChosen: _glyphChosen, hue: _referenceHue, ...project }: P,
+  ) => project;
+  return {
+    ...older,
+    glyph: "knot",
+    tasks: { ...detail.tasks, items: detail.tasks.items.map((card) => ({ ...card, project: reference(card.project) })) },
+    artifacts: { ...detail.artifacts, items: detail.artifacts.items.map((artifact) => ({ ...artifact, project: reference(artifact.project) })) },
+  };
+}
+
 export function projectDetailFixtures(): Record<string, unknown> {
   return {
     "project-detail": page(10, 10),
@@ -138,5 +156,6 @@ export function projectDetailFixtures(): Record<string, unknown> {
     "project-detail-appearance-input": updateProjectInputSchema.parse({ glyph: "knot", color: "teal" }),
     "project-detail-appearance-reset-input": updateProjectInputSchema.parse({ glyph: null, color: null }),
     "project-detail-rows": rows(new Date(DOCUMENTS_NOW)),
+    "project-detail-older-server": olderServerDetail(),
   };
 }

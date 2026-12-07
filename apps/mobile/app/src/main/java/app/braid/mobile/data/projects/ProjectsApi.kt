@@ -47,14 +47,18 @@ interface ProjectsApi {
     ): ProjectInfoDto
 }
 
-/** `projectSchema` do `packages/contracts`: `glyph` e `hue` são a marca em uso; `color`, só a cor escolhida. */
+/**
+ * `projectSchema` do `packages/contracts`: `glyph` e `hue` são a marca em uso; `color`, só a cor escolhida. O contrato
+ * exige `glyph`, `glyphChosen` e `hue`; os padrões são para o servidor de antes deles (o APK é publicado junto com o
+ * deploy), que só mandava `glyph` quando escolhido.
+ */
 @Serializable
 data class ProjectDto(
     val id: String,
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
-    val glyphChosen: Boolean = false,
+    val glyphChosen: Boolean? = null,
     val hue: Int? = null,
     val color: String? = null,
 )
