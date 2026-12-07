@@ -15,6 +15,36 @@ QtObject {
         return qsTr("Assistant");
     }
 
+    // The word of an agent task's status on a card (ADR 0023); empty for a status it does not know.
+    function statusWord(status) {
+        switch (status) {
+        case "preparing":
+            return qsTr("Preparing");
+        case "queued":
+            return qsTr("Queued");
+        case "starting":
+            return qsTr("Starting");
+        case "running":
+            return qsTr("Running");
+        case "waiting":
+            return qsTr("Waiting for you");
+        case "awaiting_transcription":
+            return qsTr("Awaiting transcription");
+        case "completed":
+            return qsTr("Completed");
+        case "interrupted":
+            return qsTr("Interrupted");
+        case "failed":
+            return qsTr("Failed");
+        case "cancelled":
+            return qsTr("Cancelled");
+        case "rolled_back":
+            return qsTr("Rolled back");
+        default:
+            return "";
+        }
+    }
+
     // "120 ms", "2.2 s", "1 min 5 s"; empty when the server gave no time.
     function duration(ms) {
         if (ms === undefined || ms === null || ms < 0)

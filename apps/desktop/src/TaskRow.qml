@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 
-// One chat task in the list: its Situation glyph, the title, the route on the
-// left of the second line (the Hermes robot, a provider mark, or the Assistant)
-// and the project's line glyph with its name on the right. No time of any kind.
-// `row` is a TaskList row; a click opens the conversation in a tab.
+// One agent task in the list: its glyph (the Situation of a completed task,
+// else the status), the title, the status word and the route on the left of the
+// second line (the Hermes robot, a provider mark, the Assistant, or the kind of
+// a task that is not a chat) and the project's line glyph with its name on the
+// right. No time of any kind. `row` is a TaskList row; a click opens a chat's
+// conversation in a tab and does nothing on the other kinds.
 Rectangle {
     id: root
 
@@ -12,11 +14,16 @@ Rectangle {
     property bool divider: true
 
     readonly property string rowId: row ? row.id : ""
-    readonly property bool current: rowId !== "" && workspace.activeConversationId === rowId
+    readonly property bool openable: row ? row.openable === true : false
+    readonly property bool current: openable && workspace.activeConversationId === rowId
+
+    Wording {
+        id: wording
+    }
 
     objectName: "taskRow-" + rowId
     implicitHeight: content.implicitHeight + 20
-    color: current ? theme.surfaceAlt : hover.hovered ? theme.surface : "transparent"
+    color: current ? theme.surfaceAlt : hover.hovered && openable ? theme.surface : "transparent"
 
     function providerLabel(provider) {
         switch (provider) {
@@ -41,7 +48,7 @@ Rectangle {
         }
     }
 
-    Accessible.role: Accessible.Button
+    Accessible.role: openable ? Accessible.Button : Accessible.ListItem
     Accessible.name: row ? row.title : ""
 
     RowLayout {
@@ -83,7 +90,7 @@ Rectangle {
                     objectName: "taskProject"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, 120)
+                    width: Math.min(implicitWidth, 96)
                     projectName: root.row ? root.row.projectName : ""
                     personal: root.row ? root.row.personal : false
                     size: 14
@@ -92,7 +99,8 @@ Rectangle {
                     nameColor: theme.muted
                     spacing: 6
                 }
-                // The route: Hermes, a provider, or the Assistant.
+                // The status in words, then the route: Hermes, a provider, the Assistant, or
+                // (for a task that is not a chat) its kind.
                 RowLayout {
                     objectName: "taskRoute"
                     anchors.left: parent.left
@@ -102,6 +110,16 @@ Rectangle {
                     spacing: 5
                     readonly property string kind: root.row ? root.row.routeKind : "assistant"
 
+                    Text {
+                        objectName: "taskStatus"
+                        Layout.rightMargin: 3
+                        text: root.row ? wording.statusWord(root.row.status) : ""
+                        color: root.row && root.row.status === "failed" ? theme.destructive
+                               : root.row && (root.row.status === "waiting" || root.row.status === "interrupted") ? theme.warning
+                               : theme.muted
+                        font.pixelSize: theme.textBody
+                        font.weight: Font.Medium
+                    }
                     Icon {
                         visible: parent.kind === "hermes"
                         name: "robot"
@@ -129,7 +147,8 @@ Rectangle {
                         objectName: "taskRouteLabel"
                         Layout.fillWidth: true
                         text: parent.kind === "hermes" ? "Hermes"
-                              : parent.kind === "provider" ? root.providerLabel(root.row.provider) : qsTr("Assistant")
+                              : parent.kind === "provider" ? root.providerLabel(root.row.provider)
+                              : parent.kind === "type" ? root.row.kind : qsTr("Assistant")
                         color: theme.muted
                         font.pixelSize: theme.textBody
                         elide: Text.ElideRight
@@ -149,9 +168,11 @@ Rectangle {
 
     HoverHandler {
         id: hover
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.openable ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
     TapHandler {
+        // A task that is not a chat (a cron, a deploy, a saved page) has no conversation to open.
+        enabled: root.openable
         onTapped: workspace.openConversation(root.rowId, root.row ? root.row.title : "")
     }
 }
