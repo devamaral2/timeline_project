@@ -154,7 +154,9 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - Local chat (ADR 0032, `Chat::openNewLocalChat`, `localchatreporter`): a new chat of a Project that has a folder on this
   computer goes through the options of Ctrl+O (`ClaudeOpener::openForProject`: session name, new git worktree, the question
   about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
-  folder the server's routes are used, and the Claude of the VPS is never offered. `LocalChatReporter` sends each turn to
+  folder the server's routes are used, and the Claude of the VPS is never offered: model mode leaves out the `anthropic`
+  provider and the `anthropic/*` models for a new chat and for one that never used them (a conversation that already did
+  keeps them). `LocalChatReporter` sends each turn to
   `PUT /api/requests/local/{sessionId}`: preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
   process died), at once and then about once a minute while open. What the network lost is sent again in order; what was not
   settled is kept in the local settings per account, and a turn left open by a previous run is reported interrupted at the

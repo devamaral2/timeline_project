@@ -1,3 +1,4 @@
+#include <QJsonDocument>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QUrl>
@@ -185,6 +186,44 @@ private slots:
         QCOMPARE(l.process()->options().cwd, l.repo);
         QVERIFY(l.h.chat.tabs().first().toMap().value("local").toBool());
         QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
+    // Story 20: the Claude of model mode runs on the server, and the desktop does not offer it.
+    void withoutAFolderTheModelRouteOffersNoServerClaude() {
+        Local l;
+        l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
+            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"},
+                 {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
+                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+        l.start();
+        QTRY_COMPARE(l.h.chat.modelChoices().size(), 3); // the assistant's own model is another matter
+        l.h.chat.chooseRoute("model");
+        QCOMPARE(l.h.chat.modelChoices().size(), 1);
+        QCOMPARE(l.h.chat.modelChoice().value("model").toString(), QString("qwen/q"));
+        l.h.chat.chooseModel("anthropic", "claude-opus-5-5");
+        l.h.chat.setDraft("oi");
+        l.h.chat.send();
+        QTRY_COMPARE(l.h.api.callCount("sendRequest"), 1);
+        QVariantMap sent;
+        for (const FakeApiClient::Call &call : l.h.api.calls())
+            if (call.method == "sendRequest")
+                sent = call.args;
+        QCOMPARE(sent.value("model").toMap().value("provider").toString(), QString("openrouter"));
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("qwen/q"));
+    }
+
+    void aServerWithOnlyItsClaudeHasNoModelRouteHere() {
+        Local l;
+        l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
+            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"}],
+                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+        l.start();
+        QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
+        l.h.chat.chooseRoute("model");
+        QCOMPARE(l.h.chat.route(), QString("steps"));
+        for (const QVariant &route : l.h.chat.routes())
+            if (route.toMap().value("id") == "model")
+                QVERIFY(!route.toMap().value("available").toBool());
     }
 
     // ---- The statuses ----

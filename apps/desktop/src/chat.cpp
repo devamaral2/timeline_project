@@ -69,6 +69,12 @@ namespace {
 
 const QStringList kRoutes = {"steps", "hermes", "model"};
 
+// The Claude of model mode runs on the server, which cannot touch this computer: the desktop does not
+// offer it there (spec #282, story 20; ADR 0032), the web and Android do. Here Claude is the local one.
+bool isServerClaude(const QString &provider, const QString &model) {
+    return provider == "anthropic" || model.startsWith("anthropic/");
+}
+
 QString newMessageId() {
     return QUuid::createUuid().toString(QUuid::WithoutBraces);
 }
@@ -325,9 +331,34 @@ QString Chat::effectiveRoute(const Tab &candidate) const {
 bool Chat::routeAvailable(const QString &route) const {
     if (route == "hermes")
         return !m_hermesOff;
-    if (route == "model")
-        return !m_modelOff;
+    if (route == "model") // not when the server has nothing but its Claude
+        return !m_modelOff && (!m_options.isValid() || choiceFor(route).isValid());
     return route == "steps";
+}
+
+// Whether model mode leaves the server's Claude out, for the tab in front: in a new chat, and in one
+// that never used it. A conversation already on it (started on the web or the phone) goes on as it is.
+bool Chat::hidesServerClaude(const QString &route) const {
+    if (route != "model")
+        return false;
+    const Tab *current = front();
+    if (!current || current->id.isEmpty())
+        return true;
+    bool onIt = isServerClaude(current->request.model.provider, current->request.model.model);
+    for (const Turn &turn : current->request.turns)
+        onIt = onIt || (!turn.answeredBy.hermes && isServerClaude(turn.answeredBy.provider, turn.answeredBy.model));
+    return !onIt;
+}
+
+// The model that goes with a message of this route: the one picked, unless it is not offered here.
+ModelChoice Chat::choiceFor(const QString &route) const {
+    if (!hidesServerClaude(route) || !isServerClaude(m_model.provider, m_model.model))
+        return m_model;
+    for (const ModelProvider &provider : m_options.providers)
+        for (const ModelEntry &entry : provider.models)
+            if (!isServerClaude(provider.id, entry.id))
+                return {provider.id, entry.id, m_model.effort};
+    return {};
 }
 
 QString Chat::route() const {
@@ -350,13 +381,19 @@ bool Chat::modelApplies() const {
 }
 
 QVariantList Chat::modelChoices() const {
-    return m_options.choices();
+    QVariantList choices = m_options.choices();
+    if (hidesServerClaude(route()))
+        choices.removeIf([](const QVariant &choice) {
+            return isServerClaude(choice.toMap().value("provider").toString(), choice.toMap().value("model").toString());
+        });
+    return choices;
 }
 
 QVariantMap Chat::modelChoice() const {
+    const ModelChoice chosen = choiceFor(route());
     for (const QVariant &choice : m_options.choices()) {
         const QVariantMap map = choice.toMap();
-        if (map.value("provider") == m_model.provider && map.value("model") == m_model.model)
+        if (map.value("provider") == chosen.provider && map.value("model") == chosen.model)
             return map;
     }
     return {};
@@ -879,6 +916,8 @@ void Chat::cycleEffort() {
 }
 
 void Chat::chooseModel(const QString &provider, const QString &model) {
+    if (hidesServerClaude(route()) && isServerClaude(provider, model))
+        return;
     m_model.provider = provider;
     m_model.model = model;
     emit composerChanged();
@@ -1085,7 +1124,7 @@ void Chat::send() {
     if (startsConversation)
         request.projectId = current->request.project.id;
     if (route != "hermes" && m_options.isValid() && m_model.isValid()) {
-        request.model = m_model;
+        request.model = choiceFor(route);
         request.model.effort = m_effort;
     }
     if (route == "steps" && !current->chips.isEmpty()) {

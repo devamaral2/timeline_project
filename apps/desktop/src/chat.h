@@ -446,6 +446,8 @@ private:
     QVariantMap turnVariant(const Tab &tab, const Turn &turn) const;
     QString effectiveRoute(const Tab &tab) const;
     bool routeAvailable(const QString &route) const;
+    bool hidesServerClaude(const QString &route) const;
+    ModelChoice choiceFor(const QString &route) const;
     QString encodedText(const Tab &tab) const;
     void fetch(const QString &key);
     void applyRequest(const QString &key, const RequestDto &request);
