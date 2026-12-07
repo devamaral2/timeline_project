@@ -12,7 +12,7 @@ import type { Tx } from "../shared/tx";
 export const newOrderedId = monotonicFactory();
 
 /** Por onde o pedido anda; fica em `tasks.data.route`. */
-export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food";
+export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
 
 export interface NewAgentTask {
   id: string;

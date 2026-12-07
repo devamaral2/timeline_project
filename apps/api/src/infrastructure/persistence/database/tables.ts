@@ -101,6 +101,18 @@ export const deployRuns = defineTable("deploy_runs", {
   updatedAt: c.timestamp,
 });
 
+/**
+ * A ligacao do chat local (ADR 0032): a identidade da sessao do Claude Code (por usuario) e a tarefa `chat` dela.
+ * `updatedAt` e o sinal de vida que a varredura le.
+ */
+export const localChats = defineTable("local_chats", {
+  userId: c.text,
+  sessionId: c.text,
+  taskId: c.text,
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
 /** O log de uma etapa da execucao: quantos bytes do arquivo a API ja recebeu e se o teto de tamanho ja cortou o meio. */
 export const deployStepLogs = defineTable("deploy_step_logs", {
   userId: c.text,
