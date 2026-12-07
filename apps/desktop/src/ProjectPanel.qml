@@ -26,7 +26,7 @@ Item {
     PanelEmpty {
         objectName: "projectEmpty"
         anchors.fill: parent
-        visible: !inspector.hasConversation && !inspector.claudeActive
+        visible: !inspector.hasConversation && !inspector.claudeActive && workspace.activeProjectId === ""
         icon: "tasks"
         message: qsTr("Open a conversation to see its project")
     }
@@ -41,7 +41,8 @@ Item {
         id: flick
 
         anchors.fill: parent
-        visible: inspector.hasConversation
+        // A new chat that has its project but no conversation yet has the panel too (its folder).
+        visible: inspector.hasConversation || workspace.activeProjectId !== ""
         contentWidth: width
         contentHeight: column.implicitHeight + 28
         clip: true
@@ -63,14 +64,15 @@ Item {
                 ProjectMark {
                     objectName: "projectHeader"
                     Layout.fillWidth: true
-                    projectName: inspector.projectName
-                    personal: inspector.projectPersonal
+                    projectName: workspace.activeProjectName
+                    personal: workspace.activeProjectPersonal
                     size: 18
                     nameSize: theme.textLarge
                 }
                 PanelButton {
                     objectName: "projectChange"
                     text: qsTr("Move")
+                    visible: inspector.hasConversation
                     enabled: inspector.moveState !== "moving"
                     onClicked: root.picking = !root.picking
                 }
@@ -133,6 +135,91 @@ Item {
                 color: theme.destructive
                 font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
+            }
+
+            // The folder of this computer the project is linked to (ticket 286): link, change, unlink.
+            ColumnLayout {
+                id: folderBox
+
+                objectName: "projectFolder"
+                Layout.fillWidth: true
+                spacing: 6
+                // The chooser is open.
+                property bool picking: false
+
+                // A folder can vanish while the app runs: read the disk when the panel opens.
+                Component.onCompleted: folderLinks.refresh()
+                Connections {
+                    target: workspace
+                    function onActiveConversationChanged() {
+                        folderBox.picking = false;
+                    }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: qsTr("Folder on this computer")
+                    color: theme.muted
+                    font.pixelSize: theme.textBody
+                    font.weight: Font.DemiBold
+                    font.capitalization: Font.AllUppercase
+                    font.letterSpacing: 0.6
+                }
+                Label {
+                    objectName: "projectFolderNone"
+                    Layout.fillWidth: true
+                    visible: !folderLinks.linked
+                    text: qsTr("No folder linked on this computer")
+                    color: theme.muted
+                    font.pixelSize: theme.textLabel
+                    wrapMode: Text.Wrap
+                }
+                Label {
+                    objectName: "projectFolderPathText"
+                    Layout.fillWidth: true
+                    visible: folderLinks.linked
+                    text: folderLinks.shortFolder
+                    color: folderLinks.missing ? theme.destructive : theme.fg
+                    font.family: theme.mono
+                    font.pixelSize: theme.textLabel
+                    wrapMode: Text.WrapAnywhere
+                }
+                Label {
+                    objectName: "projectFolderMissing"
+                    Layout.fillWidth: true
+                    visible: folderLinks.missing
+                    text: qsTr("This folder is not there any more. Choose another one or unlink it.")
+                    color: theme.destructive
+                    font.pixelSize: theme.textBody
+                    wrapMode: Text.Wrap
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    PanelButton {
+                        objectName: "projectFolderLink"
+                        text: folderLinks.missing ? qsTr("Choose another folder")
+                              : folderLinks.linked ? qsTr("Change folder") : qsTr("Link a folder")
+                        onClicked: folderBox.picking = !folderBox.picking
+                    }
+                    PanelButton {
+                        objectName: "projectFolderUnlink"
+                        visible: folderLinks.linked
+                        text: qsTr("Unlink")
+                        onClicked: folderLinks.unlink(workspace.activeProjectId)
+                    }
+                }
+                FolderPicker {
+                    Layout.fillWidth: true
+                    prefix: "projectFolderPick"
+                    visible: folderBox.picking
+                    error: folderLinks.error
+                    onPicked: path => {
+                        if (folderLinks.link(workspace.activeProjectId, path))
+                            folderBox.picking = false;
+                    }
+                }
             }
 
             Label {

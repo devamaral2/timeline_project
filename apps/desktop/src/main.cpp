@@ -29,6 +29,7 @@
 #include "fakerunner.h"
 #include "filementions.h"
 #include "filetree.h"
+#include "folderlinks.h"
 #include "httpapiclient.h"
 #include "inspector.h"
 #include "preview.h"
@@ -170,8 +171,21 @@ int main(int argc, char *argv[]) {
                             &chat, &workspace, &settings);
     if (demo)
         Demo::seedOpenFolder(claudeOpen);
+    // Ticket 286: the folders linked to projects, kept in the local settings per server and user.
+    // `--demo` keeps its made-up links in a file of its own that is thrown away, never in the user's.
+    std::unique_ptr<QTemporaryDir> demoLinksRoot;
+    std::unique_ptr<QSettings> demoLinks;
+    if (demo) {
+        demoLinksRoot = std::make_unique<QTemporaryDir>();
+        demoLinks = std::make_unique<QSettings>(demoLinksRoot->filePath("links.ini"), QSettings::IniFormat);
+    }
+    FolderLinks folderLinks(&session, &workspace, demo ? demoLinks.get() : &settings);
+    folderLinks.setOpener(&claudeOpen);
+    worktree.setFolderLinks(&folderLinks);
+    if (demo)
+        Demo::seedFolderLinks(folderLinks, session);
     // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T).
-    NewChat newChat(api.get(), &session, &chat, &workspace, &settings);
+    NewChat newChat(api.get(), &session, &chat, &workspace, &settings, &folderLinks);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
 
@@ -192,6 +206,8 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("claudeSessions", &claudeSessions);
     engine.rootContext()->setContextProperty("claudeOpen", &claudeOpen);
+    engine.rootContext()->setContextProperty("folderLinks", &folderLinks);
+    engine.rootContext()->setContextProperty("folderLinks", &folderLinks);
     engine.rootContext()->setContextProperty("newChat", &newChat);
     engine.rootContext()->setContextProperty("fileMentions", &fileMentions);
     engine.load(QUrl("qrc:/Main.qml"));

@@ -197,8 +197,10 @@ public:
     Q_INVOKABLE void newTab();
     // Ticket 285: the new chat flow's result. A tab of a chat task that will start in `project`
     // (its first message carries the project's id), in front: the empty front tab when nobody
-    // typed in it, else a new one. Returns the tab's key.
-    QString openNewChat(const Project &project);
+    // typed in it, else a new one. Returns the tab's key. `folder` (ticket 286) is the folder of this
+    // computer linked to the project that the chat is for ("" when it has none, or it is gone): the
+    // tab keeps it (`tabs()` entry `folder`) for the chat that runs Claude Code there (ticket 288).
+    QString openNewChat(const Project &project, const QString &folder = {});
     Q_INVOKABLE void closeTab(const QString &key);
     Q_INVOKABLE void closeActiveTab();
     Q_INVOKABLE void activate(const QString &key);
@@ -364,6 +366,7 @@ private:
         QList<Chip> chips;
         QList<ImageAttachment> images;
         QString chosenRoute; // a tab with no conversation chooses
+        QString folder; // ticket 286: the linked folder a new chat was started with
         QSet<QString> openTraces;
         bool sending = false;
         QString sendError;

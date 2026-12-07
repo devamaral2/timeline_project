@@ -24,7 +24,8 @@ candeia --demo          # made-up data on a fake server, signed in; never talks 
 CANDEIA_URL=http://127.0.0.1:3012 candeia
 ```
 
-The worktree and commits panels look for the project's repository (a folder named like the project) under
+The worktree and commits panels look for the project's repository first in the folder the project is linked to on
+this machine (the folder link, below) and only then, by name (a folder named like the project), under
 `CANDEIA_REPOS` (colon-separated) or, by default, `~/Documents/projects`, `~/Work` and `~/Projects`.
 
 Claude Code Session tabs run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `claude` from `PATH`
@@ -136,10 +137,20 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   chat flow. It lists the Projects of the server (the last one used, for each server and user, comes chosen; the
   last row makes a new one from a name of 1 to 60 characters), reuses a project whose name is the typed one
   (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
-  `Chat::openNewChat(project)`: a tab whose first message goes with that `projectId`. Without a folder the route is
+  `Chat::openNewChat(project, folder)`: a tab whose first message goes with that `projectId` (and `tabs()` entry
+  `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route is
   still chosen in the composer (assistant, Hermes or model, ADR 0019). That first message also puts the chat's card in the
   execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `TaskList` pending rows), until the list of the API has
   the task with the same id. `--demo --new-chat` opens the flow.
+- `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder
+  link (ADR 0032), which folder of THIS computer a Project is linked to. It is kept only in the local settings, for each
+  server and user (`Session::accountKey`) and project id, never on the API; one folder per project; link, change and unlink
+  in the project panel and in the new chat (a folder of this computer becomes the Project of the same name, editable, or
+  reuses it whatever the case; a linked project is marked in the list). `folderOf(projectId)` is "the folder of project X on
+  this machine" (`folderExists` says whether it is still there: a folder that vanished is warned about with a way to choose
+  another). The folder is chosen among the recent folders (`ClaudeOpener::recent`), a typed path or the system's picker.
+  `Worktree::setFolderLinks`: the repository is found in the linked folder first. `--demo` links two projects, in a file
+  of its own that is thrown away.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`, `projectglyphs`: data from the API and the project colour and glyph rule shared with web and Android.

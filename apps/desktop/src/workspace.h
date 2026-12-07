@@ -31,6 +31,8 @@ class Workspace : public QObject {
     Q_PROPERTY(QString activeConversationId READ activeConversationId NOTIFY activeConversationChanged)
     Q_PROPERTY(QString activeProjectName READ activeProjectName NOTIFY activeConversationChanged)
     Q_PROPERTY(bool activeProjectPersonal READ activeProjectPersonal NOTIFY activeConversationChanged)
+    // The id of that project (empty while the caller did not give it: tests, a made-up conversation).
+    Q_PROPERTY(QString activeProjectId READ activeProjectId NOTIFY activeConversationChanged)
     // The two drawers of the Claude mode of the left bar ("Open now", "Recent"), drawn open.
     Q_PROPERTY(bool claudeOpenDrawerOpen READ claudeOpenDrawerOpen WRITE setClaudeOpenDrawerOpen NOTIFY claudeDrawersChanged)
     Q_PROPERTY(bool claudeRecentDrawerOpen READ claudeRecentDrawerOpen WRITE setClaudeRecentDrawerOpen NOTIFY claudeDrawersChanged)
@@ -129,8 +131,10 @@ public:
     QString activeConversationId() const { return m_activeConversationId; }
     QString activeProjectName() const { return m_activeProjectName; }
     bool activeProjectPersonal() const { return m_activeProjectPersonal; }
+    QString activeProjectId() const { return m_activeProjectId; }
     // Set by the chat whenever the tab in front or its project changes.
-    Q_INVOKABLE void setActiveConversation(const QString &id, const QString &projectName, bool personal);
+    Q_INVOKABLE void setActiveConversation(const QString &id, const QString &projectName, bool personal,
+                                           const QString &projectId = {});
 
     bool claudeOpenDrawerOpen() const { return m_claudeOpenDrawerOpen; }
     void setClaudeOpenDrawerOpen(bool value);
@@ -202,6 +206,7 @@ private:
     QString m_activeConversationId;
     QString m_activeProjectName;
     bool m_activeProjectPersonal = false;
+    QString m_activeProjectId;
     bool m_claudeOpenDrawerOpen = true;
     bool m_claudeRecentDrawerOpen = true;
     QString m_activeClaudeSessionId;

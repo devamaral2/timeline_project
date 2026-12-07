@@ -99,11 +99,14 @@ Harness::Harness()
       claudeSessions(claudeFolder.data(), claudeFolder.proc(), &workspace),
       claudeJson(dir.filePath("claude.json")),
       claudeOpen(claudeJson, &claudeSessions, &chat, &workspace, &settings),
-      newChat(&api, &session, &chat, &workspace, &settings),
+      folderLinks(&session, &workspace, &settings),
+      newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
       fileMentions(&runner) {
     chat.setClaudeSessions(&claudeSessions); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274
+    folderLinks.setOpener(&claudeOpen); // ticket 286
+    worktree.setFolderLinks(&folderLinks);
     worktree.setPolling(false);
     preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
     preview.setCopier([this](const QString &text) { copiedTexts << text; });
@@ -144,6 +147,7 @@ Harness::Harness()
     setContext("inspector", &inspector);
     setContext("claudeSessions", &claudeSessions);
     setContext("claudeOpen", &claudeOpen);
+    setContext("folderLinks", &folderLinks);
     setContext("newChat", &newChat);
     setContext("fileMentions", &fileMentions);
     api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");

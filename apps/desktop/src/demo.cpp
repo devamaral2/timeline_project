@@ -2,6 +2,8 @@
 #include "claudeopener.h"
 
 #include "filetree.h"
+#include "folderlinks.h"
+#include "session.h"
 #include "terminal.h"
 
 #include <QBuffer>
@@ -736,6 +738,23 @@ ClaudeFolder seedClaudeSessions(const QString &root) {
 void seedOpenFolder(ClaudeOpener &opener) {
     opener.setFolderProbe([](const QString &path) { return path.startsWith("/home/demo"); },
                           [](const QString &path) { return path.startsWith("/home/demo/projects"); });
+}
+
+void seedFolderLinks(FolderLinks &links, Session &session) {
+    // Everything under /home/demo and the repositories of the made-up computer is a folder.
+    links.setFolderProbe([](const QString &path) {
+        return path.startsWith("/home/demo") || path.startsWith(QString(kReposRoot) + "/");
+    });
+    const auto make = [&links] {
+        for (const char *name : {"timeline_project", "casa"}) {
+            const QString project = QString(name) == "casa" ? "01DEMOPROJECT0000000000004" : "01DEMOPROJECT0000000000002";
+            links.link(project, QString(kReposRoot) + "/" + name);
+        }
+    };
+    if (!session.userId().isEmpty())
+        make();
+    else
+        QObject::connect(&session, &Session::userChanged, &links, make, Qt::SingleShotConnection);
 }
 
 bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {

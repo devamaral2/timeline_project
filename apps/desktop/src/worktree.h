@@ -12,6 +12,7 @@
 #include "localrunner.h"
 #include "workspace.h"
 
+class FolderLinks;
 class QNetworkAccessManager;
 
 // The local git worktree behind the conversation in front: which branch it is
@@ -91,6 +92,10 @@ public:
     // like the project.
     Worktree(LocalRunner *runner, Workspace *workspace, QSettings *settings, QStringList roots,
              QObject *parent = nullptr);
+
+    // The folders linked to projects (ticket 286): a project's repository is looked for in its
+    // linked folder first, and by name under the roots only when it has none (or it is gone).
+    void setFolderLinks(FolderLinks *links);
 
     // ~/Documents/projects, ~/Work and ~/Projects, or CANDEIA_REPOS (a
     // colon-separated list) when it is set.
@@ -172,7 +177,9 @@ private:
 
     void reload();
     void findRepo(int index, int generation);
-    void listWorktrees(const QString &repo, int generation);
+    void findLinked(int generation);
+    // `viaLink`: `repo` is the folder linked to the project, so a failure of git there means "search by name".
+    void listWorktrees(const QString &repo, int generation, bool viaLink = false);
     void select(const QString &path);
     void loadCommits(int generation);
     void loadEnvironment(int generation);
@@ -198,6 +205,7 @@ private:
     LocalRunner *m_runner;
     Workspace *m_workspace;
     QSettings *m_settings;
+    FolderLinks *m_links = nullptr;
     QStringList m_roots;
     Probe m_probe;
     Opener m_logOpener;
@@ -230,4 +238,8 @@ private:
     // The Claude Code Session this load follows ("" for a chat task) and its folder.
     QString m_claudeId;
     QString m_claudeCwd;
+    // The folder linked to the project in front when this load began (as stored), and the one of it
+    // that held the repository (cleaned; empty when the search went by name).
+    QString m_linkSeen;
+    QString m_linkedFolder;
 };

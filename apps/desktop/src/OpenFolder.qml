@@ -40,6 +40,13 @@ Rectangle {
         id: chooserLoader
         objectName: "openFolderChooser"
     }
+    Connections {
+        target: chooserLoader.item
+        ignoreUnknownSignals: true
+        function onPicked(folder) {
+            claudeOpen.choose(folder);
+        }
+    }
 
     Rectangle {
         anchors.centerIn: parent

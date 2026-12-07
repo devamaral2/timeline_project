@@ -427,5 +427,19 @@
   "A project name has at most 60 characters": "O nome de um projeto tem no máximo 60 caracteres",
   "The server did not accept that name": "O servidor não aceitou esse nome",
   "Could not reach the server, try again": "Não foi possível falar com o servidor, tente de novo",
-  "Start chat": "Começar chat"
+  "Start chat": "Começar chat",
+  "That folder is not there any more": "Essa pasta não existe mais",
+  "Folder not found": "Pasta não encontrada",
+  "The linked folder is gone": "A pasta ligada sumiu",
+  "Linked folder": "Pasta ligada",
+  "No folder linked on this computer": "Nenhuma pasta ligada neste computador",
+  "Choose another folder": "Escolher outra pasta",
+  "Change folder": "Trocar a pasta",
+  "Link a folder": "Ligar uma pasta",
+  "Unlink": "Desligar",
+  "Use": "Usar",
+  "A folder of this computer": "Uma pasta deste computador",
+  "%1 already exists: the chat will use it, linked to this folder.": "%1 já existe: o chat vai usá-lo, ligado a esta pasta.",
+  "Folder on this computer": "Pasta neste computador",
+  "This folder is not there any more. Choose another one or unlink it.": "Esta pasta não existe mais. Escolha outra ou desligue."
 }
