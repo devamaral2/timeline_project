@@ -178,6 +178,26 @@ void seedTasks(FakeApiClient &api) {
     step.kind = "step";
     api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy,
                   cron, savedPage, video, failedDeploy, interrupted, cancelled, preparing, step});
+    // Ticket 288: chats with the Claude Code of a computer, one done and one still working. The
+    // demo has no session of theirs on disk, so they open read only.
+    Project project{"01DEMOPROJECT0000000000288", "timeline_project", false};
+    for (const Project &candidate : api.projects())
+        if (candidate.name == project.name)
+            project = candidate;
+    auto localTurn = [](const QString &id, const QString &message, const QString &status, const QString &answer) {
+        LocalTurnReport turn;
+        turn.id = id;
+        turn.message = message;
+        turn.status = status;
+        turn.answer = answer;
+        turn.startedAt = "2026-12-05T08:00:00.000Z";
+        return turn;
+    };
+    api.seedLocalChat("5e55a10e-demo-4288-8288-000000000001", project,
+                      {localTurn("demo-local-1", "Why does the preview port change?", "completed",
+                                 "Each worktree gets its own port, kept in `.env.local`.")});
+    api.seedLocalChat("5e55a10e-demo-4288-8288-000000000002", project,
+                      {localTurn("demo-local-2", "Run the tests of the timeline package", "running", {})});
 }
 
 // Made-up blocks for today (Sao Paulo), one of them running at this very moment
