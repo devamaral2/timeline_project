@@ -72,8 +72,9 @@ Item {
                     objectName: "projectHeader"
                     Layout.fillWidth: true
                     projectName: workspace.activeProjectName
-                    glyph: workspace.activeProjectGlyph
-                    hue: workspace.activeProjectHue
+                    // The same source as the right bar: the inspector also hears the project's details.
+                    glyph: inspector.claudeActive ? workspace.activeProjectGlyph : inspector.projectGlyph
+                    hue: inspector.claudeActive ? workspace.activeProjectHue : inspector.projectHue
                     size: 18
                     nameSize: theme.textLarge
                 }

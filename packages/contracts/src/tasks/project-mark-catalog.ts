@@ -3,7 +3,10 @@
  * que podem ser escolhidos. Cada lista vem na ordem em que se mostra na escolha. O mesmo para todos os usuarios.
  */
 export interface ProjectMarkCatalogDto {
-  /** Muda quando o conteudo muda. E tambem o `ETag` da rota: com ele em `If-None-Match`, a resposta e 304 sem corpo. */
+  /**
+   * Muda quando o conteudo muda. O `ETag` da rota e este valor entre aspas duplas: devolva o cabecalho `ETag` recebido
+   * (ou `"${version}"`, com as aspas) em `If-None-Match` e a resposta e 304 sem corpo.
+   */
   version: string;
   /** O lado da grade quadrada em que os tracos foram desenhados (o `viewBox`). */
   grid: number;

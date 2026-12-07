@@ -165,6 +165,7 @@ private:
     void recompute();
     void panelChanged();
     void loadProject();
+    void showMarkOf(const Project &project);
     void loadProjects();
     void setMove(const QString &state, const QString &message = {});
     void setProjectState(const QString &state, const QVariantMap &details = {});
@@ -176,8 +177,12 @@ private:
     bool m_hasConversation = false;
     QString m_projectId;
     QString m_projectName;
+    // The mark shown is the last one read: from the conversation, or from the project's details.
     QString m_projectGlyph;
     int m_projectHue = -1;
+    // The mark the conversation last carried, so that reading it again does not undo the details'.
+    QString m_conversationGlyph;
+    int m_conversationHue = -1;
     QString m_projectState = "idle";
     QVariantMap m_projectDetails;
     quint64 m_projectGeneration = 0;

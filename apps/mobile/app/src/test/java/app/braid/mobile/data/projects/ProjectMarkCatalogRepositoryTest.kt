@@ -1,6 +1,8 @@
 package app.braid.mobile.data.projects
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
@@ -23,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 private const val PATH = "/api/projects/mark-catalog"
 
@@ -43,12 +46,24 @@ class ProjectMarkCatalogRepositoryTest {
     }
 
     /** Abrir de novo no mesmo arquivo é fechar e reabrir o app. */
-    private suspend fun openApp(): DefaultProjectMarkCatalogRepository {
+    private suspend fun openApp(wrap: (DataStore<Preferences>) -> DataStore<Preferences> = { it }): DefaultProjectMarkCatalogRepository {
         scopes.closeAndJoin()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scopes += scope
-        val store = PreferenceDataStoreFactory.create(scope = scope) { file }
+        val store = wrap(PreferenceDataStoreFactory.create(scope = scope) { file })
         return DefaultProjectMarkCatalogRepository(graph.apis.create(ProjectsApi::class.java), store)
+    }
+
+    /** O armazenamento que recusa gravar enquanto [failing]. */
+    private class FlakyStore(
+        private val delegate: DataStore<Preferences>,
+    ) : DataStore<Preferences> by delegate {
+        var failing = true
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            if (failing) throw IOException("sem espaço")
+            return delegate.updateData(transform)
+        }
     }
 
     private fun requests() = backend.requestsTo("GET", PATH)
@@ -92,6 +107,23 @@ class ProjectMarkCatalogRepositoryTest {
             offline.refresh()
 
             assertNotNull(offline.catalog.value?.glyph("sun"))
+        }
+
+    @Test
+    fun `a catalog that could not be stored is written again on the next answer`() =
+        runBlocking {
+            backend.route("GET", PATH, fixture("project-mark-catalog"), status(304), status(500))
+            lateinit var store: FlakyStore
+            val marks = openApp { FlakyStore(it).also { flaky -> store = flaky } }
+
+            marks.refresh()
+            assertEquals(served, marks.catalog.value)
+            store.failing = false
+            marks.refresh()
+
+            val offline = openApp()
+            offline.refresh()
+            assertEquals(served, offline.catalog.value)
         }
 
     @Test

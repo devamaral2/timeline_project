@@ -33,6 +33,9 @@ class DefaultProjectMarkCatalogRepository
 
         private val network = Mutex()
 
+        /** O catálogo baixado que ainda não foi gravado: a gravação se repete a cada resposta do servidor. */
+        private var unsaved: ProjectMarkCatalogDto? = null
+
         /** Os glifos desconhecidos à espera de uma busca, e os que o servidor já respondeu desde o último [refresh]. */
         private val wanted: MutableSet<String> = ConcurrentHashMap.newKeySet()
         private val searched: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -80,13 +83,20 @@ class DefaultProjectMarkCatalogRepository
                 answered = body != null || response.code() == HttpURLConnection.HTTP_NOT_MODIFIED
                 if (body != null) {
                     mutableCatalog.value = body.toDomain()
-                    store.edit { it[CATALOG] = BraidJson.encodeToString(ProjectMarkCatalogDto.serializer(), body) }
+                    unsaved = body
                 }
+                if (answered) persist()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 // Sem rede, ou sem onde gravar: a marca nunca derruba a tela.
             }
             return answered
+        }
+
+        private suspend fun persist() {
+            val pending = unsaved ?: return
+            store.edit { it[CATALOG] = BraidJson.encodeToString(ProjectMarkCatalogDto.serializer(), pending) }
+            unsaved = null
         }
     }

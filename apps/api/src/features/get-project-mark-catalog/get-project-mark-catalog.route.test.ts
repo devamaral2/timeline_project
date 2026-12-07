@@ -99,7 +99,7 @@ describe("GET /api/projects/mark-catalog", () => {
     expect(first.headers["cache-control"]).toBe("private, no-cache");
 
     // `W/` e a lista separada por virgulas sao formas validas do mesmo header.
-    for (const ifNoneMatch of [etag, `W/${etag}`, `"outra", ${etag}`]) {
+    for (const ifNoneMatch of [etag, `W/${etag}`, `"outra", ${etag}`, "*"]) {
       const again = await conditionalRead(app, ifNoneMatch);
       expect(again.statusCode, ifNoneMatch).toBe(304);
       expect(again.body, ifNoneMatch).toBe("");

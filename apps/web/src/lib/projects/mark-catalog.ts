@@ -21,16 +21,30 @@ let loading: Promise<boolean> | null = null;
 const asked = new Set<string>();
 const listeners = new Set<() => void>();
 
-function isCatalog(value: unknown): value is ProjectMarkCatalogDto {
+/** Uma entrada guardada com `id` e `label` em texto; o resto de cada lista se confere à parte. */
+function isOption(value: { id?: unknown; label?: unknown } | null | undefined): boolean {
+  return typeof value?.id === "string" && typeof value.label === "string";
+}
+
+/** Confere cada entrada: um catálogo guardado pela metade vale como nenhum, e a busca o substitui. */
+export function isCatalog(value: unknown): value is ProjectMarkCatalogDto {
   const candidate = value as Partial<ProjectMarkCatalogDto> | null | undefined;
   return (
     typeof candidate?.version === "string" &&
     typeof candidate.grid === "number" &&
     typeof candidate.strokeWidth === "number" &&
     Array.isArray(candidate.categories) &&
+    candidate.categories.every(isOption) &&
     Array.isArray(candidate.colors) &&
+    candidate.colors.every((color) => isOption(color) && (color.hue === null || typeof color.hue === "number")) &&
     Array.isArray(candidate.glyphs) &&
-    candidate.glyphs.every((glyph) => typeof glyph?.id === "string" && Array.isArray(glyph.paths))
+    candidate.glyphs.every(
+      (glyph) =>
+        isOption(glyph) &&
+        typeof glyph.category === "string" &&
+        Array.isArray(glyph.paths) &&
+        glyph.paths.every((path) => typeof path === "string"),
+    )
   );
 }
 

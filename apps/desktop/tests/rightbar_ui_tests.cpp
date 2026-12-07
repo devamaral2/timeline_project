@@ -355,6 +355,25 @@ private slots:
         QVERIFY(!h.shown("projectPanel"));
     }
 
+    void theMarkFollowsTheProjectDetailsReadAfterTheConversation() {
+        Harness h;
+        QVERIFY(open(h));
+        // The mark changed on another platform: only the project, read again, knows it.
+        ProjectDetails details;
+        details.project = {"01PROJ", "timeline_project", false};
+        details.project.glyph = "rocket";
+        details.project.hue = 288;
+        h.api.setProjectDetails(details);
+        clickRow(h, "project");
+        QTRY_COMPARE(h.find("projectHeader")->property("glyph").toString(), QString("rocket"));
+        QCOMPARE(h.find("projectHeader")->property("hue").toInt(), 288);
+        // The conversation keeps being read with the older mark, which does not come back.
+        QTest::qWait(100);
+        QCOMPARE(h.inspector.projectGlyph(), QString("rocket"));
+        QCOMPARE(h.inspector.projectHue(), 288);
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void theProjectPanelShowsTheProjectItsDescriptionTasksAndArtifacts() {
         Harness h;
         QVERIFY(open(h));

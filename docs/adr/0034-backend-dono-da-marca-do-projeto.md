@@ -25,8 +25,9 @@ desktop: um glifo novo pedia mexer em todos e publicar o APK e o desktop.
    carga inicial (`0015_catalogo_da_marca_do_projeto`) foi gerada por programa a partir da definição que havia em
    `packages/theme`, com os mesmos ids, rótulos, traços e ordem.
 2. **`GET /api/projects/mark-catalog` entrega o catálogo**, com a grade (16) e a espessura (1,4) do desenho e uma
-   versão. A versão é o hash do conteúdo, então nenhuma migration a atualiza à mão. Ela sai também no `ETag`: o pedido
-   que a traz em `If-None-Match` recebe 304 sem corpo. O sorteio não vai na resposta.
+   versão. A versão é o hash do conteúdo, então nenhuma migration a atualiza à mão. Ela sai também no `ETag`, entre
+   aspas duplas: o pedido que devolve esse `ETag` (a versão **com** as aspas) em `If-None-Match` recebe 304 sem corpo.
+   O sorteio não vai na resposta.
 3. **O visitante do link da agenda lê o catálogo** (lista do gateway e `sharedRead` na rota): não há dado de usuário
    nele, e sem ele o visitante não desenha as marcas. As outras rotas de projeto continuam fechadas para ele.
 4. **A marca em uso é gravada no projeto** (glifo, se ele foi escolhido, e matiz), e a regra automática passa a ser do

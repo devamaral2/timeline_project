@@ -99,8 +99,9 @@ function header(request: FastifyRequest, name: string): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-/** `If-None-Match` aceita uma lista, e um proxy que recomprime pode devolver a tag como fraca (`W/`). */
+/** `If-None-Match` aceita `*` (qualquer versão) ou uma lista, e um proxy que recomprime pode devolver a tag fraca (`W/`). */
 function matchesEntityTag(ifNoneMatch: string | undefined, etag: string): boolean {
+  if (ifNoneMatch?.trim() === "*") return true;
   return ifNoneMatch?.split(",").some((candidate) => candidate.trim().replace(/^W\//, "") === etag) ?? false;
 }
 
