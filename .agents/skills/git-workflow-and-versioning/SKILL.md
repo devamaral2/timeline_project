@@ -186,7 +186,12 @@ Agent starts work
     └── Feature complete → All commits form a clean history
 ```
 
-This pattern means you never lose more than one increment of work, as long as you start from a clean tree (commit what was already there first). If an agent goes off the rails, undo only what the failed increment touched: `git restore <paths>` for the files it changed, and delete the ones it created. `git reset --hard HEAD` also discards every other uncommitted edit, so never run it while `git status` shows work that is not part of that increment.
+This pattern means you never lose more than one increment of work, provided you run `git status` before the increment and commit what is already there. The way back depends on what you found:
+
+- **The files were clean:** `git restore <paths>` for the ones the increment changed, and delete the ones it created.
+- **A file already had uncommitted edits:** do not `git restore` it, which discards those edits too. Undo only your own changes in it, by hand.
+
+`git reset --hard HEAD` discards every uncommitted edit in the tree, so never run it while `git status` shows work that is not part of the increment.
 
 ## Change Summaries
 
