@@ -4,8 +4,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QPointer>
-#include <QRegularExpression>
 
+#include "redaction.h"
 #include "session.h"
 #include "workspace.h"
 
@@ -43,33 +43,7 @@ int stage(const QString &status) {
 } // namespace
 
 QString LocalChatReporter::redacted(const QString &text) {
-    struct Rule {
-        QRegularExpression pattern;
-        QString replacement;
-    };
-    static const QList<Rule> rules = [] {
-        const auto rule = [](const QString &pattern, const QString &replacement = QStringLiteral("***")) {
-            return Rule{QRegularExpression(pattern), replacement};
-        };
-        return QList<Rule>{
-            rule("-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
-            rule("\\bbdk_[A-Za-z0-9_\\-]{8,}"),
-            rule("\\bBearer\\s+[A-Za-z0-9._~+/=\\-]{8,}", "Bearer ***"),
-            rule("\\bops_[A-Za-z0-9_\\-]{20,}"),
-            rule("\\bsk-[A-Za-z0-9_\\-]{16,}"),
-            rule("\\bgh[pousr]_[A-Za-z0-9]{20,}"),
-            rule("\\bgithub_pat_[A-Za-z0-9_]{20,}"),
-            rule("\\bxox[abprs]-[A-Za-z0-9\\-]{10,}"),
-            rule("\\bAKIA[0-9A-Z]{16}\\b"),
-            rule("\\bAIza[0-9A-Za-z_\\-]{30,}"),
-            rule("\\beyJ[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}"),
-            rule("\\b([A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|SENHA)[A-Za-z0-9_]*)\\s*=\\s*\\S+", "\\1=***"),
-        };
-    }();
-    QString out = text;
-    for (const Rule &rule : rules)
-        out.replace(rule.pattern, rule.replacement);
-    return out;
+    return redactSecrets(text);
 }
 
 LocalTurnReport LocalChatReporter::clamped(const LocalTurnReport &turn) {
@@ -138,7 +112,7 @@ int LocalChatReporter::unsent() const {
 
 void LocalChatReporter::report(const QString &sessionId, const QString &projectId, const LocalTurnReport &turn,
                                const QString &title) {
-    if (sessionId.isEmpty() || turn.id.isEmpty())
+    if (sessionId.isEmpty() || turn.id.isEmpty() || m_refused.contains(turn.id))
         return;
     Chat *chat = chatOf(sessionId);
     if (!chat) {
@@ -176,7 +150,13 @@ void LocalChatReporter::report(const QString &sessionId, const QString &projectI
         entry->dirty = true;
     }
     save();
-    m_retry.stop();
+    sendNow();
+}
+
+// Something new to say: it does not wait for the next retry, unless the server asked to be waited for.
+void LocalChatReporter::sendNow() {
+    if (!m_rateLimited)
+        m_retry.stop();
     pump();
 }
 
@@ -196,8 +176,7 @@ void LocalChatReporter::closeOpenTurns(const QString &sessionId, const QString &
     if (!any)
         return;
     save();
-    m_retry.stop();
-    pump();
+    sendNow();
 }
 
 // ---- The API ----
@@ -278,6 +257,7 @@ void LocalChatReporter::answered(const QString &sessionId, const QList<QPair<QSt
     };
     if (reply.ok()) {
         m_retryNow = 0;
+        m_rateLimited = false;
         if (chat && chat->taskId != reply.value.taskId && !reply.value.taskId.isEmpty()) {
             chat->taskId = reply.value.taskId;
             emit taskIdentified(sessionId, chat->taskId);
@@ -298,32 +278,30 @@ void LocalChatReporter::answered(const QString &sessionId, const QList<QPair<QSt
         pump();
         return;
     }
-    switch (reply.error.kind) {
-    case ApiError::Network:
-    case ApiError::Unavailable:
-    case ApiError::RateLimited:
+    const ApiError::Kind kind = reply.error.kind;
+    if (kind == ApiError::Network || kind == ApiError::Unavailable || kind == ApiError::RateLimited || reply.error.status == 408) {
         // Kept as it is, and sent again in order a little later.
         m_retryNow = m_retryNow == 0 ? m_retryBase : qMin(m_retryNow * 2, qMax(m_retryBase, kRetryMaxMs));
-        m_retry.start(reply.error.kind == ApiError::RateLimited ? qMax(m_retryNow, reply.error.retryAfterSeconds * 1000) : m_retryNow);
-        break;
-    case ApiError::Unauthorized:
-        // The session is gone or being renewed: the app's own flow signs in again, and the sign-in sends.
-        break;
-    default:
-        // The API refuses this body for good (400, 404, 409, 413): sending it again would only jam the
-        // turns behind it.
-        qWarning("Local chat report refused (%d): %s", reply.error.status, qPrintable(reply.error.message));
-        if (chat) {
-            for (const auto &pair : sent)
-                settle(pair.first, QString());
-            if (reply.error.kind == ApiError::NotFound)
-                emit refused(sessionId);
-        }
-        prune();
-        save();
-        pump();
-        break;
+        m_rateLimited = kind == ApiError::RateLimited;
+        m_retry.start(m_rateLimited ? qMax(m_retryNow, reply.error.retryAfterSeconds * 1000) : m_retryNow);
+        return;
     }
+    // The session is gone or being renewed: the app's own flow signs in again, and the sign-in sends.
+    if (kind == ApiError::Unauthorized)
+        return;
+    // Any other 4xx refuses these turns for good: they are dropped and never told again, so they neither
+    // jam what comes behind them nor go out once a minute as a sign of life.
+    qWarning("Local chat report refused (%d): %s", reply.error.status, qPrintable(reply.error.message));
+    if (chat) {
+        for (const auto &pair : sent) {
+            m_refused.insert(pair.first);
+            chat->turns.removeIf([&pair](const Entry &entry) { return entry.turn.id == pair.first; });
+        }
+        emit refused(sessionId);
+    }
+    prune();
+    save();
+    pump();
 }
 
 // Only what is not settled is kept: an open turn, or one the API has not accepted.
@@ -381,7 +359,11 @@ void LocalChatReporter::save() {
         QJsonArray turns;
         for (const Entry &entry : chat.turns)
             turns << QJsonObject{{"turn", entry.turn.toJson()}, {"dirty", entry.dirty}};
-        chats << QJsonObject{{"sessionId", chat.sessionId}, {"projectId", chat.projectId}, {"taskId", chat.taskId}, {"turns", turns}};
+        chats << QJsonObject{{"sessionId", chat.sessionId},
+                             {"projectId", chat.projectId},
+                             {"taskId", chat.taskId},
+                             {"title", chat.title}, // redacted already, like the turns
+                             {"turns", turns}};
     }
     if (chats.isEmpty())
         m_settings->remove(storageKey(m_account));
@@ -398,7 +380,8 @@ void LocalChatReporter::load() {
     const QJsonArray chats = QJsonDocument::fromJson(m_settings->value(storageKey(m_account)).toString().toUtf8()).array();
     for (const QJsonValue &value : chats) {
         const QJsonObject object = value.toObject();
-        Chat chat{object.value("sessionId").toString(), object.value("projectId").toString(), object.value("taskId").toString(), {}, {}};
+        Chat chat{object.value("sessionId").toString(), object.value("projectId").toString(), object.value("taskId").toString(), {},
+                  object.value("title").toString()};
         for (const QJsonValue &item : object.value("turns").toArray()) {
             Entry entry{LocalTurnReport::fromJson(item.toObject().value("turn").toObject()), 1, item.toObject().value("dirty").toBool()};
             if (!entry.turn.isFinal()) {

@@ -303,8 +303,9 @@ private slots:
         QCOMPARE(sent.value("text").toString(), QString("oi, tudo bem?"));
         QCOMPARE(sent.value("sessionId").toString(), QString());
         QVERIFY(QRegularExpression("^[A-Za-z0-9_-]{1,128}$").match(sent.value("clientMessageId").toString()).hasMatch());
-        // The model of the composer goes along with its effort.
-        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("claude-haiku-5-5"));
+        // The model of the composer goes along with its effort: not the server's default here, which is
+        // its Claude (never offered in a new chat of the desktop).
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
         QCOMPARE(sent.value("model").toMap().value("effort").toString(), QString("medium"));
     }
 

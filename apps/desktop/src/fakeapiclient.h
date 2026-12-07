@@ -122,6 +122,8 @@ public:
     const QList<LocalReport> &localReports() const { return m_localReports; }
     // The statuses the server holds of the turns of a conversation, in order ("id:status").
     QStringList localTurnStatuses(const QString &sessionId) const;
+    // The messages the server holds of those turns, in order.
+    QStringList localTurnTexts(const QString &sessionId) const;
     // The task id the server gave the conversation ("" when it has none).
     QString localTaskId(const QString &sessionId) const { return m_localTasks.value(sessionId); }
     // Seeds a conversation the server already has, as another run of the app left it.

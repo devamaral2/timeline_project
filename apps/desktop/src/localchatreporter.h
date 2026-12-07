@@ -2,6 +2,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QSettings>
 #include <QString>
 #include <QTimer>
@@ -19,9 +20,10 @@ class Workspace;
 //    made (at most 8 a call, the body kept under the gateway's ceiling), so a status reaches the card as
 //    soon as it changes and a turn is never sent twice by two calls in flight;
 //  - the API's answer is the truth about a turn it closed (a final status never reopens): ours follows it;
-//  - a network failure, a 5xx or a 429 keeps what was not accepted and sends it again, in order, a little
-//    later (the delay doubles up to a minute); a 401 waits for the session (the app's own expiry flow);
-//    a body the API refuses for good (400, 404, 409, 413) is dropped, so it cannot jam what follows;
+//  - a network failure, a 5xx, a 408 or a 429 keeps what was not accepted and sends it again, in order, a
+//    little later (the delay doubles up to a minute; what a 429 asks is waited out whatever happens
+//    meanwhile); a 401 waits for the session (the app's own expiry flow);
+//  - any other 4xx refuses those turns for good: they are dropped and not told again, and `refused` says so;
 //  - the turn that is still open is sent again about once a minute (the sign of life: the API closes a
 //    turn as interrupted after five minutes of silence);
 //  - what is not settled (an open turn, or one the API has not accepted) is kept in the local settings under
@@ -37,7 +39,8 @@ public:
     // The state of one turn of a conversation, as it is now: replaces what is known of that turn (by id).
     // `projectId` goes in every call (the API ignores it after the first). A turn that is already final
     // never changes, and `preparing` never takes a turn back from `running` or `waiting`.
-    // `title` names the task the API makes with the first call (it is not sent again afterwards).
+    // `title` is the name the person gave the session, if any: it names the task the API makes with the
+    // first call (it is not sent again afterwards). Without one the API titles the task itself.
     void report(const QString &sessionId, const QString &projectId, const LocalTurnReport &turn, const QString &title = {});
     // Ends the turn that is still open in that conversation, as `status` says (cancelled, interrupted ...).
     void closeOpenTurns(const QString &sessionId, const QString &status);
@@ -62,7 +65,7 @@ public:
 signals:
     // The API answered the first call: the conversation is this task.
     void taskIdentified(const QString &sessionId, const QString &taskId);
-    // The API refused the conversation for good (a project that is not the user's).
+    // The API refused, for good, what was told of this conversation (a project that is not the user's...).
     void refused(const QString &sessionId);
 
 private:
@@ -82,6 +85,7 @@ private:
     Chat *chatOf(const QString &sessionId);
     const Chat *chatOf(const QString &sessionId) const;
     void pump();
+    void sendNow();
     void answered(const QString &sessionId, const QList<QPair<QString, int>> &sent, const ApiReply<LocalChatResult> &reply);
     void prune();
     void beat();
@@ -97,6 +101,8 @@ private:
     QList<Chat> m_chats;
     QString m_account;
     bool m_inFlight = false;
+    bool m_rateLimited = false; // the retry that is running is the wait a 429 asked for
+    QSet<QString> m_refused;    // turns the API refused for good
     int m_retryBase = kRetryMs;
     int m_retryNow = 0;
     QTimer m_retry;

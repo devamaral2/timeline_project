@@ -51,7 +51,7 @@ class ChatUiTests : public QObject {
 
     static ModelOptions options() {
         return ModelOptions::fromJson(QJsonDocument::fromJson(R"j({
-          "providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-haiku-5-5","name":"Haiku 5.5"},{"id":"claude-opus-5-5","name":"Opus 5.5"}],"defaultModel":"claude-haiku-5-5"},{"id":"openai","name":"OpenAI","models":[{"id":"gpt-x","name":"GPT X"}],"defaultModel":"gpt-x"}],
+          "providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-haiku-5-5","name":"Haiku 5.5"},{"id":"claude-opus-5-5","name":"Opus 5.5"}],"defaultModel":"claude-haiku-5-5"},{"id":"openai","name":"OpenAI","models":[{"id":"gpt-x","name":"GPT X"},{"id":"gpt-y","name":"GPT Y"}],"defaultModel":"gpt-x"}],
           "efforts":["low","medium","high"],"default":{"provider":"anthropic","model":"claude-haiku-5-5","effort":"medium"}})j").object());
     }
 
@@ -266,10 +266,11 @@ private slots:
         QTRY_COMPARE(h.chat.effort(), QString("high"));
         h.click(h.find("composerModel"));
         QCOMPARE(h.chat.route(), QString("steps"));
-        QTRY_VERIFY(h.shown("modelOption_claude-opus-5-5"));
+        QTRY_VERIFY(h.shown("modelOption_gpt-y"));
+        QVERIFY(!h.find("modelOption_claude-opus-5-5")); // the server's Claude is not offered in a new chat
         QTest::qWait(60);
-        h.click(h.find("modelOption_claude-opus-5-5"));
-        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("claude-opus-5-5"));
+        h.click(h.find("modelOption_gpt-y"));
+        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("gpt-y"));
         QTRY_VERIFY(!h.shown("modelPopover"));
         QVERIFY_NO_QML_WARNINGS(h);
     }

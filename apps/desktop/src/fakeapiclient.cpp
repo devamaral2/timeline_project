@@ -371,7 +371,8 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
         created.route = "local";
         created.localSessionId = sessionId;
         created.project = project;
-        created.title = report.turns.first().message.left(60);
+        // The name the person gave, else the server's own title of the first message.
+        created.title = !report.title.isEmpty() ? report.title : report.turns.first().message.left(60);
         m_requests << created;
         chat = &m_requests.last();
         m_localTasks.insert(sessionId, created.id);
@@ -399,6 +400,7 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
             turn = &chat->turns.last();
         }
         if (!isFinalLocalStatus(turn->status)) {
+            turn->text = sent.message; // an open turn takes the message as it is now
             turn->status = sent.status;
             if (sent.isFinal()) {
                 turn->message = sent.answer;
@@ -461,6 +463,15 @@ QStringList FakeApiClient::localTurnStatuses(const QString &sessionId) const {
             for (const Turn &turn : chat.turns)
                 statuses << turn.id + ":" + turn.status;
     return statuses;
+}
+
+QStringList FakeApiClient::localTurnTexts(const QString &sessionId) const {
+    QStringList texts;
+    for (const RequestDto &chat : m_requests)
+        if (chat.route == "local" && chat.localSessionId == sessionId)
+            for (const Turn &turn : chat.turns)
+                texts << turn.text;
+    return texts;
 }
 
 void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns) {

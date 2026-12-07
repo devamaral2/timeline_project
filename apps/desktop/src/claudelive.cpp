@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include "claudecommands.h"
+#include "redaction.h"
 
 #include <QJsonArray>
 #include <QRegularExpression>
@@ -140,18 +141,20 @@ QString ClaudeLiveSession::send(const QString &text, const QList<ClaudeImage> &i
     return uuid;
 }
 
-void ClaudeLiveSession::retry() {
+QList<QPair<QString, QString>> ClaudeLiveSession::retry() {
+    QList<Outgoing> messages;
     // The turn that failed, not the last message typed (that may be one queued behind it).
     const auto failed = m_turnPrompts.constFind(m_error.value("turnId").toString());
     if (failed != m_turnPrompts.constEnd() && !failed->isEmpty()) {
-        QList<Outgoing> messages = *failed;
+        messages = *failed;
         messages << m_retryExtra; // what was sent behind it and never started
-        for (const Outgoing &message : messages)
-            send(message.text, message.images);
-        return;
+    } else if (!m_lastText.isEmpty() || !m_lastImages.isEmpty()) {
+        messages << Outgoing{{}, m_lastText, m_lastImages};
     }
-    if (!m_lastText.isEmpty() || !m_lastImages.isEmpty())
-        send(m_lastText, m_lastImages);
+    QList<QPair<QString, QString>> sent;
+    for (const Outgoing &message : std::as_const(messages))
+        sent << qMakePair(send(message.text, message.images), message.text);
+    return sent;
 }
 
 void ClaudeLiveSession::start() {
@@ -377,7 +380,7 @@ void ClaudeLiveSession::ensureProcess() {
             deliver(); // what was sent while the program was starting
     });
     connect(process, &ClaudeProcess::stderrText, this, [this](const QString &text) {
-        m_stderr = (m_stderr + text).right(kStderrKept);
+        m_stderr = redactSecrets(m_stderr + text).right(kStderrKept); // before the cut, which could halve a secret
     });
     setPid(process->pid());
     if (options.useWorktree) {
@@ -619,9 +622,23 @@ void ClaudeLiveSession::handleResult(const QJsonObject &line) {
     QJsonObject last = rawUsage;
     if (const QJsonArray iterations = rawUsage.value("iterations").toArray(); !iterations.isEmpty())
         last = iterations.last().toObject();
+    // `modelUsage` has every model that was called, background ones too: the model of the turn is the
+    // one of its answer, else the session's, else the one that wrote the most.
     const QJsonObject models = line.value("modelUsage").toObject();
-    const QString model = models.keys().isEmpty() ? QString() : models.keys().first();
-    const QJsonObject modelUsage = models.value(model).toObject();
+    const QList<Turn> sofar = m_conversation->turns();
+    QString model = sofar.isEmpty() ? QString() : sofar.last().answeredBy.model;
+    QString entry = models.contains(model) ? model : models.contains(m_resolvedModel) ? m_resolvedModel : QString();
+    if (entry.isEmpty()) {
+        double most = -1;
+        for (auto it = models.constBegin(); it != models.constEnd(); ++it)
+            if (const double output = it.value().toObject().value("outputTokens").toDouble(); output > most) {
+                most = output;
+                entry = it.key();
+            }
+    }
+    if (model.isEmpty())
+        model = entry;
+    const QJsonObject modelUsage = models.value(entry).toObject();
     const double total = line.value("total_cost_usd").toDouble();
     const double cost = qMax(0.0, total - m_lastTotalCost);
     m_lastTotalCost = total;

@@ -258,7 +258,8 @@ void Chat::removeTab(const QString &key) {
     if (m_tabs[index].local && m_reporter) {
         // Closing the tab ends the process: what was running was given up here.
         reportLocal(key);
-        m_reporter->closeOpenTurns(m_tabs[index].claudeId, "cancelled");
+        m_reporter->closeOpenTurns(m_tabs[index].claudeId, "interrupted"); // `cancelled` is only Esc
+        m_tabs[index].localSent.clear(); // what the closing process still says is not news
         if (m_tabs[index].taskId.isEmpty())
             emit m_workspace->chatRunFailed(key); // nobody is left to name the card
     }
@@ -338,10 +339,12 @@ bool Chat::routeAvailable(const QString &route) const {
     return route == "steps";
 }
 
-// Whether model mode leaves the server's Claude out, for the tab in front: in a new chat, and in one
-// that never used it. A conversation already on it (started on the web or the phone) goes on as it is.
+// Whether the assistant and model mode leave the server's Claude out, for the tab in front: in a new
+// chat, and in one that never used it. A conversation already on it (started on the web or the phone)
+// goes on as it is. With nothing else on the server, model mode is off and the assistant is sent no
+// model (it picks its own).
 bool Chat::hidesServerClaude(const QString &route) const {
-    if (route != "model")
+    if (route != "model" && route != "steps")
         return false;
     const Tab *current = front();
     if (!current || current->id.isEmpty())
@@ -1336,16 +1339,20 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (Tab *owner = tab(key); owner && pid)
             owner->ownedPid = pid; // its registration is this tab's own, not "open elsewhere"
     });
-    connect(live, &ClaudeLiveSession::sessionIdChanged, this, [this, key](const QString &id) {
+    connect(live, &ClaudeLiveSession::sessionIdChanged, this, [this, key](const QString &id, const QString &previous) {
         // `/clear`: the process is another conversation now.
         if (Tab *owner = tab(key)) {
             owner->claudeId = id;
             owner->forkFrom.clear();
             if (owner->local) { // another conversation, so another chat task
+                // Nothing of the one left behind is heard of again: its open turn (the `/clear`) is over.
+                if (m_reporter)
+                    m_reporter->closeOpenTurns(previous, "completed");
                 owner->taskId.clear();
                 owner->localStarted = false;
                 owner->localSent.clear();
                 owner->localStatus.clear();
+                owner->localText.clear();
                 owner->title.clear(); // its first message names it
                 owner->startName.clear();
             }
@@ -1504,7 +1511,7 @@ void Chat::noteLocalSend(const QString &key, const QString &turnId, const QStrin
         t->localStarted = true;
         // Until the task is named, the chat is its first message.
         if (t->title.isEmpty())
-            t->title = text.section('\n', 0, 0).left(60);
+            t->title = LocalChatReporter::redacted(text.section('\n', 0, 0)).left(60);
         // The card is in the execution drawer from the first message, before the API knows of it.
         emit m_workspace->chatRunStarted(t->key, t->title, t->request.project.name, t->request.project.personal);
     }
@@ -1523,11 +1530,10 @@ void Chat::noteLocalSend(const QString &key, const QString &turnId, const QStrin
 }
 
 void Chat::tellLocal(Tab &t, const Turn &turn, const QString &status) {
-    const bool first = t.taskId.isEmpty() && (t.localStatus.isEmpty() || t.localStatus.contains(turn.id));
     t.localStatus.insert(turn.id, status);
-    // The title names the task the first call makes; a later call must not rename it.
-    const QString title = !first ? QString() : !t.title.isEmpty() ? t.title : turn.text.section('\n', 0, 0).left(60);
-    m_reporter->report(t.claudeId, t.request.project.id, localSnapshot(t, turn, status), title);
+    t.localText.insert(turn.id, turn.text);
+    // The only title sent is the name the person gave the session: without one the API titles the task.
+    m_reporter->report(t.claudeId, t.request.project.id, localSnapshot(t, turn, status), t.startName);
 }
 
 // Tells the API what changed in the turns made from here: running, waiting for an answer, or how one ended.
@@ -1554,7 +1560,7 @@ void Chat::reportLocal(const QString &key) {
                                                             : "waiting";
         else
             status = "completed";
-        if (status != was)
+        if (status != was || turn.text != t->localText.value(turn.id)) // a queued message joined the turn
             tellLocal(*t, turn, status);
     }
 }
@@ -1765,8 +1771,15 @@ void Chat::retryClaudeStart() {
 
 void Chat::retryClaude() {
     Tab *current = front();
-    if (current && current->live && claudeWritable(*current))
-        current->live->retry();
+    if (!current || !current->live || !claudeWritable(*current))
+        return;
+    const QString key = current->key;
+    bool idle = !current->live->running();
+    // A message of a local chat sent again is told like any other.
+    for (const auto &[turnId, text] : current->live->retry()) {
+        noteLocalSend(key, turnId, text, idle);
+        idle = false;
+    }
 }
 
 void Chat::removeQueuedMessage(const QString &uuid) {
