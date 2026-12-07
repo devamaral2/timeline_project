@@ -402,4 +402,7 @@ private fun FoodDataDto.toDomain() =
         quantity = quantity,
     )
 
-private fun parseInstant(value: String): Instant = OffsetDateTime.parse(value).toInstant()
+/** O contrato aceita qualquer número de casas de segundo; o `OffsetDateTime` só até nove. */
+private val EXTRA_FRACTION = Regex("""(\.\d{9})\d+""")
+
+private fun parseInstant(value: String): Instant = OffsetDateTime.parse(value.replace(EXTRA_FRACTION, "$1")).toInstant()

@@ -64,7 +64,7 @@ function Zones({ zones }: { zones: WorkoutView["zones"] }) {
       <ul className={styles.rows}>
         {zones.map((zone) => (
           <li key={zone.zone} className={styles.zoneRow}>
-            <span className={styles.zoneName} data-zone={zone.zone}><i aria-hidden="true" />Z{zone.zone}</span>
+            <span className={styles.zoneName} data-zone={zone.zone}><i aria-hidden="true" />{zone.label}</span>
             <span className={styles.zoneMeta}><strong>{zone.time ?? "—"}</strong><span>{zone.percent}</span></span>
           </li>
         ))}

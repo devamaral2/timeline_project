@@ -13,7 +13,7 @@ export interface WorkoutSessionData {
   avgHeartRateBpm?: number;
   maxHeartRateBpm?: number;
   minHeartRateBpm?: number;
-  /** Segundos em cada uma das seis zonas de frequência cardíaca, de Z1 a Z6. */
+  /** Segundos por faixa de frequência cardíaca, seis valores: abaixo da zona 1 e, depois, de Z1 a Z5. */
   hrZoneSeconds?: number[];
   /** Efeito do treino, de 0 a 5. */
   aerobicTrainingEffect?: number;

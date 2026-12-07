@@ -43,7 +43,7 @@ describe("workoutViewOf", () => {
 
   it("mostra as seis zonas, com traço onde não houve tempo, e a média entre os extremos", () => {
     const view = workoutViewOf("walking_running", walk);
-    expect(view.zones).toHaveLength(6);
+    expect(view.zones.map((zone) => zone.label)).toEqual(["< Z1", "Z1", "Z2", "Z3", "Z4", "Z5"]);
     expect(view.zones[1]).toMatchObject({ time: "20:00", percent: "50,0%" });
     expect(view.zones[3]).toMatchObject({ time: null, percent: null });
     expect(view.form).toEqual([{ name: "Contato com o solo", value: "300 ms", min: "200", max: "600", position: 25 }]);
@@ -67,6 +67,23 @@ describe("workoutViewOf", () => {
     expect(view.splits).toEqual([]);
     expect(view.zones).toEqual([]);
     expect(view.effect).toEqual({ rows: [{ name: "Aeróbico", amount: 2.5, value: "2,5" }], load: null });
+  });
+
+  it("o extremo sem a média aparece sozinho", () => {
+    const view = workoutViewOf("walking_running", {
+      activity: "walking",
+      startedAt: "2027-03-02T07:00:00-03:00",
+      durationSeconds: 600,
+      distanceMeters: 1000,
+      minHeartRateBpm: 90,
+      maxSpeedKmh: 7,
+      maxCadenceSpm: 150,
+    });
+    expect(view.signals).toEqual([
+      { name: "FC mínima", value: "90 bpm" },
+      { name: "Velocidade máxima", value: "7,00 km/h" },
+      { name: "Cadência máxima", value: "150 passos/min" },
+    ]);
   });
 
   it("esteira nunca desenha trajeto", () => {

@@ -66,9 +66,10 @@ export class SaveWorkoutUseCase {
     const existing = await this.sessionOf(actor.userId, input);
     const task = existing ? await this.workoutTaskOf(existing.id) : undefined;
 
-    // O nome que a pessoa deu e o projeto para onde ela moveu nao mudam: so os dados e o horario sao substituidos.
+    // O nome que a pessoa deu, o projeto para onde ela moveu e quem escreveu no nascimento nao mudam: so os dados e
+    // o horario sao substituidos.
     const artifact = existing
-      ? signed(existing.revise({ data }))
+      ? existing.revise({ data })
       : signed(Artifact.create({ userId: actor.userId, type, name: workoutArtifactName(input), data, projectId: await this.healthProjectId(actor.userId) }));
     const artifactWrite = existing
       ? { op: "update" as const, entity: artifact, expectedRevision: existing.revision }
@@ -123,10 +124,10 @@ export class SaveWorkoutUseCase {
     }
   }
 
-  /** A tarefa de pessoa, de tipo treino, que criou o artefato e ainda existe. */
+  /** A tarefa de pessoa que criou o artefato e ainda existe, mesmo que a pessoa tenha mudado o tipo dela. */
   private async workoutTaskOf(artifactId: string): Promise<Task | undefined> {
     const links = (await this.linkQuery.linksOf([artifactId])).get(artifactId) ?? [];
-    const linked = links.find((link) => link.relation === "creates" && link.actor === "human" && link.kind === "training");
+    const linked = links.find((link) => link.relation === "creates" && link.actor === "human");
     if (!linked) return undefined;
     return (await this.taskRepository.findByIds([linked.taskId]))[0];
   }

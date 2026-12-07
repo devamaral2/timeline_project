@@ -93,6 +93,7 @@ class WorkoutSessionTest {
                 web.objects("zones").map {
                     WorkoutZone(
                         zone = it.getValue("zone").jsonPrimitive.int,
+                        label = it.text("label"),
                         time = it.textOrNull("time"),
                         percent = it.textOrNull("percent"),
                         seconds = it.getValue("seconds").jsonPrimitive.double,

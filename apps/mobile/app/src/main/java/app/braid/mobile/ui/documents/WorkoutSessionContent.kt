@@ -3,8 +3,10 @@ package app.braid.mobile.ui.documents
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -343,49 +346,58 @@ private fun Splits(
         Text(text, Modifier.width(width), style = style.copy(textAlign = align), maxLines = 1, softWrap = false)
     }
 
-    Column {
-        Row(
-            Modifier.fillMaxWidth().height(headerHeight).clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Cell("Trecho", labelWidth, header, TextAlign.Start)
-            Box(Modifier.weight(1f))
-            Cell("Ritmo", paceWidth, header)
-            Cell("FC", heartWidth, header)
-            Cell("kcal", caloriesWidth, header)
-            Cell("Cad.", cadenceWidth, header)
-        }
-        HorizontalDivider(color = hairlineColor())
-        rows.forEach { row ->
-            val spoken =
-                "${row.label}, ritmo ${row.pace}, FC ${row.heartRate ?: NONE}, kcal ${row.calories ?: NONE}, " +
-                    "cadência, passos por minuto ${row.cadence ?: NONE}"
+    // Com a letra grande as colunas não cabem: a tabela ganha a largura de que precisa e rola de lado.
+    val needed = labelWidth + paceWidth + heartWidth + caloriesWidth + cadenceWidth + SPLIT_GAPS + SPLIT_BAR_MIN
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tableWidth = max(maxWidth, needed)
+        Column(Modifier.horizontalScroll(rememberScrollState()).width(tableWidth)) {
             Row(
-                Modifier.fillMaxWidth().height(rowHeight).clearAndSetSemantics { contentDescription = spoken },
+                Modifier.fillMaxWidth().height(headerHeight).clearAndSetSemantics {},
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cell(row.label, labelWidth, cell.copy(color = muted), TextAlign.Start)
-                Bar(
-                    fraction = row.speed / PERCENT,
-                    color = if (row.partial) sport.copy(alpha = PARTIAL_ALPHA) else sport,
-                    modifier = Modifier.weight(1f),
-                    height = 6.dp,
-                    radius = 3.dp,
-                    fillRadius = 3.dp,
-                )
-                Cell(row.pace, paceWidth, paceStyle)
-                Cell(row.heartRate ?: NONE, heartWidth, cell.copy(color = muted))
-                Cell(row.calories ?: NONE, caloriesWidth, cell.copy(color = muted))
-                Cell(row.cadence ?: NONE, cadenceWidth, cell.copy(color = muted))
+                Cell("Trecho", labelWidth, header, TextAlign.Start)
+                Box(Modifier.weight(1f))
+                Cell("Ritmo", paceWidth, header)
+                Cell("FC", heartWidth, header)
+                Cell("kcal", caloriesWidth, header)
+                Cell("Cad.", cadenceWidth, header)
             }
             HorizontalDivider(color = hairlineColor())
+            rows.forEach { row ->
+                val spoken =
+                    "${row.label}, ritmo ${row.pace}, FC ${row.heartRate ?: NONE}, kcal ${row.calories ?: NONE}, " +
+                        "cadência, passos por minuto ${row.cadence ?: NONE}"
+                Row(
+                    Modifier.fillMaxWidth().height(rowHeight).clearAndSetSemantics { contentDescription = spoken },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Cell(row.label, labelWidth, cell.copy(color = muted), TextAlign.Start)
+                    Bar(
+                        fraction = row.speed / PERCENT,
+                        color = if (row.partial) sport.copy(alpha = PARTIAL_ALPHA) else sport,
+                        modifier = Modifier.weight(1f),
+                        height = 6.dp,
+                        radius = 3.dp,
+                        fillRadius = 3.dp,
+                    )
+                    Cell(row.pace, paceWidth, paceStyle)
+                    Cell(row.heartRate ?: NONE, heartWidth, cell.copy(color = muted))
+                    Cell(row.calories ?: NONE, caloriesWidth, cell.copy(color = muted))
+                    Cell(row.cadence ?: NONE, cadenceWidth, cell.copy(color = muted))
+                }
+                HorizontalDivider(color = hairlineColor())
+            }
         }
     }
 }
 
 private const val PERCENT = 100f
+
+/** Os cinco vãos de 8 dp entre as seis colunas dos trechos, e o mínimo da barra. */
+private val SPLIT_GAPS = 40.dp
+private val SPLIT_BAR_MIN = 48.dp
 
 /** Um trilho `--line` de cantos [radius] preenchido até [fraction]; o preenchimento tem os cantos [fillRadius]. */
 @Composable
@@ -487,7 +499,7 @@ private fun Zones(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).background(zoneColor(zone.zone), CircleShape))
                         Text(
-                            "Z${zone.zone}",
+                            zone.label,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.5.sp,
                             lineHeight = 20.sp,

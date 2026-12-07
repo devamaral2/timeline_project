@@ -39,27 +39,55 @@ def number(frame, *fields):
 
 
 def read(path):
-    session, laps, records = None, [], []
+    sessions, laps, records, zone_frames = [], [], [], []
     with fitdecode.FitReader(path) as fit:
         for frame in fit:
             if frame.frame_type != fitdecode.FIT_FRAME_DATA:
                 continue
-            if frame.name == "session" and session is None:
-                session = frame
+            if frame.name == "session":
+                sessions.append(frame)
+            elif frame.name == "time_in_zone":
+                zone_frames.append(frame)
             elif frame.name == "lap":
                 laps.append(frame)
             elif frame.name == "record":
                 records.append(frame)
-    return session, laps, records
+    if len(sessions) > 1:
+        # Laps e registros das sessões vêm misturados: melhor recusar do que gravar um treino somado.
+        raise ValueError("%d sessions in %s: multi-session files are not supported" % (len(sessions), path))
+    return (sessions[0] if sessions else None), laps, records, zone_frames
 
 
-def kind_of(sport, sub_sport, distance):
+def zones_of(session, zone_frames):
+    """Seconds below zone 1 followed by zones 1 to 5: from the session or, without it, from its `time_in_zone` message."""
+    zones = val(session, "time_in_hr_zone")
+    if zones:
+        return zones
+    for frame in zone_frames:
+        if val(frame, "reference_mesg") in ("session", 18) and val(frame, "time_in_hr_zone"):
+            return val(frame, "time_in_hr_zone")
+    return None
+
+
+def steps_of(path, session, duration):
+    """Total STEPS. The FIT profile counts strides (two steps), but Zepp writes steps in `total_strides`:
+    the average cadence (strides per leg per minute) tells which of the two the file used."""
+    raw = number(session, "total_strides", "total_cycles")
+    if not raw:
+        return None
+    cadence = number(session, "avg_running_cadence", "avg_cadence")
+    if cadence and duration:
+        cadence += number(session, "avg_fractional_cadence") or 0
+        return raw * 2 if raw / (duration / 60) / cadence < 1.5 else raw
+    return raw if os.path.basename(path).startswith("Zepp") else raw * 2
+
+
+def kind_of(sport, sub_sport):
     if sport in ("running", "walking", "hiking"):
         activity = "running" if sport == "running" else "walking"
         if sub_sport == "treadmill":
             return "treadmill", None
-        if distance:
-            return "walking_running", activity
+        return "walking_running", activity
     return "free_training", None
 
 
@@ -67,8 +95,13 @@ def local_start(path, start_utc):
     """Zepp file names carry local time; the session start is UTC. Their difference is the offset."""
     minutes = DEFAULT_OFFSET_MINUTES
     match = re.search(r"(\d{14})", os.path.basename(path))
+    local = None
     if match:
-        local = datetime.strptime(match.group(1), "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+        try:
+            local = datetime.strptime(match.group(1), "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass  # catorze dígitos que não são uma data: fica o fuso padrão
+    if local:
         found = round((local - start_utc).total_seconds() / 900) * 15
         if -14 * 60 <= found <= 14 * 60:
             minutes = found
@@ -114,13 +147,13 @@ def route_of(records):
 
 
 def convert(path):
-    session, laps, records = read(path)
+    session, laps, records, zone_frames = read(path)
     if session is None:
         raise ValueError("no session message in %s" % path)
     duration = number(session, "total_timer_time", "total_elapsed_time")
     elapsed = number(session, "total_elapsed_time")
     distance = number(session, "total_distance") or 0
-    kind, activity = kind_of(str(val(session, "sport")), str(val(session, "sub_sport")), distance)
+    kind, activity = kind_of(str(val(session, "sport")), str(val(session, "sub_sport")))
     start = local_start(path, val(session, "start_time"))
 
     out = {"type": kind, "startedAt": start.isoformat(timespec="seconds"), "durationSeconds": int(round(duration))}
@@ -138,7 +171,7 @@ def convert(path):
     put("avgHeartRateBpm", number(session, "avg_heart_rate") or None)
     put("maxHeartRateBpm", number(session, "max_heart_rate") or None)
     put("minHeartRateBpm", number(session, "min_heart_rate") or None)
-    zones = val(session, "time_in_hr_zone")
+    zones = zones_of(session, zone_frames)
     if zones:
         out["hrZoneSeconds"] = ([int(round(z or 0)) for z in zones] + [0] * 6)[:6]
     put("aerobicTrainingEffect", number(session, "total_training_effect"), 1)
@@ -153,7 +186,7 @@ def convert(path):
         put("avgSpeedKmh", distance / duration * 3.6, 2)
     top = number(session, "enhanced_max_speed", "max_speed")
     put("maxSpeedKmh", top * 3.6 if top else None, 2)
-    steps = number(session, "total_strides", "total_cycles")
+    steps = steps_of(path, session, duration)
     if steps:
         put("steps", steps)
         put("cadenceSpm", steps / duration * 60)
@@ -199,4 +232,12 @@ def convert(path):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    print(json.dumps([convert(path) for path in sys.argv[1:]], ensure_ascii=False, separators=(",", ":")))
+    converted, failed = [], False
+    for path in sys.argv[1:]:
+        try:
+            converted.append(convert(path))
+        except ValueError as error:
+            failed = True
+            print("skipped: %s" % error, file=sys.stderr)
+    print(json.dumps(converted, ensure_ascii=False, separators=(",", ":")))
+    sys.exit(1 if failed else 0)

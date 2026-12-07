@@ -205,36 +205,42 @@
         "zones": [
           {
             "zone": 1,
+            "label": "< Z1",
             "seconds": 600,
             "time": "10:00",
             "percent": "25,0%"
           },
           {
             "zone": 2,
+            "label": "Z1",
             "seconds": 1200,
             "time": "20:00",
             "percent": "50,0%"
           },
           {
             "zone": 3,
+            "label": "Z2",
             "seconds": 600,
             "time": "10:00",
             "percent": "25,0%"
           },
           {
             "zone": 4,
+            "label": "Z3",
             "seconds": 0,
             "time": null,
             "percent": null
           },
           {
             "zone": 5,
+            "label": "Z4",
             "seconds": 0,
             "time": null,
             "percent": null
           },
           {
             "zone": 6,
+            "label": "Z5",
             "seconds": 0,
             "time": null,
             "percent": null
@@ -567,6 +573,94 @@
     },
     {
       "artifact": {
+        "id": "doc-walk-extremes",
+        "name": "Só os extremos",
+        "schemaVersion": 1,
+        "global": false,
+        "derived": false,
+        "tags": [
+          "treino"
+        ],
+        "revision": 1,
+        "createdAt": "2027-03-02T12:00:00.000Z",
+        "updatedAt": "2027-03-02T12:00:00.000Z",
+        "type": "walking_running",
+        "data": {
+          "startedAt": "2027-03-02T07:00:00.1234567891-03:00",
+          "durationSeconds": 600,
+          "minHeartRateBpm": 90,
+          "distanceMeters": 1000,
+          "maxSpeedKmh": 7,
+          "maxCadenceSpm": 150,
+          "activity": "walking"
+        }
+      },
+      "view": {
+        "title": "Terça, 2 de março · 07:00 → 07:10",
+        "headline": {
+          "label": "Distância",
+          "value": "1,00",
+          "unit": "km"
+        },
+        "side": {
+          "label": "Duração",
+          "value": "10:00"
+        },
+        "stats": [
+          {
+            "value": "10:00",
+            "label": "ritmo médio /km"
+          }
+        ],
+        "route": null,
+        "splits": [],
+        "form": [],
+        "zones": [],
+        "signals": [
+          {
+            "name": "FC mínima",
+            "value": "90 bpm"
+          },
+          {
+            "name": "Velocidade máxima",
+            "value": "7,00 km/h"
+          },
+          {
+            "name": "Cadência máxima",
+            "value": "150 passos/min"
+          }
+        ],
+        "effect": null
+      },
+      "facts": {
+        "support": [
+          {
+            "text": "1,00 km",
+            "style": "mono"
+          },
+          {
+            "text": "10:00 /km"
+          }
+        ],
+        "tags": [
+          "treino"
+        ],
+        "figure": null,
+        "agentStatus": null
+      },
+      "layout": {
+        "rightMeta": "1,00 km",
+        "figure": false,
+        "secondLine": "10:00 /km",
+        "tags": [
+          "treino"
+        ],
+        "hiddenTags": 0,
+        "agentStatus": null
+      }
+    },
+    {
+      "artifact": {
         "id": "doc-treadmill",
         "name": "Esteira",
         "schemaVersion": 1,
@@ -725,36 +819,42 @@
         "zones": [
           {
             "zone": 1,
+            "label": "< Z1",
             "seconds": 600,
             "time": "10:00",
             "percent": "25,0%"
           },
           {
             "zone": 2,
+            "label": "Z1",
             "seconds": 1200,
             "time": "20:00",
             "percent": "50,0%"
           },
           {
             "zone": 3,
+            "label": "Z2",
             "seconds": 600,
             "time": "10:00",
             "percent": "25,0%"
           },
           {
             "zone": 4,
+            "label": "Z3",
             "seconds": 0,
             "time": null,
             "percent": null
           },
           {
             "zone": 5,
+            "label": "Z4",
             "seconds": 0,
             "time": null,
             "percent": null
           },
           {
             "zone": 6,
+            "label": "Z5",
             "seconds": 0,
             "time": null,
             "percent": null
@@ -948,36 +1048,42 @@
         "zones": [
           {
             "zone": 1,
+            "label": "< Z1",
             "seconds": 1,
             "time": "0:01",
             "percent": "0,0%"
           },
           {
             "zone": 2,
+            "label": "Z1",
             "seconds": 725,
             "time": "12:05",
             "percent": "19,5%"
           },
           {
             "zone": 3,
+            "label": "Z2",
             "seconds": 1500,
             "time": "25:00",
             "percent": "40,3%"
           },
           {
             "zone": 4,
+            "label": "Z3",
             "seconds": 1000,
             "time": "16:40",
             "percent": "26,8%"
           },
           {
             "zone": 5,
+            "label": "Z4",
             "seconds": 450,
             "time": "7:30",
             "percent": "12,1%"
           },
           {
             "zone": 6,
+            "label": "Z5",
             "seconds": 49,
             "time": "0:49",
             "percent": "1,3%"

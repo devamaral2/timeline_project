@@ -125,7 +125,7 @@ data class WorkoutSessionData(
     val avgHeartRateBpm: Double? = null,
     val maxHeartRateBpm: Double? = null,
     val minHeartRateBpm: Double? = null,
-    /** Segundos em cada zona de frequência cardíaca, de Z1 a Z6. */
+    /** Segundos por faixa de frequência cardíaca: abaixo da zona 1 e, depois, de Z1 a Z5. */
     val hrZoneSeconds: List<Double>? = null,
     /** Efeito do treino, de 0 a 5. */
     val aerobicTrainingEffect: Double? = null,

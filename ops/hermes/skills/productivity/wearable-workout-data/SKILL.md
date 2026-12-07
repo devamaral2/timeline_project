@@ -50,8 +50,10 @@ for a comparison/evolution across recent workouts.
   value plus the per-lap splits; never blend the two into one "real" speed.
 - **Cadence is per-leg strides/min on many Zepp files.** `avg_cadence` 60 with
   `total_strides` 3000 over 25 min is ~120 steps/min, not 60. Compute
-  `total_strides / duration × 60` and report steps/min, saying which it is.
-- `time_in_hr_zone` is a fixed 6-element array in zone order (Z1..Z6), in
+  `total_strides / duration × 60` and report steps/min, saying which it is. Other
+  watches count strides there; both scripts tell them apart by the cadence.
+- `time_in_hr_zone` is a fixed 6-element array: the time BELOW zone 1 first, then
+  Z1..Z5 (report them as "<Z1", "Z1" ... "Z5"; there is no Z6), in
   seconds, summing to roughly the timer time. The bpm boundaries live in the
   app, not the file — give zone percentages and say the cuts are the user's
   app settings. Don't invent bpm ranges.

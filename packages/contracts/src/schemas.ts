@@ -195,7 +195,7 @@ const treadmillShape = {
   groundContactMs: workoutRangeSchema.optional(),
   verticalOscillationCm: workoutRangeSchema.optional(),
   verticalRatioPercent: workoutRangeSchema.optional(),
-  splits: z.array(workoutSplitSchema).max(200).optional(),
+  splits: z.array(workoutSplitSchema).max(1000).optional(),
 };
 const walkingRunningShape = {
   ...treadmillShape,

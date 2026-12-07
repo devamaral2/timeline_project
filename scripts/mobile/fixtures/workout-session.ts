@@ -99,6 +99,16 @@ const SESSIONS = [
     splits: [],
     route: [[0.001, 0.001], [0.001, 0.001]],
   }),
+  // Só os extremos, sem as médias, e um início com mais casas de segundo do que o `OffsetDateTime` aceita.
+  session("doc-walk-extremes", "Só os extremos", "walking_running", {
+    activity: "walking",
+    startedAt: "2027-03-02T07:00:00.1234567891-03:00",
+    durationSeconds: 600,
+    distanceMeters: 1000,
+    minHeartRateBpm: 90,
+    maxSpeedKmh: 7,
+    maxCadenceSpm: 150,
+  }),
   session("doc-treadmill", "Esteira", "treadmill", TREADMILL),
   session("doc-treadmill-bare", "Esteira sem medidas", "treadmill", { startedAt: START, durationSeconds: 1800 }),
   session("doc-free", "Treino livre", "free_training", {

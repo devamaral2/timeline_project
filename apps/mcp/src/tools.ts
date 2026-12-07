@@ -181,7 +181,7 @@ const workoutShape = {
   avgHeartRateBpm: heartRate,
   maxHeartRateBpm: heartRate,
   minHeartRateBpm: heartRate,
-  hrZoneSeconds: z.array(z.number().min(0)).length(6).optional().describe("Seconds in each heart rate zone, exactly six values Z1..Z6, 0 for an empty zone."),
+  hrZoneSeconds: z.array(z.number().min(0)).length(6).optional().describe("Seconds per heart rate range, exactly six values: below zone 1, then Z1..Z5, 0 for an empty one."),
   aerobicTrainingEffect: trainingEffect,
   anaerobicTrainingEffect: trainingEffect,
   trainingLoad: measure,
@@ -206,7 +206,7 @@ const workoutShape = {
         cadenceSpm: measure,
       }),
     )
-    .max(200)
+    .max(1000)
     .optional()
     .describe("One entry per lap, in order, including the last partial one."),
   route: z

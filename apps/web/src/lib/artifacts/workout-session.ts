@@ -11,7 +11,15 @@ import { formatDecimal, MONTHS } from "@/lib/tasks/task-detail-format";
 export type WorkoutFigure = { label: string; value: string; unit?: string };
 export type WorkoutStat = { value: string; label: string };
 export type WorkoutSignal = { name: string; value: string; aside?: string };
-export type WorkoutZone = { zone: number; time: string | null; percent: string | null; seconds: number };
+export type WorkoutZone = {
+  /** A posição da faixa, de 1 a 6, que escolhe a cor. */
+  zone: number;
+  /** "< Z1" (abaixo da zona 1) ou de "Z1" a "Z5", como o relógio conta. */
+  label: string;
+  time: string | null;
+  percent: string | null;
+  seconds: number;
+};
 export type WorkoutSplitRow = {
   /** A posição do trecho na sessão, a partir de 1. */
   order: number;
@@ -137,6 +145,7 @@ function zonesOf(seconds: number[] | undefined): WorkoutZone[] {
   if (total <= 0) return [];
   return seconds.map((value, index) => ({
     zone: index + 1,
+    label: index === 0 ? "< Z1" : `Z${index}`,
     seconds: value,
     time: value > 0 ? workoutClock(value) : null,
     percent: value > 0 ? `${oneDecimal.format((100 * value) / total)}%` : null,
@@ -177,15 +186,15 @@ export function workoutViewOf(type: WorkoutSessionArtifactType, data: WalkingRun
 
   // Sem distância, a FC máxima já está nos três números do topo e não se repete aqui.
   const signals: WorkoutSignal[] = [];
-  if (distance && data.maxHeartRateBpm !== undefined) {
-    signals.push({ name: "FC máxima", value: `${whole(data.maxHeartRateBpm)} bpm`, aside: data.minHeartRateBpm === undefined ? undefined : `mín ${whole(data.minHeartRateBpm)}` });
-  }
-  if (moving.avgSpeedKmh !== undefined) {
-    signals.push({ name: "Velocidade média", value: `${twoDecimals.format(moving.avgSpeedKmh)} km/h`, aside: moving.maxSpeedKmh === undefined ? undefined : `máx ${twoDecimals.format(moving.maxSpeedKmh)}` });
-  }
-  if (moving.cadenceSpm !== undefined) {
-    signals.push({ name: "Cadência", value: `${whole(moving.cadenceSpm)} passos/min`, aside: moving.maxCadenceSpm === undefined ? undefined : `máx ${whole(moving.maxCadenceSpm)}` });
-  }
+  // Com a medida principal, o extremo vai ao lado dela; sem ela, o extremo aparece sozinho.
+  const signal = (name: string, main: number | undefined, aloneName: string, prefix: string, extreme: number | undefined, format: (value: number) => string, unit: string) => {
+    if (main !== undefined) signals.push({ name, value: `${format(main)} ${unit}`, aside: extreme === undefined ? undefined : `${prefix} ${format(extreme)}` });
+    else if (extreme !== undefined) signals.push({ name: aloneName, value: `${format(extreme)} ${unit}` });
+  };
+  if (distance) signal("FC máxima", data.maxHeartRateBpm, "FC mínima", "mín", data.minHeartRateBpm, whole, "bpm");
+  const decimals = (value: number) => twoDecimals.format(value);
+  signal("Velocidade média", moving.avgSpeedKmh, "Velocidade máxima", "máx", moving.maxSpeedKmh, decimals, "km/h");
+  signal("Cadência", moving.cadenceSpm, "Cadência máxima", "máx", moving.maxCadenceSpm, whole, "passos/min");
   if (moving.steps !== undefined) signals.push({ name: "Passos", value: whole(moving.steps) });
   if (moving.strideLengthMeters !== undefined) signals.push({ name: "Passada média", value: `${twoDecimals.format(moving.strideLengthMeters)} m` });
 

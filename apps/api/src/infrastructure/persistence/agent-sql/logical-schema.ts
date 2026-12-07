@@ -49,7 +49,7 @@ const ARTIFACT_DATA_DESCRIPTION = [
   "pace?: min/km, distance?: km, sets?: [{exercise, repetitions, weight: kg}]}]};",
   "workout → {code, category: cardio|strength|free};",
   "walking_running (caminhada ou corrida na rua), treadmill (esteira) e free_training (treino so com frequencia cardiaca), um artefato por sessao do relogio → {startedAt: ISO com fuso, finishedAt?, durationSeconds, calories?,",
-  "avgHeartRateBpm?, maxHeartRateBpm?, minHeartRateBpm?, hrZoneSeconds?: [segundos de Z1 a Z6], aerobicTrainingEffect?: 0-5, anaerobicTrainingEffect?: 0-5, trainingLoad?, sourceFile?};",
+  "avgHeartRateBpm?, maxHeartRateBpm?, minHeartRateBpm?, hrZoneSeconds?: [6 valores em segundos: abaixo da zona 1, Z1, Z2, Z3, Z4, Z5], aerobicTrainingEffect?: 0-5, anaerobicTrainingEffect?: 0-5, trainingLoad?, sourceFile?};",
   "walking_running e treadmill tambem tem {distanceMeters?, avgSpeedKmh?, maxSpeedKmh?, cadenceSpm?: passos/min, maxCadenceSpm?, steps?, strideLengthMeters?,",
   "groundContactMs?, verticalOscillationCm?, verticalRatioPercent? (cada um {average, min, max}), splits?: [{distanceMeters, durationSeconds, heartRateBpm?, calories?, cadenceSpm?}]};",
   "walking_running tem ainda {activity: walking|running, route?: [[latitude, longitude]]}",

@@ -32,13 +32,15 @@ def hhmmss(sec):
 
 
 def summarize(path):
-    sessions, laps, records, file_id = [], [], [], None
+    sessions, laps, records, zone_frames, file_id = [], [], [], [], None
     with fitdecode.FitReader(path) as fit:
         for frame in fit:
             if frame.frame_type != fitdecode.FIT_FRAME_DATA:
                 continue
             if frame.name == "session":
                 sessions.append(frame)
+            elif frame.name == "time_in_zone":
+                zone_frames.append(frame)
             elif frame.name == "lap":
                 laps.append(frame)
             elif frame.name == "record":
@@ -71,16 +73,22 @@ def summarize(path):
                  val(s, "total_anaerobic_training_effect"),
                  val(s, "training_load_peak")))
         steps = val(s, "total_strides") or val(s, "total_cycles")
+        cadence = val(s, "avg_running_cadence") or val(s, "avg_cadence")
+        # FIT counts strides (two steps) in running and walking; Zepp writes steps. The cadence per leg tells which.
+        if steps and cadence and dur and val(s, "sport") in ("running", "walking", "hiking") and steps / (dur / 60.0) / cadence < 1.5:
+            steps *= 2
         print("  cadence: %s  steps/strides: %s  step length: %s"
               % (val(s, "avg_cadence") or val(s, "avg_running_cadence"),
                  steps, val(s, "avg_step_length")))
         if dur and steps:
             print("  steps/min (computed): %.0f" % (steps / dur * 60.0))
         zones = val(s, "time_in_hr_zone")
+        if not zones and len(sessions) == 1:
+            zones = next((val(z, "time_in_hr_zone") for z in zone_frames if val(z, "reference_mesg") in ("session", 18)), None)
         if zones:
             tot = sum(zones) or 1
             print("  HR zones: " + "  ".join(
-                "Z%d=%.1f%%(%s)" % (i + 1, t / tot * 100, hhmmss(t))
+                "%s=%.1f%%(%s)" % ("<Z1" if i == 0 else "Z%d" % i, t / tot * 100, hhmmss(t))
                 for i, t in enumerate(zones)))
 
     for i, lap in enumerate(laps, 1):

@@ -112,6 +112,21 @@ describe("POST /api/tasks/workout", () => {
     expect(JSON.stringify(projects).match(/Saúde/g)).toHaveLength(1);
   });
 
+  test("keeps who wrote it at birth and reuses the task even after the person changes its kind", async () => {
+    const user = newUser();
+    const writer = (model: string) => ({ ...session(user), "x-braid-model-provider": "openai", "x-braid-model": model });
+    const first = (await call("POST", "/api/tasks/workout", { headers: writer("gpt-6.2-sol"), body: free })).json as Saved;
+    const task = await read(user, `/api/tasks/${first.taskId}`);
+    const patched = await call("PATCH", `/api/tasks/${first.taskId}`, { headers: session(user), body: { kind: "common", expectedRevision: task.revision } });
+    expect(patched.status).toBe(204);
+
+    const again = (await call("POST", "/api/tasks/workout", { headers: writer("gpt-6.2-luna"), body: { ...free, calories: 120 } })).json as Saved;
+
+    expect(again).toEqual({ ...first, artifactCreated: false, taskCreated: false });
+    expect(await read(user, `/api/artifacts/${first.artifactId}`)).toMatchObject({ model: { provider: "openai", model: "gpt-6.2-sol" }, data: { calories: 120 } });
+    expect((await read(user, `/api/tasks/${first.taskId}`)).kind).toBe("common");
+  });
+
   test("uses the project the person already has, ignoring case and accents", async () => {
     const user = newUser();
     await call("POST", "/api/projects", { headers: session(user), body: { name: "saude" } });

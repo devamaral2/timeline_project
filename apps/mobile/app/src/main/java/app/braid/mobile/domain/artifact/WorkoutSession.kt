@@ -36,6 +36,8 @@ data class WorkoutSignal(
 
 data class WorkoutZone(
     val zone: Int,
+    /** "< Z1" (abaixo da zona 1) ou de "Z1" a "Z5", como o relógio conta; `zone` (1 a 6) escolhe a cor. */
+    val label: String,
     val time: String?,
     val percent: String?,
     val seconds: Double,
@@ -231,6 +233,7 @@ private fun zonesOf(seconds: List<Double>?): List<WorkoutZone> {
     return seconds.mapIndexed { index, value ->
         WorkoutZone(
             zone = index + 1,
+            label = if (index == 0) "< Z1" else "Z$index",
             seconds = value,
             time = if (value > 0) workoutClock(value) else null,
             percent = if (value > 0) "${oneDecimal(PERCENT * value / total)}%" else null,
@@ -323,15 +326,29 @@ private fun signalsOf(
     hasDistance: Boolean,
 ): List<WorkoutSignal> =
     listOfNotNull(
-        data.maxHeartRateBpm?.takeIf { hasDistance }?.let { max ->
-            WorkoutSignal("FC máxima", "${whole(max)} bpm", data.minHeartRateBpm?.let { "mín ${whole(it)}" })
+        if (hasDistance) {
+            signalOf("FC máxima", data.maxHeartRateBpm, "FC mínima", "mín", data.minHeartRateBpm, ::whole, "bpm")
+        } else {
+            null
         },
-        moving?.avgSpeedKmh?.let { speed ->
-            WorkoutSignal("Velocidade média", "${twoDecimals(speed)} km/h", moving.maxSpeedKmh?.let { "máx ${twoDecimals(it)}" })
-        },
-        moving?.cadenceSpm?.let { cadence ->
-            WorkoutSignal("Cadência", "${whole(cadence)} passos/min", moving.maxCadenceSpm?.let { "máx ${whole(it)}" })
-        },
+        signalOf("Velocidade média", moving?.avgSpeedKmh, "Velocidade máxima", "máx", moving?.maxSpeedKmh, ::twoDecimals, "km/h"),
+        signalOf("Cadência", moving?.cadenceSpm, "Cadência máxima", "máx", moving?.maxCadenceSpm, ::whole, "passos/min"),
         moving?.steps?.let { WorkoutSignal("Passos", whole(it)) },
         moving?.strideLengthMeters?.let { WorkoutSignal("Passada média", "${twoDecimals(it)} m") },
     )
+
+/** Com a medida principal, o extremo vai ao lado dela; sem ela, o extremo aparece sozinho. */
+private fun <T : Number> signalOf(
+    name: String,
+    main: T?,
+    aloneName: String,
+    prefix: String,
+    extreme: T?,
+    format: (T) -> String,
+    unit: String,
+): WorkoutSignal? =
+    when {
+        main != null -> WorkoutSignal(name, "${format(main)} $unit", extreme?.let { "$prefix ${format(it)}" })
+        extreme != null -> WorkoutSignal(aloneName, "${format(extreme)} $unit")
+        else -> null
+    }
