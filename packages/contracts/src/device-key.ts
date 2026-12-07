@@ -43,3 +43,10 @@ export const DEPLOY_LOG_CHUNK_MAX_BYTES = 64 * 1024;
  * chega a 6 vezes o texto: o teto do pedaço vezes seis, mais folga para o envelope.
  */
 export const DEPLOY_LOG_BODY_LIMIT_BYTES = 512 * 1024;
+
+/**
+ * O teto do corpo do relato do chat local (`PUT /api/requests/local/:sessionId`, ADR 0032) no gateway: ate
+ * `LOCAL_CHAT_MAX_TURNS_PER_REPORT` turnos, cada um com a mensagem, a resposta e o rastro ja nos tetos de
+ * `LOCAL_CHAT_LIMITS`. Acima disto o gateway recusa o corpo, antes de a API ler.
+ */
+export const LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES = 512 * 1024;

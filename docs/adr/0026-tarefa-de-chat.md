@@ -5,6 +5,9 @@ date: 2026-11-28
 
 # A conversa do assistente é uma tarefa de agente `chat`, e cada mensagem é um turno dela
 
+> Alterada pela [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md): a rota `local` (o Claude Code da máquina da pessoa) é
+> uma conversa que a API só registra, relatada pelo desktop; quem executa deixa de ser sempre a API.
+
 Altera o item 5 da [ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md) (a sessão deixa de ser a relação `follow_up`
 para a conversa nova, que é uma tarefa `chat`) e o status final que não volta a abrir da
 [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (a tarefa `chat` é a exceção, item 4 abaixo).

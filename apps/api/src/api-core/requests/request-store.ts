@@ -123,6 +123,8 @@ export interface RequestRecord {
   forceFallback?: boolean;
   /** O primeiro pedido da sessao; ausente quando este e o primeiro. */
   sessionId?: string;
+  /** So na conversa local (ADR 0032): o id da sessao do Claude Code, a chave do relato do desktop. */
+  localSessionId?: string;
   /**
    * O provedor, o modelo e o esforco que o usuario escolheu: quem responde na rota `model` e quem roda os agentes
    * dos passos na rota `steps`. Ausente quando o pedido nao levou escolha (vale o modelo do servidor).

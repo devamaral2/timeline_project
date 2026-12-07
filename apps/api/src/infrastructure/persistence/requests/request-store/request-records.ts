@@ -76,6 +76,9 @@ type RequestData = {
   skipReview?: boolean;
   /** So na conversa: "Guardada"; ausente vale desligada. */
   bookmarked?: boolean;
+  /** So na conversa local (ADR 0032): a rota do primeiro turno e o id da sessao do Claude Code. */
+  mode?: RequestRoute;
+  sessionId?: string;
 };
 
 /**
@@ -84,7 +87,8 @@ type RequestData = {
  * marca do fim, ou da tarefa quando o turno e o em andamento; o resto (titulo, projeto, modelo, situacao) e da conversa.
  */
 export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[], wanted?: string): RequestRecord {
-  let data = (row.data ?? {}) as RequestData;
+  const rowData = (row.data ?? {}) as RequestData;
+  let data = rowData;
   const bookmarked = data.bookmarked === true;
   const skipReview = data.skipReview !== false && !bookmarked;
   let entries = allEntries;
@@ -153,6 +157,7 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     ...(isChatKind(row.kind) ? { skipReview, bookmarked } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
     ...(chat ?? {}),
+    ...(isChatKind(row.kind) && rowData.mode === "local" && rowData.sessionId ? { localSessionId: rowData.sessionId } : {}),
     ...(data.context ? { context: data.context } : {}),
     ...(data.target ? { target: data.target } : {}),
     ...(data.forceFallback ? { forceFallback: true } : {}),

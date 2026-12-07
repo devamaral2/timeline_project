@@ -23,6 +23,7 @@ const TABLES = [
   "deploy_log_chunks",
   "deploy_step_logs",
   "deploy_runs",
+  "local_chats",
   "idempotency_keys",
   "task_entries",
   "task_tags",

@@ -95,6 +95,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "deploy_step_logs",
       "idempotency_keys",
       "jobs",
+      "local_chats",
       "projects",
       "recurrence_exceptions",
       "recurrences",

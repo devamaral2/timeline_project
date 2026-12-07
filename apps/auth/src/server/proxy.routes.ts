@@ -34,6 +34,8 @@ export const DEVICE_PROXY_PATH = "/api/transcription-worker/*";
 export const DEPLOY_REPORT_PROXY_PATH = "/api/deploy-report/*";
 /** O pedaço de log da etapa do deploy: o teto de corpo é maior que o do instantâneo (bytes ESC viram 6 em JSON). */
 export const DEPLOY_LOG_PROXY_PATH = "/api/deploy-report/runs/:runId/steps/:stepId/log";
+/** O relato do chat local do desktop (ADR 0032): sessão do usuário, com o teto de corpo próprio; vence o proxy geral. */
+export const LOCAL_CHAT_REPORT_PROXY_PATH = "/api/requests/local/:sessionId";
 /** A porta da Leitura diária, com o teto maior que o das rotas comuns. */
 export const DAILY_READING_PROXY_PATH = "/api/tasks/daily-reading";
 /** A porta da entrega do serviço local de transcrição. */
@@ -137,6 +139,12 @@ export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
       method: "ALL",
       path: DAILY_READING_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxLargeRequestBodyBytes,
+      handler: bearer,
+    },
+    {
+      method: "ALL",
+      path: LOCAL_CHAT_REPORT_PROXY_PATH,
+      bodyLimit: SECURITY_POLICY.maxLocalChatReportBodyBytes,
       handler: bearer,
     },
     {
