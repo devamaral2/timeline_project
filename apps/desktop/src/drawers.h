@@ -12,8 +12,8 @@
 namespace Drawers {
 
 // The list drawers in screen order, plus the execution drawer that sits outside
-// the list. The desktop list draws Now (no header), Later and Ended; Continuous
-// ("Contínuas", scheduled runs) is classified but not drawn.
+// the list. The desktop list draws Now (no header), Continuous
+// ("Contínuas", scheduled runs), Later and Ended.
 enum class Drawer { None, Now, Continuous, Later, Ended, Execution };
 
 QString key(Drawer drawer); // "none" "now" "continuous" "later" "ended" "execution"
