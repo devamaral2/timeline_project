@@ -148,20 +148,22 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   in the project panel and in the new chat (a folder of this computer becomes the Project of the same name, editable, or
   reuses it whatever the case; a linked project is marked in the list). `folderOf(projectId)` is "the folder of project X on
   this machine" (`folderExists` says whether it is still there: a folder that vanished is warned about with a way to choose
-  another). The folder is chosen among the recent folders (`folderLinks.recent`, from `claudestore`), a typed path or the
+  another, and the new chat does not start for that project until another folder is chosen or the link is removed). The folder is chosen among the recent folders (`folderLinks.recent`, from `claudestore`), a typed path or the
   system's picker.
   `Worktree::setFolderLinks`: the repository is found in the linked folder first. `--demo` links two projects, in a file
   of its own that is thrown away.
 - Local chat (ADR 0032, `Chat::openNewLocalChat`, `localchatreporter`): a new chat of a Project that has a folder on this
   computer goes through the options of `claudeopener` (`ClaudeOpener::openForProject`: session name, new git worktree, the
   question about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
-  folder the server's routes are used, and the Claude of the VPS is never offered: model mode leaves out the `anthropic`
-  provider and the `anthropic/*` models for a new chat and for one that never used them (a conversation that already did
-  keeps them). `LocalChatReporter` sends each turn to
+  folder the server's routes are used, and the Claude of the VPS is never offered: the assistant and model mode leave out
+  the `anthropic` provider and the `anthropic/*` models for a new chat and for one that never used them (a conversation
+  that already did keeps them). `LocalChatReporter` sends each turn to
   `PUT /api/requests/local/{sessionId}`: preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
-  process died), at once and then about once a minute while open. What the network lost is sent again in order; what was not
-  settled is kept in the local settings per account, and a turn left open by a previous run is reported interrupted at the
-  next sign-in. Known secret shapes are masked before the text leaves. Opened from the list, the session (`localSessionId`)
+  process died or the tab was closed), at once and then about once a minute while open. The title is sent only when the
+  person named the session. What the network lost is sent again in order; what the API refuses for good (any 4xx but 401,
+  408 and 429) is dropped; what was not settled is kept in the local settings per account, and a turn left open by a
+  previous run is reported interrupted at the next sign-in. Known secret shapes are masked (`redaction`, the rules of the
+  API) before a text is cut, kept or sent. Opened from the list, the session (`localSessionId`)
   is resumed when it is on disk here and the project's folder exists; else the conversation is only read, from the API.
   The execution drawer lists only what the API reports, so a local chat is in it like any other chat task.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.

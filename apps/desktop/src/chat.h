@@ -424,6 +424,7 @@ private:
         bool localStarted = false; // the first message was sent (its card is in the execution drawer)
         QSet<QString> localSent;   // the turns made from here (what was sent): only these are told to the API
         QHash<QString, QString> localStatus;    // the status each was told with
+        QHash<QString, QString> localText;      // the message each was told with (queued ones join a turn)
         QHash<QString, QString> localStartedAt; // when each began, kept the same in every report
     };
 

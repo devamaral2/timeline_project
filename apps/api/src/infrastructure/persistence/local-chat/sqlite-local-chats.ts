@@ -18,7 +18,7 @@ const linkRow = rowDecoder({ taskId: c.text, deletedAt: c.timestamp.nullable() }
 const taskRow = rowDecoder({ status: c.text, name: c.text });
 const staleRow = rowDecoder({ userId: c.text, taskId: c.text, updatedAt: c.timestamp });
 const closedStatusRow = rowDecoder({ status: c.text });
-const contentRow = rowDecoder({ content: c.text.nullable() });
+const messageRow = rowDecoder({ id: c.text, content: c.text.nullable() });
 
 /** O turno que se fecha: o relato inteiro, ou so o id e o status (o turno que a API fecha sozinha). */
 type ClosingTurn = Pick<LocalChatTurnReport, "id" | "status"> & Partial<Omit<LocalChatTurnReport, "id" | "status">>;
@@ -88,6 +88,7 @@ export class SqliteLocalChats implements LocalChats {
 
     if (mark?.closed) return this.closedStatusOf(tx, taskId, turn.id);
     if (mark) {
+      await this.rewriteMessage(tx, taskId, turn, task.name);
       const current = task.status as AgentTaskStatus;
       if (turn.status === current || !canReportLocalTurn(current, turn.status)) return current as LocalChatTurnStatus;
       if (isFinalAgentStatus(turn.status)) await this.close(tx, taskId, turn);
@@ -106,6 +107,28 @@ export class SqliteLocalChats implements LocalChats {
     return turn.status;
   }
 
+  /**
+   * O turno aberto aceita a mensagem nova: o Claude Code junta num so turno as mensagens que esperavam na fila, e o
+   * desktop relata o texto inteiro. O titulo por codigo, se ainda e o da conversa, acompanha a primeira mensagem.
+   */
+  private async rewriteMessage(tx: Tx, taskId: string, turn: LocalChatTurnReport, name: string): Promise<void> {
+    const changed = await tx.get(sql`
+      SELECT id, content FROM task_entries
+      WHERE task_id = ${taskId} AND kind = 'message' AND role = 'user' AND data->>'turnId' = ${turn.id}`, messageRow);
+    if (!changed || changed.content === turn.message) return;
+    const first = await this.firstMessage(tx, taskId);
+    const codeTitled = first?.id === changed.id && !!first.content && name === chatRequestTitleOf(first.content);
+    await tx.execute(sql`UPDATE task_entries SET content = ${turn.message} WHERE id = ${changed.id}`);
+    await tx.execute(sql`
+      UPDATE tasks SET name = ${codeTitled ? chatRequestTitleOf(turn.message) : name}, updated_at = ${NOW} WHERE id = ${taskId}`);
+  }
+
+  private firstMessage(tx: Tx, taskId: string) {
+    return tx.get(sql`
+      SELECT id, content FROM task_entries WHERE task_id = ${taskId} AND kind = 'message' AND role = 'user' AND data->>'turnId' IS NOT NULL
+      ORDER BY id LIMIT 1`, messageRow);
+  }
+
   private async closedStatusOf(tx: Tx, taskId: string, turnId: string): Promise<LocalChatTurnStatus> {
     const closed = await tx.get(sql`
       SELECT data->>'status' AS status FROM task_entries
@@ -115,7 +138,8 @@ export class SqliteLocalChats implements LocalChats {
 
   /**
    * Fecha o turno aberto: a tarefa recebe o status e a situacao do fim e o turno ganha o rastro, a resposta e a marca do
-   * fim (as entradas nunca mudam, entao so entram aqui). Nao enfileira nada: nem o titulo pelo modelo.
+   * fim (essas entradas nunca mudam, entao so entram aqui; so a mensagem do turno aberto se reescreve). Nao enfileira
+   * nada: nem o titulo pelo modelo.
    */
   private async close(
     tx: Tx, taskId: string, turn: ClosingTurn, finishedAt?: Date,
@@ -157,9 +181,7 @@ export class SqliteLocalChats implements LocalChats {
 
   /** O titulo curto do desktop so vale enquanto o nome ainda e o por codigo: o que a pessoa deu vale mais. */
   private async retitle(tx: Tx, taskId: string, title: string): Promise<void> {
-    const first = await tx.get(sql`
-      SELECT content FROM task_entries WHERE task_id = ${taskId} AND kind = 'message' AND role = 'user' AND data->>'turnId' IS NOT NULL
-      ORDER BY id LIMIT 1`, contentRow);
+    const first = await this.firstMessage(tx, taskId);
     const task = await tx.get(sql`SELECT status, name FROM tasks WHERE id = ${taskId}`, taskRow);
     if (!first?.content || !task || task.name !== chatRequestTitleOf(first.content)) return;
     await tx.execute(sql`UPDATE tasks SET name = ${title.trim()}, updated_at = ${NOW} WHERE id = ${taskId} AND ${title.trim()} <> ''`);

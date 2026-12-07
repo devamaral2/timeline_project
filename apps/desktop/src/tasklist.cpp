@@ -180,10 +180,7 @@ void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generati
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         for (int i = int(m_pending.size()) - 1; i >= 0; --i) {
             const Pending &pending = m_pending[i];
-            bool listed = false;
-            for (const TaskItem &task : std::as_const(m_tasks))
-                listed = listed || (!pending.id.isEmpty() && task.id == pending.id);
-            if (listed || (pending.identifiedAt > 0 && now - pending.identifiedAt > kPendingGiveUpMs))
+            if (isListed(pending) || (pending.identifiedAt > 0 && now - pending.identifiedAt > kPendingGiveUpMs))
                 m_pending.removeAt(i);
         }
         m_anythingOpen = m_anythingOpen || !m_pending.isEmpty();
@@ -217,6 +214,12 @@ void TaskList::followWindow() {
         refresh();
 }
 
+// Whether the server already lists the task of a card started here.
+bool TaskList::isListed(const Pending &pending) const {
+    return !pending.id.isEmpty()
+           && std::any_of(m_tasks.cbegin(), m_tasks.cend(), [&pending](const TaskItem &task) { return task.id == pending.id; });
+}
+
 void TaskList::rebuild() {
     const QString needle = query();
     QVariantList now, continuous, later, done;
@@ -240,10 +243,7 @@ void TaskList::rebuild() {
     QVariantList runs;
     // The chats just started come first, "preparing", until the server lists them.
     for (const Pending &pending : std::as_const(m_pending)) {
-        bool listed = false;
-        for (const TaskItem &task : std::as_const(m_tasks))
-            listed = listed || (!pending.id.isEmpty() && task.id == pending.id);
-        if (!listed)
+        if (!isListed(pending))
             runs << QVariantMap{{"id", pending.id.isEmpty() ? pending.key : pending.id},
                                 {"title", pending.title},
                                 {"projectName", pending.projectName},

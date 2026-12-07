@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 
 #include "claudetranscript.h"
+#include "redaction.h"
 
 namespace {
 
@@ -33,8 +34,12 @@ QString clip(const QString &text) {
 
 QString firstLine(const QString &text) {
     QString line = text.section('\n', 0, 0).simplified();
-    if (line.size() > kMaxSummaryChars)
-        line = line.left(kMaxSummaryChars - 1).trimmed() + QChar(0x2026);
+    if (line.size() > kMaxSummaryChars) {
+        // This line is reported for a local chat: the secrets go before the cut, which could halve one.
+        line = redactSecrets(line);
+        if (line.size() > kMaxSummaryChars)
+            line = line.left(kMaxSummaryChars - 1).trimmed() + QChar(0x2026);
+    }
     return line;
 }
 

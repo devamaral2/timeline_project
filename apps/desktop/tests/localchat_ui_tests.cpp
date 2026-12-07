@@ -1,3 +1,5 @@
+#include <QElapsedTimer>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -126,7 +128,7 @@ private slots:
         const FakeApiClient::LocalReport first = l.h.api.localReports().first();
         QCOMPARE(first.sessionId, l.sessionId());
         QCOMPARE(first.report.projectId, kCasa.id);
-        QCOMPARE(first.report.title, QString("arrume o portao"));
+        QVERIFY(first.report.title.isEmpty()); // no name given: the API titles it
         QCOMPARE(first.report.turns.first().message, QString("arrume o portao"));
 
         l.process()->playThroughResult();
@@ -187,6 +189,28 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 
+    // Story 20, the assistant's route too: a new chat does not offer the server's Claude there either.
+    void theAssistantRouteOffersNoServerClaudeInANewChat() {
+        Local l;
+        l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
+            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"},
+                 {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
+                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+        l.start();
+        QCOMPARE(l.h.chat.route(), QString("steps"));
+        QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
+        QCOMPARE(l.h.chat.modelChoice().value("model").toString(), QString("qwen/q"));
+        l.h.chat.chooseModel("anthropic", "claude-opus-5-5");
+        l.h.chat.setDraft("oi");
+        l.h.chat.send();
+        QTRY_COMPARE(l.h.api.callCount("sendRequest"), 1);
+        QVariantMap sent;
+        for (const FakeApiClient::Call &call : l.h.api.calls())
+            if (call.method == "sendRequest")
+                sent = call.args;
+        QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("qwen/q"));
+    }
+
     // Story 20: the Claude of model mode runs on the server, and the desktop does not offer it.
     void withoutAFolderTheModelRouteOffersNoServerClaude() {
         Local l;
@@ -195,7 +219,7 @@ private slots:
                  {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
                  "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
-        QTRY_COMPARE(l.h.chat.modelChoices().size(), 3); // the assistant's own model is another matter
+        QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
         l.h.chat.chooseRoute("model");
         QCOMPARE(l.h.chat.modelChoices().size(), 1);
         QCOMPARE(l.h.chat.modelChoice().value("model").toString(), QString("qwen/q"));
@@ -217,7 +241,8 @@ private slots:
             R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"}],
                  "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
-        QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
+        QTRY_VERIFY(!l.h.chat.routes().at(2).toMap().value("available").toBool()); // "model", once the options are in
+        QVERIFY(l.h.chat.modelChoices().isEmpty()); // nothing but its Claude: the assistant picks its own
         l.h.chat.chooseRoute("model");
         QCOMPARE(l.h.chat.route(), QString("steps"));
         for (const QVariant &route : l.h.chat.routes())
@@ -326,7 +351,7 @@ private slots:
         QCOMPARE(l.h.api.callCount("reportLocalChat"), over); // nothing open, nothing to say
     }
 
-    void closingTheTabOfARunningTurnCancelsIt() {
+    void closingTheTabOfARunningTurnInterruptsIt() {
         Local l;
         l.start();
         l.open();
@@ -336,7 +361,81 @@ private slots:
         const QString session = l.sessionId();
         l.h.chat.closeActiveTab();
         l.h.chat.confirmClose();
-        QTRY_VERIFY(l.h.api.localTurnStatuses(session).value(0).endsWith(":cancelled"));
+        QTRY_VERIFY(l.h.api.localTurnStatuses(session).value(0).endsWith(":interrupted")); // `cancelled` is only Esc
+    }
+
+    // "Try again" sends the message once more: that turn is of the same chat task.
+    void aTurnTriedAgainIsReportedToo() {
+        Local l;
+        l.start();
+        l.open();
+        l.send("oi");
+        l.process()->playUntilResult();
+        QTRY_COMPARE(l.held(), QStringList{"running"});
+        l.process()->finish(137);
+        QTRY_COMPARE(l.held(), QStringList{"interrupted"});
+        l.h.chat.retryClaude();
+        QTRY_COMPARE(l.h.claudeCode.processes().size(), 2);
+        QTRY_VERIFY(l.process()->userTexts().contains("oi"));
+        QTRY_COMPARE(l.held(), (QStringList{"interrupted", "running"}));
+        l.process()->playThroughResult();
+        QTRY_COMPARE(l.held(), (QStringList{"interrupted", "completed"}));
+    }
+
+    // Messages the CLI takes together are one turn: the API learns all of their text.
+    void messagesRunAsOneTurnAreReportedWithAllTheirText() {
+        Local l;
+        l.start();
+        l.open();
+        l.send("oi");
+        l.process()->playThroughResult();
+        QTRY_COMPARE(l.held(), QStringList{"completed"});
+        // A turn runs, two more wait behind it, and the CLI takes both at once.
+        l.send("um");
+        l.send("dois");
+        l.send("tres");
+        const QStringList uuids = l.process()->userUuids();
+        const auto lifecycle = [&](const QString &uuid, const QString &state) {
+            l.process()->emitLine({{"type", "command_lifecycle"}, {"command_uuid", uuid}, {"state", state}});
+        };
+        l.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"is_error", false}, {"num_turns", 1}});
+        lifecycle(uuids.value(2), "started");
+        lifecycle(uuids.value(3), "started");
+        QTRY_COMPARE(l.held(), (QStringList{"completed", "completed", "running"}));
+        QTRY_COMPARE(l.h.api.localTurnTexts(l.sessionId()).value(2), QString("dois\ntres"));
+    }
+
+    // A name the person gave is the only title the desktop sends: without one the API titles the task itself.
+    void onlyANameThePersonGaveIsSentAsTheTitle() {
+        Local l;
+        l.start();
+        l.open();
+        l.send("por favor, arrume o portao");
+        QTRY_COMPARE(l.held(), QStringList{"running"});
+        QVERIFY(l.h.api.localReports().first().report.title.isEmpty());
+        QVERIFY(!l.h.api.localReports().first().report.toJson().contains("title"));
+    }
+
+    // `/clear` makes the process another conversation: the one it leaves has nothing left running.
+    void clearEndsTheTurnsOfTheConversationItLeaves() {
+        Local l(CLAUDE_STREAM("g_slash_clear"));
+        l.h.localChats.setHeartbeatInterval(40);
+        l.start();
+        l.open();
+        const QString before = l.sessionId();
+        l.send("Reply with exactly: pong");
+        l.process()->playThroughResult();
+        QTRY_COMPARE(l.held(), QStringList{"completed"});
+        l.h.chat.setDraft("/clear"); // typed in the box, Return would take from the `/` list
+        l.h.chat.send();
+        QTRY_VERIFY(l.process()->userTexts().contains("/clear"));
+        l.process()->playThroughResult();
+        QTRY_VERIFY(l.h.chat.claudeLive(before) == nullptr);
+        QTRY_COMPARE(l.held(), (QStringList{"completed", "completed"}));
+        QVERIFY(!l.h.localChats.hasOpenTurn(before));
+        const int sent = l.h.api.callCount("reportLocalChat");
+        QTest::qWait(150);
+        QCOMPARE(l.h.api.callCount("reportLocalChat"), sent); // no sign of life for a turn that is over
     }
 
     void secretsDoNotLeaveTheComputerInWhatIsReported() {
@@ -346,9 +445,88 @@ private slots:
         l.send("use sk-abcdefghij0123456789 here");
         QTRY_COMPARE(l.held(), QStringList{"running"});
         QCOMPARE(l.h.api.localReports().first().report.turns.first().message, QString("use *** here"));
-        QCOMPARE(l.h.api.localReports().first().report.title, QString("use *** here"));
         // What went to `claude` is untouched.
         QVERIFY(l.process()->userTexts().contains("use sk-abcdefghij0123456789 here"));
+    }
+
+    // The same rules as the API (`redactSecrets`), case by case from the list both sides read.
+    void theRedactionIsTheOneOfTheApi() {
+        QFile file(QFINDTESTDATA("../../../packages/contracts/src/tasks/local-chat-redaction.vectors.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonArray cases = QJsonDocument::fromJson(file.readAll()).array();
+        QVERIFY(!cases.isEmpty());
+        const auto joined = [](const QJsonValue &value) {
+            QString text;
+            for (const QJsonValue &part : value.toArray())
+                text += part.toString();
+            return text;
+        };
+        for (const QJsonValue &value : cases) {
+            const QJsonObject item = value.toObject();
+            QCOMPARE(LocalChatReporter::redacted(joined(item.value("input"))), joined(item.value("expected")));
+        }
+    }
+
+    // A summary is cut for the screen and for the API: a secret is taken out before the cut, never halved by it.
+    void aLongToolSummaryDoesNotLeaveHalfASecret() {
+        const QString command = QString(120, 'x') + " sk-abcdefghij0123456789abcdefghij";
+        const TraceEntry entry = claudeToolPreview("Bash", {{"command", command}}, {});
+        QVERIFY2(!entry.summary.contains("sk-"), qPrintable(entry.summary));
+    }
+
+    // A refusal for good (400, 403) ends the conversation's reporting: no card left "preparing", nothing sent again.
+    void aRefusedReportLeavesNoCardAndIsNotSentAgain_data() {
+        QTest::addColumn<int>("kind");
+        QTest::addColumn<int>("status");
+        QTest::newRow("400") << int(ApiError::Invalid) << 400;
+        QTest::newRow("403") << int(ApiError::Forbidden) << 403;
+    }
+    void aRefusedReportLeavesNoCardAndIsNotSentAgain() {
+        QFETCH(int, kind);
+        QFETCH(int, status);
+        Local l;
+        l.h.localChats.setHeartbeatInterval(40);
+        l.start();
+        l.h.workspace.setExecDrawerExpanded(true);
+        l.open();
+        l.h.api.failNext("reportLocalChat", {ApiError::Kind(kind), status, 0, "no"}, 1000);
+        l.send("oi");
+        QTRY_VERIFY(l.h.api.callCount("reportLocalChat") >= 1);
+        QTRY_COMPARE(l.h.find("executionDrawer")->property("total").toInt(), 0);
+        const int sent = l.h.api.callCount("reportLocalChat");
+        QTest::qWait(150);
+        l.process()->playThroughResult();
+        QTest::qWait(150);
+        QCOMPARE(l.h.api.callCount("reportLocalChat"), sent);
+        QCOMPARE(l.h.localChats.unsent(), 0);
+    }
+
+    void aTimedOutRequestIsSentAgain() {
+        Local l;
+        l.h.localChats.setRetryInterval(30);
+        l.start();
+        l.open();
+        l.h.api.failNext("reportLocalChat", {ApiError::Invalid, 408, 0, {}});
+        l.send("oi");
+        QTRY_COMPARE(l.held(), QStringList{"running"});
+    }
+
+    // What the server asked to be waited for is waited for, whatever happens in the chat meanwhile.
+    void aRateLimitIsWaitedOutEvenWhenTheTurnChanges() {
+        Local l;
+        l.h.localChats.setRetryInterval(30);
+        l.start();
+        l.open();
+        l.h.api.failNext("reportLocalChat", {ApiError::RateLimited, 429, 1, {}});
+        l.send("oi");
+        QTRY_COMPARE(l.h.api.callCount("reportLocalChat"), 1);
+        QElapsedTimer waited;
+        waited.start();
+        l.process()->playThroughResult();
+        QTest::qWait(200);
+        QCOMPARE(l.h.api.callCount("reportLocalChat"), 1);
+        QTRY_COMPARE(l.held(), QStringList{"completed"});
+        QVERIFY(waited.elapsed() >= 700);
     }
 
     // ---- The card ----

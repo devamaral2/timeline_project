@@ -5,6 +5,8 @@ import type { LocalChatReport } from "@repo/contracts";
  * mais os formatos de chave mais comuns que uma ferramenta pode ler e imprimir. O desktop ja redige antes de enviar; a API
  * redige de novo porque nao pode depender do cliente. Troca por `***`; nao cobre um segredo arbitrario sem formato.
  * Age so no texto livre (mensagem, resposta, rastro, titulo), nunca em status, ids, modelo ou esforco.
+ * O desktop aplica as mesmas regras (`apps/desktop/src/redaction.cpp`); os dois lados sao conferidos pelos casos de
+ * `packages/contracts/src/tasks/local-chat-redaction.vectors.json`.
  */
 const REDACTION = "***";
 
@@ -25,8 +27,11 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
 ];
 
-/** `NOME_DO_SEGREDO=valor` ou `nome: valor` quando o nome diz que e um segredo: o valor sai, o nome fica. */
-const ASSIGNED_SECRET = /\b([A-Za-z0-9_]*(?:API_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|SENHA)[A-Za-z0-9_]*)(\s*[=:]\s*)(?:"[^"\n]*"|'[^'\n]*'|[^\s"',;]+)/gi;
+/**
+ * `NOME_DO_SEGREDO=valor` ou `nome: valor` (tambem `"nome": valor`) quando o nome diz que e um segredo (qualquer um com
+ * KEY, TOKEN, SECRET, PASSWORD, PASSWD ou SENHA): o valor sai, o nome fica.
+ */
+const ASSIGNED_SECRET = /\b([A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|SENHA)[A-Za-z0-9_]*)(["']?\s*[=:]\s*)(?:"[^"\n]*"|'[^'\n]*'|[^\s"',;]+)/gi;
 
 export function redactSecrets(text: string): string {
   let out = text;

@@ -199,6 +199,17 @@ test("o chat local abre em leitura: as mensagens e respostas em ordem, a rota no
   expect(api.calls.some((call) => call.method === "POST")).toBe(false);
 });
 
+// So o computador de origem cancela (Esc): a API responde 409, entao aqui nao ha o que oferecer.
+test("um chat local rodando nao oferece Cancelar pedido", async () => {
+  await openLocal({
+    status: "running", situation: undefined,
+    turns: [LOCAL_TURNS[0] as RequestTurnDto, { ...(LOCAL_TURNS[1] as RequestTurnDto), status: "running", message: undefined, finishedAt: undefined }],
+  });
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "Aguardando a resposta" })).toBeDisabled());
+  expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
+});
+
 test("no chat local a situacao continua mudando: Guardar grava na API", async () => {
   await openLocal();
 

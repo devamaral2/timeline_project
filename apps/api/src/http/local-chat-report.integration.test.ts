@@ -172,6 +172,34 @@ describe("o relato é idempotente e não duplica turnos", () => {
   });
 });
 
+describe("a mensagem do turno aberto acompanha o que o Claude Code juntou nele", () => {
+  test("o turno aberto aceita a mensagem nova, até no relato que o fecha, e o título por código a segue", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn({ message: "Corrija o teste" }));
+
+    await report(user, sessionId, { turns: [{ ...first, message: "Corrija o teste\ne rode o lint" }] });
+
+    const open = await requestOf(user, taskId);
+    expect(open.turns?.map((item) => item.text)).toEqual(["Corrija o teste\ne rode o lint"]);
+
+    await report(user, sessionId, { turns: [{ ...first, message: "Corrija o teste\ne rode o lint\ne o typecheck", status: "completed", answer: "Feito." }] });
+
+    const closed = await requestOf(user, taskId);
+    expect(closed.turns?.map((item) => item.text)).toEqual(["Corrija o teste\ne rode o lint\ne o typecheck"]);
+    await report(user, sessionId, { title: "Teste e lint", turns: [{ ...first, status: "completed" }] });
+    expect((await taskOf(user, taskId)).name).toBe("Teste e lint");
+  });
+
+  test("a mensagem de um turno fechado não muda", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn({ message: "Primeira", status: "completed" }));
+
+    await report(user, sessionId, { turns: [{ ...first, message: "Outra coisa" }] });
+
+    expect((await requestOf(user, taskId)).turns?.map((item) => item.text)).toEqual(["Primeira"]);
+  });
+});
+
 describe("o status do turno segue a tabela de transições", () => {
   test("do aberto vai a esperando e volta a rodando, e a tarefa acompanha", async () => {
     const user = newUser();

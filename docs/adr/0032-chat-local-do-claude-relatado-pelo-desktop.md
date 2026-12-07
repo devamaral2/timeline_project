@@ -39,7 +39,9 @@ pessoa quer o chat com o `claude` local como uma tarefa de chat qualquer: na lis
    enquanto ele ainda é o título por código, como o `chat-title` do modelo: o nome que a pessoa deu vale mais. A resposta é
    `{ taskId, created, turns: [{ id, status }] }`, com o status que a **API** guarda de cada turno do corpo (o desktop o lê
    para saber que um turno foi fechado do lado de cá). Reenviar o mesmo corpo é seguro e não duplica turnos; um turno que não
-   vem no corpo nunca é apagado.
+   vem no corpo nunca é apagado. Enquanto o turno está **aberto**, a `message` nova substitui a guardada (o Claude Code junta
+   num só turno as mensagens que esperavam na fila, e o desktop relata o texto inteiro); o título por código acompanha a
+   primeira mensagem. A do turno fechado não muda. O desktop só manda `title` quando a pessoa deu um nome à sessão.
 4. **Status: a tabela da ADR 0023, com um acréscimo local.** O turno aberto só anda pela tabela de transições, e o fechado
    nunca reabre: o relato atrasado (a repetição depois de falha de rede) de um turno final responde **200** com o status
    guardado e não muda nada (não é 410 como no deploy: a conversa continua legítima, o desktop não pode parar de relatá-la). Do
@@ -55,8 +57,8 @@ pessoa quer o chat com o `claude` local como uma tarefa de chat qualquer: na lis
 6. **O fim do turno grava as mesmas entradas dos outros turnos**: a mensagem da pessoa (aberta ao nascer o turno), e, só no
    fim, os pensamentos do rastro (`thought` com `data.trace`: ferramenta e resumo curto, nunca a saída inteira), o cabeçalho
    `trace` com `route: "local"` e os campos (Modelo, Esforço, Tokens de entrada, Tokens de saída, Custo (USD)), a resposta de
-   texto e a marca `result` `{type: "turn", status, route: "local", model: null}` (`errorCode: "cancelled"` no Esc). As entradas
-   nunca mudam, então o texto e o rastro só entram no fim. Por isso `GET /api/requests/:id` devolve os turnos locais sem
+   texto e a marca `result` `{type: "turn", status, route: "local", model: null}` (`errorCode: "cancelled"` no Esc). Fora a
+   mensagem do turno aberto (item 3), as entradas nunca mudam, então o texto e o rastro só entram no fim. Por isso `GET /api/requests/:id` devolve os turnos locais sem
    leitor próprio: `answeredBy` é `{provider: "anthropic", model}` (o modelo do campo "Modelo" do rastro) e os passos saem do
    rastro, como no Hermes. A situação do fim é a da ADR 0026 (Revisada com "Pular revisão" ligada e o turno concluído, Para
    revisar nos demais fins, Guardada se a conversa está guardada).
@@ -73,7 +75,9 @@ pessoa quer o chat com o `claude` local como uma tarefa de chat qualquer: na lis
 10. **Redação no servidor.** O desktop redige antes de enviar, mas a API não pode depender do cliente: `redactSecrets` troca por
     `***` a chave de dispositivo `bdk_...`, `Bearer <token>`, blocos de chave privada PEM, tokens do 1Password (`ops_...`), chaves
     `sk-...` (OpenAI, Anthropic, OpenRouter), GitHub (`ghp_...`, `github_pat_...`), Slack, AWS (`AKIA...`), Google (`AIza...`), JWT e o
-    valor de `NOME_DO_SEGREDO=valor` quando o nome diz `KEY`, `TOKEN`, `SECRET`, `PASSWORD` ou `SENHA`. Age só no texto livre
+    valor de `NOME_DO_SEGREDO=valor` ou `nome: valor` quando o nome contém `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD` ou
+    `SENHA`. O desktop aplica as mesmas regras antes de cortar, guardar ou enviar um texto (os casos comuns aos dois estão em
+    `packages/contracts/src/tasks/local-chat-redaction.vectors.json`). Age só no texto livre
     (mensagem, resposta, ferramenta e resumo do rastro, título), nunca em status, ids, modelo e esforço. É a redação do deploy
     (ADR 0031, item 19) mais os formatos comuns; **não cobre um segredo sem formato** que uma ferramenta tenha lido e a
     resposta repita.

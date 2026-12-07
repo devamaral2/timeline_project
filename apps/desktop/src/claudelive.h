@@ -55,8 +55,9 @@ public:
     // `images` go with it as image blocks ahead of the text (ticket 276); the text then carries
     // their "[Image #n]" markers, which the caller writes.
     QString send(const QString &text, const QList<ClaudeImage> &images = {});
-    // The text of the last message again (after an error), as a new message.
-    void retry();
+    // The text of the last message again (after an error), as a new message. Returns what was sent,
+    // [{uuid, text}] in order.
+    QList<QPair<QString, QString>> retry();
     // Stops the running turn; the process stays. Queued messages run next.
     void interrupt();
     // Withdraws a queued message that did not start yet.

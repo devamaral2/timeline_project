@@ -110,6 +110,40 @@ private slots:
         QCOMPARE(rig.live->state(), QString("running"));
     }
 
+    // A turn's `modelUsage` has one entry per model that was called, background ones too (a small one for
+    // titles): the model of the turn is the one that answered it, not the first name in the object.
+    void theModelOfATurnIsTheOneThatAnsweredIt_data() {
+        QTest::addColumn<bool>("announced");
+        QTest::newRow("the model of the answer") << true;
+        QTest::newRow("nobody said: the one that wrote the most") << false;
+    }
+    void theModelOfATurnIsTheOneThatAnsweredIt() {
+        QFETCH(bool, announced);
+        Rig rig;
+        rig.live->send("oi");
+        if (announced)
+            rig.process()->emitLine({{"type", "assistant"}, {"message", QJsonObject{{"model", "claude-opus-5-5"}, {"content", "pronto"}}}});
+        const auto model = [](int output, int window) { return QJsonObject{{"outputTokens", output}, {"contextWindow", window}}; };
+        // When the answer names it, even a background model that wrote more does not take its place.
+        rig.process()->emitLine({{"type", "result"}, {"subtype", "success"}, {"is_error", false}, {"num_turns", 1},
+                                 {"modelUsage", QJsonObject{{"claude-haiku-5-5", model(announced ? 5000 : 3, 200000)},
+                                                            {"claude-opus-5-5", model(900, 1000000)}}}});
+        QTRY_VERIFY(!rig.live->running());
+        QCOMPARE(rig.live->usage().value("model").toString(), QString("claude-opus-5-5"));
+        QCOMPARE(rig.live->usage().value("contextWindow").toLongLong(), 1000000);
+    }
+
+    // The end of stderr is kept: a secret the cut would halve is taken out before it.
+    void theKeptEndOfStderrDoesNotHoldHalfASecret() {
+        Rig rig;
+        rig.live->send("oi");
+        const QString value = "abcdefghij0123456789abcdefghij";
+        rig.process()->emitStderr("DEPLOY_TOKEN=" + value + QString(1980, '.'));
+        rig.process()->finish(1);
+        QTRY_VERIFY(!rig.live->running());
+        QVERIFY2(!rig.live->error().value("detail").toString().contains("0123456789"), "half a secret was kept");
+    }
+
     void theEndOfATurnRecordsStatusUsageAndCost() {
         Rig rig(CLAUDE_STREAM("a_plain_text"));
         rig.live->send("Reply with exactly: pong");
