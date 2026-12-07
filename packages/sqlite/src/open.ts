@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { SqliteDatabase } from "./database";
 import { migrateDatabase, type Migration } from "./migrate";
 
@@ -28,9 +28,14 @@ export function openMigratedDatabase(path: string, options: OpenMigratedOptions)
         const [first] = pending;
         if (!first) throw new Error("beforeApply foi chamado sem migrations pendentes");
         const base = `${path}.antes-de-${first.name.replace(/\.sql$/, "")}`;
-        // `VACUUM INTO` nao sobrescreve: uma tentativa anterior que falhou ja deixou a copia dela.
-        const target = existsSync(`${base}.sqlite`) ? `${base}-${Date.now()}.sqlite` : `${base}.sqlite`;
-        database.handle.prepare("VACUUM INTO ?").run(target);
+        // Uma migration que falha e tentada a cada subida do pod, e o disco nao aguenta uma copia por tentativa: ficam a
+        // da primeira, que nunca e sobrescrita, e a da ultima. `VACUUM INTO` nao sobrescreve, e uma copia interrompida
+        // nao pode passar por boa: grava num arquivo a parte e renomeia.
+        const target = existsSync(`${base}.sqlite`) ? `${base}-ultima.sqlite` : `${base}.sqlite`;
+        const partial = `${target}.parcial`;
+        rmSync(partial, { force: true });
+        database.handle.prepare("VACUUM INTO ?").run(partial);
+        renameSync(partial, target);
         options.log?.(`Copia do banco antes das migrations: ${target}`);
       },
     });

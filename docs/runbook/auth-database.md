@@ -17,7 +17,8 @@ faz uma escrita esperar a outra, inclusive entre processos.
 
 O auth aplica as migrations pendentes ao abrir o banco, depois de copiar o arquivo para
 `<arquivo>.antes-de-<migration>.sqlite`. Em produção isso acontece a cada subida do pod; não há passo de migração no
-deploy. Para rodar sem subir o servidor:
+deploy. Se a migration falha e é tentada de novo, a primeira cópia fica como está e uma segunda,
+`…-ultima.sqlite`, é substituída a cada tentativa. O mesmo vale para a API. Para rodar sem subir o servidor:
 
 ```bash
 pnpm --filter @repo/auth run db:migrate
