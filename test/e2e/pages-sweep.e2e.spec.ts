@@ -137,6 +137,7 @@ const CASES: PageCase[] = [
   { route: "/mockups/lista-tarefas", as: "visitor", open: () => "/mockups/lista-tarefas", ready: (page) => expect(page.getByRole("heading", { level: 1 })).toBeVisible() },
   // As de /mockups/tarefas usam o AppShell, que pergunta a sessão: abertas por quem está logado, como no uso normal.
   { route: "/mockups/tarefas", as: "owner", open: () => "/mockups/tarefas", ready: (page) => expect(mainContent(page)).toBeVisible() },
+  { route: "/mockups/tarefas/agenda-card", as: "owner", open: () => "/mockups/tarefas/agenda-card", ready: (page) => expect(page.getByRole("region", { name: "Opções de card da agenda" })).toBeVisible() },
   { route: "/mockups/tarefas/almoco", as: "owner", open: () => "/mockups/tarefas/almoco", ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Almoço" })).toBeVisible() },
   { route: "/mockups/tarefas/detalhe", as: "owner", open: () => "/mockups/tarefas/detalhe", ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Reunião de planejamento" })).toBeVisible() },
   { route: "/mockups/tarefas/notas", as: "owner", open: () => "/mockups/tarefas/notas", ready: (page) => expect(mainContent(page)).toBeVisible() },
