@@ -10,9 +10,9 @@ import org.junit.Test
 
 /** O projeto que o cartão, a tarefa e o pedido trazem (spec 51): o app o lê do contrato, sem inventar `diario`. */
 class TaskProjectDtoTest {
-    private val timeline = Project(id = "project-timeline", name = "timeline_project", personal = false)
-    private val skills = Project(id = "project-skills", name = "agent-skills", personal = false)
-    private val personal = Project(id = "project-personal", name = "diario", personal = true)
+    private val timeline = Project(id = "project-timeline", name = "timeline_project", personal = false, glyph = "sun", hue = 227)
+    private val skills = Project(id = "project-skills", name = "agent-skills", personal = false, glyph = "cluster", hue = 338)
+    private val personal = Project(id = "project-personal", name = "diario", personal = true, glyph = "wave")
 
     @Test
     fun `a card of the agenda page carries its project`() {

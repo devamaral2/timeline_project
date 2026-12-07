@@ -4,7 +4,7 @@ import { dayKeyOf, TIMELINE_TIME_ZONE, weekday } from "@repo/timeline";
 import { formatDecimal, MONTHS } from "@/lib/tasks/task-detail-format";
 
 /**
- * O que a tela de um treino do relógio mostra (ADR 0034): funções puras, para o Android copiar a regra linha a linha.
+ * O que a tela de um treino do relógio mostra (ADR 0035): funções puras, para o Android copiar a regra linha a linha.
  * Só entra o que o relógio informou; seção sem dado não existe.
  */
 

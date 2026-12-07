@@ -7,7 +7,10 @@
   "project": {
     "id": "project-personal",
     "name": "diario",
-    "personal": true
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
   },
   "sessionId": "req-first",
   "createdAt": "2026-09-14T15:01:00.000Z",

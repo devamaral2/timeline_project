@@ -7,7 +7,6 @@
     "lint": "./gradlew ktlintCheck lintDebug",
     "test": "tsx --tsconfig ../../scripts/mobile/tsconfig.json ../../scripts/mobile/generate-fixtures.ts && ./gradlew testDebugUnitTest",
     "build": "./gradlew assembleDebug",
-    "generate:theme": "tsx ../../scripts/mobile/generate-theme.ts",
-    "generate:glyphs": "tsx ../../scripts/mobile/generate-project-glyphs.ts"
+    "generate:theme": "tsx ../../scripts/mobile/generate-theme.ts"
   }
 }

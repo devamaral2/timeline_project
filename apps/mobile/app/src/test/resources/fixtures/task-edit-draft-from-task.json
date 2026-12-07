@@ -12,7 +12,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -60,7 +63,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     }
   },
@@ -76,7 +82,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T03:00:00.000Z",
       "estimatedFinishAt": "2026-09-14T03:00:00.000Z",
@@ -111,7 +120,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     }
   },
@@ -128,7 +140,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-01T12:00:00.000Z",
       "estimatedFinishAt": "2026-11-30T12:00:00.000Z",
@@ -167,7 +182,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     }
   },
@@ -184,7 +202,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-13T15:00:00.000Z",
       "finishedAt": "2026-09-13T20:00:00.000Z",
@@ -219,7 +240,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     }
   },
@@ -236,7 +260,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "longRunning": false,
       "notifyOffsetsMinutes": [],
@@ -269,7 +296,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     }
   },
@@ -286,7 +316,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-23T13:30:00.000Z",
       "estimatedFinishAt": "2026-09-23T14:30:00.000Z",
@@ -335,7 +368,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     }
   },
@@ -352,7 +388,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T21:30:00.000Z",
       "longRunning": false,
@@ -386,7 +425,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       }
     }
   },
@@ -403,7 +445,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-23T13:30:00.000Z",
       "estimatedFinishAt": "2026-09-23T14:30:00.000Z",
@@ -452,7 +497,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       }
     }
   }

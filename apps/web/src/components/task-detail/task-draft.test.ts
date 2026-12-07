@@ -1,6 +1,7 @@
 import type { ProjectDto, TaskArtifactDto, TaskDto } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { taskFixture } from "@/test/fake-api/tasks";
+import { projectFixture } from "@/test/project-fixture";
 import { buildCreateTaskInput, buildTaskPatch, draftFromTask, emptyTaskDraft, instantFromDraft, rebaseDraft, validateTaskDraft } from "./task-draft";
 
 describe("emptyTaskDraft e buildCreateTaskInput", () => {
@@ -51,7 +52,7 @@ describe("emptyTaskDraft e buildCreateTaskInput", () => {
   });
 });
 
-const BRAID: ProjectDto = { id: "project-braid", name: "braid", personal: false };
+const BRAID: ProjectDto = projectFixture("project-braid", "braid");
 
 /** 10:00 em São Paulo: o relógio da edição não entra no corpo, só o instante de conclusão. */
 const NOW = new Date("2026-11-14T13:00:00.000Z");
@@ -463,14 +464,14 @@ describe("projeto", () => {
   it("a criação só manda projectId quando a pessoa escolheu um projeto que não é o personal", () => {
     expect(buildCreateTaskInput({ ...emptyTaskDraft("Treino"), project: BRAID }, NOW)).toMatchObject({ projectId: "project-braid" });
     expect(buildCreateTaskInput(emptyTaskDraft("Treino"), NOW)).not.toHaveProperty("projectId");
-    const personal: ProjectDto = { id: "project-personal", name: "diario", personal: true };
+    const personal: ProjectDto = projectFixture("project-personal", "diario", true);
     expect(buildCreateTaskInput({ ...emptyTaskDraft("Treino"), project: personal }, NOW)).not.toHaveProperty("projectId");
   });
 
   it("trocar de projeto manda o id, voltar ao personal manda null e deixar como está não manda nada", () => {
     const inBraid = training({ project: BRAID });
-    const personal: ProjectDto = { id: "project-personal", name: "diario", personal: true };
-    const other: ProjectDto = { id: "project-other", name: "outro", personal: false };
+    const personal: ProjectDto = projectFixture("project-personal", "diario", true);
+    const other: ProjectDto = projectFixture("project-other", "outro");
 
     expect(buildTaskPatch(inBraid, { ...draftFromTask(inBraid), project: other }, NOW)).toEqual({ expectedRevision: 3, projectId: "project-other" });
     expect(buildTaskPatch(inBraid, { ...draftFromTask(inBraid), project: personal }, NOW)).toEqual({ expectedRevision: 3, projectId: null });
@@ -483,6 +484,6 @@ describe("projeto", () => {
     const movedElsewhere = training({ revision: 4, project: BRAID });
 
     expect(rebaseDraft(draftFromTask(before), before, movedElsewhere).project).toEqual(BRAID);
-    expect(rebaseDraft({ ...draftFromTask(before), project: { id: "p9", name: "escolhido", personal: false } }, before, movedElsewhere).project).toMatchObject({ id: "p9" });
+    expect(rebaseDraft({ ...draftFromTask(before), project: projectFixture("p9", "escolhido") }, before, movedElsewhere).project).toMatchObject({ id: "p9" });
   });
 });

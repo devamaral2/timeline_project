@@ -74,7 +74,7 @@ function Zones({ zones }: { zones: WorkoutView["zones"] }) {
 }
 
 /**
- * O treino do relógio no detalhe do artefato (ADR 0034): a data e o horário, o número principal, três métricas e as
+ * O treino do relógio no detalhe do artefato (ADR 0035): a data e o horário, o número principal, três métricas e as
  * seções que o relógio informou. Caminhada ou corrida, esteira e treino livre usam a mesma tela; o que muda é o dado.
  */
 export function WorkoutSession({ type, data }: { type: WorkoutSessionArtifactType; data: WalkingRunningData | TreadmillData | FreeTrainingData }) {

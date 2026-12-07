@@ -9,6 +9,7 @@ import type {
   RequestRoute,
   RequestScreenContext,
 } from "@repo/contracts";
+import { toProjectDto } from "../../../../api-core/dto/project.dto";
 import type { RequestAgent } from "../../../../api-core/requests/request-steps";
 import type {
   DispatchRecord,
@@ -20,9 +21,10 @@ import type {
   StepThought,
 } from "../../../../api-core/requests/request-store";
 import { isChatKind } from "../../../../domain/agent-status";
-import { PROJECT_COLORS, PROJECT_GLYPHS, type Situation } from "../../../../domain";
+import type { Situation } from "../../../../domain";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import { tasks } from "../../database/tables";
+import { toProjectRef } from "../../projects/sqlite-project.query";
 import { type EntryRow } from "./request-entries";
 import { turnsOf } from "./request-turns";
 
@@ -42,8 +44,10 @@ export const requestRow = rowDecoder({
   projectId: c.text,
   projectName: c.text,
   projectPersonal: c.boolean,
-  projectGlyph: c.oneOf(PROJECT_GLYPHS).nullable(),
-  projectColor: c.oneOf(PROJECT_COLORS).nullable(),
+  projectGlyph: c.text,
+  projectGlyphChosen: c.boolean,
+  projectHue: c.integer.nullable(),
+  projectColor: c.text.nullable(),
 });
 export type RequestRow = ReturnType<typeof requestRow.decode>;
 export type StepRow = ReturnType<typeof stepRow.decode>;
@@ -64,7 +68,7 @@ export const REQUEST_SELECT = sql`
   SELECT e.id AS id, e.user_id AS "userId", e.kind AS kind, e.status AS status, e.situation AS situation, e.name AS name,
     e.data AS data, e.created_at AS "createdAt", e.updated_at AS "updatedAt", e.finished_at AS "finishedAt",
     s.from_task_id AS "sessionId", p.id AS "projectId", p.name AS "projectName", p.personal AS "projectPersonal",
-    p.glyph AS "projectGlyph", p.color AS "projectColor"
+    p.glyph AS "projectGlyph", p.glyph_chosen AS "projectGlyphChosen", p.hue AS "projectHue", p.color AS "projectColor"
   FROM tasks e
   JOIN projects p ON p.id = e.project_id
   LEFT JOIN task_task_relation s ON s.to_task_id = e.id AND s.relation = 'follow_up'`;
@@ -146,13 +150,15 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     route: data.route ?? "steps",
     status,
     title: row.name,
-    project: {
+    project: toProjectDto(toProjectRef({
       id: row.projectId,
       name: row.projectName,
       personal: row.projectPersonal,
-      ...(row.projectGlyph ? { glyph: row.projectGlyph } : {}),
-      ...(row.projectColor ? { color: row.projectColor } : {}),
-    },
+      glyph: row.projectGlyph,
+      glyphChosen: row.projectGlyphChosen,
+      hue: row.projectHue,
+      color: row.projectColor,
+    })),
     ...(situation ? { situation: situation as Situation } : {}),
     ...(isChatKind(row.kind) ? { skipReview, bookmarked } : {}),
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",

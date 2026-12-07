@@ -21,6 +21,7 @@ import {
   workoutSessionResultSchema,
   whatsappSummaryInputSchema,
   projectSchema,
+  projectMarkCatalogSchema,
   setTaskSituationInputSchema,
   transcriptionDeliveryInputSchema,
   transcriptionDeliveryResultSchema,
@@ -111,6 +112,7 @@ export const documentedSchemas = {
   ProjectDetail: projectDetailSchema,
   UpdateProjectInput: updateProjectInputSchema,
   CreateProjectInput: createProjectInputSchema,
+  ProjectMarkCatalog: projectMarkCatalogSchema,
   Recurrence: recurrenceSchema,
   CreateRecurrenceInput: createRecurrenceInputSchema,
   UpdateRecurrenceInput: updateRecurrenceInputSchema.omit({ recurrenceId: true }),
@@ -182,6 +184,8 @@ export interface OperationDoc {
   errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 502, string>>;
   /** Aceita o header `Idempotency-Key`. */
   idempotent?: boolean;
+  /** Leitura condicional: aceita `If-None-Match` e responde 304. */
+  conditional?: boolean;
 }
 
 const instant = (description: string): QueryDoc => ({ description, type: "string", format: "date-time" });
@@ -469,6 +473,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "CreateProjectInput",
     success: { status: 201, description: "O projeto foi criado.", schema: "Project" },
     errors: { 400: invalid, 409: "O usuário já tem um projeto com esse nome." },
+  },
+
+  "GET /api/projects/mark-catalog": {
+    tag: "Projetos",
+    summary: "Lê o catálogo da marca do projeto",
+    description: "Os glifos (com os traços), as categorias e as cores que a marca de um projeto pode ter (ADR 0034), na ordem da escolha, com a grade e a espessura do desenho. O mesmo para todos, inclusive o visitante do link da agenda. A `version` é também o `ETag`.",
+    success: { status: 200, description: "O catálogo.", schema: "ProjectMarkCatalog" },
+    conditional: true,
   },
 
   "GET /api/projects/{projectId}": {

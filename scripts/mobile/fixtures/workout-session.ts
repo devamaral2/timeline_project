@@ -1,5 +1,5 @@
 /**
- * Fixtures do treino do relógio (ADR 0034): as saídas de `workoutViewOf`, `workoutRouteOf`, `workoutClock`,
+ * Fixtures do treino do relógio (ADR 0035): as saídas de `workoutViewOf`, `workoutRouteOf`, `workoutClock`,
  * `workoutKilometres` e `workoutPaceSeconds` do web, e as linhas de lista dos três tipos. A porta Kotlin
  * (`domain/artifact/WorkoutSession.kt`) é conferida contra elas, campo a campo.
  *

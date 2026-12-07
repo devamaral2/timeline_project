@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { chatConversationOf, momentOfDay } from "./chat-conversation";
 
@@ -22,7 +23,7 @@ function conversation(overrides: Partial<RequestDto>): RequestDto {
     route: "steps",
     status: "completed",
     title: "Treinos",
-    project: { id: "p", name: "diario", personal: true },
+    project: projectFixture("p", "diario", true),
     createdAt: "2026-11-28T07:42:00-03:00",
     updatedAt: "2026-11-28T08:04:00-03:00",
     steps: [],

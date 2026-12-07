@@ -1,6 +1,8 @@
 package app.braid.mobile.support
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.projects.ProjectDto
+import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.data.tasks.TaskDetailDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.artifact.ArtifactType
@@ -59,14 +61,7 @@ object TaskEditFixtures {
     }
 
     /** Um `ProjectDto` do web, como o app o lê. */
-    fun project(element: JsonElement): Project {
-        val fields = element.jsonObject
-        return Project(
-            id = fields.getValue("id").jsonPrimitive.content,
-            name = fields.getValue("name").jsonPrimitive.content,
-            personal = fields.getValue("personal").jsonPrimitive.boolean,
-        )
-    }
+    fun project(element: JsonElement): Project = BraidJson.decodeFromJsonElement(ProjectDto.serializer(), element).toDomain()
 
     /** Um `DraftArtifact` do web: `copyOf` e `quantity` só existem na cópia e no alimento com quantidade. */
     fun draftArtifact(element: JsonElement): DraftArtifact {

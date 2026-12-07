@@ -12,7 +12,7 @@ import java.util.Locale
 import kotlin.math.floor
 
 /*
- * O que a tela de um treino do relógio mostra (ADR 0034): porta, linha a linha, de `lib/artifacts/workout-session.ts`
+ * O que a tela de um treino do relógio mostra (ADR 0035): porta, linha a linha, de `lib/artifacts/workout-session.ts`
  * do web, conferida contra as fixtures `workout-session` geradas por ele. Só entra o que o relógio informou; seção sem
  * dado não existe.
  */

@@ -454,6 +454,8 @@ void Chat::changed(bool tabsToo) {
                             {"active", i == m_active},
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
+                            {"projectGlyph", t.request.project.glyph},
+                            {"projectHue", t.request.project.hue},
                             {"folder", t.folder},
                             {"route", effectiveRoute(t)},
                             {"kind", t.kind},
@@ -542,12 +544,14 @@ void Chat::syncWorkspace() {
         const QVariantMap info = claudeInfo(*current);
         m_workspace->setActiveClaudeSession(current->claudeId, info.value("cwd").toString(), current->title);
         m_workspace->setActiveConversation(current->taskId, current->request.project.name,
-                                           current->request.project.personal, current->request.project.id);
+                                           current->request.project.personal, current->request.project.id,
+                                           current->request.project.glyph, current->request.project.hue);
         return;
     }
     m_workspace->setActiveClaudeSession({}, {}, {});
     m_workspace->setActiveConversation(current->id, current->request.project.name, current->request.project.personal,
-                                       current->request.project.id);
+                                       current->request.project.id, current->request.project.glyph,
+                                       current->request.project.hue);
 }
 
 void Chat::toggleTrace(const QString &turnId) {
@@ -1162,7 +1166,7 @@ void Chat::send() {
     // under the message's id until the server says which task it is.
     if (startsConversation)
         emit m_workspace->chatRunStarted(request.clientMessageId, payload.section('\n', -1).left(60),
-                                         current->request.project.name, current->request.project.personal);
+                                         current->request.project);
 
     m_api->sendRequest(request, [this, key, route, payload, sentDraft, sentChips, startsConversation,
                                  messageId = request.clientMessageId](const ApiReply<RequestDto> &reply) {
@@ -1513,7 +1517,7 @@ void Chat::noteLocalSend(const QString &key, const QString &turnId, const QStrin
         if (t->title.isEmpty())
             t->title = LocalChatReporter::redacted(text.section('\n', 0, 0)).left(60);
         // The card is in the execution drawer from the first message, before the API knows of it.
-        emit m_workspace->chatRunStarted(t->key, t->title, t->request.project.name, t->request.project.personal);
+        emit m_workspace->chatRunStarted(t->key, t->title, t->request.project);
     }
     if (idle && !t->localStatus.contains(turnId)) {
         bool begun = false;

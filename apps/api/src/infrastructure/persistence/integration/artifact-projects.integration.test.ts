@@ -31,7 +31,7 @@ describe("o projeto do artefato", () => {
 
   const project = async (userId: string, name: string) => {
     const id = ulid();
-    await ctx.db.execute(sql`INSERT INTO projects (id, user_id, name) VALUES (${id}, ${userId}, ${name})`);
+    await ctx.db.execute(sql`INSERT INTO projects (id, user_id, name, glyph) VALUES (${id}, ${userId}, ${name}, 'knot')`);
     return id;
   };
   const projectNameOf = async (artifactId: string) =>

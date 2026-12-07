@@ -37,14 +37,28 @@ struct UserInfo {
     static UserInfo fromJson(const QJsonObject &object);
 };
 
-// GET /api/projects: `diario` (personal) comes first.
+// GET /api/projects: `diario` (personal) comes first. Every project reference of
+// the API has this shape, with the mark in use (ADR 0034): the id of a glyph of
+// the catalog (see MarkCatalog) and the hue of its colour.
 struct Project {
     QString id;
     QString name;
     bool personal = false;
+    QString glyph{}; // empty: no mark is drawn
+    int hue = -1;    // 0 to 359; -1 is the neutral colour (`null` in the API)
 
     static Project fromJson(const QJsonObject &object);
     QVariantMap toVariant() const;
+};
+
+// The `hue` of a project reference.
+int projectHueOf(const QJsonObject &project);
+
+// GET /api/projects/mark-catalog: the catalog as sent, or `notModified` (304)
+// when the version held is still the current one.
+struct MarkCatalogAnswer {
+    bool notModified = false;
+    QJsonObject catalog;
 };
 
 // ---- Chat: requests, turns and traces (ticket 263) ----
@@ -241,6 +255,8 @@ struct TaskItem {
     QString projectId;
     QString projectName;
     bool personal = false;
+    QString projectGlyph; // the project's mark in use, as in Project
+    int projectHue = -1;
     bool longRunning = false;
     QString startedAt; // ISO-8601, empty when it never started
     QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
@@ -329,6 +345,8 @@ struct Artifact {
     QString body;
     QString projectName;
     bool personal = false;
+    QString projectGlyph; // the project's mark in use, as in Project
+    int projectHue = -1;
 
     static Artifact fromJson(const QJsonObject &object);
 };

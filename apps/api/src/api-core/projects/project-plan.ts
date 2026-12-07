@@ -1,15 +1,18 @@
 import { ulid } from "ulid";
 import { findProjectByName, normalizeProjectName, type ProjectRef } from "../../domain";
 
+/** O que identifica um projeto na hora de acha-lo pelo nome. A marca do que ainda vai nascer e resolvida na gravacao. */
+type NamedProject = Pick<ProjectRef, "id" | "name" | "personal">;
+
 /**
  * Os projetos que o agente de escrita cita pelo nome (ADR 0028). Um nome que a pessoa ja tem vale o projeto dele, sem
  * distinguir caixa nem acento; um nome novo vira um projeto a criar, uma vez so, gravado no mesmo lote das entidades:
  * se o passo falha, nenhum projeto sobra.
  */
 export class ProjectPlan {
-  private readonly planned: ProjectRef[] = [];
+  private readonly planned: NamedProject[] = [];
 
-  constructor(private readonly catalog: readonly ProjectRef[]) {}
+  constructor(private readonly catalog: readonly NamedProject[]) {}
 
   /** O id do projeto dito, ou nada quando nenhum foi dito. `ProjectValidationError` para um nome que nao serve. */
   idOf(spoken: string | null | undefined): string | undefined {
@@ -22,7 +25,7 @@ export class ProjectPlan {
   }
 
   /** Os projetos que o lote precisa criar antes das entidades. */
-  get created(): readonly ProjectRef[] {
+  get created(): readonly NamedProject[] {
     return this.planned;
   }
 }

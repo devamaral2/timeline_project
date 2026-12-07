@@ -10,7 +10,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-14T18:00:00.000Z",
     "estimatedFinishAt": "2026-09-14T19:00:00.000Z",
@@ -38,7 +41,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-01T12:00:00.000Z",
     "estimatedFinishAt": "2026-09-16T12:00:00.000Z",

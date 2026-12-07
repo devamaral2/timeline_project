@@ -39,10 +39,10 @@ describe("os detalhes do projeto", () => {
     return task.id;
   };
 
-  test("a descricao, o glifo e a cor nascem padrao, trocam em separado ou juntos, e voltam a null", async () => {
+  test("a descricao, o glifo e a cor nascem padrao, trocam em separado ou juntos, e voltam ao automatico", async () => {
+    const automatic = { glyph: "sun", hue: 196 };
     const { id } = await projects.create(USER, "Casa");
-    expect(await query.find(USER, id)).toMatchObject({ name: "Casa", description: "" });
-    expect(await query.find(USER, id)).not.toHaveProperty("glyph");
+    expect(await query.find(USER, id)).toMatchObject({ name: "Casa", description: "", ...automatic, glyphChosen: false, automatic });
     expect(await query.find(USER, id)).not.toHaveProperty("color");
 
     expect(await projects.update(USER, id, { description: "A reforma." })).toMatchObject({ description: "A reforma." });
@@ -60,8 +60,7 @@ describe("os detalhes do projeto", () => {
     expect((await query.ofTasks([taskId])).get(taskId)).toMatchObject({ id, glyph: "house", color: "amber" });
 
     const reset = await projects.update(USER, id, { glyph: null, color: null });
-    expect(reset).toMatchObject({ description: "A reforma." });
-    expect(reset).not.toHaveProperty("glyph");
+    expect(reset).toMatchObject({ description: "A reforma.", ...automatic, glyphChosen: false, automatic });
     expect(reset).not.toHaveProperty("color");
 
     expect(await query.find(OTHER_USER, id)).toBeUndefined();

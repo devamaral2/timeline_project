@@ -9,7 +9,10 @@
   "project": {
     "id": "project-personal",
     "name": "diario",
-    "personal": true
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
   },
   "location": "Novo endereço",
   "startedAt": "2026-09-14T21:30:00.000Z",

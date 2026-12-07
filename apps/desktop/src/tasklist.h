@@ -23,7 +23,7 @@
 class TaskList : public QObject {
     Q_OBJECT
     // Rows of the list: {id, title, glyph, status, kind, openable, projectName,
-    // personal, routeKind, provider}. glyph: "review" | "reviewed" | "bookmarked"
+    // personal, projectGlyph, projectHue, routeKind, provider}. glyph: "review" | "reviewed" | "bookmarked"
     // (the Situation of a completed task) or else the status itself; routeKind:
     // "hermes" | "provider" | "assistant" for a chat, "type" (the kind is shown)
     // for any other task, which is not `openable`.
@@ -40,7 +40,7 @@ class TaskList : public QObject {
     Q_PROPERTY(bool laterOpen READ laterOpen NOTIFY openChanged)
     Q_PROPERTY(bool doneOpen READ doneOpen NOTIFY openChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY openChanged)
-    // Execution runs {id, title, projectName, personal, kind, status, glyph, openable}.
+    // Execution runs {id, title, projectName, personal, projectGlyph, projectHue, kind, status, glyph, openable}.
     Q_PROPERTY(QVariantList runRows READ runRows NOTIFY runsChanged)
     Q_PROPERTY(QVariantList visibleRunRows READ visibleRunRows NOTIFY runsChanged)
     Q_PROPERTY(int runCount READ runCount NOTIFY runsChanged)
@@ -120,12 +120,11 @@ private:
         QString key;
         QString id;
         QString title;
-        QString projectName;
-        bool personal = false;
+        Project project;
         qint64 identifiedAt = 0; // msecs since epoch, 0 while `id` is not known
     };
     static constexpr qint64 kPendingGiveUpMs = 2 * 60 * 1000;
-    void pendingStarted(const QString &key, const QString &title, const QString &projectName, bool personal);
+    void pendingStarted(const QString &key, const QString &title, const Project &project);
     void pendingIdentified(const QString &key, const QString &id);
     void pendingFailed(const QString &key);
     bool isListed(const Pending &pending) const;

@@ -29,7 +29,10 @@
   "project": {
     "id": "project-timeline",
     "name": "timeline_project",
-    "personal": false
+    "personal": false,
+    "glyph": "sun",
+    "hue": 227,
+    "glyphChosen": false
   },
   "revision": 1,
   "createdAt": "2026-09-10T12:00:00.000Z",

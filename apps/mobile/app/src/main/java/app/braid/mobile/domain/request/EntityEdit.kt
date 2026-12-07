@@ -24,7 +24,7 @@ enum class EditEntityType(
 /**
  * O tipo que a barra manda para um artefato aberto; `null` quando ela não se mostra: artefato global (catálogo, sem
  * edição pelo app), roteador (o JEV o gerencia), exercício (só existe no catálogo global) e os treinos do relógio (quem
- * escreve é o `save_workout`, ADR 0034).
+ * escreve é o `save_workout`, ADR 0035).
  */
 fun editEntityTypeOfArtifact(
     type: ArtifactType,

@@ -24,6 +24,7 @@ const MIGRATED = [
   "set-task-situation",
   "create-project",
   "list-projects",
+  "get-project-mark-catalog",
   "create-artifact",
   "get-artifact",
   "update-artifact",

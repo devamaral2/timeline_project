@@ -1,4 +1,4 @@
--- O treino registrado pelo relogio vira artefato (ADR 0034): `walking_running`, `treadmill` e `free_training`. O unico
+-- O treino registrado pelo relogio vira artefato (ADR 0035): `walking_running`, `treadmill` e `free_training`. O unico
 -- efeito no esquema sao os tres tipos no CHECK `artifacts_type_valid`; o SQLite nao altera CHECK, entao a tabela e
 -- reconstruida, como em 0006.
 CREATE TABLE artifacts_new (

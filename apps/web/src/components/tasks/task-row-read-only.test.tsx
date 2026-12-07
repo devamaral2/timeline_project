@@ -2,6 +2,7 @@ import type { TaskCardDto } from "@repo/contracts";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
+import { projectFixture } from "@/test/project-fixture";
 import { TaskRow } from "./task-row";
 
 afterEach(() => {
@@ -11,7 +12,7 @@ afterEach(() => {
 
 const card = {
   id: "t1", actor: "human", kind: "common", status: "todo", priority: "medium", name: "Comprar pão", description: "",
-  project: { id: "p", name: "diario", personal: true }, longRunning: false, notifyOffsetsMinutes: [], tags: [],
+  project: projectFixture("p", "diario", true), longRunning: false, notifyOffsetsMinutes: [], tags: [],
   artifactTypes: [], revision: 1, createdAt: "2026-11-29T10:00:00.000Z", updatedAt: "2026-11-29T10:00:00.000Z",
 } as TaskCardDto;
 

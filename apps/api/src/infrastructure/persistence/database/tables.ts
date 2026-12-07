@@ -8,8 +8,6 @@ import {
   ENTRY_ROLES,
   JOB_STATUSES,
   PRIORITIES,
-  PROJECT_COLORS,
-  PROJECT_GLYPHS,
   RECURRENCE_FREQS,
   SITUATIONS,
   TASK_ARTIFACT_RELATIONS,
@@ -28,11 +26,39 @@ export const projects = defineTable("projects", {
   userId: c.text,
   name: c.text,
   personal: c.boolean,
-  glyph: c.oneOf(PROJECT_GLYPHS).nullable(),
-  color: c.oneOf(PROJECT_COLORS).nullable(),
+  /** A marca em uso: o glifo, se a pessoa o escolheu, e o matiz (`null` na neutra). */
+  glyph: c.text,
+  glyphChosen: c.boolean,
+  hue: c.integer.nullable(),
+  /** So a cor escolhida; `null` e a automatica. */
+  color: c.text.nullable(),
   description: c.text,
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
+});
+
+// O catalogo da marca do projeto (ADR 0034): semeado e mudado so por migration, o mesmo para todos.
+export const projectGlyphCategories = defineTable("project_glyph_categories", {
+  id: c.text,
+  label: c.text,
+  position: c.integer,
+});
+
+export const projectGlyphs = defineTable("project_glyphs", {
+  id: c.text,
+  categoryId: c.text,
+  label: c.text,
+  paths: c.json<string[]>(),
+  position: c.integer,
+  /** O lugar no sorteio automatico, a partir de 0; `null` no glifo que so entra por escolha. */
+  autoPosition: c.integer.nullable(),
+});
+
+export const projectColors = defineTable("project_colors", {
+  id: c.text,
+  label: c.text,
+  hue: c.integer.nullable(),
+  position: c.integer,
 });
 
 export const recurrences = defineTable("recurrences", {

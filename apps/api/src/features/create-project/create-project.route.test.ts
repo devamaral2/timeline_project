@@ -1,6 +1,9 @@
-import { expect, test } from "vitest";
+import { projectSchema } from "@repo/contracts/schemas";
+import { afterEach, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { InMemoryProjectRepository } from "../../api-core/projects/testing/in-memory-project.repository";
+import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
+import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
+import { SqliteProjectRepository } from "../../infrastructure/persistence/projects/sqlite-project.repository";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { createProjectRoute } from "./create-project.route";
 import { CreateProjectUseCase } from "./create-project.usecase";
@@ -8,39 +11,49 @@ import { CreateProjectUseCase } from "./create-project.usecase";
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
 
+const closers: (() => unknown)[] = [];
+afterEach(async () => {
+  for (const close of closers.splice(0).reverse()) await close();
+});
+
 function setup() {
-  const repository = new InMemoryProjectRepository();
+  const database = openApiDatabase(":memory:", { memory: true });
   const app = createFastifyInstance();
-  registerApiRoutes(app, [createProjectRoute(new CreateProjectUseCase(repository))], {
+  registerApiRoutes(app, [createProjectRoute(new CreateProjectUseCase(new SqliteProjectRepository(database)))], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
+    logger: { warn() {}, error() {} },
   });
-  return { app, repository };
+  closers.push(() => database.close(), () => app.close());
+
+  async function post(body: unknown) {
+    const response = await app.inject({ method: "POST", url: "/api/projects", headers: session, payload: body as string });
+    return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
+  }
+  return { query: new SqliteProjectQuery(database), post };
 }
 
-async function post(app: Awaited<ReturnType<typeof setup>>["app"], body: unknown) {
-  const response = await app.inject({ method: "POST", url: "/api/projects", headers: session, payload: body as string });
-  return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
-}
+test("POST /api/projects cria o projeto, que ja nasce com a marca automatica, e responde 201 com ele", async () => {
+  const { query, post } = setup();
 
-test("POST /api/projects cria o projeto e responde 201 com ele", async () => {
-  const { app, repository } = setup();
-
-  const created = await post(app, { name: "  timeline_project " });
+  const created = await post({ name: "  timeline_project " });
 
   expect(created.status).toBe(201);
-  expect(created.body).toEqual({ id: expect.any(String), name: "timeline_project", personal: false });
-  expect(repository.of("auth-user-1")).toEqual([created.body]);
-  await app.close();
+  expect(projectSchema.parse(created.body)).toEqual(created.body);
+  expect(created.body).toEqual({ id: expect.any(String), name: "timeline_project", personal: false, glyph: "sun", glyphChosen: false, hue: 227 });
+  // O `diario` que nasceu junto tambem tem a dele.
+  expect(await query.list("auth-user-1")).toEqual([
+    { id: expect.any(String), name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null },
+    created.body,
+  ]);
 });
 
 test("nome repetido, inclusive o pessoal, e 409; nome invalido e campo desconhecido sao 400", async () => {
-  const { app } = setup();
-  await post(app, { name: "Braid" });
+  const { post } = setup();
+  await post({ name: "Braid" });
 
-  expect((await post(app, { name: " braid " })).status).toBe(409);
-  expect((await post(app, { name: "Diario" })).status).toBe(409);
-  expect((await post(app, { name: "" })).status).toBe(400);
-  expect((await post(app, { name: "braid", personal: true })).status).toBe(400);
-  await app.close();
+  expect((await post({ name: " braid " })).status).toBe(409);
+  expect((await post({ name: "Diario" })).status).toBe(409);
+  expect((await post({ name: "" })).status).toBe(400);
+  expect((await post({ name: "braid", personal: true })).status).toBe(400);
 });

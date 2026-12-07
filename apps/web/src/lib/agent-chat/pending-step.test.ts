@@ -1,5 +1,6 @@
 import type { RequestDto } from "@repo/contracts";
 import { expect, test } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import { pendingStepLabel } from "./pending-step";
 import type { AgentChatMessage } from "./use-agent-chat";
 
@@ -10,7 +11,7 @@ function process(steps: RequestDto["steps"]): AgentChatMessage {
     id: "m1-process", role: "process",
     request: {
       id: "r1", kind: "request", route: "steps", status: "running", title: "Criar",
-      project: { id: "project-1", name: "diario", personal: true },
+      project: projectFixture("project-1", "diario", true),
       createdAt: "2026-11-14T12:00:00.000Z", updatedAt: "2026-11-14T12:00:01.000Z", steps, entities: [],
     },
   };

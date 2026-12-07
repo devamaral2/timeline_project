@@ -1,6 +1,7 @@
 #include "fakeapiclient.h"
 
 #include <QDateTime>
+#include <QJsonArray>
 #include <algorithm>
 
 FakeApiClient::FakeApiClient(const QString &baseUrl, QObject *parent)
@@ -93,6 +94,19 @@ void FakeApiClient::listProjects(ApiCallback<QList<Project>> done) {
     answer<QList<Project>>("listProjects", {}, std::move(done), [this] { return m_projects; });
 }
 
+void FakeApiClient::markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) {
+    respond<MarkCatalogAnswer>("markCatalog", {{"version", version}}, std::move(done), [this, version] {
+        ApiReply<MarkCatalogAnswer> reply;
+        if (m_markCatalog.isEmpty())
+            reply.error = {ApiError::NotFound, 404, 0, {}};
+        else if (version == m_markCatalog.value("version").toString())
+            reply.value.notModified = true;
+        else
+            reply.value.catalog = m_markCatalog;
+        return reply;
+    });
+}
+
 // ---- Chat (ticket 263) ----
 
 void FakeApiClient::setRequests(const QList<RequestDto> &requests) {
@@ -157,7 +171,8 @@ void FakeApiClient::sendRequest(const SendRequest &send, ApiCallback<RequestDto>
             created.kind = "chat";
             created.route = send.route;
             created.title = send.text.left(60);
-            created.project = m_projects.isEmpty() ? Project{"01FAKEPROJECT", "diario", true} : m_projects.first();
+            created.project = m_projects.isEmpty() ? Project{"01FAKEPROJECT", "diario", true, "wave", -1}
+                                                   : m_projects.first();
             // The project the message asked for (without one the server uses `diario`).
             for (const Project &candidate : std::as_const(m_projects))
                 if (!send.projectId.isEmpty() && candidate.id == send.projectId)
@@ -433,6 +448,8 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
     task.projectId = chat->project.id;
     task.projectName = chat->project.name;
     task.personal = chat->project.personal;
+    task.projectGlyph = chat->project.glyph;
+    task.projectHue = chat->project.hue;
     if (task.startedAt.isEmpty())
         task.startedAt = chat->turns.first().createdAt;
     if (found) {
@@ -515,6 +532,9 @@ void FakeApiClient::createProject(const QString &name, ApiCallback<Project> done
             return reply;
         }
         reply.value = {QStringLiteral("01FAKEPROJ%1").arg(m_projects.size() + 1, 6, 10, QChar('0')), trimmed, false};
+        // Born with a mark, as on the server: the first glyph of its catalog (none without one).
+        reply.value.glyph = m_markCatalog.value("glyphs").toArray().at(0).toObject().value("id").toString();
+        reply.value.hue = reply.value.glyph.isEmpty() ? -1 : 92;
         m_projects << reply.value;
         return reply;
     });

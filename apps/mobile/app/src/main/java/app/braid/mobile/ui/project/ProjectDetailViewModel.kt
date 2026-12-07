@@ -278,7 +278,9 @@ class ProjectDetailViewModel
                     it
                 } else {
                     val project = it.project.info.project
-                    it.copy(appearanceEdit = ProjectAppearanceEdit(glyph = project.glyph, color = project.color))
+                    // O glifo automático abre como "Automático": só o escolhido volta para o servidor.
+                    val glyph = project.glyph.takeIf { project.glyphChosen }
+                    it.copy(appearanceEdit = ProjectAppearanceEdit(glyph = glyph, color = project.color))
                 }
             }
 

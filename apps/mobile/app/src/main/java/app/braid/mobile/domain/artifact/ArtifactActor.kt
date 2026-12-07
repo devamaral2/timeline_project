@@ -52,7 +52,7 @@ val FREE_TEXT_ARTIFACT_TYPES: Set<ArtifactType> =
 val TEXT_BODY_ARTIFACT_TYPES: Set<ArtifactType> = FREE_TEXT_ARTIFACT_TYPES + ArtifactType.Router
 
 /**
- * Os treinos registrados pelo relógio (ADR 0034): só leitura no app. Espelha `WORKOUT_SESSION_ARTIFACT_TYPES` do
+ * Os treinos registrados pelo relógio (ADR 0035): só leitura no app. Espelha `WORKOUT_SESSION_ARTIFACT_TYPES` do
  * contrato. Não são o treino montado na tarefa ([ArtifactType.Training]) nem o exercício do catálogo.
  */
 val WORKOUT_SESSION_ARTIFACT_TYPES: Set<ArtifactType> =

@@ -1,7 +1,7 @@
 // Theme watching follows Omacut (MIT, David Heinemeier Hansson).
 #include "theme.h"
 
-#include "projectglyphs.h"
+#include "tones.h"
 
 #include <QDir>
 #include <QFile>
@@ -224,18 +224,12 @@ QColor Theme::brandSoft() const {
     return soft;
 }
 
-QColor Theme::projectColor(const QString &name, bool personal) const {
-    if (personal || name.compare("diario", Qt::CaseInsensitive) == 0)
-        return muted();
-    return ProjectGlyphs::tagColor(name, m_light);
-}
-
-QString Theme::projectGlyph(const QString &name, bool personal) const {
-    return ProjectGlyphs::glyphPath(ProjectGlyphs::glyphIndex(name, personal));
+QColor Theme::projectColor(int hue) const {
+    return hue < 0 ? muted() : Tones::tagColor(hue, m_light);
 }
 
 QColor Theme::typeColor(const QString &type) const {
-    return ProjectGlyphs::typeColor(type, m_light, muted());
+    return Tones::typeColor(type, m_light, muted());
 }
 
 QVariantMap Theme::colors() const {

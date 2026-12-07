@@ -1,5 +1,6 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import {
   cardDurationLabel,
   cardIsOverdue,
@@ -20,7 +21,7 @@ function card(overrides: Partial<TaskCardDto> = {}): TaskCardDto {
     priority: "medium",
     name: "Revisar proposta",
     description: "",
-    project: { id: "project-1", name: "diario", personal: true },
+    project: projectFixture("project-1", "diario", true),
     longRunning: false,
     notifyOffsetsMinutes: [],
     tags: [],

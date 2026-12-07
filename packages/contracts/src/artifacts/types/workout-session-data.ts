@@ -1,7 +1,7 @@
 /**
  * O treino que o relógio registrou: um artefato por sessão, nos tipos `walking_running` (caminhada ou corrida na rua),
  * `treadmill` (esteira) e `free_training` (só frequência cardíaca). Não é o `training` (o treino montado na tarefa,
- * com os exercícios do catálogo). Só o `save_workout` do MCP escreve estes três (ADR 0034).
+ * com os exercícios do catálogo). Só o `save_workout` do MCP escreve estes três (ADR 0035).
  */
 export interface WorkoutSessionData {
   /** O início da sessão, ISO 8601 com o fuso. Junto do tipo, é a identidade do treino. */

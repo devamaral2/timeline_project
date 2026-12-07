@@ -186,12 +186,14 @@ void Inspector::recompute() {
     const QVariantMap project = m_chat->activeRequest().value("project").toMap();
     const QString id = project.value("id").toString();
     const QString name = has ? project.value("name").toString() : QString();
-    const bool personal = has && project.value("personal").toBool();
-    if (id != m_projectId || name != m_projectName || personal != m_projectPersonal) {
+    const QString glyph = has ? project.value("glyph").toString() : QString();
+    const int hue = has ? project.value("hue", -1).toInt() : -1;
+    if (id != m_projectId || name != m_projectName || glyph != m_conversationGlyph || hue != m_conversationHue) {
         const bool idChanged = id != m_projectId;
         m_projectId = id;
         m_projectName = name;
-        m_projectPersonal = personal;
+        m_projectGlyph = m_conversationGlyph = glyph;
+        m_projectHue = m_conversationHue = hue;
         emit projectChanged();
         if (idChanged) {
             // Details of another project are no use; read the new ones only
@@ -337,11 +339,22 @@ void Inspector::loadProject() {
                           [self, generation](const ApiReply<ProjectDetails> &reply) {
                               if (!self || generation != self->m_projectGeneration)
                                   return;
-                              if (reply.ok())
-                                  self->setProjectState("ready", reply.value.toVariant());
-                              else
+                              if (!reply.ok()) {
                                   self->setProjectState("failed");
+                                  return;
+                              }
+                              self->showMarkOf(reply.value.project);
+                              self->setProjectState("ready", reply.value.toVariant());
                           });
+}
+
+void Inspector::showMarkOf(const Project &project) {
+    if (project.id != m_projectId || project.glyph.isEmpty()
+        || (project.glyph == m_projectGlyph && project.hue == m_projectHue))
+        return;
+    m_projectGlyph = project.glyph;
+    m_projectHue = project.hue;
+    emit projectChanged();
 }
 
 void Inspector::selectArtifact(const QString &id) {
@@ -364,7 +377,9 @@ void Inspector::selectArtifact(const QString &id) {
                                 {"type", artifact.type},
                                 {"body", artifact.body},
                                 {"projectName", artifact.projectName},
-                                {"personal", artifact.personal}};
+                                {"personal", artifact.personal},
+                                {"projectGlyph", artifact.projectGlyph},
+                                {"projectHue", artifact.projectHue}};
             self->m_artifactState = "ready";
         } else {
             self->m_artifact.clear();

@@ -30,7 +30,7 @@ function windowOf(input: WorkoutSessionInput): { startedAt: Date; estimatedFinis
 }
 
 /**
- * Guarda no Braid o treino que o Hermes leu do relogio (ADR 0034). A chave da sessao e (dono, tipo, `startedAt`): na
+ * Guarda no Braid o treino que o Hermes leu do relogio (ADR 0035). A chave da sessao e (dono, tipo, `startedAt`): na
  * primeira vez nascem o artefato e a tarefa de referencia que o cria, no projeto Saúde, numa transacao so; salvar de
  * novo a mesma sessao troca os dados no mesmo artefato e reposiciona a mesma tarefa.
  *

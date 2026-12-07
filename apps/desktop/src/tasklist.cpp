@@ -37,6 +37,8 @@ QVariantMap listRow(const TaskItem &task) {
             {"openable", chat},
             {"projectName", task.projectName},
             {"personal", task.personal},
+            {"projectGlyph", task.projectGlyph},
+            {"projectHue", task.projectHue},
             {"routeKind", route},
             {"provider", task.modelProvider}};
 }
@@ -46,6 +48,8 @@ QVariantMap runRow(const TaskItem &task) {
             {"title", task.name},
             {"projectName", task.projectName},
             {"personal", task.personal},
+            {"projectGlyph", task.projectGlyph},
+            {"projectHue", task.projectHue},
             {"kind", task.kind},
             {"status", task.status},
             {"glyph", task.status},
@@ -246,8 +250,10 @@ void TaskList::rebuild() {
         if (!isListed(pending))
             runs << QVariantMap{{"id", pending.id.isEmpty() ? pending.key : pending.id},
                                 {"title", pending.title},
-                                {"projectName", pending.projectName},
-                                {"personal", pending.personal},
+                                {"projectName", pending.project.name},
+                                {"personal", pending.project.personal},
+                                {"projectGlyph", pending.project.glyph},
+                                {"projectHue", pending.project.hue},
                                 {"kind", "chat"},
                                 {"status", "preparing"},
                                 {"glyph", "preparing"},
@@ -269,13 +275,13 @@ void TaskList::rebuild() {
         emit runsChanged();
 }
 
-void TaskList::pendingStarted(const QString &key, const QString &title, const QString &projectName, bool personal) {
+void TaskList::pendingStarted(const QString &key, const QString &title, const Project &project) {
     if (!m_running)
         return;
     for (int i = int(m_pending.size()) - 1; i >= 0; --i)
         if (m_pending[i].key == key)
             m_pending.removeAt(i); // the same message sent again
-    m_pending << Pending{key, {}, title, projectName, personal, 0};
+    m_pending << Pending{key, {}, title, project, 0};
     m_anythingOpen = true;
     rebuild();
     schedule();

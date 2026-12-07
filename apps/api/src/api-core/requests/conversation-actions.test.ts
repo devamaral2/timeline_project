@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
+import { projectFixture } from "../projects/testing/project-fixture";
 import { ConversationActionsFromUseCases, projectSpokenIn } from "./conversation-actions";
 
 const NAMES = ["Diário", "Casa", "Trabalho da casa", "Estudos"];
+const CASA = projectFixture("p1", "Casa");
 
 describe("o projeto que a pessoa disse", () => {
   test("acha o projeto do catalogo depois da palavra projeto, sem caixa, acento nem pontuacao final", () => {
@@ -33,8 +35,8 @@ describe("os dois pedidos sobre a propria conversa, pelos casos de uso", () => {
   const user = "user-1";
 
   test("projeto: manda ao caso de uso o nome achado e devolve a frase dele", async () => {
-    const project = { execute: vi.fn(async () => ({ moved: true as const, project: { id: "p1", name: "Casa", personal: false }, message: "A conversa está no projeto Casa." })) };
-    const actions = new ConversationActionsFromUseCases(project, { execute: vi.fn() }, { list: async () => [{ id: "p1", name: "Casa", personal: false }] });
+    const project = { execute: vi.fn(async () => ({ moved: true as const, project: CASA, message: "A conversa está no projeto Casa." })) };
+    const actions = new ConversationActionsFromUseCases(project, { execute: vi.fn() }, { list: async () => [CASA] });
     await expect(actions.setProject("c1", user, "põe esta conversa no projeto casa")).resolves.toBe("A conversa está no projeto Casa.");
     expect(project.execute).toHaveBeenCalledWith({ conversationId: "c1", project: "Casa" }, { userId: user });
   });
@@ -42,7 +44,7 @@ describe("os dois pedidos sobre a propria conversa, pelos casos de uso", () => {
   test("projeto que nao existe: a frase do caso de uso lista os que existem", async () => {
     const message = 'Não encontrei o projeto "Marte". Os projetos que existem: Casa.';
     const project = { execute: vi.fn(async () => ({ moved: false as const, projects: [], message })) };
-    const actions = new ConversationActionsFromUseCases(project, { execute: vi.fn() }, { list: async () => [{ id: "p1", name: "Casa", personal: false }] });
+    const actions = new ConversationActionsFromUseCases(project, { execute: vi.fn() }, { list: async () => [CASA] });
     await expect(actions.setProject("c1", user, "põe esta conversa no projeto Marte")).resolves.toBe(message);
     expect(project.execute).toHaveBeenCalledWith({ conversationId: "c1", project: "Marte" }, { userId: user });
   });

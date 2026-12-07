@@ -4,6 +4,7 @@ import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressA
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { chatRequestTitleOf, requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
 import type { ProjectRef, Situation } from "../../../domain";
+import { toProjectDto } from "../../dto/project.dto";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
 import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
@@ -41,7 +42,7 @@ export class InMemoryRequestStore implements RequestStore {
     this.requests.set(id, {
       id, userId: input.userId, kind: input.kind ?? "request", route: input.route, status: input.route === "steps" ? "preparing" : "queued",
       title: isChatKind(input.kind) ? chatRequestTitleOf(input.text) : requestTitleOf(input.text),
-      project: personalProjectOf(input.userId), prompt: input.text,
+      project: toProjectDto(personalProjectOf(input.userId)), prompt: input.text,
       ...(input.context ? { context: input.context } : {}),
       ...(input.target ? { target: input.target } : {}),
       ...(input.forceFallback ? { forceFallback: true } : {}),
@@ -57,7 +58,7 @@ export class InMemoryRequestStore implements RequestStore {
   seed(partial: Partial<RequestRecord> & Pick<RequestRecord, "id" | "prompt">): RequestRecord {
     const record: RequestRecord = {
       userId: "user-1", kind: "request", route: "steps", status: "running", title: requestTitleOf(partial.prompt),
-      project: personalProjectOf(partial.userId ?? "user-1"),
+      project: toProjectDto(personalProjectOf(partial.userId ?? "user-1")),
       createdAt: this.clock(), updatedAt: this.clock(), failedSteps: [], ...partial,
     };
     this.requests.set(record.id, record);
@@ -103,7 +104,7 @@ export class InMemoryRequestStore implements RequestStore {
   async setProject(requestId: string, userId: string, project: ProjectRef): Promise<boolean> {
     const request = this.requests.get(requestId);
     if (request?.userId !== userId || !isChatKind(request.kind)) return false;
-    this.requests.set(requestId, { ...request, project: { ...project } });
+    this.requests.set(requestId, { ...request, project: toProjectDto(project) });
     return true;
   }
 

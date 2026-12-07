@@ -29,7 +29,7 @@ const char *const kRunningId = "01DEMOCHAT0000000000000002";
 // trace, steps and an artifact, and one still running.
 const char *const kFinished = R"json({
   "id": "01DEMOCONVERSATION00000001", "kind": "chat", "route": "steps", "status": "completed",
-  "title": "Resumo da semana de estudos", "project": {"id": "01DEMOPROJECT0000000000002", "name": "timeline_project", "personal": false},
+  "title": "Resumo da semana de estudos", "project": {"id": "01DEMOPROJECT0000000000002", "name": "timeline_project", "personal": false, "glyph": "branch", "hue": 227},
   "situation": "to_review", "turnId": "demo-turn-2",
   "turns": [
     {"id": "demo-turn-1", "route": "steps", "status": "completed", "text": "O que tenho na agenda de quinta?",
@@ -56,7 +56,7 @@ const char *const kFinished = R"json({
 
 const char *const kRunning = R"json({
   "id": "01DEMOCHAT0000000000000002", "kind": "chat", "route": "model", "status": "running",
-  "title": "Refatorar a fila de turnos", "project": {"id": "01DEMOPROJECT0000000000002", "name": "timeline_project", "personal": false},
+  "title": "Refatorar a fila de turnos", "project": {"id": "01DEMOPROJECT0000000000002", "name": "timeline_project", "personal": false, "glyph": "branch", "hue": 227},
   "turnId": "demo-turn-3", "model": {"provider": "anthropic", "model": "claude-opus-5-5", "effort": "high"},
   "turns": [
     {"id": "demo-turn-3", "route": "model", "status": "running", "text": "Refatore a fila de turnos para usar SQLite e mantenha os testes passando.",
@@ -71,6 +71,47 @@ RequestDto parse(const char *json) {
     return RequestDto::fromJson(QJsonDocument::fromJson(json).object());
 }
 
+// The made-up server's catalog of the project mark, with only the glyphs its
+// projects use (`knot` is the one a new project gets).
+const char *const kMarkCatalog = R"json({
+  "version": "demo", "grid": 16, "strokeWidth": 1.4, "categories": [], "colors": [],
+  "glyphs": [
+    {"id": "knot", "paths": ["M5.8 5.8v4.4M10.2 5.8v4.4M5.8 5.8h4.4M5.8 10.2h4.4", "M5.8 5.8H4.1a1.6 1.6 0 1 1 1.7 -1.7V5.8ZM10.2 5.8h1.7a1.6 1.6 0 1 0 -1.7 -1.7V5.8ZM5.8 10.2H4.1a1.6 1.6 0 1 0 1.7 1.7v-1.7ZM10.2 10.2h1.7a1.6 1.6 0 1 1 -1.7 1.7v-1.7Z"]},
+    {"id": "tile", "paths": ["M4 2.5H12a1.5 1.5 0 0 1 1.5 1.5V12a1.5 1.5 0 0 1 -1.5 1.5H4a1.5 1.5 0 0 1 -1.5 -1.5V4a1.5 1.5 0 0 1 1.5 -1.5Z", "M7.2 2.5L7.2 13.5", "M7.2 8L13.5 8"]},
+    {"id": "branch", "paths": ["M2.5 5h3.2l4.2 6h3.6", "M9.9 5h3.6"]},
+    {"id": "wave", "paths": ["M2 8.2c1.4 -3.4 3.2 -3.4 4.4 0s3 3.4 4.4 0 2.2 -2.2 3.2 -0.2"]},
+    {"id": "pentagon", "paths": ["M8 2.2L13.5 6.2L11.4 12.7H4.6L2.5 6.2Z"]}
+  ]
+})json";
+
+// The made-up projects and the mark of each.
+const QList<Project> &demoProjects() {
+    static const QList<Project> projects{
+        {"01DEMOPROJECT0000000000001", "diario", true, "wave", -1},
+        {"01DEMOPROJECT0000000000002", "timeline_project", false, "branch", 227},
+        {"01DEMOPROJECT0000000000003", "omarchy-notes", false, "tile", 301},
+        {"01DEMOPROJECT0000000000004", "casa", false, "pentagon", 196},
+    };
+    return projects;
+}
+
+Project demoProject(const QString &name) {
+    for (const Project &project : demoProjects())
+        if (project.name == name)
+            return project;
+    return {};
+}
+
+// The project reference of a made-up card or artifact.
+template <typename T>
+void setProject(T &item, const QString &name) {
+    const Project project = demoProject(name);
+    item.projectName = project.name;
+    item.personal = project.personal;
+    item.projectGlyph = project.glyph;
+    item.projectHue = project.hue;
+}
+
 } // namespace
 
 namespace Demo {
@@ -82,7 +123,7 @@ namespace {
 // What the Project panel shows for the demo conversation's project.
 void seedProject(FakeApiClient &api) {
     ProjectDetails details;
-    details.project = {"01DEMOPROJECT0000000000002", "timeline_project", false};
+    details.project = demoProject("timeline_project");
     details.description = "O app de linha do tempo e tarefas, com a web, o Android e este desktop.";
     auto task = [](const QString &id, const QString &name, const QString &kind) {
         TaskItem item;
@@ -133,8 +174,7 @@ void seedTasks(FakeApiClient &api) {
         task.status = status;
         task.name = name;
         task.situation = situation;
-        task.projectName = project;
-        task.personal = project == "diario";
+        setProject(task, project);
         task.startedAt = startedAt;
         return task;
     };
@@ -180,10 +220,7 @@ void seedTasks(FakeApiClient &api) {
                   cron, savedPage, video, failedDeploy, interrupted, cancelled, preparing, step});
     // Ticket 288: chats with the Claude Code of a computer, one done and one still working. The
     // demo has no session of theirs on disk, so they open read only.
-    Project project{"01DEMOPROJECT0000000000288", "timeline_project", false};
-    for (const Project &candidate : api.projects())
-        if (candidate.name == project.name)
-            project = candidate;
+    const Project project = demoProject("timeline_project");
     auto localTurn = [](const QString &id, const QString &message, const QString &status, const QString &answer) {
         LocalTurnReport turn;
         turn.id = id;
@@ -217,8 +254,7 @@ void seedAgenda(FakeApiClient &api) {
         block.kind = kind;
         block.status = kind == "chat" ? "completed" : "todo";
         block.name = name;
-        block.projectName = project;
-        block.personal = project == "diario";
+        setProject(block, project);
         block.startedAt = start;
         block.estimatedFinishAt = finish;
         return block;
@@ -245,8 +281,7 @@ void seedArtifacts(FakeApiClient &api) {
         artifact.name = name;
         artifact.type = type;
         artifact.body = body;
-        artifact.projectName = project;
-        artifact.personal = project == "diario";
+        setProject(artifact, project);
         return artifact;
     };
     // The two artifacts the demo conversation points at (also what "@ Attach" lists).
@@ -256,7 +291,7 @@ void seedArtifacts(FakeApiClient &api) {
         artifact.name = name;
         artifact.type = "text";
         artifact.body = body;
-        artifact.projectName = "timeline_project";
+        setProject(artifact, "timeline_project");
         return artifact;
     };
     api.setArtifacts({
@@ -288,12 +323,8 @@ void seedArtifacts(FakeApiClient &api) {
 void seed(FakeApiClient &api, MemorySessionStore &store) {
     const UserInfo user{"01DEMOUSER000000000000000", "demo@candeia.app", "Demo"};
     api.setAccount(user, "demo");
-    api.setProjects({
-        {"01DEMOPROJECT0000000000001", "diario", true},
-        {"01DEMOPROJECT0000000000002", "timeline_project", false},
-        {"01DEMOPROJECT0000000000003", "omarchy-notes", false},
-        {"01DEMOPROJECT0000000000004", "casa", false},
-    });
+    api.setProjects(demoProjects());
+    api.setMarkCatalog(QJsonDocument::fromJson(kMarkCatalog).object());
     seedChats(api);
     seedProject(api);
     seedTasks(api);
@@ -306,6 +337,10 @@ void seed(FakeApiClient &api, MemorySessionStore &store) {
 const char *const kReposRoot = "/demo/projects";
 const char *const kConversationId = "01DEMOCONVERSATION00000001";
 const char *const kConversationProject = "timeline_project";
+
+Project conversationProject() {
+    return demoProject(kConversationProject);
+}
 
 namespace {
 
@@ -779,7 +814,7 @@ void seedFolderLinks(FolderLinks &links, Session &session) {
 
 // The local chats of the demo are of timeline_project, on the made-up sessions above.
 static Project demoLocalProject() {
-    return {"01DEMOPROJECT0000000000002", "timeline_project", false};
+    return demoProject("timeline_project");
 }
 
 bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {

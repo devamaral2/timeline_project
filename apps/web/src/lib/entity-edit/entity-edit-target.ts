@@ -26,7 +26,7 @@ export function isModelCommand(text: string): boolean {
 /**
  * O tipo que a barra envia para um artefato aberto. `null` quando a barra não se mostra: artefato global (catálogo,
  * sem edição pelo app), roteador (o JEV o gerencia), exercício (só existe no catálogo global) e os treinos do
- * relógio (quem escreve é o `save_workout`, ADR 0034).
+ * relógio (quem escreve é o `save_workout`, ADR 0035).
  */
 export function editEntityTypeOfArtifact(artifact: { type: ArtifactType; global: boolean }): RequestEditEntityType | null {
   if (artifact.global) return null;

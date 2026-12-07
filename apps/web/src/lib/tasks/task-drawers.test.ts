@@ -1,6 +1,7 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { taskCardSchema } from "@repo/contracts/schemas";
 import { expect, test } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import { nestSubtasks } from "./task-groups";
 import { drawerOf, drawersOf, listedCards, toNowLabel } from "./task-drawers";
 
@@ -13,7 +14,7 @@ function card(overrides: { id: string } & Record<string, unknown>): TaskCardDto 
     priority: "medium",
     name: overrides.id,
     description: "",
-    project: { id: "project-1", name: "diario", personal: true },
+    project: projectFixture("project-1", "diario", true),
     longRunning: false,
     notifyOffsetsMinutes: [],
     tags: [],

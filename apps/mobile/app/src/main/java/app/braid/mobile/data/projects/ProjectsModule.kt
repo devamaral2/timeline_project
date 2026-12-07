@@ -1,6 +1,7 @@
 package app.braid.mobile.data.projects
 
 import app.braid.mobile.core.network.ApiClientFactory
+import app.braid.mobile.domain.project.ProjectMarkCatalogRepository
 import app.braid.mobile.domain.project.ProjectRepository
 import dagger.Binds
 import dagger.Module
@@ -15,6 +16,11 @@ abstract class ProjectsBindings {
     @Binds
     @Singleton
     abstract fun bindProjectRepository(repository: DefaultProjectRepository): ProjectRepository
+
+    /** Um só no app: o catálogo à mão e os pedidos já feitos valem para todas as telas. */
+    @Binds
+    @Singleton
+    abstract fun bindProjectMarkCatalogRepository(repository: DefaultProjectMarkCatalogRepository): ProjectMarkCatalogRepository
 }
 
 @Module

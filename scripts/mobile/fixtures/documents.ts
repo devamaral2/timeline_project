@@ -113,7 +113,7 @@ const documents = [
       ],
     },
   }),
-  // Os treinos do relógio (ADR 0034), um de cada tipo, com valores inventados.
+  // Os treinos do relógio (ADR 0035), um de cada tipo, com valores inventados.
   artifact({ id: "doc-walking-running", name: "Caminhada", type: "walking_running", data: { activity: "walking", startedAt: "2026-09-12T07:00:00-03:00", durationSeconds: 5400 } }),
   artifact({ id: "doc-treadmill", name: "Esteira", type: "treadmill", data: { startedAt: "2026-09-13T07:00:00-03:00", durationSeconds: 1800, distanceMeters: 3000 } }),
   artifact({ id: "doc-free-training", name: "Treino livre", type: "free_training", data: { startedAt: "2026-09-14T07:00:00-03:00", durationSeconds: 1500, avgHeartRateBpm: 118 } }),

@@ -25,6 +25,9 @@ export class ApiError extends Error {
 export async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await sendWithSession(path, init);
 
+  // 304 so chega a quem mandou `If-None-Match`: nada mudou, e nao ha corpo.
+  if (response.status === 304) return undefined as T;
+
   if (!response.ok) {
     throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`);
   }

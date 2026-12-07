@@ -57,10 +57,19 @@ const idempotencyHeader = {
   schema: { type: "string", pattern: "^[A-Za-z0-9._:-]{1,128}$" },
 };
 
+const ifNoneMatchHeader = {
+  name: "If-None-Match",
+  in: "header",
+  required: false,
+  description: "O `ETag` da copia que o app ja tem.",
+  schema: { type: "string" },
+};
+
 function responsesOf(doc: OperationDoc): JsonObject {
   const { status, description, schema, list } = doc.success;
   const body = schema ? (list ? { type: "array", items: ref(schema) } : ref(schema)) : undefined;
   const responses: JsonObject = { [status]: body ? { description, content: jsonContent(body) } : { description } };
+  if (doc.conditional) responses["304"] = { description: "A cópia do app é a atual; sem corpo." };
   for (const [code, text] of Object.entries(doc.errors ?? {})) responses[code] = errorResponse(text);
   responses["401"] = errorResponse("Falta a chave do gateway ou o usuário.");
   responses["403"] = errorResponse("A chave do gateway não confere, ou o recurso é de outro usuário.");
@@ -83,7 +92,12 @@ export function describeOperation(path: string, doc: OperationDoc): JsonObject {
   const operation: JsonObject = {
     tags: [doc.tag],
     summary: doc.summary,
-    parameters: [...pathParameters(path), ...query, ...(doc.idempotent ? [idempotencyHeader] : [])],
+    parameters: [
+      ...pathParameters(path),
+      ...query,
+      ...(doc.idempotent ? [idempotencyHeader] : []),
+      ...(doc.conditional ? [ifNoneMatchHeader] : []),
+    ],
     responses: responsesOf(doc),
   };
   if (doc.description) operation.description = doc.description;
