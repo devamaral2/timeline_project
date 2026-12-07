@@ -120,6 +120,8 @@ private:
     void load();
     void applyProjects(const QList<Project> &projects);
     int indexOfName(const QString &name) const;
+    // Linked to a folder of this computer that is not there any more.
+    bool folderGone(const Project &project) const;
     QString settingsKey() const;
     void finish(const Project &project, const QString &folder = {});
     void start(const QString &name, const QString &folder);

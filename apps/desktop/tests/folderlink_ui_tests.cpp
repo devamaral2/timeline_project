@@ -332,9 +332,10 @@ private slots:
     void aFolderThatVanishedWarnsInThePanelAndOffersAnotherOne() {
         Window w;
         const QString gone = makeFolder(w.h, "work/gone");
+        w.panelOf(1); // a chat of Casa made before it had a folder
         QVERIFY(w.h.folderLinks.link(kCasa.id, gone));
         QVERIFY(QDir(gone).removeRecursively());
-        w.panelOf(1);
+        w.h.folderLinks.refresh(); // as a panel does when it opens
         QTRY_VERIFY(w.h.shown("projectFolderMissing"));
         QVERIFY(textOf(w.h.find("projectFolder"), "projectFolderPathText").endsWith("work/gone"));
         openChooser(w.h, "projectFolderLink", "projectFolderPickPath"); // "Choose another folder"
@@ -360,6 +361,53 @@ private slots:
         enterPath(w.h, "newChatRowPath", w.repo);
         QTRY_VERIFY(!w.h.shown("newChatMissing-1"));
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), w.repo);
+    }
+
+    // A project linked to a folder is a chat on this computer: with the folder gone, no server chat takes its place.
+    void aFolderThatVanishedStartsNoChatUntilAnotherOneIsChosenOrTheLinkIsGone() {
+        Window w;
+        const QString gone = makeFolder(w.h, "work/gone");
+        QVERIFY(w.h.folderLinks.link(kCasa.id, gone));
+        QVERIFY(QDir(gone).removeRecursively());
+        w.open();
+        w.h.click(w.h.find("newChatProject-1"));
+        const int tabs = int(w.h.chat.tabs().size());
+        w.h.click(w.h.find("newChatStart"));
+        w.h.key(Qt::Key_Return);
+        QTest::qWait(50);
+        QVERIFY(w.h.shown("newChat"));
+        QCOMPARE(int(w.h.chat.tabs().size()), tabs);
+        QVERIFY(w.h.chat.tabs().first().toMap().value("projectName").toString().isEmpty());
+        QVERIFY(w.h.shown("newChatMissing-1"));
+        QVERIFY(w.h.shown("newChatRowLink"));
+        QVERIFY(!w.h.find("newChatStart")->property("enabled").toBool());
+        // Without the link it is an ordinary project with no folder.
+        QTRY_VERIFY(w.h.shown("newChatRowUnlink"));
+        w.h.click(w.h.find("newChatRowUnlink"));
+        QTRY_VERIFY(w.h.find("newChatStart")->property("enabled").toBool());
+        w.h.click(w.h.find("newChatStart"));
+        QTRY_VERIFY(!w.h.shown("newChat"));
+        QCOMPARE(w.h.chat.tabs().first().toMap().value("projectName").toString(), QString("Casa"));
+        QVERIFY(w.h.chat.tabs().first().toMap().value("folder").toString().isEmpty());
+        QVERIFY(w.h.claudeCode.processes().isEmpty());
+    }
+
+    // The same through the folder row's own name of an existing project.
+    void typingTheNameOfAProjectWhoseFolderVanishedShowsItInsteadOfStarting() {
+        Window w;
+        const QString gone = makeFolder(w.h, "work/gone");
+        QVERIFY(w.h.folderLinks.link(kCasa.id, gone));
+        QVERIFY(QDir(gone).removeRecursively());
+        w.open();
+        w.h.click(w.h.find("newChatNew"));
+        QTRY_VERIFY(w.h.shown("newChatName"));
+        w.h.type("casa"); // the field has the focus
+        QTRY_COMPARE(w.h.find("newChatName")->property("text").toString(), QString("casa"));
+        w.h.key(Qt::Key_Return);
+        QTest::qWait(50);
+        QVERIFY(w.h.shown("newChat"));
+        QTRY_VERIFY(w.h.shown("newChatRowUnlink"));
+        QVERIFY(w.h.chat.tabs().first().toMap().value("projectName").toString().isEmpty());
     }
 };
 

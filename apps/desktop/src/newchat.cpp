@@ -42,7 +42,7 @@ QVariantList NewChat::projects() const {
         const QString folder = m_folderLinks->folderOf(project.id);
         row.insert("linked", !folder.isEmpty());
         row.insert("folder", FolderLinks::shortened(folder));
-        row.insert("missing", !folder.isEmpty() && !m_folderLinks->folderExists(project.id));
+        row.insert("missing", folderGone(project));
         list << row;
     }
     return list;
@@ -97,7 +97,15 @@ bool NewChat::canSubmit() const {
         return false;
     if (fromFolder())
         return !m_folder.isEmpty() && !m_folderName.trimmed().isEmpty();
-    return creating() ? !m_name.trimmed().isEmpty() : true;
+    if (creating())
+        return !m_name.trimmed().isEmpty();
+    return m_current < 0 || m_current >= m_projects.size() || !folderGone(m_projects[m_current]);
+}
+
+// A project linked to a folder is a chat on this computer: with the folder gone there is no chat until
+// another one is chosen or the link is removed (a server chat does not take its place).
+bool NewChat::folderGone(const Project &project) const {
+    return !m_folderLinks->folderOf(project.id).isEmpty() && !m_folderLinks->folderExists(project.id);
 }
 
 QString NewChat::settingsKey() const {
@@ -197,6 +205,15 @@ void NewChat::finish(const Project &project, const QString &folder) {
             return;
         }
         chatFolder = folder;
+    } else if (folderGone(project)) {
+        // Its row has the warning and what to do about it.
+        for (int i = 0; i < m_projects.size(); ++i)
+            if (m_projects[i].id == project.id)
+                m_current = i;
+        m_touched = true;
+        m_busy = false;
+        emit stateChanged();
+        return;
     } else if (m_folderLinks->folderExists(project.id)) {
         chatFolder = m_folderLinks->folderOf(project.id);
     }
