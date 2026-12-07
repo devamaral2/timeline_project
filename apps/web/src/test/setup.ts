@@ -1,6 +1,7 @@
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import { MARK_CATALOG } from "./mark-catalog-fixture";
 
 // O auto-cleanup do Testing Library so roda com globals ligado; aqui é explicito.
 afterEach(cleanup);
@@ -8,6 +9,11 @@ afterEach(cleanup);
 // na hora, e nao no topo: aqui ele carregaria a API antes dos `vi.mock` de cada arquivo de teste.
 afterEach(async () => {
   (await import("@/lib/agent-chat/model-selection-store")).resetModelSelectionStore();
+});
+// Cada teste comeca com o catalogo da marca ja carregado, como num app aberto antes: as telas desenham as marcas sem
+// uma chamada a mais na rede. Os testes do proprio catalogo o esvaziam.
+beforeEach(async () => {
+  (await import("@/lib/projects/mark-catalog")).seedMarkCatalogStore(MARK_CATALOG);
 });
 
 /**

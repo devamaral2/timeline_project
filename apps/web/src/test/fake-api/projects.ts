@@ -1,7 +1,7 @@
 import type { ProjectColorId, ProjectDto, ProjectGlyphId, UpdateProjectInput } from "@repo/contracts";
-import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
-import { projectColorById } from "@repo/theme";
+import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectMarkCatalogSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
+import { MARK_CATALOG } from "../mark-catalog-fixture";
 import { projectFixture } from "../project-fixture";
 import type { FakeArea, FakeStore } from ".";
 import { artifactsOfProject } from "./artifacts";
@@ -46,7 +46,7 @@ function withMeta(store: FakeStore, project: ProjectDto): ProjectDto {
     personal: project.personal,
     glyph: glyph ?? automatic.glyph,
     glyphChosen: glyph !== null,
-    hue: color ? (projectColorById(color)?.hue ?? null) : automatic.hue,
+    hue: color ? (MARK_CATALOG.colors.find((item) => item.id === color)?.hue ?? null) : automatic.hue,
     ...(color ? { color } : {}),
   };
 }
@@ -78,6 +78,13 @@ export function fakeProjectById(store: FakeStore, id: string): ProjectDto | unde
 export const projectsArea: FakeArea = {
   name: "projects",
   routes: [
+    // Antes de `:projectId`, que também casaria com este caminho.
+    {
+      method: "GET",
+      path: "/api/projects/mark-catalog",
+      output: projectMarkCatalogSchema,
+      handle: () => ({ status: 200, body: MARK_CATALOG }),
+    },
     {
       method: "GET",
       path: "/api/projects/:projectId",

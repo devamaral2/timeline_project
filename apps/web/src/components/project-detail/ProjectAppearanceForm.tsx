@@ -1,18 +1,11 @@
 "use client";
 
 import type { ProjectColorId, ProjectGlyphId, ProjectInfoDto } from "@repo/contracts";
-import {
-  PROJECT_COLORS,
-  PROJECT_GLYPH_CATEGORIES,
-  PROJECT_GLYPHS,
-  projectColorById,
-  projectGlyphOf,
-  projectHueOf,
-} from "@repo/theme";
 import { type CSSProperties, type FormEvent, useMemo, useState } from "react";
-import { ProjectMark } from "@/components/projects/project-line";
+import { GlyphDrawing, ProjectMark } from "@/components/projects/project-line";
 import { outlineButtonClass, primaryButtonClass } from "@/components/ui/button-styles";
 import { updateProject } from "@/lib/api/projects";
+import { useProjectMarkCatalog } from "@/lib/projects/mark-catalog";
 import { projectMarkStyle } from "@/lib/projects/project-mark";
 import styles from "./project-detail.module.css";
 
@@ -31,29 +24,33 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const catalog = useProjectMarkCatalog();
+  const chosenColor = catalog?.colors.find((item) => item.id === color);
+  // Sem catálogo não há o que escolher: a cor marcada é a que o projeto já tem, com o matiz dele.
+  const chosenHue = chosenColor ? chosenColor.hue : project.hue;
   const preview: ProjectInfoDto = {
     ...project,
     glyph: glyph ?? project.automatic.glyph,
     glyphChosen: glyph !== null,
-    hue: color ? (projectColorById(color)?.hue ?? null) : project.automatic.hue,
+    hue: color ? chosenHue : project.automatic.hue,
     color: color ?? undefined,
   };
-  const previewNeutral = projectHueOf(preview) === null;
-  const previewGlyph = projectGlyphOf(preview);
-  const previewColorLabel = color ? (projectColorById(color)?.label ?? color) : "Automática";
+  const previewNeutral = preview.hue === null;
+  const previewGlyphLabel = catalog?.glyphs.find((item) => item.id === preview.glyph)?.label ?? "Glifo";
+  const previewColorLabel = color ? (chosenColor?.label ?? "Escolhida") : "Automática";
 
   const filteredSections = useMemo(() => {
     const query = normalizeSearch(glyphQuery);
-    return PROJECT_GLYPH_CATEGORIES.map((category) => {
+    return (catalog?.categories ?? []).map((category) => {
       const categoryMatches = query.length > 0 && normalizeSearch(category.label).includes(query);
-      const items = PROJECT_GLYPHS.filter((item) => {
+      const items = (catalog?.glyphs ?? []).filter((item) => {
         if (item.category !== category.id) return false;
         if (!query || categoryMatches) return true;
         return normalizeSearch(item.label).includes(query) || normalizeSearch(item.id).includes(query);
       });
       return { category, items };
     }).filter((section) => section.items.length > 0);
-  }, [glyphQuery]);
+  }, [catalog, glyphQuery]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -73,7 +70,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
         <ProjectMark project={preview} />
         <span className={styles.appearancePreviewName}>{project.name}</span>
         <span className={styles.appearancePreviewMeta}>
-          {previewGlyph.label}
+          {previewGlyphLabel}
           {glyph === null ? " (automático)" : ""}
           {" · "}
           {previewColorLabel}
@@ -104,7 +101,9 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
             onChange={(event) => setGlyphQuery(event.target.value)}
           />
           <div className={styles.glyphScroll}>
-            {filteredSections.length === 0 ? (
+            {!catalog ? (
+              <p className={styles.glyphEmpty}>Os glifos ainda não carregaram.</p>
+            ) : filteredSections.length === 0 ? (
               <p className={styles.glyphEmpty}>Nenhum glifo encontrado.</p>
             ) : (
               filteredSections.map(({ category, items }) => (
@@ -126,23 +125,10 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
                           style={selected ? projectMarkStyle(preview) : undefined}
                           disabled={saving}
                           title={item.label}
-                          onClick={() => setGlyph(item.id)}
+                          // O id é o do catálogo, que o servidor valida.
+                          onClick={() => setGlyph(item.id as ProjectGlyphId)}
                         >
-                          <svg
-                            width={16}
-                            height={16}
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={1.4}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            {item.paths.map((d) => (
-                              <path key={d} d={d} />
-                            ))}
-                          </svg>
+                          <GlyphDrawing catalog={catalog} paths={item.paths} size={16} />
                         </button>
                       );
                     })}
@@ -168,7 +154,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
           </button>
         </div>
         <fieldset className={styles.colorRow} aria-label="Escolher cor do projeto">
-          {PROJECT_COLORS.map((item) => {
+          {(catalog?.colors ?? []).map((item) => {
             const selected = color === item.id;
             const style = item.hue !== null ? ({ "--swatch-hue": item.hue } as CSSProperties) : undefined;
             return (
@@ -184,7 +170,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
                 style={style}
                 disabled={saving}
                 title={item.label}
-                onClick={() => setColor(item.id)}
+                onClick={() => setColor(item.id as ProjectColorId)}
               >
                 <span className={styles.colorDot} aria-hidden="true" />
               </button>

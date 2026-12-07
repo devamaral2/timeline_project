@@ -1,5 +1,4 @@
 import type { TaskDto } from "@repo/contracts";
-import { PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
@@ -393,7 +392,7 @@ test("as linhas da agenda mostram a marca e o nome do projeto", async () => {
 
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(2));
   const marks = [...dayOf(TODAY).querySelectorAll("[data-project-mark]")].map((mark) => `${mark.getAttribute("data-project-glyph")} ${mark.getAttribute("aria-label")}`);
-  expect(marks).toEqual([`${projectGlyphId({ name: "timeline_project", personal: false })} timeline_project`, `${PERSONAL_PROJECT_GLYPH_ID} diario`]);
+  expect(marks).toEqual(["sun timeline_project", "wave diario"]);
 });
 
 test("puxar a tela relê a semana sem o carregando", async () => {

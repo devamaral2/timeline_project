@@ -36,6 +36,8 @@ export interface ApiRequestOptions {
   body?: unknown;
   /** Obrigatório em toda criação: a mesma chave devolve a mesma resposta (ver `newIdempotencyKey`). */
   idempotencyKey?: string;
+  /** A versão que já se tem, para a leitura condicional: sem mudança, a chamada devolve `undefined` (304). */
+  ifNoneMatch?: string;
 }
 
 /** Chave nova para um formulário. Guarde-a enquanto o formulário estiver aberto. */
@@ -86,6 +88,7 @@ export async function apiRequest<T>(method: ApiMethod, path: string, options: Ap
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.idempotencyKey !== undefined) headers["Idempotency-Key"] = options.idempotencyKey;
+  if (options.ifNoneMatch !== undefined) headers["If-None-Match"] = `"${options.ifNoneMatch}"`;
 
   try {
     return await authedFetch<T>(url, {

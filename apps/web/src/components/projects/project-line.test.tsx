@@ -1,69 +1,47 @@
 import { render, screen } from "@testing-library/react";
-import { hueForTag, PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { expect, test } from "vitest";
 import { projectFixture } from "@/test/project-fixture";
 import { ProjectLine, ProjectMark } from "./project-line";
 
 const personal = projectFixture("p1", "diario", true);
-const named = projectFixture("p2", "timeline_project");
+const named = projectFixture("p2", "timeline_project", false, { glyph: "sun", hue: 227 });
 
-test("the project line shows the mark with the deterministic glyph and the name of the project", () => {
+const drawn = (mark: Element | null) => [...(mark?.querySelectorAll("svg path") ?? [])].map((path) => path.getAttribute("d"));
+
+test("the project line shows the name of the project and its mark, drawn from the catalog in the hue it carries", () => {
   const { container } = render(<ProjectLine project={named} />);
 
   expect(screen.getByText("timeline_project")).toBeInTheDocument();
   const mark = container.querySelector<HTMLElement>("[data-project-mark]");
-  expect(mark).toHaveAttribute("data-project-glyph", projectGlyphId(named));
+  expect(mark).toHaveAttribute("data-project-glyph", "sun");
   expect(mark).toHaveAttribute("data-neutral", "false");
+  expect(mark?.style.getPropertyValue("--project-hue")).toBe("227");
   expect(mark).toHaveTextContent("");
-  expect(mark?.querySelectorAll("svg path").length).toBeGreaterThan(0);
+  expect(drawn(mark)).toEqual(["M5 1h1"]);
 });
 
-test("the line also shows the personal project, with its neutral wave glyph", () => {
+test("a neutral mark has no hue of its own", () => {
   const { container } = render(<ProjectLine project={personal} />);
 
   expect(screen.getByText("diario")).toBeInTheDocument();
   const mark = container.querySelector<HTMLElement>("[data-project-mark]");
   expect(mark).toHaveAttribute("data-personal", "true");
   expect(mark).toHaveAttribute("data-neutral", "true");
-  expect(mark).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
-  expect(mark?.querySelectorAll("svg path").length).toBeGreaterThan(0);
-});
-
-test("the color of a project comes from its name through the tag hue function, and the same name gets the same color", () => {
-  const { container, rerender } = render(<ProjectMark project={named} />);
-  const first = container.querySelector<HTMLElement>("[data-project-mark]");
-  expect(first?.style.getPropertyValue("--project-hue")).toBe(String(hueForTag("timeline_project")));
-
-  rerender(<ProjectMark project={{ ...named, id: "outro-id" }} />);
-  expect(container.querySelector<HTMLElement>("[data-project-mark]")?.style.getPropertyValue("--project-hue")).toBe(
-    String(hueForTag("timeline_project")),
-  );
-});
-
-test("the default project is neutral: it has no hue of its own", () => {
-  const { container } = render(<ProjectMark project={personal} />);
-  const mark = container.querySelector<HTMLElement>("[data-project-mark]");
-
-  expect(mark).toHaveAttribute("data-personal", "true");
-  expect(mark).toHaveAttribute("data-neutral", "true");
-  expect(mark).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
   expect(mark?.style.getPropertyValue("--project-hue")).toBe("");
+  expect(drawn(mark)).toEqual(["M2 1h1"]);
 });
 
-test("custom glyph and color overrides change the rendered mark, including neutral on named and chromatic on diario", () => {
-  const { container, rerender } = render(
-    <ProjectMark project={{ ...named, glyph: "knot", color: "neutral" }} />,
-  );
+test("the glyph and the hue come from the project, whatever its name says", () => {
+  const { container, rerender } = render(<ProjectMark project={{ ...named, glyph: "knot", glyphChosen: true, hue: null, color: "neutral" }} />);
   let mark = container.querySelector<HTMLElement>("[data-project-mark]");
-  expect(mark).toHaveAttribute("data-project-glyph", "knot");
+  expect(drawn(mark)).toEqual(["M1 1h1", "M1 2h1"]);
   expect(mark).toHaveAttribute("data-neutral", "true");
-  expect(mark?.style.getPropertyValue("--project-hue")).toBe("");
 
-  rerender(<ProjectMark project={{ ...personal, glyph: "sun", color: "teal" }} />);
+  rerender(<ProjectMark project={{ ...personal, glyph: "rocket", hue: 0 }} />);
   mark = container.querySelector<HTMLElement>("[data-project-mark]");
-  expect(mark).toHaveAttribute("data-project-glyph", "sun");
+  expect(drawn(mark)).toEqual(["M7 1h1"]);
   expect(mark).toHaveAttribute("data-neutral", "false");
-  expect(mark?.style.getPropertyValue("--project-hue")).toBe("185");
+  expect(mark?.style.getPropertyValue("--project-hue")).toBe("0");
 });
 
 test("the mark beside the name is decorative, and a lone mark takes the project name as its accessible name", () => {
@@ -72,6 +50,5 @@ test("the mark beside the name is decorative, and a lone mark takes the project 
 
   rerender(<ProjectMark project={named} labelled />);
   const mark = screen.getByRole("img", { name: "timeline_project" });
-  expect(mark).toHaveAttribute("data-project-glyph", projectGlyphId(named));
-  expect(mark.querySelectorAll("svg path").length).toBeGreaterThan(0);
+  expect(drawn(mark)).toEqual(["M5 1h1"]);
 });
