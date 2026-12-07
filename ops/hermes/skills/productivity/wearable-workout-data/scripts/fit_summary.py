@@ -7,6 +7,7 @@ Requires fitdecode in the interpreter that runs it:
     pip install fitdecode
     python -c "import fitdecode"   # confirm the same interpreter before parsing
 """
+import os
 import sys
 
 import fitdecode
@@ -74,9 +75,16 @@ def summarize(path):
                  val(s, "training_load_peak")))
         steps = val(s, "total_strides") or val(s, "total_cycles")
         cadence = val(s, "avg_running_cadence") or val(s, "avg_cadence")
-        # FIT counts strides (two steps) in running and walking; Zepp writes steps. The cadence per leg tells which.
-        if steps and cadence and dur and val(s, "sport") in ("running", "walking", "hiking") and steps / (dur / 60.0) / cadence < 1.5:
-            steps *= 2
+        # FIT counts strides (two steps) in running and walking; Zepp writes steps. The cadence per leg tells which,
+        # and without it only the Zepp file name does (the same rule as fit_to_braid.py).
+        if steps and val(s, "sport") in ("running", "walking", "hiking"):
+            if cadence and dur:
+                cadence_per_leg = cadence + (val(s, "avg_fractional_cadence") or 0)
+                strides = steps / (dur / 60.0) / cadence_per_leg < 1.5
+            else:
+                strides = not os.path.basename(path).startswith("Zepp")
+            if strides:
+                steps *= 2
         print("  cadence: %s  steps/strides: %s  step length: %s"
               % (val(s, "avg_cadence") or val(s, "avg_running_cadence"),
                  steps, val(s, "avg_step_length")))
