@@ -3,7 +3,7 @@ import { ProjectNotFoundError } from "../../../domain";
 import { PERSONAL_PROJECT_NAME } from "../database/tables";
 import { sql } from "@repo/sqlite";
 import type { Tx } from "../shared/tx";
-import { insertProject } from "./project-mark-rows";
+import { insertProject } from "./insert-project";
 
 /**
  * O projeto `diario` do usuario, criado na primeira necessidade. A transacao ja tem o lock de escrita do arquivo

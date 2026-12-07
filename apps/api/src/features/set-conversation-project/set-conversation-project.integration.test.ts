@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { projectFixture } from "../../api-core/projects/testing/project-fixture";
 import { REQUEST_JOBS } from "../../api-core/requests/request-steps";
-import { insertProject } from "../../infrastructure/persistence/projects/project-mark-rows";
+import { insertProject } from "../../infrastructure/persistence/projects/insert-project";
 import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
 import { OTHER_USER, USER } from "../../infrastructure/persistence/testing/fixtures";

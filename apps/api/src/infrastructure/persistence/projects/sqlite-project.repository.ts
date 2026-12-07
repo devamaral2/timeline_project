@@ -3,7 +3,8 @@ import { ProjectNameTakenError, ProjectNotFoundError, type ProjectDetails, type 
 import type { ProjectRepository } from "../../../domain/ports";
 import { sql, type SqlFragment } from "@repo/sqlite";
 import type { Db } from "../shared/tx";
-import { assertCatalogGlyph, automaticMarkOf, catalogHueOf, insertProject } from "./project-mark-rows";
+import { insertProject } from "./insert-project";
+import { assertCatalogGlyph, catalogHueOf } from "./project-mark-rows";
 import { ensurePersonalProject } from "./resolve-project";
 import { findProject } from "./sqlite-project.query";
 
@@ -19,18 +20,20 @@ export class SqliteProjectRepository implements ProjectRepository {
       if (patch.description !== undefined) assignments.push(sql`description = ${patch.description}`);
       if (patch.glyph !== undefined) {
         if (patch.glyph !== null) await assertCatalogGlyph(tx, patch.glyph);
-        const glyph = patch.glyph ?? (await automaticMarkOf(tx, current)).glyph;
+        const glyph = patch.glyph ?? current.automatic.glyph;
         assignments.push(sql`glyph = ${glyph}`, sql`glyph_chosen = ${patch.glyph !== null}`);
       }
       if (patch.color !== undefined) {
-        const hue = patch.color === null ? (await automaticMarkOf(tx, current)).hue : await catalogHueOf(tx, patch.color);
+        const hue = patch.color === null ? current.automatic.hue : await catalogHueOf(tx, patch.color);
         assignments.push(sql`color = ${patch.color}`, sql`hue = ${hue}`);
       }
       assignments.push(sql`updated_at = ${new Date()}`);
 
       await tx.execute(sql`UPDATE projects SET ${sql.join(assignments, sql`, `)}
         WHERE id = ${projectId} AND user_id = ${userId}`);
-      return (await findProject(tx, userId, projectId)) as ProjectDetails;
+      const updated = await findProject(tx, userId, projectId);
+      if (!updated) throw new ProjectNotFoundError();
+      return updated;
     });
   }
 

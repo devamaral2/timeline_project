@@ -11,10 +11,10 @@ export const getProjectMarkCatalogOperation = {
 } as const satisfies ApiRouteOperation;
 
 /** `GET /api/projects/mark-catalog`: os glifos, as categorias e as cores da marca do projeto (ADR 0034). */
-export function getProjectMarkCatalogRoute(getCatalog: GetProjectMarkCatalogUseCase): ApiRoute {
+export function getProjectMarkCatalogRoute(getCatalog: GetProjectMarkCatalogUseCase): ApiRoute<ProjectMarkCatalogDto> {
   return {
     ...getProjectMarkCatalogOperation,
-    handler: (): Promise<ProjectMarkCatalogDto> => getCatalog.execute(),
-    entityTag: (catalog) => (catalog as ProjectMarkCatalogDto).version,
+    handler: () => getCatalog.execute(),
+    entityTag: (catalog) => catalog.version,
   };
 }

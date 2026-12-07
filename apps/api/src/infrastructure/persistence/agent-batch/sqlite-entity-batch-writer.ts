@@ -13,7 +13,7 @@ import type {
   StagedChange,
 } from "../../../domain/ports";
 import { completeCurrentJob } from "../../jobs/job-context";
-import { insertProject } from "../projects/project-mark-rows";
+import { insertProject } from "../projects/insert-project";
 import { ensurePersonalProject } from "../projects/resolve-project";
 import {
   insertArtifact,

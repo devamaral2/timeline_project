@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { REQUEST_JOBS } from "../api-core/requests/request-steps";
 import { TRANSCRIPTION_FORMAT_JOB } from "../api-core/transcription/transcription-requests";
+import { documentedOperations } from "../common/openapi-operations";
 import { FOOD_GENERATION_JOB } from "../infrastructure/persistence/artifacts/repositories/food-generation";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
 import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
@@ -101,6 +102,10 @@ describe("composition root", () => {
       ]) {
         expect(keys, key).toContain(key);
       }
+      // A leitura condicional e declarada na rota (`entityTag`) e no documento (`conditional`): as mesmas operacoes.
+      expect(runtime.routes.filter((route) => route.entityTag).map(declaredOperationKey)).toEqual(
+        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key),
+      );
       // As estaticas vem antes das parametrizadas.
       expect(keys.indexOf("GET /api/projects/mark-catalog")).toBeLessThan(keys.indexOf("GET /api/projects/{projectId}"));
       expect(keys.indexOf("GET /api/requests/model/options")).toBeLessThan(keys.indexOf("GET /api/requests/{requestId}"));

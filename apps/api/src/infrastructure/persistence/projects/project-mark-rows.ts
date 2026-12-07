@@ -1,5 +1,4 @@
 import { automaticProjectMark, ProjectValidationError, type ProjectMark } from "../../../domain";
-import { projects } from "../database/tables";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import type { Db, Tx } from "../shared/tx";
 
@@ -18,16 +17,6 @@ export async function automaticGlyphPool(db: Pick<Db, "all">): Promise<string[]>
 
 export async function automaticMarkOf(db: Pick<Db, "all">, project: { name: string; personal: boolean }): Promise<ProjectMark> {
   return automaticProjectMark(project, await automaticGlyphPool(db));
-}
-
-/**
- * Grava um projeto novo com a marca automatica. Todo caminho que cria projeto passa por aqui; o banco recusa o que
- * tentar gravar um sem glifo.
- */
-export async function insertProject(tx: Tx, project: { id: string; userId: string; name: string; personal: boolean }): Promise<ProjectMark> {
-  const mark = await automaticMarkOf(tx, project);
-  await tx.execute(projects.insert({ ...project, glyph: mark.glyph, glyphChosen: false, hue: mark.hue }));
-  return mark;
 }
 
 /** `ProjectValidationError` quando o glifo nao esta no catalogo. */
