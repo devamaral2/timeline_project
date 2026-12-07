@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { redactSecrets } from "./local-chat-redaction";
 
@@ -7,7 +8,7 @@ import { redactSecrets } from "./local-chat-redaction";
  * (ADR 0032, item 10). Os textos vem em pedacos para nenhum parecer um segredo de verdade no repositorio.
  */
 const cases = JSON.parse(
-  readFileSync(new URL("../../../../../packages/contracts/src/tasks/local-chat-redaction.vectors.json", import.meta.url), "utf8"),
+  readFileSync(join(__dirname, "../../../../../packages/contracts/src/tasks/local-chat-redaction.vectors.json"), "utf8"),
 ) as { input: string[]; expected: string[] }[];
 
 describe("redactSecrets", () => {
