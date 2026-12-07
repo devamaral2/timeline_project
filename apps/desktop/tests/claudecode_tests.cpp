@@ -1,6 +1,7 @@
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -319,7 +320,8 @@ private slots:
             ProcessClaudeCode code;
             std::optional<ClaudeSetup> got;
             code.checkSetup([&](const ClaudeSetup &s) { got = s; });
-            (void)QTest::qWaitFor([&] { return got.has_value(); }, 15000);
+            if (!QTest::qWaitFor([&] { return got.has_value(); }, 15000))
+                QTest::qFail("the setup check never answered", __FILE__, __LINE__);
             return got.value_or(ClaudeSetup{ClaudeSetup::Ready, "timeout"});
         };
         const QString fake = FAKE_CLAUDE_EXECUTABLE();
@@ -334,12 +336,21 @@ private slots:
         qputenv("FAKE_CLAUDE_AUTH_BROKEN", "1");
         QCOMPARE(int(check(fake).state), int(ClaudeSetup::Ready));
         qunsetenv("FAKE_CLAUDE_AUTH_BROKEN");
+        // A relative override is relative to where the app is, not to where claude runs.
+        QCOMPARE(int(check(QDir::current().relativeFilePath(fake)).state), int(ClaudeSetup::Ready));
+        QCOMPARE(check(QDir::current().relativeFilePath(fake)).version, QString("2.1.337 (Claude Code)"));
         qunsetenv("CANDEIA_CLAUDE");
     }
 
     // The app may be started from a folder that is removed while it runs (a worktree).
     void claudeNeverInheritsAFolderOfTheAppThatMayBeGone() {
-        const QString before = QDir::currentPath();
+        // Restored even when an assertion returns early: the next tests must not inherit this.
+        const auto restore = qScopeGuard([before = QDir::currentPath()] {
+            qunsetenv("FAKE_CLAUDE_AUTH");
+            qunsetenv("FAKE_CLAUDE_LOG");
+            qunsetenv("CANDEIA_CLAUDE");
+            QDir::setCurrent(before);
+        });
         QTemporaryDir root;
         const QString gone = root.filePath("gone");
         const QString log = root.filePath("log.json");
@@ -363,10 +374,6 @@ private slots:
             QTRY_VERIFY((record = readLog(log)).contains("cwd"));
             QCOMPARE(record.value("cwd").toString(), QDir(QDir::homePath()).canonicalPath());
         }
-        qunsetenv("FAKE_CLAUDE_AUTH");
-        qunsetenv("FAKE_CLAUDE_LOG");
-        qunsetenv("CANDEIA_CLAUDE");
-        QVERIFY(QDir::setCurrent(before));
     }
 };
 

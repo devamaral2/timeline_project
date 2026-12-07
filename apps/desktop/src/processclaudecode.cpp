@@ -1,6 +1,7 @@
 #include "processclaudecode.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
@@ -114,7 +115,8 @@ ProcessClaudeCode::~ProcessClaudeCode() {
 
 QString ProcessClaudeCode::executable() {
     if (const QString chosen = qEnvironmentVariable("CANDEIA_CLAUDE"); !chosen.isEmpty())
-        return chosen;
+        // A path is resolved here: `claude` runs in another folder. A bare name stays for PATH.
+        return chosen.contains('/') ? QFileInfo(chosen).absoluteFilePath() : chosen;
     const QString found = QStandardPaths::findExecutable("claude");
     return found.isEmpty() ? QStringLiteral("claude") : found;
 }
@@ -136,10 +138,10 @@ void ProcessClaudeCode::checkSetup(std::function<void(const ClaudeSetup &)> done
         const QString version = out.trimmed();
         // Only `loggedIn: false` means signed out (the rest of the JSON has the account and is
         // not read). Any other failure goes on to the start, which shows its own error.
-        runShort(program, {"auth", "status"}, this, [version, done](bool ok, int, const QString &out) {
+        runShort(program, {"auth", "status"}, this, [version, done](bool, int, const QString &out) {
             const QJsonValue loggedIn = QJsonDocument::fromJson(out.toUtf8()).object().value("loggedIn");
             const bool signedOut = loggedIn.isBool() && !loggedIn.toBool();
-            done({!ok ? ClaudeSetup::Missing : signedOut ? ClaudeSetup::NotLoggedIn : ClaudeSetup::Ready, version});
+            done({signedOut ? ClaudeSetup::NotLoggedIn : ClaudeSetup::Ready, version});
         });
     });
 }
