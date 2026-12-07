@@ -32,6 +32,7 @@ class TaskRowLayoutTest {
         project: Project = Project.Personal,
         model: ModelSelection? = null,
         hermes: Boolean = false,
+        local: Boolean = false,
         withTimes: Boolean = false,
     ) = TaskCard(
         id = "task",
@@ -48,6 +49,7 @@ class TaskRowLayoutTest {
         project = project,
         model = model,
         hermes = hermes,
+        local = local,
     )
 
     private fun agentCard(
@@ -103,6 +105,15 @@ class TaskRowLayoutTest {
         assertEquals(true, layout.isAgent)
         assertEquals(TaskStatus.Running, layout.agentStatus)
         assertEquals("1h30", layout.duration)
+    }
+
+    @Test
+    fun `a local chat row says its route, and a chat without the flag says none`() {
+        val local = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat, local = true), now)
+        val plain = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat), now)
+
+        assertEquals("Claude (local)", local.routeName)
+        assertNull(plain.routeName)
     }
 
     @Test

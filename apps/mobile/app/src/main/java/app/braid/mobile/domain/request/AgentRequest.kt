@@ -102,7 +102,7 @@ data class RequestStep(
 
 /**
  * Por onde o pedido anda: `steps` desdobra em passos, `hermes` entrega ao Hermes e `model` ao modelo que a pessoa escolheu
- * (ADR 0019); as outras duas o chat não mostra.
+ * (ADR 0019); `local` é o Claude Code da máquina de origem (ADR 0032), só para leitura; as outras duas o chat não mostra.
  */
 enum class RequestRoute(
     val code: String,
@@ -112,6 +112,9 @@ enum class RequestRoute(
     Model("model"),
     Voice("voice"),
     Food("food"),
+
+    /** A conversa com o Claude Code da máquina da pessoa (ADR 0032): a API só a registra; o app só a lê. */
+    Local("local"),
     ;
 
     companion object {

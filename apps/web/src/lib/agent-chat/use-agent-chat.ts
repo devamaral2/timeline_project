@@ -54,6 +54,8 @@ export function useAgentChat({
     taskId: session.taskId,
     /** A conversa aberta pelo detalhe da tarefa, ou `null`. */
     conversation: session.conversation,
+    /** O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. */
+    readOnly: session.conversation?.local === true,
     openConversation,
     /** A escolha da conversa para os proximos turnos (Revisada, Guardada ou nenhuma), ou `null` sem conversa. */
     review: session.review,

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
+import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { TaskKindMark } from "./task-kind-mark";
 import styles from "./task-row.module.css";
@@ -91,8 +92,9 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
             <ProjectMark project={card.project} labelled />
           </span>
         </span>
-        {visibleTags.length > 0 ? (
+        {card.local || visibleTags.length > 0 ? (
           <span className={styles.tags} data-row-tags>
+            {card.local ? <span className={styles.route}>{LOCAL_ROUTE_NAME}</span> : null}
             {visibleTags.map((tag) => (
               <span key={tag} className={styles.tag}>
                 #{tag}

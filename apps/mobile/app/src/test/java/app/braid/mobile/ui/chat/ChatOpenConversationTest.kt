@@ -14,6 +14,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.TestBackend
@@ -211,6 +212,73 @@ class ChatOpenConversationTest {
             // Sem as opções do servidor, o nome é o id do modelo.
             assertEquals("claude-sonnet-5-5", open.responderName)
             assertEquals(sonnet, (open.messages.last() as ChatMessage.Assistant).model)
+        }
+
+    @Test
+    fun `a local chat opens read only, with the answers of the local Claude and its route as the title`() =
+        runTest {
+            serve("chat-open-local")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(
+                listOf(
+                    "user:monte meus treinos da semana",
+                    "assistant:Criei os três treinos.",
+                    "user:passe o de quinta para sexta",
+                    "assistant:Pronto: foi para sexta.",
+                ),
+                open.shape(),
+            )
+            assertTrue(open.readOnly)
+            // A rota é a de leitura: nunca um modo em que se escreve.
+            assertNull(open.agentMode)
+            assertEquals("Claude (local)", open.responderName)
+            assertTrue(open.turns.all { it.route == RequestRoute.Local })
+        }
+
+    @Test
+    fun `nothing is sent from a local chat, even when the field is forced`() =
+        runTest {
+            serve("chat-open-local")
+            backend.route("POST", requestsPath, fixture("chat-open-accepted", 202))
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            chat.until { it.conversation != null }
+
+            assertFalse(chat.send("e a segunda?"))
+
+            assertTrue(backend.requestsTo("POST", requestsPath).isEmpty())
+            assertNull(chat.state.value.pending)
+        }
+
+    @Test
+    fun `the situation of a local chat still changes from the chat`() =
+        runTest {
+            serve("chat-open-local")
+            backend.route("PUT", "$chatPath/skip-review", fixture("chat-review-bookmarked"))
+            val chat = newViewModel()
+            chat.openConversation(chatId)
+            chat.until { it.reviewMarksShown }
+
+            chat.toggleReview(TaskSituation.Bookmarked)
+
+            assertEquals(TaskSituation.Bookmarked, chat.until { it.review == TaskSituation.Bookmarked }.review)
+            val body = bodyOf(backend.requestsTo("PUT", "$chatPath/skip-review").single())
+            assertEquals("bookmarked", body.getValue("choice").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a conversation that is not local is not read only`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+
+            assertFalse(chat.until { it.conversation != null }.readOnly)
         }
 
     @Test

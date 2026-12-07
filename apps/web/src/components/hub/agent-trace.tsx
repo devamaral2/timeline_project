@@ -12,6 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
+import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import type { AgentChatTrace, AgentTraceView } from "@/lib/agent-chat/use-agent-chat";
 import type { AgentTraceEntryDto, AgentTraceKind, AgentTraceStatus } from "@repo/contracts";
 import styles from "./agent-trace.module.css";
@@ -44,7 +45,7 @@ const STATUS_TEXT: Record<AgentTraceStatus, string> = {
   failed: "falhou",
 };
 
-const ROUTE_NAMES: Record<AgentChatTrace["route"], string> = { steps: "Assistente", hermes: "Hermes", model: "Modelo" };
+const ROUTE_NAMES: Record<AgentChatTrace["route"], string> = { steps: "Assistente", hermes: "Hermes", model: "Modelo", local: LOCAL_ROUTE_NAME };
 
 /** As raias da linha do tempo: a conversa (o que entrou e o que saiu), o modelo e as ferramentas. */
 const LANES = ["talk", "model", "tool"] as const;

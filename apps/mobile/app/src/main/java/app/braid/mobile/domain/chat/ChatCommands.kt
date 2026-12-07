@@ -5,7 +5,10 @@ import app.braid.mobile.domain.request.RequestRoute
 import java.text.Normalizer
 import java.util.Locale
 
-/** Os agentes que o chat atende por modo: o Hermes (ADR 004) e o modelo que a pessoa escolhe (ADR 0019). */
+/**
+ * Os agentes que respondem o chat: o Hermes (ADR 004) e o modelo que a pessoa escolhe (ADR 0019), por modo, e o Claude Code
+ * da máquina de origem (ADR 0032), que o chat só lê e nunca é um modo em que se escreve.
+ */
 enum class ChatAgent(
     val code: String,
     val route: RequestRoute,
@@ -14,6 +17,7 @@ enum class ChatAgent(
 ) {
     Hermes("hermes", RequestRoute.Hermes, "Hermes"),
     Model("model", RequestRoute.Model, "Modelo"),
+    Local("local", RequestRoute.Local, LOCAL_ROUTE_NAME),
     ;
 
     companion object {

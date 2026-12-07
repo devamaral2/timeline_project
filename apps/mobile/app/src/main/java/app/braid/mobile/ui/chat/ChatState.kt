@@ -3,6 +3,7 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.HermesStep
+import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.modelName
@@ -94,6 +95,8 @@ data class OpenedConversation(
     val id: String,
     val title: String,
     val model: ModelSelection? = null,
+    /** O chat local (rota `local`, ADR 0032): a conversa só se lê aqui; o campo fica desligado e só a situação muda. */
+    val local: Boolean = false,
 )
 
 /** O estado do robô do botão do agente: segue o chat mesmo com ele fechado. */
@@ -157,6 +160,9 @@ data class ChatUiState(
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
+    /** O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. */
+    val readOnly: Boolean get() = conversation?.local == true
+
     /** A linha de status (o robô e o texto) some com a conversa parada: fica no início, ouvindo, com um pedido em curso ou com erro. */
     val statusShown: Boolean
         get() = !isConversation || voice.listening || pending != null || messages.lastOrNull() is ChatMessage.Error
@@ -173,6 +179,7 @@ data class ChatUiState(
         get() {
             val fixed = conversation?.model
             return when {
+                readOnly -> LOCAL_ROUTE_NAME
                 agentMode == null -> "Assistente"
                 agentMode == ChatAgent.Model && fixed != null -> modelName(model.options, fixed)
                 else -> agentMode.title
