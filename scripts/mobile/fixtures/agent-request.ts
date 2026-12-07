@@ -245,6 +245,11 @@ export function agentRequestFixtures(): Record<string, unknown> {
       route: "local",
       turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
     }),
+    /** O chat local com o turno rodando na máquina de origem: o chat o acompanha, mas não o cancela. */
+    "chat-open-local-running": openConversation({
+      route: "local", status: "running", message: undefined,
+      turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [] }],
+    }),
     /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
     "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),

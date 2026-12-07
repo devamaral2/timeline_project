@@ -163,6 +163,9 @@ data class ChatUiState(
     /** O chat local só se lê: o campo de mensagem, o microfone e os botões de escolha ficam desligados. */
     val readOnly: Boolean get() = conversation?.local == true
 
+    /** A seta do campo vira o quadrado que cancela o pedido em curso; o chat local só se cancela no computador dele (a API responde 409). */
+    val canCancel: Boolean get() = pending?.requestId != null && !readOnly
+
     /** A linha de status (o robô e o texto) some com a conversa parada: fica no início, ouvindo, com um pedido em curso ou com erro. */
     val statusShown: Boolean
         get() = !isConversation || voice.listening || pending != null || messages.lastOrNull() is ChatMessage.Error

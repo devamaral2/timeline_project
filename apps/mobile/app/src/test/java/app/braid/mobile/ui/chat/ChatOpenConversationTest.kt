@@ -255,6 +255,19 @@ class ChatOpenConversationTest {
         }
 
     @Test
+    fun `a running local chat offers no stop button`() =
+        runTest {
+            serve("chat-open-local-running")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val running = chat.until { it.pending != null }
+
+            assertTrue(running.readOnly)
+            assertFalse(running.canCancel)
+        }
+
+    @Test
     fun `the situation of a local chat still changes from the chat`() =
         runTest {
             serve("chat-open-local")
@@ -265,7 +278,8 @@ class ChatOpenConversationTest {
 
             chat.toggleReview(TaskSituation.Bookmarked)
 
-            assertEquals(TaskSituation.Bookmarked, chat.until { it.review == TaskSituation.Bookmarked }.review)
+            // A escolha aparece antes da gravação: espera o PUT terminar antes de conferi-lo.
+            assertEquals(TaskSituation.Bookmarked, chat.until { it.review == TaskSituation.Bookmarked && !it.savingReview }.review)
             val body = bodyOf(backend.requestsTo("PUT", "$chatPath/skip-review").single())
             assertEquals("bookmarked", body.getValue("choice").jsonPrimitive.content)
         }

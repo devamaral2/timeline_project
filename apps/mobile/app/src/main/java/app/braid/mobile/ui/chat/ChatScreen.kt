@@ -717,7 +717,7 @@ private fun ChatField(
                     modifier = Modifier.focusRequester(focus),
                 ),
             send =
-                if (state.pending?.requestId != null) {
+                if (state.canCancel) {
                     // Com o pedido aceito pela API, a seta vira o quadrado que o cancela: a conversa não tem mais a caixa de processo.
                     HermesSend(enabled = true, label = "Cancelar pedido", onSend = onCancel, stop = true)
                 } else {

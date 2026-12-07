@@ -347,8 +347,9 @@ export function AgentChatPanel({
           <HermesGlyph />
         </button>
       ) : null}
-      {chat.pending?.requestId ? (
+      {chat.pending?.requestId && !chat.readOnly ? (
         // Com o pedido aceito pela API, a seta vira o quadrado que o cancela: a conversa não tem mais a caixa de processo.
+        // O chat local só se cancela no computador dele (a API responde 409).
         <button type="button" className={field.send} data-stop onClick={chat.cancel} aria-label="Cancelar pedido">
           <Square aria-hidden fill="currentColor" />
         </button>
