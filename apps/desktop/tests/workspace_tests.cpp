@@ -34,7 +34,7 @@ private slots:
         QCOMPARE(spy.count(), 1);
     }
 
-    void theSidebarModeCyclesAgendaTasksArtifactsClaude() {
+    void theSidebarModeCyclesAgendaTasksArtifacts() {
         Workspace w;
         w.setSidebarMode("agenda");
         QCOMPARE(w.sidebarMode(), QString("agenda"));
@@ -43,26 +43,9 @@ private slots:
         w.cycleSidebarMode();
         QCOMPARE(w.sidebarMode(), QString("artifacts"));
         w.cycleSidebarMode();
-        QCOMPARE(w.sidebarMode(), QString("claude"));
-        w.cycleSidebarMode();
         QCOMPARE(w.sidebarMode(), QString("agenda"));
-        w.setSidebarMode("nonsense");
+        w.setSidebarMode("claude"); // gone with the Claude tab (ticket 289)
         QCOMPARE(w.sidebarMode(), QString("agenda"));
-    }
-
-    void aClaudeSessionIsRequestedByIdAndTheClaudeDrawersStartOpen() {
-        Workspace w;
-        QSignalSpy requested(&w, &Workspace::claudeSessionRequested);
-        w.openClaudeSession("abc");
-        QCOMPARE(requested.count(), 1);
-        QCOMPARE(requested.first().first().toString(), QString("abc"));
-        QVERIFY(w.claudeOpenDrawerOpen());
-        QVERIFY(w.claudeRecentDrawerOpen());
-        QSignalSpy drawers(&w, &Workspace::claudeDrawersChanged);
-        w.setClaudeRecentDrawerOpen(false);
-        QCOMPARE(drawers.count(), 1);
-        w.setClaudeRecentDrawerOpen(false);
-        QCOMPARE(drawers.count(), 1);
     }
 
     void changesAreAnnounced() {

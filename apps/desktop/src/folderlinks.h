@@ -6,7 +6,7 @@
 #include <QVariantList>
 #include <functional>
 
-class ClaudeOpener;
+class ClaudeStore;
 class Session;
 class Workspace;
 
@@ -35,17 +35,26 @@ class FolderLinks : public QObject {
     Q_PROPERTY(bool missing READ missing NOTIFY changed)
     // "" | "notFound" | "notFolder": what was wrong with the last path given to `link`.
     Q_PROPERTY(QString error READ error NOTIFY changed)
-    // The recent folders ([{path, label, shortPath}], what Ctrl+O lists), to choose one from.
+    // The folders Claude Code worked in that still exist ([{path, label, shortPath}], newest first,
+    // at most kRecentShown), to choose one from.
     Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
 
 public:
+    static constexpr int kRecentShown = 12;
+
     FolderLinks(Session *session, Workspace *workspace, QSettings *settings, QObject *parent = nullptr);
 
-    // Where the recent folders come from (the folder opener's list).
-    void setOpener(ClaudeOpener *opener);
+    // Where the recent folders come from (what Claude Code keeps on this computer).
+    void setStore(const ClaudeStore *store) {
+        m_store = store;
+        refresh();
+    }
     // `--demo` has made-up folders: what is a folder is answered by this instead of the disk.
     using Probe = std::function<bool(const QString &)>;
-    void setFolderProbe(Probe isFolder) { m_isFolder = std::move(isFolder); }
+    void setFolderProbe(Probe isFolder) {
+        m_isFolder = std::move(isFolder);
+        refresh();
+    }
 
     // The folder as the app writes it: absolute and clean (`file:///x`, `~/x` and `/x` accepted).
     static QString normalized(const QString &pathOrUrl);
@@ -72,7 +81,16 @@ public:
     Q_INVOKABLE bool link(const QString &projectId, const QString &pathOrUrl);
     Q_INVOKABLE void unlink(const QString &projectId);
     // Reads the disk again: the panels call it when they open, as a folder can vanish meanwhile.
-    Q_INVOKABLE void refresh() { emit changed(); }
+    Q_INVOKABLE void refresh() {
+        refreshRecent();
+        emit changed();
+    }
+    // Only the recent folders (Claude Code can have worked in new ones): the folder picker calls it
+    // as it appears, while what shows it must not change.
+    Q_INVOKABLE void refreshRecent() {
+        m_recentRead = false;
+        emit recentChanged();
+    }
     Q_INVOKABLE void clearError();
 
 signals:
@@ -86,7 +104,9 @@ private:
     Session *m_session;
     Workspace *m_workspace;
     QSettings *m_settings;
-    ClaudeOpener *m_opener = nullptr;
+    const ClaudeStore *m_store = nullptr;
+    mutable QVariantList m_recent; // read once until the next refresh()
+    mutable bool m_recentRead = false;
     Probe m_isFolder;
     QString m_error;
 };

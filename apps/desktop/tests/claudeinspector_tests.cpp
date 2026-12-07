@@ -22,10 +22,9 @@ struct Fixture {
     Fixture() {
         h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, ago(3));
         h.claudeFolder.addTranscript("plain_two_turns", kPlain, "/home/user/other-repo", ago(30));
-        QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
     }
     void open(const QString &id, int turns) {
-        h.workspace.openClaudeSession(id);
+        h.chat.openClaudeSession(id, "Fix the parser test");
         QTRY_COMPARE(h.chat.activeTurns().size(), turns);
     }
 };
@@ -127,9 +126,9 @@ private slots:
         f.h.claudeFolder.addTranscriptText("11111111-1111-4111-8111-111111111111", kCwd,
                                            "{\"type\":\"user\",\"uuid\":\"u1\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}\n",
                                            ago(1));
-        f.h.claudeSessions.refresh();
+        f.h.claudeStore.refresh();
         QTest::qWait(150);
-        f.h.workspace.openClaudeSession("11111111-1111-4111-8111-111111111111");
+        f.h.chat.openClaudeSession("11111111-1111-4111-8111-111111111111");
         QTRY_COMPARE(f.h.chat.activeTurns().size(), 1);
         QVERIFY(!f.h.inspector.context().value("known").toBool());
         QCOMPARE(f.h.inspector.contextPercent(), -1);
@@ -140,10 +139,10 @@ private slots:
         f.h.workspace.openConversation("01CHAT", "A chat task");
         f.open(kPlain, 5);
         QCOMPARE(f.h.inspector.contextPercent(), 22);
-        f.h.workspace.openClaudeSession(kSession);
+        f.h.chat.openClaudeSession(kSession);
         QTRY_COMPARE(f.h.chat.activeTurns().size(), 2);
         QTRY_COMPARE(f.h.inspector.contextPercent(), 0); // 3 tokens of 200 000
-        f.h.workspace.openClaudeSession(kPlain);
+        f.h.chat.openClaudeSession(kPlain);
         QTRY_COMPARE(f.h.inspector.contextPercent(), 22);
 
         QSignalSpy claude(&f.h.inspector, &Inspector::claudeChanged);

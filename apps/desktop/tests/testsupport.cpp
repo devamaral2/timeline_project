@@ -96,9 +96,9 @@ Harness::Harness()
       artifacts(&api, &workspace, &session),
       inspector(&api, &workspace, &chat),
       claudeFolder(dir.path()),
-      claudeSessions(claudeFolder.data(), claudeFolder.proc(), &workspace),
+      claudeStore(claudeFolder.data(), claudeFolder.proc(), &workspace),
       claudeJson(dir.filePath("claude.json")),
-      claudeOpen(claudeJson, &claudeSessions, &chat, &workspace, &settings),
+      claudeOpen(claudeJson, &chat, &workspace, &settings),
       folderLinks(&session, &workspace, &settings),
       newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
       fileMentions(&runner),
@@ -106,10 +106,10 @@ Harness::Harness()
     chat.setLocalReporter(&localChats); // ticket 288
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
-    chat.setClaudeSessions(&claudeSessions); // ticket 271
+    chat.setClaudeStore(&claudeStore); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274
-    folderLinks.setOpener(&claudeOpen); // ticket 286
+    folderLinks.setStore(&claudeStore); // ticket 286
     worktree.setFolderLinks(&folderLinks);
     worktree.setPolling(false);
     preview.setProbe([](const QUrl &, std::function<void(bool)> done) { done(false); });
@@ -149,7 +149,6 @@ Harness::Harness()
     setContext("agenda", &agenda);
     setContext("artifacts", &artifacts);
     setContext("inspector", &inspector);
-    setContext("claudeSessions", &claudeSessions);
     setContext("claudeOpen", &claudeOpen);
     setContext("folderLinks", &folderLinks);
     setContext("newChat", &newChat);

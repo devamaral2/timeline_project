@@ -20,8 +20,7 @@ struct Fixture {
         if (!stream.isEmpty())
             h.claudeCode.setAnswer(stream);
         h.claudeFolder.addTranscript("tool_trace_session", kSession, kCwd, QDateTime::currentDateTimeUtc().addSecs(-3 * 3600));
-        QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
-        h.workspace.openClaudeSession(kSession);
+        h.chat.openClaudeSession(kSession, "Fix the parser test");
         QTRY_VERIFY(!h.chat.activeLoading());
     }
     void say(const QString &text) {

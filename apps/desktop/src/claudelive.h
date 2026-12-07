@@ -66,7 +66,7 @@ public:
     void close();
     // Hold every write back (the history is still being read) / release them.
     void setHeld(bool held);
-    // Ticket 277: a new session (Ctrl+O) starts its process before any message is typed, so it
+    // Ticket 277: a new session starts its process before any message is typed, so it
     // is open in the catalog at once (and, with `useWorktree`, the worktree is made meanwhile).
     // Also tries again after a start that failed.
     void start();

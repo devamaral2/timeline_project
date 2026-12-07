@@ -17,7 +17,7 @@ Rectangle {
 
     readonly property bool folded: workspace.rightBarCollapsed
     readonly property bool conversation: inspector.hasConversation
-    // A Claude Code Session in front: the bar describes its folder, its subagents
+    // A local chat in front: the bar describes its folder, its subagents
     // and the usage Claude Code reported. The share of the context is exact only once Claude
     // Code has reported the window of the model; until then it is over a guessed one ("≈").
     readonly property bool claude: inspector.claudeActive
@@ -79,12 +79,12 @@ Rectangle {
             RailItem {
                 tool: "project"
                 Layout.rightMargin: root.folded ? 0 : 26
-                label: root.claude ? root.folderName
-                       : inspector.projectName !== "" ? inspector.projectName : root.conversation ? "—" : qsTr("No conversation")
+                label: inspector.projectName !== "" ? inspector.projectName
+                       : root.claude ? root.folderName : root.conversation ? "—" : qsTr("No conversation")
                 tip: root.claude ? qsTr("Folder: %1").arg(inspector.claude.folder)
                      : inspector.projectName !== "" ? qsTr("Project: %1").arg(inspector.projectName) : qsTr("Project")
-                icon: root.claude ? "claude" : inspector.projectName === "" ? "tasks" : ""
-                // The project's name (a session's folder) is the row's title; without
+                icon: inspector.projectName !== "" ? "" : root.claude ? "claude" : "tasks"
+                // The project's name (without one, a session's folder) is the row's title; without
                 // a conversation the plain muted label is shorter and fits beside the toggle.
                 bold: root.conversation || root.claude
                 labelColor: root.conversation || root.claude ? theme.fg : theme.muted

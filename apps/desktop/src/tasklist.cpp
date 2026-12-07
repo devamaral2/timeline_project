@@ -168,9 +168,13 @@ void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generati
         m_failed = false;
         m_loaded = true;
         m_anythingOpen = false;
-        for (const TaskItem &task : m_tasks)
+        QVariantMap names;
+        for (const TaskItem &task : m_tasks) {
+            names.insert(task.id, task.name);
             if (task.kind != "cron" && Drawers::isOpenAgentStatus(task.status))
                 m_anythingOpen = true;
+        }
+        emit m_workspace->taskNamesRead(names);
         // The server has the chats the user started (in any drawer): the card is the server's now.
         // One it never lists (it is not a task of the agent's list after all) is given up after a while.
         const qint64 now = QDateTime::currentMSecsSinceEpoch();

@@ -22,7 +22,12 @@ ColumnLayout {
                : root.error === "notFolder" ? qsTr("That is a file, not a folder") : "";
     }
 
-    onVisibleChanged: if (visible) pathField.forceActiveFocus()
+    onVisibleChanged: {
+        if (!visible)
+            return;
+        folderLinks.refreshRecent(); // the recent folders as they are now
+        pathField.forceActiveFocus();
+    }
 
     // The system's folder picker, made when asked for.
     Loader {

@@ -5,33 +5,17 @@ import QtQuick.Layouts
 // The work the agent is doing, pinned above the footer of the left bar in every
 // mode: one line and "+N" when collapsed, every run when expanded. It takes no
 // room while nothing runs. A chat run opens its tab; other runs (a deploy, a
-// transcription) only show their title. The Claude Code Sessions that are
-// working join the runs, after them, and open as a Claude session; the ones
-// waiting for you come first of all, marked "Waiting for you".
+// transcription) only show their title. The runs are the API's, and nothing
+// else: a local chat is here as the task it is (ticket 289).
 Rectangle {
     id: root
 
     objectName: "executionDrawer"
-    // The sessions that wait for you, then the runs of the API, then the working Claude Code
-    // Sessions (same fields, `kind: "claude"`, the folder where a project would be). A session that is
-    // a local chat open here (ticket 288) is already among the runs as its task, so it is left out.
-    readonly property var allRows: claudeSessions.waitingRows.filter(notLocalChat).map(function (row) {
-        return claudeRow(row, true);
-    }).concat(tasks.runRows, claudeSessions.workingRows.filter(notLocalChat).map(function (row) {
-        return claudeRow(row, false);
-    }))
-    function notLocalChat(row) {
-        return chat.localSessionIds.indexOf(row.id) < 0;
-    }
-    function claudeRow(row, waiting) {
-        const status = waiting ? "waiting" : "running";
-        return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true, "waiting": waiting, "status": status, "glyph": status};
-    }
     Wording {
         id: wording
     }
-    readonly property int total: allRows.length
-    readonly property var shownRows: workspace.execDrawerExpanded ? allRows : allRows.slice(0, 1)
+    readonly property int total: tasks.runRows.length
+    readonly property var shownRows: workspace.execDrawerExpanded ? tasks.runRows : tasks.runRows.slice(0, 1)
     readonly property int extra: total - shownRows.length
     visible: total > 0
     implicitHeight: visible ? column.implicitHeight : 0
@@ -130,10 +114,9 @@ Rectangle {
                         id: runRow
                         required property var modelData
                         required property int index
-                        readonly property bool claude: modelData.kind === "claude"
-                        readonly property bool current: modelData.openable && !claude && workspace.activeConversationId === modelData.id
+                        readonly property bool current: modelData.openable && workspace.activeConversationId === modelData.id
 
-                        objectName: (claude ? "executionRow-claude-" : "executionRow-") + modelData.id
+                        objectName: "executionRow-" + modelData.id
                         Layout.fillWidth: true
                         implicitHeight: 32
                         color: current ? theme.brandSoft : rowHover.hovered && modelData.openable ? theme.surface : "transparent"
@@ -157,25 +140,15 @@ Rectangle {
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
-                            Text {
-                                objectName: "executionWaiting"
-                                visible: runRow.modelData.waiting === true
-                                text: qsTr("Waiting for you")
-                                color: theme.warning
-                                font.pixelSize: theme.textBody
-                                font.weight: Font.Medium
-                            }
-                            // The status in words (a session that waits for you says so above instead).
+                            // The status in words.
                             Text {
                                 objectName: "executionStatus"
-                                visible: runRow.modelData.waiting !== true
                                 text: wording.statusWord(runRow.modelData.status)
                                 color: theme.muted
                                 font.pixelSize: theme.textBody
                                 font.weight: Font.Medium
                             }
                             Text {
-                                visible: runRow.modelData.waiting !== true
                                 Layout.maximumWidth: Math.round(70 * theme.textScale)
                                 text: runRow.modelData.projectName
                                 color: theme.muted
@@ -195,12 +168,7 @@ Rectangle {
                         }
                         TapHandler {
                             enabled: runRow.modelData.openable
-                            onTapped: {
-                                if (runRow.claude)
-                                    workspace.openClaudeSession(runRow.modelData.id);
-                                else
-                                    workspace.openConversation(runRow.modelData.id, runRow.modelData.title);
-                            }
+                            onTapped: workspace.openConversation(runRow.modelData.id, runRow.modelData.title)
                         }
                     }
                 }

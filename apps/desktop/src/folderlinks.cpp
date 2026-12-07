@@ -4,6 +4,7 @@
 #include <QFileInfo>
 
 #include "claudeopener.h"
+#include "claudestore.h"
 #include "session.h"
 #include "workspace.h"
 
@@ -16,13 +17,6 @@ FolderLinks::FolderLinks(Session *session, Workspace *workspace, QSettings *sett
         m_error.clear();
         emit changed();
     });
-}
-
-void FolderLinks::setOpener(ClaudeOpener *opener) {
-    m_opener = opener;
-    if (m_opener)
-        connect(m_opener, &ClaudeOpener::recentChanged, this, &FolderLinks::recentChanged);
-    emit recentChanged();
 }
 
 QString FolderLinks::normalized(const QString &pathOrUrl) {
@@ -43,7 +37,18 @@ QString FolderLinks::folderLabel() const {
 }
 
 QVariantList FolderLinks::recent() const {
-    return m_opener ? m_opener->recent() : QVariantList();
+    if (m_recentRead || !m_store)
+        return m_recent;
+    m_recentRead = true;
+    m_recent.clear();
+    for (const QString &path : m_store->recentFolders()) {
+        if (!isFolder(path))
+            continue;
+        m_recent << QVariantMap{{"path", path}, {"label", QFileInfo(path).fileName()}, {"shortPath", shortened(path)}};
+        if (m_recent.size() >= kRecentShown)
+            break;
+    }
+    return m_recent;
 }
 
 QString FolderLinks::keyOf(const QString &projectId) const {

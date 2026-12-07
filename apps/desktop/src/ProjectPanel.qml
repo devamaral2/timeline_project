@@ -31,10 +31,17 @@ Item {
         message: qsTr("Open a conversation to see its project")
     }
 
-    // A Claude Code Session in front: its folder and repository, nothing of Candeia's.
-    ClaudeProjectCard {
+    // An engine tab with no project: only where it runs. A local chat has its project, so it gets
+    // the panel below, with the same card inside.
+    Loader {
         anchors.fill: parent
-        visible: inspector.claudeActive
+        anchors.margins: 14
+        active: inspector.claudeActive && workspace.activeProjectId === ""
+        sourceComponent: Item {
+            ClaudeProjectCard {
+                width: parent.width
+            }
+        }
     }
 
     Flickable {
@@ -42,7 +49,7 @@ Item {
 
         anchors.fill: parent
         // A new chat that has its project but no conversation yet has the panel too (its folder).
-        visible: inspector.hasConversation || workspace.activeProjectId !== ""
+        visible: workspace.activeProjectId !== "" || (inspector.hasConversation && !inspector.claudeActive)
         contentWidth: width
         contentHeight: column.implicitHeight + 28
         clip: true
@@ -219,6 +226,15 @@ Item {
                         if (folderLinks.link(workspace.activeProjectId, path))
                             folderBox.picking = false;
                     }
+                }
+            }
+
+            // A local chat: the folder and repository Claude Code runs in.
+            Loader {
+                Layout.fillWidth: true
+                active: inspector.claudeActive && workspace.activeProjectId !== ""
+                visible: active
+                sourceComponent: ClaudeProjectCard {
                 }
             }
 

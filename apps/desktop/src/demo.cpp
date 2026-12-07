@@ -777,19 +777,21 @@ void seedFolderLinks(FolderLinks &links, Session &session) {
         QObject::connect(&session, &Session::userChanged, &links, make, Qt::SingleShotConnection);
 }
 
+// The local chats of the demo are of timeline_project, on the made-up sessions above.
+static Project demoLocalProject() {
+    return {"01DEMOPROJECT0000000000002", "timeline_project", false};
+}
+
 bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code) {
     if (!scene.startsWith("open") && !scene.startsWith("worktree"))
         return false;
-    opener.show();
-    if (scene == "open")
-        return true;
     if (scene == "open-confirm") {
-        opener.choose("/home/demo/projects/lighthouse");
+        opener.openForProject(demoLocalProject(), "/home/demo/projects/lighthouse");
         opener.setName("Release notes for 0.4");
         opener.submit();
         return true;
     }
-    opener.choose("/home/demo/projects/atlas");
+    opener.openForProject(demoLocalProject(), "/home/demo/projects/atlas");
     opener.setName("Fix the login redirect");
     opener.setUseWorktree(true);
     if (scene == "open-options")
@@ -844,11 +846,14 @@ QJsonObject demoAnnouncement() {
                                   model("haiku", "Haiku 5.5", "Fastest for quick answers")}}};
 }
 
-void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, FakeClaudeCode &code) {
-    const QString closed = "d0000005-0000-4000-8000-000000000005"; // "Rename the sync module", saved
-    const QString terminal = "d0000001-0000-4000-8000-000000000001"; // open in a terminal, working
+void openLocalChat(Chat &chat) {
+    // Open in a terminal and working: followed, with a copy on offer.
+    chat.openClaudeSession("d0000001-0000-4000-8000-000000000001", "Fix the login redirect", demoLocalProject());
+}
+
+void scriptClaudeScene(const QString &scene, Chat &chat, FakeClaudeCode &code) {
     if (scene == "continue") {
-        workspace.openClaudeSession(terminal);
+        openLocalChat(chat);
         return;
     }
     const auto delta = [](FakeClaudeProcess *process, const QString &text) {
@@ -856,7 +861,7 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
                            {"event", QJsonObject{{"type", "content_block_delta"},
                                                  {"delta", QJsonObject{{"type", "text_delta"}, {"text", text}}}}}});
     };
-    workspace.openClaudeSession(closed);
+    chat.openClaudeSession("d0000005-0000-4000-8000-000000000005", "Rename the sync module", demoLocalProject()); // saved
     // Ticket 274: the turn stops at a card the user has to answer.
     const auto askTool = [](FakeClaudeProcess *process, const QString &tool, const QJsonObject &input, const QJsonObject &extra) {
         process->emitLine({{"type", "assistant"},

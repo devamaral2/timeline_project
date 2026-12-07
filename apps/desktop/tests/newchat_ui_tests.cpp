@@ -74,6 +74,17 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(w.h);
     }
 
+    // Ticket 289: Ctrl+O is one more way into the same flow; there is no "open a folder" of its own.
+    void controlOOpensTheNewChatToo() {
+        Window w;
+        w.h.key(Qt::Key_O, Qt::ControlModifier);
+        QTRY_VERIFY(w.h.shown("newChat"));
+        QVERIFY(!w.h.find("openFolder"));
+        w.h.key(Qt::Key_Escape);
+        QTRY_VERIFY(!w.h.shown("newChat"));
+        QVERIFY_NO_QML_WARNINGS(w.h);
+    }
+
     void anExistingProjectOpensATabInItAndTheFirstMessageCarriesItsId() {
         Window w;
         w.open();

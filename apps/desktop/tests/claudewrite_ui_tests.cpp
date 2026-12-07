@@ -75,10 +75,7 @@ class ClaudeWriteUiTests : public QObject {
             }
             QVERIFY(h.load());
             QVERIFY(h.signIn());
-            QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
-            h.workspace.setSidebarMode("claude");
-            QTRY_VERIFY_WITH_TIMEOUT(laidOut(h, "claudeRow-" + kSession), 5000);
-            h.click(h.find("claudeRow-" + kSession));
+            h.chat.openClaudeSession(kSession, "Fix the parser test");
             QTRY_VERIFY(!h.chat.activeLoading());
         }
         void type(const QString &text) {
@@ -93,12 +90,13 @@ class ClaudeWriteUiTests : public QObject {
 private slots:
     void initTestCase() { qputenv("QT_QUICK_CONTROLS_STYLE", "Material"); }
 
-    void aClosedSessionHasTheFieldWithoutTheRouteModelAndAttachOfAChatTask() {
+    void aClosedSessionHasTheFieldAndTheLocalRouteWithoutTheAttachOfAChatTask() {
         Open o;
         QTRY_VERIFY(laidOut(o.h, "composerInput"));
         QVERIFY(laidOut(o.h, "composerSend"));
         QVERIFY(!o.h.shown("composerReadOnly"));
-        QVERIFY(!o.h.shown("composerRoute"));
+        QVERIFY(laidOut(o.h, "composerRoute"));
+        QCOMPARE(o.h.find("composerRouteLabel")->property("text").toString(), QString("Claude (local)"));
         QVERIFY(!o.h.shown("composerAttach"));
         QVERIFY(!o.h.shown("composerContinueHere"));
         QVERIFY_NO_QML_WARNINGS(o.h);

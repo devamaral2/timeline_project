@@ -17,7 +17,7 @@
 #include "claudeconversation.h"
 #include "claudefollower.h"
 #include "claudelive.h"
-#include "claudesessions.h"
+#include "claudestore.h"
 #include "folderlinks.h"
 #include "localchatreporter.h"
 
@@ -114,7 +114,7 @@ Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *pare
     connect(m_workspace, &Workspace::closeTabRequested, this, &Chat::closeActiveTab);
     connect(m_workspace, &Workspace::conversationRequested, this, &Chat::openConversation);
     connect(m_workspace, &Workspace::attachRequested, this, &Chat::addChip);
-    connect(m_workspace, &Workspace::claudeSessionRequested, this, &Chat::openClaudeSession);
+    connect(m_workspace, &Workspace::taskNamesRead, this, &Chat::nameLocalTabs);
     connect(m_workspace, &Workspace::nextTabRequested, this, &Chat::nextTab);
     connect(m_workspace, &Workspace::previousTabRequested, this, &Chat::previousTab);
     connect(m_workspace, &Workspace::interruptRequested, this, &Chat::interruptActive);
@@ -323,6 +323,8 @@ QString Chat::titleOf(const Tab &candidate) const {
 }
 
 QString Chat::effectiveRoute(const Tab &candidate) const {
+    if (candidate.isClaude()) // answered by the Claude Code of this computer, from start to end
+        return "local";
     if (!candidate.id.isEmpty())
         return candidate.request.route;
     return candidate.chosenRoute.isEmpty() ? m_defaultRoute : candidate.chosenRoute;
@@ -366,7 +368,7 @@ QString Chat::route() const {
 }
 
 bool Chat::routeLocked() const {
-    return front() && !front()->id.isEmpty();
+    return front() && (front()->isClaude() || !front()->id.isEmpty());
 }
 
 QVariantList Chat::routes() const {
@@ -377,7 +379,8 @@ QVariantList Chat::routes() const {
 }
 
 bool Chat::modelApplies() const {
-    return route() != "hermes" && m_options.isValid();
+    // A local chat has Claude Code's own model chip (`claudeModelInfo`).
+    return route() != "hermes" && route() != "local" && m_options.isValid();
 }
 
 QVariantList Chat::modelChoices() const {
@@ -449,7 +452,7 @@ void Chat::changed(bool tabsToo) {
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
                             {"folder", t.folder},
-                            {"route", t.local ? QString("local") : claude ? QString("claude") : effectiveRoute(t)},
+                            {"route", effectiveRoute(t)},
                             {"kind", t.kind},
                             {"isClaude", claude}};
     }
@@ -497,7 +500,7 @@ void Chat::refreshActive() {
     QVariantList turns;
     if (const Tab *current = front(); current && current->isClaude()) {
         const bool working = current->conversation && current->conversation->running();
-        request = {{"id", QString()},     {"key", current->key},         {"kind", "claude"}, {"route", "claude"},
+        request = {{"id", QString()},     {"key", current->key},         {"kind", "claude"}, {"route", "local"},
                    {"title", current->title}, {"status", working ? "running" : "completed"}, {"open", working}};
         if (current->local) {
             request.insert("local", true);
@@ -531,12 +534,12 @@ void Chat::syncWorkspace() {
         return;
     }
     if (current->isClaude()) {
-        // A Claude Code Session is not a conversation of the API: the task panels see none. A local chat
-        // still belongs to a project, which the panels of the project follow.
-        m_workspace->setActiveConversation({}, current->request.project.name, current->request.project.personal,
-                                           current->request.project.id);
+        // The session first: the panels that follow a folder go by it. The conversation is the local
+        // chat's task (what the list highlights) in its project.
         const QVariantMap info = claudeInfo(*current);
         m_workspace->setActiveClaudeSession(current->claudeId, info.value("cwd").toString(), current->title);
+        m_workspace->setActiveConversation(current->taskId, current->request.project.name,
+                                           current->request.project.personal, current->request.project.id);
         return;
     }
     m_workspace->setActiveClaudeSession({}, {}, {});
@@ -575,12 +578,12 @@ void Chat::previousTab() {
 
 // ---- Claude Code Sessions (ticket 271) ----
 
-void Chat::setClaudeSessions(ClaudeSessions *sessions) {
-    if (m_claude)
-        disconnect(m_claude, nullptr, this, nullptr);
-    m_claude = sessions;
-    if (m_claude)
-        connect(m_claude, &ClaudeSessions::rowsChanged, this, &Chat::claudeRowsChanged);
+void Chat::setClaudeStore(ClaudeStore *store) {
+    if (m_store)
+        disconnect(m_store, nullptr, this, nullptr);
+    m_store = store;
+    if (m_store)
+        connect(m_store, &ClaudeStore::changed, this, &Chat::claudeStoreChanged);
 }
 
 QString Chat::claudeTabKey(const QString &claudeId) const {
@@ -597,33 +600,36 @@ ClaudeConversation *Chat::claudeConversation(const QString &claudeId) const {
     return nullptr;
 }
 
-void Chat::openClaudeSession(const QString &id) {
-    if (id.isEmpty() || !m_claude)
+void Chat::openClaudeSession(const QString &id, const QString &title, const Project &project) {
+    if (id.isEmpty() || !m_store)
         return;
     if (const QString key = claudeTabKey(id); !key.isEmpty()) {
         activate(key);
         return;
     }
-    const QVariantMap row = m_claude->session(id);
+    const QVariantMap row = m_store->read(id);
     if (row.isEmpty())
         return;
-    if (front() && pristine(*front())) {
-        startClaudeTab(*front(), row);
-        const int index = m_active;
-        m_active = -1;
-        activateIndex(index);
-        return;
+    int index = m_active;
+    if (!(front() && pristine(*front()))) {
+        addTab({}, {});
+        index = int(m_tabs.size()) - 1;
     }
-    Tab &created = addTab({}, {});
-    startClaudeTab(created, row);
-    activateIndex(int(m_tabs.size()) - 1);
+    Tab &target = m_tabs[index];
+    startClaudeTab(target, row);
+    target.title = title;
+    target.request.project = project;
+    target.local = !project.id.isEmpty();
+    target.localStarted = target.local;
+    m_active = -1; // force a full refresh even when the index is unchanged
+    activateIndex(index);
 }
 
 void Chat::startClaudeTab(Tab &t, const QVariantMap &row) {
     t.kind = "claude";
     t.claudeId = row.value("id").toString();
     t.claudeCwd = row.value("cwd").toString();
-    t.title = row.value("title").toString();
+    t.title.clear();
     t.conversation = new ClaudeConversation(this);
     t.conversation->setRunning(row.value("open").toBool() && row.value("status").toString() == "busy");
     const QString key = t.key;
@@ -656,26 +662,14 @@ void Chat::releaseClaudeTab(Tab &t) {
     t.conversation = nullptr;
 }
 
-// The catalog changed (a session opened, closed, started or stopped working, was
-// renamed): the tabs follow it.
-void Chat::claudeRowsChanged() {
-    // Local chats that were opened before the sessions on disk were read.
-    QStringList waiting;
-    for (const Tab &t : std::as_const(m_tabs))
-        if (t.awaitingCatalog && m_claude->loaded())
-            waiting << t.key;
-    for (const QString &key : std::as_const(waiting))
-        afterRequestRead(key);
+// A session of a tab opened, closed, started or stopped working somewhere: the tabs follow it.
+void Chat::claudeStoreChanged() {
     bool any = false;
     for (Tab &t : m_tabs) {
         if (!t.isClaude())
             continue;
-        const QVariantMap row = m_claude->session(t.claudeId);
-        if (row.isEmpty())
-            continue;
+        const QVariantMap row = m_store->session(t.claudeId);
         any = true;
-        if (const QString title = row.value("title").toString(); !title.isEmpty())
-            t.title = title;
         if (!row.value("cwd").toString().isEmpty()) {
             t.claudeCwd = row.value("cwd").toString();
             if (t.live)
@@ -690,12 +684,31 @@ void Chat::claudeRowsChanged() {
         return;
     changed();
     refreshActive();
+    emit composerChanged(); // opened or closed elsewhere: what can be sent changes
+}
+
+// The chat task of a local tab was named (or renamed): the tab shows that name.
+void Chat::nameLocalTabs(const QVariantMap &names) {
+    bool any = false;
+    for (Tab &t : m_tabs) {
+        if (!t.local || t.taskId.isEmpty())
+            continue;
+        const QString name = names.value(t.taskId).toString();
+        if (name.isEmpty() || name == t.title)
+            continue;
+        t.title = name;
+        any = true;
+    }
+    if (!any)
+        return;
+    changed();
+    refreshActive();
 }
 
 bool Chat::openElsewhere(const Tab &t) const {
     if (!t.isClaude() || (t.live && t.live->alive()))
         return false;
-    const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
+    const QVariantMap row = m_store ? m_store->session(t.claudeId) : QVariantMap();
     return row.value("open").toBool() && row.value("pid").toLongLong() != t.ownedPid;
 }
 
@@ -706,7 +719,7 @@ bool Chat::claudeWritable(const Tab &t) const {
 QVariantMap Chat::claudeInfo(const Tab &t) const {
     if (!t.isClaude())
         return {};
-    const QVariantMap row = m_claude ? m_claude->session(t.claudeId) : QVariantMap();
+    const QVariantMap row = m_store ? m_store->session(t.claudeId) : QVariantMap();
     const bool open = row.value("open").toBool();
     const QString origin = row.value("origin").toString();
     const QString cwd = !row.value("cwd").toString().isEmpty() ? row.value("cwd").toString() : t.claudeCwd;
@@ -884,7 +897,7 @@ void Chat::setDraft(const QString &text) {
 
 void Chat::chooseRoute(const QString &route) {
     Tab *current = front();
-    if (!current || !current->id.isEmpty() || !kRoutes.contains(route) || !routeAvailable(route))
+    if (!current || routeLocked() || !kRoutes.contains(route) || !routeAvailable(route))
         return;
     current->chosenRoute = route;
     m_defaultRoute = route;
@@ -895,7 +908,7 @@ void Chat::chooseRoute(const QString &route) {
 
 void Chat::cycleRoute() {
     const Tab *current = front();
-    if (!current || !current->id.isEmpty())
+    if (!current || routeLocked())
         return;
     const QString now = effectiveRoute(*current);
     for (int step = 1; step <= kRoutes.size(); ++step) {
@@ -1319,15 +1332,9 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
                           : kind == "plan"   ? tr("Claude waits for your approval of the plan")
                                              : tr("Claude asks permission to use %1").arg(card.value("tool").toString()));
     });
-    connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid, qint64 previous) {
+    connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid) {
         if (Tab *owner = tab(key); owner && pid)
-            owner->ownedPid = pid;
-        if (!m_claude)
-            return;
-        if (previous)
-            m_claude->removeOwnedPid(previous);
-        if (pid)
-            m_claude->addOwnedPid(pid); // the catalog then names Candeia as the origin
+            owner->ownedPid = pid; // its registration is this tab's own, not "open elsewhere"
     });
     connect(live, &ClaudeLiveSession::sessionIdChanged, this, [this, key](const QString &id) {
         // `/clear`: the process is another conversation now.
@@ -1339,6 +1346,8 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
                 owner->localStarted = false;
                 owner->localSent.clear();
                 owner->localStatus.clear();
+                owner->title.clear(); // its first message names it
+                owner->startName.clear();
             }
         }
         changed();
@@ -1459,14 +1468,6 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
 
 // ---- Local chats (ticket 288) ----
 
-QStringList Chat::localSessionIds() const {
-    QStringList ids;
-    for (const Tab &t : m_tabs)
-        if (t.local && !t.claudeId.isEmpty())
-            ids << t.claudeId;
-    return ids;
-}
-
 void Chat::setLocalReporter(LocalChatReporter *reporter) {
     if (m_reporter)
         disconnect(m_reporter, nullptr, this, nullptr);
@@ -1501,9 +1502,11 @@ void Chat::noteLocalSend(const QString &key, const QString &turnId, const QStrin
     t->localSent.insert(turnId);
     if (!t->localStarted) {
         t->localStarted = true;
+        // Until the task is named, the chat is its first message.
+        if (t->title.isEmpty())
+            t->title = text.section('\n', 0, 0).left(60);
         // The card is in the execution drawer from the first message, before the API knows of it.
-        const QString title = !t->startName.isEmpty() ? t->startName : text.section('\n', 0, 0).left(60);
-        emit m_workspace->chatRunStarted(t->key, title, t->request.project.name, t->request.project.personal);
+        emit m_workspace->chatRunStarted(t->key, t->title, t->request.project.name, t->request.project.personal);
     }
     if (idle && !t->localStatus.contains(turnId)) {
         bool begun = false;
@@ -1523,7 +1526,7 @@ void Chat::tellLocal(Tab &t, const Turn &turn, const QString &status) {
     const bool first = t.taskId.isEmpty() && (t.localStatus.isEmpty() || t.localStatus.contains(turn.id));
     t.localStatus.insert(turn.id, status);
     // The title names the task the first call makes; a later call must not rename it.
-    const QString title = !first ? QString() : !t.startName.isEmpty() ? t.startName : turn.text.section('\n', 0, 0).left(60);
+    const QString title = !first ? QString() : !t.title.isEmpty() ? t.title : turn.text.section('\n', 0, 0).left(60);
     m_reporter->report(t.claudeId, t.request.project.id, localSnapshot(t, turn, status), title);
 }
 
@@ -1591,13 +1594,8 @@ void Chat::afterRequestRead(const QString &key) {
     Tab *t = tab(key);
     if (!t || t->isClaude() || t->request.route != "local" || t->request.localSessionId.isEmpty())
         return;
-    t->awaitingCatalog = false;
-    if (!m_claude || !m_code || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
+    if (!m_store || !m_code || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
         return;
-    if (!m_claude->loaded()) {
-        t->awaitingCatalog = true;
-        return;
-    }
     adoptLocal(key);
 }
 
@@ -1606,13 +1604,13 @@ void Chat::adoptLocal(const QString &key) {
     if (!t)
         return;
     const QString sessionId = t->request.localSessionId;
-    const QVariantMap row = m_claude->session(sessionId);
+    const QVariantMap row = m_store->read(sessionId);
     const QString cwd = row.value("cwd").toString();
-    if (row.isEmpty() || row.value("transcriptPath").toString().isEmpty() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
+    if (!row.value("hasTranscript").toBool() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
         return;
     const QString taskId = t->id;
     const QString title = t->title;
-    // The session already has a tab (opened among the Claude Code Sessions): that one is the chat.
+    // The session already has a tab (the chat just made here, listed before its report answered): that one.
     if (const QString open = claudeTabKey(sessionId); !open.isEmpty()) {
         Tab *existing = tab(open);
         existing->local = true;
@@ -1631,8 +1629,7 @@ void Chat::adoptLocal(const QString &key) {
     t->taskId = taskId;
     t->id.clear(); // nothing asks the API about the tab from now on: the session on disk is what it shows
     t->folder = m_folderLinks->folderOf(t->request.project.id);
-    if (!title.isEmpty())
-        t->title = title;
+    t->title = title;
     if (t->claudeCwd.isEmpty())
         t->claudeCwd = t->folder;
     changed();
@@ -1681,23 +1678,12 @@ void Chat::setClaudePermissionMode(const QString &mode) {
     emit composerChanged();
 }
 
-QString Chat::openNewClaudeSession(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree) {
-    return openClaudeTab(cwd, name, useWorktree, worktree, {});
-}
-
 QString Chat::openNewLocalChat(const Project &project, const QString &folder, const QString &name, bool useWorktree,
                                const QString &worktree) {
-    return openClaudeTab(folder, name, useWorktree, worktree, project);
-}
-
-// A new session of `claude` in `cwd`; with a project it is a local chat of it (ticket 288).
-QString Chat::openClaudeTab(const QString &cwd, const QString &name, bool useWorktree, const QString &worktree,
-                            const Project &project) {
-    if (!m_code || cwd.isEmpty())
+    if (!m_code || folder.isEmpty())
         return {};
     const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
-                          {"cwd", cwd},
-                          {"title", !name.isEmpty() ? name : QFileInfo(cwd).fileName()},
+                          {"cwd", folder},
                           {"open", false},
                           {"status", QString()},
                           {"transcriptPath", QString()}};
@@ -1708,9 +1694,10 @@ QString Chat::openClaudeTab(const QString &cwd, const QString &name, bool useWor
         target = &addTab({}, {});
     }
     startClaudeTab(*target, row);
+    target->title = name;
     target->request.project = project;
     target->local = !project.id.isEmpty();
-    target->folder = target->local ? cwd : QString();
+    target->folder = target->local ? folder : QString();
     target->fresh = true;
     target->startName = name;
     target->startWorktree = useWorktree;
@@ -1791,17 +1778,24 @@ QString Chat::continueHere() {
     Tab *source = front();
     if (!source || !source->isClaude() || !m_code || !openElsewhere(*source))
         return {};
-    const QVariantMap row = m_claude ? m_claude->session(source->claudeId) : QVariantMap();
+    const QVariantMap row = m_store ? m_store->read(source->claudeId) : QVariantMap();
     QVariantMap copy{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
                      {"cwd", !row.value("cwd").toString().isEmpty() ? row.value("cwd") : QVariant(source->claudeCwd)},
-                     {"title", source->title},
                      {"open", false},
                      {"status", QString()},
                      {"transcriptPath", row.value("transcriptPath")}};
     const QString from = source->claudeId;
-    Tab &created = addTab({}, {});
+    const QString title = source->title, folder = source->folder;
+    const Project project = source->request.project;
+    const bool local = source->local;
+    Tab &created = addTab({}, {}); // `source` is no longer valid
     startClaudeTab(created, copy);
     created.forkFrom = from;
+    // Another chat task of the same project: its first message makes it.
+    created.title = title;
+    created.request.project = project;
+    created.local = local;
+    created.folder = folder;
     const QString key = created.key;
     // The copy starts from the history as it is now: the original keeps being written
     // by whoever has it open, and none of that belongs to the copy.

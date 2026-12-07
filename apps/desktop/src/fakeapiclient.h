@@ -126,6 +126,8 @@ public:
     QString localTaskId(const QString &sessionId) const { return m_localTasks.value(sessionId); }
     // Seeds a conversation the server already has, as another run of the app left it.
     void seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns);
+    // Somebody renamed the task elsewhere (the web, the phone): its card and its conversation say so.
+    void renameTask(const QString &id, const QString &name);
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by

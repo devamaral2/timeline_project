@@ -61,7 +61,6 @@ struct Local {
     void start() {
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        QVERIFY(QTest::qWaitFor([this] { return h.claudeSessions.loaded(); }, 5000));
         QVERIFY(h.folderLinks.link(kCasa.id, repo));
     }
     // The new chat: the project with a folder, then the options of a local chat.
@@ -374,9 +373,104 @@ private slots:
                                      {{"sessionId", session}, {"cwd", l.repo}, {"entrypoint", "sdk-cli"}, {"status", "busy"},
                                       {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
         l.h.claudeFolder.setLive(l.process()->pid(), l.h.claudeFolder.procStartOf(l.process()->pid()));
-        l.h.claudeSessions.refresh();
-        QTRY_COMPARE(l.h.claudeSessions.workingRows().size(), 1);
+        l.h.claudeStore.refresh();
+        QCOMPARE(l.h.claudeStore.session(session).value("status").toString(), QString("busy"));
         QCOMPARE(l.h.find("executionDrawer")->property("total").toInt(), 1);
+        QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
+    // ---- The tab (ticket 289): the tab of a chat task like the others ----
+
+    void theTabOfALocalChatIsTheTabOfAChatTask() {
+        Local l;
+        l.start();
+        l.open();
+        // No name and no message yet: a new chat task of the project, not "a Claude session".
+        QTRY_VERIFY(laidOut(l.h, "chatTabTitle_0"));
+        QCOMPARE(textOf(l.h.window()->contentItem(), "chatTabTitle_0"), QString("New chat task"));
+        QVERIFY(!l.h.find("chatTabClaude_0"));
+        QTRY_VERIFY(laidOut(l.h, "chatTabProject_0"));
+        QCOMPARE(l.h.find("chatTabProject_0")->property("projectName").toString(), QString("Casa"));
+        QCOMPARE(textOf(l.h.window()->contentItem(), "chatWelcomeTitle"), QString("New chat task"));
+        // The route is fixed and says where it runs; the controls of the local engine stay.
+        QTRY_VERIFY(laidOut(l.h, "composerRoute"));
+        QCOMPARE(textOf(l.h.find("composerRoute"), "composerRouteLabel"), QString("Claude (local)"));
+        QVERIFY(l.h.chat.routeLocked());
+        QVERIFY(!l.h.shown("composerModel"));
+        QTRY_VERIFY(laidOut(l.h, "composerClaudeModel"));
+        QVERIFY(laidOut(l.h, "composerMode"));
+        // The code title from the first message on.
+        l.send("arrume o portao");
+        QTRY_COMPARE(textOf(l.h.window()->contentItem(), "chatTabTitle_0"), QString("arrume o portao"));
+        // Its card is the one in front, as for any chat task.
+        const QString task = l.h.api.localTaskId(l.sessionId());
+        QTRY_VERIFY(!task.isEmpty());
+        QTRY_COMPARE(l.h.workspace.activeConversationId(), task);
+        // The name the task has in the API is the tab's.
+        l.process()->playThroughResult();
+        l.h.api.renameTask(task, "Portao da garagem");
+        l.h.workspace.notifyTasksChanged();
+        QTRY_COMPARE(textOf(l.h.window()->contentItem(), "chatTabTitle_0"), QString("Portao da garagem"));
+        QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
+    // Story 47: one panel with the project (and its folder link) and, below, the folder Claude runs in.
+    void theProjectPanelOfALocalChatHasTheProjectAndTheFolderClaudeRunsInWithoutOverlapping() {
+        Local l;
+        l.start();
+        l.open();
+        l.h.workspace.openTool("project");
+        QTRY_VERIFY(laidOut(l.h, "projectHeader"));
+        QTRY_VERIFY(laidOut(l.h, "projectFolder"));
+        QTRY_VERIFY(laidOut(l.h, "claudeProjectFolder"));
+        QCOMPARE(textOf(l.h.window()->contentItem(), "claudeProjectFolder"), l.repo);
+        QQuickItem *link = l.h.find("projectFolder");
+        QQuickItem *claude = l.h.find("claudeProjectPanel");
+        QTRY_VERIFY(claude->mapToScene(QPointF(0, 0)).y() >= link->mapToScene(QPointF(0, link->height())).y());
+        QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
+    // Story 45 and the ticket's drawer: what runs outside Candeia is not listed anywhere.
+    void aClaudeCodeSessionOfTheTerminalIsNotInTheExecutionDrawer() {
+        Local l;
+        l.h.claudeFolder.addRegistry("4343", 4343,
+                                     {{"sessionId", kSession}, {"cwd", l.repo}, {"entrypoint", "cli"}, {"status", "waiting"},
+                                      {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
+        l.h.claudeFolder.setLive(4343, l.h.claudeFolder.procStartOf(4343));
+        l.start();
+        QTRY_VERIFY(l.h.api.callCount("tasksTracked") >= 1);
+        QCOMPARE(l.h.find("executionDrawer")->property("total").toInt(), 0);
+        QVERIFY(!l.h.find("executionRow-claude-" + kSession));
+    }
+
+    // The session of a local chat may be running in a terminal too: two processes never write one history.
+    void aLocalChatOpenInATerminalIsOnlyFollowedUntilItIsContinuedHereAsANewLocalChat() {
+        Local l;
+        l.h.api.seedLocalChat(kSession, kCasa, {doneTurn("turn-1", "oi", "pronto")});
+        l.h.claudeFolder.addTranscriptText(kSession, l.repo, savedLine(kSession, l.repo), QDateTime::currentDateTimeUtc().addSecs(-3600));
+        l.h.claudeFolder.addRegistry("4343", 4343,
+                                     {{"sessionId", kSession}, {"cwd", l.repo}, {"entrypoint", "cli"}, {"status", "idle"},
+                                      {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
+        l.h.claudeFolder.setLive(4343, l.h.claudeFolder.procStartOf(4343));
+        l.start();
+        const QString task = l.h.api.localTaskId(kSession);
+        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
+        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "claudeBanner"));
+        QTRY_VERIFY(laidOut(l.h, "composerContinueHere"));
+        l.h.click(l.h.find("composerContinueHere"));
+        QTRY_COMPARE(l.h.chat.tabs().size(), 2);
+        const QVariantMap copy = l.h.chat.tabs().last().toMap();
+        QVERIFY(copy.value("local").toBool());
+        QCOMPARE(copy.value("projectName").toString(), QString("Casa"));
+        QCOMPARE(copy.value("route").toString(), QString("local"));
+        l.send("de novo");
+        QVERIFY(l.process()->options().fork);
+        // Another conversation, so another chat task of the same project.
+        QTRY_VERIFY(!l.h.api.localReports().isEmpty());
+        const FakeApiClient::LocalReport report = l.h.api.localReports().last();
+        QCOMPARE(report.sessionId, l.process()->options().sessionId);
+        QCOMPARE(report.report.projectId, kCasa.id);
         QVERIFY_NO_QML_WARNINGS(l.h);
     }
 
