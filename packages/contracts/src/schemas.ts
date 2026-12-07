@@ -258,11 +258,15 @@ export const PROJECT_COLOR_IDS = [
 export const projectGlyphSchema = z.enum(PROJECT_GLYPH_IDS);
 export const projectColorSchema = z.enum(PROJECT_COLOR_IDS);
 
+/** A marca de um projeto (`ProjectMarkDto`): o glifo e o matiz, `null` na neutra. */
+const projectMarkShape = { glyph: projectGlyphSchema, hue: z.number().int().min(0).max(359).nullable() };
+
 export const projectSchema = z.object({
   id: z.string(),
   name: z.string(),
   personal: z.boolean(),
-  glyph: projectGlyphSchema.optional(),
+  ...projectMarkShape,
+  glyphChosen: z.boolean(),
   color: projectColorSchema.optional(),
 }).strict();
 
@@ -320,7 +324,13 @@ const SITUATION_FITS_TASK = { message: "A tarefa nao aceita situacao", path: ["s
 
 export const taskCardSchema = z.object(taskCardShape).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR).refine(situationFitsTask, SITUATION_FITS_TASK);
 
-const projectInfoShape = { ...projectSchema.shape, description: z.string(), createdAt: z.string(), updatedAt: z.string() };
+const projectInfoShape = {
+  ...projectSchema.shape,
+  description: z.string(),
+  automatic: z.object(projectMarkShape).strict(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+};
 
 export const projectInfoSchema = z.object(projectInfoShape).strict();
 

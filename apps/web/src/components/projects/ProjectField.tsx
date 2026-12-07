@@ -14,7 +14,7 @@ interface ProjectFieldProps {
 }
 
 /** O que o campo mostra enquanto ninguém escolheu: o registro nasce em `diario`. A marca só depende do nome. */
-const DEFAULT_PROJECT: ProjectDto = { id: "", name: "diario", personal: true };
+const DEFAULT_PROJECT: ProjectDto = { id: "", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null };
 
 /**
  * A linha "Projeto" dos formulários de tarefa e de artefato: a marca e o nome num campo que abre a escolha, com a

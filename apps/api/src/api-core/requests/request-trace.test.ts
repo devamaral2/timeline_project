@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { projectFixture } from "../projects/testing/project-fixture";
 import { stepLabel } from "./request-config";
 import type { DispatchRecord, RequestEntityRecord, RequestRecord, StepRecord } from "./request-store";
 import { formatDuration, toRequestTrace } from "./request-trace";
@@ -9,7 +10,7 @@ const plus = (ms: number) => new Date(CREATED.getTime() + ms);
 function request(partial: Partial<RequestRecord> = {}): RequestRecord {
   return {
     id: "r1", userId: "u1", kind: "request", route: "steps", title: "almoço ao meio-dia e o cardápio",
-    project: { id: "p1", name: "diario", personal: true },
+    project: projectFixture("p1", "diario", true),
     prompt: "almoço ao meio-dia e o cardápio", context: { screen: "agenda" }, status: "running", createdAt: CREATED,
     updatedAt: CREATED, failedSteps: [], ...partial,
   };

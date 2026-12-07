@@ -1,20 +1,13 @@
-import { PROJECT_COLORS, PROJECT_GLYPHS, type ProjectColor, type ProjectGlyph } from "../../sets";
 import { ProjectValidationError } from "../errors/project.errors";
 
-/** Normaliza o glifo do projeto: aceita um dos glifos predefinidos ou `null` para voltar ao automatico. */
-export function normalizeProjectGlyph(raw: unknown): ProjectGlyph | null {
-  if (raw === null) return null;
-  if (typeof raw === "string" && (PROJECT_GLYPHS as readonly string[]).includes(raw)) {
-    return raw as ProjectGlyph;
-  }
+/** O glifo pedido: o id de um do catalogo (conferido na gravacao) ou `null` para voltar ao automatico. */
+export function normalizeProjectGlyph(raw: unknown): string | null {
+  if (raw === null || typeof raw === "string") return raw;
   throw new ProjectValidationError("Invalid project glyph");
 }
 
-/** Normaliza a cor do projeto: aceita uma das 8 predefinidas ou `null` para voltar ao automatico. */
-export function normalizeProjectColor(raw: unknown): ProjectColor | null {
-  if (raw === null) return null;
-  if (typeof raw === "string" && (PROJECT_COLORS as readonly string[]).includes(raw)) {
-    return raw as ProjectColor;
-  }
+/** A cor pedida: o id de uma do catalogo (conferido na gravacao) ou `null` para voltar ao automatico. */
+export function normalizeProjectColor(raw: unknown): string | null {
+  if (raw === null || typeof raw === "string") return raw;
   throw new ProjectValidationError("Invalid project color");
 }

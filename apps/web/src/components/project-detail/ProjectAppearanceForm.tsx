@@ -25,7 +25,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
   onCancel: () => void;
   onSaved: (saved: ProjectInfoDto) => void;
 }) {
-  const [glyph, setGlyph] = useState<ProjectGlyphId | null>(project.glyph ?? null);
+  const [glyph, setGlyph] = useState<ProjectGlyphId | null>(project.glyphChosen ? project.glyph : null);
   const [color, setColor] = useState<ProjectColorId | null>(project.color ?? null);
   const [glyphQuery, setGlyphQuery] = useState("");
   const [saving, setSaving] = useState(false);
@@ -33,7 +33,9 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
 
   const preview: ProjectInfoDto = {
     ...project,
-    glyph: glyph ?? undefined,
+    glyph: glyph ?? project.automatic.glyph,
+    glyphChosen: glyph !== null,
+    hue: color ? (projectColorById(color)?.hue ?? null) : project.automatic.hue,
     color: color ?? undefined,
   };
   const previewNeutral = projectHueOf(preview) === null;

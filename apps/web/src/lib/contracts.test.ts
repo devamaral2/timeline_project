@@ -1,6 +1,7 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { taskCardSchema } from "@repo/contracts/schemas";
 import { expect, test } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 
 const card: TaskCardDto = {
   id: "task-1",
@@ -10,7 +11,7 @@ const card: TaskCardDto = {
   priority: "medium",
   name: "Caminhada",
   description: "",
-  project: { id: "project-1", name: "diario", personal: true },
+  project: projectFixture("project-1", "diario", true),
   startedAt: "2026-11-14T08:00:00-03:00",
   estimatedFinishAt: "2026-11-14T08:30:00-03:00",
   longRunning: false,

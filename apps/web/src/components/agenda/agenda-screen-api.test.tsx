@@ -6,6 +6,7 @@ import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { pullDown } from "@/test/pull-down";
+import { projectFixture } from "@/test/project-fixture";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 const session = vi.hoisted(() => ({ state: { user: { userId: "user-1" }, ready: true } }));
@@ -385,7 +386,7 @@ test("uma releitura que falha mantém a agenda na tela, sem o aviso de erro", as
 
 test("as linhas da agenda mostram a marca e o nome do projeto", async () => {
   installApi([
-    taskFixture({ id: "ev-1", name: "Revisar proposta", status: "todo", startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:00:00-03:00", project: { id: "p-tp", name: "timeline_project", personal: false } }),
+    taskFixture({ id: "ev-1", name: "Revisar proposta", status: "todo", startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:00:00-03:00", project: projectFixture("p-tp", "timeline_project") }),
     taskFixture({ id: "ev-2", name: "Almoço", kind: "meal", status: undefined, startedAt: "2026-09-14T12:30:00-03:00", estimatedFinishAt: "2026-09-14T13:30:00-03:00" }),
   ]);
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);

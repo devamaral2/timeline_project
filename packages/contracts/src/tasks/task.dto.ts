@@ -194,15 +194,24 @@ export type ProjectGlyphId =
 /** As 8 cores predefinidas para a marca de um projeto (`@repo/theme`). */
 export type ProjectColorId = "teal" | "blue" | "violet" | "rose" | "coral" | "amber" | "green" | "neutral";
 
-/** O projeto a que uma tarefa pertence. Sem escolha, e o `diario`, o projeto padrao do usuario. */
-export interface ProjectDto {
+/** A marca de um projeto: o glifo, pelo id no catalogo, e o matiz OKLCH (0 a 359), `null` na marca neutra. */
+export interface ProjectMarkDto {
+  glyph: ProjectGlyphId;
+  hue: number | null;
+}
+
+/**
+ * O projeto a que uma tarefa pertence. Sem escolha, e o `diario`, o projeto padrao do usuario. `glyph` e `hue` sao a
+ * marca em uso, que o servidor resolve e grava (ADR 0034).
+ */
+export interface ProjectDto extends ProjectMarkDto {
   id: string;
   name: string;
   /** O projeto padrao: cada usuario tem um so, e o nome dele e `diario`. */
   personal: boolean;
-  /** Glifo escolhido para o projeto; ausente segue a regra automatica pelo nome. */
-  glyph?: ProjectGlyphId;
-  /** Cor escolhida para o projeto; ausente segue a regra automatica (neutro no `diario`, matiz pelo nome nos demais). */
+  /** A pessoa escolheu o glifo em uso; falso, ele e o automatico. */
+  glyphChosen: boolean;
+  /** Cor escolhida para o projeto; ausente, o matiz em uso e o automatico. */
   color?: ProjectColorId;
 }
 
@@ -210,6 +219,8 @@ export interface ProjectDto {
 export interface ProjectInfoDto extends ProjectDto {
   /** Vazia enquanto a pessoa nao escreve. */
   description: string;
+  /** A marca que o projeto teria sem escolha nenhuma. */
+  automatic: ProjectMarkDto;
   createdAt: string;
   updatedAt: string;
 }

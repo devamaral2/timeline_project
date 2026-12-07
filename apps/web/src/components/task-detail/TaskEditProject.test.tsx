@@ -8,6 +8,7 @@ import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { FAKE_PERSONAL_PROJECT, projectsArea } from "@/test/fake-api/projects";
 import { recurrenceFixture, recurrencesArea } from "@/test/fake-api/recurrences";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { projectFixture } from "@/test/project-fixture";
 
 const replace = vi.fn();
 const push = vi.fn();
@@ -26,9 +27,9 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 const { TaskCreateRoute } = await import("./TaskCreateRoute");
 const { TaskEditRoute } = await import("./TaskEditRoute");
 
-const BRAID: ProjectDto = { id: "project-braid", name: "braid", personal: false };
-const ALFA: ProjectDto = { id: "project-alfa", name: "Alfa", personal: false };
-const ZETA: ProjectDto = { id: "project-zeta", name: "zeta", personal: false };
+const BRAID: ProjectDto = projectFixture("project-braid", "braid");
+const ALFA: ProjectDto = projectFixture("project-alfa", "Alfa");
+const ZETA: ProjectDto = projectFixture("project-zeta", "zeta");
 
 let api: FakeApi;
 

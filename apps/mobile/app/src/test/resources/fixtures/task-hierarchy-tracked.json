@@ -10,7 +10,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-20T12:00:00.000Z",
     "longRunning": false,
@@ -33,7 +36,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-20T12:00:00.000Z",
     "longRunning": false,
@@ -55,7 +61,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "longRunning": false,
     "notifyOffsetsMinutes": [],
@@ -76,7 +85,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-20T12:00:00.000Z",
     "longRunning": false,
@@ -99,7 +111,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-20T12:00:00.000Z",
     "finishedAt": "2026-09-13T20:00:00.000Z",
@@ -123,7 +138,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-14T14:48:00.000Z",
     "longRunning": false,
@@ -145,7 +163,10 @@
     "project": {
       "id": "project-personal",
       "name": "diario",
-      "personal": true
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
     },
     "startedAt": "2026-09-20T12:00:00.000Z",
     "longRunning": false,

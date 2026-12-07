@@ -84,6 +84,7 @@ const artifacts = newestFirst(ARTIFACT_COUNT).map(artifactOf);
 
 const info = {
   ...TIMELINE_PROJECT,
+  automatic: { glyph: TIMELINE_PROJECT.glyph, hue: TIMELINE_PROJECT.hue },
   description: "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
   createdAt: "2026-09-01T12:00:00.000Z",
   updatedAt: "2026-09-14T12:12:00.000Z",
@@ -122,6 +123,7 @@ export function projectDetailFixtures(): Record<string, unknown> {
     "project-detail-artifacts-20": page(10, 20),
     "project-detail-empty": projectDetailSchema.parse({
       ...PERSONAL_PROJECT,
+      automatic: { glyph: PERSONAL_PROJECT.glyph, hue: PERSONAL_PROJECT.hue },
       description: "",
       createdAt: "2026-09-01T12:00:00.000Z",
       updatedAt: "2026-09-01T12:00:00.000Z",
@@ -130,7 +132,7 @@ export function projectDetailFixtures(): Record<string, unknown> {
     }),
     "project-detail-info-saved": projectInfoSchema.parse({ ...info, description: saved, updatedAt: DOCUMENTS_NOW }),
     "project-detail-info-cleared": projectInfoSchema.parse({ ...info, description: "", updatedAt: DOCUMENTS_NOW }),
-    "project-detail-info-appearance-saved": projectInfoSchema.parse({ ...info, glyph: "knot", color: "teal", updatedAt: DOCUMENTS_NOW }),
+    "project-detail-info-appearance-saved": projectInfoSchema.parse({ ...info, glyph: "knot", glyphChosen: true, color: "teal", hue: 185, updatedAt: DOCUMENTS_NOW }),
     "project-detail-update-input": updateProjectInputSchema.parse({ description: saved }),
     "project-detail-clear-input": updateProjectInputSchema.parse({ description: "" }),
     "project-detail-appearance-input": updateProjectInputSchema.parse({ glyph: "knot", color: "teal" }),

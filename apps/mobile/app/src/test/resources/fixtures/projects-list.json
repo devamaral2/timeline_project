@@ -2,21 +2,33 @@
   {
     "id": "project-personal",
     "name": "diario",
-    "personal": true
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
   },
   {
     "id": "project-acai",
     "name": "Açaí",
-    "personal": false
+    "personal": false,
+    "glyph": "diamond",
+    "hue": 210,
+    "glyphChosen": false
   },
   {
     "id": "project-skills",
     "name": "agent-skills",
-    "personal": false
+    "personal": false,
+    "glyph": "cluster",
+    "hue": 338,
+    "glyphChosen": false
   },
   {
     "id": "project-timeline",
     "name": "timeline_project",
-    "personal": false
+    "personal": false,
+    "glyph": "sun",
+    "hue": 227,
+    "glyphChosen": false
   }
 ]

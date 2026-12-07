@@ -13,7 +13,7 @@ import type {
   StagedChange,
 } from "../../../domain/ports";
 import { completeCurrentJob } from "../../jobs/job-context";
-import { projects } from "../database/tables";
+import { insertProject } from "../projects/project-mark-rows";
 import { ensurePersonalProject } from "../projects/resolve-project";
 import {
   insertArtifact,
@@ -121,7 +121,7 @@ async function insertProjects(tx: Tx, userId: string, created: readonly { id: st
   for (const project of created) {
     const taken = await tx.get(sql`SELECT id FROM projects WHERE user_id = ${userId} AND lower(name) = lower(${project.name})`);
     if (taken) throw new EntityBatchConflictError(`O projeto ${project.name} ja existe`);
-    await tx.execute(projects.insert({ id: project.id, userId, name: project.name, personal: false }));
+    await insertProject(tx, { id: project.id, userId, name: project.name, personal: false });
   }
 }
 

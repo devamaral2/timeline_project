@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { hueForTag, PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { expect, test } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import { ProjectLine, ProjectMark } from "./project-line";
 
-const personal = { id: "p1", name: "diario", personal: true };
-const named = { id: "p2", name: "timeline_project", personal: false };
+const personal = projectFixture("p1", "diario", true);
+const named = projectFixture("p2", "timeline_project");
 
 test("the project line shows the mark with the deterministic glyph and the name of the project", () => {
   const { container } = render(<ProjectLine project={named} />);

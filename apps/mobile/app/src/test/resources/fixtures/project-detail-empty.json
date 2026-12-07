@@ -2,7 +2,14 @@
   "id": "project-personal",
   "name": "diario",
   "personal": true,
+  "glyph": "wave",
+  "hue": null,
+  "glyphChosen": false,
   "description": "",
+  "automatic": {
+    "glyph": "wave",
+    "hue": null
+  },
   "createdAt": "2026-09-01T12:00:00.000Z",
   "updatedAt": "2026-09-01T12:00:00.000Z",
   "tasks": {

@@ -1,5 +1,8 @@
 {
   "id": "project-new",
   "name": "braid",
-  "personal": false
+  "personal": false,
+  "glyph": "benzene",
+  "hue": 4,
+  "glyphChosen": false
 }

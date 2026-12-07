@@ -4,7 +4,6 @@ import app.braid.mobile.data.artifacts.ArtifactDto
 import app.braid.mobile.data.artifacts.toDomain
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
-import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectDetail
 import app.braid.mobile.domain.project.ProjectInfo
 import app.braid.mobile.domain.project.ProjectItems
@@ -18,6 +17,7 @@ data class ProjectInfoDto(
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
+    val glyphChosen: Boolean? = null,
     val color: String? = null,
     val description: String,
     val createdAt: String,
@@ -31,6 +31,7 @@ data class ProjectDetailDto(
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
+    val glyphChosen: Boolean? = null,
     val color: String? = null,
     val description: String,
     val createdAt: String,
@@ -53,7 +54,7 @@ data class ProjectArtifactsDto(
 
 fun ProjectInfoDto.toDomain() =
     ProjectInfo(
-        project = Project(id = id, name = name, personal = personal, glyph = glyph, color = color),
+        project = ProjectDto(id, name, personal, glyph, glyphChosen, color).toDomain(),
         description = description,
         createdAt = OffsetDateTime.parse(createdAt).toInstant(),
         updatedAt = OffsetDateTime.parse(updatedAt).toInstant(),
@@ -61,7 +62,7 @@ fun ProjectInfoDto.toDomain() =
 
 fun ProjectDetailDto.toDomain() =
     ProjectDetail(
-        info = ProjectInfoDto(id, name, personal, glyph, color, description, createdAt, updatedAt).toDomain(),
+        info = ProjectInfoDto(id, name, personal, glyph, glyphChosen, color, description, createdAt, updatedAt).toDomain(),
         tasks = ProjectItems(tasks.items.map { it.toDomain() }, tasks.total),
         artifacts = ProjectItems(artifacts.items.map { it.toDomain() }, artifacts.total),
     )

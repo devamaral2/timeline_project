@@ -69,7 +69,7 @@ test("the update schema identifies the task by taskId, not by its old name", () 
 
 const card = {
   id: "task", actor: "human", kind: "common", status: "todo", priority: "medium", name: "Ler", description: "",
-  project: { id: "project", name: "diario", personal: true }, longRunning: false, notifyOffsetsMinutes: [], tags: [],
+  project: { id: "project", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null }, longRunning: false, notifyOffsetsMinutes: [], tags: [],
   artifactTypes: [], revision: 1, createdAt: "2026-01-01", updatedAt: "2026-01-01",
 };
 

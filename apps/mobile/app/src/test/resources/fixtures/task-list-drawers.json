@@ -13,7 +13,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -34,7 +37,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -55,7 +61,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -76,7 +85,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -97,7 +109,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -118,7 +133,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -139,7 +157,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -160,7 +181,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -181,7 +205,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -202,7 +229,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -223,7 +253,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -244,7 +277,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -265,7 +301,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -286,7 +325,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -307,7 +349,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -328,7 +373,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -349,7 +397,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -370,7 +421,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -391,7 +445,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -412,7 +469,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -433,7 +493,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -454,7 +517,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -476,7 +542,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -498,7 +567,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -520,7 +592,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -541,7 +616,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -563,7 +641,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -585,7 +666,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -607,7 +691,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -628,7 +715,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -650,7 +740,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -672,7 +765,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -694,7 +790,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -715,7 +814,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -737,7 +839,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -759,7 +864,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -781,7 +889,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -802,7 +913,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -824,7 +938,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -846,7 +963,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -868,7 +988,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -889,7 +1012,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -910,7 +1036,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -931,7 +1060,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -952,7 +1084,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -973,7 +1108,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -994,7 +1132,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1015,7 +1156,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1036,7 +1180,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1057,7 +1204,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1078,7 +1228,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1099,7 +1252,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -1121,7 +1277,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -1143,7 +1302,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -1165,7 +1327,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1186,7 +1351,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1207,7 +1375,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1228,7 +1399,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1249,7 +1423,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1270,7 +1447,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1291,7 +1471,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1312,7 +1495,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1333,7 +1519,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1354,7 +1543,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1375,7 +1567,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1396,7 +1591,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1417,7 +1615,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1438,7 +1639,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1459,7 +1663,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1480,7 +1687,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1501,7 +1711,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1522,7 +1735,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1543,7 +1759,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1564,7 +1783,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1585,7 +1807,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1606,7 +1831,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1627,7 +1855,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1648,7 +1879,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1669,7 +1903,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1690,7 +1927,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1711,7 +1951,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -1731,7 +1974,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2086,7 +2332,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "to_review",
         "longRunning": false,
@@ -2108,7 +2357,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-14T12:00:00.000Z",
         "longRunning": false,
@@ -2130,7 +2382,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2151,7 +2406,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2172,7 +2430,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": true,
         "notifyOffsetsMinutes": [],
@@ -2193,7 +2454,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-14T14:48:00.000Z",
         "longRunning": false,
@@ -2215,7 +2479,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2237,7 +2504,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2258,7 +2528,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2279,7 +2552,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "bookmarked",
         "longRunning": false,
@@ -2301,7 +2577,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2322,7 +2601,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2344,7 +2626,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2365,7 +2650,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "situation": "reviewed",
         "longRunning": false,
@@ -2387,7 +2675,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2408,7 +2699,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -2527,7 +2821,10 @@
         "project": {
           "id": "project-personal",
           "name": "diario",
-          "personal": true
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],

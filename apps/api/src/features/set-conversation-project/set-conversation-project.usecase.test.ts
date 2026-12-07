@@ -1,16 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { NotFoundError } from "../../common/http-errors";
-import type { ProjectRef } from "../../domain";
 import type { ProjectQuery } from "../../domain/ports";
+import { projectFixture } from "../../api-core/projects/testing/project-fixture";
 import { InMemoryRequestStore } from "../../api-core/requests/testing/in-memory-request-store";
 import { SetConversationProjectUseCase } from "./set-conversation-project.usecase";
 
 const actor = { userId: "user-1" };
-const PROJECTS: ProjectRef[] = [
-  { id: "p-diario", name: "diario", personal: true },
-  { id: "p-casa", name: "Casa", personal: false },
-  { id: "p-saude", name: "Saúde", personal: false },
-];
+const DIARIO = projectFixture("p-diario", "diario", true);
+const CASA = projectFixture("p-casa", "Casa");
+const PROJECTS = [DIARIO, CASA, projectFixture("p-saude", "Saúde")];
 const projects: ProjectQuery = {
   find: async () => undefined,
   byIds: async () => new Map(),
@@ -20,7 +18,7 @@ const projects: ProjectQuery = {
 
 function setup() {
   const store = new InMemoryRequestStore();
-  store.seed({ id: "c1", prompt: "oi", kind: "chat", route: "hermes", status: "completed", project: PROJECTS[0] as ProjectRef });
+  store.seed({ id: "c1", prompt: "oi", kind: "chat", route: "hermes", status: "completed", project: DIARIO });
   store.seed({ id: "r1", prompt: "pedido antigo", kind: "request", status: "completed" });
   store.seed({ id: "c2", prompt: "de outro", kind: "chat", userId: "user-2" });
   return { store, useCase: new SetConversationProjectUseCase(store, projects) };
@@ -32,8 +30,8 @@ describe("pôr a conversa num projeto", () => {
 
     const result = await useCase.execute({ conversationId: "c1", project: "Casa" }, actor);
 
-    expect(result).toEqual({ moved: true, project: { id: "p-casa", name: "Casa", personal: false }, message: "A conversa está no projeto Casa." });
-    expect(store.require("c1").project).toEqual({ id: "p-casa", name: "Casa", personal: false });
+    expect(result).toEqual({ moved: true, project: CASA, message: "A conversa está no projeto Casa." });
+    expect(store.require("c1").project).toEqual(CASA);
   });
 
   test("acha o projeto sem ligar para caixa, acento, espaço sobrando e o prefixo \"projeto\"", async () => {

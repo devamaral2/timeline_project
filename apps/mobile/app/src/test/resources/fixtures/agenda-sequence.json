@@ -31,7 +31,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T10:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T11:00:00.000Z",
@@ -54,7 +57,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T12:00:00.000Z",
             "longRunning": false,
@@ -76,7 +82,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-16T15:00:00.000Z",
             "estimatedFinishAt": "2026-09-16T16:00:00.000Z",
@@ -99,7 +108,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-21T19:00:00.000Z",
             "estimatedFinishAt": "2026-09-21T20:00:00.000Z",
@@ -122,7 +134,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T04:00:00.000Z",
@@ -145,7 +160,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T15:00:00.000Z",
             "estimatedFinishAt": "2026-11-30T15:00:00.000Z",
@@ -213,7 +231,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T10:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T11:00:00.000Z",
@@ -236,7 +257,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T12:00:00.000Z",
             "longRunning": false,
@@ -258,7 +282,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-16T15:00:00.000Z",
             "estimatedFinishAt": "2026-09-16T16:00:00.000Z",
@@ -281,7 +308,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-21T19:00:00.000Z",
             "estimatedFinishAt": "2026-09-21T20:00:00.000Z",
@@ -304,7 +334,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T04:00:00.000Z",
@@ -327,7 +360,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T12:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T13:00:00.000Z",
@@ -350,7 +386,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-29T01:00:00.000Z",
             "estimatedFinishAt": "2026-09-29T02:00:00.000Z",
@@ -373,7 +412,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T15:00:00.000Z",
             "estimatedFinishAt": "2026-11-30T15:00:00.000Z",
@@ -453,7 +495,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-07T11:00:00.000Z",
             "estimatedFinishAt": "2026-09-07T12:00:00.000Z",
@@ -476,7 +521,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-10T18:00:00.000Z",
             "estimatedFinishAt": "2026-09-10T19:00:00.000Z",
@@ -499,7 +547,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T04:00:00.000Z",
@@ -522,7 +573,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T10:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T11:00:00.000Z",
@@ -545,7 +599,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T12:00:00.000Z",
             "longRunning": false,
@@ -567,7 +624,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-16T15:00:00.000Z",
             "estimatedFinishAt": "2026-09-16T16:00:00.000Z",
@@ -590,7 +650,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-21T19:00:00.000Z",
             "estimatedFinishAt": "2026-09-21T20:00:00.000Z",
@@ -613,7 +676,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T04:00:00.000Z",
@@ -636,7 +702,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T15:00:00.000Z",
             "estimatedFinishAt": "2026-11-30T15:00:00.000Z",
@@ -725,7 +794,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-07T11:00:00.000Z",
             "estimatedFinishAt": "2026-09-07T12:00:00.000Z",
@@ -748,7 +820,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-10T18:00:00.000Z",
             "estimatedFinishAt": "2026-09-10T19:00:00.000Z",
@@ -771,7 +846,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T04:00:00.000Z",
@@ -794,7 +872,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T10:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T11:00:00.000Z",
@@ -817,7 +898,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T12:00:00.000Z",
             "longRunning": false,
@@ -839,7 +923,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-16T15:00:00.000Z",
             "estimatedFinishAt": "2026-09-16T16:00:00.000Z",
@@ -862,7 +949,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-21T19:00:00.000Z",
             "estimatedFinishAt": "2026-09-21T20:00:00.000Z",
@@ -885,7 +975,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T04:00:00.000Z",
@@ -908,7 +1001,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T12:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T13:00:00.000Z",
@@ -931,7 +1027,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-29T01:00:00.000Z",
             "estimatedFinishAt": "2026-09-29T02:00:00.000Z",
@@ -954,7 +1053,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T15:00:00.000Z",
             "estimatedFinishAt": "2026-11-30T15:00:00.000Z",
@@ -1055,7 +1157,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-06T13:00:00.000Z",
             "estimatedFinishAt": "2026-09-06T14:00:00.000Z",
@@ -1078,7 +1183,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-07T11:00:00.000Z",
             "estimatedFinishAt": "2026-09-07T12:00:00.000Z",
@@ -1101,7 +1209,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-10T18:00:00.000Z",
             "estimatedFinishAt": "2026-09-10T19:00:00.000Z",
@@ -1124,7 +1235,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T04:00:00.000Z",
@@ -1147,7 +1261,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T10:00:00.000Z",
             "estimatedFinishAt": "2026-09-14T11:00:00.000Z",
@@ -1170,7 +1287,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T12:00:00.000Z",
             "longRunning": false,
@@ -1192,7 +1312,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-16T15:00:00.000Z",
             "estimatedFinishAt": "2026-09-16T16:00:00.000Z",
@@ -1215,7 +1338,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-21T19:00:00.000Z",
             "estimatedFinishAt": "2026-09-21T20:00:00.000Z",
@@ -1238,7 +1364,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-22T02:00:00.000Z",
             "estimatedFinishAt": "2026-09-22T04:00:00.000Z",
@@ -1261,7 +1390,10 @@
             "project": {
               "id": "project-personal",
               "name": "diario",
-              "personal": true
+              "personal": true,
+              "glyph": "wave",
+              "hue": null,
+              "glyphChosen": false
             },
             "startedAt": "2026-09-14T15:00:00.000Z",
             "estimatedFinishAt": "2026-11-30T15:00:00.000Z",

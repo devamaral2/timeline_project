@@ -1,9 +1,9 @@
 import { ulid } from "ulid";
 import { ProjectNameTakenError, ProjectNotFoundError, type ProjectDetails, type ProjectRef, type ProjectUpdate } from "../../../domain";
 import type { ProjectRepository } from "../../../domain/ports";
-import { projects } from "../database/tables";
 import { sql, type SqlFragment } from "@repo/sqlite";
 import type { Db } from "../shared/tx";
+import { assertCatalogGlyph, automaticMarkOf, catalogHueOf, insertProject } from "./project-mark-rows";
 import { ensurePersonalProject } from "./resolve-project";
 import { findProject } from "./sqlite-project.query";
 
@@ -12,17 +12,25 @@ export class SqliteProjectRepository implements ProjectRepository {
 
   async update(userId: string, projectId: string, patch: ProjectUpdate): Promise<ProjectDetails> {
     return this.db.transaction(async (tx) => {
+      const current = await findProject(tx, userId, projectId);
+      if (!current) throw new ProjectNotFoundError();
+
       const assignments: SqlFragment[] = [];
       if (patch.description !== undefined) assignments.push(sql`description = ${patch.description}`);
-      if (patch.glyph !== undefined) assignments.push(sql`glyph = ${patch.glyph}`);
-      if (patch.color !== undefined) assignments.push(sql`color = ${patch.color}`);
+      if (patch.glyph !== undefined) {
+        if (patch.glyph !== null) await assertCatalogGlyph(tx, patch.glyph);
+        const glyph = patch.glyph ?? (await automaticMarkOf(tx, current)).glyph;
+        assignments.push(sql`glyph = ${glyph}`, sql`glyph_chosen = ${patch.glyph !== null}`);
+      }
+      if (patch.color !== undefined) {
+        const hue = patch.color === null ? (await automaticMarkOf(tx, current)).hue : await catalogHueOf(tx, patch.color);
+        assignments.push(sql`color = ${patch.color}`, sql`hue = ${hue}`);
+      }
       assignments.push(sql`updated_at = ${new Date()}`);
 
       await tx.execute(sql`UPDATE projects SET ${sql.join(assignments, sql`, `)}
         WHERE id = ${projectId} AND user_id = ${userId}`);
-      const found = await findProject(tx, userId, projectId);
-      if (!found) throw new ProjectNotFoundError();
-      return found;
+      return (await findProject(tx, userId, projectId)) as ProjectDetails;
     });
   }
 
@@ -36,8 +44,8 @@ export class SqliteProjectRepository implements ProjectRepository {
       if (taken) throw new ProjectNameTakenError(`Project already exists: ${name}`);
 
       const id = ulid();
-      await tx.execute(projects.insert({ id, userId, name, personal: false }));
-      return { id, name, personal: false };
+      const mark = await insertProject(tx, { id, userId, name, personal: false });
+      return { id, name, personal: false, ...mark, glyphChosen: false };
     });
   }
 }

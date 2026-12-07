@@ -1,6 +1,8 @@
 import type { ProjectColorId, ProjectDto, ProjectGlyphId, UpdateProjectInput } from "@repo/contracts";
 import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
+import { projectColorById } from "@repo/theme";
 import { z } from "zod";
+import { projectFixture } from "../project-fixture";
 import type { FakeArea, FakeStore } from ".";
 import { artifactsOfProject } from "./artifacts";
 import { taskCardsOfProject } from "./tasks";
@@ -12,7 +14,7 @@ import { taskCardsOfProject } from "./tasks";
  */
 
 /** O projeto padrão de todo dado criado na API falsa. */
-export const FAKE_PERSONAL_PROJECT: ProjectDto = { id: "project-personal", name: "diario", personal: true };
+export const FAKE_PERSONAL_PROJECT: ProjectDto = projectFixture("project-personal", "diario", true);
 
 const PROJECTS = "projects";
 const MAX_NAME_LENGTH = 60;
@@ -26,15 +28,25 @@ interface StoredProjectMeta {
   color?: ProjectColorId | null;
 }
 
+/** A marca que o projeto teria sem escolha. */
+function automaticMarkOf(project: ProjectDto) {
+  const { glyph, hue } = projectFixture(project.id, project.name, project.personal);
+  return { glyph, hue };
+}
+
+/** O projeto com a marca em uso: a escolha guardada (`null` volta ao automático) ou a automática, como a API resolve. */
 function withMeta(store: FakeStore, project: ProjectDto): ProjectDto {
   const stored = store.table<StoredProjectMeta>(PROJECT_META).get(project.id);
-  const glyph = stored?.glyph === null ? undefined : (stored?.glyph ?? project.glyph);
+  const glyph = stored?.glyph === undefined ? (project.glyphChosen ? project.glyph : null) : stored.glyph;
   const color = stored?.color === null ? undefined : (stored?.color ?? project.color);
+  const automatic = automaticMarkOf(project);
   return {
     id: project.id,
     name: project.name,
     personal: project.personal,
-    ...(glyph ? { glyph } : {}),
+    glyph: glyph ?? automatic.glyph,
+    glyphChosen: glyph !== null,
+    hue: color ? (projectColorById(color)?.hue ?? null) : automatic.hue,
     ...(color ? { color } : {}),
   };
 }
@@ -42,7 +54,13 @@ function withMeta(store: FakeStore, project: ProjectDto): ProjectDto {
 /** A descrição guardada de um projeto: para o seed (`{ "project-descriptions": [{ id, description }] }`). */
 function infoOf(store: FakeStore, project: ProjectDto) {
   const stored = store.table<StoredProjectMeta>(PROJECT_META).get(project.id);
-  return { ...withMeta(store, project), description: stored?.description ?? "", createdAt: EPOCH, updatedAt: EPOCH };
+  return {
+    ...withMeta(store, project),
+    description: stored?.description ?? "",
+    automatic: automaticMarkOf(project),
+    createdAt: EPOCH,
+    updatedAt: EPOCH,
+  };
 }
 
 function others(store: FakeStore): ProjectDto[] {
@@ -120,7 +138,7 @@ export const projectsArea: FakeArea = {
         if (length === 0 || length > MAX_NAME_LENGTH) return { status: 400 };
         const taken = [FAKE_PERSONAL_PROJECT, ...others(store)].some((project) => project.name.toLowerCase() === name.toLowerCase());
         if (taken) return { status: 409 };
-        const project: ProjectDto = { id: store.nextId("project"), name, personal: false };
+        const project = projectFixture(store.nextId("project"), name);
         store.table<ProjectDto>(PROJECTS).set(project.id, project);
         return { status: 201, body: project };
       },

@@ -7,6 +7,7 @@ import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { pullDown } from "@/test/pull-down";
+import { projectFixture } from "@/test/project-fixture";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back: vi.fn(), replace: vi.fn() }) }));
@@ -189,7 +190,7 @@ test("Informações mostra o início com o tempo decorrido e 'ainda não conclu�
 });
 
 test("o detalhe do pedido mostra o projeto como primeira linha das Informações, só para leitura, e não no cabeçalho", async () => {
-  install([agentTask({ project: { id: "p-tp", name: "timeline_project", personal: false } })], [agentRequest()]);
+  install([agentTask({ project: projectFixture("p-tp", "timeline_project") })], [agentRequest()]);
   renderPage();
   await loaded();
 

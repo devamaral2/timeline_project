@@ -16,7 +16,7 @@ test("a migration de mais formas preserva projetos existentes e valida os novos 
       ('casa', 'user-1', 'Casa', 0, 'Reforma', 'house', 'amber');
   `);
 
-  migrateDatabase(db, { migrations });
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
   const preserved = db.prepare("SELECT id, name, personal, description, glyph, color FROM projects ORDER BY id").all();
   expect(preserved.map((row) => ({ ...(row as object) }))).toEqual([

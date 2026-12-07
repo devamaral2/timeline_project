@@ -2,7 +2,14 @@
   "id": "project-timeline",
   "name": "timeline_project",
   "personal": false,
+  "glyph": "sun",
+  "hue": 227,
+  "glyphChosen": false,
   "description": "A linha do tempo do Braid.\nWeb, API e o app Android.\nTudo o que se faz num dia.\nE o que ficou para depois.",
+  "automatic": {
+    "glyph": "sun",
+    "hue": 227
+  },
   "createdAt": "2026-09-01T12:00:00.000Z",
   "updatedAt": "2026-09-14T12:12:00.000Z",
   "tasks": {
@@ -18,7 +25,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-14T12:00:00.000Z",
         "estimatedFinishAt": "2026-09-14T13:00:00.000Z",
@@ -41,7 +51,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-13T15:00:00.000Z",
         "longRunning": false,
@@ -62,7 +75,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-15T18:00:00.000Z",
         "longRunning": false,
@@ -84,7 +100,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-14T14:48:00.000Z",
         "longRunning": false,
@@ -106,7 +125,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "startedAt": "2026-09-12T15:00:00.000Z",
         "longRunning": false,
@@ -128,7 +150,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "estimatedFinishAt": "2026-11-30T15:00:00.000Z",
         "longRunning": true,
@@ -150,7 +175,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -171,7 +199,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -192,7 +223,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -213,7 +247,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -234,7 +271,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -255,7 +295,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -276,7 +319,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -297,7 +343,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -318,7 +367,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -339,7 +391,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -360,7 +415,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -381,7 +439,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -402,7 +463,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -423,7 +487,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "longRunning": false,
         "notifyOffsetsMinutes": [],
@@ -448,7 +515,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -468,7 +538,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -496,7 +569,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -516,7 +592,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -536,7 +615,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -556,7 +638,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -576,7 +661,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -596,7 +684,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -616,7 +707,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
@@ -636,7 +730,10 @@
         "project": {
           "id": "project-timeline",
           "name": "timeline_project",
-          "personal": false
+          "personal": false,
+          "glyph": "sun",
+          "hue": 227,
+          "glyphChosen": false
         },
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",

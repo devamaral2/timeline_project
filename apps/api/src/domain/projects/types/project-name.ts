@@ -25,7 +25,7 @@ function spokenKey(value: string): string {
 }
 
 /** O projeto que a pessoa disse: o de nome igual sem contar a caixa e, sem ele, o de mesma chave falada. */
-export function findProjectByName(projects: readonly ProjectRef[], spoken: string): ProjectRef | undefined {
+export function findProjectByName<T extends Pick<ProjectRef, "name">>(projects: readonly T[], spoken: string): T | undefined {
   const exact = spoken.trim().toLowerCase();
   const wanted = spokenKey(spoken);
   return (

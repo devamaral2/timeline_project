@@ -608,7 +608,7 @@ const projectOf = async (taskId: string) => {
 
 async function newProject(name: string, userId = "user-1"): Promise<string> {
   const id = ulid();
-  await query("INSERT INTO projects (id, user_id, name) VALUES ($1, $2, $3)", [id, userId, name]);
+  await query("INSERT INTO projects (id, user_id, name, glyph) VALUES ($1, $2, $3, 'knot')", [id, userId, name]);
   return id;
 }
 

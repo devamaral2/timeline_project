@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { ProjectRef } from "../../domain";
+import { projectFixture } from "../../api-core/projects/testing/project-fixture";
 import { InMemoryRequestStore } from "../../api-core/requests/testing/in-memory-request-store";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
@@ -8,7 +8,8 @@ import { SetConversationProjectUseCase } from "./set-conversation-project.usecas
 
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
-const CATALOG: ProjectRef[] = [{ id: "p1", name: "diario", personal: true }, { id: "p2", name: "Casa", personal: false }];
+const CASA = projectFixture("p2", "Casa");
+const CATALOG = [projectFixture("p1", "diario", true), CASA];
 
 function setup() {
   const store = new InMemoryRequestStore();
@@ -34,7 +35,7 @@ test("PUT /api/requests/:requestId/project grava o projeto e diz qual ficou", as
 
   expect(result).toEqual({
     status: 200,
-    body: { moved: true, project: { id: "p2", name: "Casa", personal: false }, message: "A conversa está no projeto Casa." },
+    body: { moved: true, project: CASA, message: "A conversa está no projeto Casa." },
   });
   expect(store.require("c1").project.name).toBe("Casa");
   await app.close();

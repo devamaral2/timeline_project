@@ -1,6 +1,7 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { taskCardSchema } from "@repo/contracts/schemas";
 import { expect, test } from "vitest";
+import { projectFixture } from "@/test/project-fixture";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "./task-groups";
 
 /** Um cartão válido do contrato: o que o teste não diz fica com o padrão de uma tarefa de pessoa. */
@@ -12,7 +13,7 @@ function card(overrides: { id: string } & Record<string, unknown>): TaskCardDto 
     priority: "medium",
     name: overrides.id,
     description: "",
-    project: { id: "project-1", name: "diario", personal: true },
+    project: projectFixture("project-1", "diario", true),
     longRunning: false,
     notifyOffsetsMinutes: [],
     tags: [],

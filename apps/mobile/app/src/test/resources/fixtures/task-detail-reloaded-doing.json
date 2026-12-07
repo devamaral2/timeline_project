@@ -9,7 +9,10 @@
   "project": {
     "id": "project-timeline",
     "name": "timeline_project",
-    "personal": false
+    "personal": false,
+    "glyph": "sun",
+    "hue": 227,
+    "glyphChosen": false
   },
   "location": "Rua Augusta, 100 - São Paulo",
   "startedAt": "2026-09-14T21:30:00.000Z",

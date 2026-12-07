@@ -11,7 +11,10 @@
   "project": {
     "id": "project-skills",
     "name": "agent-skills",
-    "personal": false
+    "personal": false,
+    "glyph": "cluster",
+    "hue": 338,
+    "glyphChosen": false
   },
   "revision": 4,
   "createdAt": "2026-09-10T12:00:00.000Z",

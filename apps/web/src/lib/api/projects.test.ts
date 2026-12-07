@@ -24,7 +24,7 @@ test("listProjects reads the projects of the user, personal first", async () => 
 test("createProject sends the name to POST /api/projects and answers with the project, listed after personal", async () => {
   const created = await createProject("timeline_project");
 
-  expect(created).toEqual({ id: expect.any(String), name: "timeline_project", personal: false });
+  expect(created).toEqual({ id: expect.any(String), name: "timeline_project", personal: false, glyph: "sun", glyphChosen: false, hue: 227 });
   expect(api.calls.at(-1)).toMatchObject({ method: "POST", pathname: "/api/projects", body: { name: "timeline_project" } });
   expect(await listProjects()).toEqual([FAKE_PERSONAL_PROJECT, created]);
 });

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Artifact, Task, Recurrence } from "../../domain";
+import { projectFixture } from "../projects/testing/project-fixture";
 import { toArtifactDto, toArtifactTaskLinkDto } from "./artifact.dto";
 import { toTaskCardDto, toTaskDto } from "./task.dto";
 
@@ -7,7 +8,7 @@ const userId = "auth-user-1";
 const startedAt = new Date("2026-08-17T15:00:00.000Z");
 const rule = { frequency: "daily" as const, interval: 1, timeOfDay: "12:00", timeZone: "America/Sao_Paulo", startsOn: "2026-08-01" };
 const series = Recurrence.create({ id: "rec-1", userId, rule, template: { name: "Almoço" } });
-const project = { id: "project-1", name: "diario", personal: true };
+const project = projectFixture("project-1", "diario", true);
 const occurrence = { recurrenceId: "rec-1", occurrenceOn: "2026-08-17", detached: false };
 
 function artifact(id: string, body = id): Artifact {
@@ -26,14 +27,16 @@ function artifact(id: string, body = id): Artifact {
 }
 
 describe("toTaskCardDto", () => {
-  test("carries the project of the task as an id, a name and the personal flag", () => {
+  test("carries the project of the task as an id, a name, the personal flag and the mark in use", () => {
     const task = Task.create({ userId, name: "Ler", startedAt });
-    const named = { id: "project-2", name: "timeline_project", personal: false, extra: "ignored" };
+    const mark = { glyph: "rocket", glyphChosen: true, hue: 77, color: "amber" };
+    const named = { id: "project-2", name: "timeline_project", personal: false, ...mark, extra: "ignored" };
 
     expect(toTaskCardDto({ task, project: named, artifactTypes: [] }).project).toEqual({
       id: "project-2",
       name: "timeline_project",
       personal: false,
+      ...mark,
     });
     expect(toTaskDto(task, project).project).toEqual(project);
   });

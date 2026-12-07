@@ -43,7 +43,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     const [found] = await rowsOf("SELECT id FROM projects WHERE user_id = $1 AND personal", [userId]);
     if (found) return found.id as string;
     const id = ulid();
-    await insert("projects", { id, user_id: userId, name: "diario", personal: true });
+    await insert("projects", { id, user_id: userId, name: "diario", personal: true, glyph: "wave" });
     return id;
   }
 
@@ -111,8 +111,17 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     ]);
   });
 
-  describe("projects: nome, personal e a chave das tarefas", () => {
-    const project = (overrides: Row = {}) => insert("projects", { id: ulid(), user_id: "user-1", name: "timeline_project", ...overrides });
+  describe("projects: nome, personal, marca e a chave das tarefas", () => {
+    const project = (overrides: Row = {}) =>
+      insert("projects", { id: ulid(), user_id: "user-1", name: "timeline_project", glyph: "knot", ...overrides });
+
+    test("o glifo e obrigatorio, e glifo e cor sao do catalogo", async () => {
+      await expect(project({ glyph: null })).rejects.toThrow(/NOT NULL constraint failed: projects.glyph/);
+      await expect(project({ glyph: "inexistente" })).rejects.toThrow(/FOREIGN KEY constraint failed/);
+      await expect(project({ color: "red" })).rejects.toThrow(/FOREIGN KEY constraint failed/);
+      await expect(project({ hue: 360 })).rejects.toThrow(/CHECK constraint failed/);
+      await project({ glyph: "rocket", glyph_chosen: true, color: "neutral", hue: null });
+    });
 
     test("o nome tem de 1 a 60 caracteres e nao leva espaco nas pontas", async () => {
       await project({ name: "a" });

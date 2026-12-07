@@ -36,12 +36,13 @@ interface ProjectsApi {
     ): ProjectInfoDto
 }
 
-/** `projectSchema` do `packages/contracts`: o projeto viaja como `{ id, name, personal, glyph?, color? }`. */
+/** `projectSchema` do `packages/contracts`: `{ id, name, personal, glyph, glyphChosen, hue, color? }`, sem o `hue` aqui. */
 @Serializable
 data class ProjectDto(
     val id: String,
     val name: String,
     val personal: Boolean,
     val glyph: String? = null,
+    val glyphChosen: Boolean? = null,
     val color: String? = null,
 )

@@ -12,7 +12,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -60,7 +63,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -79,7 +85,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -127,7 +136,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -146,7 +158,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -194,7 +209,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -216,7 +234,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -264,7 +285,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -287,7 +311,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -335,7 +362,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -357,7 +387,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -405,7 +438,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -428,7 +464,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -476,7 +515,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -498,7 +540,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-13T15:00:00.000Z",
       "finishedAt": "2026-09-13T20:00:00.000Z",
@@ -533,7 +578,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -556,7 +604,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -604,7 +655,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -625,7 +679,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T03:00:00.000Z",
       "estimatedFinishAt": "2026-09-14T03:00:00.000Z",
@@ -660,7 +717,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -682,7 +742,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -730,7 +793,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -752,7 +818,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -800,7 +869,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -822,7 +894,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "longRunning": false,
       "notifyOffsetsMinutes": [],
@@ -855,7 +930,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -877,7 +955,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -925,7 +1006,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -947,7 +1031,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -995,7 +1082,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1017,7 +1107,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1065,7 +1158,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1087,7 +1183,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "longRunning": false,
       "notifyOffsetsMinutes": [],
@@ -1120,7 +1219,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1143,7 +1245,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1191,7 +1296,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1213,7 +1321,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1262,7 +1373,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1288,7 +1402,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1333,7 +1450,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1355,7 +1475,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1403,7 +1526,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1428,7 +1554,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1476,7 +1605,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1495,7 +1627,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1543,7 +1678,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "glyphChosen": false,
+        "hue": 227
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1565,7 +1703,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T21:30:00.000Z",
       "longRunning": false,
@@ -1599,7 +1740,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "glyphChosen": false,
+        "hue": 227
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1618,7 +1762,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T21:30:00.000Z",
       "longRunning": false,
@@ -1652,7 +1799,10 @@
       "project": {
         "id": "project-skills",
         "name": "agent-skills",
-        "personal": false
+        "personal": false,
+        "glyph": "cluster",
+        "glyphChosen": false,
+        "hue": 338
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1674,7 +1824,10 @@
       "project": {
         "id": "project-timeline",
         "name": "timeline_project",
-        "personal": false
+        "personal": false,
+        "glyph": "sun",
+        "hue": 227,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T21:30:00.000Z",
       "longRunning": false,
@@ -1708,7 +1861,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1730,7 +1886,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1778,7 +1937,10 @@
       "project": {
         "id": "project-skills",
         "name": "agent-skills",
-        "personal": false
+        "personal": false,
+        "glyph": "cluster",
+        "glyphChosen": false,
+        "hue": 338
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1801,7 +1963,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1849,7 +2014,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1871,7 +2039,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-01T12:00:00.000Z",
       "estimatedFinishAt": "2026-11-30T12:00:00.000Z",
@@ -1910,7 +2081,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",
@@ -1932,7 +2106,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "location": "Rua Augusta, 100 - São Paulo",
       "startedAt": "2026-09-14T21:30:00.000Z",
@@ -1976,7 +2153,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       }
     },
     "now": "2026-09-14T15:30:45.123Z",

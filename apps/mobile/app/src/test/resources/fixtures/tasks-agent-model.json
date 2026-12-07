@@ -11,7 +11,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T14:48:00.000Z",
       "longRunning": false,
@@ -38,7 +41,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T14:00:00.000Z",
       "longRunning": false,
@@ -65,7 +71,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T14:57:00.000Z",
       "longRunning": false,
@@ -92,7 +101,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T13:00:00.000Z",
       "longRunning": false,
@@ -114,7 +126,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T14:40:00.000Z",
       "longRunning": false,
@@ -137,7 +152,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T14:30:00.000Z",
       "longRunning": false,
@@ -160,7 +178,10 @@
       "project": {
         "id": "project-personal",
         "name": "diario",
-        "personal": true
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
       },
       "startedAt": "2026-09-14T14:45:00.000Z",
       "longRunning": false,

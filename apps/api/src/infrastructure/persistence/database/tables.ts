@@ -8,8 +8,6 @@ import {
   ENTRY_ROLES,
   JOB_STATUSES,
   PRIORITIES,
-  PROJECT_COLORS,
-  PROJECT_GLYPHS,
   RECURRENCE_FREQS,
   SITUATIONS,
   TASK_ARTIFACT_RELATIONS,
@@ -28,8 +26,12 @@ export const projects = defineTable("projects", {
   userId: c.text,
   name: c.text,
   personal: c.boolean,
-  glyph: c.oneOf(PROJECT_GLYPHS).nullable(),
-  color: c.oneOf(PROJECT_COLORS).nullable(),
+  /** A marca em uso: o glifo, se a pessoa o escolheu, e o matiz (`null` na neutra). */
+  glyph: c.text,
+  glyphChosen: c.boolean,
+  hue: c.integer.nullable(),
+  /** So a cor escolhida; `null` e a automatica. */
+  color: c.text.nullable(),
   description: c.text,
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
