@@ -1,5 +1,6 @@
 interface:
   display_name: "Writing Fragments"
   short_description: "Mine raw writing fragments"
+  default_prompt: "Use $writing-fragments for this task."
 policy:
   allow_implicit_invocation: false

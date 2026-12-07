@@ -1,3 +1,4 @@
 interface:
   display_name: "Perfect Docs"
   short_description: "The target state for a docs site"
+  default_prompt: "Use $perfect-docs for this task."

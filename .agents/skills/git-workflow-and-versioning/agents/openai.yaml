@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Workflow And Versioning"
+  short_description: "Commit, branch and release with discipline"
+  default_prompt: "Use $git-workflow-and-versioning for this task."
