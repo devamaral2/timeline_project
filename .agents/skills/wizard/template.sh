@@ -154,6 +154,7 @@ write_env() {
   fi
   # Next to the target, so the final rename is atomic; the copy carries the mode over.
   tmp=$(mktemp "$target.XXXXXX")
+  trap 'rm -f "$tmp"; exit 130' HUP INT TERM XFSZ # a copy of the secrets never stays behind
   cp -p "$target" "$tmp" || status=1
   if (( status == 0 )); then
     grep -vE "^${key}=" "$target" > "$tmp" || status=$?
@@ -165,8 +166,10 @@ write_env() {
   if (( status != 0 )) || ! mv -f "$tmp" "$target"; then
     rm -f "$tmp"
     warn "could not update $target, so it was left as it was"
+    trap - HUP INT TERM XFSZ
     return 1
   fi
+  trap - HUP INT TERM XFSZ
   printf -v "$key" '%s' "$value"
   WRITTEN_ENV+=("$key")
   printf '  %s✓ wrote%s %s → %s\n' "$GREEN" "$RESET" "$key" "$ENV_FILE"
