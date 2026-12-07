@@ -4,7 +4,7 @@ export type TaskActor = "human" | "agent";
 export type HumanTaskKind = "common" | "meal" | "sleep" | "training";
 
 /**
- * Um pedido ao agente, ou uma execucao agendada (`cron`). `request` e so o
+ * Um pedido ao agente, a tarefa agendada (`cron`) ou uma execucao dela (`cron_run`, ADR 0035). `request` e so o
  * pedido da edicao por IA, da voz e do pedido de uma tarefa de agente; `chat` e a
  * conversa do assistente, uma tarefa que cresce a cada turno (ADR 0026);
  * `save_content` e a pagina de texto guardada pela extensao; `save_content_with_transcription` e o video do YouTube guardado
@@ -20,13 +20,15 @@ export type AgentRequestKind =
   | "inquiry_request"
   | "review_request"
   | "cron"
+  | "cron_run"
   | "deploy";
 
 /**
  * `step` e o passo em que um pedido se desdobra; nao aparece na agenda nem na
  * lista de pedidos. `save_content` e `save_content_with_transcription` tambem
  * ficam fora da agenda (ADR 0021), mas aparecem na lista de pedidos; `deploy` tambem fica fora da agenda e aparece na
- * lista de tarefas e na gaveta de execucao enquanto roda.
+ * lista de tarefas e na gaveta de execucao enquanto roda. `cron` fica fora da agenda e da lista de pedidos e aparece na
+ * lista de tarefas; `cron_run` nao aparece em listagem nenhuma, so dentro da tarefa agendada (ADR 0035).
  */
 export type AgentTaskKind = AgentRequestKind | "step";
 
@@ -57,7 +59,7 @@ export type TaskStatus = HumanTaskStatus | AgentTaskStatus;
 
 /**
  * O que o usuario decidiu do pedido de agente que terminou: ainda por olhar, revisado ou guardado. So o pedido
- * (nem passo, nem execucao agendada) num status final tem.
+ * (nem passo, nem tarefa agendada, nem execucao dela) num status final tem.
  */
 export type TaskSituation = "to_review" | "reviewed" | "bookmarked";
 

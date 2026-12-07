@@ -89,6 +89,7 @@ describe("TaskKindMark", () => {
     "inquiry_request",
     "review_request",
     "cron",
+    "cron_run",
     "deploy",
     "step",
   ];

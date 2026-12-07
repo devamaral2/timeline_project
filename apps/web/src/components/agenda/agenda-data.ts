@@ -3,10 +3,10 @@ import { formatTime, longDate, taskDayKeysOf, weekday } from "@repo/timeline";
 import { cardDurationLabel } from "@/lib/tasks/card-text";
 import type { ExampleTask } from "./agenda-examples";
 
-/** Tarefas de agente que a grade nunca mostra (ADR 0021); a lista de pedidos mostra as duas de conteúdo guardado. */
-const OFF_AGENDA_KINDS: readonly TaskCardDto["kind"][] = ["step", "save_content", "save_content_with_transcription", "deploy"];
+/** Tarefas de agente que a grade nunca mostra (ADR 0021, 0031 e 0035); a lista de pedidos mostra as duas de conteúdo guardado. */
+const OFF_AGENDA_KINDS: readonly TaskCardDto["kind"][] = ["step", "save_content", "save_content_with_transcription", "deploy", "cron", "cron_run"];
 
-/** Um cartão que tem horário e entra na grade: tarefa longa, passo e conteúdo guardado ficam de fora mesmo quando a resposta os traz. */
+/** Um cartão que tem horário e entra na grade: tarefa longa e os tipos fora da agenda ficam de fora mesmo quando a resposta os traz. */
 export type AgendaCard = TaskCardDto & { startedAt: string };
 
 export function isAgendaCard(card: TaskCardDto): card is AgendaCard {

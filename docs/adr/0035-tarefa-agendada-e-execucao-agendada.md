@@ -1,0 +1,58 @@
+---
+status: accepted
+date: 2026-12-07
+---
+
+# A tarefa agendada guarda o agendamento e cada vez que ela roda é uma subtarefa
+
+Spec #305, entregue em fatias; esta ADR nasce com a primeira (#307: o tipo, as listagens e a regra dos horários).
+Emenda a [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (status, situação e gavetas) e abre uma exceção à
+[ADR 0016](./0016-subtarefa-no-lugar-da-sequencia.md) (a subtarefa não muda o status da principal).
+
+## Contexto
+
+O banco já aceitava o tipo `cron`, mas nada o criava, nada guardava um horário e nada o executava. A pessoa quer pedir
+que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada vez fez.
+
+## Decisão
+
+1. **Dois tipos de tarefa de agente.** A **tarefa agendada** (`cron`) guarda nome, instrução (a descrição), projeto e
+   agendamento. A **execução agendada** (`cron_run`) é uma por tentativa, ligada à agendada pela relação de subtarefa,
+   com o status, a resposta e o que criou ou alterou. A diferença é o tipo, não a presença de uma principal.
+2. **Onde aparecem.** A tarefa agendada fica na lista de tarefas e no projeto, nunca na agenda nem na lista de pedidos.
+   A execução não aparece em listagem nenhuma, só dentro da agendada; assim um APK já instalado não recebe numa lista um
+   tipo que não conhece. Nenhuma das duas tem situação nem entra na gaveta de execução. A execução continua legível pelo
+   id, como tarefa e como pedido.
+3. **O agendamento** tem um modo (`once`, `repeat`, `cron`), data, hora, frequência, intervalo, dias da semana, dia do
+   mês, expressão cron de cinco campos e o **fuso** (nome IANA). A regra que diz o que falta preencher, a frase que o
+   descreve e os próximos instantes mora em `@repo/timeline`, para o servidor e o web chegarem aos mesmos resultados. A
+   data e a hora são de relógio no fuso gravado. Na virada do horário de verão, a hora que o relógio pula roda logo depois
+   do salto e a hora que ele repete roda só na primeira passagem. O formulário grava o fuso do aparelho; o chat usa o fuso
+   padrão do app.
+4. **O horário mora com a tarefa, não na fila.** A API guarda o agendamento e o próximo instante devido; a fila de jobs
+   continua única e o job, descartável (ADR 0013). Criar a execução e avançar o próximo instante são atômicos; horários
+   perdidos viram uma execução só; há no máximo uma execução aberta por tarefa agendada.
+5. **O status da tarefa agendada é mantido pelo agendamento**, fora da tabela de transições das outras tarefas de agente:
+   `preparing` (nunca rodou), `queued` (aguardando a próxima) e `running` (há execução aberta), indo e voltando quantas
+   vezes ela rodar. É a exceção à ADR 0016: aqui a subtarefa muda o status da principal.
+6. **A de uma única vez acaba.** Depois da execução (e das novas tentativas), ela termina em `completed` ou `failed` e
+   vai para Finalizadas. Editar o agendamento a faz voltar a aguardar. As demais seguem em Contínuas.
+
+## Alternativas rejeitadas
+
+- A execução como `cron` com uma principal: toda listagem e toda regra teria de olhar a relação, e apagar a principal
+  transformaria as execuções em tarefas agendadas.
+- Execuções sem tarefa, numa tabela própria: o pedido ao assistente é uma tarefa (ADR 0013), e a execução usa o mesmo
+  caminho, com entradas, passos e vínculos.
+- O próximo horário como um job futuro na fila: o job é descartável e some depois de terminado, e o estado do horário se
+  perderia com ele.
+- A regra dos horários só no web, repetida na API: as duas divergiriam justamente nas bordas (fuso e horário de verão).
+
+## Consequências
+
+- A migration `0017_execucao_agendada` reconstrói `tasks` com o tipo novo e muda o índice da agenda. A execução que
+  existia como `cron` subtarefa de `cron` passa a `cron_run`.
+- Os pontos 4 a 6 valem a partir das fatias seguintes da spec. Até lá o web guarda o agendamento no navegador, a
+  execução manual é simulada e a tarefa agendada fica em Contínuas com qualquer status.
+- Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
+  que o adotam.

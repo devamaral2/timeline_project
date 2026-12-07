@@ -1242,6 +1242,270 @@
         "updatedAt": "2026-09-01T12:00:00.000Z"
       },
       {
+        "id": "cron-run-preparing",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "preparing",
+        "priority": "medium",
+        "name": "Execução preparing",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-queued",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "queued",
+        "priority": "medium",
+        "name": "Execução queued",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-starting",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "starting",
+        "priority": "medium",
+        "name": "Execução starting",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-running",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "running",
+        "priority": "medium",
+        "name": "Execução running",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-waiting",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "waiting",
+        "priority": "medium",
+        "name": "Execução waiting",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-awaiting_transcription",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "awaiting_transcription",
+        "priority": "medium",
+        "name": "Execução awaiting_transcription",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-completed",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Execução completed",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-interrupted",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "interrupted",
+        "priority": "medium",
+        "name": "Execução interrupted",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-failed",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "failed",
+        "priority": "medium",
+        "name": "Execução failed",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-cancelled",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "cancelled",
+        "priority": "medium",
+        "name": "Execução cancelled",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "cron-run-rolled_back",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "rolled_back",
+        "priority": "medium",
+        "name": "Execução rolled_back",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
         "id": "chat-completed-to_review",
         "actor": "agent",
         "kind": "chat",
@@ -2194,6 +2458,50 @@
         "drawer": "continuous"
       },
       {
+        "id": "cron-run-preparing",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-queued",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-starting",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-running",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-waiting",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-awaiting_transcription",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-completed",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-interrupted",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-failed",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-cancelled",
+        "drawer": null
+      },
+      {
+        "id": "cron-run-rolled_back",
+        "drawer": null
+      },
+      {
         "id": "chat-completed-to_review",
         "drawer": "now"
       },
@@ -2415,6 +2723,31 @@
         "notifyOffsetsMinutes": [],
         "tags": [],
         "artifactTypes": [],
+        "revision": 1,
+        "createdAt": "2026-09-01T12:00:00.000Z",
+        "updatedAt": "2026-09-01T12:00:00.000Z"
+      },
+      {
+        "id": "ag-cron-run",
+        "actor": "agent",
+        "kind": "cron_run",
+        "status": "completed",
+        "priority": "medium",
+        "name": "Backup de ontem",
+        "description": "",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "longRunning": false,
+        "notifyOffsetsMinutes": [],
+        "tags": [],
+        "artifactTypes": [],
+        "parentTaskId": "ag-cron",
         "revision": 1,
         "createdAt": "2026-09-01T12:00:00.000Z",
         "updatedAt": "2026-09-01T12:00:00.000Z"

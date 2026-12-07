@@ -19,17 +19,26 @@ export const AGENT_KINDS = [
   "build_request",
   "inquiry_request",
   "review_request",
+  // A tarefa agendada e cada execucao dela, subtarefa da agendada (ADR 0035).
   "cron",
+  "cron_run",
   // A execucao do pipeline local de deploy, relatada por chave de dispositivo (ADR 0031).
   "deploy",
   "step",
 ] as const;
 export const TASK_KINDS = [...HUMAN_KINDS, ...AGENT_KINDS] as const;
 /**
- * Tarefas de agente que a agenda nunca mostra (ADR 0021, ADR 0031); a lista de pedidos mostra as duas de conteudo, mas
- * nem o passo nem o deploy.
+ * Tarefas de agente que a agenda nunca mostra (ADR 0021, ADR 0031, ADR 0035). Os literais, nesta ordem, sao os do indice
+ * parcial `tasks_agenda_idx`: mudar a lista pede uma migration que refaca o indice.
  */
-export const OFF_AGENDA_KINDS = ["step", "save_content", "save_content_with_transcription", "deploy"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
+export const OFF_AGENDA_KINDS = ["step", "save_content", "save_content_with_transcription", "deploy", "cron", "cron_run"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
+/**
+ * O que a lista de pedidos nunca mostra: o passo, o deploy (relatado pelo pipeline), a tarefa agendada e as execucoes
+ * dela (ADR 0035). As duas de conteudo guardado aparecem.
+ */
+export const OFF_REQUEST_LIST_KINDS = ["step", "deploy", "cron", "cron_run"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
+/** O que a lista de tarefas e o projeto nunca mostram: o passo e a execucao agendada, que mora dentro da agendada. */
+export const OFF_TASK_LIST_KINDS = ["step", "cron_run"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
 /** Os tipos que a agenda aceita como filtro. */
 export const AGENDA_KINDS = TASK_KINDS.filter((kind) => !(OFF_AGENDA_KINDS as readonly string[]).includes(kind));
 
@@ -55,7 +64,7 @@ export const TASK_STATUSES = [...new Set([...HUMAN_STATUSES, ...AGENT_STATUSES])
 
 /**
  * A situacao da tarefa de agente que terminou, que o usuario controla: para revisar, revisada ou guardada.
- * So tem situacao o pedido (nem passo, nem execucao agendada) que esta num status final.
+ * So tem situacao o pedido (nem passo, nem tarefa agendada, nem execucao dela) que esta num status final.
  */
 export const SITUATIONS = ["to_review", "reviewed", "bookmarked"] as const;
 

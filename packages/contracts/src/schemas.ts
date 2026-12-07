@@ -9,7 +9,7 @@ import { acceptsSituation } from "./tasks/agent-status-groups";
 const taskActorSchema = z.enum(["human", "agent"]);
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
 const agentRequestKindSchema = z.enum([
-  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "deploy",
+  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "cron_run", "deploy",
 ]);
 const taskKindSchema = z.enum([...humanTaskKindSchema.options, ...agentRequestKindSchema.options, "step"]);
 const humanTaskStatusSchema = z.enum(["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]);
@@ -293,7 +293,7 @@ function statusMatchesActor(card: { actor: "human" | "agent"; status?: string | 
 
 const STATUS_MATCHES_ACTOR = { message: "O status nao e do executor da tarefa", path: ["status"] };
 
-/** So o pedido de agente (nem passo, nem execucao agendada) num status final tem situacao. */
+/** So o pedido de agente (nem passo, nem tarefa agendada, nem execucao dela) num status final tem situacao. */
 function situationFitsTask(card: { actor: "human" | "agent"; kind: string; status?: string | undefined; situation?: string | undefined }): boolean {
   return card.situation === undefined || acceptsSituation(card);
 }

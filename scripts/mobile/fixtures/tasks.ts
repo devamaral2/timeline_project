@@ -67,7 +67,11 @@ const SAVED_CONTENT_CARDS = [
 const DEPLOY_CARDS = [
   card({ id: "task-23", name: "Deploy braid 14/09/2026 11:00:00", actor: "agent", kind: "deploy", status: "running", startedAt: "2026-09-14T14:00:00.000Z" }),
 ];
-const GROUPING_CARDS = [...cards, ...SAVED_CONTENT_CARDS, ...DEPLOY_CARDS];
+/** A execução agendada (ADR 0035) tem horário e nunca entra na agenda; a tarefa agendada (`task-15`) também não. */
+const SCHEDULED_RUN_CARDS = [
+  card({ id: "task-24", name: "Backup de ontem", actor: "agent", kind: "cron_run", status: "completed", startedAt: "2026-09-14T02:00:00.000Z", parentTaskId: "task-15" }),
+];
+const GROUPING_CARDS = [...cards, ...SAVED_CONTENT_CARDS, ...DEPLOY_CARDS, ...SCHEDULED_RUN_CARDS];
 
 /** As tarefas que o servidor devolveria para a semana de 13 a 19 de setembro, em duas páginas com um cartão repetido. */
 const WEEK_CARDS = cards.filter((item) => item.id !== "task-12" && item.id !== "task-16" && item.id !== "task-11" && item.id !== "task-7");

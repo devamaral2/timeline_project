@@ -1,4 +1,4 @@
-import { MAX_TASK_BLOCK_DAYS, OFF_AGENDA_KINDS, type Task, type Recurrence } from "../../../domain/index";
+import { MAX_TASK_BLOCK_DAYS, OFF_AGENDA_KINDS, OFF_TASK_LIST_KINDS, type Task, type Recurrence } from "../../../domain/index";
 import type {
   AgendaPage,
   AgendaQueryParams,
@@ -20,6 +20,7 @@ function compareIds(left: string, right: string): number {
 }
 
 const isOffAgenda = (kind: string) => (OFF_AGENDA_KINDS as readonly string[]).includes(kind);
+const isOffTaskList = (kind: string) => (OFF_TASK_LIST_KINDS as readonly string[]).includes(kind);
 
 /** O instante pelo qual a lista de tarefas ordena e filtra: o inicio ou, sem ele, o fim planejado. */
 function trackedInstantOf(task: Task): Date | undefined {
@@ -77,7 +78,7 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
   async tracked(params: TrackedQueryParams): Promise<TaskCard[]> {
     const matching = this.database.tasks
       .filter((task) => {
-        if (task.userId !== params.userId || task.status === undefined || task.kind === "step") return false;
+        if (task.userId !== params.userId || task.status === undefined || isOffTaskList(task.kind)) return false;
         // Uma serie aparece uma vez so: pela proxima ocorrencia em aberto. A que alguem editou aparece por si.
         if (task.occurrence && !task.occurrence.detached && this.nextOpenOccurrenceId(task.occurrence.recurrenceId) !== task.id) {
           return false;
@@ -106,7 +107,7 @@ export class InMemoryTaskCardQuery implements TaskCardQuery {
   async ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }> {
     // Em memoria toda tarefa fica no `diario` do dono.
     const matching = this.database.tasks
-      .filter((task) => task.userId === userId && personalProjectOf(userId).id === projectId && task.kind !== "step")
+      .filter((task) => task.userId === userId && personalProjectOf(userId).id === projectId && !isOffTaskList(task.kind))
       .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime() || compareIds(right.id, left.id));
     return { items: await this.cardsOf(matching.slice(0, limit).map((task) => task.id)), total: matching.length };
   }

@@ -6,6 +6,8 @@ import type {
   TurnRef,
 } from "../../../../api-core/requests/request-store";
 import { isChatKind } from "../../../../domain/agent-status";
+import { OFF_REQUEST_LIST_KINDS } from "../../../../domain/sets";
+import { sqlList } from "../../database/schema/sets";
 import { sql, type SqlExecutor } from "@repo/sqlite";
 import { readEntities } from "./request-entities";
 import { entriesOf } from "./request-entries";
@@ -27,8 +29,10 @@ export async function findRequest(database: Reader, id: string): Promise<Request
 }
 
 export async function listRequests(database: Reader, userId: string, limit: number): Promise<RequestRecord[]> {
+  // A tarefa agendada e as execucoes dela ficam fora so da lista: `findRequest` continua lendo a execucao pelo id.
   const rows = await database.all(
-    sql`${REQUEST_SELECT} WHERE e.user_id = ${userId} AND ${REQUEST_FILTER} ORDER BY e.id DESC LIMIT ${limit}`, requestRow);
+    sql`${REQUEST_SELECT} WHERE e.user_id = ${userId} AND ${REQUEST_FILTER} AND e.kind NOT IN (${sqlList(OFF_REQUEST_LIST_KINDS)})
+      ORDER BY e.id DESC LIMIT ${limit}`, requestRow);
   return hydrate(database, rows);
 }
 

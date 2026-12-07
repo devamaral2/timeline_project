@@ -43,8 +43,8 @@ const val EXECUTION_PEEK = 3
 val EXECUTION_STATUS_FILTER = IN_PROGRESS_AGENT_STATUSES
 
 /**
- * As execuções que a gaveta mostra: tarefa de agente em andamento que não é passo nem execução agendada, da que começou
- * há menos tempo para a que começou há mais. Sem início, vai para o fim; o desempate é o id, do maior para o menor.
+ * As execuções que a gaveta mostra: tarefa de agente em andamento que não é passo, tarefa agendada nem execução dela, da
+ * que começou há menos tempo para a que começou há mais. Sem início, vai para o fim; o desempate é o id, do maior para o menor.
  */
 fun executionRunsOf(cards: List<TaskCard>): List<TaskCard> =
     cards
@@ -54,7 +54,8 @@ fun executionRunsOf(cards: List<TaskCard>): List<TaskCard> =
                     it.status,
                 ) &&
                 it.kind != TaskKind.Step &&
-                it.kind != TaskKind.Cron
+                it.kind != TaskKind.Cron &&
+                it.kind != TaskKind.CronRun
         }.sortedWith(
             compareByDescending<TaskCard> { it.startedAt ?: Instant.MIN }.thenByDescending { it.id },
         )

@@ -68,7 +68,7 @@ describe("definir a situacao de um pedido de agente, no SQLite", () => {
     expect(await stored(request.id)).toBe("to_review");
   });
 
-  test("tarefa de pessoa, passo, execucao agendada e tarefa aberta respondem 409 e nada muda", async () => {
+  test("tarefa de pessoa, passo, tarefa agendada e tarefa aberta respondem 409 e nada muda", async () => {
     const candidates = [
       await saved(trackedTask(USER, "Ler", { status: "done" })),
       await saved(agentTask(USER, "Passo", { kind: "step", status: "completed" })),

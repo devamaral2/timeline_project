@@ -127,7 +127,7 @@ export function stoppedStatusOf(status: AgentTaskStatus): typeof STOPPED_FROM_RU
 export const REVIEW_SITUATION_ON_CLOSE = "to_review" as const satisfies Situation;
 
 /**
- * Quem nunca tem situacao (o passo e a execucao agendada) e quem a aceita (um pedido de agente num status final): a regra
+ * Quem nunca tem situacao (o passo, a tarefa e a execucao agendadas) e quem a aceita (um pedido de agente num status final): a regra
  * mora nos contratos, onde o esquema do cartao e a gaveta de execucao do web a alcancam.
  */
 /**

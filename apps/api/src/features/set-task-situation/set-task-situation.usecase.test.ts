@@ -58,7 +58,8 @@ describe("definir a situacao", () => {
   test.each([
     ["tarefa de pessoa", Task.create({ id: "h1", userId: actor.userId, name: "Ler", status: "done", startedAt })],
     ["passo", agent("s1", { kind: "step" })],
-    ["execucao agendada", agent("c1", { kind: "cron" })],
+    ["tarefa agendada", agent("c1", { kind: "cron" })],
+    ["execucao agendada", agent("c2", { kind: "cron_run" })],
     ["tarefa aberta", agent("a1", { status: "running" })],
     ["tarefa esperando", agent("a2", { status: "waiting" })],
   ])("%s nao aceita situacao: 409", async (_, task) => {

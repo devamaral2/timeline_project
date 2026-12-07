@@ -55,6 +55,17 @@ describe("SqliteTaskCardQuery", () => {
     saved(referenceTask(USER, name, startedAt, props));
   const tracked = (name: string, props: Partial<TaskCreateProps> = {}) => saved(trackedTask(USER, name, props));
 
+  test("a tarefa agendada fica so na lista de tarefas e no projeto; a execucao, em listagem nenhuma", async () => {
+    const scheduled = await saved(agentTask(USER, "Resumo da manha", { kind: "cron", status: "queued" }));
+    await saved(agentTask(USER, "Resumo da manha", { kind: "cron_run", status: "running" }));
+    const projectId = (await cards.cardsOf([scheduled.id]))[0]?.project.id as string;
+
+    expect(idsOf((await cards.agenda({ userId: USER, limit: 50 })).items)).toEqual([]);
+    expect(idsOf(await cards.tracked({ userId: USER }))).toEqual([scheduled.id]);
+    const project = await cards.ofProject(USER, projectId, 10);
+    expect([idsOf(project.items), project.total]).toEqual([[scheduled.id], 1]);
+  });
+
   describe("agenda", () => {
     const agenda = async (params: Partial<AgendaQueryParams> = {}) =>
       idsOf((await cards.agenda({ userId: USER, limit: 50, ...params })).items);

@@ -1,6 +1,6 @@
 import type { TokenUsage } from "../../agent/gateways/structured-completion.gateway";
 import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
-import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, reviewFlagsOf, situationOnClose, type ReviewChoice, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
+import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, reviewFlagsOf, situationOnClose, type ReviewChoice, stoppedStatusOf, OFF_REQUEST_LIST_KINDS, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { chatRequestTitleOf, requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
 import type { ProjectRef, Situation } from "../../../domain";
@@ -78,7 +78,7 @@ export class InMemoryRequestStore implements RequestStore {
 
   async list(userId: string, limit: number): Promise<RequestRecord[]> {
     return [...this.requests.values()]
-      .filter((request) => request.userId === userId)
+      .filter((request) => request.userId === userId && !(OFF_REQUEST_LIST_KINDS as readonly string[]).includes(request.kind))
       .sort((left, right) => right.id.localeCompare(left.id))
       .slice(0, limit);
   }

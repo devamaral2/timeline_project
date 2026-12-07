@@ -450,7 +450,7 @@ test("com a API falhando, a tarefa volta para a gaveta de antes e a tela avisa",
   expect(drawerNames()).toEqual(["Para agora2"]);
 });
 
-test("a tarefa de agente esperando você e a execução agendada têm ponto inerte, sem botão", async () => {
+test("a tarefa de agente esperando você e a tarefa agendada têm ponto inerte, sem botão", async () => {
   serve([
     taskFixture({ id: "espera", name: "Aguardando resposta", actor: "agent", kind: "request", status: "waiting" }),
     taskFixture({ id: "rotina", name: "Rotina da manhã", actor: "agent", kind: "cron", status: "completed" }),

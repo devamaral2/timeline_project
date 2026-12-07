@@ -27,6 +27,7 @@ private val KIND_NAMES: List<Pair<String, String>> =
         "inquiry_request" to "Consulta",
         "review_request" to "Revisão",
         "cron" to "Agendada",
+        "cron_run" to "Execução agendada",
         "deploy" to "Deploy",
         "step" to "Passo",
     )

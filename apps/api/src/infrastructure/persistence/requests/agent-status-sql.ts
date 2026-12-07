@@ -33,7 +33,7 @@ export const STOPPED_STATUS = stoppedStatus("status");
 export const STOPPED_STATUS_OF_STEP = stoppedStatus("s.status");
 /**
  * O fechamento do pedido grava a situacao junto com o status final (a politica de revisao esta em `agent-status`), menos
- * nas tarefas que nunca tem situacao: o passo, a execucao agendada e o conteudo guardado. A conversa de chat
+ * nas tarefas que nunca tem situacao: o passo, a tarefa e a execucao agendadas e o conteudo guardado. A conversa de chat
  * guardada (`data.bookmarked`) fecha `bookmarked` em qualquer fim; com "Pular revisao" ligada (`data.skipReview`,
  * ligada quando ausente) fecha `reviewed` so quando o turno terminou bem; falha, interrupcao e cancelamento fecham
  * `to_review`. `status` e o status que a mesma gravacao deixa no pedido.

@@ -50,11 +50,13 @@ private fun drawerOfHuman(status: TaskStatus): TaskDrawerKey =
 
 /**
  * A gaveta de um cartão. Pedido de agente em andamento é [TaskDrawerKey.Execution] (fora da lista); esperando a resposta é
- * Para agora; terminado vai pela situação (sem nenhuma, Finalizadas). A execução agendada é sempre Contínuas, com qualquer
- * status, assim como a tarefa longa de pessoa que ainda não acabou. Sem status (referência) não há gaveta.
+ * Para agora; terminado vai pela situação (sem nenhuma, Finalizadas). A tarefa agendada é sempre Contínuas, com qualquer
+ * status, assim como a tarefa longa de pessoa que ainda não acabou. Sem status (referência) não há gaveta, nem para a
+ * execução agendada, que mora no detalhe da tarefa agendada.
  */
 fun drawerOf(card: TaskCard): TaskDrawerKey? {
     val status = card.status ?: return null
+    if (card.kind == TaskKind.CronRun) return null
     if (card.actor == TaskActor.Agent) {
         return when {
             card.kind == TaskKind.Cron -> TaskDrawerKey.Continuous
@@ -68,10 +70,12 @@ fun drawerOf(card: TaskCard): TaskDrawerKey? {
 }
 
 /**
- * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução.
- * Vai antes de [nestSubtasks], para a subtarefa cuja principal está em andamento continuar como linha.
+ * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução,
+ * e as execuções da tarefa agendada. Vai antes de [nestSubtasks], para a subtarefa cuja principal está em andamento
+ * continuar como linha.
  */
-fun listedCards(cards: List<TaskCard>): List<TaskCard> = cards.filter { drawerOf(it) != TaskDrawerKey.Execution }
+fun listedCards(cards: List<TaskCard>): List<TaskCard> =
+    cards.filter { drawerOf(it) != TaskDrawerKey.Execution && it.kind != TaskKind.CronRun }
 
 /**
  * Reparte as linhas nas gavetas da lista, na ordem da tela. Em cada uma a pessoa vem antes do agente. Cartão em andamento,
