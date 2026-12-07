@@ -43,7 +43,9 @@ trap remove_helper EXIT
 # Sem container onde entrar (uma migration que falha na subida deixa o pod reiniciando), o backup parava o deploy e a
 # correcao nunca era publicada. Um pod auxiliar monta o mesmo volume, com a imagem que o deployment ja usa, e faz a
 # mesma copia. O deployment nao e tocado: quem troca o pod quebrado e o `kubectl apply` do deploy. O rotulo fica fora
-# dos seletores dos Services. Roda dentro de um `if`, onde o `set -e` nao vale: cada passo devolve o proprio erro.
+# dos seletores dos Services. Sem `nodeName`: o PV do local-path ja prende o pod ao no do volume, e o ReadWriteOnce
+# deixa dois pods do mesmo no monta-lo. Roda dentro de um `if`, onde o `set -e` nao vale: cada passo devolve o proprio
+# erro.
 copy_from_volume() {
   local app=$1 variable=$2 output=$3 image path rc=0
   local container="{.spec.template.spec.containers[?(@.name==\"$app\")]"
@@ -70,11 +72,11 @@ spec:
       persistentVolumeClaim: {claimName: $app-data}
   containers:
     - name: backup
-      image: $image
+      image: "$image"
       imagePullPolicy: Never
       command: ["sleep", "1800"]
       env:
-        - {name: $variable, value: $path}
+        - {name: $variable, value: "$path"}
       volumeMounts:
         - {name: data, mountPath: /data}
       resources:

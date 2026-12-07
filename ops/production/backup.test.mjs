@@ -23,10 +23,13 @@ describe("backup.sh com kubectl de mentira", () => {
 
   // `api` e `auth`: o estado do deployment. `up` (no ar), `down` (sem container), `starting` (container de pe, ainda nao
   // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
-  // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`.
-  const backup = ({ api = "up", auth = "up", helper = "ok" } = {}) => {
+  // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
+  // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
+  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [] } = {}) => {
     for (const file of ["calls.log", "manifests.yaml"]) rmSync(join(root, file), { force: true });
-    rmSync(join(box, "backups"), { recursive: true, force: true });
+    for (const dir of [join(box, "backups"), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
+    mkdirSync(join(root, "pods"));
+    for (const pod of leftover) write(join(root, "pods", pod), "");
     write(join(root, "state-api"), api);
     write(join(root, "state-auth"), auth);
     write(join(root, "helper"), helper);
@@ -41,6 +44,7 @@ describe("backup.sh com kubectl de mentira", () => {
       stderr: run.stderr,
       calls: read("calls.log").split("\n").filter(Boolean),
       manifests: read("manifests.yaml"),
+      pods: readdirSync(join(root, "pods")),
     };
   };
 
@@ -59,7 +63,6 @@ describe("backup.sh com kubectl de mentira", () => {
   };
 
   const helperCalls = ({ calls }) => calls.filter((call) => /backup-(api|auth)|^apply| wait /.test(call));
-  const removals = ({ calls }, app) => calls.filter((call) => call.includes(`delete pod backup-${app}`));
 
   before(() => {
     root = mkdtempSync(join(tmpdir(), "backup-"));
@@ -98,7 +101,19 @@ if [[ "$args" == *" exec deploy/"* || "$args" == *" exec pod/backup-"* ]]; then
   [[ "$state" != empty ]] || { echo "sem banco SQLite" >&2; exit 3; }
   exit 0
 fi
-if [[ "$args" == *"apply -f -"* ]]; then cat >> "$STUB_ROOT/manifests.yaml"; exit 0; fi
+if [[ "$args" == *"apply -f -"* ]]; then
+  manifest=$(cat)
+  printf '%s\\n' "$manifest" >> "$STUB_ROOT/manifests.yaml"
+  pod=$(printf '%s\\n' "$manifest" | sed -n 's/^  name: //p')
+  [[ ! -e "$STUB_ROOT/pods/$pod" ]] || { echo "error: pod ja existe e nao pode ser alterado" >&2; exit 1; }
+  touch "$STUB_ROOT/pods/$pod"
+  exit 0
+fi
+if [[ "$args" == *"delete pod"* ]]; then
+  [[ "$(cat "$STUB_ROOT/helper")" != stuck ]] || exit 1
+  rm -f "$STUB_ROOT/pods/$5"
+  exit 0
+fi
 if [[ "$args" == *" wait "* ]]; then [[ "$(cat "$STUB_ROOT/helper")" != never-ready ]] || exit 1; exit 0; fi
 if [[ "$args" == *"get pod postgres-0"* ]]; then exit 1; fi
 if [[ "$args" == *"get secrets"* ]]; then echo "kind: Secret"; fi
@@ -123,12 +138,12 @@ exit 0
       assert.equal(result.status, 0, result.stderr);
       assert.equal(archived(`${app}.sqlite`), `copia de pod/backup-${app}`);
       assert.match(result.manifests, new RegExp(`claimName: ${app}-data`));
-      assert.match(result.manifests, new RegExp(`image: braid-${app}:abc123`));
+      assert.match(result.manifests, new RegExp(`image: "braid-${app}:abc123"`));
       assert.match(result.manifests, /imagePullPolicy: Never/);
-      assert.match(result.manifests, new RegExp(`name: ${app.toUpperCase()}_DATABASE_PATH, value: /data/${app}.sqlite`));
+      assert.match(result.manifests, new RegExp(`name: ${app.toUpperCase()}_DATABASE_PATH, value: "/data/${app}.sqlite"`));
       // Fora do seletor do Service: o pod auxiliar nao pode receber trafego.
       assert.doesNotMatch(result.manifests, new RegExp(`app: ${app}\\b`));
-      assert.equal(removals(result, app).length, 2, "apaga um resto anterior e, ao fim, o pod criado");
+      assert.deepEqual(result.pods, [], "o pod auxiliar nao fica no cluster");
       assert.match(result.stderr, /Backup pelo volume/);
       // O deployment fica como estava: quem troca o pod quebrado e o apply do deploy.
       assert.deepEqual(result.calls.filter((call) => /\b(scale|patch|rollout|edit)\b/.test(call)), []);
@@ -154,10 +169,25 @@ exit 0
       const result = backup({ api: "down", helper });
       assert.equal(result.status, 1);
       assert.match(result.stderr, /Backup do SQLite de api falhou/);
-      assert.equal(removals(result, "api").length, 2);
+      assert.deepEqual(result.pods, []);
       assert.equal(existsSync(join(destination(), "bundle.tar.gz.enc")), false);
     });
   }
+
+  test("pod que sobrou de uma execucao interrompida: e apagado antes de criar o novo", () => {
+    const result = backup({ api: "down", leftover: ["backup-api"] });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(archived("api.sqlite"), "copia de pod/backup-api");
+    assert.deepEqual(result.pods, []);
+  });
+
+  test("pod que sobrou e nao se deixa apagar: o backup para sem criar outro", () => {
+    const result = backup({ api: "down", helper: "stuck", leftover: ["backup-api"] });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Backup do SQLite de api falhou/);
+    assert.equal(result.manifests, "");
+    assert.equal(existsSync(join(destination(), "bundle.tar.gz.enc")), false);
+  });
 
   test("volume sem arquivo de banco: pula so esse banco e avisa", () => {
     const result = backup({ api: "down", helper: "empty" });
