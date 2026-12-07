@@ -48,15 +48,26 @@ MSG
   echo "/etc/hosts atualizado: ${slugs[*]/%/.braid.local}"
 }
 
+# Espera o nome resolver: o systemd-resolved reconfere o /etc/hosts no maximo a
+# cada 2 s, entao logo depois do `sync` o alias novo ainda pode nao existir (o
+# getent sai com 2). BRAID_HOSTS_CHECK_TIMEOUT muda o prazo, em segundos.
 cmd_check() {
-  local host="$1.braid.local" ip
-  ip="$(getent hosts "$host" | awk '{print $1; exit}')"
-  if [ "$ip" = "127.0.0.1" ]; then
-    echo "$host resolve para $ip."
-  else
-    echo "$host NAO resolve para 127.0.0.1 (getent: '${ip:-vazio}')." >&2
-    exit 1
-  fi
+  local host="$1.braid.local" timeout="${BRAID_HOSTS_CHECK_TIMEOUT:-10}" out ip status deadline
+  deadline=$((SECONDS + timeout))
+  while :; do
+    status=0
+    out="$(getent hosts "$host")" || status=$?
+    ip="${out%%[[:space:]]*}"
+    if [ "$ip" = "127.0.0.1" ]; then
+      echo "$host resolve para $ip."
+      return 0
+    fi
+    ((SECONDS < deadline)) || break
+    sleep 0.5
+  done
+  echo "$host NAO resolve para 127.0.0.1 depois de ${timeout}s (getent: '${ip:-vazio}', saida ${status})." >&2
+  echo "Confira a linha no /etc/hosts e o resolvedor: resolvectl query $host" >&2
+  exit 1
 }
 
 case "${1:-}" in
