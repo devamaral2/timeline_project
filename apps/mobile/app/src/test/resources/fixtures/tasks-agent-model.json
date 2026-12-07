@@ -127,6 +127,29 @@
       "hermes": true
     },
     {
+      "id": "chat-local",
+      "actor": "agent",
+      "kind": "chat",
+      "status": "completed",
+      "priority": "medium",
+      "name": "Ajustar o desktop",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true
+      },
+      "startedAt": "2026-09-14T14:30:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "local": true
+    },
+    {
       "id": "chat-model",
       "actor": "agent",
       "kind": "chat",

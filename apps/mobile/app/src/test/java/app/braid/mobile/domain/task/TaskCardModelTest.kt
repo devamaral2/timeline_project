@@ -40,6 +40,13 @@ class TaskCardModelTest {
     }
 
     @Test
+    fun `a chat card of the local route carries the flag and no other card does`() {
+        assertTrue(cards.getValue("chat-local").local)
+        assertFalse(cards.getValue("chat-hermes").local)
+        assertFalse(cards.getValue("chat-model").local)
+    }
+
+    @Test
     fun `a card without the choice has no model`() {
         assertNull(cards.getValue("model-none").model)
     }

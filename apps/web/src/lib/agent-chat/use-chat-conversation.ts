@@ -106,9 +106,12 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
 
       const turns = turnsOf(view);
       const first = turns[0];
-      const mode = first ? agentOf(first.route) : null;
+      const answerer = first ? agentOf(first.route) : null;
+      // O chat local (ADR 0032) so se le aqui: a rota do primeiro turno e a da conversa inteira e nao e um modo em que se escreve.
+      const local = answerer === "local";
+      const mode = answerer === "local" ? null : answerer;
       commitAgentMode(mode === "hermes" && hint.hermes === false ? null : mode);
-      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}) });
+      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}) });
       commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);
 

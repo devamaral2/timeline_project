@@ -1,6 +1,6 @@
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
-import type { ChatAgent } from "./chat-mode-command";
+import type { AnswerAgent } from "./chat-types";
 
 /**
  * Os turnos de uma conversa como o chat os le: `turns` em ordem (o topo espelha o ultimo) ou, num pedido sem eles, o
@@ -42,7 +42,9 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): Reques
   };
 }
 
-/** A rota do pedido e a de um agente de modo: o pedido nao tem passos gravados e a resposta vem inteira. */
-export function agentOf(route: RequestDto["route"]): ChatAgent | null {
-  return route === "hermes" || route === "model" ? route : null;
+/**
+ * A rota do pedido e a de um agente (de modo ou o Claude local): o pedido nao tem passos gravados e a resposta vem inteira.
+ */
+export function agentOf(route: RequestDto["route"]): AnswerAgent | null {
+  return route === "hermes" || route === "model" || route === "local" ? route : null;
 }
