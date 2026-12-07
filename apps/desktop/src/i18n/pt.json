@@ -410,5 +410,10 @@
   "Switch to Default": "Voltar ao padrão",
   "This model has no effort levels": "Este modelo não tem níveis de esforço",
   "Allow every %1 call in this session": "Permitir toda chamada de %1 nesta sessão",
-  "Allow this in this session": "Permitir isto nesta sessão"
+  "Allow this in this session": "Permitir isto nesta sessão",
+  "Preparing": "Preparando",
+  "Awaiting transcription": "Esperando transcrição",
+  "Completed": "Concluída",
+  "Rolled back": "Revertida",
+  "Continuous": "Contínuas"
 }

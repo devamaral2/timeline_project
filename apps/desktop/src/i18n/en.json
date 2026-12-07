@@ -405,5 +405,10 @@
   "Switch to Default": "Switch to Default",
   "This model has no effort levels": "This model has no effort levels",
   "Allow every %1 call in this session": "Allow every %1 call in this session",
-  "Allow this in this session": "Allow this in this session"
+  "Allow this in this session": "Allow this in this session",
+  "Preparing": "Preparing",
+  "Awaiting transcription": "Awaiting transcription",
+  "Completed": "Completed",
+  "Rolled back": "Rolled back",
+  "Continuous": "Continuous"
 }

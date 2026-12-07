@@ -9,32 +9,38 @@
 #include "session.h"
 #include "workspace.h"
 
-// The tasks the left bar shows (context object `tasks`): the chat tasks of the
-// agent, sorted into the list drawers by their status and Situation (ADRs 0023
-// and 0026, see drawers.h), and the runs in progress for the execution drawer.
+// The tasks the left bar shows (context object `tasks`): the tasks of the agent
+// (never the steps), sorted into the four list drawers by their status and
+// Situation (ADRs 0023 and 0026, see drawers.h), and the runs in progress for the
+// execution drawer.
 // It owns the polling: the API has no push, so it asks again every 3 s while
 // anything is open, every 30 s when idle, never while the window is inactive,
 // and at once when something changes a task (Workspace::tasksChanged).
 //
-// The search text is Workspace::sidebarSearch. A query filters the chat tasks
+// The search text is Workspace::sidebarSearch. A query filters the tasks
 // by title and project name and opens the drawers that have matches; clearing
 // it gives back the open/closed choice the user made.
 class TaskList : public QObject {
     Q_OBJECT
-    // Rows of the list: {id, title, glyph, projectName, personal, routeKind, provider}.
-    // glyph: "review" | "reviewed" | "bookmarked"; routeKind: "hermes" |
-    // "provider" | "assistant".
+    // Rows of the list: {id, title, glyph, status, kind, openable, projectName,
+    // personal, routeKind, provider}. glyph: "review" | "reviewed" | "bookmarked"
+    // (the Situation of a completed task) or else the status itself; routeKind:
+    // "hermes" | "provider" | "assistant" for a chat, "type" (the kind is shown)
+    // for any other task, which is not `openable`.
     Q_PROPERTY(QVariantList nowRows READ nowRows NOTIFY rowsChanged)
+    Q_PROPERTY(QVariantList continuousRows READ continuousRows NOTIFY rowsChanged)
     Q_PROPERTY(QVariantList laterRows READ laterRows NOTIFY rowsChanged)
     Q_PROPERTY(QVariantList doneRows READ doneRows NOTIFY rowsChanged)
+    Q_PROPERTY(int continuousCount READ continuousCount NOTIFY rowsChanged)
     Q_PROPERTY(int laterCount READ laterCount NOTIFY rowsChanged)
     Q_PROPERTY(int doneCount READ doneCount NOTIFY rowsChanged)
     // Whether each list drawer is drawn open: the user's choice, or forced open
     // while a search has matches inside it.
+    Q_PROPERTY(bool continuousOpen READ continuousOpen NOTIFY openChanged)
     Q_PROPERTY(bool laterOpen READ laterOpen NOTIFY openChanged)
     Q_PROPERTY(bool doneOpen READ doneOpen NOTIFY openChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY openChanged)
-    // Execution runs {id, title, projectName, personal, kind, openable}.
+    // Execution runs {id, title, projectName, personal, kind, status, glyph, openable}.
     Q_PROPERTY(QVariantList runRows READ runRows NOTIFY runsChanged)
     Q_PROPERTY(QVariantList visibleRunRows READ visibleRunRows NOTIFY runsChanged)
     Q_PROPERTY(int runCount READ runCount NOTIFY runsChanged)
@@ -59,10 +65,13 @@ public:
     TaskList(ApiClient *api, Workspace *workspace, Session *session = nullptr, QObject *parent = nullptr);
 
     QVariantList nowRows() const { return m_nowRows; }
+    QVariantList continuousRows() const { return m_continuousRows; }
     QVariantList laterRows() const { return m_laterRows; }
     QVariantList doneRows() const { return m_doneRows; }
+    int continuousCount() const { return int(m_continuousRows.size()); }
     int laterCount() const { return int(m_laterRows.size()); }
     int doneCount() const { return int(m_doneRows.size()); }
+    bool continuousOpen() const;
     bool laterOpen() const;
     bool doneOpen() const;
     bool searching() const { return !query().isEmpty(); }
@@ -70,8 +79,8 @@ public:
     QVariantList visibleRunRows() const;
     int runCount() const { return int(m_runRows.size()); }
     int runExtra() const;
-    bool empty() const { return m_loaded && m_chatCount == 0; }
-    bool noMatches() const { return m_loaded && m_chatCount > 0 && searching() && m_nowRows.isEmpty() && m_laterRows.isEmpty() && m_doneRows.isEmpty(); }
+    bool empty() const { return m_loaded && m_listedCount == 0; }
+    bool noMatches() const { return m_loaded && m_listedCount > 0 && searching() && m_nowRows.isEmpty() && m_continuousRows.isEmpty() && m_laterRows.isEmpty() && m_doneRows.isEmpty(); }
     bool loaded() const { return m_loaded; }
     bool failed() const { return m_failed; }
 
@@ -108,8 +117,8 @@ private:
     Polling m_polling;
     QTimer m_timer;
     QList<TaskItem> m_tasks;
-    QVariantList m_nowRows, m_laterRows, m_doneRows, m_runRows;
-    int m_chatCount = 0;
+    QVariantList m_nowRows, m_continuousRows, m_laterRows, m_doneRows, m_runRows;
+    int m_listedCount = 0;
     bool m_running = false;
     bool m_inFlight = false;
     bool m_again = false;

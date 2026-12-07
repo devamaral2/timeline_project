@@ -20,7 +20,11 @@ Rectangle {
         return claudeRow(row, false);
     }))
     function claudeRow(row, waiting) {
-        return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true, "waiting": waiting};
+        const status = waiting ? "waiting" : "running";
+        return {"id": row.id, "title": row.title, "projectName": row.folderLabel, "personal": false, "kind": "claude", "openable": true, "waiting": waiting, "status": status, "glyph": status};
+    }
+    Wording {
+        id: wording
     }
     readonly property int total: allRows.length
     readonly property var shownRows: workspace.execDrawerExpanded ? allRows : allRows.slice(0, 1)
@@ -136,9 +140,9 @@ Rectangle {
                             anchors.rightMargin: 12
                             spacing: 8
 
-                            ProjectGlyph {
-                                projectName: runRow.modelData.projectName
-                                personal: runRow.modelData.personal
+                            SituationGlyph {
+                                objectName: "executionGlyph"
+                                kind: runRow.modelData.glyph
                                 size: 14
                             }
                             Text {
@@ -157,9 +161,18 @@ Rectangle {
                                 font.pixelSize: theme.textBody
                                 font.weight: Font.Medium
                             }
+                            // The status in words (a session that waits for you says so above instead).
+                            Text {
+                                objectName: "executionStatus"
+                                visible: runRow.modelData.waiting !== true
+                                text: wording.statusWord(runRow.modelData.status)
+                                color: theme.muted
+                                font.pixelSize: theme.textBody
+                                font.weight: Font.Medium
+                            }
                             Text {
                                 visible: runRow.modelData.waiting !== true
-                                Layout.maximumWidth: Math.round(90 * theme.textScale)
+                                Layout.maximumWidth: Math.round(70 * theme.textScale)
                                 text: runRow.modelData.projectName
                                 color: theme.muted
                                 font.pixelSize: theme.textBody
