@@ -43,9 +43,9 @@ const read = async (app: ReturnType<typeof setup>["app"]): Promise<ProjectMarkCa
 
 describe("GET /api/projects/mark-catalog", () => {
   /**
-   * A carga da migration `0015` e a definicao que o tema compartilhado tinha (`packages/theme/src/project-mark.ts`,
-   * que o ticket #299 remove). Os valores esperados ficam fixos aqui, calculados daquela definicao: o teste para na
-   * `0015`, entao glifos que entrem depois nao o mudam.
+   * A carga da migration `0015` e a definicao que o tema compartilhado tinha antes de o catalogo ser do backend. Os
+   * valores esperados ficam fixos aqui, calculados daquela definicao: o teste para na `0015`, entao glifos que entrem
+   * depois nao o mudam.
    */
   test("a carga inicial e o catalogo de hoje: 10 categorias, 174 glifos e 8 cores, na ordem", async () => {
     const catalog = await read(setup("0015_").app);

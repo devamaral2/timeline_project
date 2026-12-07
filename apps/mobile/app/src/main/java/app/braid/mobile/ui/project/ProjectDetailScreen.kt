@@ -419,7 +419,7 @@ private fun AppearanceForm(
                 ) {
                     if (filteredSections.isEmpty()) {
                         Text(
-                            text = if (catalog == null) "Catálogo de glifos indisponível." else "Nenhum glifo encontrado.",
+                            text = if (catalog == null) "Os glifos ainda não carregaram." else "Nenhum glifo encontrado.",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,

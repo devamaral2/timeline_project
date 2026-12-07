@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProjectColorId, ProjectGlyphId, ProjectInfoDto } from "@repo/contracts";
+import type { ProjectInfoDto } from "@repo/contracts";
 import { type CSSProperties, type FormEvent, useMemo, useState } from "react";
 import { GlyphDrawing, ProjectMark } from "@/components/projects/project-line";
 import { outlineButtonClass, primaryButtonClass } from "@/components/ui/button-styles";
@@ -18,8 +18,8 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
   onCancel: () => void;
   onSaved: (saved: ProjectInfoDto) => void;
 }) {
-  const [glyph, setGlyph] = useState<ProjectGlyphId | null>(project.glyphChosen ? project.glyph : null);
-  const [color, setColor] = useState<ProjectColorId | null>(project.color ?? null);
+  const [glyph, setGlyph] = useState<string | null>(project.glyphChosen ? project.glyph : null);
+  const [color, setColor] = useState<string | null>(project.color ?? null);
   const [glyphQuery, setGlyphQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,8 +125,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
                           style={selected ? projectMarkStyle(preview) : undefined}
                           disabled={saving}
                           title={item.label}
-                          // O id é o do catálogo, que o servidor valida.
-                          onClick={() => setGlyph(item.id as ProjectGlyphId)}
+                          onClick={() => setGlyph(item.id)}
                         >
                           <GlyphDrawing catalog={catalog} paths={item.paths} size={16} />
                         </button>
@@ -170,7 +169,7 @@ export function ProjectAppearanceForm({ project, onCancel, onSaved }: {
                 style={style}
                 disabled={saving}
                 title={item.label}
-                onClick={() => setColor(item.id as ProjectColorId)}
+                onClick={() => setColor(item.id)}
               >
                 <span className={styles.colorDot} aria-hidden="true" />
               </button>

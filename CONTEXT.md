@@ -207,7 +207,7 @@ Onde uma tarefa, de pessoa ou de agente, ou um artefato fica guardado. Toda tare
 _Avoid_: pasta, espaço, workspace, repositório, tarefa longa (como sinônimo)
 
 **Marca do projeto**:
-O glifo (um desenho em traço, sem caixa nem borda) mais a cor de um **Projeto**. O **catálogo** é o conjunto de glifos, categorias e cores oferecidos; o backend é o dono dele e ele muda só por migration (ADR 0034). A **marca em uso** é a que o projeto tem agora, escolhida pela pessoa ou automática: a automática vem do nome, e o `diario` nasce na onda, em cor neutra. Não é a **Marca** do produto.
+O glifo (um desenho em traço, sem caixa nem borda) mais a cor de um **Projeto**. O **catálogo** é o conjunto de glifos, categorias e cores oferecidos; o backend é o dono dele e ele muda só por migration (ADR 0034). A **marca em uso** é a que o projeto tem agora, escolhida pela pessoa ou automática: a automática vem do nome, e o `diario` nasce na onda, em cor neutra. O servidor a resolve ao criar o projeto, e de novo quando a pessoa volta ao automático, e a grava; web, Android e desktop só desenham o que ele manda. Não é a **Marca** do produto.
 _Avoid_: ícone do projeto, avatar, iniciais, logo
 
 **Situação**:

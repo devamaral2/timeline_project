@@ -34,8 +34,9 @@ desktop: um glifo novo pedia mexer em todos e publicar o APK e o desktop.
 5. **Os clientes só desenham o que o servidor manda**, com o catálogo em cache; nenhum calcula glifo ou cor do nome. O
    tom (luminosidade, croma e o cinza do neutro) continua sendo do tema de cada plataforma.
 
-Os itens 1 a 3 valem desde #294. Os itens 4 e 5 vêm nas fatias seguintes da spec; até lá os apps seguem com as cópias
-deles e nada foi removido.
+Os itens 1 a 3 valem desde #294, o 4 desde #295 e o 5 desde #296 (web), #297 (Android) e #298 (desktop). O #299 removeu
+as cópias que sobravam: o catálogo e a regra automática de `packages/theme` (o `hueForTag` das tags fica) e as listas
+fechadas dos contratos, onde o glifo e a cor passaram a ser texto, o id de um item do catálogo que só o servidor confere.
 
 ## Alternativas rejeitadas
 
@@ -49,5 +50,6 @@ deles e nada foi removido.
 
 - Acrescentar um glifo passa a ser uma migration. Ele entra sem `auto_position`, então não muda a marca de projeto
   nenhum.
-- O Android já instalado continua desenhando certo, mas não desenha glifos acrescentados depois: o catálogo dele é o que
-  foi publicado com o APK.
+- Um APK anterior ao #297 continua desenhando certo, mas não desenha glifos acrescentados depois (o catálogo dele é o que
+  foi publicado com ele) e mostra um glifo automático como escolhido no resumo da aparência. Salvar a aparência nele grava
+  o automático como escolhido; o desenho não muda.

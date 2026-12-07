@@ -4,199 +4,12 @@ import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSitua
 import type { ModelSelection } from "../agent/model.dto";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 
-/** Os 174 glifos predefinidos para a marca de um projeto (`@repo/theme`). */
-export type ProjectGlyphId =
-  // Formas
-  | "knot"
-  | "tile"
-  | "diamond"
-  | "benzene"
-  | "grid"
-  | "branch"
-  | "wave"
-  | "target"
-  | "cluster"
-  | "spark"
-  | "asterisk"
-  | "circle_half"
-  | "square"
-  | "triangle"
-  | "pentagon"
-  | "octagon"
-  | "circle"
-  | "layers"
-  | "zigzag"
-  | "chevron"
-  | "dots"
-  | "cross"
-  | "slash"
-  | "arc"
-  | "hexagon"
-  | "rectangle"
-  | "rounded_square"
-  | "parallel"
-  | "angle"
-  | "plus_square"
-  | "minus"
-  | "equals"
-  | "percent"
-  | "hash"
-  | "infinity"
-  | "cone"
-  | "ellipse"
-  | "capsule"
-  | "diamond_cross"
-  | "nested_squares"
-  | "three_bars"
-  | "stairs"
-  | "t_shape"
-  | "u_shape"
-  | "star6"
-  | "triangle_down"
-  | "triangle_right"
-  | "half_square"
-  | "sphere"
-  | "brackets"
-  | "arrow_up"
-  | "arrow_right"
-  | "arrow_diagonal"
-  | "checker"
-  // Rostos e pessoas
-  | "smile"
-  | "smile_heart"
-  | "smile_wink"
-  | "skull"
-  | "robot"
-  | "alien"
-  | "brain"
-  | "thumbs_up"
-  | "heart"
-  | "heartbeat"
-  | "user"
-  | "users"
-  // Natureza e clima
-  | "sun"
-  | "moon"
-  | "star"
-  | "cloud"
-  | "cloud_lightning"
-  | "umbrella"
-  | "lightning"
-  | "flame"
-  | "leaf"
-  | "feather"
-  | "tree"
-  | "palm"
-  // Comida e bebida
-  | "burger"
-  | "pizza"
-  | "bowl"
-  | "cookie"
-  | "coffee"
-  | "cup"
-  // Atividades
-  | "gift"
-  | "soccer"
-  | "basketball"
-  | "dumbbell"
-  | "runner"
-  | "wand"
-  | "joystick"
-  | "dice"
-  | "music"
-  | "paint_roller"
-  | "binoculars"
-  | "gavel"
-  // Lugares e viagens
-  | "house"
-  | "flag"
-  | "globe"
-  | "compass"
-  | "mountain"
-  | "castle"
-  | "building"
-  | "store"
-  | "car"
-  | "bike"
-  | "plane"
-  | "rocket"
-  // Objetos
-  | "hourglass"
-  | "currency"
-  | "crown"
-  | "graduation"
-  | "clock"
-  | "bell"
-  | "lightbulb"
-  | "book"
-  | "bookmark"
-  | "tag"
-  | "credit_card"
-  | "mail"
-  | "inbox"
-  | "box"
-  | "pencil"
-  | "briefcase"
-  | "lock"
-  | "shield"
-  | "wrench"
-  | "flask"
-  | "dna"
-  | "pill"
-  | "first_aid"
-  | "cart"
-  // Tecnologia
-  | "power"
-  | "terminal"
-  | "code"
-  | "cpu"
-  | "database"
-  | "server"
-  | "laptop"
-  | "monitor"
-  | "smartphone"
-  | "watch"
-  | "headphones"
-  | "mic"
-  | "camera"
-  | "wifi"
-  | "bluetooth"
-  | "router"
-  | "plug"
-  | "bug"
-  // Plataformas
-  | "android"
-  | "apple"
-  | "chrome"
-  | "discord"
-  | "figma"
-  | "github"
-  | "gitlab"
-  | "linear"
-  | "notion"
-  | "openai"
-  | "claude"
-  | "slack"
-  // Interface
-  | "chart_bar"
-  | "chart_pie"
-  | "gauge"
-  | "chat"
-  | "quote"
-  | "checklist"
-  | "calendar"
-  | "settings"
-  | "link"
-  | "refresh"
-  | "map_pin"
-  | "check_circle";
-
-/** As 8 cores predefinidas para a marca de um projeto (`@repo/theme`). */
-export type ProjectColorId = "teal" | "blue" | "violet" | "rose" | "coral" | "amber" | "green" | "neutral";
-
-/** A marca de um projeto: o glifo, pelo id no catalogo, e o matiz OKLCH (0 a 359), `null` na marca neutra. */
+/**
+ * A marca de um projeto: o glifo, pelo id no catalogo (`ProjectMarkCatalogDto`), e o matiz OKLCH (0 a 359), `null` na
+ * marca neutra.
+ */
 export interface ProjectMarkDto {
-  glyph: ProjectGlyphId;
+  glyph: string;
   hue: number | null;
 }
 
@@ -211,8 +24,8 @@ export interface ProjectDto extends ProjectMarkDto {
   personal: boolean;
   /** A pessoa escolheu o glifo em uso; falso, ele e o automatico. */
   glyphChosen: boolean;
-  /** Cor escolhida para o projeto; ausente, o matiz em uso e o automatico. */
-  color?: ProjectColorId;
+  /** Id, no catalogo, da cor escolhida; ausente, o matiz em uso e o automatico. */
+  color?: string;
 }
 
 /** O projeto com a descricao e as datas: a resposta de `PATCH /api/projects/:projectId`. */

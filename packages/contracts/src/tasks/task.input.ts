@@ -1,5 +1,4 @@
 import type { ArtifactDataInput, CreateArtifactInput } from "../artifacts/artifact.input";
-import type { ProjectColorId, ProjectGlyphId } from "./task.dto";
 import type { TaskArtifactRelation, TaskPriority, TaskSituation, HumanTaskKind, HumanTaskStatus } from "./task-types";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 
@@ -88,11 +87,14 @@ export interface UpdateTaskInput extends TaskFields {
   artifacts?: UpdateTaskArtifactInput[];
 }
 
-/** `PATCH /api/projects/:projectId`: campos opcionais do projeto; `null` em `glyph`/`color` volta ao automatico. */
+/**
+ * `PATCH /api/projects/:projectId`: campos opcionais do projeto. `glyph` e `color` sao ids do catalogo da marca
+ * (o servidor recusa o que nao esta nele); `null` volta ao automatico.
+ */
 export interface UpdateProjectInput {
   description?: string;
-  glyph?: ProjectGlyphId | null;
-  color?: ProjectColorId | null;
+  glyph?: string | null;
+  color?: string | null;
 }
 
 /** `POST /api/projects`: o projeto novo, pelo nome. Responde com o `ProjectDto` criado. */

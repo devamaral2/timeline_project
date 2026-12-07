@@ -1,12 +1,8 @@
-import type { ProjectColorId, ProjectDto, ProjectGlyphId, ProjectInfoDto, ProjectMarkDto } from "@repo/contracts";
+import type { ProjectDto, ProjectInfoDto, ProjectMarkDto } from "@repo/contracts";
 import type { ProjectDetails, ProjectMark, ProjectRef } from "../../domain";
 
-/**
- * Os ids da marca vem do catalogo no banco; os tipos do contrato ainda sao as listas fechadas, que o #299 troca por
- * texto, entao a conversao e feita so aqui.
- */
 function toProjectMarkDto(mark: ProjectMark): ProjectMarkDto {
-  return { glyph: mark.glyph as ProjectGlyphId, hue: mark.hue };
+  return { glyph: mark.glyph, hue: mark.hue };
 }
 
 export function toProjectDto(project: ProjectRef): ProjectDto {
@@ -16,7 +12,7 @@ export function toProjectDto(project: ProjectRef): ProjectDto {
     personal: project.personal,
     ...toProjectMarkDto(project),
     glyphChosen: project.glyphChosen,
-    ...(project.color ? { color: project.color as ProjectColorId } : {}),
+    ...(project.color ? { color: project.color } : {}),
   };
 }
 

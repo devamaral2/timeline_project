@@ -1,4 +1,4 @@
-import type { ProjectColorId, ProjectDto, ProjectGlyphId, UpdateProjectInput } from "@repo/contracts";
+import type { ProjectDto, UpdateProjectInput } from "@repo/contracts";
 import { createProjectInputSchema, projectDetailSchema, projectInfoSchema, projectMarkCatalogSchema, projectSchema, updateProjectInputSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { MARK_CATALOG } from "../mark-catalog-fixture";
@@ -24,8 +24,8 @@ const EPOCH = "2026-09-01T12:00:00.000Z";
 interface StoredProjectMeta {
   id: string;
   description?: string;
-  glyph?: ProjectGlyphId | null;
-  color?: ProjectColorId | null;
+  glyph?: string | null;
+  color?: string | null;
 }
 
 /** A marca que o projeto teria sem escolha. */
@@ -113,6 +113,9 @@ export const projectsArea: FakeArea = {
         const project = fakeProjectById(store, request.params.projectId);
         if (!project) return { status: 404 };
         const body = request.body as UpdateProjectInput;
+        // Como a API: o contrato aceita qualquer id, e quem recusa o que está fora do catálogo é o servidor.
+        if (body.glyph && !MARK_CATALOG.glyphs.some((item) => item.id === body.glyph)) return { status: 400 };
+        if (body.color && !MARK_CATALOG.colors.some((item) => item.id === body.color)) return { status: 400 };
         const table = store.table<StoredProjectMeta>(PROJECT_META);
         const prev = table.get(project.id) ?? { id: project.id };
         const next: StoredProjectMeta = {

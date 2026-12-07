@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { acceptsSituation } from "./tasks/agent-status-groups";
-import type { ProjectColorId, ProjectGlyphId } from "./tasks/task.dto";
 
 /**
  * Os contratos como esquemas, para os testes de contrato dos clientes. A forma
@@ -231,35 +230,14 @@ const updateTaskArtifactSchema = z.union([
   foodCopySchema,
 ]);
 
-export const PROJECT_GLYPH_IDS = [
-  "knot", "tile", "diamond", "benzene", "grid", "branch", "wave", "target", "cluster", "spark", "asterisk", "circle_half",
-  "square", "triangle", "pentagon", "octagon", "circle", "layers", "zigzag", "chevron", "dots", "cross", "slash", "arc",
-  "hexagon", "rectangle", "rounded_square", "parallel", "angle", "plus_square", "minus", "equals", "percent", "hash",
-  "infinity", "cone", "ellipse", "capsule", "diamond_cross", "nested_squares", "three_bars", "stairs", "t_shape",
-  "u_shape", "star6", "triangle_down", "triangle_right", "half_square", "sphere", "brackets", "arrow_up",
-  "arrow_right", "arrow_diagonal", "checker",
-  "smile", "smile_heart", "smile_wink", "skull", "robot", "alien", "brain", "thumbs_up", "heart", "heartbeat", "user", "users",
-  "sun", "moon", "star", "cloud", "cloud_lightning", "umbrella", "lightning", "flame", "leaf", "feather", "tree", "palm",
-  "burger", "pizza", "bowl", "cookie", "coffee", "cup",
-  "gift", "soccer", "basketball", "dumbbell", "runner", "wand", "joystick", "dice", "music", "paint_roller", "binoculars", "gavel",
-  "house", "flag", "globe", "compass", "mountain", "castle", "building", "store", "car", "bike", "plane", "rocket",
-  "hourglass", "currency", "crown", "graduation", "clock", "bell", "lightbulb", "book", "bookmark", "tag", "credit_card", "mail",
-  "inbox", "box", "pencil", "briefcase", "lock", "shield", "wrench", "flask", "dna", "pill", "first_aid", "cart",
-  "power", "terminal", "code", "cpu", "database", "server", "laptop", "monitor", "smartphone", "watch", "headphones", "mic",
-  "camera", "wifi", "bluetooth", "router", "plug", "bug",
-  "android", "apple", "chrome", "discord", "figma", "github", "gitlab", "linear", "notion", "openai", "claude", "slack",
-  "chart_bar", "chart_pie", "gauge", "chat", "quote", "checklist", "calendar", "settings", "link", "refresh", "map_pin", "check_circle",
-] as const satisfies readonly ProjectGlyphId[];
-
-export const PROJECT_COLOR_IDS = [
-  "teal", "blue", "violet", "rose", "coral", "amber", "green", "neutral",
-] as const satisfies readonly ProjectColorId[];
-
-export const projectGlyphSchema = z.enum(PROJECT_GLYPH_IDS);
-export const projectColorSchema = z.enum(PROJECT_COLOR_IDS);
+/**
+ * O id de um glifo ou de uma cor do catalogo da marca (`GET /api/projects/mark-catalog`). O contrato nao lista os ids:
+ * o catalogo e do servidor, que recusa o que nao esta nele (ADR 0034).
+ */
+const projectCatalogIdSchema = z.string().min(1);
 
 /** A marca de um projeto (`ProjectMarkDto`): o glifo e o matiz, `null` na neutra. */
-const projectMarkShape = { glyph: projectGlyphSchema, hue: z.number().int().min(0).max(359).nullable() };
+const projectMarkShape = { glyph: projectCatalogIdSchema, hue: z.number().int().min(0).max(359).nullable() };
 
 export const projectSchema = z.object({
   id: z.string(),
@@ -267,7 +245,7 @@ export const projectSchema = z.object({
   personal: z.boolean(),
   ...projectMarkShape,
   glyphChosen: z.boolean(),
-  color: projectColorSchema.optional(),
+  color: projectCatalogIdSchema.optional(),
 }).strict();
 
 /** `GET /api/projects/mark-catalog`: o catalogo da marca do projeto (`ProjectMarkCatalogDto`). */
@@ -344,8 +322,8 @@ export const projectDetailSchema = z.object({
 /** `PATCH /api/projects/:projectId`: descricao, glifo e/ou cor; `null` em `glyph`/`color` volta ao automatico. */
 export const updateProjectInputSchema = z.object({
   description: z.string().optional(),
-  glyph: projectGlyphSchema.nullable().optional(),
-  color: projectColorSchema.nullable().optional(),
+  glyph: projectCatalogIdSchema.nullable().optional(),
+  color: projectCatalogIdSchema.nullable().optional(),
 }).strict().refine(
   (input) => input.description !== undefined || input.glyph !== undefined || input.color !== undefined,
   { message: "Informe ao menos um campo para atualizar o projeto" },

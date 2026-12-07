@@ -1,4 +1,4 @@
-import type { ProjectDto, ProjectMarkCatalogDto } from "@repo/contracts";
+import type { ProjectMarkCatalogDto } from "@repo/contracts";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetMarkCatalogStore } from "@/lib/projects/mark-catalog";
@@ -13,7 +13,7 @@ import { ProjectMark } from "./project-line";
 
 const sun = projectFixture("p1", "timeline_project", false, { glyph: "sun", hue: 227 });
 /** Um glifo que o catálogo dos testes não tem. */
-const kite = { ...sun, glyph: "kite" as ProjectDto["glyph"] };
+const kite = { ...sun, glyph: "kite" };
 const withKite: ProjectMarkCatalogDto = {
   ...MARK_CATALOG,
   version: "com-a-pipa",
