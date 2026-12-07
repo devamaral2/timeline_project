@@ -12,7 +12,7 @@
   border-radius: 999px;
   background: var(--ink);
   color: var(--background);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-float);
 }
 .bar button {
   display: grid;
@@ -27,5 +27,5 @@
   font-size: 16px;
   cursor: pointer;
 }
-.bar button:hover { background: rgb(255 255 255 / 0.14); }
+.bar button:hover { background: color-mix(in oklab, currentColor 14%, transparent); }
 .label { font-family: var(--font-mono); font-size: var(--font-size-xs); white-space: nowrap; }
