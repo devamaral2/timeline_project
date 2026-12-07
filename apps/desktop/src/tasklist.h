@@ -112,6 +112,24 @@ private:
     void followWindow();
     void answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation);
 
+    // A chat task the user just started that the server has not listed yet (ticket 285): its card is
+    // in the execution drawer as "preparing" from the message on, and the task of the API takes the
+    // row over, by id, once the list has it (in any drawer). `key` is the message's id until `id` (the
+    // conversation's, which is the task's) is known. A card the list never has is given up after a while.
+    struct Pending {
+        QString key;
+        QString id;
+        QString title;
+        QString projectName;
+        bool personal = false;
+        qint64 identifiedAt = 0; // msecs since epoch, 0 while `id` is not known
+    };
+    static constexpr qint64 kPendingGiveUpMs = 2 * 60 * 1000;
+    void pendingStarted(const QString &key, const QString &title, const QString &projectName, bool personal);
+    void pendingIdentified(const QString &key, const QString &id);
+    void pendingFailed(const QString &key);
+
+    QList<Pending> m_pending;
     ApiClient *m_api;
     Workspace *m_workspace;
     Polling m_polling;

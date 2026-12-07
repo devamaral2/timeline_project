@@ -133,6 +133,14 @@ public:
     virtual void moveConversationProject(const QString &requestId, const QString &project,
                                          ApiCallback<ProjectMove> done) = 0;
 
+    // ---- New chat (ticket 285) ----
+
+    // POST /api/projects {"name"}: 201 with the new project. The name counts without the spaces at
+    // its ends, 1 to 60 characters; 409 when the user already has a project with that name (the
+    // case does not matter, and `diario` always exists), 400 when it is not valid. The route is
+    // not idempotent: reusing a project of the same name is the caller's job (NewChat does it).
+    virtual void createProject(const QString &name, ApiCallback<Project> done) = 0;
+
 signals:
     // The refresh token was refused: the session is gone and the user signs in
     // again. (Not emitted for a refresh that failed on the network.)

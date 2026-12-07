@@ -410,5 +410,17 @@
   "Awaiting transcription": "Awaiting transcription",
   "Completed": "Completed",
   "Rolled back": "Rolled back",
-  "Continuous": "Continuous"
+  "Continuous": "Continuous",
+  "New chat": "New chat",
+  "New chat (Alt+T)": "New chat (Alt+T)",
+  "Loading the projects…": "Loading the projects…",
+  "Could not read the projects: you can still make a new one.": "Could not read the projects: you can still make a new one.",
+  "New project": "New project",
+  "Name of the project (up to 60 characters)": "Name of the project (up to 60 characters)",
+  "%1 already exists: the chat will use it.": "%1 already exists: the chat will use it.",
+  "Give the new project a name": "Give the new project a name",
+  "A project name has at most 60 characters": "A project name has at most 60 characters",
+  "The server did not accept that name": "The server did not accept that name",
+  "Could not reach the server, try again": "Could not reach the server, try again",
+  "Start chat": "Start chat"
 }

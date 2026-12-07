@@ -158,6 +158,10 @@ void FakeApiClient::sendRequest(const SendRequest &send, ApiCallback<RequestDto>
             created.route = send.route;
             created.title = send.text.left(60);
             created.project = m_projects.isEmpty() ? Project{"01FAKEPROJECT", "diario", true} : m_projects.first();
+            // The project the message asked for (without one the server uses `diario`).
+            for (const Project &candidate : std::as_const(m_projects))
+                if (!send.projectId.isEmpty() && candidate.id == send.projectId)
+                    created.project = candidate;
             m_requests << created;
             target = &m_requests.last();
         }
@@ -325,6 +329,30 @@ void FakeApiClient::moveConversationProject(const QString &requestId, const QStr
             }
         reply.value.projects = m_projects;
         reply.value.message = "No project matches that name.";
+        return reply;
+    });
+}
+
+// ---- New chat (ticket 285) ----
+
+void FakeApiClient::createProject(const QString &name, ApiCallback<Project> done) {
+    respond<Project>("createProject", {{"name", name}}, std::move(done), [this, name] {
+        ApiReply<Project> reply;
+        const QString trimmed = name.trimmed();
+        const qsizetype length = trimmed.toUcs4().size();
+        if (length < 1 || length > 60) {
+            reply.error = {ApiError::Invalid, 400, 0, "Invalid project name"};
+            return reply;
+        }
+        bool taken = trimmed.compare("diario", Qt::CaseInsensitive) == 0;
+        for (const Project &existing : std::as_const(m_projects))
+            taken = taken || existing.name.compare(trimmed, Qt::CaseInsensitive) == 0;
+        if (taken) {
+            reply.error = {ApiError::Conflict, 409, 0, "Project already exists: " + trimmed};
+            return reply;
+        }
+        reply.value = {QStringLiteral("01FAKEPROJ%1").arg(m_projects.size() + 1, 6, 10, QChar('0')), trimmed, false};
+        m_projects << reply.value;
         return reply;
     });
 }

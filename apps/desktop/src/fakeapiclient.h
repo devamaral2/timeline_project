@@ -101,6 +101,11 @@ public:
     // (case-insensitive) among setProjects; no match answers moved:false with
     // the whole list; an unknown conversation is a 404.
     void moveConversationProject(const QString &requestId, const QString &project, ApiCallback<ProjectMove> done) override;
+    // Ticket 285: POST /api/projects with the server's rules (trimmed name of 1 to 60 characters,
+    // 409 for a name the user has, whatever the case, and for `diario`, 400 for a bad one).
+    void createProject(const QString &name, ApiCallback<Project> done) override;
+    // The projects the server holds now (setProjects and what createProject added).
+    QList<Project> projects() const { return m_projects; }
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by
