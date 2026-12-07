@@ -1,5 +1,5 @@
-import { isFinalAgentStatus } from "@repo/contracts";
-import type { AgentTaskStatus, CreateTaskInput, RequestDto, TaskCardDto, TaskDto, TaskSituation } from "@repo/contracts";
+import { acceptsSituation } from "@repo/contracts";
+import type { CreateTaskInput, RequestDto, TaskCardDto, TaskDto, TaskSituation } from "@repo/contracts";
 import {
   agendaPageSchema,
   createTaskInputSchema,
@@ -63,6 +63,11 @@ export function taskFixture(overrides: Partial<TaskDto> & { id: string }): TaskD
 }
 
 type StoredTask = TaskDto;
+
+/** O que a lista de tarefas e o projeto mostram, como na API: nem passo, nem execução agendada. */
+function isListedTask(task: Pick<TaskDto, "kind">): boolean {
+  return task.kind !== "step" && task.kind !== "cron_run";
+}
 
 function table(store: FakeStore) {
   return store.table<StoredTask>(TASKS);
@@ -136,7 +141,7 @@ function tracked(request: FakeRequest, store: FakeStore): FakeResult {
   if (from !== undefined && to !== undefined && (Number.isNaN(from) || Number.isNaN(to))) return { status: 400 };
 
   const tasks = [...table(store).values()]
-    .filter((task) => task.status !== undefined)
+    .filter((task) => task.status !== undefined && isListedTask(task))
     .filter((task) => !actor || task.actor === actor)
     .filter((task) => !statuses || (task.status !== undefined && statuses.includes(task.status)))
     .filter((task) => !priorities || priorities.includes(task.priority))
@@ -315,9 +320,7 @@ function remove(request: FakeRequest, store: FakeStore): FakeResult {
 function setSituation(request: FakeRequest, store: FakeStore): FakeResult {
   const task = table(store).get(request.params.taskId ?? "");
   if (!task) return { status: 404 };
-  const accepts = task.actor === "agent" && task.kind !== "step" && task.kind !== "cron"
-    && task.status !== undefined && isFinalAgentStatus(task.status as AgentTaskStatus);
-  if (!accepts) return { status: 409 };
+  if (!acceptsSituation(task)) return { status: 409 };
   const { situation } = request.body as { situation: TaskSituation };
   const next = taskSchema.parse({ ...task, situation, revision: task.revision + 1, updatedAt: new Date().toISOString() });
   table(store).set(task.id, next);
@@ -357,7 +360,7 @@ function searchPlaces(request: FakeRequest): FakeResult {
 /** Os cartões das tarefas de um projeto, da mexida mais recentemente para a mais antiga. */
 export function taskCardsOfProject(store: FakeStore, projectId: string): TaskCardDto[] {
   return [...table(store).values()]
-    .filter((task) => task.project.id === projectId && task.kind !== "step")
+    .filter((task) => task.project.id === projectId && isListedTask(task))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map(toCard);
 }

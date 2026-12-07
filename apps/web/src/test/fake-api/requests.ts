@@ -368,8 +368,9 @@ function list(request: FakeRequest, store: FakeStore): FakeResult {
   const raw = request.query.get("limit");
   const limit = raw === null ? 20 : Number(raw);
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) return { status: 400 };
-  // Lista sem `trace`, como a API; do mais novo para o mais antigo.
+  // Lista sem `trace`, como a API; do mais novo para o mais antigo. A tarefa agendada e as execuções ficam de fora.
   const items = [...requests(store).values()]
+    .filter((item) => item.kind !== "cron" && item.kind !== "cron_run")
     .sort((a, b) => (a.id < b.id ? 1 : -1))
     .slice(0, limit)
     .map((item) => ({ ...item, trace: undefined }));

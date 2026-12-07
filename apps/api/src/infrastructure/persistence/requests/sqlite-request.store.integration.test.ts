@@ -338,6 +338,17 @@ describe("SqliteRequestStore", () => {
   expect(listed.find((record) => record.id === video.id)).toMatchObject({ kind: "save_content_with_transcription", status: "awaiting_transcription" });
 });
 
+test("a lista de pedidos nao traz a tarefa agendada nem a execucao, que continua legivel pelo id", async () => {
+  const request = await start("oi");
+  const scheduled = Task.create({ userId: USER, name: "Resumo da manha", actor: "agent", kind: "cron", status: "queued" });
+  const run = Task.create({ userId: USER, name: "Resumo da manha", actor: "agent", kind: "cron_run", status: "completed" });
+  const tasks = new SqliteTaskRepository(ctx.db);
+  for (const task of [scheduled, run]) await tasks.save(task);
+
+  expect((await store.list(USER, 10)).map((record) => record.id)).toEqual([request.requestId]);
+  expect(await store.find(run.id)).toMatchObject({ kind: "cron_run", status: "completed" });
+});
+
 test("cancelar o pedido de transcricao que espera o servico local o leva a cancelled, sem situacao", async () => {
   const video = Task.create({
     userId: USER, name: "Video", actor: "agent", kind: "save_content_with_transcription", status: "awaiting_transcription",

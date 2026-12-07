@@ -73,8 +73,8 @@ describe("MCP over HTTP", () => {
 
     expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("kind 'deploy'");
     const kind = tools.find((tool) => tool.name === "list_agenda_tasks")?.inputSchema.properties?.kind as { enum: string[] } | undefined;
-    expect(kind?.enum).toEqual(expect.arrayContaining(["request", "cron"]));
-    expect(kind?.enum).not.toContain("deploy");
+    expect(kind?.enum).toContain("request");
+    for (const offAgenda of ["deploy", "cron", "cron_run"]) expect(kind?.enum).not.toContain(offAgenda);
   });
 
   test("exposes creation, read and edit tools, none that delete", async () => {

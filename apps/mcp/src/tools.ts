@@ -11,8 +11,8 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-// Fora daqui, de proposito: `save_content*` e `deploy` ficam fora da agenda, e o filtro de tipo e o da agenda.
-const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request", "cron"] as const;
+// Fora daqui, de proposito: `save_content*`, `deploy`, `cron` e `cron_run` ficam fora da agenda, e o filtro de tipo e o da agenda.
+const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request"] as const;
 const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
 // Nenhum status de agente e igual a um de pessoa: o filtro aceita os dois conjuntos.
 const AGENT_STATUSES = [

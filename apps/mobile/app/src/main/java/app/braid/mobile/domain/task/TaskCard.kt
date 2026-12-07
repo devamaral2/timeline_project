@@ -31,7 +31,12 @@ enum class TaskKind(
     BuildRequest("build_request"),
     InquiryRequest("inquiry_request"),
     ReviewRequest("review_request"),
+
+    /** A tarefa agendada (ADR 0035): fora da agenda, sempre em Contínuas. */
     Cron("cron"),
+
+    /** Uma execução da tarefa agendada, subtarefa dela: fora de todas as listas, sem situação. */
+    CronRun("cron_run"),
 
     /** A execução do pipeline local de deploy, relatada por ele (ADR 0031): fora da agenda e sem situação. */
     Deploy("deploy"),

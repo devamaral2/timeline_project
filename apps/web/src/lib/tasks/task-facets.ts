@@ -28,6 +28,7 @@ const KIND_NAMES: Record<TaskKind, string> = {
   inquiry_request: "Consulta",
   review_request: "Revisão",
   cron: "Agendada",
+  cron_run: "Execução agendada",
   deploy: "Deploy",
   step: "Passo",
 };

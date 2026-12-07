@@ -69,9 +69,18 @@ test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"])("p
 });
 
 test.each(["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back"])(
-  "a execução agendada cai em Contínuas com o status %s",
+  "a tarefa agendada cai em Contínuas com o status %s",
   (status) => {
     expect(drawerOf(card({ id: "c", actor: "agent", kind: "cron", status }))).toBe("continuous");
+  },
+);
+
+test.each(["preparing", "queued", "starting", "running", "completed", "interrupted", "failed", "cancelled"])(
+  "a execução agendada (%s) não entra em gaveta nenhuma nem vira linha",
+  (status) => {
+    const run = card({ id: "e", actor: "agent", kind: "cron_run", status });
+    expect(drawerOf(run)).toBeNull();
+    expect(listedCards([run])).toEqual([]);
   },
 );
 

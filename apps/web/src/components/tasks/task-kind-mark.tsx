@@ -74,7 +74,9 @@ function KindPaths({ kind }: { kind: TaskKind }) {
           <circle cx="12" cy="12" r="3" />
         </>
       );
+    // A execução leva o mesmo desenho da tarefa agendada; o código ao lado é o que as separa.
     case "cron":
+    case "cron_run":
       return (
         <>
           <line x1="10" x2="14" y1="2" y2="2" />

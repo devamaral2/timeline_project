@@ -166,7 +166,12 @@ test("a situation on a person's task, a step, a scheduled run or an open request
   expect(taskCardSchema.safeParse({ ...card, status: "done", situation: "reviewed" }).success).toBe(false);
   expect(taskCardSchema.safeParse({ ...agentCard, kind: "step", situation: "reviewed" }).success).toBe(false);
   expect(taskCardSchema.safeParse({ ...agentCard, kind: "cron", situation: "reviewed" }).success).toBe(false);
+  expect(taskCardSchema.safeParse({ ...agentCard, kind: "cron_run", situation: "reviewed" }).success).toBe(false);
   expect(taskCardSchema.safeParse({ ...agentCard, status: "running", situation: "reviewed" }).success).toBe(false);
+});
+
+test("a scheduled run is a task card of its own kind", () => {
+  expect(taskCardSchema.parse({ ...agentCard, kind: "cron_run", parentTaskId: "agendada" }).kind).toBe("cron_run");
 });
 
 test("the task detail and the request carry the situation too", () => {

@@ -149,7 +149,7 @@ describe("situacao da tarefa de agente", () => {
   test("fechar um pedido deixa a situacao para revisar, menos nos tipos que nunca tem situacao", () => {
     expect(situationOnClose("request", "completed")).toBe("to_review");
     expect(situationOnClose("review_request", "completed")).toBe("to_review");
-    for (const kind of (["step", "cron", "save_content", "save_content_with_transcription"] as const)) {
+    for (const kind of (["step", "cron", "cron_run", "save_content", "save_content_with_transcription"] as const)) {
       expect(situationOnClose(kind, "completed")).toBeUndefined();
     }
   });

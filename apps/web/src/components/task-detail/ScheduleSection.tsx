@@ -1,11 +1,12 @@
 "use client";
 
+import type { Schedule, ScheduleFrequency, ScheduleMode } from "@repo/contracts";
+import { nextRuns, scheduleError, scheduleLabel } from "@repo/timeline";
 import { useState } from "react";
 import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/detail-parts";
 import { EditSelect, editStyles as edit } from "@/components/edit/edit-parts";
 import { DatePicker, TimePicker } from "@/components/edit/pickers";
 import controls from "@/components/ui/controls.module.css";
-import { nextRuns, type Schedule, type ScheduleFrequency, type ScheduleMode, scheduleError, scheduleLabel } from "@/lib/tasks/scheduled-task";
 import { momentLabel } from "@/lib/tasks/task-read-model";
 import { EditField } from "./EditField";
 import fields from "./task-edit-recurrence.module.css";

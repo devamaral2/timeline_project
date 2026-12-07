@@ -1,11 +1,12 @@
 import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto } from "@repo/contracts";
+import { scheduleLabel } from "@repo/timeline";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
-import { isScheduledTask, scheduledTaskStatusName, scheduleLabel } from "@/lib/tasks/scheduled-task";
+import { isScheduledTask, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useSchedule } from "@/lib/tasks/use-schedule";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { TaskKindMark } from "./task-kind-mark";

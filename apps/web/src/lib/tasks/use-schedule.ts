@@ -1,7 +1,8 @@
 "use client";
 
+import type { Schedule } from "@repo/contracts";
+import { defaultSchedule } from "@repo/timeline";
 import { useCallback, useEffect, useState } from "react";
-import { defaultSchedule, type Schedule } from "./scheduled-task";
 
 /**
  * Prévia: o agendamento fica no `localStorage` deste navegador, porque a API ainda não o guarda. `null` antes de
@@ -34,8 +35,9 @@ function keyOf(taskId: string): string {
   return `scheduled-task:${taskId}`;
 }
 
+/** O que estava guardado sobre o padrão; o fuso é o do aparelho, também para o que foi guardado sem fuso. */
 function read(taskId: string): Schedule {
-  const fallback = defaultSchedule(new Date());
+  const fallback = defaultSchedule(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
   try {
     const stored = window.localStorage.getItem(keyOf(taskId));
     return stored ? { ...fallback, ...(JSON.parse(stored) as Partial<Schedule>) } : fallback;
