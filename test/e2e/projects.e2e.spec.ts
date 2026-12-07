@@ -38,10 +38,16 @@ test("a project created on the task form holds the task and lists it on the proj
   await openProjectFromTask(page, owner.id, title, project);
 
   await expect(projectTasks(page).getByRole("link", { name: title })).toBeVisible();
-  // O vínculo vem do servidor, não do estado da tela: recarregar mostra o mesmo.
+  // O projeto novo já nasce com marca, desenhada pelo catálogo da API (ADR 0034).
+  const mark = page.getByRole("button", { name: "Editar aparência" }).locator("svg path").first();
+  await expect(mark).toBeAttached();
+  // O vínculo vem do servidor, não do estado da tela: recarregar mostra o mesmo. O catálogo guardado só é conferido.
+  const revalidation = page.waitForResponse((response) => response.url().endsWith("/api/projects/mark-catalog"));
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: project })).toBeVisible();
   await expect(projectTasks(page).getByRole("link", { name: title })).toBeVisible();
+  expect((await revalidation).status()).toBe(304);
+  await expect(mark).toBeAttached();
 });
 
 test("a task assigned to an existing project shows on that project page", async ({ page, owner }) => {

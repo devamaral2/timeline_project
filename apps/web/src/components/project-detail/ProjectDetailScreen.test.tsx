@@ -4,7 +4,9 @@ import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 import { FAKE_PERSONAL_PROJECT, projectsArea } from "@/test/fake-api/projects";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { resetMarkCatalogStore, seedMarkCatalogStore } from "@/lib/projects/mark-catalog";
 import { setReadOnly } from "@/lib/session/read-only-store";
+import { MARK_CATALOG } from "@/test/mark-catalog-fixture";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -245,4 +247,73 @@ test("filtra glifos sem distinguir acentos, permite escolher novo glifo e avisa 
   expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: "rocket", color: null } });
   const headingMark = screen.getByRole("button", { name: "Editar aparência" }).querySelector("[data-project-mark]");
   expect(headingMark).toHaveAttribute("data-project-glyph", "rocket");
+});
+
+const preview = () => document.querySelector("[data-appearance-preview]") as HTMLElement;
+const previewDrawing = () => [...preview().querySelectorAll("svg path")].map((path) => path.getAttribute("d"));
+
+async function openAppearance() {
+  await screen.findByRole("heading", { level: 1, name: "diario" });
+  fireEvent.click(screen.getByRole("button", { name: "Editar aparência" }));
+}
+
+test("o seletor mostra as categorias, os glifos e as cores na ordem do catálogo", async () => {
+  seedMarkCatalogStore({
+    ...MARK_CATALOG,
+    categories: [{ id: "b", label: "Segunda letra" }, { id: "a", label: "Primeira letra" }],
+    glyphs: [
+      { id: "wave", label: "Zebra", category: "b", paths: ["M1 1h1"] },
+      { id: "kite", label: "Pipa", category: "a", paths: ["M2 2h2"] },
+      { id: "sun", label: "Abelha", category: "b", paths: ["M3 3h3"] },
+    ],
+    colors: [{ id: "rose", label: "Rosa", hue: 345 }, { id: "teal", label: "Verde-água", hue: 185 }],
+  });
+  install();
+  renderProject();
+  await openAppearance();
+
+  const glyphs = screen.getByRole("group", { name: "Escolher glifo do projeto" });
+  expect([...glyphs.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Zebra", "Abelha", "Pipa"]);
+  expect(glyphs.textContent).toBe("Segunda letraPrimeira letra");
+  expect([...within(glyphs).getByRole("button", { name: "Pipa" }).querySelectorAll("path")].map((path) => path.getAttribute("d"))).toEqual(["M2 2h2"]);
+  const colors = screen.getByRole("group", { name: "Escolher cor do projeto" });
+  expect([...colors.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Rosa", "Verde-água"]);
+});
+
+test("o automático mostra a marca automática dos detalhes, e a escolha mostra a do catálogo", async () => {
+  install();
+  api.store.table("project-descriptions").set(FAKE_PERSONAL_PROJECT.id, { id: FAKE_PERSONAL_PROJECT.id, glyph: "knot", color: "rose" });
+  renderProject();
+  await openAppearance();
+
+  expect(preview()).toHaveTextContent("Nó / entrelaçado · Rosa");
+  expect(previewDrawing()).toEqual(["M1 1h1", "M1 2h1"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Automático" }));
+  fireEvent.click(screen.getByRole("button", { name: "Automática" }));
+
+  expect(preview()).toHaveTextContent("Pulso / movimento (automático) · Automática");
+  expect(previewDrawing()).toEqual(["M2 1h1"]);
+  expect(preview().querySelector("[data-project-mark]")).toHaveAttribute("data-neutral", "true");
+
+  fireEvent.click(screen.getByRole("button", { name: "Âmbar" }));
+  expect(preview().querySelector<HTMLElement>("[data-project-mark]")?.style.getPropertyValue("--project-hue")).toBe("77");
+});
+
+test("sem catálogo o seletor avisa, e salvar mantém a escolha que o projeto já tem", async () => {
+  resetMarkCatalogStore();
+  window.localStorage.clear();
+  install();
+  api.store.table("project-descriptions").set(FAKE_PERSONAL_PROJECT.id, { id: FAKE_PERSONAL_PROJECT.id, glyph: "knot", color: "rose" });
+  api.failNext("GET", "/api/projects/mark-catalog", 503);
+  renderProject();
+  await openAppearance();
+
+  expect(screen.getByText("Os glifos ainda não carregaram.")).toBeInTheDocument();
+  expect(screen.queryByText("Nenhum glifo encontrado.")).not.toBeInTheDocument();
+  expect(preview().querySelector<HTMLElement>("[data-project-mark]")?.style.getPropertyValue("--project-hue")).toBe("345");
+
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Aparência" })).not.toBeInTheDocument());
+  expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { glyph: "knot", color: "rose" } });
 });

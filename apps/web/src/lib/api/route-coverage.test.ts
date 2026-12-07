@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
-import { createProject, getProject, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
+import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
@@ -59,8 +59,6 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
-  // Provisória: o catálogo da marca (ADR 0034) ainda não tem cliente; sai daqui quando o web passar a desenhar por ele.
-  "GET /api/projects/mark-catalog",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -151,6 +149,7 @@ const cases: Case[] = [
     createProject: () => createProject("braid"),
     getProject: () => getProject("ID", { taskLimit: 10, artifactLimit: 10 }),
     updateProjectDescription: () => updateProjectDescription("ID", "a"),
+    getProjectMarkCatalog: () => getProjectMarkCatalog(),
   }),
   ...casesOf("artefatos", artifactsRoutes, {
     listArtifacts: () => listArtifacts(),

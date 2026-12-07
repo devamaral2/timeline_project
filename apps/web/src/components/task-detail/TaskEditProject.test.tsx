@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDto, RecurrenceDto, TaskCardDto, TaskDto } from "@repo/contracts";
-import { PERSONAL_PROJECT_GLYPH_ID, projectGlyphId } from "@repo/theme";
 import { setField } from "@/components/edit/edit-test-helpers";
 import { TaskRow } from "@/components/tasks/task-row";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -27,8 +26,8 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 const { TaskCreateRoute } = await import("./TaskCreateRoute");
 const { TaskEditRoute } = await import("./TaskEditRoute");
 
-const BRAID: ProjectDto = projectFixture("project-braid", "braid");
-const ALFA: ProjectDto = projectFixture("project-alfa", "Alfa");
+const BRAID: ProjectDto = projectFixture("project-braid", "braid", false, { glyph: "coffee", glyphChosen: true });
+const ALFA: ProjectDto = projectFixture("project-alfa", "Alfa", false, { glyph: "rocket", glyphChosen: true });
 const ZETA: ProjectDto = projectFixture("project-zeta", "zeta");
 
 let api: FakeApi;
@@ -85,12 +84,12 @@ function listed(): string[] {
 }
 
 describe("criação", () => {
-  it("o formulário começa em personal, com a marca e o nome, e sem buscar nada", async () => {
+  it("o formulário começa em diario, só com o nome: um projeto ainda não salvo não tem marca", async () => {
     render(<TaskCreateRoute userId="user-1" />);
 
     const button = await screen.findByRole("button", { name: FIELD_NAME("diario") });
     expect(button).toHaveTextContent("diario");
-    expect(button.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", PERSONAL_PROJECT_GLYPH_ID);
+    expect(button.querySelector("[data-project-mark]")).toBeNull();
     expect(api.calls).toEqual([]);
   });
 
@@ -126,7 +125,7 @@ describe("criação", () => {
     expect(screen.queryByRole("dialog", { name: "Projeto" })).not.toBeInTheDocument();
     const button = projectField("braid");
     expect(button).toHaveTextContent("braid");
-    expect(button.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", projectGlyphId(BRAID));
+    expect(button.querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", "coffee");
 
     setField("Título", "Dentista");
     save();
@@ -150,7 +149,7 @@ describe("criação", () => {
 
     const mark = [...document.querySelectorAll("[data-project-mark]")].find((candidate) => candidate.getAttribute("aria-label") === "Alfa");
     expect(mark).toHaveAccessibleName("Alfa");
-    expect(mark).toHaveAttribute("data-project-glyph", projectGlyphId(ALFA));
+    expect(mark).toHaveAttribute("data-project-glyph", "rocket");
   });
 
   it("a busca filtra pelo nome, sem distinguir maiúsculas nem acentos, e avisa quando nada serve", async () => {
@@ -178,10 +177,7 @@ describe("criação", () => {
     const created = [...api.store.table<ProjectDto>("projects").values()].find((project) => project.name === "timeline_project");
     expect(created).toBeDefined();
     expect(api.calls.find((call) => call.method === "POST")).toMatchObject({ pathname: "/api/projects", body: { name: "timeline_project" } });
-    expect(projectField("timeline_project").querySelector("[data-project-mark]")).toHaveAttribute(
-      "data-project-glyph",
-      projectGlyphId({ name: "timeline_project", personal: false }),
-    );
+    expect(projectField("timeline_project").querySelector("[data-project-mark]")).toHaveAttribute("data-project-glyph", "sun");
 
     setField("Título", "Dentista");
     save();
