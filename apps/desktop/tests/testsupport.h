@@ -26,6 +26,7 @@
 #include "fakeclaudecode.h"
 #include "fakerunner.h"
 #include "filementions.h"
+#include "folderlinks.h"
 #include "inspector.h"
 #include "newchat.h"
 #include "filetree.h"
@@ -108,6 +109,8 @@ public:
     // write it to make a folder known) and never the real one.
     QString claudeJson;
     ClaudeOpener claudeOpen;
+    // Ticket 286: the folders linked to projects on this computer, as `folderLinks` (kept in `settings`).
+    FolderLinks folderLinks;
     // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T), as `newChat`.
     NewChat newChat;
     // Ticket 276: the `@` file list of a Claude Code Session, on the fake `runner`, as `fileMentions`.

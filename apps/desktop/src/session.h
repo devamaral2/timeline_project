@@ -43,6 +43,9 @@ public:
     QString email() const { return m_record.email; }
     QString name() const { return m_record.name; }
     QString baseUrl() const { return m_api->baseUrl(); }
+    // The server and the user together, safe to use in a settings key: what a thing kept only for
+    // this account (the last project of the new chat, the folders linked to projects) is stored under.
+    QString accountKey() const;
     void setBaseUrl(const QString &url);
 
     // Reads the stored session, without asking the server: a stale token shows

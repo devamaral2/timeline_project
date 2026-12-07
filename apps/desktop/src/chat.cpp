@@ -211,7 +211,7 @@ void Chat::newTab() {
     activateIndex(int(m_tabs.size()) - 1);
 }
 
-QString Chat::openNewChat(const Project &project) {
+QString Chat::openNewChat(const Project &project, const QString &folder) {
     // An empty front tab nobody typed in is the place for it, as for a conversation opened from the list.
     int index = m_active;
     if (!(front() && pristine(*front()))) {
@@ -220,6 +220,7 @@ QString Chat::openNewChat(const Project &project) {
     }
     Tab &target = m_tabs[index];
     target.request.project = project;
+    target.folder = folder;
     const QString key = target.key;
     ensureOptions();
     m_active = -1; // force a full refresh even when the index is unchanged
@@ -400,6 +401,7 @@ void Chat::changed(bool tabsToo) {
                             {"active", i == m_active},
                             {"projectName", t.request.project.name},
                             {"personal", t.request.project.personal},
+                            {"folder", t.folder},
                             {"route", claude ? QString("claude") : effectiveRoute(t)},
                             {"kind", t.kind},
                             {"isClaude", claude}};
@@ -484,7 +486,8 @@ void Chat::syncWorkspace() {
         return;
     }
     m_workspace->setActiveClaudeSession({}, {}, {});
-    m_workspace->setActiveConversation(current->id, current->request.project.name, current->request.project.personal);
+    m_workspace->setActiveConversation(current->id, current->request.project.name, current->request.project.personal,
+                                       current->request.project.id);
 }
 
 void Chat::toggleTrace(const QString &turnId) {

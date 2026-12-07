@@ -1,6 +1,11 @@
 #include "session.h"
 
 #include <QCoreApplication>
+#include <QUrl>
+
+QString Session::accountKey() const {
+    return QString::fromLatin1(QUrl::toPercentEncoding(baseUrl() + '|' + userId()));
+}
 
 Session::Session(ApiClient *api, SessionStore *store, QSettings *settings, const QString &envUrl, QObject *parent)
     : QObject(parent), m_api(api), m_store(store), m_settings(settings) {

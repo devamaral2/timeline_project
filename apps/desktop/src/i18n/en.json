@@ -422,5 +422,19 @@
   "A project name has at most 60 characters": "A project name has at most 60 characters",
   "The server did not accept that name": "The server did not accept that name",
   "Could not reach the server, try again": "Could not reach the server, try again",
-  "Start chat": "Start chat"
+  "Start chat": "Start chat",
+  "That folder is not there any more": "That folder is not there any more",
+  "Folder not found": "Folder not found",
+  "The linked folder is gone": "The linked folder is gone",
+  "Linked folder": "Linked folder",
+  "No folder linked on this computer": "No folder linked on this computer",
+  "Choose another folder": "Choose another folder",
+  "Change folder": "Change folder",
+  "Link a folder": "Link a folder",
+  "Unlink": "Unlink",
+  "Use": "Use",
+  "A folder of this computer": "A folder of this computer",
+  "%1 already exists: the chat will use it, linked to this folder.": "%1 already exists: the chat will use it, linked to this folder.",
+  "Folder on this computer": "Folder on this computer",
+  "This folder is not there any more. Choose another one or unlink it.": "This folder is not there any more. Choose another one or unlink it."
 }

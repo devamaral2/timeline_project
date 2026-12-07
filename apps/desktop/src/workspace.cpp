@@ -181,10 +181,13 @@ void Workspace::openArtifact(const QString &id) {
     emit artifactRequested(id);
 }
 
-void Workspace::setActiveConversation(const QString &id, const QString &projectName, bool personal) {
-    if (id == m_activeConversationId && projectName == m_activeProjectName && personal == m_activeProjectPersonal)
+void Workspace::setActiveConversation(const QString &id, const QString &projectName, bool personal,
+                                      const QString &projectId) {
+    if (id == m_activeConversationId && projectName == m_activeProjectName && personal == m_activeProjectPersonal
+        && projectId == m_activeProjectId)
         return;
     m_activeConversationId = id;
+    m_activeProjectId = projectId;
     m_activeProjectName = projectName;
     m_activeProjectPersonal = personal;
     emit activeConversationChanged();

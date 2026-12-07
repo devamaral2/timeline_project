@@ -10,6 +10,8 @@
 #include "fakerunner.h"
 
 class ClaudeOpener;
+class FolderLinks;
+class Session;
 class FileTree;
 class Terminal;
 #include "sessionstore.h"
@@ -70,5 +72,10 @@ void scriptClaudeScene(const QString &scene, Chat &chat, Workspace &workspace, F
 // worktree-failed`; false when the scene is not one of these.
 void seedOpenFolder(ClaudeOpener &opener);
 bool scriptOpenScene(const QString &scene, ClaudeOpener &opener, FakeClaudeCode &code);
+
+// Ticket 286: two of the demo projects (timeline_project and casa) are linked to the folders of the made-up
+// computer (the repositories of seedRunner()), the others are not. The links are made once the demo user
+// is signed in (they are kept per user) and only in `links`, which must not be the user's real settings.
+void seedFolderLinks(FolderLinks &links, Session &session);
 
 } // namespace Demo
