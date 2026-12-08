@@ -94,6 +94,10 @@ sem isso a API continua chamando o túnel. Depois, no computador:
 systemctl --user disable --now hermes-api-tunnel.service
 ```
 
+Só isso desliga o Hermes de produção **neste** computador. Os passos abaixo valem para todos: rode-os só quando
+nenhum outro computador usar mais o Hermes de produção, porque eles tiram o port-forward e o Secret de que todos
+dependem.
+
 Na VPS:
 
 ```bash
