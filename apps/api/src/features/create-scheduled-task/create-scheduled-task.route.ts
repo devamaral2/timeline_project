@@ -15,19 +15,19 @@ export const createScheduledTaskOperation = {
  * mesma permissao de mandar um pedido ao assistente.
  *
  * A ferramenta `create_scheduled_task` do MCP chega com `x-braid-via: mcp`. O Hermes nao diz em nome de que pedido a
- * chama, entao, enquanto ele atende uma execucao agendada, nada que venha pelo MCP cria: uma execucao nao cria tarefas
- * agendadas. A tela e o assistente continuam criando.
+ * chama, entao, enquanto ele atende uma execucao agendada (uma execucao nao cria tarefas agendadas) ou o pedido de quem
+ * nao e o dono do MCP, nada que venha pelo MCP cria. A tela e o assistente continuam criando.
  */
 export function createScheduledTaskRoute(
   create: Pick<CreateScheduledTaskUseCase, "execute">,
-  runOnHermes: () => Promise<boolean>,
+  hermesMayNotSchedule: () => Promise<boolean>,
 ): ApiRoute {
   return {
     ...createScheduledTaskOperation,
     handler: async ({ body, headers, actor }) => {
-      if (headers["x-braid-via"] === "mcp" && await runOnHermes()) {
+      if (headers["x-braid-via"] === "mcp" && await hermesMayNotSchedule()) {
         throw new ConflictError(
-          "Há uma execução agendada rodando no Hermes, e uma execução não cria tarefas agendadas. Tente de novo quando ela terminar.",
+          "O Hermes está atendendo uma execução agendada ou o pedido de outra pessoa, e nesses casos não cria tarefas agendadas. Tente de novo quando terminar.",
         );
       }
       return create.execute(body, actor);

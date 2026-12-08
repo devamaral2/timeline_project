@@ -307,6 +307,23 @@ describe("idempotencia declarada", () => {
     await app.close();
   });
 
+  test("a mesma chave em outro alvo do mesmo caminho e 422, nao a resposta do primeiro", async () => {
+    let calls = 0;
+    const app = appWith(
+      [route({ method: "POST", path: "/api/things/:thingId/runs", status: 202, idempotent: true, handler: () => ({ run: ++calls }) })],
+      { store: new InMemoryIdempotencyStore() },
+    );
+    const headers = { ...session, "idempotency-key": "rodar" };
+    const run = (thingId: string) => app.inject({ method: "POST", url: `/api/things/${thingId}/runs`, headers });
+
+    expect(await json(await run("a"))).toEqual({ run: 1 });
+    expect((await run("b")).statusCode).toBe(422);
+    expect(await json(await run("a"))).toEqual({ run: 1 });
+    expect(calls).toBe(1);
+
+    await app.close();
+  });
+
   test("mesma chave com outro corpo e 422, chave invalida e 400 e execucao em andamento e 409", async () => {
     const { app, store } = setup();
     const headers = { ...session, "idempotency-key": "criar-thing" };

@@ -209,7 +209,7 @@ async function runIdempotent(
   if (!IDEMPOTENCY_KEY_FORMAT.test(key)) throw new BadRequestError("Invalid Idempotency-Key");
 
   const ref = { userId, scope: route.path, key };
-  const claim = await store.claim({ ...ref, requestHash: idempotencyRequestHash(request.body) });
+  const claim = await store.claim({ ...ref, requestHash: idempotencyRequestHash(request.body, request.params) });
   switch (claim.kind) {
     case "replay":
       reply.header("Idempotent-Replayed", "true");

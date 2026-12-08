@@ -642,7 +642,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Exclui uma tarefa agendada",
     description:
-      "Cancela a execução aberta, exclui a tarefa agendada com as execuções dela e nada mais roda. O que a IA criou ou alterou fica. Pede a mesma permissão de um pedido ao assistente.",
+      "Cancela a execução aberta, exclui a tarefa agendada com as execuções dela e nada mais é agendado. O que a IA criou ou alterou fica. Pede a mesma permissão de um pedido ao assistente.",
     success: { status: 204, description: "A tarefa agendada foi excluída." },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
   },
