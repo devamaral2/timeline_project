@@ -85,7 +85,8 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
       const run = tasks.get(id);
       return run?.kind === "cron_run" ? [run] : [];
     })
-    .sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt))
+    // A ordem da API: o início (ou a criação), e o id no empate.
+    .sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt) || b.id.localeCompare(a.id))
     .slice(0, 50)
     .map((run) => ({ id: run.id, status: run.status, attempt: run.attempt ?? 1, startedAt: run.startedAt, finishedAt: run.finishedAt }));
   const body = {
