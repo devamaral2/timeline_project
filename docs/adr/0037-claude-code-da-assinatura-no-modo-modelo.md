@@ -24,7 +24,12 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
    o esforço é o do seletor. `/claude` continua sendo a Anthropic pela chave de API: nenhum comando novo de modo.
 2. **Só em desenvolvimento, por enquanto.** O provedor existe quando `BRAID_CLAUDE_CODE=on`, ou, sem a variável, quando a
    API roda com `NODE_ENV=development` (o `pnpm dev` e as worktrees desta máquina). Em produção ele não aparece e a rota dos
-   comandos responde 404. `BRAID_CLAUDE_CODE=off` desliga em qualquer ambiente.
+   comandos responde 404. `BRAID_CLAUDE_CODE=off` desliga em qualquer ambiente; o valor vale sem diferenciar maiúsculas,
+   e um que não é `on` nem `off` desliga.
+2a. **Só o dono.** O `claude` roda com as permissões do dono da máquina, então o provedor só atende o
+   `MCP_OWNER_USER_ID` (o mesmo usuário que o MCP representa), com ou sem as ferramentas da agenda ligadas. Sem essa
+   variável o provedor não liga. A rota do modelo responde 403 a outra pessoa, a dos comandos responde 404, e o
+   `ModelTurnWorker` recusa o turno `claude_code` de outro usuário, venha ele de que rota vier.
 3. **Só a assinatura.** Antes de oferecer o provedor, a API lê o `initialize` do `claude` (uma conversa que nunca manda
    mensagem, sem hooks e sem gravar sessão; guardado por cinco minutos, ou 30 segundos quando falha). Com uma chave de API
    ou um provedor de nuvem no lugar do login, ou sem login, o provedor sai do seletor. O processo filho nunca recebe as

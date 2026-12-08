@@ -43,7 +43,7 @@ import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
 import { ModelAgent, type ModelProviderClient } from "../infrastructure/model-agent/model-agent";
 import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
-import { claudeCodeEnabled } from "../infrastructure/claude-code/claude-code-env";
+import { claudeCodeEnabled, claudeCodeOwner } from "../infrastructure/claude-code/claude-code-env";
 import { AnthropicProvider } from "../infrastructure/model-agent/anthropic-provider";
 import { AnthropicStructuredCompletionGateway } from "../infrastructure/model-agent/anthropic-structured.gateway";
 import { OpenAIProvider } from "../infrastructure/model-agent/openai-provider";
@@ -134,14 +134,16 @@ function modelAgent(env: ServerEnv): ModelAgent | undefined {
 
 /**
  * O Claude Code da assinatura (ADR 0037), ligado so onde o `claude` desta maquina tem login (desenvolvimento, ou
- * `BRAID_CLAUDE_CODE=on`). Com o MCP e o dono configurados, ele ve a agenda pelo servidor `braid`.
+ * `BRAID_CLAUDE_CODE=on`) e o dono e conhecido: so os pedidos dele rodam. Com o MCP configurado, ele ve a agenda pelo
+ * servidor `braid`.
  */
 function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
-  if (!claudeCodeEnabled(env)) return undefined;
+  const owner = claudeCodeOwner(env);
+  if (!claudeCodeEnabled(env) || !owner) return undefined;
   const agenda = modelAgendaOwner() !== undefined && env.MCP_URL && env.MCP_TOKEN
     ? { url: env.MCP_URL, token: env.MCP_TOKEN }
     : undefined;
-  return new ClaudeCodeAgent({ system: modelSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}) });
+  return new ClaudeCodeAgent({ owner, system: modelSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}) });
 }
 
 export interface RequestOperationsDeps {

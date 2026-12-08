@@ -4,10 +4,20 @@ import { join } from "node:path";
 import { getServerEnv, type ServerEnv } from "../../config/env";
 
 /**
+ * O dono desta maquina (`MCP_OWNER_USER_ID`, o mesmo usuario que o MCP representa): o `claude` roda com as permissoes
+ * dele, entao so os pedidos dele chegam ao Claude Code da assinatura, com ou sem as ferramentas da agenda ligadas.
+ */
+export function claudeCodeOwner(env: ServerEnv = getServerEnv()): string | undefined {
+  return env.MCP_OWNER_USER_ID;
+}
+
+/**
  * O Claude Code com a assinatura esta ligado neste ambiente (ADR 0037): `BRAID_CLAUDE_CODE=on` liga em qualquer um,
  * `off` desliga; sem valor, so em desenvolvimento, porque so ali a API roda na maquina em que o `claude` tem login.
+ * Sem o dono conhecido ([claudeCodeOwner]) nunca liga: nao haveria a quem restringir os comandos que ele roda.
  */
 export function claudeCodeEnabled(env: ServerEnv = getServerEnv()): boolean {
+  if (!claudeCodeOwner(env)) return false;
   if (env.BRAID_CLAUDE_CODE) return env.BRAID_CLAUDE_CODE === "on";
   return env.NODE_ENV === "development";
 }

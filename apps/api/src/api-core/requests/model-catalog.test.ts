@@ -91,7 +91,7 @@ describe("a lista do OpenRouter", () => {
 });
 
 describe("o Claude Code da assinatura (ADR 0037)", () => {
-  const dev = (keys: Record<string, string> = {}) => env({ NODE_ENV: "development", ...keys });
+  const dev = (keys: Record<string, string> = {}) => env({ NODE_ENV: "development", MCP_OWNER_USER_ID: "dono", ...keys });
   const claudeLists = (status: ClaudeCodeStatus) =>
     new CatalogModelLists(ok as unknown as typeof fetch, () => 0, { status: async () => status });
   const SUBSCRIBED: ClaudeCodeStatus = {
@@ -123,7 +123,12 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
   test("fora de desenvolvimento nao existe, a nao ser que BRAID_CLAUDE_CODE o ligue", async () => {
     expect(enabledProviders(env({ ANTHROPIC_API_KEY: "sk" }))).toEqual(["anthropic"]);
-    expect(enabledProviders(env({ BRAID_CLAUDE_CODE: "on" }))).toEqual(["claude_code"]);
+    expect(enabledProviders(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "dono" }))).toEqual(["claude_code"]);
     expect(enabledProviders(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
+  });
+
+  test("sem o dono da maquina (MCP_OWNER_USER_ID) nao existe, nem em desenvolvimento", () => {
+    expect(enabledProviders(dev({ MCP_OWNER_USER_ID: "" }))).toEqual([]);
+    expect(enabledProviders(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "" }))).toEqual([]);
   });
 });

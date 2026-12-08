@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { getServerEnv } from "../../config/env";
-import { claudeChildEnv, claudeCodeCwd, claudeCodeEnabled } from "./claude-code-env";
+import { claudeChildEnv, claudeCodeCwd, claudeCodeEnabled, claudeCodeOwner } from "./claude-code-env";
 
 describe("o ambiente do claude que a API abre (ADR 0037)", () => {
   test("sai sem credencial da Anthropic, sem a sessao do Claude Code que abriu a API e sem os segredos da API", () => {
@@ -37,11 +37,29 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
   });
 
   test("liga sozinho so em desenvolvimento; a variavel manda em qualquer ambiente", () => {
-    const env = (values: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", ...values });
+    const env = (values: Record<string, string>) =>
+      getServerEnv({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: "", MCP_OWNER_USER_ID: "dono", ...values });
     expect(claudeCodeEnabled(env({ NODE_ENV: "development" }))).toBe(true);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production" }))).toBe(false);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production", BRAID_CLAUDE_CODE: "on" }))).toBe(true);
     expect(claudeCodeEnabled(env({ NODE_ENV: "development", BRAID_CLAUDE_CODE: "off" }))).toBe(false);
+  });
+
+  test("sem o dono da maquina nunca liga: nao haveria a quem restringir os comandos", () => {
+    const env = (values: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", MCP_OWNER_USER_ID: "", ...values });
+    expect(claudeCodeEnabled(env({ NODE_ENV: "development" }))).toBe(false);
+    expect(claudeCodeEnabled(env({ NODE_ENV: "production", BRAID_CLAUDE_CODE: "on" }))).toBe(false);
+    expect(claudeCodeOwner(env({}))).toBeUndefined();
+    expect(claudeCodeOwner(env({ MCP_OWNER_USER_ID: "dono" }))).toBe("dono");
+  });
+
+  test("BRAID_CLAUDE_CODE sem diferenciar maiusculas; um valor estranho desliga em vez de derrubar a API", () => {
+    const flag = (value: string) => getServerEnv({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: value }).BRAID_CLAUDE_CODE;
+    expect(flag("")).toBeUndefined();
+    expect(flag(" ON ")).toBe("on");
+    expect(flag("Off")).toBe("off");
+    expect(flag("1")).toBe("off");
+    expect(flag("true")).toBe("off");
   });
 
   test("a pasta da conversa: a configurada, senao ~/Documents/projects quando existe, senao a pasta pessoal", () => {

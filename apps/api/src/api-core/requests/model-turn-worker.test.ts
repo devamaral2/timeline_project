@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 import type { ClaudeCodeChat, ClaudeCodeTurnInput } from "../../infrastructure/claude-code/claude-code-agent";
 import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
 import { RetryableJobError } from "../../infrastructure/jobs/jobs.service";
-import { CLAUDE_CODE_INTERRUPTED_MESSAGE, MODEL_OFF_MESSAGE, ModelTurnWorker } from "./model-turn-worker";
+import { CLAUDE_CODE_INTERRUPTED_MESSAGE, CLAUDE_CODE_OWNER_ONLY_MESSAGE, MODEL_OFF_MESSAGE, ModelTurnWorker } from "./model-turn-worker";
 import { toRequestDto } from "./request-view";
 import { InMemoryRequestStore } from "./testing/in-memory-request-store";
 
@@ -122,6 +122,7 @@ function claudeSetup(claudeCode?: ClaudeCodeChat) {
 
 test("com a assinatura do Claude o turno vai ao Claude Code, sem historico; a sessao dele fica na conversa e o turno seguinte a retoma", async () => {
   const claudeCode = {
+    owner: "user-1",
     chat: vi.fn(async (input: ClaudeCodeTurnInput) => {
       await input.onSession?.("sess-1");
       return { text: "Contexto: 12%", trace: trace("done") };
@@ -150,8 +151,19 @@ test("sem o Claude Code neste ambiente a escolha dele termina com o aviso, sem c
   expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "unavailable", answer: MODEL_OFF_MESSAGE });
 });
 
+test("o turno do Claude Code de outra pessoa (nao o dono desta maquina) falha sem chegar ao claude", async () => {
+  const claudeCode = { owner: "dono", chat: vi.fn(async () => ({ text: "nao devia", trace: trace("done") })) };
+  const { store, agent, run } = claudeSetup(claudeCode);
+
+  await run();
+
+  expect(claudeCode.chat).not.toHaveBeenCalled();
+  expect(agent.chat).not.toHaveBeenCalled();
+  expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "forbidden", answer: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
+});
+
 test("o turno do Claude Code que volta da fila ja rodando (a API reiniciou) termina sem repetir; o que nem comecou roda", async () => {
-  const claudeCode = { chat: vi.fn(async () => ({ text: "ok", trace: trace("done") })) };
+  const claudeCode = { owner: "user-1", chat: vi.fn(async () => ({ text: "ok", trace: trace("done") })) };
   const { store, run } = claudeSetup(claudeCode);
   store.require("01CHAT").status = "running";
 

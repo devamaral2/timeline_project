@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AgentTraceDto, AgentTraceField, ModelEffort, ModelSelection } from "@repo/contracts";
+import { Logger } from "../../common/logger";
 import { getServerEnv, type ServerEnv } from "../../config/env";
 import { agendaToolLabel } from "../hermes/hermes-tool-labels";
 import { ModelRequestError, type ModelReply } from "../model-agent/model-agent";
@@ -24,10 +25,14 @@ export interface ClaudeCodeTurnInput {
 
 /** O turno pelo Claude Code da assinatura (ADR 0037). */
 export interface ClaudeCodeChat {
+  /** O dono desta maquina: o `claude` roda com as permissoes dele, entao so os pedidos dele chegam aqui. */
+  readonly owner: string;
   chat(input: ClaudeCodeTurnInput): Promise<ModelReply>;
 }
 
 export interface ClaudeCodeAgentConfig {
+  /** O usuario dono desta maquina (`MCP_OWNER_USER_ID`). */
+  owner: string;
   /** O prompt do app que vai depois do prompt do proprio Claude Code (voz, agenda). */
   system: string;
   /** O MCP da agenda, que o Claude Code usa como servidor `braid`; ausente, ele nao ve a agenda. */
@@ -102,8 +107,11 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
   private readonly env: () => ServerEnv;
   private readonly sdk: () => Promise<ClaudeAgentSdk>;
   private readonly status: ClaudeCodeStatusSource;
+  private readonly logger = new Logger(ClaudeCodeAgent.name);
+  readonly owner: string;
 
   constructor(private readonly config: ClaudeCodeAgentConfig) {
+    this.owner = config.owner;
     this.env = config.env ?? (() => getServerEnv());
     this.sdk = config.sdk ?? loadClaudeAgentSdk;
     this.status = config.status ?? claudeCodeProbe;
@@ -191,7 +199,13 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
       for await (const message of query({ prompt: text, options })) {
         if (message.type === "system" && message.subtype === "init") {
           model = message.model;
-          if (input.onSession) sessions.push(input.onSession(message.session_id).catch(() => undefined));
+          if (input.onSession) {
+            // Sem a sessao gravada o turno ainda responde, mas o seguinte abre outra e a conversa perde o contexto.
+            const sessionId = message.session_id;
+            sessions.push(input.onSession(sessionId).catch((error: unknown) => {
+              this.logger.warn(`não gravou a sessão ${sessionId} do Claude Code; o próximo turno abre outra: ${error instanceof Error ? error.message : String(error)}`);
+            }));
+          }
           continue;
         }
         if (message.type === "system" && message.subtype === "local_command_output") {

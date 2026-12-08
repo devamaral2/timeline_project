@@ -23,6 +23,9 @@ export const MODEL_OFF_MESSAGE = "O modo modelo está desligado neste ambiente."
 export const CLAUDE_CODE_INTERRUPTED_MESSAGE =
   "O turno parou no meio (a API reiniciou) e não foi repetido, para o Claude Code não refazer o que já fez. Mande de novo se quiser continuar.";
 
+/** O pedido de outra pessoa que chega ao Claude Code da assinatura: o `claude` desta maquina so atende o dono. */
+export const CLAUDE_CODE_OWNER_ONLY_MESSAGE = "O Claude Code da assinatura só atende o dono desta máquina.";
+
 /** Quem responde, junto do contexto: sem isso o modelo nao sabe que roda pelo Claude Code da assinatura. */
 const CLAUDE_CODE_IDENTITY = (model: string) =>
   `Você é o Claude Code da máquina do dono, pela assinatura do Claude, com o modelo ${model === "default" ? "padrão do Claude Code" : model}.`;
@@ -58,6 +61,11 @@ export class ModelTurnWorker {
     const claudeCode = request.model?.provider === "claude_code" ? this.claudeCode : undefined;
     if (!request.model || (request.model.provider === "claude_code" ? !claudeCode : !this.agent)) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: MODEL_OFF_MESSAGE });
+      return;
+    }
+    // O `claude` roda com as permissoes do dono: o pedido de outra pessoa nao chega a ele, venha de que rota vier.
+    if (claudeCode && request.userId !== claudeCode.owner) {
+      await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "forbidden", message: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
       return;
     }
     const agent = this.agent;

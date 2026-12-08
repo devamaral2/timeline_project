@@ -30,6 +30,7 @@ function fakeSdk(...runs: (Message[] | Error)[]) {
 
 function agent(sdk: () => Promise<ClaudeAgentSdk>, status: ClaudeCodeStatus = SUBSCRIBED) {
   return new ClaudeCodeAgent({
+    owner: "dono",
     system: "Prompt do app.",
     agenda: { url: "http://localhost:3010/mcp", token: "mcp-token" },
     env: () => getServerEnv({ ANTHROPIC_API_KEY: "", NODE_ENV: "development" }),
