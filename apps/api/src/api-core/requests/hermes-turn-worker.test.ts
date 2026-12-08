@@ -199,3 +199,14 @@ test("pedido cancelado ou ja terminado nao chama o Hermes", async () => {
   await run();
   expect(hermes?.chat).not.toHaveBeenCalled();
 });
+
+test("o worker que perdeu a posse do job nao entrega a execucao ao Hermes, e o pedido segue aberto", async () => {
+  const { store, hermes, run, progress } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  store.require("01NEXT").kind = "cron_run";
+  progress.mockRejectedValueOnce(new Error("Job lease lost or cancelled"));
+
+  await expect(run()).rejects.toBeInstanceOf(RetryableJobError);
+
+  expect(hermes?.chat).not.toHaveBeenCalled();
+  expect(store.require("01NEXT").mayHaveActed).toBeUndefined();
+});

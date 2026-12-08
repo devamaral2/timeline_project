@@ -2,6 +2,7 @@ import type { AgentTraceDto } from "@repo/contracts";
 import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
 import { hermesSessionId, HermesRunInterruptedError, isNotDelivered, type HermesChat } from "../../infrastructure/hermes/hermes.client";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
+import { holdLease } from "./hold-lease";
 import { conversationNote, SCHEDULED_RUN_NOTE } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
 import type { RequestStore } from "./request-store";
@@ -59,7 +60,10 @@ export class HermesTurnWorker {
     await this.store.markRunning(request);
     // O que o Hermes grava pelo MCP nao fica ligado a execucao: ela e marcada antes de o turno sair, para valer mesmo
     // que o processo caia no meio, e a marca so volta atras se ele comprovadamente nao chegou (ADR 0036).
-    if (scheduledRun) await this.store.setMayHaveActed(request.id, true);
+    if (scheduledRun) {
+      await holdLease(context);
+      await this.store.setMayHaveActed(request.id, true);
+    }
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;

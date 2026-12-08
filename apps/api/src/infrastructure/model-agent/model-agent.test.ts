@@ -214,6 +214,17 @@ describe("falhas", () => {
     expect(onActing).not.toHaveBeenCalled();
   });
 
+  test("se quem chamou recusa a acao, a ferramenta nao roda e o erro segue como veio", async () => {
+    const { chat, calls } = setup([
+      response([{ type: "tool_use", id: "toolu_1", name: "create_task", input: {} }], "tool_use"),
+    ]);
+    const refused = new Error("posse perdida");
+
+    await expect(chat(undefined, async () => { throw refused; })).rejects.toBe(refused);
+
+    expect(calls).toHaveLength(0);
+  });
+
   test("a chamada com a entrada invalida nao roda, entao nao conta como acao: o erro ainda pode ser repetido", async () => {
     const overloaded = Object.assign(new Error("overloaded"), { status: 529 });
     const steps = [

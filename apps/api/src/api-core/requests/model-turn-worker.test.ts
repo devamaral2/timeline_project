@@ -118,6 +118,20 @@ test("a execucao agendada marcada que volta ao worker termina interrompida, sem 
   expect(store.require("01NEXT")).toMatchObject({ status: "interrupted", errorCode: "unavailable" });
 });
 
+test("o worker que perdeu a posse do job nao marca a execucao nem age, e o pedido segue aberto", async () => {
+  const { store, run, progress } = setup(async (input) => {
+    await input.onActing?.();
+    return { text: "Feito.", trace: trace("done") };
+  });
+  store.require("01NEXT").kind = "cron_run";
+  progress.mockRejectedValueOnce(new Error("Job lease lost or cancelled"));
+
+  await expect(run()).rejects.toBeInstanceOf(RetryableJobError);
+
+  expect(store.require("01NEXT").status).toBe("running");
+  expect(store.require("01NEXT").mayHaveActed).toBeUndefined();
+});
+
 test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {
   const { store, run } = setup();
   await run();
