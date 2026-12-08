@@ -48,7 +48,7 @@ START="(^|[ ;&|(\"'])"        # início de comando
 
 # Alvos que um `rm -r` nunca deve apagar: raiz, home, pasta atual ou acima, glob puro,
 # o .git, os bancos locais (.data, ADR 0024) e a pasta compartilhada do projeto.
-RM_TARGET="(/|/\*|~|~/|~/\*|\\\$HOME|\\\$HOME/|\\\$HOME/\*|\\\$\{HOME\}/?|\.|\./|\./\*|\.\.(/\.\.)*/?|\*|\.git(/\*?)?|[^ ]*\.data(/\*?)?|/home(/[^ /]+)?(/\*?)?|/(etc|usr|var|bin|lib|boot|opt|root)(/\*?)?|/mnt/project-files(/\*?)?)"
+RM_TARGET="(/|/\*|~|~/|~/\*|\\\$HOME|\\\$HOME/|\\\$HOME/\*|\\\$\{HOME\}/?|\.|\./|\./\*|\.\.(/\.\.)*/?|\*|([^ ]*/)?\.git(/\*?)?|[^ ]*\.data(/\*?)?|/home(/[^ /]+)?(/\*?)?|/(etc|usr|var|bin|lib|boot|opt|root)(/\*?)?|/mnt/project-files(/\*?)?)"
 RECURSIVE="(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)"
 
 PATTERNS=(
@@ -66,8 +66,6 @@ PATTERNS=(
   "git branch$ARGS (-d|--delete)$ARGS (-f|--force)$END"
   "git branch$ARGS (-f|--force)$ARGS (-d|--delete)$END"
   "git checkout$ARGS \.$END"
-  "git restore \.$END"
-  "git restore$ARGS (-W|--worktree)$ARGS \.$END"
   "git stash (clear|drop)"
   "git (filter-branch|filter-repo)"
   "git update-ref$ARGS -d$END"
@@ -102,10 +100,20 @@ block() {
   exit 2
 }
 
+# `git restore ... .` mexe na árvore de trabalho, a não ser que seja só `--staged` (sem -W).
+RESTORE_ALL="git restore$ARGS \.$END"
+RESTORE_INDEX_ONLY="git restore$ARGS (-S|--staged)$END"
+RESTORE_WORKTREE="git restore$ARGS (-[a-zA-Z]*W[a-zA-Z]*|--worktree)$END"
+
 # Sem pipe: `grep -q` saindo cedo quebraria o pipe e deixaria o comando passar.
 for pattern in "${PATTERNS[@]}"; do
   grep -qE -- "$pattern" <<<"$NORMALIZED" && block "$pattern"
 done
+if grep -qE -- "$RESTORE_ALL" <<<"$NORMALIZED" &&
+  { ! grep -qE -- "$RESTORE_INDEX_ONLY" <<<"$NORMALIZED" ||
+    grep -qE -- "$RESTORE_WORKTREE" <<<"$NORMALIZED"; }; then
+  block "$RESTORE_ALL"
+fi
 if grep -qE -- "$SQL_CLIENT" <<<"$NORMALIZED"; then
   for pattern in "${SQL_PATTERNS[@]}"; do
     grep -qiE -- "$pattern" <<<"$NORMALIZED" && block "$pattern"
