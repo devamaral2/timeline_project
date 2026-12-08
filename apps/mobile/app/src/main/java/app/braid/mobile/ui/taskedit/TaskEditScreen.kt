@@ -250,7 +250,13 @@ private fun ColumnScope.FormBody(
             .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        HeaderFields(draft, form.errors, actions.update, onSchedule = if (creating) actions.schedule else null)
+        HeaderFields(
+            draft,
+            form.errors,
+            actions.update,
+            onSchedule = if (creating) actions.schedule else null,
+            kindLocked = form.saving,
+        )
         InfoSection(draft, form.errors, creating, form.recurrence, actions)
         LocationSection(draft.location, form, actions)
         TagsSection(draft.tags, form.tagSuggestions, actions)

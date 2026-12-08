@@ -36,6 +36,13 @@ interface ScheduledTasksApi {
         @Body body: ScheduledTaskInputDto,
     )
 
+    /** Substitui só o agendamento, no mesmo caminho; responde 204. */
+    @PUT("api/requests/scheduled/{taskId}")
+    suspend fun updateSchedule(
+        @Path("taskId") taskId: String,
+        @Body body: ScheduleChangeDto,
+    )
+
     /** Exclui com as execuções; responde 204. */
     @DELETE("api/requests/scheduled/{taskId}")
     suspend fun delete(

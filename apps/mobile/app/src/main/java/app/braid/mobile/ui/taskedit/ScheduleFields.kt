@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,6 +39,7 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleFrequency
 import app.braid.mobile.domain.task.ScheduleMode
+import app.braid.mobile.domain.task.switchedSchedule
 import app.braid.mobile.domain.timeline.shortDate
 
 private val MODES = listOf(ScheduleMode.Once to "Uma vez", ScheduleMode.Repeat to "Repetir", ScheduleMode.Cron to "Cron")
@@ -52,22 +54,24 @@ private val FREQUENCIES =
 
 private const val CRON_HELP = "minuto · hora · dia · mês · dia da semana. Ex.: 0 7 * * 1-5"
 private const val EXPRESSION_MAX = 500
+private const val LOCKED_ALPHA = 0.6f
 
 /**
  * Os campos do agendamento (o `ScheduleFields` do web): uma vez, repetir ou expressão cron. [error] é o que impede
- * salvar e aparece embaixo dos campos.
+ * salvar e aparece embaixo dos campos. Sem [enabled] (gravando), nenhum aceita toque.
  */
 @Composable
 internal fun ScheduleFields(
     value: Schedule,
     error: String?,
     onChange: ((Schedule) -> Schedule) -> Unit,
+    enabled: Boolean = true,
 ) {
     var dateOpen by rememberSaveable { mutableStateOf(false) }
     var timeOpen by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ModeChoice(value.mode) { mode -> onChange { it.copy(mode = mode) } }
-        if (value.mode == ScheduleMode.Repeat) RepeatFields(value, onChange)
+    Column(Modifier.alpha(if (enabled) 1f else LOCKED_ALPHA), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ModeChoice(value.mode, enabled) { mode -> onChange { switchedSchedule(it.copy(mode = mode)) } }
+        if (value.mode == ScheduleMode.Repeat) RepeatFields(value, enabled, onChange)
         if (value.mode == ScheduleMode.Once) {
             EditRow("Data") {
                 val text = if (value.date.isEmpty()) "Escolher o dia" else dayText(value.date)
@@ -77,6 +81,7 @@ internal fun ScheduleFields(
                     description = "Data: $text",
                     invalid = false,
                     onClick = { dateOpen = true },
+                    enabled = enabled,
                 )
             }
         }
@@ -86,6 +91,7 @@ internal fun ScheduleFields(
                     value = value.expression,
                     onChange = { text -> onChange { it.copy(expression = text.take(EXPRESSION_MAX)) } },
                     label = "Expressão cron",
+                    enabled = enabled,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = BraidMonoFont),
                     keyboardOptions =
@@ -105,6 +111,7 @@ internal fun ScheduleFields(
                     description = "Hora: ${value.time.ifEmpty { "sem hora" }}",
                     invalid = false,
                     onClick = { timeOpen = true },
+                    enabled = enabled,
                 )
             }
         }
@@ -147,6 +154,7 @@ private fun dayText(dayKey: String): String =
 @Composable
 private fun ModeChoice(
     current: ScheduleMode,
+    enabled: Boolean,
     onPick: (ScheduleMode) -> Unit,
 ) {
     Row(
@@ -163,7 +171,7 @@ private fun ModeChoice(
                     .clip(CircleShape)
                     .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                     .semantics { this.selected = selected }
-                    .clickable(role = Role.Button) { onPick(mode) }
+                    .clickable(enabled = enabled, role = Role.Button) { onPick(mode) }
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -181,6 +189,7 @@ private fun ModeChoice(
 @Composable
 private fun RepeatFields(
     value: Schedule,
+    enabled: Boolean,
     onChange: ((Schedule) -> Schedule) -> Unit,
 ) {
     var frequencyOpen by rememberSaveable { mutableStateOf(false) }
@@ -192,6 +201,7 @@ private fun RepeatFields(
             description = "Frequência: $frequency",
             invalid = false,
             onClick = { frequencyOpen = true },
+            enabled = enabled,
         )
     }
     EditRow("Repetir a cada") {
@@ -201,6 +211,7 @@ private fun RepeatFields(
                 "Repetir a cada",
                 invalid = false,
                 modifier = Modifier.size(width = 96.dp, height = 48.dp),
+                enabled = enabled,
             ) { interval -> onChange { it.copy(interval = interval) } }
             Text(
                 scheduleUnit(value.frequency, value.interval),
@@ -211,7 +222,7 @@ private fun RepeatFields(
     }
     if (value.frequency == ScheduleFrequency.Weekly) {
         EditRow("Dias da semana") {
-            WeekdayToggles(value.weekdays) { bit -> onChange { it.copy(weekdays = it.weekdays xor (1 shl bit)) } }
+            WeekdayToggles(value.weekdays, enabled) { bit -> onChange { it.copy(weekdays = it.weekdays xor (1 shl bit)) } }
         }
     }
     if (value.frequency == ScheduleFrequency.Monthly) {
@@ -221,6 +232,7 @@ private fun RepeatFields(
                 "Dia do mês",
                 invalid = false,
                 modifier = Modifier.size(width = 96.dp, height = 48.dp),
+                enabled = enabled,
             ) { day -> onChange { it.copy(monthDay = day) } }
         }
     }
@@ -230,7 +242,7 @@ private fun RepeatFields(
             options = FREQUENCIES.map { (option, label) -> Option(option, label, option == value.frequency) },
             onPick = { picked ->
                 frequencyOpen = false
-                onChange { it.copy(frequency = picked) }
+                onChange { switchedSchedule(it.copy(frequency = picked)) }
             },
             onDismiss = { frequencyOpen = false },
             leading = {},

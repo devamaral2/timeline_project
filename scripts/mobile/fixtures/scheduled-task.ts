@@ -29,6 +29,7 @@ import {
   scheduledRunAttemptLabel,
   scheduledRunStatusName,
   scheduledTaskStatusName,
+  switchedSchedule,
 } from "../../../apps/web/src/lib/tasks/scheduled-task";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 import { NOW } from "./tasks";
@@ -79,6 +80,11 @@ const ruleCases = [
   ruleCase("a cada 2 semanas", { frequency: "weekly", weekdays: 0b0001010, interval: 2, date: "2026-09-09" }),
   ruleCase("dia 31 de cada mês", { frequency: "monthly", monthDay: 31 }),
   ruleCase("a cada 2 meses", { frequency: "monthly", monthDay: 15, interval: 2 }),
+  // A vez seguinte pode estar a anos daqui: os meses que não podem casar são pulados.
+  ruleCase("a cada 30 meses, dia 31", { frequency: "monthly", interval: 30, monthDay: 31, date: "2026-02-01" }, "2028-08-31T12:00:00.000Z"),
+  ruleCase("a cada 36 meses de fevereiro, dia 29", { frequency: "monthly", interval: 36, monthDay: 29, date: "2027-02-01" }),
+  ruleCase("mensal que nunca cai", { frequency: "monthly", interval: 12, monthDay: 31, date: "2026-04-01" }),
+  ruleCase("cron de 29 de fevereiro na virada do século", { mode: "cron", expression: "0 7 29 2 *" }, "2096-03-01T00:00:00.000Z"),
   ruleCase("começa no futuro", { date: "2027-03-10" }),
   ruleCase("uma vez, pela frente", { mode: "once", date: "2026-09-20", time: "18:45" }),
   ruleCase("uma vez, já passou", { mode: "once", date: "2026-09-01" }),
@@ -134,7 +140,24 @@ const editCases = [
   editCase("escolher o que já estava não muda nada", {}, { frequency: "daily" }),
 ];
 
-const attemptCases = Array.from({ length: SCHEDULED_RUN_MAX_ATTEMPTS }, (_, index) => ({
+/** A troca de tipo ou de frequência: o número escondido que não vale volta ao padrão. */
+function switchCase(name: string, input: ScheduleInput, patch: Parameters<typeof switchedSchedule>[1]) {
+  const current = { ...base, date: "2026-09-07", ...input };
+  return { name, current, patch, result: { ...current, ...switchedSchedule(current, patch) } };
+}
+
+const switchCases = [
+  switchCase("intervalo vazio some com o campo", { interval: 0 }, { mode: "cron" }),
+  switchCase("intervalo válido fica", { interval: 3 }, { mode: "once" }),
+  switchCase("intervalo vazio continua à vista na repetição", { interval: 0 }, { frequency: "weekly" }),
+  switchCase("dia do mês vazio some com o campo", { frequency: "monthly", monthDay: 0 }, { frequency: "daily" }),
+  switchCase("dia do mês fora some com o modo", { frequency: "monthly", monthDay: 99 }, { mode: "cron" }),
+  switchCase("dia do mês válido fica", { frequency: "monthly", monthDay: 15 }, { frequency: "daily" }),
+  switchCase("dia do mês inválido continua à vista no mensal", { monthDay: 0 }, { frequency: "monthly" }),
+  switchCase("sem data legível, o dia 1", { monthDay: 0, date: "" }, { mode: "once" }),
+];
+
+const attemptCases =Array.from({ length: SCHEDULED_RUN_MAX_ATTEMPTS }, (_, index) => ({
   attempt: index + 1,
   label: scheduledRunAttemptLabel(index + 1),
 }));
@@ -302,6 +325,7 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     "task-detail-scheduled-ended": task({ ...scheduledTask, status: "completed", schedule: { ...base, mode: "once" } }),
     "schedule-defaults": { cases: defaultCases },
     "schedule-edits": { cases: editCases },
+    "schedule-switches": { cases: switchCases },
     "schedule-attempts": { cases: attemptCases },
     "schedule-durations": { cases: durationCases },
     "scheduled-failures": { cases: failureCases },

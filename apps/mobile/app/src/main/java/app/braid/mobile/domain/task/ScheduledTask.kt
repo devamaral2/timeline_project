@@ -10,6 +10,10 @@ import java.time.Instant
 
 private const val SECOND_MS = 1000.0
 private const val MINUTE_SECONDS = 60L
+private const val LAST_MONTH_DAY = 31
+
+/** Onde o dia começa em `YYYY-MM-DD`. */
+private const val DAY_OFFSET = 8
 
 /** Os três estados da tarefa agendada, sobre os status de agente; terminada de vez, o nome de agente. */
 fun scheduledTaskStatusName(status: TaskStatus?): String =
@@ -47,6 +51,27 @@ fun editedSchedule(
 ): Schedule {
     val next = change(current)
     return if (next.copy(timeZone = saved.timeZone) == saved) saved else next.copy(timeZone = timeZone)
+}
+
+/**
+ * O agendamento já com o tipo ou a frequência trocados ([next]). O número do campo que sai da tela volta ao padrão quando
+ * não é um que valha: escondido, não há como consertá-lo. O que vale fica como foi digitado.
+ */
+fun switchedSchedule(next: Schedule): Schedule {
+    val repeats = next.mode == ScheduleMode.Repeat
+    val monthDayShown = repeats && next.frequency == ScheduleFrequency.Monthly
+    return next.copy(
+        interval = if (!repeats && next.interval < 1) 1 else next.interval,
+        monthDay =
+            if (!monthDayShown && next.monthDay !in 1..LAST_MONTH_DAY) {
+                next.date
+                    .drop(DAY_OFFSET)
+                    .toIntOrNull()
+                    ?.takeIf { it != 0 } ?: 1
+            } else {
+                next.monthDay
+            },
+    )
 }
 
 /** Uma execução no histórico da tarefa agendada. */
@@ -118,6 +143,12 @@ interface ScheduledTaskRepository {
     suspend fun update(
         taskId: String,
         input: ScheduledTaskInput,
+    )
+
+    /** Edita só o agendamento: nome, instrução e projeto ficam como estão gravados. Recusa como [update]. */
+    suspend fun updateSchedule(
+        taskId: String,
+        schedule: Schedule,
     )
 
     /** Exclui a tarefa agendada com as execuções; a que está em andamento é cancelada. */

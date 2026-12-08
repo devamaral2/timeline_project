@@ -11,7 +11,6 @@ import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledRun
 import app.braid.mobile.domain.task.ScheduledTask
-import app.braid.mobile.domain.task.ScheduledTaskInput
 import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.domain.task.TaskDetailRepository
@@ -41,6 +40,7 @@ const val RUN_NOW_FAILED_TEXT = "Não foi possível executar agora. Tente de nov
 const val RUN_ALREADY_OPEN_TEXT = "Já há uma execução em andamento."
 const val SCHEDULE_MISSING_TEXT = "Esta tarefa não tem agendamento."
 const val SCHEDULE_LOAD_FAILED_TEXT = "Não foi possível carregar o agendamento e as execuções."
+const val SCHEDULE_OUTDATED_TEXT = "Não foi possível atualizar a tela. Tentando de novo…"
 
 private const val NEXT_RUNS = 3
 
@@ -78,6 +78,8 @@ sealed interface ScheduledTaskUiState {
         val runError: String? = null,
         val refreshing: Boolean = false,
         val pullNotice: String? = null,
+        /** Uma ação foi aceita e nenhuma leitura de depois dela chegou: a tela segue tentando ler. */
+        val outdated: Boolean = false,
         /** O "Alterar agendamento" aberto, com o que está nos campos. */
         val edit: ScheduleEdit? = null,
         val delete: DeleteDialog = DeleteDialog(),
@@ -115,6 +117,9 @@ sealed interface ScheduledTaskUiState {
 
         val loadingSchedule: Boolean get() = scheduled == null && problem == null
 
+        /** Sem agendamento lido, quem fala é o aviso de [problem]. */
+        val outdatedNotice: String? get() = SCHEDULE_OUTDATED_TEXT.takeIf { outdated && problem == null }
+
         /** Sem a leitura, "nenhuma execução" seria mentira: a seção só fica para o que há a mostrar ou a esperar. */
         val showsRuns: Boolean get() = problem == null || runs.isNotEmpty()
 
@@ -150,6 +155,15 @@ class ScheduledTaskViewModel
          * mesma chave devolveria a resposta de antes.
          */
         private var runKey: String? = null
+
+        /** As leituras do agendamento são numeradas na ordem em que saem: elas podem responder fora dela. */
+        private var reads = 0
+
+        /** A mais nova que chegou à tela. */
+        private var appliedRead = 0
+
+        /** A primeira que saiu depois da última ação aceita: uma anterior não sabe da ação. */
+        private var actionRead = 0
 
         init {
             load()
@@ -220,8 +234,7 @@ class ScheduledTaskViewModel
                     updateContent { it.copy(starting = false, runError = RUN_NOW_FAILED_TEXT) }
                     return@launch
                 }
-                // A execução já existe: se a releitura falhar, o puxar a traz.
-                readSchedule()
+                readAfterAction()
                 updateContent { it.copy(starting = false) }
             }
         }
@@ -232,12 +245,12 @@ class ScheduledTaskViewModel
             updateContent { it.copy(edit = ScheduleEdit(saved), now = clock.now()) }
         }
 
-        /** Troca um campo no editor; o que muda passa a valer no fuso do aparelho. */
+        /** Troca um campo no editor; o que muda passa a valer no fuso do aparelho. Gravando, nada muda: seria perdido. */
         fun changeSchedule(change: (Schedule) -> Schedule) =
             updateContent { content ->
                 val saved = content.scheduled?.schedule
                 val edit = content.edit
-                if (saved == null || edit == null) {
+                if (saved == null || edit == null || edit.saving) {
                     content
                 } else {
                     val draft = editedSchedule(saved, edit.draft, change, TimeZone.getDefault().id)
@@ -247,7 +260,7 @@ class ScheduledTaskViewModel
 
         fun cancelScheduleEdit() = updateContent { if (it.edit?.saving == true) it else it.copy(edit = null) }
 
-        /** "Salvar agendamento": grava com o resto da tarefa como está e relê o próximo instante. */
+        /** "Salvar agendamento": grava só o agendamento e relê o próximo instante. */
         fun saveSchedule() {
             val content = current() ?: return
             val edit = content.edit ?: return
@@ -263,18 +276,16 @@ class ScheduledTaskViewModel
                 return
             }
             updateEdit { it.copy(saving = true, failure = null) }
-            val input = ScheduledTaskInput(scheduled.name, scheduled.description, scheduled.project.id, edit.draft)
             viewModelScope.launch {
                 try {
-                    scheduledTasks.update(taskId, input)
+                    scheduledTasks.updateSchedule(taskId, edit.draft)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
                     updateEdit { it.copy(saving = false, failure = scheduledTaskFailure(failure, ScheduledAction.Edit)) }
                     return@launch
                 }
-                // Já gravou: se a releitura falhar, o puxão na tela a traz.
-                readSchedule()
+                readAfterAction()
                 updateContent { it.copy(edit = null) }
             }
         }
@@ -324,29 +335,59 @@ class ScheduledTaskViewModel
             return readSchedule() && taskRead
         }
 
+        /**
+         * A releitura depois de uma ação aceita. A ação não se repete: se a leitura falhar, a tela avisa e segue
+         * tentando só ler.
+         */
+        private suspend fun readAfterAction() {
+            actionRead = reads + 1
+            readSchedule()
+        }
+
+        /** `false` quando a leitura falhou. Uma que já foi superada por outra não mexe na tela nem conta como falha. */
         private suspend fun readSchedule(): Boolean {
+            val number = ++reads
+
+            fun superseded() = number < maxOf(appliedRead, actionRead)
+
+            fun apply(change: (ScheduledTaskUiState.Content) -> ScheduledTaskUiState.Content) {
+                if (superseded()) return
+                appliedRead = number
+                updateContent { change(it).copy(outdated = false) }
+            }
+
             val read =
                 try {
                     val scheduled = scheduledTasks.scheduled(taskId)
-                    updateContent { it.copy(scheduled = scheduled, problem = null, now = clock.now()) }
+                    apply { it.copy(scheduled = scheduled, problem = null, now = clock.now()) }
                     true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (missing: ScheduleNotFoundException) {
-                    updateContent { it.copy(scheduled = null, problem = ScheduleProblem.Missing) }
+                    apply { it.copy(scheduled = null, problem = ScheduleProblem.Missing) }
                     true
                 } catch (failure: Exception) {
-                    updateContent { it.copy(problem = if (it.scheduled == null) ScheduleProblem.Failed else null) }
-                    false
+                    if (!superseded()) {
+                        updateContent {
+                            it.copy(
+                                problem = if (it.scheduled == null) ScheduleProblem.Failed else null,
+                                outdated = appliedRead < actionRead,
+                            )
+                        }
+                    }
+                    superseded()
                 }
             syncPolling()
             return read
         }
 
-        /** Em execução, relê a cada intervalo curto; aguardando um horário marcado, sem pressa, para notar que ele disparou. */
+        /**
+         * Em execução, ou sem ter lido o que uma ação mudou, relê a cada intervalo curto; aguardando um horário marcado,
+         * sem pressa, para notar que ele disparou.
+         */
         private fun syncPolling() {
-            busyPolling.sync(active = { visible && current()?.running == true }) { readSchedule() }
-            idlePolling.sync(active = { visible && current()?.awaitsSchedule == true }) { readSchedule() }
+            busyPolling.sync(active = { visible && current()?.let { it.running || it.outdated } == true }) { readSchedule() }
+            idlePolling.sync(active = { visible && current()?.let { it.awaitsSchedule && !it.outdated } == true }) { readSchedule() }
         }
 
         private fun current(): ScheduledTaskUiState.Content? = mutableState.value as? ScheduledTaskUiState.Content

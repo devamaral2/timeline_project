@@ -11,7 +11,6 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
-import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -30,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -44,6 +44,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicInteger
 
 /** O detalhe da tarefa agendada pela rede: o agendamento, o histórico, "Executar agora" e a releitura a cada 3 s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -431,7 +432,7 @@ class ScheduledTaskViewModelTest {
         }
 
     @Test
-    fun `the schedule changes in place and saving keeps name, instruction and project`() =
+    fun `the schedule changes in place and saving sends only the schedule`() =
         runTest {
             serve()
             backend.route("PUT", schedulePath, noContent())
@@ -455,15 +456,127 @@ class ScheduledTaskViewModelTest {
                             .clone()
                             .readUtf8(),
                     ).jsonObject
-            val saved = Fixtures.json("scheduled-task").jsonObject
-            assertEquals(saved.getValue("name"), sent.getValue("name"))
-            assertEquals(saved.getValue("description"), sent.getValue("description"))
-            assertEquals(saved.getValue("project").jsonObject.getValue("id"), sent.getValue("projectId"))
+            assertEquals("name, instruction and project stay as the API has them", setOf("schedule"), sent.keys)
             val schedule = sent.getValue("schedule").jsonObject
             assertEquals("08:30", schedule.getValue("time").jsonPrimitive.content)
             assertEquals(TimeZone.getDefault().id, schedule.getValue("timeZone").jsonPrimitive.content)
             assertEquals("the new next time is read", before + 1, reads(schedulePath))
         }
+
+    @Test
+    fun `a field changed while the schedule is being saved is not accepted`() =
+        runTest {
+            serve()
+            val gate = RequestGate()
+            backend.route("PUT", schedulePath) {
+                gate.pass()
+                noContent()
+            }
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            viewModel.editSchedule()
+            viewModel.changeSchedule { it.copy(time = "08:30") }
+            gate.close()
+
+            viewModel.saveSchedule()
+            viewModel.until { it.edit?.saving == true }
+            viewModel.changeSchedule { it.copy(time = "09:00") }
+
+            assertEquals(
+                "08:30",
+                viewModel
+                    .until { true }
+                    .edit
+                    ?.draft
+                    ?.time,
+            )
+            gate.open()
+            viewModel.until { it.edit == null }
+        }
+
+    /** A de uma vez que já rodou: nada nela se relê sozinho. */
+    private fun serveEnded(vararg reads: MockResponse) {
+        backend.route("GET", taskPath, fixture("task-detail-scheduled-ended"))
+        backend.route("GET", schedulePath, *reads)
+    }
+
+    @Test
+    fun `a re-read that fails after running now is tried again, without running again`() =
+        runTest {
+            serveEnded(fixture("scheduled-task-ended"), status(500), fixture("scheduled-task-running"))
+            backend.route("POST", runsPath, accepted())
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val behind = viewModel.until { !it.starting }
+            assertEquals(SCHEDULE_OUTDATED_TEXT, behind.outdatedNotice)
+            advanceTimeBy(3_000)
+            runCurrent()
+
+            awaitReads(schedulePath, 3)
+            val content = viewModel.until { it.status == TaskStatus.Running }
+            assertNull(content.outdatedNotice)
+            assertEquals(1, runKeys().size)
+        }
+
+    @Test
+    fun `a re-read that fails after saving the schedule is tried again, without saving again`() =
+        runTest {
+            serveEnded(fixture("scheduled-task-ended"), status(500), fixture("scheduled-task"))
+            backend.route("PUT", schedulePath, noContent())
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.loaded()
+
+            viewModel.editSchedule()
+            viewModel.changeSchedule { it.copy(date = "2026-09-20") }
+            viewModel.saveSchedule()
+            assertEquals(SCHEDULE_OUTDATED_TEXT, viewModel.until { it.edit == null }.outdatedNotice)
+            advanceTimeBy(3_000)
+            runCurrent()
+
+            awaitReads(schedulePath, 3)
+            assertNull(viewModel.until { it.status == TaskStatus.Queued }.outdatedNotice)
+            assertEquals(1, puts().size)
+        }
+
+    /** A primeira leitura do agendamento só responde [late] depois de outra, mais nova, já estar na tela. */
+    private suspend fun assertLateReadIsDropped(late: MockResponse) {
+        val gate = RequestGate().apply { close() }
+        val calls = AtomicInteger()
+        backend.route("GET", taskPath, fixture("task-detail-scheduled-ended"))
+        backend.route("GET", schedulePath) {
+            if (calls.incrementAndGet() == 1) {
+                gate.pass()
+                late
+            } else {
+                fixture("scheduled-task-running")
+            }
+        }
+        backend.route("POST", runsPath, accepted())
+        val viewModel = newViewModel()
+        viewModel.until { true }
+        awaitReads(schedulePath, 1)
+        viewModel.runNow()
+        val newer = viewModel.until { !it.starting && it.status == TaskStatus.Running }
+
+        gate.open()
+        val changed =
+            withContext(Dispatchers.Default) {
+                withTimeoutOrNull(1_000) { viewModel.state.first { it != newer } }
+            }
+
+        assertNull(changed)
+    }
+
+    @Test
+    fun `an older read that answers after a newer one does not replace it`() =
+        runTest { assertLateReadIsDropped(fixture("scheduled-task-ended")) }
+
+    @Test
+    fun `an older failure that arrives after a newer read does not clear it`() = runTest { assertLateReadIsDropped(status(404)) }
 
     @Test
     fun `saving a schedule that did not change closes the editor without a request`() =

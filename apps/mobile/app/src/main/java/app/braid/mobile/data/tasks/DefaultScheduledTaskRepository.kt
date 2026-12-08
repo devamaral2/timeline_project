@@ -54,7 +54,13 @@ data class RunStartedDto(
     val runId: String,
 )
 
-/** `createScheduledTaskInputSchema`: o corpo da criação e da edição. Sem projeto, o campo não vai. */
+/** O corpo da edição só do agendamento. */
+@Serializable
+data class ScheduleChangeDto(
+    val schedule: ScheduleDto,
+)
+
+/** `createScheduledTaskInputSchema`: o corpo da criação e da edição por inteiro. Sem projeto, o campo não vai. */
 @Serializable
 data class ScheduledTaskInputDto(
     val name: String,
@@ -155,6 +161,11 @@ class DefaultScheduledTaskRepository
             taskId: String,
             input: ScheduledTaskInput,
         ) = write { api.update(taskId, input.toDto()) }
+
+        override suspend fun updateSchedule(
+            taskId: String,
+            schedule: Schedule,
+        ) = write { api.updateSchedule(taskId, ScheduleChangeDto(schedule.toDto())) }
 
         override suspend fun delete(taskId: String) = write { api.delete(taskId) }
 

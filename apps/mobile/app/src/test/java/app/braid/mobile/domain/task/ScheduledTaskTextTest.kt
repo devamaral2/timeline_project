@@ -100,6 +100,19 @@ class ScheduledTaskTextTest {
     }
 
     @Test
+    fun `changing the kind or the frequency puts back a hidden number that is not valid, as the web does`() {
+        for (case in cases("schedule-switches")) {
+            val patched = schedule(JsonObject(case.getValue("current").jsonObject + case.getValue("patch").jsonObject))
+
+            assertEquals(
+                case.getValue("name").jsonPrimitive.content,
+                schedule(case.getValue("result")),
+                switchedSchedule(patched),
+            )
+        }
+    }
+
+    @Test
     fun `the kind written on the detail of a schedule and of a run is the web's`() {
         val kinds = cases("schedule-kind-codes")
 

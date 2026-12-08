@@ -289,6 +289,96 @@
       ]
     },
     {
+      "name": "a cada 30 meses, dia 31",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-02-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 30,
+        "weekdays": 62,
+        "monthDay": 31,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2028-08-31T12:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dia 31 de cada 30 meses · 07:00",
+      "next": [
+        "2033-08-31T10:00:00.000Z",
+        "2038-08-31T10:00:00.000Z",
+        "2043-08-31T10:00:00.000Z",
+        "2048-08-31T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 36 meses de fevereiro, dia 29",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2027-02-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 36,
+        "weekdays": 62,
+        "monthDay": 29,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dia 29 de cada 36 meses · 07:00",
+      "next": [
+        "2036-02-29T10:00:00.000Z",
+        "2048-02-29T10:00:00.000Z",
+        "2060-02-29T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "mensal que nunca cai",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-04-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 12,
+        "weekdays": 62,
+        "monthDay": 31,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Esse agendamento nunca vai rodar.",
+      "label": "Dia 31 de cada 12 meses · 07:00",
+      "next": []
+    },
+    {
+      "name": "cron de 29 de fevereiro na virada do século",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 29 2 *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2096-03-01T00:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0 7 29 2 *",
+      "next": [
+        "2104-02-29T10:00:00.000Z",
+        "2108-02-29T10:00:00.000Z",
+        "2112-02-29T10:00:00.000Z",
+        "2116-02-29T10:00:00.000Z"
+      ]
+    },
+    {
       "name": "começa no futuro",
       "schedule": {
         "mode": "repeat",
@@ -490,7 +580,10 @@
       "problem": null,
       "label": "cron 0 0 29 2 *",
       "next": [
-        "2028-02-29T03:00:00.000Z"
+        "2028-02-29T03:00:00.000Z",
+        "2032-02-29T03:00:00.000Z",
+        "2036-02-29T03:00:00.000Z",
+        "2040-02-29T03:00:00.000Z"
       ]
     },
     {

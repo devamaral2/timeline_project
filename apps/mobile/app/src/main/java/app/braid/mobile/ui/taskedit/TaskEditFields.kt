@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
@@ -98,12 +99,14 @@ internal fun HeaderFields(
     errors: TaskDraftErrors,
     update: ((TaskDraft) -> TaskDraft) -> Unit,
     onSchedule: (() -> Unit)? = null,
+    /** O envio da criação está em voo: o tipo não muda até ele responder. */
+    kindLocked: Boolean = false,
 ) {
     var statusOpen by rememberSaveable { mutableStateOf(false) }
     var priorityOpen by rememberSaveable { mutableStateOf(false) }
     val statusName = taskStatusName(TaskActor.Human, draft.status)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        KindChoice(draft.kind, offersScheduled = onSchedule != null) { kind ->
+        KindChoice(draft.kind, offersScheduled = onSchedule != null, enabled = !kindLocked) { kind ->
             if (kind == TaskKind.Cron) onSchedule?.invoke() else update { it.copy(kind = kind) }
         }
         TitleField(draft.name, errors[TaskDraftField.Name]) { value -> update { it.copy(name = value) } }
@@ -175,12 +178,13 @@ internal fun HeaderFields(
 internal fun KindChoice(
     current: TaskKind,
     offersScheduled: Boolean,
+    enabled: Boolean = true,
     onPick: (TaskKind) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val kinds = if (offersScheduled) KIND_LABELS + (TaskKind.Cron to "Agendada") else KIND_LABELS
     val label = kinds.firstOrNull { it.first == current }?.second ?: current.code
-    ChoiceChip("Tipo: $label", onClick = { open = true }) { TaskKindMark(current) }
+    ChoiceChip("Tipo: $label", onClick = { open = true }, enabled = enabled) { TaskKindMark(current) }
     if (open) {
         OptionSheet(
             description = "Tipo da tarefa",
@@ -195,18 +199,22 @@ internal fun KindChoice(
     }
 }
 
+private const val LOCKED_CHOICE_ALPHA = 0.6f
+
 /** O botão de escolha do resumo: o desenho do valor atual e a seta, sem moldura, com a área de toque de 48dp. */
 @Composable
 private fun ChoiceChip(
     description: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Row(
         Modifier
             .defaultMinSize(minHeight = 48.dp)
+            .alpha(if (enabled) 1f else LOCKED_CHOICE_ALPHA)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp)
             .semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
@@ -261,6 +269,7 @@ internal fun FormField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     onFocusLost: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -273,6 +282,7 @@ internal fun FormField(
     BasicTextField(
         value = value,
         onValueChange = onChange,
+        enabled = enabled,
         singleLine = singleLine,
         minLines = minLines,
         interactionSource = interaction,
@@ -442,6 +452,7 @@ internal fun PickerButton(
     description: String,
     invalid: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Box(
         Modifier
@@ -450,7 +461,7 @@ internal fun PickerButton(
                 BorderStroke(1.dp, if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
                 CircleShape,
             ).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,

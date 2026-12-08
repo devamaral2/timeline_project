@@ -414,6 +414,7 @@ private fun EditorField(
 @Composable
 internal fun WeekdayToggles(
     weekdays: Int,
+    enabled: Boolean = true,
     onToggle: (bit: Int) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -425,7 +426,7 @@ internal fun WeekdayToggles(
                     .clip(CircleShape)
                     .background(if (on) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                    .toggleable(value = on, role = Role.Checkbox) { onToggle(bit) }
+                    .toggleable(value = on, enabled = enabled, role = Role.Checkbox) { onToggle(bit) }
                     .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
             ) {
@@ -448,9 +449,11 @@ internal fun NumberField(
     label: String,
     invalid: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onChange: (Int) -> Unit,
 ) {
     FormField(
+        enabled = enabled,
         value = if (value > 0) value.toString() else "",
         onChange = { text -> onChange(text.filter(Char::isDigit).take(MAX_DIGITS).toIntOrNull() ?: 0) },
         label = label,

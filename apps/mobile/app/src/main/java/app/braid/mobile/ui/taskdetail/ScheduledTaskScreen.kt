@@ -198,6 +198,7 @@ private fun Body(
         content.runError?.let { NoticeLine(it) }
     }
     content.pullNotice?.let { NoticeLine(it) }
+    content.outdatedNotice?.let { NoticeLine(it) }
     ScheduleSection(content, actions)
     if (content.problem == ScheduleProblem.Missing) Message(SCHEDULE_MISSING_TEXT)
     if (content.problem == ScheduleProblem.Failed) Message(SCHEDULE_LOAD_FAILED_TEXT, alert = true)
@@ -284,7 +285,7 @@ private fun ScheduleSection(
         if (edit == null) {
             UnderlinedAction("Alterar agendamento", onClick = actions.editSchedule)
         } else {
-            ScheduleFields(edit.draft, content.editProblem, actions.changeSchedule)
+            ScheduleFields(edit.draft, content.editProblem, actions.changeSchedule, enabled = !edit.saving)
             edit.failure?.let { NoticeLine(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 UnderlinedAction("Cancelar", onClick = actions.cancelScheduleEdit, enabled = !edit.saving)

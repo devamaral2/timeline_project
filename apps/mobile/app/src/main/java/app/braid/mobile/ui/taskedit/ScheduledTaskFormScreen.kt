@@ -96,7 +96,7 @@ private fun ColumnScope.FormBody(
             if (onHumanKind == null) {
                 TaskKindMark(TaskKind.Cron, brand = true)
             } else {
-                KindChoice(TaskKind.Cron, offersScheduled = true) { kind ->
+                KindChoice(TaskKind.Cron, offersScheduled = true, enabled = !form.saving) { kind ->
                     if (kind != TaskKind.Cron) onHumanKind(kind, NewTaskCarry(form.name, form.description, form.project))
                 }
             }

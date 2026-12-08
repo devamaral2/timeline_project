@@ -111,11 +111,14 @@ class ScheduledTaskFormViewModel
             if (taskId == null) start(NewTaskCarry("", "", null)) else load(taskId)
         }
 
-        /** A criação começa (ou recomeça) com o que a pessoa já tinha preenchido no formulário de tarefa. */
+        /**
+         * A criação começa (ou recomeça) com o que a pessoa já tinha preenchido no formulário de tarefa. Com um envio em
+         * voo não recomeça: a resposta dele fecharia o rascunho novo. A chave também fica, para o mesmo corpo, enviado de
+         * novo depois de uma falha, não criar duas vezes.
+         */
         fun start(carry: NewTaskCarry) {
+            if (busy) return
             val now = clock.now()
-            lastCreate = null
-            idempotencyKey = UUID.randomUUID().toString()
             mutableState.value =
                 ScheduledFormUiState.Form(
                     taskId = null,

@@ -13,6 +13,7 @@ import app.braid.mobile.domain.task.ScheduleFrequency
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
 import app.braid.mobile.support.Fixtures
+import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
@@ -199,6 +200,43 @@ class ScheduledTaskFormViewModelTest {
             val (first, retry, changed) = posts().map { it.getHeader("Idempotency-Key") }
             assertEquals(first, retry)
             assertNotEquals(retry, changed)
+        }
+
+    @Test
+    fun `starting over while it is being created keeps the draft being sent, and creates once`() =
+        runTest {
+            val gate = RequestGate()
+            backend.route("POST", createPath) {
+                gate.pass()
+                fixture("scheduled-task-created", code = 201)
+            }
+            val viewModel = filled()
+            gate.close()
+
+            viewModel.save()
+            viewModel.start(NewTaskCarry("Outra", "Outra instrução.", null))
+
+            assertEquals("  Revisão da sexta ", viewModel.current.name)
+            assertTrue(viewModel.current.saving)
+            gate.open()
+            viewModel.until { it.done }
+            assertEquals(1, posts().size)
+        }
+
+    @Test
+    fun `after a failure, going to another type and back with the same fields keeps the key`() =
+        runTest {
+            backend.route("POST", createPath, status(500), fixture("scheduled-task-created", code = 201))
+            val viewModel = newViewModel()
+            val carry = NewTaskCarry("Revisão", "Revise.", null)
+
+            viewModel.start(carry)
+            viewModel.saveAndSettle()
+            viewModel.start(carry)
+            viewModel.saveAndSettle()
+
+            val (first, again) = posts().map { it.getHeader("Idempotency-Key") }
+            assertEquals(first, again)
         }
 
     private fun refusals() =

@@ -20,8 +20,14 @@ private val WEEKDAY_NAMES = listOf("dom", "seg", "ter", "qua", "qui", "sex", "s�
 private const val WORKDAYS = 0b0111110
 private const val EVERY_WEEKDAY = 0b1111111
 
-/** Quatro anos e pouco: cobre até uma expressão que só cai em 29 de fevereiro. */
+/** Quatro anos e pouco: mais que o maior intervalo da execução por hora, por dia e por semana. */
 private const val SEARCH_DAYS = 1500
+
+/**
+ * A repetição mensal e a expressão podem passar muitos anos sem um dia que case (29 ou 31 em meses que não os têm, 29 de
+ * fevereiro): quarenta cobrem o pior caso, e os meses que não podem casar são pulados.
+ */
+private const val MONTHS_SEARCH_DAYS = 40 * 366
 private const val SECOND_MS = 1000L
 
 /** O menor intervalo entre duas execuções. */
@@ -139,7 +145,7 @@ fun scheduleError(schedule: Schedule): String? {
     if (!isDayKey(schedule.date)) return "Informe a data."
     if (schedule.mode == ScheduleMode.Once) return null
     if (schedule.interval < 1) return "O intervalo começa em 1."
-    // Além destes tetos a vez seguinte cairia fora do alcance da busca.
+    // Com estes tetos a vez seguinte cabe no alcance da busca (`SEARCH_DAYS`, `MONTHS_SEARCH_DAYS`).
     val (most, unit) = schedule.frequency.mostInterval
     if (schedule.interval > most) return "Use até $most $unit."
     if (schedule.frequency == ScheduleFrequency.Weekly && schedule.weekdays and EVERY_WEEKDAY == 0) return "Escolha um dia da semana."
@@ -208,6 +214,18 @@ private fun dayMatches(
             dayOfMonth == schedule.monthDay && (monthNumberOf(dayKey) - monthNumberOf(schedule.date)) % schedule.interval == 0
     }
 }
+
+/** Se algum dia do mês de [day] pode casar, na expressão ou na repetição mensal. */
+private fun monthMatches(
+    schedule: Schedule,
+    cron: CronFields?,
+    day: LocalDate,
+): Boolean =
+    if (cron != null) {
+        day.monthValue in cron.months
+    } else {
+        (monthNumberOf(day.toString()) - monthNumberOf(schedule.date)) % schedule.interval == 0
+    }
 
 /** As horas de relógio da expressão, as mesmas em qualquer dia que casa. */
 private fun cronTimes(cron: CronFields): List<LocalTime> = cron.hours.flatMap { hour -> cron.minutes.map { LocalTime.of(hour, it) } }
@@ -314,11 +332,14 @@ fun nextRuns(
     val date = if (cron == null) LocalDate.parse(schedule.date) else eve
     val first = maxOf(date, eve)
     val runs = mutableListOf<Instant>()
-    var offset = 0
-    while (offset < SEARCH_DAYS && runs.size < count) {
-        val day = first.plusDays(offset.toLong())
-        offset++
-        if (!dayMatches(schedule, cron, day.toString())) continue
+    val byMonth = cron != null || (schedule.mode == ScheduleMode.Repeat && schedule.frequency == ScheduleFrequency.Monthly)
+    val end = first.plusDays((if (byMonth) MONTHS_SEARCH_DAYS else SEARCH_DAYS).toLong())
+    var next = first
+    while (next < end && runs.size < count) {
+        val day = next
+        val month = !byMonth || monthMatches(schedule, cron, day)
+        next = if (month) day.plusDays(1) else day.withDayOfMonth(1).plusMonths(1)
+        if (!month || !dayMatches(schedule, cron, day.toString())) continue
         for (instant in instantsOfDay(day, expressionTimes ?: timesOfDay(schedule, day.toString()), zone)) {
             if (instant > from.toEpochMilli() && runs.size < count) runs += Instant.ofEpochMilli(instant)
         }
