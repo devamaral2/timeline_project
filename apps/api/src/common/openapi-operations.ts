@@ -284,7 +284,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o treino lido do relógio",
     description:
-      "Recebe uma sessão que o Hermes leu do relógio: `type` (`walking_running`, `treadmill` ou `free_training`), `startedAt` (ISO 8601 com fuso), `durationSeconds` e só o que o relógio informou. Na primeira vez cria o artefato do treino e a tarefa de referência (de pessoa, tipo treino, sem status), que o cria, no projeto Saúde (criado quando falta). Salvar de novo com o mesmo `startedAt`, mesmo corrigindo o `type`, substitui os dados no mesmo artefato e reposiciona a mesma tarefa, e mantém o nome que a pessoa deu ao artefato. Campos que não são do tipo e valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP.",
+      "Recebe uma sessão que o Hermes leu do relógio: `type` (`walking_running`, `treadmill` ou `free_training`), `startedAt` (ISO 8601 com fuso), `durationSeconds` e só o que o relógio informou. Na primeira vez cria o artefato do treino e a tarefa de referência (de pessoa, tipo treino, sem status), que o cria, no projeto Saúde (criado quando falta). Salvar de novo com o mesmo `startedAt`, mesmo corrigindo o `type`, substitui os dados no mesmo artefato e reposiciona a mesma tarefa, e mantém o nome que a pessoa deu ao artefato ou à tarefa. Campos que não são do tipo e valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP.",
     body: "WorkoutSessionInput",
     success: { status: 200, description: "O treino está guardado; a resposta diz os ids e o que nasceu agora.", schema: "WorkoutSessionResult" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
