@@ -54,12 +54,14 @@ private val ReminderGate.help: String
     get() =
         when (this) {
             ReminderGate.Notifications -> "Ligue as notificações do Agente pessoal."
-            ReminderGate.Channel -> "Deixe a categoria em Alertar, com som e pop-up."
+            ReminderGate.Channel -> "Deixe a categoria em Alertar, com som, pop-up detalhado e conteúdo visível na tela de bloqueio."
             ReminderGate.FullScreen -> "Sem ela, o celular apagado mostra só um aviso comum."
             ReminderGate.Overlay ->
                 "Procure Agente pessoal na lista. Se o botão vier bloqueado, abra os dados do app, toque em ⋮ e em " +
                     "Permitir configurações restritas."
-            ReminderGate.Battery -> "Com restrição, o celular segura o lembrete até o app ser aberto."
+            ReminderGate.Battery ->
+                "Com restrição, o celular segura o lembrete até o app ser aberto. Em Samsung, deixe a bateria em Sem " +
+                    "restrições e adicione o Agente pessoal em Aplicativos nunca suspensos."
             ReminderGate.ExactAlarm -> "Sem a permissão, o lembrete atrasa."
             ReminderGate.DoNotDisturb -> "O silêncio de agora cala até os alarmes. Deixe os alarmes passarem."
         }
