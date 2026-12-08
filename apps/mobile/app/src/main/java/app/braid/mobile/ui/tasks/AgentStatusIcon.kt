@@ -262,6 +262,8 @@ fun AgentStatusIcon(
     tint: Color? = null,
     /** O ícone só enfeita: o estado sai por extenso ao lado, então o leitor de tela o pula em vez de o anunciar. */
     decorative: Boolean = false,
+    /** Troca o nome que o leitor de tela anuncia (a tarefa agendada diz "Aguardando execução"); `null` usa o do status. */
+    label: String? = null,
 ) {
     val spec = remember(status) { agentStatusIcon(status) }
     val color = tint ?: agentToneColor(spec.tone)
@@ -270,7 +272,7 @@ fun AgentStatusIcon(
     val angle = rememberSpinAngle(motion)
     val pulse = rememberPulseAlpha(motion)
     val square = remember { PathParser().parsePathString(SQUARE_PATH).toPath() }
-    val name = taskStatusName(TaskActor.Agent, status)
+    val name = label ?: taskStatusName(TaskActor.Agent, status)
     Canvas(
         modifier.size(size).clearAndSetSemantics {
             if (!decorative) {

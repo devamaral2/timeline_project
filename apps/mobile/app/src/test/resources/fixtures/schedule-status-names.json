@@ -1,0 +1,59 @@
+{
+  "names": [
+    {
+      "status": "preparing",
+      "task": "Aguardando execução",
+      "run": "Aguardando execução"
+    },
+    {
+      "status": "queued",
+      "task": "Aguardando próxima execução",
+      "run": "Aguardando execução"
+    },
+    {
+      "status": "starting",
+      "task": "Em execução",
+      "run": "Em execução"
+    },
+    {
+      "status": "running",
+      "task": "Em execução",
+      "run": "Em execução"
+    },
+    {
+      "status": "waiting",
+      "task": "Aguardando próxima execução",
+      "run": "Esperando"
+    },
+    {
+      "status": "awaiting_transcription",
+      "task": "Esperando transcrição",
+      "run": "Esperando transcrição"
+    },
+    {
+      "status": "completed",
+      "task": "Concluído",
+      "run": "Concluída"
+    },
+    {
+      "status": "interrupted",
+      "task": "Interrompido",
+      "run": "Interrompido"
+    },
+    {
+      "status": "failed",
+      "task": "Falhou",
+      "run": "Falhou"
+    },
+    {
+      "status": "cancelled",
+      "task": "Cancelado",
+      "run": "Cancelado"
+    },
+    {
+      "status": "rolled_back",
+      "task": "Revertido",
+      "run": "Revertido"
+    }
+  ]
+}

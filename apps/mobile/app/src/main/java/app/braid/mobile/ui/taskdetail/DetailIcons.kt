@@ -28,4 +28,7 @@ object DetailIcons {
             SvgPart("M12 9v4"),
             SvgPart("M12 17h.01"),
         )
+
+    /** `Play` do lucide, só o contorno: o "Executar agora" da tarefa agendada. */
+    val play = listOf(SvgPart("M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"))
 }

@@ -9,8 +9,10 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.cardDurationLabel
 import app.braid.mobile.domain.task.cardIsOverdue
 import app.braid.mobile.domain.task.cardWhenLabel
+import app.braid.mobile.domain.task.scheduledTaskStatusName
 import app.braid.mobile.domain.task.taskKindName
 import app.braid.mobile.domain.task.visibleRowTags
+import app.braid.mobile.domain.timeline.scheduleLabel
 import java.time.Instant
 
 /**
@@ -24,7 +26,8 @@ data class TaskRowLayout(
     /** O nome do tipo, a descrição do ícone para o leitor de tela. */
     val kindName: String,
     val title: String,
-    val whenText: String,
+    /** Nulo na tarefa agendada, que não tem horário próprio: o status e a regra vão na segunda linha. */
+    val whenText: String?,
     val overdue: Boolean,
     /** A duração depois do "quando" ("· 1h30"); nula quando a tarefa não tem. */
     val duration: String?,
@@ -33,6 +36,10 @@ data class TaskRowLayout(
     /** O status da tarefa de agente; nulo na de pessoa ou quando a API não mandou. */
     val agentStatus: TaskStatus?,
     val project: Project,
+    /** Só na tarefa agendada: o status por extenso, que abre a segunda linha e é o nome do ícone. */
+    val scheduledStatus: String?,
+    /** Só na tarefa agendada: a regra ("Todo dia · 07:00"), depois do status. */
+    val scheduleText: String?,
     /** A rota do chat local ("Claude (local)"), que abre a segunda linha antes das tags; nula nas demais tarefas. */
     val routeName: String?,
     /** As tags da segunda linha; vazia quando a tarefa não tem (sem linha). */
@@ -47,16 +54,19 @@ fun taskRowLayout(
     ruleInPlaceOfTime: Boolean = false,
 ): TaskRowLayout {
     val (visible, hidden) = visibleRowTags(card.tags, ROW_TAG_LIMIT)
+    val scheduled = card.kind == TaskKind.Cron
     return TaskRowLayout(
         kind = card.kind,
         kindName = taskKindName(card.kind),
         title = card.name,
-        whenText = cardWhenLabel(card, now, ruleInPlaceOfTime),
+        whenText = if (scheduled) null else cardWhenLabel(card, now, ruleInPlaceOfTime),
         overdue = cardIsOverdue(card, now),
         duration = cardDurationLabel(card),
         isAgent = card.actor == TaskActor.Agent,
         agentStatus = card.status.takeIf { card.actor == TaskActor.Agent },
         project = card.project,
+        scheduledStatus = if (scheduled) scheduledTaskStatusName(card.status) else null,
+        scheduleText = card.schedule?.takeIf { scheduled }?.let(::scheduleLabel),
         routeName = LOCAL_ROUTE_NAME.takeIf { card.local },
         tags = visible,
         hiddenTags = hidden,

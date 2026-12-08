@@ -131,4 +131,36 @@ class TaskDrawersTest {
         assertEquals(TaskDrawerKey.Now, drawerOf(card.copy(status = TaskStatus.Unknown)))
         assertEquals(TaskDrawerKey.Now, drawerOf(card.copy(actor = TaskActor.Agent, status = TaskStatus.Unknown)))
     }
+
+    /** ADR 0035, ponto 6: a de uma única vez termina em concluída ou falha e vai para Finalizadas; as demais seguem em Contínuas. */
+    @Test
+    fun `a one-time scheduled task that ended goes to Finalizadas, and any other stays in Continuas`() {
+        val byId = cardsOf(fixture.getValue("rule").jsonObject.getValue("cards")).associateBy { it.id }
+        val once =
+            Schedule(
+                mode = ScheduleMode.Once,
+                date = "2026-09-14",
+                time = "07:00",
+                frequency = ScheduleFrequency.Daily,
+                interval = 1,
+                weekdays = 0,
+                monthDay = 1,
+                expression = "",
+                timeZone = "America/Sao_Paulo",
+            )
+
+        fun drawer(
+            status: String,
+            schedule: Schedule,
+        ) = drawerOf(byId.getValue("cron-$status").copy(schedule = schedule))
+
+        for (status in listOf("completed", "failed")) {
+            assertEquals(status, TaskDrawerKey.Ended, drawer(status, once))
+            assertEquals(status, TaskDrawerKey.Continuous, drawer(status, once.copy(mode = ScheduleMode.Repeat)))
+            assertEquals(status, TaskDrawerKey.Continuous, drawer(status, once.copy(mode = ScheduleMode.Cron)))
+        }
+        for (status in listOf("preparing", "queued", "running")) {
+            assertEquals(status, TaskDrawerKey.Continuous, drawer(status, once))
+        }
+    }
 }
