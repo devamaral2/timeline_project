@@ -19,6 +19,7 @@ const INITIAL_VALUES = {
   // Rota do Hermes (ADR 004): desligada, e o Hermes local no loopback.
   AI_AUTOMATION: "off",
   HERMES_URL: "http://127.0.0.1:8642",
+  HERMES_TARGET: "local",
   // ADR 0005: pasta de skills e agentes do Hermes, a mesma que o compose do Hermes monta em /opt/agent-files.
   AGENT_FILES_DIR: resolve(homedir(), ".braid", "agent-files"),
 };
@@ -137,6 +138,8 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Liga a rota do Hermes so nesta worktree, sem mexer no 1Password.
   "AI_AUTOMATION",
   "HERMES_URL",
+  // Aponta so esta worktree para o Hermes de producao (ADR 0033).
+  "HERMES_TARGET",
   "POSTGRES_HOST_PORT",
   "POSTGRES_DB",
   "AUTH_POSTGRES_DB",

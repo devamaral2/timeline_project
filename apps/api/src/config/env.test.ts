@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test, vi } from "vitest";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost } from "./env";
+import { getDatabaseEnv, getJobsEnv, getServerEnv, hermesMcpTarget, isLoopbackHost } from "./env";
 
 test("reads server env from process env by key", () => {
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
@@ -49,6 +49,7 @@ test("queue config has defaults and bounds concurrency", () => {
 
 test("com o Hermes local, cada pedido leva o MCP da worktree, pelo nome que o container usa", () => {
   vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("HERMES_TARGET", "");
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("MCP_URL", "");
 
@@ -61,9 +62,75 @@ test("com o Hermes local, cada pedido leva o MCP da worktree, pelo nome que o co
   expect(getServerEnv({}).HERMES_MCP_URL).toBe("http://host.docker.internal:3900/mcp");
 });
 
-test("em produção, ou com um Hermes em outro endereço, o pedido não leva MCP", () => {
+test("com o Hermes no cluster, cada pedido leva o MCP de dentro do cluster", () => {
   vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("HERMES_TARGET", "");
+
+  expect(
+    getServerEnv({
+      NODE_ENV: "production",
+      HERMES_URL: "http://hermes.braid.svc.cluster.local:8642",
+      MCP_URL: "http://mcp.braid.svc.cluster.local:3003/mcp",
+    }).HERMES_MCP_URL,
+  ).toBe("http://mcp.braid.svc.cluster.local:3003/mcp");
+});
+
+test("fora desses dois casos o pedido não leva MCP", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("HERMES_TARGET", "");
+  vi.stubEnv("MCP_URL", "");
 
   expect(getServerEnv({ NODE_ENV: "production", HERMES_URL: "http://127.0.0.1:8642" }).HERMES_MCP_URL).toBeUndefined();
-  expect(getServerEnv({ NODE_ENV: "test", HERMES_URL: "http://hermes.braid.svc.cluster.local:8642" }).HERMES_MCP_URL).toBeUndefined();
+  expect(getServerEnv({ NODE_ENV: "test", HERMES_URL: "http://hermes.example.com:8642" }).HERMES_MCP_URL).toBeUndefined();
+  expect(getServerEnv({ NODE_ENV: "production", HERMES_URL: "http://hermes.braid.svc.cluster.local:8642" }).HERMES_MCP_URL).toBeUndefined();
+});
+
+const PRODUCTION_TARGET = {
+  NODE_ENV: "development",
+  HERMES_TARGET: "producao",
+  HERMES_URL: "http://127.0.0.1:8642",
+  HERMES_API_KEY: "chave-do-hermes",
+  MCP_PORT: "3903",
+  MCP_TOKEN: "d".repeat(40),
+};
+
+test("a worktree que aponta para o Hermes de produção chama pelo túnel e leva o próprio MCP na tailnet", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+
+  expect(getServerEnv(PRODUCTION_TARGET, () => "100.74.223.111")).toMatchObject({
+    HERMES_URL: "http://127.0.0.1:18642",
+    HERMES_API_KEY: "chave-do-hermes",
+    HERMES_MCP_URL: "http://100.74.223.111:3903/mcp",
+  });
+});
+
+test("sem como dizer o MCP da worktree, o Hermes de produção não é chamado", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("MCP_TOKEN", "");
+
+  expect(() => hermesMcpTarget(getServerEnv(PRODUCTION_TARGET, () => undefined))).toThrow(/Tailscale/);
+  expect(() => hermesMcpTarget(getServerEnv({ ...PRODUCTION_TARGET, MCP_TOKEN: "" }, () => "100.74.223.111"))).toThrow(/MCP_TOKEN/);
+});
+
+test("HERMES_MCP_URL=off desliga a linha do MCP, mesmo com o Hermes no cluster", () => {
+  vi.stubEnv("HERMES_TARGET", "");
+
+  const env = getServerEnv({
+    NODE_ENV: "production",
+    HERMES_URL: "http://hermes.braid.svc.cluster.local:8642",
+    MCP_URL: "http://mcp.braid.svc.cluster.local:3003/mcp",
+    MCP_TOKEN: "d".repeat(40),
+    HERMES_MCP_URL: "off",
+  });
+  expect(env.HERMES_MCP_URL).toBeUndefined();
+  expect(hermesMcpTarget(env)).toBeUndefined();
+});
+
+test("em produção o HERMES_TARGET é ignorado: nem túnel, nem erro", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("MCP_URL", "");
+
+  const env = getServerEnv({ ...PRODUCTION_TARGET, NODE_ENV: "production" }, () => undefined);
+  expect(env.HERMES_URL).toBe("http://127.0.0.1:8642");
+  expect(hermesMcpTarget(env)).toBeUndefined();
 });

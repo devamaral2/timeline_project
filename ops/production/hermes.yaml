@@ -51,6 +51,9 @@ spec:
             - {name: HERMES_DASHBOARD_PORT, value: "9119"}
           envFrom:
             - secretRef: {name: hermes-env}
+            # BRAID_DEV_MCP_TOKEN: assina o MCP de uma worktree, alcancado pela tailnet (ADR 0033). Sem o Secret,
+            # os pedidos de desenvolvimento sao recusados.
+            - secretRef: {name: hermes-dev-route, optional: true}
           ports:
             - {containerPort: 8642}
             - {containerPort: 9119}
