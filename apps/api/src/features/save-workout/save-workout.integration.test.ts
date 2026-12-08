@@ -127,41 +127,29 @@ describe("POST /api/tasks/workout", () => {
     expect((await read(user, `/api/tasks/${first.taskId}`)).kind).toBe("common");
   });
 
-  test("moves only its own task when other tasks also say they create the session", async () => {
+  test("lets another task use the session, never claim it, so resending only moves its own task", async () => {
     const user = newUser();
     const earlier = { startedAt: "2027-02-01T08:00:00.000Z", estimatedFinishAt: "2027-02-01T09:00:00.000Z" };
-    const newTask = async (name: string) =>
-      ((await call("POST", "/api/tasks", { headers: session(user), body: { name, kind: "common", ...earlier } })).json as { taskId: string }).taskId;
-    // Uma já existia quando o treino chegou, a outra nasceu depois; as duas começam antes da tarefa do treino.
-    const older = await newTask("Antiga");
-    await new Promise((resolve) => setTimeout(resolve, 5));
     const first = (await save(user, free)).json as Saved;
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    const newer = await newTask("Nova");
-    for (const taskId of [older, newer]) {
+    const other = ((await call("POST", "/api/tasks", { headers: session(user), body: { name: "Outra", kind: "common", ...earlier } })).json as { taskId: string }).taskId;
+    const link = async (taskId: string, relation: string) => {
       const { revision } = await read(user, `/api/tasks/${taskId}`);
-      const patched = await call("PATCH", `/api/tasks/${taskId}`, {
-        headers: session(user),
-        body: { artifacts: [{ id: first.artifactId, relation: "creates" }], expectedRevision: revision },
-      });
-      expect(patched.status).toBe(204);
-    }
+      return (await call("PATCH", `/api/tasks/${taskId}`, { headers: session(user), body: { artifacts: [{ id: first.artifactId, relation }], expectedRevision: revision } })).status;
+    };
 
-    const again = (await save(user, { ...free, durationSeconds: 1800 })).json as Saved;
+    expect(await link(other, "creates")).toBe(400);
+    expect(await link(other, "uses")).toBe(204);
+    // A tarefa do treino pode ser editada mantendo o vinculo que ja e dela.
+    expect(await link(first.taskId, "creates")).toBe(204);
 
-    expect(again).toEqual({ ...first, artifactCreated: false, taskCreated: false });
+    expect((await save(user, { ...free, durationSeconds: 1800 })).json).toEqual({ ...first, artifactCreated: false, taskCreated: false });
     expect(await read(user, `/api/tasks/${first.taskId}`)).toMatchObject({ estimatedFinishAt: "2027-03-01T10:00:00.000Z" });
-    for (const taskId of [older, newer]) expect(await read(user, `/api/tasks/${taskId}`)).toMatchObject(earlier);
 
-    // Apagada a tarefa do treino, uma anterior ao artefato continua sem ser tomada por ela.
-    for (const taskId of [first.taskId, newer]) {
-      const { revision } = await read(user, `/api/tasks/${taskId}`);
-      expect((await call("DELETE", `/api/tasks/${taskId}?expectedRevision=${revision}`, { headers: session(user) })).status).toBe(204);
-    }
-    const reborn = (await save(user, free)).json as Saved;
-
-    expect(reborn).toMatchObject({ artifactId: first.artifactId, artifactCreated: false, taskCreated: true });
-    expect(await read(user, `/api/tasks/${older}`)).toMatchObject(earlier);
+    // Apagada a tarefa do treino, nasce outra: a que so usa o treino nao e tomada por ela.
+    const { revision } = await read(user, `/api/tasks/${first.taskId}`);
+    expect((await call("DELETE", `/api/tasks/${first.taskId}?expectedRevision=${revision}`, { headers: session(user) })).status).toBe(204);
+    expect((await save(user, free)).json).toMatchObject({ artifactId: first.artifactId, artifactCreated: false, taskCreated: true });
+    expect(await read(user, `/api/tasks/${other}`)).toMatchObject(earlier);
   });
 
   test("uses the project the person already has, ignoring case and accents", async () => {

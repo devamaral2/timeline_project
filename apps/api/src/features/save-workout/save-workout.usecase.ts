@@ -64,7 +64,7 @@ export class SaveWorkoutUseCase {
     const { type, ...data } = input;
     const { startedAt, estimatedFinishAt } = windowOf(input);
     const existing = await this.sessionOf(actor.userId, input);
-    const task = existing ? await this.workoutTaskOf(existing) : undefined;
+    const task = existing ? await this.workoutTaskOf(existing.id) : undefined;
 
     // O nome que a pessoa deu, o projeto para onde ela moveu e quem escreveu no nascimento nao mudam: so os dados e
     // o horario sao substituidos.
@@ -125,15 +125,14 @@ export class SaveWorkoutUseCase {
   }
 
   /**
-   * A tarefa da sessao nasce junto com o artefato. A pessoa pode dizer que outras tambem o criam, e pode trocar o tipo
-   * de qualquer uma: entre as de pessoa que o criam, vale a mais antiga das que nao sao anteriores a ele. O vinculo e
-   * conferido na propria tarefa lida, a mesma da revisao que a gravacao exige.
+   * A tarefa de pessoa que criou o artefato e ainda existe, mesmo com outro tipo. So o `save_workout` liga uma tarefa
+   * como criadora de um treino. O vinculo e conferido na propria tarefa lida, a da revisao que a gravacao exige.
    */
-  private async workoutTaskOf(artifact: Artifact): Promise<Task | undefined> {
-    const links = (await this.linkQuery.linksOf([artifact.id])).get(artifact.id) ?? [];
-    const ids = links.filter((link) => link.relation === "creates" && link.actor === "human").map((link) => link.taskId);
-    return (await this.taskRepository.findByIds(ids))
-      .filter((task) => task.createdAt >= artifact.createdAt && task.artifactLinks.some((link) => link.artifactId === artifact.id && link.relation === "creates"))
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))[0];
+  private async workoutTaskOf(artifactId: string): Promise<Task | undefined> {
+    const links = (await this.linkQuery.linksOf([artifactId])).get(artifactId) ?? [];
+    const linked = links.find((link) => link.relation === "creates" && link.actor === "human");
+    if (!linked) return undefined;
+    const [task] = await this.taskRepository.findByIds([linked.taskId]);
+    return task?.artifactLinks.some((link) => link.artifactId === artifactId && link.relation === "creates") ? task : undefined;
   }
 }
