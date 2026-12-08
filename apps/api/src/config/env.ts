@@ -37,7 +37,7 @@ const serverSchema = z.object({
   // conversa. Sem a URL, vale a porta local do MCP (`MCP_PORT`).
   MCP_URL: z.string().url().optional(),
   // O endereco do MCP que cada pedido ao Hermes leva consigo, visto de onde o Hermes roda (ADR 0033): dentro do
-  // cluster, dentro do Docker local ou pela tailnet.
+  // cluster, dentro do Docker local ou pela tailnet. `off` desliga o envio.
   HERMES_MCP_URL: z.string().url().optional(),
   MCP_TOKEN: z.string().min(32).optional(),
   // O dono que o MCP representa: so ele usa o modo modelo enquanto as ferramentas da agenda estao ligadas.
@@ -63,6 +63,7 @@ export function getServerEnv(
   const nodeEnv = source?.NODE_ENV ?? process.env.NODE_ENV;
   const mcpPort = orUndefined(source?.MCP_PORT ?? process.env.MCP_PORT);
   const productionHermes = read("HERMES_TARGET") === "producao" && nodeEnv !== "production";
+  const explicitHermesMcpUrl = read("HERMES_MCP_URL");
 
   return serverSchema.parse({
     API_PORT: read("API_PORT"),
@@ -74,7 +75,8 @@ export function getServerEnv(
     OPENROUTER_PROCESS_MODEL: read("OPENROUTER_PROCESS_MODEL"),
     OPENROUTER_PROCESS_REASONING: read("OPENROUTER_PROCESS_REASONING"),
     AI_AUTOMATION: read("AI_AUTOMATION"),
-    HERMES_TARGET: read("HERMES_TARGET"),
+    // Em producao a API ignora o alvo: o Hermes dela e sempre o do cluster.
+    HERMES_TARGET: nodeEnv === "production" ? "local" : read("HERMES_TARGET"),
     HERMES_URL: productionHermes ? PRODUCTION_HERMES_TUNNEL_URL : read("HERMES_URL"),
     HERMES_API_KEY: read("HERMES_API_KEY"),
     AGENT_CONFIG_OWNER_USER_ID: read("AGENT_CONFIG_OWNER_USER_ID"),
@@ -82,7 +84,8 @@ export function getServerEnv(
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
     MCP_URL: read("MCP_URL") ?? localMcpUrl(mcpPort),
-    HERMES_MCP_URL: read("HERMES_MCP_URL") ?? (productionHermes
+    // `off` desliga a linha do MCP (o pedido volta ao MCP do `config.yaml` do Hermes) sem novo deploy.
+    HERMES_MCP_URL: explicitHermesMcpUrl === HERMES_MCP_OFF ? undefined : explicitHermesMcpUrl ?? (productionHermes
       ? tailnetMcpUrl(tailnetAddress(), mcpPort)
       : hermesMcpUrl({ nodeEnv, hermesUrl: read("HERMES_URL"), clusterMcpUrl: read("MCP_URL"), mcpPort })),
     MCP_TOKEN: read("MCP_TOKEN"),
@@ -97,6 +100,8 @@ const DEFAULT_MCP_PORT = "3900";
 function localMcpUrl(port: string | undefined): string {
   return `http://127.0.0.1:${port ?? DEFAULT_MCP_PORT}/mcp`;
 }
+
+const HERMES_MCP_OFF = "off";
 
 /** A ponta local do tunel ate a API do Hermes de producao (`ops/local/hermes-api-tunnel.service`). */
 const PRODUCTION_HERMES_TUNNEL_URL = "http://127.0.0.1:18642";

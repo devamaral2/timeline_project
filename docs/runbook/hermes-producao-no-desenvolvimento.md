@@ -67,6 +67,13 @@ Com esta mudança implantada, os pedidos de **produção** também levam a linha
    `braid-mcp: sessão … -> http://mcp.braid.svc.cluster.local:3003/mcp` e a ferramenta precisa responder.
 3. Ao trocar o `MCP_TOKEN` de produção, atualize o Secret `hermes-env` junto: com os dois diferentes, o plugin recusa
    todas as ferramentas `braid`.
+4. Se as ferramentas `braid` de produção falharem por causa da linha (plugin fora do ar, tokens diferentes), ponha
+   `HERMES_MCP_URL=off` na API (o `set env` já recria o pod) e os pedidos voltam ao MCP do `config.yaml`, sem nova
+   imagem. Confira depois do próximo deploy, que reaplica o Deployment:
+
+   ```bash
+   KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid set env deployment/api HERMES_MCP_URL=off
+   ```
 
 ## Desfazer
 

@@ -49,6 +49,7 @@ test("queue config has defaults and bounds concurrency", () => {
 
 test("com o Hermes local, cada pedido leva o MCP da worktree, pelo nome que o container usa", () => {
   vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("HERMES_TARGET", "");
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("MCP_URL", "");
 
@@ -63,6 +64,7 @@ test("com o Hermes local, cada pedido leva o MCP da worktree, pelo nome que o co
 
 test("com o Hermes no cluster, cada pedido leva o MCP de dentro do cluster", () => {
   vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("HERMES_TARGET", "");
 
   expect(
     getServerEnv({
@@ -75,6 +77,7 @@ test("com o Hermes no cluster, cada pedido leva o MCP de dentro do cluster", () 
 
 test("fora desses dois casos o pedido não leva MCP", () => {
   vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("HERMES_TARGET", "");
   vi.stubEnv("MCP_URL", "");
 
   expect(getServerEnv({ NODE_ENV: "production", HERMES_URL: "http://127.0.0.1:8642" }).HERMES_MCP_URL).toBeUndefined();
@@ -107,4 +110,27 @@ test("sem como dizer o MCP da worktree, o Hermes de produção não é chamado",
 
   expect(() => hermesMcpTarget(getServerEnv(PRODUCTION_TARGET, () => undefined))).toThrow(/Tailscale/);
   expect(() => hermesMcpTarget(getServerEnv({ ...PRODUCTION_TARGET, MCP_TOKEN: "" }, () => "100.74.223.111"))).toThrow(/MCP_TOKEN/);
+});
+
+test("HERMES_MCP_URL=off desliga a linha do MCP, mesmo com o Hermes no cluster", () => {
+  vi.stubEnv("HERMES_TARGET", "");
+
+  const env = getServerEnv({
+    NODE_ENV: "production",
+    HERMES_URL: "http://hermes.braid.svc.cluster.local:8642",
+    MCP_URL: "http://mcp.braid.svc.cluster.local:3003/mcp",
+    MCP_TOKEN: "d".repeat(40),
+    HERMES_MCP_URL: "off",
+  });
+  expect(env.HERMES_MCP_URL).toBeUndefined();
+  expect(hermesMcpTarget(env)).toBeUndefined();
+});
+
+test("em produção o HERMES_TARGET é ignorado: nem túnel, nem erro", () => {
+  vi.stubEnv("HERMES_MCP_URL", "");
+  vi.stubEnv("MCP_URL", "");
+
+  const env = getServerEnv({ ...PRODUCTION_TARGET, NODE_ENV: "production" }, () => undefined);
+  expect(env.HERMES_URL).toBe("http://127.0.0.1:8642");
+  expect(hermesMcpTarget(env)).toBeUndefined();
 });
