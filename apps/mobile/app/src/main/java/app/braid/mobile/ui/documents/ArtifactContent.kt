@@ -72,6 +72,7 @@ import app.braid.mobile.domain.artifact.TextData
 import app.braid.mobile.domain.artifact.TrainingData
 import app.braid.mobile.domain.artifact.UnknownData
 import app.braid.mobile.domain.artifact.WorkoutCatalogData
+import app.braid.mobile.domain.artifact.WorkoutSessionData
 import app.braid.mobile.domain.artifact.WorkoutSnapshot
 import app.braid.mobile.domain.artifact.formatDecimal
 import app.braid.mobile.domain.artifact.formatMinutes
@@ -96,8 +97,8 @@ const val MODEL_ESTIMATE_MESSAGE = "Estimativa nutricional gerada por IA."
 /**
  * O conteúdo de um artefato aberto, conforme o tipo, como o `ArtifactContent` do web: texto e roteador em markdown
  * (sem o título repetido na primeira linha), alimento, treino e sono com o número principal em Sans tabular, exercício do
- * catálogo com categoria e situação. É o mesmo componente do detalhe do artefato e do da tarefa. Skill e agente
- * são o arquivo do Hermes (`AgentFileSection`).
+ * catálogo com categoria e situação, caminhada ou corrida, esteira e treino livre no [WorkoutSessionContent]. É o mesmo
+ * componente do detalhe do artefato e do da tarefa. Skill e agente são o arquivo do Hermes (`AgentFileSection`).
  *
  * Notícias, resumo de e-mail e transcrição saem em fichas quando o texto tem títulos (`docs/summary-cards.md`); a
  * nota que é a transcrição de um vídeo da Leitura diária também. Com [embedded] (dentro da tarefa) as fichas são as
@@ -145,6 +146,7 @@ fun ArtifactContent(
                 FactRow("Situação", if (data.active) "Ativo" else "Inativo")
             }
         is AgentFileData -> AgentFileSection(data, modifier)
+        is WorkoutSessionData -> WorkoutSessionContent(artifact.type, data, modifier)
         UnknownData -> Unit
     }
 }
@@ -733,9 +735,9 @@ private fun stageColor(stage: SleepStage): Color =
         SleepStage.Awake -> braidTokens().warning
     }
 
-/** O título de uma seção da noite: a legenda em mono apagada e o fio até a margem. */
+/** O título de uma seção da noite ou do treino do relógio: a legenda em mono apagada e o fio até a margem. */
 @Composable
-private fun NightHeading(title: String) {
+internal fun RuledHeading(title: String) {
     Row(
         Modifier.fillMaxWidth().semantics { heading() },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -786,7 +788,7 @@ private fun SleepStages(
     comparison: SleepComparison,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        NightHeading("Estágios do sono")
+        RuledHeading("Estágios do sono")
         Row(Modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             stages.forEach { share ->
                 Box(
@@ -859,7 +861,7 @@ private fun SleepSignals(
     comparison: SleepComparison,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        NightHeading("Sinais da noite")
+        RuledHeading("Sinais da noite")
         Column {
             HorizontalDivider(color = hairlineColor())
             signals.forEach { signal ->

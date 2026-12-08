@@ -8,6 +8,7 @@ import { summaryCardsFor } from "@/lib/notes/summary-cards";
 import { AgentFileNoteView } from "./AgentFileNoteView";
 import { MealNote, SleepNote, TextBody, TrainingNote } from "./NoteBody";
 import { SummaryCards } from "./SummaryCards";
+import { WorkoutSession } from "./WorkoutSession";
 import styles from "./notes.module.css";
 
 const workoutCategoryLabels = { cardio: "Cardio", strength: "Força", free: "Livre" } as const;
@@ -15,7 +16,8 @@ const workoutCategoryLabels = { cardio: "Cardio", strength: "Força", free: "Liv
 /**
  * O conteúdo do artefato aberto, conforme o tipo. Texto e roteador: o markdown, sem o título repetido na
  * primeira linha. Alimento, treino e sono: os mesmos desenhos do cartão de tarefa. Skill e agente: o arquivo
- * para o qual apontam. Exercício do catálogo: a categoria e a situação.
+ * para o qual apontam. Caminhada ou corrida, esteira e treino livre: o treino do relógio (`WorkoutSession`).
+ * Exercício do catálogo: a categoria e a situação.
  *
  * Notícias, resumo de e-mail e transcrição saem em fichas quando o texto tem títulos
  * (`docs/summary-cards.md`); a nota que é a transcrição de um vídeo da Leitura diária também. Com
@@ -45,6 +47,10 @@ export function ArtifactContent({ artifact, embedded = false }: { artifact: Arti
         </article>
       );
     }
+    case "walking_running":
+    case "treadmill":
+    case "free_training":
+      return <article className={styles.noteCard} aria-label="Conteúdo da nota"><WorkoutSession type={artifact.type} data={artifact.data} /></article>;
     case "skill":
     case "agent":
       return <AgentFileNoteView data={artifact.data} />;

@@ -65,7 +65,8 @@ export const ENTRY_KINDS = ["message", "thought", "trace", "result", "input"] as
 export const ENTRY_ROLES = ["user", "agent"] as const;
 
 export const ARTIFACT_TYPES = [
-  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router",
+  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
+  "walking_running", "treadmill", "free_training", "skill", "agent", "router",
 ] as const;
 /** Os unicos tipos que podem nao ter dono. */
 export const GLOBAL_ARTIFACT_TYPES = ["food", "workout"] as const;

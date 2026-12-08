@@ -43,6 +43,27 @@ const movement: IconNode = [
   ["path", { d: "M7.5 21l4.5-6 4.5 6", key: "legs" }],
 ];
 
+/** Caminhada ou corrida: o trajeto entre a largada e a chegada. */
+const route: IconNode = [
+  ["circle", { cx: "6", cy: "19", r: "2", key: "start" }],
+  ["circle", { cx: "18", cy: "5", r: "2", key: "end" }],
+  ["path", { d: "M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16", key: "path" }],
+];
+
+/** Esteira: a lona vista de lado e o painel. */
+const treadmill: IconNode = [
+  ["path", { d: "M5 16h13a2.5 2.5 0 0 1 0 5H5a2.5 2.5 0 0 1 0-5z", key: "belt" }],
+  ["path", { d: "M16 16l3-12h-5", key: "console" }],
+  ["path", { d: "M6.5 18.5h.01", key: "roller-l" }],
+  ["path", { d: "M16.5 18.5h.01", key: "roller-r" }],
+];
+
+/** Treino livre: o coração com o pulso. */
+const pulse: IconNode = [
+  ["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z", key: "heart" }],
+  ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27", key: "beat" }],
+];
+
 /** Roteador: a bússola. */
 const compass: IconNode = [
   ["circle", { cx: "12", cy: "12", r: "8.5", key: "rim" }],
@@ -69,7 +90,7 @@ const chat: IconNode = [
   ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "bubble" }],
 ];
 
-export const typeIconNodes = { plate, moonStar, barbell, movement, compass, newspaper, letter, chat } as const;
+export const typeIconNodes = { plate, moonStar, barbell, movement, compass, newspaper, letter, chat, route, treadmill, pulse } as const;
 
 /** Os traçados de um desenho, para dentro de um `<svg>` que já define grade e traço. */
 export function TypeIconPaths({ node }: { node: IconNode }): ReactNode {
@@ -85,5 +106,8 @@ export const NewspaperIcon = createLucideIcon("newspaper", newspaper);
 export const LetterIcon = createLucideIcon("letter", letter);
 /** Resumo de WhatsApp: o balão de conversa. */
 export const ChatIcon = createLucideIcon("chat", chat);
+export const RouteIcon = createLucideIcon("workout-route", route);
+export const TreadmillIcon = createLucideIcon("treadmill", treadmill);
+export const PulseIcon = createLucideIcon("heart-pulse-workout", pulse);
 /** Transcrição: o ícone do YouTube, o mesmo traço dos outros. */
 export const YoutubeIcon = Youtube;

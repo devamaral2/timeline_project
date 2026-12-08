@@ -515,7 +515,7 @@
 .chatLog { list-style: none; margin: 0 0 8px; padding: 20px 0 0; display: flex; flex-direction: column; gap: 18px; min-width: 0; font-size: 15px; line-height: 24px; }
 .chatBubble { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .chatBubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chatBubble[data-role="user"] { margin: 0 -16px; padding: 12px 16px; background: var(--soft); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); font-size: 14.5px; line-height: 22px; }
+.chatBubble[data-role="user"] { max-width: none; margin: 0 -16px; padding: 12px 16px; background: var(--soft); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); font-size: 14.5px; line-height: 22px; }
 .chatReview { margin: -6px -10px 0 0; }
 .chatReview > fieldset { display: flex; min-width: 0; margin: 0; padding: 0; border: 0; justify-content: flex-end; gap: 4px; }
 .chatMark { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--faint); cursor: pointer; transition: color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }

@@ -1,0 +1,31 @@
+{
+  "id": "doc-free",
+  "name": "Treino livre",
+  "schemaVersion": 1,
+  "global": false,
+  "derived": false,
+  "tags": [
+    "treino"
+  ],
+  "revision": 1,
+  "createdAt": "2027-03-02T12:00:00.000Z",
+  "updatedAt": "2027-03-02T12:00:00.000Z",
+  "type": "free_training",
+  "data": {
+    "startedAt": "2027-03-02T18:00:00-03:00",
+    "durationSeconds": 3725,
+    "calories": 300,
+    "avgHeartRateBpm": 130,
+    "maxHeartRateBpm": 170,
+    "minHeartRateBpm": 80,
+    "hrZoneSeconds": [
+      1,
+      725,
+      1500,
+      1000,
+      450,
+      49
+    ],
+    "aerobicTrainingEffect": 2.5
+  }
+}

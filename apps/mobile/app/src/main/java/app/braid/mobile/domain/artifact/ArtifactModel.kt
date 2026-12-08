@@ -14,6 +14,9 @@ fun artifactTypeLabel(type: ArtifactType): String =
         ArtifactType.Food -> "Refeição"
         ArtifactType.Sleep -> "Sono"
         ArtifactType.Training -> "Treino"
+        ArtifactType.WalkingRunning -> "Caminhada ou corrida"
+        ArtifactType.Treadmill -> "Esteira"
+        ArtifactType.FreeTraining -> "Treino livre"
         ArtifactType.Workout -> "Exercício"
         ArtifactType.Skill -> "Skill"
         ArtifactType.Agent -> "Agente"
@@ -45,6 +48,9 @@ private val TYPE_HUES: Map<String, Double> =
         "food" to 72.0,
         "sleep" to 287.8,
         "training" to 134.8,
+        "walking_running" to 134.8,
+        "treadmill" to 232.5,
+        "free_training" to 38.0,
         "workout" to 232.5,
         "skill" to 212.0,
         "agent" to 187.8,

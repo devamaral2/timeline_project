@@ -105,12 +105,34 @@ fun artifactRowFacts(
                 figure = minutes.takeIf { it > 0 }?.let { formatMinutes(it) },
             )
         }
+        is WorkoutSessionData -> workoutSessionFacts(plain, artifact.type, data)
         is WorkoutCatalogData ->
             plain.copy(support = listOf(ArtifactRowPart(data.category.code, ArtifactRowPartStyle.Mono)), tags = emptyList())
         is AgentFileData -> agentFileFacts(plain, data, updated)
         is TextData, UnknownData -> plain
     }
 }
+
+/** Com distância, a linha leva os km e, na segunda linha, o ritmo; sem ela, a duração e a frequência média. */
+private fun workoutSessionFacts(
+    plain: ArtifactRowFacts,
+    type: ArtifactType,
+    data: WorkoutSessionData,
+): ArtifactRowFacts {
+    val distance = data.distanceMeters?.takeIf { type != ArtifactType.FreeTraining && it > 0 }
+    if (distance != null) {
+        val pace = workoutPaceSeconds(distance, data.durationSeconds)
+        val support = listOf(ArtifactRowPart("${workoutKilometres(distance)} km", ArtifactRowPartStyle.Mono))
+        val paced = listOfNotNull(pace?.let { ArtifactRowPart("${workoutClock(it.toDouble())} /km") })
+        return plain.copy(support = support + paced)
+    }
+    val minutes = roundHalfUp(data.durationSeconds / SECONDS_PER_MINUTE)
+    val support = listOf(ArtifactRowPart(formatMinutes(minutes), ArtifactRowPartStyle.Mono))
+    val heart = listOfNotNull(data.avgHeartRateBpm?.let { ArtifactRowPart("FC média ${formatDecimal(roundHalfUp(it))}") })
+    return plain.copy(support = support + heart)
+}
+
+private const val SECONDS_PER_MINUTE = 60.0
 
 private fun foodFacts(
     plain: ArtifactRowFacts,

@@ -22,8 +22,11 @@ import app.braid.mobile.domain.artifact.TrainingData
 import app.braid.mobile.domain.artifact.UnknownData
 import app.braid.mobile.domain.artifact.WorkoutCatalogData
 import app.braid.mobile.domain.artifact.WorkoutCategory
+import app.braid.mobile.domain.artifact.WorkoutRange
+import app.braid.mobile.domain.artifact.WorkoutSessionData
 import app.braid.mobile.domain.artifact.WorkoutSet
 import app.braid.mobile.domain.artifact.WorkoutSnapshot
+import app.braid.mobile.domain.artifact.WorkoutSplit
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskKind
@@ -111,6 +114,51 @@ data class SleepDataDto(
     val awakeMinutes: Double? = null,
     val restingHeartRateBpm: Double? = null,
     val awakenings: Int? = null,
+)
+
+@Serializable
+data class WorkoutRangeDto(
+    val average: Double,
+    val min: Double,
+    val max: Double,
+)
+
+@Serializable
+data class WorkoutSplitDto(
+    val distanceMeters: Double,
+    val durationSeconds: Double,
+    val heartRateBpm: Double? = null,
+    val calories: Double? = null,
+    val cadenceSpm: Double? = null,
+)
+
+/** O treino do relógio dos três tipos: `walkingRunningDataSchema`, o mais completo; os outros usam menos campos. */
+@Serializable
+data class WorkoutSessionDataDto(
+    val startedAt: String,
+    val finishedAt: String? = null,
+    val durationSeconds: Double,
+    val calories: Double? = null,
+    val avgHeartRateBpm: Double? = null,
+    val maxHeartRateBpm: Double? = null,
+    val minHeartRateBpm: Double? = null,
+    val hrZoneSeconds: List<Double>? = null,
+    val aerobicTrainingEffect: Double? = null,
+    val anaerobicTrainingEffect: Double? = null,
+    val trainingLoad: Double? = null,
+    val distanceMeters: Double? = null,
+    val avgSpeedKmh: Double? = null,
+    val maxSpeedKmh: Double? = null,
+    val cadenceSpm: Double? = null,
+    val maxCadenceSpm: Double? = null,
+    val steps: Double? = null,
+    val strideLengthMeters: Double? = null,
+    val groundContactMs: WorkoutRangeDto? = null,
+    val verticalOscillationCm: WorkoutRangeDto? = null,
+    val verticalRatioPercent: WorkoutRangeDto? = null,
+    val splits: List<WorkoutSplitDto>? = null,
+    /** Pares `[latitude, longitude]`. */
+    val route: List<List<Double>>? = null,
 )
 
 @Serializable
@@ -267,6 +315,8 @@ private fun decodeData(
             }
         ArtifactType.Training -> BraidJson.decodeFromJsonElement(TrainingDataDto.serializer(), data).toDomain()
         ArtifactType.Food -> BraidJson.decodeFromJsonElement(FoodDataDto.serializer(), data).toDomain()
+        ArtifactType.WalkingRunning, ArtifactType.Treadmill, ArtifactType.FreeTraining ->
+            BraidJson.decodeFromJsonElement(WorkoutSessionDataDto.serializer(), data).toDomain()
         ArtifactType.Unknown -> unknownData(data)
     }
 
@@ -275,6 +325,38 @@ private fun unknownData(data: JsonElement): ArtifactData {
     val body = (data as? JsonObject)?.get("body") as? JsonPrimitive
     return if (body != null && body.isString) TextData(body.content) else UnknownData
 }
+
+private fun WorkoutSessionDataDto.toDomain() =
+    WorkoutSessionData(
+        startedAt = parseInstant(startedAt),
+        finishedAt = finishedAt?.let(::parseInstant),
+        durationSeconds = durationSeconds,
+        calories = calories,
+        avgHeartRateBpm = avgHeartRateBpm,
+        maxHeartRateBpm = maxHeartRateBpm,
+        minHeartRateBpm = minHeartRateBpm,
+        hrZoneSeconds = hrZoneSeconds,
+        aerobicTrainingEffect = aerobicTrainingEffect,
+        anaerobicTrainingEffect = anaerobicTrainingEffect,
+        trainingLoad = trainingLoad,
+        distanceMeters = distanceMeters,
+        avgSpeedKmh = avgSpeedKmh,
+        maxSpeedKmh = maxSpeedKmh,
+        cadenceSpm = cadenceSpm,
+        maxCadenceSpm = maxCadenceSpm,
+        steps = steps,
+        strideLengthMeters = strideLengthMeters,
+        groundContactMs = groundContactMs?.toDomain(),
+        verticalOscillationCm = verticalOscillationCm?.toDomain(),
+        verticalRatioPercent = verticalRatioPercent?.toDomain(),
+        splits =
+            splits?.map {
+                WorkoutSplit(it.distanceMeters, it.durationSeconds, it.heartRateBpm, it.calories, it.cadenceSpm)
+            },
+        route = route?.map { (latitude, longitude) -> latitude to longitude },
+    )
+
+private fun WorkoutRangeDto.toDomain() = WorkoutRange(average, min, max)
 
 private fun TrainingDataDto.toDomain() = TrainingData(workouts = workouts.map { it.toDomain() }, caloriesBurned = caloriesBurned)
 
@@ -320,4 +402,7 @@ private fun FoodDataDto.toDomain() =
         quantity = quantity,
     )
 
-private fun parseInstant(value: String): Instant = OffsetDateTime.parse(value).toInstant()
+/** O contrato aceita qualquer número de casas de segundo; o `OffsetDateTime` só até nove. */
+private val EXTRA_FRACTION = Regex("""(\.\d{9})\d+""")
+
+private fun parseInstant(value: String): Instant = OffsetDateTime.parse(value.replace(EXTRA_FRACTION, "$1")).toInstant()

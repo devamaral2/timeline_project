@@ -33,6 +33,18 @@
       "actor": "human"
     },
     {
+      "type": "walking_running",
+      "actor": "human"
+    },
+    {
+      "type": "treadmill",
+      "actor": "human"
+    },
+    {
+      "type": "free_training",
+      "actor": "human"
+    },
+    {
       "type": "workout",
       "actor": "human"
     },

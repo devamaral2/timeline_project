@@ -4,7 +4,7 @@ import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "..
 import type { ArtifactDto, SleepData, SleepPreviousNight } from "@repo/contracts";
 import { shiftDayKey } from "@repo/timeline";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
-import { isSharedArtifactType, isSharedTask } from "../../api-core/shared-visibility";
+import { isSharedArtifactType, isSharedTask, withoutRoute } from "../../api-core/shared-visibility";
 
 /** A noite anterior que ainda vale como comparativo: no máximo 7 dias antes desta. */
 const PREVIOUS_NIGHT_MAX_GAP_DAYS = 7;
@@ -30,7 +30,7 @@ export class GetArtifactUseCase {
     const projectId = artifact.projectId ?? "";
     const project = (await this.projects.byIds([projectId])).get(projectId);
     const dto = toArtifactDto(artifact, actor.shared ? links.filter(isSharedTask) : links, project);
-    if (dto.type !== "sleep") return dto;
+    if (dto.type !== "sleep") return actor.shared ? withoutRoute(dto) : dto;
     return { ...dto, previousNight: await this.previousNightOf(artifact) };
   }
 

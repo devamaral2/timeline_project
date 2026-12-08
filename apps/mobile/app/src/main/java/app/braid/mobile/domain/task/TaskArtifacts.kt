@@ -6,6 +6,7 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.TEXT_BODY_ARTIFACT_TYPES
 import app.braid.mobile.domain.artifact.TextData
+import app.braid.mobile.domain.artifact.WORKOUT_SESSION_ARTIFACT_TYPES
 
 /** A relação de um artefato com a tarefa, como a API a guarda; a tela mostra o [code] como está. */
 enum class ArtifactRelation(
@@ -137,10 +138,11 @@ fun artifactPositions(relations: List<ArtifactRelation>): List<Int?> {
 
 /**
  * Os tipos cujo conteúdo aparece inteiro dentro da tarefa: o texto livre (nota, notícias, resumo de e-mail e transcrição),
- * o roteador, o alimento, o treino e o sono. Skill e agente ficam só no cabeçalho (o arquivo do Hermes tem leitura e edição
+ * o roteador, o alimento, o treino, o sono e os treinos do relógio. Skill e agente ficam só no cabeçalho (o arquivo do Hermes tem leitura e edição
  * no detalhe do artefato), e o exercício do catálogo também.
  */
-private val INLINE_TYPES = TEXT_BODY_ARTIFACT_TYPES + setOf(ArtifactType.Food, ArtifactType.Training, ArtifactType.Sleep)
+private val INLINE_TYPES =
+    TEXT_BODY_ARTIFACT_TYPES + setOf(ArtifactType.Food, ArtifactType.Training, ArtifactType.Sleep) + WORKOUT_SESSION_ARTIFACT_TYPES
 
 /** O cartão do artefato na tarefa tem conteúdo embaixo da linha (que a seta recolhe)? Um tipo desconhecido, só se o dado traz um texto. */
 fun hasInlineContent(artifact: Artifact): Boolean =

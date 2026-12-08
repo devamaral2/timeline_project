@@ -111,6 +111,36 @@
       "entityType": null
     },
     {
+      "type": "walking_running",
+      "global": false,
+      "entityType": null
+    },
+    {
+      "type": "walking_running",
+      "global": true,
+      "entityType": null
+    },
+    {
+      "type": "treadmill",
+      "global": false,
+      "entityType": null
+    },
+    {
+      "type": "treadmill",
+      "global": true,
+      "entityType": null
+    },
+    {
+      "type": "free_training",
+      "global": false,
+      "entityType": null
+    },
+    {
+      "type": "free_training",
+      "global": true,
+      "entityType": null
+    },
+    {
       "type": "workout",
       "global": false,
       "entityType": null

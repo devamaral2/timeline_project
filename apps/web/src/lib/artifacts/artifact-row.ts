@@ -1,4 +1,5 @@
 import type { AgentTaskStatus, ArtifactDto } from "@repo/contracts";
+import { workoutClock, workoutKilometres, workoutPaceSeconds } from "@/lib/artifacts/workout-session";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { visibleRowTags } from "@/lib/tasks/card-text";
 import { formatDecimal, formatMinutes } from "@/lib/tasks/task-detail-format";
@@ -59,6 +60,21 @@ export function artifactRowFacts(artifact: ArtifactDto, now: Date): ArtifactRowF
         support: names ? [when, { text: names, style: "fill" }] : [when],
         figure: minutes > 0 ? formatMinutes(minutes) : null,
       };
+    }
+    case "walking_running":
+    case "treadmill":
+    case "free_training": {
+      // Com distância, a linha leva os km e, na segunda linha, o ritmo; sem ela, a duração e a frequência média.
+      const distance = artifact.type === "free_training" ? undefined : artifact.data.distanceMeters;
+      if (distance && distance > 0) {
+        const pace = workoutPaceSeconds(distance, artifact.data.durationSeconds);
+        const support: ArtifactRowPart[] = [{ text: `${workoutKilometres(distance)} km`, style: "mono" }];
+        return { ...plain, support: pace === null ? support : [...support, { text: `${workoutClock(pace)} /km` }] };
+      }
+      const minutes = Math.round(artifact.data.durationSeconds / 60);
+      const heart = artifact.data.avgHeartRateBpm;
+      const support: ArtifactRowPart[] = [{ text: formatMinutes(minutes), style: "mono" }];
+      return { ...plain, support: heart === undefined ? support : [...support, { text: `FC média ${formatDecimal(Math.round(heart))}` }] };
     }
     case "workout":
       return { ...plain, support: [{ text: artifact.data.category, style: "mono" }], tags: [] };

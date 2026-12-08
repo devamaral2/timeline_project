@@ -113,6 +113,10 @@ const documents = [
       ],
     },
   }),
+  // Os treinos do relógio (ADR 0035), um de cada tipo, com valores inventados.
+  artifact({ id: "doc-walking-running", name: "Caminhada", type: "walking_running", data: { activity: "walking", startedAt: "2026-09-12T07:00:00-03:00", durationSeconds: 5400 } }),
+  artifact({ id: "doc-treadmill", name: "Esteira", type: "treadmill", data: { startedAt: "2026-09-13T07:00:00-03:00", durationSeconds: 1800, distanceMeters: 3000 } }),
+  artifact({ id: "doc-free-training", name: "Treino livre", type: "free_training", data: { startedAt: "2026-09-14T07:00:00-03:00", durationSeconds: 1500, avgHeartRateBpm: 118 } }),
   artifact({ id: "doc-workout", name: "Corrida", type: "workout", global: true, data: { code: "running", category: "cardio", active: true } }),
   artifact({ id: "doc-skill", name: "Pesquisar", type: "skill", data: { path: "hermes/skills/pesquisar/SKILL.md", hash: "abc", missing: false, description: "Pesquisa na web" } }),
   artifact({ id: "doc-agent", name: "Planejador", type: "agent", data: { path: "hermes/agents/planejador.md", hash: "def", missing: true } }),
