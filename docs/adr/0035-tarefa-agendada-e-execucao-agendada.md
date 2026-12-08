@@ -90,3 +90,31 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   MCP não diz de que pedido veio a chamada do Hermes, a API recusa a criação vinda do MCP enquanto houver execução
   aberta no Hermes. Fica de fora o que o Hermes fizer depois de o app dar a execução por encerrada (cancelada,
   interrompida ou estourado o tempo) e o agendador próprio dele, que só a instrução do turno proíbe.
+
+## Medição do chat no modelo real (#313)
+
+Despacho e agente de agendamento medidos com o JEV e com o modelo que o chat manda por padrão
+(`claude-haiku-5-5`, esforço médio), com a tela `agenda` e sem gravar nada. Conjuntos: 30 pedidos de agendamento (6 deles
+separados do ajuste) e 40 mensagens que não podem virar tarefa agendada (8 separadas).
+
+Com o texto original, o pedido de agendamento ia com frequência ao Hermes porque `query` ou `write` também respondiam
+`yes`; a resposta "me lembra de ligar pro médico amanhã às 9" a uma pergunta do agendamento virava tarefa agendada; e
+"todo dia 8 da manhã" era lido como o dia 8 do mês. As três perguntas e o agente passaram a separar pelo critério de
+quem age (o assistente ou a própria pessoa). A certeza mínima não mudou.
+
+Despacho e agente juntos (rota certa e agendamento certo), antes e depois do ajuste principal:
+
+| Conjunto | Antes | Depois |
+| --- | --- | --- |
+| Pedidos usados no ajuste (24 frases, duas execuções) | 30 de 48 | 40 de 48 |
+| Pedidos separados (6 frases, uma execução) | 2 de 6 | 4 de 6 |
+| Respostas a uma pergunta do agendamento (9 frases, duas execuções) | 16 de 18 | 18 de 18 |
+
+Depois disso o agente não mudou, e as perguntas do despacho tiveram dois ajustes menores, conferidos só no JEV. O
+primeiro, na pergunta `schedule`, em todas as frases, uma vez: 25 de 30 pedidos de agendamento. O último, que só
+acrescentou casos de `yes` em `query` e `write`, em 38 frases, uma vez. Nenhuma das 40 mensagens que não podem virar
+tarefa agendada virou, em nenhuma execução.
+
+Ainda vão ao Hermes pedidos de agendamento perto da certeza mínima, alguns mudando de lado entre execuções ("dia 15 de
+cada mês, revisa minhas assinaturas", "me avisa todo dia meio-dia quantas calorias já comi", "agenda aí pra você"). E
+uma consulta piorou: "faz um relatório da minha semana agora" ia ao agente de consulta e passou a ir ao Hermes.

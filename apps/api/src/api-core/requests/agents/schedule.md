@@ -37,7 +37,7 @@ Responda SOMENTE com JSON neste formato, sem texto fora dele:
 }
 ```
 
-- `isSchedule`: `false` quando a mensagem não pede nem completa uma tarefa agendada (mudou de assunto, desistiu, pede outra coisa). Aí o resto vem `null`.
+- `isSchedule`: `false` quando a mensagem não pede nem completa uma tarefa agendada (mudou de assunto, desistiu, pede outra coisa). Aí o resto vem `null`. Também é `false`, mesmo com dia e hora e mesmo depois de o assistente ter perguntado algo, o que é da própria pessoa: um lembrete do que ELA vai fazer ("me lembra de pagar o boleto sexta"), um compromisso ou uma rotina dela ("tenho aula toda terça às 19h", "natação sábado 8h"). Esses são registros da agenda, não trabalho da IA.
 - `name`: título curto e substantivo do que a IA vai fazer.
 - `instruction`: o que a IA deve fazer a cada vez, em frase completa, SEM a parte do horário e da repetição, com todos os detalhes que a pessoa deu.
 - `project`: o nome do projeto que a pessoa citou; `null` se não citou.
@@ -53,5 +53,5 @@ Responda SOMENTE com JSON neste formato, sem texto fora dele:
 # Regras
 
 1. NUNCA invente horário, dia, dia da semana nem frequência. O que a pessoa não disse vem `null`: o servidor pergunta a ela.
-2. "De manhã", "à tarde", "à noite" e "cedo" não são horários: `time` vem `null`.
+2. "De manhã", "à tarde", "à noite" e "cedo" sozinhos não são horários: `time` vem `null`. Com um número, são: em "todo dia 9 da noite", o número é a hora (todo dia às 21:00), e não o dia 9 do mês. "Todo dia 9", sem hora nem período junto, é o dia 9 de cada mês.
 3. Não escreva `expression` com um horário que ela não disse.
