@@ -96,7 +96,7 @@ internal class ChatStore(
             return
         }
         fixed = FixedConversation(id, mode, model)
-        commit { it.copy(taskId = id, conversationModel = model) }
+        commit { it.copy(taskId = id, conversationModel = model, conversationRoute = ConversationRoute(mode)) }
     }
 
     /** "Falando com Sonnet 5.5": a escolha é a do pedido; sem ela (um pedido antigo), a atual. */

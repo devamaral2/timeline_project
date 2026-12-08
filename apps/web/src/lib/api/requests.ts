@@ -1,4 +1,6 @@
 import type {
+  ClaudeCommandDto,
+  ClaudeCommandsDto,
   ConversationSkipReviewDto,
   ModelOptionsDto,
   RequestDto,
@@ -19,6 +21,7 @@ export const requestsRoutes = {
   sendHermesMessage: "POST /api/requests/hermes",
   sendModelMessage: "POST /api/requests/model",
   getModelOptions: "GET /api/requests/model/options",
+  getClaudeCommands: "GET /api/requests/model/claude-code/commands",
   startVoiceRequest: "POST /api/requests/voice",
   getRequest: "GET /api/requests/{requestId}",
   listRequests: "GET /api/requests",
@@ -110,6 +113,20 @@ export async function getModelOptions(): Promise<ModelOptionsDto> {
     return await apiRequest<ModelOptionsDto>("GET", "/api/requests/model/options");
   } catch (error) {
     if (error instanceof ApiRequestError && error.kind === "not_found") throw new ModelOffError();
+    throw error;
+  }
+}
+
+/**
+ * Os comandos `/` do Claude Code da assinatura (ADR 0037): nativos, skills e comandos de plugins que a conversa do
+ * app aceita. Com o provedor desligado neste ambiente (ou sem login na assinatura), a API responde 404: lista vazia.
+ */
+export async function getClaudeCommands(): Promise<ClaudeCommandDto[]> {
+  try {
+    const response = await apiRequest<ClaudeCommandsDto>("GET", "/api/requests/model/claude-code/commands");
+    return response.commands ?? [];
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.kind === "not_found") return [];
     throw error;
   }
 }

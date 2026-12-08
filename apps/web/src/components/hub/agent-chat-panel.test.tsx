@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RequestDto, TaskDto } from "@repo/contracts";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { advanceRequest, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { transcriptionArea } from "@/test/fake-api/transcription";
 import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
@@ -289,6 +290,36 @@ test("an unknown slash command is just a message", async () => {
   expect(screen.queryByRole("list", { name: "Comandos" })).not.toBeInTheDocument();
   expect(onCommand).not.toHaveBeenCalled();
   await waitFor(() => expect(requestPosts()[0]?.body).toMatchObject({ text: "/xyz o que é isso?" }));
+});
+
+test("with the Claude subscription chosen the slash list adds Claude Code commands: Enter or Tab completes, the whole name sends", async () => {
+  const modelOptions = modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] });
+  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions }), transcriptionArea] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({ current: { provider: "claude_code", model: "default", effort: "medium" }, models: {} }));
+  onTestFinished(() => window.localStorage.removeItem(MODEL_SELECTION_KEY));
+  render(<Harness onCommand={vi.fn()} />);
+  const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+
+  fireEvent.change(textbox, { target: { value: "/" } });
+  const commands = screen.getByRole("list", { name: "Comandos" });
+  // Os do app primeiro, depois os do Claude Code (quando a lista chega da API).
+  await waitFor(() => expect(within(commands).getAllByRole("button")).toHaveLength(9));
+  expect(within(commands).getAllByRole("button")[5]).toHaveTextContent("/contextVisualize current context usage");
+
+  fireEvent.change(textbox, { target: { value: "/comp" } });
+  fireEvent.keyDown(textbox, { key: "Tab" });
+  expect(textbox).toHaveValue("/compact ");
+
+  fireEvent.change(textbox, { target: { value: "/cont" } });
+  fireEvent.keyDown(textbox, { key: "Enter" });
+  expect(textbox).toHaveValue("/context ");
+  expect(screen.queryByRole("list", { name: "Comandos" })).not.toBeInTheDocument();
+
+  fireEvent.keyDown(textbox, { key: "Enter" });
+  const modelPosts = () => api.calls.filter((call) => call.method === "POST" && call.pathname === "/api/requests/model");
+  await waitFor(() => expect(modelPosts()[0]?.body).toMatchObject({ text: "/context", model: { provider: "claude_code", model: "default" } }));
+  expect(requestPosts()).toHaveLength(0);
 });
 
 test("while a request runs the send button becomes the one that cancels it in the API", async () => {

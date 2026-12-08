@@ -1,6 +1,6 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { modelModeEnabled, selectionProblem } from "../../api-core/requests/model-catalog";
-import { modelAgendaOwner } from "../../api-core/requests/model-config";
+import { modelOwnerFor } from "../../api-core/requests/model-config";
 import { startModelRequestBody } from "../../api-core/requests/request-input.schemas";
 import type { RequestOperations } from "../../api-core/requests/request-operations";
 import { NotFoundError } from "../../common/http-errors";
@@ -28,7 +28,7 @@ export function startModelRequestRoute(requests: Pick<RequestOperations, "startM
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       const problem = await selectionProblem(parsed.data.model);
       if (problem) throw new InvalidInputError(problem);
-      return requests.startModel(parsed.data, actor, modelAgendaOwner());
+      return requests.startModel(parsed.data, actor, modelOwnerFor(parsed.data.model));
     },
   };
 }

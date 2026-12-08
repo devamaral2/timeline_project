@@ -10,6 +10,7 @@ import app.braid.mobile.domain.chat.HERMES_ENTER_TEXT
 import app.braid.mobile.domain.chat.HERMES_OFF_TEXT
 import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
+import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelEnterText
 import app.braid.mobile.domain.chat.parseChatCommand
 import app.braid.mobile.domain.chat.providerOf
@@ -27,6 +28,16 @@ import app.braid.mobile.domain.transcription.TranscriptionRepository
 import app.braid.mobile.domain.transcription.TranscriptionText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+/**
+ * O que a mensagem fora de um modo já fixou antes de esperar as opções: a escolha de modelo que decidiu a rota (nula: sem
+ * escolha) e a conversa em que ela foi escrita (nula: uma nova). O pedido leva as duas, sem ler o seletor nem a conversa da
+ * tela de novo: uma conversa aberta durante a espera não recebe a mensagem.
+ */
+internal class ChosenSelection(
+    val selection: ModelSelection?,
+    val session: String?,
+)
 
 /**
  * Enviar uma mensagem: o comando (`/hermes`, `/app`, `/modelo`...) ou o link de vídeo que ela é, ou o pedido que ela abre na
@@ -86,6 +97,8 @@ internal class ChatSender(
         if (command is ChatModeCommand.Hermes) store.commit { it.copy(agentMode = ChatAgent.Hermes) }
 
         val agent = mutableState.value.agentMode
+        // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
+        val sentEpoch = epoch
         following += id
         store.commit { it.copy(messages = it.messages + ChatMessage.User(id, trimmed), pending = ChatPending(id, null)) }
         // O link de um vídeo do YouTube sozinho, em qualquer modo, vai direto ao pedido de transcrição (spec #39).
@@ -96,7 +109,7 @@ internal class ChatSender(
                 command is ChatModeCommand.Model -> enterModelMode(id, command.provider, command.text)
                 command is ChatModeCommand.Hermes -> runAgent(ChatAgent.Hermes, id, command.text ?: trimmed)
                 agent != null -> runAgent(agent, id, trimmed)
-                else -> runRequest(id, trimmed)
+                else -> sendOutsideMode(id, trimmed, sentEpoch)
             }
         }
         if (recovering) deferred += run else run()
@@ -104,23 +117,62 @@ internal class ChatSender(
     }
 
     /**
+     * A mensagem fora de um modo: com a assinatura do Claude escolhida (ADR 0037) ela vai ao Claude Code pela rota do modelo,
+     * porque o assistente da agenda não roda nele; senão, ao assistente. A conversa que já era do assistente segue nele. A
+     * escolha é lida depois das opções: a primeira mensagem pode sair antes de o chat as ter lido. Não liga o modo modelo. O
+     * painel do assistente do celular ([ChatUiState.agendaAssistantOnly]) fica sempre no assistente. Uma só escolha decide a
+     * rota e vai no pedido: a da conversa do modelo (deixada com `/app`) ou, numa nova, a do seletor.
+     */
+    fun sendOutsideMode(
+        id: String,
+        text: String,
+        sentEpoch: Int = epoch,
+    ) {
+        if (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null) return runRequest(id, text, sentEpoch)
+        // A conta que escreveu e a conversa em que escreveu: a conta que entrar, ou a conversa que abrir, enquanto as opções
+        // são lidas não recebe a mensagem.
+        val user = userId ?: return
+        val session = sessionId
+        val fixedModel = store.fixedFor(ChatAgent.Model)?.model
+        scope.launch {
+            val chosen = ChosenSelection(fixedModel ?: models.selectionForRequest(), session)
+            if (userId != user) return@launch
+            if (isClaudeCode(chosen.selection)) {
+                runAgent(ChatAgent.Model, id, text, sentEpoch, chosen)
+            } else {
+                runRequest(id, text, sentEpoch, chosen)
+            }
+        }
+    }
+
+    /**
      * Abre o pedido na API (o id da mensagem é o `clientMessageId`), com a escolha de modelo que o campo mostra, e o
      * acompanha até o fim. Um envio antes de as opções chegarem espera por elas; sem o modo modelo neste ambiente (ou sem
-     * rede) o pedido vai sem escolha.
+     * rede) o pedido vai sem escolha. [sentEpoch] é a conversa em que a mensagem foi escrita; [chosen], a escolha que
+     * quem decidiu a rota já resolveu.
      */
     fun runRequest(
         id: String,
         text: String,
+        sentEpoch: Int = epoch,
+        chosen: ChosenSelection? = null,
     ) {
         val user = userId ?: return
-        val sent = epoch
+        val sent = sentEpoch
+        // A conversa em que a mensagem foi escrita e o modelo dela, lidos antes de esperar as opções.
+        val session = if (chosen != null) chosen.session else sessionId
+        val continued = if (chosen != null) null else store.fixedFor(null)
         scope.launch {
             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
-            val continued = store.fixedFor(null)
-            val selection = if (continued != null) continued.model else models.selectionForRequest()
+            val selection =
+                when {
+                    chosen != null -> chosen.selection
+                    continued != null -> continued.model
+                    else -> models.selectionForRequest()
+                }
             val requestId =
                 try {
-                    repository.start(user, text, sessionId, id, selection)
+                    repository.start(user, text, session, id, selection)
                 } catch (failure: ChatRequestException) {
                     follower.fail(id, failure.failure)
                     return@launch
@@ -182,26 +234,31 @@ internal class ChatSender(
     /**
      * A mensagem a um agente de modo: vira um pedido na rota dele, com o id da mensagem (reenviar não abre outro) e a
      * sessão; no modo modelo, com a escolha atual de provedor, modelo e esforço. Com o agente desligado a API responde
-     * 404: o chat avisa e sai do modo.
+     * 404: o chat avisa e sai do modo. [sentEpoch] é a conversa em que a mensagem foi escrita.
      */
     fun runAgent(
         agent: ChatAgent,
         id: String,
         text: String,
+        sentEpoch: Int = epoch,
+        chosen: ChosenSelection? = null,
     ) {
         val user = userId ?: return
-        val sent = epoch
+        val sent = sentEpoch
+        // A conversa e o modelo dela são lidos antes de esperar as opções: a mensagem fora de um modo já os traz ([chosen]).
+        val session = if (chosen != null) chosen.session else sessionId
+        val fixedModel = if (chosen != null) chosen.selection else store.fixedFor(ChatAgent.Model)?.model
         scope.launch {
             var selection: ModelSelection? = null
             val request =
                 try {
                     when (agent) {
                         ChatAgent.Local -> error("O chat local só se lê: o app não o continua.")
-                        ChatAgent.Hermes -> repository.sendHermes(user, text, sessionId, id)
+                        ChatAgent.Hermes -> repository.sendHermes(user, text, session, id)
                         ChatAgent.Model -> {
                             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
-                            selection = store.fixedFor(ChatAgent.Model)?.model ?: models.picker().selection
-                            repository.sendModel(user, text, sessionId, id, requireNotNull(selection))
+                            selection = fixedModel ?: models.picker().selection
+                            repository.sendModel(user, text, session, id, requireNotNull(selection))
                         }
                     }
                 } catch (failure: Exception) {

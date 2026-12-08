@@ -38,6 +38,17 @@ const serverSchema = z.object({
   MCP_TOKEN: z.string().min(32).optional(),
   // O dono que o MCP representa: so ele usa o modo modelo enquanto as ferramentas da agenda estao ligadas.
   MCP_OWNER_USER_ID: z.string().min(1).optional(),
+  // Claude Code com a assinatura (ADR 0037): o provedor `claude_code` do modo modelo roda o `claude` desta maquina,
+  // com o login dela. Ligado fora de producao; `off` desliga, `on` liga em qualquer ambiente. Sem diferenciar
+  // maiusculas; um valor que nao e nenhum dos dois desliga, em vez de impedir a API de subir.
+  BRAID_CLAUDE_CODE: z
+    .preprocess((value) => (typeof value === "string" ? value.trim().toLowerCase() : value), z.enum(["off", "on"]).catch("off"))
+    .optional(),
+  // O executavel (sem valor, o `claude` do PATH) e a pasta em que cada conversa trabalha (sem valor,
+  // `~/Documents/projects` quando existe, senao a pasta pessoal).
+  BRAID_CLAUDE_EXECUTABLE: z.string().min(1).default("claude"),
+  BRAID_CLAUDE_CWD: z.string().min(1).optional(),
+  NODE_ENV: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -78,6 +89,10 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     }),
     MCP_TOKEN: read("MCP_TOKEN"),
     MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
+    BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
+    BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
+    BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
+    NODE_ENV: read("NODE_ENV"),
   });
 }
 

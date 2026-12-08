@@ -1,4 +1,5 @@
 import type { AgentTraceDto, ModelEffort, ModelProvider, ModelSelection } from "@repo/contracts";
+import { artifactModelOf } from "../../domain/artifacts/value-objects/artifact-model";
 import type { AgendaToolSession, AgendaToolSpec, AgendaTools, ToolOutcome } from "./agenda-tools";
 import { ModelTraceTracker, emptyUsage, type ModelUsage } from "./model-trace";
 
@@ -146,7 +147,7 @@ export class ModelAgent implements ModelChat {
     let session: AgendaToolSession | undefined;
     try {
       // O que este turno criar na agenda sai assinado por quem respondeu.
-      const writer = { provider: selection.provider, model: selection.model };
+      const writer = artifactModelOf(selection.provider, selection.model);
       session = this.config.tools ? await this.config.tools.open(combined, writer) : undefined;
     } catch (error) {
       // Sem o MCP o turno nao comeca: a agenda faz parte do modo, e responder sem ela enganaria o usuario.

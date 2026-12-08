@@ -4,7 +4,8 @@ import type { ReactNode, SVGProps } from "react";
 /**
  * As marcas dos provedores do modo modelo, numa cor só (a do texto), para os quadrados da folha da escolha. Os
  * desenhos são os oficiais: Anthropic e OpenAI vêm do SVG Logos (gilbarbara/logos, CC0) e o OpenRouter do Simple
- * Icons (CC0). As marcas são dos seus donos; aqui só nomeiam quem atende o pedido.
+ * Icons (CC0). As marcas são dos seus donos; aqui só nomeiam quem atende o pedido. O Claude Code da assinatura (ADR
+ * 0036) não usa marca: é o prompt de terminal, um desenho genérico, para não repetir o "A" da Anthropic ao lado.
  */
 
 interface Mark {
@@ -43,6 +44,17 @@ const MARKS: Record<ModelProvider, Mark> = {
       <path d="M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z" />
     ),
   },
+  claude_code: {
+    viewBox: "0 0 24 24",
+    width: 24,
+    height: 24,
+    paths: (
+      <>
+        <path d="M3.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4L8.58 12 3.3 6.7a1 1 0 0 1 0-1.4Z" />
+        <path d="M12 17a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2h-7a1 1 0 0 1-1-1Z" />
+      </>
+    ),
+  },
 };
 
 /** O nome de cada provedor, para o nome acessível da marca fora do seletor. */
@@ -50,6 +62,7 @@ export const providerNames: Record<ModelProvider, string> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   openrouter: "OpenRouter",
+  claude_code: "Claude (assinatura)",
 };
 
 /** A marca de um provedor, na cor do texto de quem a contém. Quem a usa dá o nome acessível (o botão). */

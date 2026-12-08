@@ -78,6 +78,12 @@ interface ChatRepository {
     /** Os provedores, os modelos e a escolha padrão deste ambiente. Sem provedor com chave, sobe [ModelOffException]. */
     suspend fun modelOptions(): ModelOptions
 
+    /**
+     * Os comandos `/` do Claude Code da assinatura (ADR 0037): nativos, skills e comandos de plugins que a conversa do app
+     * aceita. Com o provedor desligado neste ambiente (ou sem login na assinatura) a API responde 404: lista vazia.
+     */
+    suspend fun claudeCommands(): List<ClaudeCommand>
+
     suspend fun request(id: String): AgentRequest
 
     /** Os pedidos do usuário, do mais novo para o mais antigo, sem o rastro. */

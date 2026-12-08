@@ -157,6 +157,7 @@ internal class ChatConversations(
                 taskId = id,
                 conversation = OpenedConversation(id, view.title, view.model, local),
                 conversationModel = view.model,
+                conversationRoute = ConversationRoute(shownMode),
                 review = view.reviewChoice,
                 // Um turno em andamento segue como um recém-enviado: o passo vai na linha de status.
                 pending =
@@ -243,6 +244,7 @@ internal class ChatConversations(
                 taskId = null,
                 conversation = null,
                 conversationModel = null,
+                conversationRoute = null,
                 review = null,
                 savingReview = false,
             )

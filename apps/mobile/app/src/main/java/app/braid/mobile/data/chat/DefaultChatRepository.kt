@@ -12,6 +12,7 @@ import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.data.requests.toDto
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.HermesOffException
 import app.braid.mobile.domain.request.ModelOffException
@@ -76,6 +77,14 @@ class DefaultChatRepository
             offWhenMissing {
                 // Uma resposta sem padrão legível é a de um servidor que este app não entende: o modo não liga.
                 call { api.modelOptions().toDomain() } ?: throw ModelOffException()
+            }
+
+        override suspend fun claudeCommands(): List<ClaudeCommand> =
+            try {
+                call { api.claudeCommands().commands.map { it.toDomain() } }
+            } catch (failure: ChatRequestException) {
+                // O provedor desligado neste ambiente (ou sem login na assinatura): nenhum comando, e a mensagem com `/` segue.
+                if ((failure.cause as? HttpException)?.code() == HTTP_NOT_FOUND) emptyList() else throw failure
             }
 
         /** Sem nenhum provedor com chave a API responde 404 antes de ler o corpo; o chat o trata como modo desligado. */

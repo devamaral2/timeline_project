@@ -476,6 +476,13 @@
 .chatCommands strong { font-size: 14px; font-weight: 600; }
 .chatCommands small { font-size: 12px; color: var(--muted); }
 .chatCommands code { flex-shrink: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--brand-accent); }
+/* Com o Claude Code da assinatura a lista ganha os comandos dele (dezenas): ela rola em vez de empurrar a conversa. */
+.chatCommands { grid-template-columns: minmax(0, 1fr); max-height: min(52vh, 440px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+/* As colunas nao crescem com a descricao: a linha longa termina em reticencias. */
+.chatCommands [data-source="claude"] > span { grid-template-columns: minmax(0, 1fr); }
+.chatCommands [data-source="claude"] strong { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.chatCommands [data-source="claude"] small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chatCommands [data-source="claude"] code { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 
 /* O campo do Hermes no pe do chat (o desenho e o de `components/detail/entity-ai-edit-bar.module.css`);
    aqui so a posicao e a janela livre anexada: tracejada, na cor da marca. */

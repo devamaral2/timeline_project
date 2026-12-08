@@ -1,8 +1,16 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import type { RequestOperations } from "../../api-core/requests/request-operations";
 import { startModelRequestRoute } from "./start-model-request.route";
+
+// O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
+vi.mock("../../infrastructure/claude-code/claude-code-probe", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../infrastructure/claude-code/claude-code-probe")>()),
+  claudeCodeProbe: {
+    status: async () => ({ available: true, subscription: "max", models: [{ id: "default", name: "Padrão do Claude Code" }], commands: [] }),
+  },
+}));
 
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
@@ -74,4 +82,36 @@ test.each([
   expect((await post(app, payload)).status).toBe(400);
   expect(startModel).not.toHaveBeenCalled();
   await app.close();
+});
+
+describe("o Claude Code da assinatura (ADR 0037)", () => {
+  const claude = { ...body, model: { provider: "claude_code", model: "default", effort: "medium" } };
+  const noKeys = () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENROUTER_API_KEY", "");
+    vi.stubEnv("BRAID_CLAUDE_CODE", "on");
+  };
+
+  test("so o dono desta maquina usa, mesmo sem as ferramentas da agenda ligadas", async () => {
+    noKeys();
+    vi.stubEnv("MCP_TOKEN", "");
+    vi.stubEnv("MCP_OWNER_USER_ID", "dono");
+    const { app, startModel } = setup();
+
+    expect((await post(app, claude)).status).toBe(202);
+    // `startModel` recusa com 403 quem nao e o dono passado aqui.
+    expect(startModel).toHaveBeenCalledWith(expect.objectContaining(claude), { userId: "owner-1" }, "dono");
+    await app.close();
+  });
+
+  test("sem o dono configurado o provedor nao liga e a rota responde 404", async () => {
+    noKeys();
+    vi.stubEnv("MCP_OWNER_USER_ID", "");
+    const { app, startModel } = setup();
+
+    expect((await post(app, claude)).status).toBe(404);
+    expect(startModel).not.toHaveBeenCalled();
+    await app.close();
+  });
 });

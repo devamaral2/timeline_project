@@ -1,6 +1,6 @@
 import type {
-  RequestDto, RequestTurnDto, StartModelRequestInput, StartEditRequestInput, StartHermesRequestInput, StartRequestInput,
-  StartVoiceRequestInput,
+  ModelSelection, RequestDto, RequestTurnDto, StartModelRequestInput, StartEditRequestInput, StartHermesRequestInput,
+  StartRequestInput, StartVoiceRequestInput,
 } from "@repo/contracts";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { FoodGenerationPayload } from "../../domain/ports";
@@ -52,6 +52,16 @@ export interface RequestWorkers {
 }
 
 /** Registra os handlers da fila dos pedidos e expoe o que o transporte precisa: iniciar, acompanhar e cancelar. */
+/**
+ * A escolha que um pedido por passos guarda. O Claude Code da assinatura so conversa (ADR 0037): os passos rodam no
+ * modelo do servidor, e o pedido nao guarda essa escolha. Sem ela, o despacho nao entrega um pedido de configuracao ao
+ * Claude Code (`request.model ?? padrao`), o artefato sai assinado pelo modelo que escreveu e a resposta nao diz que foi
+ * o Claude Code.
+ */
+function stepsModel(selection: ModelSelection | undefined): ModelSelection | undefined {
+  return selection?.provider === "claude_code" ? undefined : selection;
+}
+
 export class RequestOperations {
   private started = false;
 
@@ -156,12 +166,13 @@ export class RequestOperations {
     await this.assertSession(input.sessionId, actor);
     // `fallback: <pedido>`: o pedido guarda so o pedido e o despacho pula o JEV, direto ao Hermes.
     const forced = parseFallbackCommand(input.text);
+    const model = stepsModel(input.model);
     const { requestId } = await this.store.start({
       kind: "chat", userId: input.userId, route: "steps", text: forced ?? input.text, context: input.context,
       sessionId: input.sessionId, clientMessageId: input.clientMessageId, job: REQUEST_JOBS.dispatch,
       ...(forced ? { forceFallback: true } : {}),
       // A escolha do usuario fica no pedido: os agentes dos passos rodam com ela.
-      ...(input.model ? { model: input.model } : {}),
+      ...(model ? { model } : {}),
       ...(input.projectId ? { projectId: input.projectId } : {}),
     });
     return requestId;
@@ -175,12 +186,13 @@ export class RequestOperations {
   async startEdit(input: StartEditRequestInput, actor: AuthenticatedUser): Promise<string> {
     this.assertSelf(input.userId, actor);
     if (input.entityType === "skill_artifact" || input.entityType === "agent_artifact") assertConfigOwner(actor);
+    const model = stepsModel(input.model);
     const { requestId } = await this.store.start({
       userId: input.userId, route: "steps", text: input.text,
       context: { screen: "detail", entityId: input.entityId },
       target: { entityType: input.entityType, entityId: input.entityId },
       job: REQUEST_JOBS.editTarget,
-      ...(input.model ? { model: input.model } : {}),
+      ...(model ? { model } : {}),
     });
     return requestId;
   }

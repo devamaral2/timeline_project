@@ -139,6 +139,17 @@ describe("iniciar um pedido", () => {
     expect((await operations.view(id, actor)).model).toEqual(SELECTION);
   });
 
+  test("o Claude Code da assinatura nao fica num pedido por passos: os passos rodam no modelo do servidor (ADR 0037)", async () => {
+    const { store, operations } = setup();
+    const claude = { provider: "claude_code", model: "default", effort: "medium" } as const;
+    const id = await operations.start({ userId: "user-1", text: "me lembra de ligar amanhã", model: claude }, actor);
+    expect(store.require(id).model).toBeUndefined();
+    expect((await operations.view(id, actor)).model).toBeUndefined();
+    const edit = await operations.startEdit(
+      { userId: "user-1", text: "mude para 19h", entityType: "task", entityId: "01H0TASK", model: claude }, actor);
+    expect(store.require(edit).model).toBeUndefined();
+  });
+
   test("o pedido que foi ao Hermes nao mostra a escolha: quem respondeu foi o modelo dele", async () => {
     const { store, operations } = setup();
     const id = await operations.start({ userId: "user-1", text: "pesquise um voo", model: SELECTION }, actor);

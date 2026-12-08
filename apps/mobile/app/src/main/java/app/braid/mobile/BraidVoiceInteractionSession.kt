@@ -87,7 +87,8 @@ class BraidVoiceInteractionSession(
                         }
                 },
             )
-        val model = provider[ChatViewModel::class.java]
+        // O painel mostra um cartão por registro criado: a mensagem fica no assistente da agenda, mesmo com o Claude Code escolhido.
+        val model = provider[ChatViewModel::class.java].apply { keepOnAgendaAssistant() }
         val records = provider[AssistantRecordsViewModel::class.java]
         chat = model
 

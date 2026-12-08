@@ -13,6 +13,9 @@ internal object ChatIcons {
             SvgPart("M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"),
         )
 
+    /** O `Terminal` do lucide: a linha de um comando do Claude Code da assinatura na barra "/". */
+    val terminal = listOf(SvgPart("M12 19h8"), SvgPart("m4 17 6-6-6-6"))
+
     val bell = listOf(SvgPart("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"), SvgPart("M10.3 21a1.94 1.94 0 0 0 3.4 0"))
     val settings =
         listOf(

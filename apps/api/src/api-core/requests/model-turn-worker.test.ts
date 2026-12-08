@@ -1,8 +1,9 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { expect, test, vi } from "vitest";
+import type { ClaudeCodeChat, ClaudeCodeTurnInput } from "../../infrastructure/claude-code/claude-code-agent";
 import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
 import { RetryableJobError } from "../../infrastructure/jobs/jobs.service";
-import { MODEL_OFF_MESSAGE, ModelTurnWorker } from "./model-turn-worker";
+import { CLAUDE_CODE_INTERRUPTED_MESSAGE, CLAUDE_CODE_OWNER_ONLY_MESSAGE, MODEL_OFF_MESSAGE, ModelTurnWorker } from "./model-turn-worker";
 import { toRequestDto } from "./request-view";
 import { InMemoryRequestStore } from "./testing/in-memory-request-store";
 
@@ -132,4 +133,71 @@ test("falha definitiva termina o pedido com o ultimo rastro; a que a fila repete
   const retried = setup(async () => { throw new RetryableJobError("429"); });
   await expect(retried.run()).rejects.toBeInstanceOf(RetryableJobError);
   expect(retried.store.require("01NEXT").status).toBe("running");
+});
+
+const CLAUDE = { provider: "claude_code", model: "default", effort: "medium" } as const;
+
+function claudeSetup(claudeCode?: ClaudeCodeChat) {
+  const store = new InMemoryRequestStore();
+  store.seed({ id: "01CHAT", prompt: "/context", kind: "chat", route: "model", status: "queued", model: CLAUDE, turnId: "t1" });
+  const agent = { chat: vi.fn(async () => ({ text: "nao devia", trace: trace("done") })) };
+  const progress = vi.fn(async () => {});
+  const worker = new ModelTurnWorker(store, agent, () => NOW, claudeCode);
+  return { store, agent, run: () => worker.run("01CHAT", { signal: new AbortController().signal, progress }) };
+}
+
+test("com a assinatura do Claude o turno vai ao Claude Code, sem historico; a sessao dele fica na conversa e o turno seguinte a retoma", async () => {
+  const claudeCode = {
+    owner: "user-1",
+    chat: vi.fn(async (input: ClaudeCodeTurnInput) => {
+      await input.onSession?.("sess-1");
+      return { text: "Contexto: 12%", trace: trace("done") };
+    }),
+  };
+  const { store, agent, run } = claudeSetup(claudeCode);
+
+  await run();
+
+  expect(agent.chat).not.toHaveBeenCalled();
+  const first = claudeCode.chat.mock.calls[0]?.[0];
+  expect(first).toMatchObject({ selection: CLAUDE, text: "/context", context: expect.stringContaining("2026-11-18T14:30:00-03:00") });
+  expect(first?.context).toContain("Claude Code");
+  expect(first).not.toHaveProperty("resume");
+  expect(store.require("01CHAT")).toMatchObject({ status: "completed", answer: "Contexto: 12%", claudeSessionId: "sess-1" });
+
+  Object.assign(store.require("01CHAT"), { status: "queued", prompt: "e agora?", turnId: "t2" });
+  await run();
+  expect(claudeCode.chat.mock.calls[1]?.[0]).toMatchObject({ text: "e agora?", resume: "sess-1" });
+});
+
+test("sem o Claude Code neste ambiente a escolha dele termina com o aviso, sem cair no outro provedor", async () => {
+  const { store, agent, run } = claudeSetup();
+  await run();
+  expect(agent.chat).not.toHaveBeenCalled();
+  expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "unavailable", answer: MODEL_OFF_MESSAGE });
+});
+
+test("o turno do Claude Code de outra pessoa (nao o dono desta maquina) falha sem chegar ao claude", async () => {
+  const claudeCode = { owner: "dono", chat: vi.fn(async () => ({ text: "nao devia", trace: trace("done") })) };
+  const { store, agent, run } = claudeSetup(claudeCode);
+
+  await run();
+
+  expect(claudeCode.chat).not.toHaveBeenCalled();
+  expect(agent.chat).not.toHaveBeenCalled();
+  expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "forbidden", answer: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
+});
+
+test("o turno do Claude Code que volta da fila ja rodando (a API reiniciou) termina sem repetir; o que nem comecou roda", async () => {
+  const claudeCode = { owner: "user-1", chat: vi.fn(async () => ({ text: "ok", trace: trace("done") })) };
+  const { store, run } = claudeSetup(claudeCode);
+  store.require("01CHAT").status = "running";
+
+  await run();
+  expect(claudeCode.chat).not.toHaveBeenCalled();
+  expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "internal", answer: CLAUDE_CODE_INTERRUPTED_MESSAGE });
+
+  Object.assign(store.require("01CHAT"), { status: "starting", turnId: "t2" });
+  await run();
+  expect(claudeCode.chat).toHaveBeenCalledOnce();
 });

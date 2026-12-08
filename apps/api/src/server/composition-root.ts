@@ -47,6 +47,7 @@ import { deliverTranscriptionRoute } from "../features/deliver-transcription/del
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
+import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
 import { GetRecurrenceUseCase } from "../features/get-recurrence/get-recurrence.usecase";
 import { getRequestRoute } from "../features/get-request/get-request.route";
@@ -371,6 +372,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
       getModelOptionsRoute(),
+      getClaudeCodeCommandsRoute(),
       listRequestsRoute(requestOperations),
       startRequestRoute(requestOperations),
       startEditRequestRoute(requestOperations),

@@ -20,6 +20,7 @@ import { deleteRecurrenceOperation } from "../features/delete-recurrence/delete-
 import { deleteTaskOperation } from "../features/delete-task/delete-task.route";
 import { getArtifactOperation } from "../features/get-artifact/get-artifact.route";
 import { getModelOptionsOperation } from "../features/get-model-options/get-model-options.route";
+import { getClaudeCodeCommandsOperation } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceOperation } from "../features/get-recurrence/get-recurrence.route";
 import { getRequestOperation } from "../features/get-request/get-request.route";
 import { getTaskOperation } from "../features/get-task/get-task.route";
@@ -103,6 +104,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   updateRecurrenceOperation,
   deleteRecurrenceOperation,
   getModelOptionsOperation,
+  getClaudeCodeCommandsOperation,
   listRequestsOperation,
   startRequestOperation,
   startEditRequestOperation,

@@ -25,8 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -42,8 +45,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -235,6 +240,11 @@ fun HermesComposer(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = FieldShape
+    // O texto trocado de fora (um comando completado na barra "/", a fala transcrita) leva o cursor ao fim, como o campo do web;
+    // o que a pessoa digita mantém o cursor e a composição do teclado.
+    var field by remember { mutableStateOf(TextFieldValue(draft.text, TextRange(draft.text.length))) }
+    val value = if (field.text == draft.text) field else TextFieldValue(draft.text, TextRange(draft.text.length))
+    SideEffect { if (value != field) field = value }
     Column(
         modifier
             .hermesRise(rise, role)
@@ -252,8 +262,11 @@ fun HermesComposer(
             horizontalArrangement = Arrangement.spacedBy(if (pill) 4.dp else 2.dp),
         ) {
             BasicTextField(
-                value = draft.text,
-                onValueChange = draft.onChange,
+                value = value,
+                onValueChange = { next ->
+                    field = next
+                    if (next.text != draft.text) draft.onChange(next.text)
+                },
                 enabled = draft.enabled,
                 maxLines = MAX_DRAFT_LINES,
                 interactionSource = interaction,

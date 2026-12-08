@@ -231,7 +231,7 @@ export const artifactTaskLinkSchema = z.object({
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
 }).strict();
 
-const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter"]);
+const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
 const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
 
 const artifactBase = {
@@ -694,6 +694,16 @@ export const agentTraceSchema = z.object({
     fields: z.array(agentTraceFieldSchema).optional(),
     sections: z.array(z.object({ title: z.string(), text: z.string(), code: z.boolean().optional() }).strict()).optional(),
     raw: z.unknown().optional(),
+  }).strict()),
+}).strict();
+
+export const claudeCommandsSchema = z.object({
+  commands: z.array(z.object({
+    name: z.string(),
+    description: z.string(),
+    argumentHint: z.string(),
+    aliases: z.array(z.string()).optional(),
+    source: z.enum(["builtin", "custom"]),
   }).strict()),
 }).strict();
 

@@ -40,3 +40,10 @@ export async function retitle(database: Db, requestId: string, from: string, to:
     RETURNING id`);
   return changed.rows.length > 0;
 }
+
+/** A sessao do Claude Code da conversa (ADR 0037), no `data` dela: so a conversa guarda, e so o ultimo id vale. */
+export async function setClaudeSession(database: Db, requestId: string, sessionId: string): Promise<void> {
+  await database.execute(sql`
+    UPDATE tasks SET data = ${jsonMerge(sql.raw("data"), { claudeSessionId: sessionId })}
+    WHERE id = ${requestId} AND actor = 'agent' AND deleted_at IS NULL`);
+}
