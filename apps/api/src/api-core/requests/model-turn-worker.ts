@@ -60,7 +60,7 @@ export class ModelTurnWorker {
           ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
           ...(request.kind === "cron_run" ? [SCHEDULED_RUN_NOTE] : []),
         ].join("\n"),
-        // Uma rotina nao cria rotinas (ADR 0035): a ferramenta de agendar sai do turno de uma execucao.
+        // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao.
         ...(request.kind === "cron_run" ? { withheldTools: [SCHEDULED_TASK_TOOL] } : {}),
         signal: context.signal,
         onTrace: (trace) => {

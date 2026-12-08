@@ -59,7 +59,7 @@ export type Expected = "one" | "many";
 /**
  * As perguntas de sim ou nao do JEV de entrada, uma por destino: `query` e a consulta ao banco, `write` a criacao
  * e a atualizacao de entidades, `config` a configuracao do app, que vai ao modo modelo, e `schedule` o pedido de que a
- * IA faca algo sozinha num horario (a tarefa agendada, ADR 0035), que nao e perguntado ao atender uma execucao. Sem
+ * IA faca algo sozinha num horario (a tarefa agendada, ADR 0036), que nao e perguntado ao atender uma execucao. Sem
  * nenhum `yes`, o pedido e uma tarefa de agente e vai ao Hermes.
  *
  * As duas ultimas valem so numa conversa (`chat`) e so a rota por passos as responde, sem o Hermes e sem MCP: pedir

@@ -13,7 +13,7 @@ date: 2026-11-27
 > `KINDS_OUTSIDE_EXECUTION_DRAWER`); terminada (`completed`, `failed` ou `interrupted`), cai em Finalizadas. Só usa os
 > status `running`, `completed`, `failed` e `interrupted`.
 >
-> Nota ([ADR 0035](./0035-tarefa-agendada-e-execucao-agendada.md)): o que esta ADR chama de "execução agendada (`cron`)" é
+> Nota ([ADR 0036](./0036-tarefa-agendada-e-execucao-agendada.md)): o que esta ADR chama de "execução agendada (`cron`)" é
 > hoje a **tarefa agendada**; a execução é o tipo `cron_run`, sem situação, fora da gaveta de execução e de todas as
 > gavetas da lista. O status da tarefa agendada não segue a tabela de transições, e a de uma única vez já terminada vai
 > para Finalizadas.

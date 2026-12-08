@@ -67,7 +67,7 @@ const SAVED_CONTENT_CARDS = [
 const DEPLOY_CARDS = [
   card({ id: "task-23", name: "Deploy braid 14/09/2026 11:00:00", actor: "agent", kind: "deploy", status: "running", startedAt: "2026-09-14T14:00:00.000Z" }),
 ];
-/** A execução agendada (ADR 0035) tem horário e nunca entra na agenda; a tarefa agendada (`task-15`) também não. */
+/** A execução agendada (ADR 0036) tem horário e nunca entra na agenda; a tarefa agendada (`task-15`) também não. */
 const SCHEDULED_RUN_CARDS = [
   card({ id: "task-24", name: "Backup de ontem", actor: "agent", kind: "cron_run", status: "completed", startedAt: "2026-09-14T02:00:00.000Z", parentTaskId: "task-15" }),
 ];

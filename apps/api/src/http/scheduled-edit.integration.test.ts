@@ -2,7 +2,7 @@ import type { Schedule } from "@repo/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { newUser, NEW_TASK, NOTHING, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
-/** Editar a tarefa agendada (spec #305, ADR 0035) pela API em HTTP, com o relogio controlado. */
+/** Editar a tarefa agendada (spec #305, ADR 0036) pela API em HTTP, com o relogio controlado. */
 
 /** O relogio da API: cada teste o leva ate onde precisa. */
 let now: Date;

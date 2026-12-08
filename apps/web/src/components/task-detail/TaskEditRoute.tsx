@@ -70,7 +70,7 @@ export function TaskEditRoute({ userId, taskId }: { userId: string; taskId: stri
   if (state === "missing") return frame(<DetailMessage alert>Tarefa não encontrada.</DetailMessage>);
   if (state === "error") return frame(<DetailMessage alert>Não foi possível carregar a tarefa. Tente novamente.</DetailMessage>);
   if (state === "loading" || !task) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
-  // A tarefa agendada é a única de agente que a pessoa edita (ADR 0035).
+  // A tarefa agendada é a única de agente que a pessoa edita (ADR 0036).
   if (task.kind === "cron" && task.schedule) return <ScheduledTaskEditView task={task} schedule={task.schedule} onLeave={leave} />;
   if (task.actor === "agent") return frame(<DetailMessage>Esta tarefa é do agente e não se edita aqui.</DetailMessage>);
 

@@ -3,13 +3,13 @@ import { expect, test } from "vitest";
 import { API_MIGRATIONS_DIR } from "../database/api-database";
 
 /**
- * A migration `0017_execucao_agendada` reconstroi a tabela `tasks` para o CHECK aceitar o tipo `cron_run` (ADR 0035),
+ * A migration `0018_execucao_agendada` reconstroi a tabela `tasks` para o CHECK aceitar o tipo `cron_run` (ADR 0036),
  * sem situacao e fora da agenda: nada do que ja existia pode se perder, e os seis indices voltam. A execucao que ja
  * existia como subtarefa `cron` de uma `cron` passa ao tipo novo.
  */
 test("a migration do tipo cron_run mantem as tarefas e os indices, e a execucao antiga troca de tipo", () => {
   const migrations = loadMigrations(API_MIGRATIONS_DIR);
-  const index = migrations.findIndex((migration) => migration.name.startsWith("0017_"));
+  const index = migrations.findIndex((migration) => migration.name.startsWith("0018_"));
   expect(index).toBeGreaterThan(0);
   const db = new DatabaseSync(":memory:");
   migrateDatabase(db, { migrations: migrations.slice(0, index) });

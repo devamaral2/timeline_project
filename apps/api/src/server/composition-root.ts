@@ -158,7 +158,7 @@ export interface ApiRuntime {
   jobs: JobsService;
   /** O registro unico dos handlers dos pedidos. */
   requestOperations: RequestOperations;
-  /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0035). */
+  /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0036). */
   dueScheduledTasks: RunDueScheduledTasksUseCase;
   /** O servico unico das skills e agentes como arquivos (ADR 0005). */
   agentFiles: AgentFilesService;
@@ -179,7 +179,7 @@ export interface CreateApiRuntimeOptions {
   logger?: LogSink;
   bodyLimit?: number;
   /**
-   * O relogio do agendamento (ADR 0035), controlado nos testes: diz o que venceu e de quando conta a nova tentativa.
+   * O relogio do agendamento (ADR 0036), controlado nos testes: diz o que venceu e de quando conta a nova tentativa.
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
@@ -227,7 +227,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     const scheduledTasks = new SqliteScheduledTasks(database);
     const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, requestClock);
-    // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0035).
+    // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
     const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
     const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
     const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
@@ -373,7 +373,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startHermesRequestRoute(requestOperations),
       startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
-      // A tarefa agendada (ADR 0035): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
+      // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       createScheduledTaskRoute(createScheduledTask, () => isScheduledRunOnHermes(database)),
       getScheduledTaskRoute(getScheduledTask),
       updateScheduledTaskRoute(updateScheduledTask),

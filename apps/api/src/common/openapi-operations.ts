@@ -587,7 +587,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Cria uma tarefa agendada",
     description:
-      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0035). Pede a mesma permissão de um pedido ao assistente. A tarefa nasce aguardando a primeira execução. Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
+      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0036). Pede a mesma permissão de um pedido ao assistente. A tarefa nasce aguardando a primeira execução. Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
     body: "CreateScheduledTaskInput",
     success: { status: 201, description: "A tarefa agendada foi criada.", schema: "CreatedTask" },
     errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: "Já há 20 tarefas agendadas ativas, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },

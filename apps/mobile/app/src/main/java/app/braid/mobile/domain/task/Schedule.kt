@@ -1,6 +1,6 @@
 package app.braid.mobile.domain.task
 
-/** Como a tarefa agendada (ADR 0035) repete; [code] é o nome do contrato. */
+/** Como a tarefa agendada (ADR 0036) repete; [code] é o nome do contrato. */
 enum class ScheduleMode(
     val code: String,
 ) {

@@ -75,7 +75,7 @@ test.each(["preparing", "queued", "starting", "running", "waiting", "awaiting_tr
   },
 );
 
-// Só a de uma única vez chega a um status final (ADR 0035).
+// Só a de uma única vez chega a um status final (ADR 0036).
 test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"])(
   "a tarefa agendada que acabou (%s) vai para Finalizadas",
   (status) => {

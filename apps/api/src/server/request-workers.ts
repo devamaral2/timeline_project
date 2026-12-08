@@ -151,7 +151,7 @@ export interface RequestOperationsDeps {
   transcribe?: Pick<RequestTranscriptionUseCase, "execute">;
   /** Pôr a conversa num projeto e mandá-la para revisão, na rota por passos, sem o Hermes (ADR 0026). */
   conversation?: ConversationActions;
-  /** A criação da tarefa agendada pedida no chat: o mesmo caso de uso do formulário (ADR 0035). */
+  /** A criação da tarefa agendada pedida no chat: o mesmo caso de uso do formulário (ADR 0036). */
   createScheduledTask?: Pick<CreateScheduledTaskUseCase, "execute">;
 }
 

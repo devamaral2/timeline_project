@@ -3,7 +3,7 @@ import { dayKeyOf, shiftDayKey, shortDate } from "./format-date";
 import { weekdayIndexOf } from "./week";
 
 /**
- * A regra do agendamento da tarefa agendada (ADR 0035): o que falta preencher, a frase que a descreve e os proximos
+ * A regra do agendamento da tarefa agendada (ADR 0036): o que falta preencher, a frase que a descreve e os proximos
  * instantes. Dia e hora sao de relogio no fuso do agendamento; o resultado sao instantes. Funcoes puras, sem rede.
  */
 

@@ -4,7 +4,7 @@ import app.braid.mobile.domain.project.Project
 import java.time.Instant
 
 /*
- * A tarefa agendada (`cron`, ADR 0035) e as execuções dela (`cron_run`), que são subtarefas: o que o detalhe lê de uma
+ * A tarefa agendada (`cron`, ADR 0036) e as execuções dela (`cron_run`), que são subtarefas: o que o detalhe lê de uma
  * vez e os textos que o app tira disso (port de `apps/web/src/lib/tasks/scheduled-task.ts`).
  */
 

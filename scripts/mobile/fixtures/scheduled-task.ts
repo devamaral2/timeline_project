@@ -1,5 +1,5 @@
 /**
- * Fixtures da tarefa agendada (ADR 0035, tickets 314 e 315): as saídas da regra dos horários de `@repo/timeline`
+ * Fixtures da tarefa agendada (ADR 0036, tickets 314 e 315): as saídas da regra dos horários de `@repo/timeline`
  * (`scheduleError`, `scheduleProblem`, `scheduleLabel`, `nextRuns`, `defaultSchedule`) e das funções do web (nomes de
  * status, "Tentativa n de 4", o agendamento editado e a frase de cada recusa), as respostas da API que o detalhe da
  * tarefa agendada e o da execução leem e o corpo que a criação e a edição mandam, validados pelos schemas do contrato.

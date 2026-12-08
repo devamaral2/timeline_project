@@ -6,7 +6,7 @@ import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { AgentTaskStatus, Task } from "../../domain";
 
 /**
- * A tarefa agendada (`cron`, ADR 0035): o agendamento, o proximo instante devido e a nova tentativa pendente moram em
+ * A tarefa agendada (`cron`, ADR 0036): o agendamento, o proximo instante devido e a nova tentativa pendente moram em
  * `tasks.data`, junto com a tarefa, e cada vez que ela roda e uma `cron_run` subtarefa dela.
  */
 

@@ -11,7 +11,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /*
- * Port de `packages/timeline/src/schedule.ts` (ADR 0035): o que falta preencher no agendamento, a frase que o descreve e
+ * Port de `packages/timeline/src/schedule.ts` (ADR 0036): o que falta preencher no agendamento, a frase que o descreve e
  * os próximos instantes. Dia e hora são de relógio no fuso do agendamento, e não no da agenda. Conferido contra as
  * fixtures geradas pelas funções TS (`ScheduleRuleTest`).
  */

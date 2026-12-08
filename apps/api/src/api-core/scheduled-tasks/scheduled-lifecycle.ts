@@ -1,7 +1,7 @@
 import type { LogSink } from "../../common/logger";
 import type { ScheduledTasks } from "./scheduled-tasks";
 
-/** De quanto em quanto tempo a API confere as tarefas vencidas; o combinado e ao menos uma vez por minuto (ADR 0035). */
+/** De quanto em quanto tempo a API confere as tarefas vencidas; o combinado e ao menos uma vez por minuto (ADR 0036). */
 export const SCHEDULE_SWEEP_INTERVAL_MS = 30_000;
 
 /** Dispara as tarefas agendadas cujo horario chegou. A que falha e avisada e nao segura as outras. */

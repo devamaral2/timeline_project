@@ -132,7 +132,7 @@ class TaskDrawersTest {
         assertEquals(TaskDrawerKey.Now, drawerOf(card.copy(actor = TaskActor.Agent, status = TaskStatus.Unknown)))
     }
 
-    /** ADR 0035, ponto 6: a de uma única vez termina em concluída ou falha e vai para Finalizadas; enquanto vale, Contínuas. */
+    /** ADR 0036, ponto 6: a de uma única vez termina em concluída ou falha e vai para Finalizadas; enquanto vale, Contínuas. */
     @Test
     fun `a scheduled task that ended goes to Finalizadas, and one that still holds stays in Continuas`() {
         val byId = cardsOf(fixture.getValue("rule").jsonObject.getValue("cards")).associateBy { it.id }

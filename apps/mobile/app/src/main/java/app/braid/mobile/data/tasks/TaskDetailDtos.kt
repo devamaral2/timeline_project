@@ -52,7 +52,7 @@ data class TaskDetailDto(
     val hermes: Boolean = false,
     /** `local: true` do contrato: a conversa com o Claude Code da máquina de origem (ADR 0032), só para leitura. */
     val local: Boolean = false,
-    /** Só na tarefa agendada (`cron`, ADR 0035). */
+    /** Só na tarefa agendada (`cron`, ADR 0036). */
     val schedule: ScheduleDto? = null,
     /** Só na execução agendada (`cron_run`): qual tentativa ela é. */
     val attempt: Int? = null,

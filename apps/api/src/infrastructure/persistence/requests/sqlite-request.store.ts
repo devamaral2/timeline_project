@@ -41,7 +41,7 @@ export { chatRequestTitleOf, requestTitleOf } from "./request-store/request-titl
 export class SqliteRequestStore implements RequestStore {
   constructor(
     private readonly database: Db,
-    /** O relogio do agendamento (ADR 0035): a nova tentativa de uma execucao conta dele. */
+    /** O relogio do agendamento (ADR 0036): a nova tentativa de uma execucao conta dele. */
     private readonly clock: () => Date = () => new Date(),
   ) {}
 

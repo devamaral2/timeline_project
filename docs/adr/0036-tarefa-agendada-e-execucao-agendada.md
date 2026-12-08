@@ -50,7 +50,7 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
 
 ## Consequências
 
-- A migration `0017_execucao_agendada` reconstrói `tasks` com o tipo novo e muda o índice da agenda. A execução que
+- A migration `0018_execucao_agendada` reconstrói `tasks` com o tipo novo e muda o índice da agenda. A execução que
   existia como `cron` subtarefa de `cron` passa a `cron_run`.
 - Desde a segunda fatia (#308) a API cria e lê a tarefa agendada (`/api/requests/scheduled`, sob a mesma permissão de
   mandar um pedido ao assistente) e guarda o agendamento e o próximo instante em `tasks.data`. Ela recusa o agendamento

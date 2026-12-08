@@ -1,5 +1,5 @@
 /**
- * O agendamento da tarefa agendada (`cron`, ADR 0035). Quem calcula os horarios, o texto da regra e o que falta
+ * O agendamento da tarefa agendada (`cron`, ADR 0036). Quem calcula os horarios, o texto da regra e o que falta
  * preencher e `@repo/timeline`, para o servidor e os clientes chegarem aos mesmos instantes.
  */
 

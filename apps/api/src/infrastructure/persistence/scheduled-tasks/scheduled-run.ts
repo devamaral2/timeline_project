@@ -12,7 +12,7 @@ import { insertAgentTask, newOrderedId } from "../requests/request-rows";
 import { appendEntry } from "../requests/request-store/request-entries";
 
 /**
- * O comeco e o fim de uma execucao agendada (ADR 0035), cada um dentro da transacao de quem chama. E aqui, e so aqui,
+ * O comeco e o fim de uma execucao agendada (ADR 0036), cada um dentro da transacao de quem chama. E aqui, e so aqui,
  * que o status da tarefa agendada anda com as execucoes dela, fora da tabela de transicoes.
  */
 

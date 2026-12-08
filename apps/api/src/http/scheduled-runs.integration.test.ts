@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { newUser, NEW_TASK, NOTHING, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
 /**
- * A execucao agendada (spec #305, ADR 0035) pela API em HTTP, do disparo manual ao fim, com o SQLite de verdade e a
+ * A execucao agendada (spec #305, ADR 0036) pela API em HTTP, do disparo manual ao fim, com o SQLite de verdade e a
  * fila andando na mao. A IA e simulada na saida da rede: o JEV de entrada e o modelo dos agentes dos passos.
  */
 

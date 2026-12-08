@@ -19,7 +19,7 @@ export const AGENT_KINDS = [
   "build_request",
   "inquiry_request",
   "review_request",
-  // A tarefa agendada e cada execucao dela, subtarefa da agendada (ADR 0035).
+  // A tarefa agendada e cada execucao dela, subtarefa da agendada (ADR 0036).
   "cron",
   "cron_run",
   // A execucao do pipeline local de deploy, relatada por chave de dispositivo (ADR 0031).
@@ -28,13 +28,13 @@ export const AGENT_KINDS = [
 ] as const;
 export const TASK_KINDS = [...HUMAN_KINDS, ...AGENT_KINDS] as const;
 /**
- * Tarefas de agente que a agenda nunca mostra (ADR 0021, ADR 0031, ADR 0035). Os literais, nesta ordem, sao os do indice
+ * Tarefas de agente que a agenda nunca mostra (ADR 0021, ADR 0031, ADR 0036). Os literais, nesta ordem, sao os do indice
  * parcial `tasks_agenda_idx`: mudar a lista pede uma migration que refaca o indice.
  */
 export const OFF_AGENDA_KINDS = ["step", "save_content", "save_content_with_transcription", "deploy", "cron", "cron_run"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
 /**
  * O que a lista de pedidos nunca mostra: o passo, o deploy (relatado pelo pipeline), a tarefa agendada e as execucoes
- * dela (ADR 0035). As duas de conteudo guardado aparecem.
+ * dela (ADR 0036). As duas de conteudo guardado aparecem.
  */
 export const OFF_REQUEST_LIST_KINDS = ["step", "deploy", "cron", "cron_run"] as const satisfies readonly (typeof AGENT_KINDS)[number][];
 /** O que a lista de tarefas e o projeto nunca mostram: o passo e a execucao agendada, que mora dentro da agendada. */

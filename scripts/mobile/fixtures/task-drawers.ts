@@ -48,7 +48,7 @@ const ruleCards = [
     ...SITUATIONS.map((situation) => card({ id: `agent-${status}-${situation}`, name: `Agente ${status}, ${situation}`, actor: "agent", kind: "request", status, situation })),
   ]),
   ...agentTaskStatusSchema.options.map((status) => card({ id: `cron-${status}`, name: `Agendada ${status}`, actor: "agent", kind: "cron", status })),
-  // A execução agendada (ADR 0035) não tem gaveta: mora no detalhe da tarefa agendada.
+  // A execução agendada (ADR 0036) não tem gaveta: mora no detalhe da tarefa agendada.
   ...agentTaskStatusSchema.options.map((status) => card({ id: `cron-run-${status}`, name: `Execução ${status}`, actor: "agent", kind: "cron_run", status })),
   // A conversa de chat terminada vai pela situação: "Pular revisão" ligada deixa `reviewed` (Finalizadas), desligada `to_review` (Para agora).
   ...SITUATIONS.map((situation) => card({ id: `chat-completed-${situation}`, name: `Conversa, ${situation}`, actor: "agent", kind: "chat", status: "completed", situation })),

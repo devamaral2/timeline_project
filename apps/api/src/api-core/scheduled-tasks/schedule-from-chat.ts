@@ -41,7 +41,7 @@ export interface SchedulingReply {
   awaitsReply: boolean;
 }
 
-/** O que a rota por passos faz com o pedido de que a IA aja num horario (ADR 0035). */
+/** O que a rota por passos faz com o pedido de que a IA aja num horario (ADR 0036). */
 export interface SchedulingActions {
   /** Cria a tarefa agendada que a mensagem pede, ou pergunta o que falta. `undefined`: a mensagem nao pede isso. */
   reply(request: RequestRecord, signal?: AbortSignal): Promise<SchedulingReply | undefined>;

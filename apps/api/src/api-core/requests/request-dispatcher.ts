@@ -35,7 +35,7 @@ export interface RequestDispatcherOptions {
  * - `write`: o pedido so cria ou atualiza entidades. Um passo do agente de escrita, que recebe a lista curta do que
  *   ja existe e decide sozinho o que criar, o que alterar e o que ligar.
  * - `config`: o pedido trata da configuracao do app, do modelo ou do provedor. Passa para a rota do modo modelo.
- * - `schedule`: o pedido e para a IA fazer algo sozinha num horario (ADR 0035). A API cria a tarefa agendada, ou
+ * - `schedule`: o pedido e para a IA fazer algo sozinha num horario (ADR 0036). A API cria a tarefa agendada, ou
  *   pergunta o que falta, e responde em texto, sem passo; a mensagem seguinte a uma pergunta vai direto a ela, sem o
  *   JEV. Ao atender uma execucao agendada a pergunta nao e feita: uma rotina nao cria rotinas.
  * - `conversation_project` e `conversation_review`, so numa conversa (`chat`): o pedido e para pôr a propria conversa num

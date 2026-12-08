@@ -1,7 +1,7 @@
 import type { LogSink } from "../common/logger";
 
 /**
- * O relogio de uma varredura do ciclo de vida (deploy, ADR 0031; chat local, ADR 0032; tarefa agendada, ADR 0035): varre
+ * O relogio de uma varredura do ciclo de vida (deploy, ADR 0031; chat local, ADR 0032; tarefa agendada, ADR 0036): varre
  * a cada `intervalMs`, a primeira um intervalo depois de subir, e nao na hora: com a API fora do ar por mais que o prazo
  * de silencio, quem relata ainda nao teve tempo de reenviar, e varrer ao subir interromperia o que esta vivo. Quem nao
  * depende de um relato, como o horario que venceu com a API desligada, pede `onStart`. Uma varredura por vez; uma que

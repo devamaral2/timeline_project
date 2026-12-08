@@ -58,7 +58,7 @@ data class TaskCardDto(
     val hermes: Boolean = false,
     /** `local: true` do contrato: só a conversa com o Claude Code da máquina de origem (tarefa `chat`, ADR 0032) o traz. */
     val local: Boolean = false,
-    /** Só na tarefa agendada (`cron`, ADR 0035). */
+    /** Só na tarefa agendada (`cron`, ADR 0036). */
     val schedule: ScheduleDto? = null,
 )
 

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
-/** A tarefa agendada (spec #305, ADR 0035) pela API em HTTP e com o SQLite de verdade: criar e ler. */
+/** A tarefa agendada (spec #305, ADR 0036) pela API em HTTP e com o SQLite de verdade: criar e ler. */
 
 const GATEWAY_KEY = "scheduled-tasks-gateway-key-0123456789ab";
 let ctx: SqliteTestContext;

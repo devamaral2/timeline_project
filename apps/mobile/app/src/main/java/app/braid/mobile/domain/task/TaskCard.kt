@@ -32,7 +32,7 @@ enum class TaskKind(
     InquiryRequest("inquiry_request"),
     ReviewRequest("review_request"),
 
-    /** A tarefa agendada (ADR 0035): fora da agenda, sempre em Contínuas. */
+    /** A tarefa agendada (ADR 0036): fora da agenda, sempre em Contínuas. */
     Cron("cron"),
 
     /** Uma execução da tarefa agendada, subtarefa dela: fora de todas as listas, sem situação. */
@@ -172,6 +172,6 @@ data class TaskCard(
     val hermes: Boolean = false,
     /** Só na tarefa `chat` de rota `local` (ADR 0032): a conversa com o Claude Code da máquina de origem, que o app só lê. */
     val local: Boolean = false,
-    /** Só na tarefa agendada (`cron`, ADR 0035): a regra que a linha escreve e que diz se ela roda uma vez só. */
+    /** Só na tarefa agendada (`cron`, ADR 0036): a regra que a linha escreve e que diz se ela roda uma vez só. */
     val schedule: Schedule? = null,
 )

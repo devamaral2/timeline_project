@@ -11,7 +11,7 @@ export const createScheduledTaskOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `POST /api/requests/scheduled`: cria a tarefa agendada (ADR 0035). Mora sob `/api/requests` para o gateway pedir a
+ * `POST /api/requests/scheduled`: cria a tarefa agendada (ADR 0036). Mora sob `/api/requests` para o gateway pedir a
  * mesma permissao de mandar um pedido ao assistente.
  *
  * A ferramenta `create_scheduled_task` do MCP chega com `x-braid-via: mcp`. O Hermes nao diz em nome de que pedido a

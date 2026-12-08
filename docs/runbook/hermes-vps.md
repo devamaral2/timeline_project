@@ -436,7 +436,7 @@ ferramenta e não cria tarefa agendada (o assistente por passos do app não depe
 3. Confira com `$H mcp test braid`: a lista tem de trazer `create_scheduled_task`.
 
 Enquanto uma execução agendada roda no Hermes, a API recusa a criação que vier do MCP (uma rotina não cria rotinas,
-ADR 0035); a recusa vale para qualquer conversa até a execução terminar.
+ADR 0036); a recusa vale para qualquer conversa até a execução terminar.
 
 ### B4. Provar a criação de uma entidade
 

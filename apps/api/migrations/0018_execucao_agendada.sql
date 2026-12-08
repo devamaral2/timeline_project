@@ -1,4 +1,4 @@
--- A execucao agendada (spec #305, ADR 0035): cada vez que a tarefa agendada (`cron`) roda nasce uma tarefa de agente do
+-- A execucao agendada (spec #305, ADR 0036): cada vez que a tarefa agendada (`cron`) roda nasce uma tarefa de agente do
 -- tipo `cron_run`, subtarefa dela, sem situacao. A agendada e as execucoes ficam fora da agenda. O tipo novo entra em
 -- tres lugares do esquema: o CHECK `tasks_kind_matches_actor`, o CHECK `tasks_situation_shape` e o indice da agenda. O
 -- SQLite nao altera CHECK, entao a tabela e reconstruida (as chaves estrangeiras estao desligadas no runner, e o DROP nao
@@ -81,7 +81,7 @@ UPDATE tasks SET kind = 'cron_run'
     WHERE r.relation = 'subtask' AND parent.kind = 'cron');
 
 -- Agenda: pessoa e agente, sem passos, sem conteudo guardado (ADR 0021), sem deploy (ADR 0031), sem a tarefa agendada e
--- as execucoes (ADR 0035) e sem tarefas longas.
+-- as execucoes (ADR 0036) e sem tarefas longas.
 CREATE INDEX tasks_agenda_idx ON tasks (user_id, started_at, id)
   WHERE started_at IS NOT NULL AND NOT long_running
     AND kind NOT IN ('step', 'save_content', 'save_content_with_transcription', 'deploy', 'cron', 'cron_run') AND deleted_at IS NULL;
