@@ -266,6 +266,7 @@ describe("cancelar", () => {
     const response = await cancel(userId, runId);
 
     expect(response).toMatchObject({ status: 200, json: { id: runId, status: "cancelled", errorCode: "cancelled" } });
+    expect(response.json).not.toHaveProperty("situation");
     expect(await scheduled(userId, taskId)).toMatchObject({ status: "queued", nextRunAt: NEXT_RUN_AT });
     await drain();
     expect((await request(userId, runId)).entities).toEqual([]);
