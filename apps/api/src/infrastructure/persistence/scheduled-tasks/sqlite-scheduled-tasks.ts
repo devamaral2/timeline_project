@@ -1,12 +1,13 @@
 import { c, rowDecoder, sql } from "@repo/sqlite";
-import type { ScheduledRun, ScheduledTasks, StartRunResult } from "../../../api-core/scheduled-tasks/scheduled-tasks";
+import type { ScheduledRun, ScheduledTasks, StartDueRunResult, StartRunResult } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { FINAL_AGENT_STATUSES, SUBTASK_RELATION, type Task } from "../../../domain";
 import { AGENT_STATUSES } from "../../../domain/sets";
 import type { Db } from "../shared/tx";
 import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
-import { startRunIn } from "./scheduled-run";
+import { isDue, startDueRunIn, startRunIn } from "./scheduled-run";
 
 const countRow = rowDecoder({ total: c.integer });
+const dueRow = rowDecoder({ id: c.text, userId: c.text });
 const runRow = rowDecoder({
   id: c.text,
   status: c.oneOf(AGENT_STATUSES),
@@ -34,6 +35,14 @@ export class SqliteScheduledTasks implements ScheduledTasks {
   startRun(taskId: string, userId: string): Promise<StartRunResult> {
     // A transacao do escritor unico: dois disparos ao mesmo tempo nao abrem duas execucoes.
     return this.db.transaction((tx) => startRunIn(tx, taskId, userId));
+  }
+
+  dueTasks(now: Date): Promise<{ id: string; userId: string }[]> {
+    return this.db.all(sql`SELECT id, user_id AS "userId" FROM tasks WHERE ${isDue(now)}`, dueRow);
+  }
+
+  startDueRun(taskId: string, userId: string, now: Date): Promise<StartDueRunResult> {
+    return this.db.transaction((tx) => startDueRunIn(tx, taskId, userId, now));
   }
 
   async runsOf(taskId: string, limit: number): Promise<ScheduledRun[]> {

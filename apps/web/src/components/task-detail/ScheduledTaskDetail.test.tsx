@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule, TaskDto } from "@repo/contracts";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
+import { SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { finishRun, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
@@ -139,6 +140,30 @@ describe("o detalhe da tarefa agendada", () => {
     expect(keys).toHaveLength(2);
     expect(keys[1]).toBe(keys[0]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("aguardando o horário, nota sem pressa que a execução começou; a de uma vez termina e para de se reler", async () => {
+    const once: TaskDto = { ...parent, schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "10:01" }, subtaskIds: [] };
+    show(once, [once]);
+    await screen.findByText("Uma vez, 7 dez · 10:01");
+    const reads = () => api.calls.filter((call) => call.method === "GET").length;
+
+    await act(() => vi.advanceTimersByTimeAsync(AGENT_REQUEST_POLL_MS * 3));
+    expect(reads()).toBe(1);
+
+    // O horário chegou e a API disparou sozinha.
+    vi.setSystemTime(new Date("2026-12-07T10:01:30-03:00"));
+    await api.authedFetch("/api/requests/scheduled/agendada-1/runs", { method: "POST", headers: { "Idempotency-Key": "no-horario" } });
+    await act(() => vi.advanceTimersByTimeAsync(SCHEDULED_IDLE_POLL_MS));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
+
+    finishRun(api, "execucao-nova-1");
+    await act(() => vi.advanceTimersByTimeAsync(AGENT_REQUEST_POLL_MS));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Concluído"));
+
+    const after = reads();
+    await act(() => vi.advanceTimersByTimeAsync(SCHEDULED_IDLE_POLL_MS * 2));
+    expect(reads()).toBe(after);
   });
 
   it("uma tarefa agendada sem agendamento avisa, sem inventar um", async () => {

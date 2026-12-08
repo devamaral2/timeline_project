@@ -13,8 +13,9 @@ import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { getScheduledTask, runScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
-import { isOpenRun, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
+import { isOpenRun, SCHEDULED_IDLE_POLL_MS, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
+import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { ScheduledRunsSection } from "./ScheduledRunsSection";
 import { ScheduleSection } from "./ScheduleSection";
 import detail from "./task-detail.module.css";
@@ -30,7 +31,7 @@ interface ScheduledTaskDetailViewProps {
 
 /**
  * O detalhe da tarefa agendada: o status, "Executar agora", o agendamento, o que ela pede à IA e as execuções (as
- * subtarefas). Enquanto há uma execução aberta, a tela relê a tarefa agendada a cada intervalo.
+ * subtarefas). A tela relê a tarefa agendada sozinha enquanto há uma execução aberta ou um horário marcado.
  */
 export function ScheduledTaskDetailView({ userId, task, onPull, notice }: ScheduledTaskDetailViewProps) {
   const now = useNow();
@@ -44,12 +45,8 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   const running = status === "running" || runs.some((run) => isOpenRun(run.status));
   const manual = useRunNow(task.id, reload);
 
-  useEffect(() => {
-    if (!running) return;
-    // Falha numa releitura: a tela mantém o que já mostra e a próxima batida tenta de novo.
-    const timer = setInterval(() => void reload().catch(() => {}), AGENT_REQUEST_POLL_MS);
-    return () => clearInterval(timer);
-  }, [running, reload]);
+  // Em execução, relê a cada intervalo curto; aguardando um horário marcado, sem pressa, para notar que ele disparou.
+  useOpenAgentRefresh(running || data?.nextRunAt !== undefined, reload, running ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
 
   const lead = (
     <>

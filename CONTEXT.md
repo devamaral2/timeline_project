@@ -143,7 +143,7 @@ Pedido para o agente revisar algo que já foi produzido.
 _Avoid_: checagem, auditoria
 
 **Tarefa agendada**:
-Tarefa de agente do tipo `cron` que guarda um nome, uma instrução para a IA (a descrição), um projeto e um agendamento (uma única vez, uma repetição ou uma expressão cron, sempre num fuso). Não é executada ela mesma: nos horários marcados nasce dela uma **Execução agendada**. Aparece na lista de tarefas, em Contínuas, e no projeto; nunca na agenda nem na lista de pedidos, e não tem situação. O status dela diz onde o agendamento está: aguardando a primeira execução (`preparing`), aguardando a próxima (`queued`) ou em execução (`running`). A de uma única vez termina em `completed` ou `failed` e vai para Finalizadas (ADR 0035).
+Tarefa de agente do tipo `cron` que guarda um nome, uma instrução para a IA (a descrição), um projeto e um agendamento (uma única vez, uma repetição ou uma expressão cron, sempre num fuso). Não é executada ela mesma: nos horários marcados a API faz nascer dela uma **Execução agendada** (uma só para os horários perdidos com o servidor desligado, e nunca duas abertas ao mesmo tempo). Aparece na lista de tarefas, em Contínuas enquanto vale, e no projeto; nunca na agenda nem na lista de pedidos, e não tem situação. O status dela diz onde o agendamento está: aguardando a primeira execução (`preparing`), aguardando a próxima (`queued`) ou em execução (`running`). A de uma única vez termina em `completed` ou `failed` e vai para Finalizadas (ADR 0035).
 _Avoid_: cron (como nome do conceito), automação, rotina do agente
 
 **Execução agendada**:
@@ -159,7 +159,7 @@ Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que 
 _Avoid_: gaveta (sozinha), barra de progresso, fila de execução
 
 **Gaveta da lista**:
-Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. Pedido de agente em andamento não está em nenhuma: mora só na gaveta de execução. A tarefa de agente que terminou cai pela situação (Para revisar: Para agora; Guardada: Para depois; Revisada: Finalizadas), a tarefa agendada e a tarefa longa de pessoa em Contínuas. A execução agendada não está em nenhuma.
+Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. Pedido de agente em andamento não está em nenhuma: mora só na gaveta de execução. A tarefa de agente que terminou cai pela situação (Para revisar: Para agora; Guardada: Para depois; Revisada: Finalizadas), a tarefa agendada e a tarefa longa de pessoa em Contínuas; a tarefa agendada de uma única vez que terminou, em Finalizadas. A execução agendada não está em nenhuma.
 _Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, categoria, seção (que é a divisão da lista de Artefatos)
 
 **Sessão**:

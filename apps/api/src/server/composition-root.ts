@@ -25,6 +25,7 @@ import { createRecurrenceRoute } from "../features/create-recurrence/create-recu
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
 import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { RunDueScheduledTasksUseCase, SCHEDULE_SWEEP_INTERVAL_MS } from "../api-core/scheduled-tasks/scheduled-lifecycle";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
@@ -152,6 +153,8 @@ export interface ApiRuntime {
   jobs: JobsService;
   /** O registro unico dos handlers dos pedidos. */
   requestOperations: RequestOperations;
+  /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0035). */
+  dueScheduledTasks: RunDueScheduledTasksUseCase;
   /** O servico unico das skills e agentes como arquivos (ADR 0005). */
   agentFiles: AgentFilesService;
   /** O bootstrap unico que inicia e encerra os watchers dos arquivos. */
@@ -170,6 +173,8 @@ export interface CreateApiRuntimeOptions {
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
+  /** O relogio que diz quais tarefas agendadas venceram (ADR 0035), controlado nos testes. Sem valor, o de verdade. */
+  clock?: () => Date;
 }
 
 /**
@@ -214,6 +219,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     const scheduledTasks = new SqliteScheduledTasks(database);
     const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, requestClock);
+    // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0035).
+    const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
+    const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
+    const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
     const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
@@ -387,7 +396,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
-      sweepers: [deploySweeper, localChatSweeper],
+      sweepers: [deploySweeper, localChatSweeper, scheduleSweeper],
       database,
     });
 
@@ -396,6 +405,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       routes,
       jobs,
       requestOperations,
+      dueScheduledTasks,
       agentFiles,
       agentFilesBootstrap,
       start: lifecycle.start,

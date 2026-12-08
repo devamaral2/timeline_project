@@ -4,11 +4,12 @@ import { useEffect, useRef } from "react";
 import { AGENT_REQUEST_POLL_MS } from "./agent-request-model";
 
 /**
- * Relê uma lista a cada `AGENT_REQUEST_POLL_MS` enquanto `enabled` for verdadeiro (há tarefa de agente em aberto
- * nela). A releitura troca os dados; quem chama decide que ela não volta ao estado de carregando. Para quando
- * `enabled` vira falso ou a tela é desmontada. Uma releitura ainda em curso pula a batida seguinte.
+ * Relê uma tela a cada `intervalMs` (o padrão é o `AGENT_REQUEST_POLL_MS`) enquanto `enabled` for verdadeiro (há tarefa
+ * de agente em aberto ou aguardando o horário nela). A releitura troca os dados; quem chama decide que ela não volta ao
+ * estado de carregando. Para quando `enabled` vira falso ou a tela é desmontada. Uma releitura ainda em curso pula a
+ * batida seguinte.
  */
-export function useOpenAgentRefresh(enabled: boolean, refresh: () => void | Promise<void>): void {
+export function useOpenAgentRefresh(enabled: boolean, refresh: () => void | Promise<void>, intervalMs: number = AGENT_REQUEST_POLL_MS): void {
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
 
@@ -23,7 +24,7 @@ export function useOpenAgentRefresh(enabled: boolean, refresh: () => void | Prom
         .then(() => refreshRef.current())
         .catch(() => {})
         .finally(() => { busy = false; });
-    }, AGENT_REQUEST_POLL_MS);
+    }, intervalMs);
     return () => clearInterval(timer);
-  }, [enabled]);
+  }, [enabled, intervalMs]);
 }

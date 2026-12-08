@@ -60,7 +60,13 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   conflito. O ponto 5 vale: a agendada passa a `running` quando a execução nasce e volta a `queued` quando ela termina
   por qualquer caminho, cancelamento incluído. Cancela-se a execução; o cancelamento de pedido recusa a tarefa agendada.
   A execução fica fora dos vínculos mostrados na tarefa e no artefato, como fica fora das listagens.
-- O disparo no horário e o ponto 6 valem a partir das fatias seguintes da spec. Até lá a tarefa agendada fica em
-  Contínuas com qualquer status.
+- Desde a quarta fatia (#310) a própria API dispara: confere as tarefas vencidas ao subir e a cada 30 segundos, e cria a
+  execução e avança o próximo instante na mesma transação, contando a partir de agora (o ponto 4). Com uma execução
+  aberta o instante fica vencido, e a conferência seguinte ao fim dela roda uma vez. O ponto 6 vale: a de uma única vez
+  que já disparou termina `completed` se a execução deu certo e `failed` nos demais casos, o cancelamento incluído;
+  "Executar agora" antes do horário não a encerra. As telas releem sem pressa (30 segundos) enquanto só aguardam o
+  horário. As novas tentativas ficam para a fatia seguinte.
+- A permissão de executar a IA é conferida na entrada da requisição, quando a tarefa agendada é criada ou disparada à
+  mão. O disparo no horário não tem sessão e não a confere de novo; a automação ligada continua valendo na execução.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.
