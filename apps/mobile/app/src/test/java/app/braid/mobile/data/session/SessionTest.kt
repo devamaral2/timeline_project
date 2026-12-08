@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -198,5 +199,20 @@ class SessionTest {
 
             assertNull(backend.requestsTo("GET", "/api/probe").single().getHeader("Authorization"))
             assertEquals(0, backend.requestsTo("POST", "/auth/token/refresh").size)
+        }
+
+    @Test
+    fun `an unavailable keystore keeps unknown state and still reports a stored session`() =
+        runBlocking {
+            val graph = TestGraph(backend, InMemorySessionStorage(readResultOverride = SessionReadResult.Unavailable))
+
+            graph.sessionRepository.restore()
+
+            assertEquals(SessionState.Unknown, graph.sessionRepository.state.value)
+            assertTrue(graph.sessionRepository.hasStoredSession())
+
+            val emptyGraph = TestGraph(backend, InMemorySessionStorage(readResultOverride = SessionReadResult.Absent))
+            emptyGraph.sessionRepository.restore()
+            assertFalse(emptyGraph.sessionRepository.hasStoredSession())
         }
 }

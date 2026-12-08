@@ -41,6 +41,9 @@ interface SessionRepository {
     /** Lê a sessão guardada ao abrir o app, sem tocar na rede. */
     suspend fun restore()
 
+    /** Verdadeiro se existe uma sessão gravada no aparelho, mesmo que o Keystore falhe temporariamente ao decifrar. */
+    suspend fun hasStoredSession(): Boolean = state.value is SessionState.SignedIn
+
     suspend fun signIn(
         email: String,
         password: String,

@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.reminder
 
+import app.braid.mobile.data.session.SessionReadResult
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultTaskRepository
 import app.braid.mobile.data.tasks.TasksApi
@@ -80,8 +81,9 @@ class ReminderSyncTest {
         changes: TaskChanges = TaskChanges(),
         session: StoredSession? = signedIn,
         maxScheduled: Int = MAX_SCHEDULED_ALARMS,
+        readResultOverride: SessionReadResult? = null,
     ): ReminderSync {
-        val graph = TestGraph(backend, InMemorySessionStorage(session))
+        val graph = TestGraph(backend, InMemorySessionStorage(session, readResultOverride))
         val api = graph.apis.create(TasksApi::class.java)
         return ReminderSync(
             DefaultTaskRepository(api, changes),
@@ -624,6 +626,39 @@ class ReminderSyncTest {
 
             assertTrue(keyOf("meeting", meeting, 60) in fired.read())
             assertEquals(listOf(keyOf("meeting", meeting, 60)), notifier.shown.map { it.key })
+        }
+
+    @Test
+    fun `when the keystore is temporarily unavailable local alarms still fire and reschedule without clearing`() =
+        runBlocking {
+            sync.refresh()
+            clock.current = Instant.parse("2026-09-14T17:00:30.000Z")
+            val sixty = alarms.scheduled.getValue(keyOf("meeting", meeting, 60)).reminder
+            val graph = TestGraph(backend, InMemorySessionStorage(session = null, readResultOverride = SessionReadResult.Unavailable))
+            val unavailableSync =
+                ReminderSync(
+                    DefaultTaskRepository(graph.apis.create(TasksApi::class.java), TaskChanges()),
+                    alarms,
+                    notifier,
+                    fired,
+                    stores.readKeys,
+                    stores.schedule,
+                    graph.sessionRepository,
+                    clock,
+                )
+            val clearJob = CoroutineScope(Dispatchers.Default).launch { unavailableSync.clearWhenSignedOut(graph.sessionRepository.state) }
+
+            unavailableSync.fire(sixty)
+            assertEquals(listOf(sixty.key), notifier.shown.map { it.key })
+
+            alarms.scheduled.clear()
+            unavailableSync.rescheduleFromSaved()
+            assertEquals(4, alarms.scheduled.size)
+
+            val readsBefore = backend.requestsTo("GET", "/api/tasks").size
+            assertEquals(null, unavailableSync.refreshWhenSignedIn())
+            assertEquals(readsBefore, backend.requestsTo("GET", "/api/tasks").size)
+            clearJob.cancel()
         }
 
     private fun slow(name: String): MockResponse = fixture(name).setHeadersDelay(3, TimeUnit.SECONDS)

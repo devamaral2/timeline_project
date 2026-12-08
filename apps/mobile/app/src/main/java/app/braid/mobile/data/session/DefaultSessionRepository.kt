@@ -57,7 +57,17 @@ class DefaultSessionRepository
         override val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
         override suspend fun restore() {
-            mutableState.value = storage.read()?.let { SessionState.SignedIn(it.toUser()) } ?: SessionState.SignedOut
+            when (val result = storage.readResult()) {
+                is SessionReadResult.Present -> mutableState.value = SessionState.SignedIn(result.session.toUser())
+                SessionReadResult.Absent -> mutableState.value = SessionState.SignedOut
+                SessionReadResult.Unavailable -> Unit
+            }
+        }
+
+        override suspend fun hasStoredSession(): Boolean {
+            if (mutableState.value is SessionState.SignedIn) return true
+            if (mutableState.value is SessionState.SignedOut) return false
+            return storage.readResult() !is SessionReadResult.Absent
         }
 
         override suspend fun signIn(

@@ -34,16 +34,19 @@ class DataStoreSessionStorage
     ) : SessionStorage {
         private val cipher by lazy { SessionCipher(keystoreAead(context)) }
 
-        override suspend fun read(): StoredSession? {
-            val stored = context.sessionDataStore.data.first()[ENCRYPTED_SESSION] ?: return null
-            // O Keystore às vezes falha e responde logo depois. Com o app acordado só por um alarme, uma falha dessas
-            // valeria como "saiu da conta" e apagaria todos os lembretes agendados: tenta de novo antes de desistir.
+        override suspend fun read(): StoredSession? = (readResult() as? SessionReadResult.Present)?.session
+
+        override suspend fun readResult(): SessionReadResult {
+            val stored = context.sessionDataStore.data.first()[ENCRYPTED_SESSION] ?: return SessionReadResult.Absent
+            // O Keystore às vezes falha com o aparelho bloqueado e responde logo depois: tenta novamente antes de desistir
+            // e nunca devolve Absent quando ainda existe envelope gravado, para não apagar os alarmes locais.
             repeat(READ_RETRIES) {
-                runCatching { cipher.decrypt(stored) }.onSuccess { return it }
+                runCatching { cipher.decrypt(stored) }.onSuccess { return SessionReadResult.Present(it) }
                 delay(READ_RETRY_MILLIS)
             }
-            // Envelope ilegível (chave perdida, dado corrompido) vale como sem sessão.
-            return runCatching { cipher.decrypt(stored) }.getOrNull()
+            return runCatching { cipher.decrypt(stored) }
+                .map { SessionReadResult.Present(it) }
+                .getOrDefault(SessionReadResult.Unavailable)
         }
 
         override suspend fun write(session: StoredSession) {
