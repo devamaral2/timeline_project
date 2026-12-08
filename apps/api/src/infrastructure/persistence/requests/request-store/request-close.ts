@@ -113,8 +113,9 @@ async function endTurn(tx: Tx, requestId: string, turn: string, task: { status: 
   }, turn);
 }
 
-export async function cancelRequest(database: Db, requestId: string): Promise<string[]> {
-  return inTransaction(database, undefined, async (tx) => {
+/** `open` e a transacao de quem cancela junto com outra gravacao; sem ela, o cancelamento abre a sua. */
+export async function cancelRequest(database: Db, requestId: string, open?: Tx): Promise<string[]> {
+  return inTransaction(database, open, async (tx) => {
     // Numa conversa so o turno em andamento: o resto espera por `startNextTurn`, depois dos jobs cancelados.
     const [turn] = (await turnMarks(tx, requestId)).filter((mark) => !mark.closed);
     const cancelled = await tx.execute(sql`

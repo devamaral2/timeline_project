@@ -214,6 +214,7 @@ describe("o que é recusado", () => {
     expect(both.map((response) => response.status).sort()).toEqual([201, 409]);
     expect(both.find((response) => response.status === 409)?.json).toEqual({
       error: "Você já tem 20 tarefas agendadas ativas, o máximo permitido.",
+      code: "scheduled_limit",
     });
     expect((await create(newUser())).status).toBe(201);
 

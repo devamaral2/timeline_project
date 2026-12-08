@@ -6,6 +6,8 @@ export const scheduledTasksRoutes = {
   createScheduledTask: "POST /api/requests/scheduled",
   getScheduledTask: "GET /api/requests/scheduled/{taskId}",
   runScheduledTask: "POST /api/requests/scheduled/{taskId}/runs",
+  updateScheduledTask: "PUT /api/requests/scheduled/{taskId}",
+  deleteScheduledTask: "DELETE /api/requests/scheduled/{taskId}",
 } as const;
 
 /** Devolve o id da tarefa criada. Quem cria passa a chave de `newIdempotencyKey`, estável no formulário. */
@@ -23,6 +25,16 @@ export async function runScheduledTask(taskId: string, options: { idempotencyKey
     idempotencyKey: options.idempotencyKey,
   });
   return started.runId;
+}
+
+/** Edita a tarefa agendada por inteiro: sem `projectId` ela vai para `diario`. */
+export function updateScheduledTask(taskId: string, input: CreateScheduledTaskInput): Promise<void> {
+  return apiRequest<void>("PUT", `/api/requests/scheduled/${encodeURIComponent(taskId)}`, { body: input });
+}
+
+/** Exclui a tarefa agendada com as execuções; a que está em andamento é cancelada. */
+export function deleteScheduledTask(taskId: string): Promise<void> {
+  return apiRequest<void>("DELETE", `/api/requests/scheduled/${encodeURIComponent(taskId)}`);
 }
 
 /** A tarefa agendada com o agendamento, o próximo instante e as execuções recentes. */

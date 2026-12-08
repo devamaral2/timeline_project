@@ -29,6 +29,8 @@ export interface FakeRequest {
 export interface FakeResult {
   status: number;
   body?: unknown;
+  /** O `code` que a API manda junto de uma recusa. */
+  code?: string;
 }
 
 export interface FakeRoute {
@@ -81,10 +83,10 @@ export interface FakeApi {
   calls: FakeCall[];
   store: FakeStore;
   /**
-   * A próxima chamada a este caminho (exato, sem query) responde com `status`,
-   * sem executar a rota. Serve para testar 403, 400 e 5xx.
+   * A próxima chamada a este caminho (exato, sem query) responde com `status`
+   * (e o `code`, se houver), sem executar a rota. Serve para testar 403, 400 e 5xx.
    */
-  failNext(method: FakeMethod, pathname: string, status: number): void;
+  failNext(method: FakeMethod, pathname: string, status: number, code?: string): void;
 }
 
 /** A mesma regra da API real (`IDEMPOTENCY_KEY_FORMAT`). */
@@ -101,7 +103,7 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
   const tables = new Map<string, Map<string, unknown>>();
   const counters = new Map<string, number>();
   const idempotent = new Map<string, { hash: string; result: FakeResult }>();
-  const failures: { method: FakeMethod; pathname: string; status: number }[] = [];
+  const failures: { method: FakeMethod; pathname: string; status: number; code?: string }[] = [];
   const calls: FakeCall[] = [];
 
   const store: FakeStore = {
@@ -143,8 +145,8 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
 
     const failure = failures.findIndex((f) => f.method === method && f.pathname === url.pathname);
     if (failure !== -1) {
-      const [{ status }] = failures.splice(failure, 1);
-      throw new ApiError(status, `${method} ${path} -> ${status}`);
+      const [{ status, code }] = failures.splice(failure, 1);
+      throw new ApiError(status, `${method} ${path} -> ${status}`, code);
     }
 
     if (idempotencyKey !== undefined && !IDEMPOTENCY_KEY_FORMAT.test(idempotencyKey)) {
@@ -179,7 +181,7 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
   }
 
   function finish(route: FakeRoute, result: FakeResult, method: FakeMethod, path: string): unknown {
-    if (result.status >= 400) throw new ApiError(result.status, `${method} ${path} -> ${result.status}`);
+    if (result.status >= 400) throw new ApiError(result.status, `${method} ${path} -> ${result.status}`, result.code);
     if (result.status === 204 || result.body === undefined) return undefined;
     // Passa pelo JSON, como o fio: undefined some e datas viram texto.
     const wire: unknown = JSON.parse(JSON.stringify(result.body));
@@ -190,8 +192,8 @@ export function createFakeApi(options: FakeApiOptions): FakeApi {
     return wire;
   }
 
-  function failNext(method: FakeMethod, pathname: string, status: number): void {
-    failures.push({ method, pathname, status });
+  function failNext(method: FakeMethod, pathname: string, status: number, code?: string): void {
+    failures.push({ method, pathname, status, code });
   }
 
   return { authedFetch, calls, store, failNext };

@@ -10,7 +10,7 @@ import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeploySt
 import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
-import { createScheduledTask, getScheduledTask, runScheduledTask, scheduledTasksRoutes } from "./scheduled-tasks";
+import { createScheduledTask, deleteScheduledTask, getScheduledTask, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -182,6 +182,8 @@ const cases: Case[] = [
   ...casesOf("tarefas agendadas", scheduledTasksRoutes, {
     createScheduledTask: () => createScheduledTask(anyBody(), { idempotencyKey: "k" }),
     getScheduledTask: () => getScheduledTask("ID"),
+    updateScheduledTask: () => updateScheduledTask("ID", anyBody()),
+    deleteScheduledTask: () => deleteScheduledTask("ID"),
     runScheduledTask: () => runScheduledTask("ID", { idempotencyKey: "k" }),
   }),
   ...casesOf("transcrição", transcriptionRoutes, {
