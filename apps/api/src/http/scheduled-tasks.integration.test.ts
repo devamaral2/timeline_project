@@ -163,12 +163,13 @@ describe("criar e ler", () => {
 });
 
 describe("só o dono enxerga", () => {
-  test("para outro usuário a tarefa agendada não é encontrada, em nenhuma das duas leituras", async () => {
+  test("para outro usuário a tarefa agendada não é encontrada, em nenhuma das leituras", async () => {
     const taskId = await created(newUser());
     const other = newUser();
 
     expect((await read(other, taskId)).status).toBe(404);
     expect((await call("GET", `/api/tasks/${taskId}`, other)).status).toBe(404);
+    expect((await call("GET", `/api/requests/${taskId}`, other)).status).toBe(404);
     expect(await tracked(other)).toEqual([]);
   });
 
