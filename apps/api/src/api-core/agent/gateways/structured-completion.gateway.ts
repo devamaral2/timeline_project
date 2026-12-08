@@ -137,6 +137,11 @@ export class SelectedModelCompletionGateway implements StructuredCompletionGatew
 
   complete(input: StructuredCompletionInput): Promise<StructuredCompletionResult> {
     if (!input.model) return this.fixed.complete(input);
+    // O Claude Code da assinatura (ADR 0037) so conversa: as chamadas estruturadas dos passos vao ao modelo do servidor.
+    if (input.model.provider === "claude_code") {
+      const { model: _model, ...rest } = input;
+      return this.fixed.complete(rest);
+    }
     const provider = this.providers[input.model.provider];
     if (!provider) throw new LlmUnavailableError(`O provedor ${input.model.provider} não está ligado neste ambiente.`);
     return provider.complete(input);

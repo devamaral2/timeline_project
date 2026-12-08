@@ -7,7 +7,7 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 
@@ -172,6 +172,7 @@ const cases: Case[] = [
     sendHermesMessage: () => sendHermesMessage(anyBody()),
     sendModelMessage: () => sendModelMessage(anyBody()),
     getModelOptions: () => getModelOptions(),
+    getClaudeCommands: () => getClaudeCommands(),
     startVoiceRequest: () => startVoiceRequest(anyBody()),
     getRequest: () => getRequest("ID"),
     listRequests: () => listRequests(),

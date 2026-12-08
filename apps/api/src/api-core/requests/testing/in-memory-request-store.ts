@@ -292,6 +292,11 @@ export class InMemoryRequestStore implements RequestStore {
     await this.finish(input.requestId, "completed", {});
   }
 
+  async setClaudeSession(requestId: string, sessionId: string): Promise<void> {
+    const request = this.requests.get(requestId);
+    if (request) request.claudeSessionId = sessionId;
+  }
+
   async retitle(requestId: string, from: string, to: string): Promise<boolean> {
     const request = this.requests.get(requestId);
     if (!request || request.title !== from) return false;

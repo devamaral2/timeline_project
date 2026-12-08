@@ -25,7 +25,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
   const {
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
     conversationRef, fixedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
-    rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setTaskId, agentModeRef,
+    rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setConversationRoute, setTaskId, agentModeRef,
     reviewRef, reviewSavingRef, commitReview,
   } = session;
   const { applyView, followRequest, watchInBackground } = following;
@@ -48,6 +48,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     deferredRef.current = [];
     fixedRef.current = null;
     setConversationModel(undefined);
+    setConversationRoute(null);
     setTaskId(null);
     commitAgentMode(null);
     commitPending(null);
@@ -62,7 +63,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
   }, [
     commitAgentMode, commitConversation, commitPending, commitReview, conversationRef, deferredRef, epochRef, fixedRef, followingRef, messagesRef,
-    pendingRef, sessionRef, setConversationModel, setMessages, setTaskId, setTraces, tracesRef, watchInBackground,
+    pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef, watchInBackground,
   ]);
 
   /** Comecar de novo e estado local e nunca trava. O seletor continua no campo; as opcoes sao lidas de novo, por tras. */

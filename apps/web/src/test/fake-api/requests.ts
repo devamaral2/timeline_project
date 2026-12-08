@@ -1,6 +1,6 @@
 import { isOpenAgentStatus } from "@repo/contracts";
-import type { ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
-import { modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
+import type { ClaudeCommandDto, ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
+import { claudeCommandsSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
@@ -76,7 +76,33 @@ export interface RequestsAreaOptions {
   model?: "on" | "off";
   /** O que `GET /api/requests/model/options` devolve com o modo modelo ligado. Padrão: `modelOptionsFixture()`. */
   modelOptions?: ModelOptionsDto;
+  /**
+   * Os comandos `/` do Claude Code da assinatura (ADR 0037). A rota responde 404 quando `modelOptions` nao tem o
+   * provedor `claude_code`. Padrão: `claudeCommandsFixture()`.
+   */
+  claudeCommands?: ClaudeCommandDto[];
 }
+
+/** Uns comandos do Claude Code: dois nativos, uma skill e um comando de plugin. */
+export function claudeCommandsFixture(): ClaudeCommandDto[] {
+  return [
+    { name: "context", description: "Visualize current context usage", argumentHint: "", source: "builtin" },
+    { name: "compact", description: "Clear conversation history but keep a summary", argumentHint: "<instructions>", source: "builtin" },
+    { name: "review", description: "Review a pull request", argumentHint: "[pr-number]", source: "custom" },
+    { name: "engineering:code-review", description: "Review code changes", argumentHint: "", source: "custom" },
+  ];
+}
+
+/** O provedor da assinatura do Claude, como a API o oferece quando o `claude` desta maquina tem login. */
+export const CLAUDE_CODE_PROVIDER: ModelOptionsDto["providers"][number] = {
+  id: "claude_code",
+  name: "Claude (assinatura)",
+  models: [
+    { id: "default", name: "Padrão do Claude Code" },
+    { id: "haiku", name: "Haiku" },
+  ],
+  defaultModel: "default",
+};
 
 /** As opções do modo modelo para semear a API falsa: três provedores, o padrão no Anthropic. */
 export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): ModelOptionsDto {
@@ -117,6 +143,8 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
   const hermesOn = options.hermes === "on";
   const modelOn = options.model === "on";
   const modelOptions = options.modelOptions ?? modelOptionsFixture();
+  const claudeCommands = options.claudeCommands ?? claudeCommandsFixture();
+  const claudeCodeOn = modelOn && modelOptions.providers.some((provider) => provider.id === "claude_code");
   // O que a escolha de um pedido pode ser: com o modo modelo desligado, nenhum provedor tem chave.
   const offered = modelOn ? modelOptions : undefined;
   return {
@@ -135,6 +163,9 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
       modelOn
         ? { method: "GET", path: "/api/requests/model/options", output: modelOptionsSchema, handle: () => ({ status: 200, body: modelOptions }) }
         : { method: "GET", path: "/api/requests/model/options", handle: () => ({ status: 404 }) },
+      claudeCodeOn
+        ? { method: "GET", path: "/api/requests/model/claude-code/commands", output: claudeCommandsSchema, handle: () => ({ status: 200, body: { commands: claudeCommands } }) }
+        : { method: "GET", path: "/api/requests/model/claude-code/commands", handle: () => ({ status: 404 }) },
       { method: "POST", path: "/api/requests/voice", input: startVoiceBody, output: acceptedSchema, handle: startVoice },
       { method: "GET", path: "/api/requests", output: listSchema, handle: list },
       { method: "GET", path: "/api/requests/:requestId", output: requestSchema, handle: read },

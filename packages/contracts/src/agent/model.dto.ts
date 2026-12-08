@@ -3,8 +3,11 @@
  * MCP. O usuario escolhe o provedor, o modelo e o esforco; o servidor diz quais existem.
  */
 
-/** Quem atende o modelo: a API da Anthropic, a da OpenAI ou o OpenRouter. */
-export type ModelProvider = "anthropic" | "openai" | "openrouter";
+/**
+ * Quem atende o modelo: a API da Anthropic, a da OpenAI, o OpenRouter ou o Claude Code da maquina da API com a
+ * assinatura do Claude (`claude_code`, ADR 0037), que roda o turno inteiro com as ferramentas e os comandos dele.
+ */
+export type ModelProvider = "anthropic" | "openai" | "openrouter" | "claude_code";
 
 /** Quanto o modelo pensa: Baixo, Medio, Alto e Maximo. Cada provedor traduz para a propria escala. */
 export type ModelEffort = "low" | "medium" | "high" | "max";
@@ -54,4 +57,25 @@ export interface StartModelRequestInput {
   model: ModelSelection;
   /** O projeto do pedido, como em `StartRequestInput.projectId`. */
   projectId?: string;
+}
+
+/** Um comando `/` do Claude Code da assinatura (ADR 0037): nativo dele, ou uma skill/comando do usuario ou de um plugin. */
+export interface ClaudeCommandDto {
+  /** Sem a barra (`compact`, `code-review`, `design:ux-copy`). */
+  name: string;
+  description: string;
+  /** O que o comando espera depois do nome (`<arquivo>`); vazio quando nao espera nada. */
+  argumentHint: string;
+  /** Outros nomes que levam ao mesmo comando. */
+  aliases?: string[];
+  /** `builtin`: do proprio Claude Code; `custom`: skill ou comando do usuario, do projeto ou de um plugin. */
+  source: "builtin" | "custom";
+}
+
+/**
+ * `GET /api/requests/model/claude-code/commands`: os comandos que o Claude Code anuncia, sem os que so funcionam no
+ * terminal dele. 404 quando o provedor `claude_code` nao esta ligado neste ambiente.
+ */
+export interface ClaudeCommandsDto {
+  commands: ClaudeCommandDto[];
 }

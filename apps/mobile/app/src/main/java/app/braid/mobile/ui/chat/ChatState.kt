@@ -2,10 +2,12 @@ package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.HermesStep
 import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
+import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
@@ -118,6 +120,11 @@ data class VoiceUiState(
     val askPermission: Boolean = false,
 )
 
+/** A rota de uma conversa: o agente dela, ou nulo no assistente da agenda. */
+data class ConversationRoute(
+    val agent: ChatAgent?,
+)
+
 data class ChatUiState(
     val open: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
@@ -157,6 +164,15 @@ data class ChatUiState(
     val review: TaskSituation? = null,
     /** Um toque nos ícones está sendo gravado: o ícone já mostra a escolha nova e uma vista atrasada não a desfaz. */
     val savingReview: Boolean = false,
+    /** Os comandos `/` do Claude Code da assinatura que a API anuncia (ADR 0037); a barra "/" só os mostra em [claudeCodeActive]. */
+    val claudeCommands: List<ClaudeCommand> = emptyList(),
+    /**
+     * O painel do assistente do celular: a mensagem fora de um modo fica no assistente da agenda mesmo com a assinatura do
+     * Claude escolhida, porque o painel mostra um cartão por registro criado e o Claude Code não cria registros.
+     */
+    val agendaAssistantOnly: Boolean = false,
+    /** A rota que a conversa da tela fixou no primeiro turno; nula sem conversa. */
+    val conversationRoute: ConversationRoute? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
@@ -188,6 +204,28 @@ data class ChatUiState(
                 else -> agentMode.title
             }
         }
+
+    /**
+     * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
+     * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota abre uma conversa nova
+     * com o seletor. Fora do modo Hermes, a barra "/" oferece também os comandos dele. No painel do assistente
+     * ([agendaAssistantOnly]), nunca.
+     */
+    val claudeCodeActive: Boolean
+        get() {
+            // O chat local só se lê: não há próxima mensagem.
+            if (readOnly || agendaAssistantOnly || agentMode == ChatAgent.Hermes) return false
+            val route = conversationRoute
+            // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
+            if (route != null && route.agent == null && agentMode == null) return false
+            // A conversa do modo modelo continua com o modelo dela; qualquer outra rota (o Hermes, o assistente no modo
+            // modelo) abre outra conversa, com o seletor, como faz o envio.
+            val selection = if (route?.agent == ChatAgent.Model) conversationModel else model.selection
+            return isClaudeCode(selection)
+        }
+
+    /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */
+    val claudeCommandsShown: List<ClaudeCommand> get() = if (claudeCodeActive) claudeCommands else emptyList()
 
     /**
      * O seletor de modelo do campo: existe com as opções do servidor lidas, no assistente da agenda (a escolha vai em cada

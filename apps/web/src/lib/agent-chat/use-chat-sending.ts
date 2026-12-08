@@ -12,13 +12,23 @@ import { type ChatAgent, parseChatCommand } from "./chat-mode-command";
 import {
   HERMES_ENTER_TEXT, HERMES_OFF_TEXT, LEAVE_TEXT, MODEL_OFF_TEXT, modelEnterText, pendingLabelOf,
 } from "./chat-texts";
-import { providerOf, providerOffText } from "./model-selection";
+import { isClaudeCode, providerOf, providerOffText } from "./model-selection";
 import {
   chooseModelProvider, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
 } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
 
+
+/**
+ * O que a mensagem fora de um modo ja fixou antes de esperar as opcoes: a escolha que decidiu a rota (ausente: sem escolha)
+ * e a conversa em que ela foi escrita (ausente: uma nova). O pedido leva as duas, sem ler o seletor nem a conversa da tela
+ * de novo: uma conversa aberta durante a espera nao recebe a mensagem.
+ */
+interface ChosenSelection {
+  selection: ModelSelection | undefined;
+  session: string | undefined;
+}
 
 interface ChatSendingOptions {
   /** Sem usuario (sessao ainda nao respondeu, ou ninguem entrou) nada e enviado. */
@@ -43,20 +53,23 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
    * agentes dos passos rodam com ela. Sem o modo modelo neste ambiente, vai sem escolha.
    */
   const runRequest = useCallback(
-    async (id: string, text: string): Promise<void> => {
+    async (id: string, text: string, startEpoch?: number, chosen?: ChosenSelection): Promise<void> => {
       if (!userId) return;
-      const epoch = epochRef.current;
+      // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
+      const epoch = startEpoch ?? epochRef.current;
+      const session = chosen ? chosen.session : sessionRef.current;
       let requestId: string;
       let selection: ModelSelection | undefined;
       try {
-        const fixed = fixedFor(null);
-        // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
-        selection = fixed ? fixed.model : await modelSelectionForRequest();
+        const fixed = chosen ? null : fixedFor(null);
+        // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor (ou a escolha ja
+        // resolvida por quem decidiu a rota, [chosen]).
+        selection = chosen ? chosen.selection : fixed ? fixed.model : await modelSelectionForRequest();
         requestId = await startRequest({
           userId,
           text,
           ...(context ? { context } : {}),
-          ...(sessionRef.current ? { sessionId: sessionRef.current } : {}),
+          ...(session ? { sessionId: session } : {}),
           clientMessageId: id,
           ...(selection ? { model: selection } : {}),
         });
@@ -127,9 +140,12 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
    * encontrado: o chat avisa e sai do modo.
    */
   const runAgent = useCallback(
-    async (agent: ChatAgent, id: string, text: string): Promise<void> => {
+    async (agent: ChatAgent, id: string, text: string, startEpoch?: number, chosen?: ChosenSelection): Promise<void> => {
       if (!userId) return;
-      const epoch = epochRef.current;
+      const epoch = startEpoch ?? epochRef.current;
+      // A conversa e o modelo dela sao lidos antes de esperar as opcoes: a mensagem fora de um modo ja os traz ([chosen]).
+      const session = chosen ? chosen.session : sessionRef.current;
+      const fixedModel = chosen ? chosen.selection : fixedFor("model")?.model;
       let request: RequestDto;
       let selection: ModelSelection | undefined;
       try {
@@ -137,12 +153,12 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           userId,
           text,
           clientMessageId: id,
-          ...(sessionRef.current ? { sessionId: sessionRef.current } : {}),
+          ...(session ? { sessionId: session } : {}),
         };
         if (agent === "model") {
           await loadModelOptions();
           // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
-          selection = fixedFor("model")?.model ?? currentModelSelection();
+          selection = fixedModel ?? currentModelSelection();
           if (!selection) throw new ModelOffError();
           request = await sendModelMessage({ ...body, model: selection });
         } else {
@@ -224,6 +240,28 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
     [commitAgentMode, commitMessages, commitPending, disposedRef, fail, followingRef, runAgent],
   );
 
+  /**
+   * A mensagem fora de um modo: com a assinatura do Claude escolhida (ADR 0037) ela vai ao Claude Code pela rota do
+   * modelo, porque o assistente da agenda não roda nele; senão, ao assistente. A conversa que já era do assistente segue
+   * nele. A escolha é lida depois das opções: a primeira mensagem pode sair antes de o campo as ter lido. Uma só escolha
+   * decide a rota e vai no pedido: a da conversa do modelo (deixada com `/app`) ou, numa nova, a do seletor.
+   */
+  const sendOutsideMode = useCallback(
+    async (id: string, text: string, epoch: number): Promise<void> => {
+      if (fixedFor(null)) {
+        await runRequest(id, text, epoch);
+        return;
+      }
+      // A conversa em que a mensagem foi escrita: a que abrir enquanto as opcoes sao lidas nao a recebe.
+      const session = sessionRef.current;
+      const fixedModel = fixedFor("model")?.model;
+      const chosen: ChosenSelection = { selection: fixedModel ?? (await modelSelectionForRequest()), session };
+      if (isClaudeCode(chosen.selection)) await runAgent("model", id, text, epoch, chosen);
+      else await runRequest(id, text, epoch, chosen);
+    },
+    [fixedFor, runAgent, runRequest, sessionRef],
+  );
+
   /** Envia uma mensagem com o id dado (o da mensagem nova, ou o de uma mensagem que falhou ao ser reenviada). */
   const dispatch = useCallback(
     (text: string, id: string): boolean => {
@@ -260,13 +298,13 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         else if (command?.kind === "agent" && command.agent === "model") void enterModelMode(id, command.provider, command.text);
         else if (command?.kind === "agent") void runAgent("hermes", id, command.text ?? trimmed);
         else if (agent) void runAgent(agent, id, trimmed);
-        else void runRequest(id, trimmed);
+        else void sendOutsideMode(id, trimmed, epoch);
       };
       if (recoveringRef.current) deferredRef.current.push(run);
       else run();
       return true;
     },
-    [agentModeRef, commitAgentMode, commitMessages, commitPending, deferredRef, enterModelMode, epochRef, followingRef, pendingRef, recoveringRef, runAgent, runRequest, runTranscription, userId],
+    [agentModeRef, commitAgentMode, commitMessages, commitPending, deferredRef, enterModelMode, epochRef, followingRef, pendingRef, recoveringRef, runAgent, runTranscription, sendOutsideMode, userId],
   );
 
   const send = useCallback((text: string) => dispatch(text, operationId()), [dispatch]);

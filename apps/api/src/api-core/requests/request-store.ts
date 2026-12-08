@@ -125,6 +125,8 @@ export interface RequestRecord {
   sessionId?: string;
   /** So na conversa local (ADR 0032): o id da sessao do Claude Code, a chave do relato do desktop. */
   localSessionId?: string;
+  /** So na conversa com o Claude Code da assinatura (ADR 0037): a sessao dele, que o turno seguinte retoma. */
+  claudeSessionId?: string;
   /**
    * O provedor, o modelo e o esforco que o usuario escolheu: quem responde na rota `model` e quem roda os agentes
    * dos passos na rota `steps`. Ausente quando o pedido nao levou escolha (vale o modelo do servidor).
@@ -365,6 +367,8 @@ export interface RequestStore {
    * do titulo (`REQUEST_JOBS.chatTitle`, payload `ChatTitlePayload`); ele termina aqui.
    */
   retitle(requestId: string, from: string, to: string): Promise<boolean>;
+  /** Guarda na conversa a sessao do Claude Code que respondeu (ADR 0037): o turno seguinte a retoma. */
+  setClaudeSession(requestId: string, sessionId: string): Promise<void>;
   /**
    * Cancela o pedido e os passos que nao terminaram: o que estava `running` fica `interrupted`, o resto `cancelled`
    * (o codigo de erro do pedido e `cancelled` nos dois casos). Devolve as tarefas cujos jobs vivos precisam ser

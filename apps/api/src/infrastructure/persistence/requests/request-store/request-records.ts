@@ -83,6 +83,8 @@ type RequestData = {
   /** So na conversa local (ADR 0032): a rota do primeiro turno e o id da sessao do Claude Code. */
   mode?: RequestRoute;
   sessionId?: string;
+  /** So na conversa com o Claude Code da assinatura (ADR 0037): a sessao dele, que o turno seguinte retoma. */
+  claudeSessionId?: string;
 };
 
 /**
@@ -164,6 +166,7 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     prompt: messages.find((entry) => entry.role === "user")?.content ?? "",
     ...(chat ?? {}),
     ...(isChatKind(row.kind) && rowData.mode === "local" && rowData.sessionId ? { localSessionId: rowData.sessionId } : {}),
+    ...(typeof rowData.claudeSessionId === "string" ? { claudeSessionId: rowData.claudeSessionId } : {}),
     ...(data.context ? { context: data.context } : {}),
     ...(data.target ? { target: data.target } : {}),
     ...(data.forceFallback ? { forceFallback: true } : {}),

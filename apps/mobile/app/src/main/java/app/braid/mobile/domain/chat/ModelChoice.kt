@@ -36,6 +36,7 @@ fun providerOffText(provider: ModelProvider): String =
         ModelProvider.OpenRouter -> "O OpenRouter não está ligado neste ambiente."
         ModelProvider.OpenAi -> "A OpenAI não está ligada neste ambiente."
         ModelProvider.Anthropic -> "A Anthropic não está ligada neste ambiente."
+        ModelProvider.ClaudeCode -> "O Claude Code da assinatura não está ligado neste ambiente."
     }
 
 const val MODEL_OFF_TEXT = "O modo modelo está desligado neste ambiente."
@@ -76,11 +77,17 @@ fun conversationModelText(
         "esforço ${selection.effort.label.lowercase(Locale.ROOT)}, o modelo do primeiro turno. " +
         "Para escolher outro, comece uma conversa nova com o +."
 
-/** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic". */
+/** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
 fun modelFooter(
     options: ModelOptions?,
     selection: ModelSelection,
-): String = "${modelName(options, selection)} · ${selection.effort.label} · ${selection.provider.code}".lowercase(Locale.ROOT)
+): String {
+    val provider = if (selection.provider == ModelProvider.ClaudeCode) "claude code" else selection.provider.code
+    return "${modelName(options, selection)} · ${selection.effort.label} · $provider".lowercase(Locale.ROOT)
+}
+
+/** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
+fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode
 
 /** O que o chat diz enquanto espera a resposta do agente: "Falando com o Hermes", "Falando com Sonnet 5.5". */
 fun pendingLabelOf(

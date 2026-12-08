@@ -80,12 +80,13 @@ export class ModelTraceTracker {
     return true;
   }
 
-  toolStarted(callId: string, tool: string, input: unknown): void {
+  /** `label`: o nome que o chat mostra; sem ele, o da ferramenta da agenda. */
+  toolStarted(callId: string, tool: string, input: unknown, label: string = agendaToolLabel(tool)): void {
     const now = this.clock();
     this.started.set(callId, now.getTime());
     const preview = clip(json(input));
     this.push({
-      id: callId, kind: "tool", label: agendaToolLabel(tool), source: tool, status: "running", startedAt: now.toISOString(),
+      id: callId, kind: "tool", label, source: tool, status: "running", startedAt: now.toISOString(),
       ...(preview ? { summary: firstLine(preview.replace(/\s+/g, " ")), sections: [{ title: "Entrada", text: preview, code: true }] } : {}),
       fields: [{ label: "Chamada", value: callId }],
     });
@@ -104,7 +105,7 @@ export class ModelTraceTracker {
   /** O fecho do turno: a resposta (ou o erro), com o modelo e o consumo de tokens. */
   finish(
     outcome: { output: string } | { error: string },
-    details: { model?: string; effort?: string; usage?: ModelUsage } = {},
+    details: { model?: string; effort?: string; usage?: ModelUsage; extra?: AgentTraceField[] } = {},
   ): AgentTraceDto {
     if (this.status !== "running") return this.snapshot();
     const failed = "error" in outcome;
@@ -128,6 +129,7 @@ export class ModelTraceTracker {
       ];
       for (const [value, label] of pairs) if (value > 0) fields.push({ label, value: count(value) });
     }
+    for (const field of details.extra ?? []) fields.push({ ...field });
     this.fields = fields;
     const body = failed ? clip(outcome.error) : clip(outcome.output);
     const title = failed ? "Erro" : "Resposta";

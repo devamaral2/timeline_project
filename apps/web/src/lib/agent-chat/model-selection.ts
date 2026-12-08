@@ -11,11 +11,12 @@ export interface StoredModelSelection {
   models: Partial<Record<ModelProvider, string>>;
 }
 
-const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter"];
+const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code"];
 const EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "max"];
 
 /** "A OpenAI não está ligada neste ambiente.": o aviso de um comando de provedor sem chave. */
 export function providerOffText(provider: ModelProvider): string {
+  if (provider === "claude_code") return "O Claude Code da assinatura não está ligado neste ambiente.";
   return provider === "openrouter"
     ? "O OpenRouter não está ligado neste ambiente."
     : `A ${provider === "openai" ? "OpenAI" : "Anthropic"} não está ligada neste ambiente.`;
@@ -36,9 +37,15 @@ export function providerName(options: ModelOptionsDto | null, id: ModelProvider)
   return (options && providerOf(options, id)?.name) || id;
 }
 
-/** O rodape de uma resposta: "sonnet 5.5 · médio · anthropic". */
+/** O rodape de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
 export function modelFooter(options: ModelOptionsDto | null, selection: ModelSelection): string {
-  return `${modelName(options, selection)} · ${EFFORT_LABELS[selection.effort]} · ${selection.provider}`.toLowerCase();
+  const provider = selection.provider === "claude_code" ? "claude code" : selection.provider;
+  return `${modelName(options, selection)} · ${EFFORT_LABELS[selection.effort]} · ${provider}`.toLowerCase();
+}
+
+/** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
+export function isClaudeCode(selection: Pick<ModelSelection, "provider"> | null | undefined): boolean {
+  return selection?.provider === "claude_code";
 }
 
 function isProvider(value: unknown): value is ModelProvider {

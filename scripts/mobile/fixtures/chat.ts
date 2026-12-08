@@ -2,12 +2,12 @@
  * Fixtures do chat com o agente: as respostas de `POST/GET /api/requests*` validadas pelo `requestSchema` do
  * contrato e as saídas das funções do web que o chat usa (`answerChoices`, `choiceLabel`, `shortUrl`,
  * `remarkAnswer`, `parseChatCommand`, `parseCommand`, `hermesStepsOf`, `traceDuration`, `timelineBars`,
- * `requestWithWindow`, `requestEntityRef`, os textos de erro).
+ * `requestWithWindow`, `requestEntityRef`, os textos de erro, `parseClaudeCommand`, `isWholeClaudeCommand`).
  *
  * O `css-stub` vem primeiro: os componentes do chat importam módulos CSS, que o Node não lê.
  */
 import "../css-stub";
-import { modelOptionsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
+import { claudeCommandsSchema, modelOptionsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
@@ -19,7 +19,7 @@ import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
 } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
 import { CHANGE_LABELS, requestEntityRef } from "../../../apps/web/src/components/hub/entity-rows";
-import { parseCommand } from "../../../apps/web/src/components/hub/hub-commands";
+import { isWholeClaudeCommand, parseClaudeCommand, parseCommand } from "../../../apps/web/src/components/hub/hub-commands";
 import { requestWithWindow } from "../../../apps/web/src/components/hub/agent-chat-panel";
 import { timelineBars, traceDuration } from "../../../apps/web/src/components/hub/agent-trace";
 import { PERSONAL_PROJECT } from "./project";
@@ -158,6 +158,35 @@ const modelOptions = modelOptionsSchema.parse({
   efforts: ["low", "medium", "high", "max"],
   default: MODEL_SELECTION,
 });
+
+// O Claude Code da assinatura (ADR 0037): o provedor que so existe em desenvolvimento, com os modelos que o `claude` anuncia.
+const CLAUDE_CODE_SELECTION = { provider: "claude_code", model: "default", effort: "medium" } as const;
+const modelOptionsWithClaude = modelOptionsSchema.parse({
+  ...modelOptions,
+  providers: [
+    ...modelOptions.providers,
+    { id: "claude_code", name: "Claude (assinatura)", models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "haiku", name: "Haiku" }], defaultModel: "default" },
+  ],
+});
+const claudeAccepted = request({ id: FIRST, route: "model", status: "running", title: "/context", text: "/context", model: CLAUDE_CODE_SELECTION, trace: modelTrace("running") });
+const claudeDone = request({ ...claudeAccepted, status: "completed", message: "Contexto: 12% usado.", trace: modelTrace("done") });
+// `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` e `hermes` tem o nome de um comando do app.
+const claudeCommands = claudeCommandsSchema.parse({
+  commands: [
+    { name: "compact", description: "Clear conversation history but keep a summary in context", argumentHint: "<optional custom summarization instructions>", source: "builtin" },
+    { name: "context", description: "Visualize current context usage", argumentHint: "", source: "builtin" },
+    { name: "cost", description: "Show the total cost and duration of the current session", argumentHint: "", aliases: ["usage"], source: "builtin" },
+    { name: "engineering:code-review", description: "Review code changes for security, performance, and correctness", argumentHint: "<PR URL or diff>", source: "custom" },
+    { name: "Review", description: "Review a pull request", argumentHint: "", source: "custom" },
+    { name: "tarefa", description: "Uma skill com o nome de um comando do app", argumentHint: "", source: "custom" },
+    { name: "hermes", description: "", argumentHint: "", source: "custom" },
+  ],
+});
+const CLAUDE_COMMAND_INPUTS = [
+  "/", "/co", "/con", "/cont", "/context", "/CONTEXT", "/usa", "/usage", "/cost", "/code", "/eng", "/engineering:code-review", "/rev", "/review",
+  "/tarefa", "/hermes", "/h", "/compact keep the plan", "/context ", "/context\u00a0", "compact", "/x", "",
+];
+const WHOLE_INPUTS = ["/cost", "/usage", "/USAGE", " /cost ", "/co", "/cost x", "cost", "/review", "/Review", "/engineering:code-review", "/code-review"];
 
 const hermesOff = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", message: "O Hermes está desligado nesta API." });
 const hermesFailed = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", text: "Oi", message: "O Hermes não respondeu a tempo." });
@@ -364,6 +393,10 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-model-accepted": modelAccepted,
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,
+    "chat-model-options-claude": modelOptionsWithClaude,
+    "chat-claude-accepted": claudeAccepted,
+    "chat-claude-done": claudeDone,
+    "chat-claude-commands": claudeCommands,
     "chat-request-list": listed,
     "chat-request-list-with-first": listedWithFirst,
     "chat-functions": {
@@ -400,13 +433,18 @@ export function chatFixtures(): Record<string, unknown> {
         { args: [modelOptions, MODEL_SELECTION], result: modelFooter(modelOptions, MODEL_SELECTION) },
         { args: [modelOptions, ANTHROPIC_OPUS], result: modelFooter(modelOptions, ANTHROPIC_OPUS) },
         { args: [null, { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" }], result: modelFooter(null, { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" }) },
+        { args: [modelOptionsWithClaude, CLAUDE_CODE_SELECTION], result: modelFooter(modelOptionsWithClaude, CLAUDE_CODE_SELECTION) },
       ],
       modelName: [
         { args: [modelOptions, MODEL_SELECTION], result: modelName(modelOptions, MODEL_SELECTION) },
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },
         { args: [null, MODEL_SELECTION], result: modelName(null, MODEL_SELECTION) },
       ],
-      providerOffText: (["anthropic", "openai", "openrouter"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
+      providerOffText: (["anthropic", "openai", "openrouter", "claude_code"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
+      // Os comandos do Claude Code sao os de `chat-claude-commands`; o resultado e o nome de cada um, na ordem.
+      parseClaudeCommand: CLAUDE_COMMAND_INPUTS.map((input) => ({ args: [input], result: parseClaudeCommand(input, claudeCommands.commands).map((command) => command.name) })),
+      isWholeClaudeCommand: claudeCommands.commands.flatMap((command) =>
+        WHOLE_INPUTS.map((input) => ({ args: [input, command.name], result: isWholeClaudeCommand(input, command) }))),
       failureText: FAILURE_CODES.map((code) => ({ args: [code], result: agentFailureText(code) })),
       pendingStepLabel: PENDING_STEP_CASES.map(({ messages, pending }) => ({ args: [messages, pending], result: pendingStepLabel(messages, pending) })),
     },

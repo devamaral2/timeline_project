@@ -12,11 +12,14 @@ import type { AgentChatMessage, AgentChatOther } from "./chat-types";
 import { agentOf } from "./chat-turns";
 import { hermesStepsOf } from "./hermes-steps";
 import { reviewChoiceOf } from "./review-choice";
+import { isClaudeCode } from "./model-selection";
 import { currentModelOptions, currentModelSelection } from "./model-selection-store";
 import type { ChatSession } from "./use-chat-session";
 
 /** Quanto tempo a caixa de processo espera o servidor terminar antes de dar o pedido como perdido. */
 const PROCESS_TIMEOUT_MS = 180_000;
+/** Um turno do Claude Code da assinatura roda ferramentas por ate 30 minutos na API (ADR 0037); o chat espera um pouco mais. */
+const CLAUDE_CODE_TIMEOUT_MS = 31 * 60_000;
 /** Falhas seguidas ao consultar o processo antes de desistir de acompanhar. */
 const PROCESS_POLL_FAILURES = 5;
 
@@ -185,12 +188,14 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
    */
   const followRequest = useCallback(
     async (id: string, requestId: string): Promise<void> => {
-      const deadline = Date.now() + PROCESS_TIMEOUT_MS;
+      const started = Date.now();
+      let deadline = started + PROCESS_TIMEOUT_MS;
       let failures = 0;
       while (!disposedRef.current && followingRef.current.has(id)) {
         try {
           const view = await getRequest(requestId);
           failures = 0;
+          if (isClaudeCode(view.model)) deadline = started + CLAUDE_CODE_TIMEOUT_MS;
           if (disposedRef.current || !followingRef.current.has(id)) return;
           if (!isOpenRequest(view.status)) {
             finishRequest(id, view);

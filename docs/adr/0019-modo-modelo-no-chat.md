@@ -5,6 +5,9 @@ date: 2026-11-19
 
 # O modo modelo no chat
 
+> Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): a assinatura pelo Claude Agent SDK,
+> rejeitada aqui, entra como o provedor `claude_code`, só na máquina do dono e em desenvolvimento.
+
 O chat ganha um segundo agente de modo, ao lado do Hermes (ADR 004, `.agents/docs/ai-dialog/adr-004-hermes-automacoes.md`):
 o modo modelo. As mensagens vão direto a um modelo que o dono escolhe — provedor (Anthropic, OpenAI ou OpenRouter),
 modelo e esforço — até `/app`, e o modelo usa a agenda com as mesmas ferramentas que o Hermes usa.

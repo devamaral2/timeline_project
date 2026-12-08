@@ -3,6 +3,7 @@ package app.braid.mobile.data.requests
 import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.EntityKind
@@ -251,6 +252,24 @@ data class ModelOptionDto(
     val id: String,
     val name: String,
 )
+
+/** `claudeCommandsSchema` (`GET /api/requests/model/claude-code/commands`). */
+@Serializable
+data class ClaudeCommandsDto(
+    val commands: List<ClaudeCommandDto> = emptyList(),
+)
+
+@Serializable
+data class ClaudeCommandDto(
+    val name: String,
+    val description: String = "",
+    val argumentHint: String = "",
+    val aliases: List<String> = emptyList(),
+    /** `builtin` ou `custom`; o app não os distingue. */
+    val source: String = "custom",
+)
+
+fun ClaudeCommandDto.toDomain() = ClaudeCommand(name, description, argumentHint, aliases)
 
 @Serializable
 data class StartRequestResponseDto(

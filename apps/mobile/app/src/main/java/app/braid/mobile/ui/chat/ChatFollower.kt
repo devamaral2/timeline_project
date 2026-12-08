@@ -7,6 +7,7 @@ import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.hermesStepsOf
+import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.endCode
@@ -36,8 +37,9 @@ internal class ChatFollower(
     private val background = store.background
 
     /**
-     * Segue o pedido até o fim, a cada [ChatPolling.intervalMs]. O pedido já foi aceito pela API; se a consulta falhar, o
-     * mesmo id (reenvio do "Tentar de novo") retoma o acompanhamento.
+     * Segue o pedido até o fim, a cada [ChatPolling.intervalMs], e desiste depois de [ChatPolling.timeoutMs] (ou de
+     * [ChatPolling.claudeCodeTimeoutMs], no turno do Claude Code da assinatura). O pedido já foi aceito pela API; se a consulta
+     * falhar, o mesmo id (reenvio do "Tentar de novo") retoma o acompanhamento.
      */
     suspend fun followRequest(
         id: String,
@@ -45,12 +47,15 @@ internal class ChatFollower(
     ) {
         var elapsed = 0L
         var failures = 0
+        var limit = polling.timeoutMs
         while (id in following) {
             visible.first { it }
             if (id !in following) return
             try {
                 val view = repository.request(requestId)
                 failures = 0
+                // O turno do Claude Code da assinatura roda ferramentas por até 30 minutos (ADR 0037): o chat espera mais.
+                if (isClaudeCode(view.model)) limit = polling.claudeCodeTimeoutMs
                 if (id !in following) return
                 if (!isOpenAgentStatus(view.status)) {
                     finishRequest(id, view)
@@ -70,7 +75,7 @@ internal class ChatFollower(
                     return
                 }
             }
-            if (elapsed > polling.timeoutMs) {
+            if (elapsed > limit) {
                 fail(id, ChatFailureCode.ConnectionLost)
                 return
             }

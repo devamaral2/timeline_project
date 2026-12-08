@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
+import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.ClaudeCommandCatalog
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.requestWithWindow
 import app.braid.mobile.domain.request.ModelEffort
@@ -25,6 +27,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -58,6 +62,7 @@ class ChatViewModel
         private val sender = ChatSender(store, follower, repository, transcription, viewModelScope)
         private val conversations = ChatConversations(store, follower, repository, tasks, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
+        private val claudeCommands = ClaudeCommandCatalog(repository, clock)
 
         private val mutableState = store.mutableState
         val state: StateFlow<ChatUiState> = mutableState.asStateFlow()
@@ -73,14 +78,23 @@ class ChatViewModel
             voice.observe()
             // A escolha de modelo é do app inteiro: a troca feita na barra de um detalhe aparece aqui também.
             viewModelScope.launch { models.state.collect { model -> mutableState.update { it.copy(model = model) } } }
+            // Com a assinatura do Claude na conversa (ADR 0037), a barra "/" oferece também os comandos do Claude Code: o chat os
+            // lê ao abrir e a cada troca para ela (a lista fica guardada por cinco minutos).
+            viewModelScope.launch {
+                mutableState
+                    .map { it.open && it.ready && it.claudeCodeActive }
+                    .distinctUntilChanged()
+                    .collect { active -> if (active) loadClaudeCommands() }
+            }
             viewModelScope.launch {
                 session.state.collect { current ->
                     val id = (current as? SessionState.SignedIn)?.user?.userId
                     if (id != store.userId) {
-                        // Outra conta (ou nenhuma) não herda a conversa da anterior.
+                        // Outra conta (ou nenhuma) não herda a conversa da anterior, nem a lista de comandos dela.
                         if (store.userId != null) {
                             conversations.reset()
                             follower.stopBackground()
+                            mutableState.update { it.copy(claudeCommands = emptyList()) }
                         }
                         store.userId = id
                         // A sessão que chega com o chat já aberto lê as opções que a abertura não pôde ler.
@@ -111,6 +125,38 @@ class ChatViewModel
         private fun loadModels() {
             if (store.userId == null) return
             viewModelScope.launch { models.load() }
+        }
+
+        /**
+         * Uma falha ao ler deixa a lista como estava: a mensagem com `/` continua indo ao Claude Code, só sem a lista. A
+         * leitura é da entrada que a pediu (a sessão atual, comparada pela instância): uma troca de conta no meio, mesmo de
+         * ida e volta, a descarta sem guardar.
+         */
+        private fun loadClaudeCommands() {
+            val user = store.userId ?: return
+            val signedIn = session.state.value as? SessionState.SignedIn ?: return
+            if (signedIn.user.userId != user) return
+            val current = { session.state.value === signedIn }
+            viewModelScope.launch {
+                val commands =
+                    try {
+                        claudeCommands.load(user, current)
+                    } catch (_: ChatRequestException) {
+                        return@launch
+                    } ?: return@launch
+                if (current()) mutableState.update { it.copy(claudeCommands = commands) }
+            }
+        }
+
+        /** O campo começa com "/" (a barra de comandos aberta). */
+        private var askingCommands = false
+
+        /**
+         * O chat do painel do assistente do celular: a mensagem fora de um modo vai sempre ao assistente da agenda, nunca ao
+         * Claude Code da assinatura (ADR 0037), e a barra "/" não lê os comandos dele.
+         */
+        fun keepOnAgendaAssistant() {
+            mutableState.update { it.copy(agendaAssistantOnly = true) }
         }
 
         fun close() {
@@ -239,7 +285,15 @@ class ChatViewModel
         // region Voz
 
         /** Sincroniza o campo: a tela diz o que está escrito para a fala ser somada a isso. Não mexe no microfone. */
-        fun syncDraft(text: String) = voice.syncDraft(text)
+        fun syncDraft(text: String) {
+            voice.syncDraft(text)
+            // A barra "/" que abre lê os comandos de novo: passado o tempo do cache uma skill nova aparece, e uma falha tenta
+            // de novo (a lista guardada torna isso barato).
+            val asking = text.trimStart().startsWith("/")
+            val active = mutableState.value.let { it.open && it.ready && it.claudeCodeActive }
+            if (asking && !askingCommands && active) loadClaudeCommands()
+            askingCommands = asking
+        }
 
         /** A pessoa digitou: a primeira tecla desliga o microfone, sem entregar a fala, e ele não liga mais sozinho. */
         fun typed(text: String) = voice.typed(text)

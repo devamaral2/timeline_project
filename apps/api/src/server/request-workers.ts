@@ -42,6 +42,8 @@ import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.b
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
 import { ModelAgent, type ModelProviderClient } from "../infrastructure/model-agent/model-agent";
+import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
+import { claudeCodeEnabled, claudeCodeOwner } from "../infrastructure/claude-code/claude-code-env";
 import { AnthropicProvider } from "../infrastructure/model-agent/anthropic-provider";
 import { AnthropicStructuredCompletionGateway } from "../infrastructure/model-agent/anthropic-structured.gateway";
 import { OpenAIProvider } from "../infrastructure/model-agent/openai-provider";
@@ -130,6 +132,20 @@ function modelAgent(env: ServerEnv): ModelAgent | undefined {
   });
 }
 
+/**
+ * O Claude Code da assinatura (ADR 0037), ligado so onde o `claude` desta maquina tem login (desenvolvimento, ou
+ * `BRAID_CLAUDE_CODE=on`) e o dono e conhecido: so os pedidos dele rodam. Com o MCP configurado, ele ve a agenda pelo
+ * servidor `braid`.
+ */
+function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
+  const owner = claudeCodeOwner(env);
+  if (!claudeCodeEnabled(env) || !owner) return undefined;
+  const agenda = modelAgendaOwner() !== undefined && env.MCP_URL && env.MCP_TOKEN
+    ? { url: env.MCP_URL, token: env.MCP_TOKEN }
+    : undefined;
+  return new ClaudeCodeAgent({ owner, system: modelSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}) });
+}
+
 export interface RequestOperationsDeps {
   jobs: JobsService;
   store: RequestStore;
@@ -199,7 +215,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
         : undefined,
     ),
     // Sem nenhuma chave de provedor nao ha agente: a rota responde 404 e um pedido antigo termina com o aviso.
-    model: new ModelTurnWorker(store, modelAgent(env)),
+    model: new ModelTurnWorker(store, modelAgent(env), undefined, claudeCodeAgent(env)),
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),
     title: new ChatTitleWorker({ store, runner }),
     food: deps.food,
