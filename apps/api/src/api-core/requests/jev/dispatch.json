@@ -1,5 +1,5 @@
 {
-  "_when": "JEV de entrada do pedido do chat: uma chamada com perguntas de sim ou não, respondidas em paralelo pelo provedor (três, e mais duas numa conversa de chat). É a única coisa que o JEV decide; o que criar, alterar ou ligar é do agente de escrita.",
+  "_when": "JEV de entrada do pedido do chat: uma chamada com perguntas de sim ou não, respondidas em paralelo pelo provedor (quatro, e mais duas numa conversa de chat). É a única coisa que o JEV decide; o que criar, alterar ou ligar é do agente de escrita.",
   "endpoint": "https://api.typesafe.ai/v1/systemone",
   "model": "jev-latest",
   "timeoutMs": 8000,
