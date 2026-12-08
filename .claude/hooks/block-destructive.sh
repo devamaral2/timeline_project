@@ -103,7 +103,7 @@ block() {
 # `git restore ... .` mexe na árvore de trabalho, a não ser que seja só `--staged` (sem -W).
 RESTORE_ALL="git restore$ARGS \.$END"
 RESTORE_INDEX_ONLY="git restore$ARGS (-S|--staged)$END"
-RESTORE_WORKTREE="git restore$ARGS (-[a-zA-Z]*W[a-zA-Z]*|--worktree)$END"
+RESTORE_WORKTREE="git restore$ARGS (-[a-zA-Z]*W[a-zA-Z]*|--w[a-z]*)$END"   # --work, --wo: abreviações aceitas pelo git
 
 # Sem pipe: `grep -q` saindo cedo quebraria o pipe e deixaria o comando passar.
 for pattern in "${PATTERNS[@]}"; do
