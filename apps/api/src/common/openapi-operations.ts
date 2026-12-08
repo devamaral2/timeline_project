@@ -600,6 +600,27 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "A tarefa agendada.", schema: "ScheduledTask" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
   },
+  "PUT /api/requests/scheduled/{taskId}": {
+    tag: "Pedidos ao agente",
+    summary: "Edita uma tarefa agendada",
+    description:
+      "Substitui nome, instrução, projeto (sem `projectId`, a tarefa vai para `diario`) e agendamento, com as validações da criação. Um agendamento diferente do gravado conta o próximo instante de novo, abandona a nova tentativa que esperava e faz a de uma única vez já encerrada voltar a aguardar; o mesmo agendamento não é revalidado. Pede a mesma permissão de um pedido ao assistente.",
+    body: "CreateScheduledTaskInput",
+    success: { status: 204, description: "A tarefa agendada foi editada." },
+    errors: {
+      400: invalid,
+      404: "Tarefa agendada ou projeto não encontrado (não existe, não é do usuário ou não é uma tarefa agendada).",
+      409: "A tarefa encerrada voltaria a aguardar e já há 20 tarefas agendadas ativas.",
+    },
+  },
+  "DELETE /api/requests/scheduled/{taskId}": {
+    tag: "Pedidos ao agente",
+    summary: "Exclui uma tarefa agendada",
+    description:
+      "Cancela a execução aberta, exclui a tarefa agendada com as execuções dela e nada mais roda. O que a IA criou ou alterou fica. Pede a mesma permissão de um pedido ao assistente.",
+    success: { status: 204, description: "A tarefa agendada foi excluída." },
+    errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
+  },
   "POST /api/requests/scheduled/{taskId}/runs": {
     tag: "Pedidos ao agente",
     summary: "Executa agora uma tarefa agendada",

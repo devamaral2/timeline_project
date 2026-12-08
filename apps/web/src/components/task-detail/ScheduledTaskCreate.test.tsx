@@ -133,11 +133,13 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
   });
 
   it.each([
-    [409, "Você já tem 20 tarefas agendadas ativas, o máximo permitido."],
-    [403, "Você não tem permissão para criar tarefas agendadas."],
-    [500, "Não foi possível criar a tarefa agendada. Tente novamente."],
-  ])("a recusa %i da API vira a mensagem, e o que foi digitado fica", async (status, message) => {
-    api.failNext("POST", "/api/requests/scheduled", status);
+    [409, "scheduled_limit", "Você já tem 20 tarefas agendadas ativas, o máximo permitido."],
+    // A mesma `Idempotency-Key` ainda em andamento também responde 409.
+    [409, undefined, "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes."],
+    [403, undefined, "Você não tem permissão para criar tarefas agendadas."],
+    [500, undefined, "Não foi possível criar a tarefa agendada. Tente novamente."],
+  ])("a recusa %i (%s) da API vira a mensagem, e o que foi digitado fica", async (status, code, message) => {
+    api.failNext("POST", "/api/requests/scheduled", status, code);
     await openScheduled();
     setField("Título", "Resumo");
     setField("Instrução", "Resuma.");

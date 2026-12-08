@@ -73,6 +73,11 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   entregue ao Hermes ou quando a pessoa a cancelou. Qualquer execução nova toma o lugar da tentativa pendente: o horário
   marcado que vence antes dela (e então conta como primeira tentativa) e o "Executar agora", que também pode ser tentado
   de novo. Enquanto há tentativa pendente a de uma única vez segue em `queued` (ponto 6).
+- Desde a sexta fatia (#312) a tarefa agendada se edita e se exclui (`PUT` e `DELETE /api/requests/scheduled/{taskId}`,
+  com o mesmo dono e a mesma permissão da criação). A edição troca nome, instrução, projeto e agendamento de uma vez. Só
+  um agendamento diferente do gravado é validado: ele recalcula o próximo instante a partir de agora, descarta a
+  tentativa pendente e devolve à espera a de uma única vez já encerrada, que volta a contar entre as 20 ativas. A
+  exclusão cancela a execução aberta e apaga as execuções junto; as tarefas e os artefatos que elas produziram ficam.
 - A permissão de executar a IA é conferida na entrada da requisição, quando a tarefa agendada é criada ou disparada à
   mão. O disparo no horário não tem sessão e não a confere de novo; a automação ligada continua valendo na execução.
 - O que o Hermes e o modo modelo fazem pelas ferramentas MCP não fica ligado à execução. A nova tentativa de uma que

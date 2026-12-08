@@ -1,12 +1,22 @@
-import { c, rowDecoder, sql } from "@repo/sqlite";
-import type { ScheduledRun, ScheduledTasks, StartDueRunResult, StartRunResult } from "../../../api-core/scheduled-tasks/scheduled-tasks";
+import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
+import {
+  reschedule, scheduleOf, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks, type StartDueRunResult,
+  type StartRunResult, type UpdateScheduledTaskResult,
+} from "../../../api-core/scheduled-tasks/scheduled-tasks";
+import { isFinalAgentStatus } from "../../../domain/agent-status";
 import { FINAL_AGENT_STATUSES, SUBTASK_RELATION, type Task } from "../../../domain";
 import { AGENT_STATUSES } from "../../../domain/sets";
-import type { Db } from "../shared/tx";
+import { tasks } from "../database/tables";
+import { resolveProjectId } from "../projects/resolve-project";
+import { OPEN_REQUEST } from "../requests/agent-status-sql";
+import { cancelRequest } from "../requests/request-store/request-close";
+import type { Db, Tx } from "../shared/tx";
 import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
 import { isDue, startDueRunIn, startRunIn } from "./scheduled-run";
 
 const countRow = rowDecoder({ total: c.integer });
+const idRow = rowDecoder({ id: c.text });
+const editedRow = rowDecoder({ status: c.oneOf(AGENT_STATUSES), data: tasks.columns.data });
 const dueRow = rowDecoder({ id: c.text, userId: c.text });
 const runRow = rowDecoder({
   id: c.text,
@@ -16,20 +26,70 @@ const runRow = rowDecoder({
   finishedAt: c.timestamp.nullable(),
 });
 
+/** Quantas tarefas agendadas da pessoa estao ativas (em um status que nao e final). */
+async function activeCount(tx: Tx, userId: string): Promise<number> {
+  const [active] = await tx.all(
+    sql`SELECT count(*) AS "total" FROM tasks
+      WHERE user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
+        AND status NOT IN ${sql.in(FINAL_AGENT_STATUSES)}`,
+    countRow,
+  );
+  return active?.total ?? 0;
+}
+
 export class SqliteScheduledTasks implements ScheduledTasks {
   constructor(private readonly db: Db) {}
 
   async create(task: Task, maxActive: number): Promise<boolean> {
     return this.db.transaction(async (tx) => {
-      const [active] = await tx.all(
-        sql`SELECT count(*) AS "total" FROM tasks
-          WHERE user_id = ${task.userId} AND kind = 'cron' AND deleted_at IS NULL
-            AND status NOT IN ${sql.in(FINAL_AGENT_STATUSES)}`,
-        countRow,
-      );
-      if ((active?.total ?? 0) >= maxActive) return false;
+      if ((await activeCount(tx, task.userId)) >= maxActive) return false;
       await insertTaskAggregate(tx, task);
       return true;
+    });
+  }
+
+  update(taskId: string, userId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<UpdateScheduledTaskResult> {
+    // A transacao do escritor unico: a varredura nao dispara o horario antigo no meio da troca.
+    return this.db.transaction(async (tx) => {
+      const current = await tx.get(sql`
+        SELECT status, data FROM tasks
+        WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL`, editedRow);
+      if (!current) return "not_found";
+      const stored = scheduleOf({ kind: "cron", data: current.data as Record<string, unknown> });
+      const patch = reschedule(stored?.schedule, edit.schedule, edit.now);
+      // So um agendamento novo tira a de uma unica vez das encerradas; ela volta a contar no teto.
+      const revived = patch !== undefined && isFinalAgentStatus(current.status);
+      if (revived && (await activeCount(tx, userId)) >= maxActive) return "limit";
+      const projectId = await resolveProjectId(tx, { userId, projectId: edit.projectId ?? null });
+      await tx.execute(sql`
+        UPDATE tasks SET name = ${edit.name}, description = ${edit.description}, project_id = ${projectId},
+          ${patch ? sql`data = ${jsonMerge(sql.raw("data"), patch)},` : sql.empty}
+          ${revived ? sql`status = 'queued', finished_at = NULL,` : sql.empty}
+          revision = revision + 1, updated_at = ${NOW}
+        WHERE id = ${taskId}`);
+      return "updated";
+    });
+  }
+
+  remove(taskId: string, userId: string): Promise<string[] | undefined> {
+    return this.db.transaction(async (tx) => {
+      // A agendada sai primeiro: apagada, ela nao dispara, e o cancelamento da execucao nao a devolve a espera.
+      const removed = await tx.execute(sql`
+        UPDATE tasks SET deleted_at = ${NOW}, updated_at = ${NOW}
+        WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
+        RETURNING id`);
+      if (removed.rows.length === 0) return undefined;
+      const runs = sql`SELECT to_task_id FROM task_task_relation WHERE from_task_id = ${taskId} AND relation = ${SUBTASK_RELATION}`;
+      const open = await tx.all(
+        sql`SELECT id FROM tasks WHERE id IN (${runs}) AND kind = 'cron_run' AND deleted_at IS NULL AND status IN ${OPEN_REQUEST}`,
+        idRow,
+      );
+      const toStop: string[] = [];
+      for (const run of open) toStop.push(...(await cancelRequest(this.db, run.id, tx)));
+      await tx.execute(sql`
+        UPDATE tasks SET deleted_at = ${NOW}, updated_at = ${NOW}
+        WHERE id IN (${runs}) AND kind = 'cron_run' AND deleted_at IS NULL`);
+      return toStop;
     });
   }
 

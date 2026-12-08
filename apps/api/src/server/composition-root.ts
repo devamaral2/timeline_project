@@ -32,6 +32,10 @@ import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-sche
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/delete-scheduled-task.route";
+import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
+import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
+import { UpdateScheduledTaskUseCase } from "../features/update-scheduled-task/update-scheduled-task.usecase";
 import { isScheduledRunOnHermes } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
@@ -229,6 +233,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
     const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
+    // O instante da edicao e o do agendamento, o mesmo relogio de quem dispara.
+    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -260,6 +266,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // O worker unico da fila no SQLite da API: uma instancia por processo, um registro por handler.
     const jobStore = new SqliteJobStore(database, jobsEnv.AI_JOBS_LEASE_MS, jobsEnv.AI_JOBS_MAX_ATTEMPTS);
     const jobs = new JobsService(jobStore, jobsEnv);
+    const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks, jobs);
 
     // A pasta de skills e agentes tem um servico e um watcher, compartilhados pelas rotas e pelo worker.
     const { files: agentFiles, bootstrap: agentFilesBootstrap } = createAgentFiles(serverEnv, artifactRepository);
@@ -369,6 +376,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       // A tarefa agendada (ADR 0035): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       createScheduledTaskRoute(createScheduledTask, () => isScheduledRunOnHermes(database)),
       getScheduledTaskRoute(getScheduledTask),
+      updateScheduledTaskRoute(updateScheduledTask),
+      deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
