@@ -2,10 +2,12 @@ package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.HermesStep
 import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
+import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
@@ -157,6 +159,8 @@ data class ChatUiState(
     val review: TaskSituation? = null,
     /** Um toque nos ícones está sendo gravado: o ícone já mostra a escolha nova e uma vista atrasada não a desfaz. */
     val savingReview: Boolean = false,
+    /** Os comandos `/` do Claude Code da assinatura que a API anuncia (ADR 0037); a barra "/" só os mostra em [claudeCodeActive]. */
+    val claudeCommands: List<ClaudeCommand> = emptyList(),
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
@@ -188,6 +192,16 @@ data class ChatUiState(
                 else -> agentMode.title
             }
         }
+
+    /**
+     * A conversa roda pelo Claude Code da assinatura (ADR 0037): o modelo que ela fixou ou, numa conversa nova, o do seletor.
+     * Fora do modo Hermes, a barra "/" oferece também os comandos dele.
+     */
+    val claudeCodeActive: Boolean
+        get() = agentMode != ChatAgent.Hermes && isClaudeCode(conversationModel ?: model.selection)
+
+    /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */
+    val claudeCommandsShown: List<ClaudeCommand> get() = if (claudeCodeActive) claudeCommands else emptyList()
 
     /**
      * O seletor de modelo do campo: existe com as opções do servidor lidas, no assistente da agenda (a escolha vai em cada

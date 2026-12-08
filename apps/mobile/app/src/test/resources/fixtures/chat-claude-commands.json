@@ -1,0 +1,49 @@
+{
+  "commands": [
+    {
+      "name": "compact",
+      "description": "Clear conversation history but keep a summary in context",
+      "argumentHint": "<optional custom summarization instructions>",
+      "source": "builtin"
+    },
+    {
+      "name": "context",
+      "description": "Visualize current context usage",
+      "argumentHint": "",
+      "source": "builtin"
+    },
+    {
+      "name": "cost",
+      "description": "Show the total cost and duration of the current session",
+      "argumentHint": "",
+      "aliases": [
+        "usage"
+      ],
+      "source": "builtin"
+    },
+    {
+      "name": "engineering:code-review",
+      "description": "Review code changes for security, performance, and correctness",
+      "argumentHint": "<PR URL or diff>",
+      "source": "custom"
+    },
+    {
+      "name": "Review",
+      "description": "Review a pull request",
+      "argumentHint": "",
+      "source": "custom"
+    },
+    {
+      "name": "tarefa",
+      "description": "Uma skill com o nome de um comando do app",
+      "argumentHint": "",
+      "source": "custom"
+    },
+    {
+      "name": "hermes",
+      "description": "",
+      "argumentHint": "",
+      "source": "custom"
+    }
+  ]
+}

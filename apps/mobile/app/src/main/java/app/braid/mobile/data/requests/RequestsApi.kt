@@ -40,6 +40,10 @@ interface RequestsApi {
     @GET("api/requests/model/options")
     suspend fun modelOptions(): ModelOptionsDto
 
+    /** Os comandos `/` do Claude Code da assinatura (ADR 0037); 404 com o provedor desligado neste ambiente. */
+    @GET("api/requests/model/claude-code/commands")
+    suspend fun claudeCommands(): ClaudeCommandsDto
+
     /** Sem parâmetros: os 20 mais novos, do mais novo para o mais antigo. */
     @GET("api/requests")
     suspend fun recent(): List<RequestDto>

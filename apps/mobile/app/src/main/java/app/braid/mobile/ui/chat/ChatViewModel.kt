@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
+import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.ClaudeCommandCatalog
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.requestWithWindow
 import app.braid.mobile.domain.request.ModelEffort
@@ -25,6 +27,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -58,6 +62,7 @@ class ChatViewModel
         private val sender = ChatSender(store, follower, repository, transcription, viewModelScope)
         private val conversations = ChatConversations(store, follower, repository, tasks, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
+        private val claudeCommands = ClaudeCommandCatalog(repository, clock)
 
         private val mutableState = store.mutableState
         val state: StateFlow<ChatUiState> = mutableState.asStateFlow()
@@ -73,6 +78,14 @@ class ChatViewModel
             voice.observe()
             // A escolha de modelo é do app inteiro: a troca feita na barra de um detalhe aparece aqui também.
             viewModelScope.launch { models.state.collect { model -> mutableState.update { it.copy(model = model) } } }
+            // Com a assinatura do Claude na conversa (ADR 0037), a barra "/" oferece também os comandos do Claude Code: o chat os
+            // lê ao abrir e a cada troca para ela (a lista fica guardada por cinco minutos).
+            viewModelScope.launch {
+                mutableState
+                    .map { it.open && it.ready && it.claudeCodeActive }
+                    .distinctUntilChanged()
+                    .collect { active -> if (active) loadClaudeCommands() }
+            }
             viewModelScope.launch {
                 session.state.collect { current ->
                     val id = (current as? SessionState.SignedIn)?.user?.userId
@@ -111,6 +124,19 @@ class ChatViewModel
         private fun loadModels() {
             if (store.userId == null) return
             viewModelScope.launch { models.load() }
+        }
+
+        /** Uma falha ao ler deixa a lista como estava: a mensagem com `/` continua indo ao Claude Code, só sem a lista. */
+        private fun loadClaudeCommands() {
+            viewModelScope.launch {
+                val commands =
+                    try {
+                        claudeCommands.load()
+                    } catch (_: ChatRequestException) {
+                        return@launch
+                    }
+                mutableState.update { it.copy(claudeCommands = commands) }
+            }
         }
 
         fun close() {

@@ -2882,6 +2882,76 @@
         }
       ],
       "result": "google/gemini-4-neon · baixo · openrouter"
+    },
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "google/gemini-4-neon",
+                  "name": "Gemini 4 Neon"
+                },
+                {
+                  "id": "meta/llama-5",
+                  "name": "Llama 5"
+                }
+              ],
+              "defaultModel": "meta/llama-5"
+            },
+            {
+              "id": "claude_code",
+              "name": "Claude (assinatura)",
+              "models": [
+                {
+                  "id": "default",
+                  "name": "Padrão do Claude Code"
+                },
+                {
+                  "id": "haiku",
+                  "name": "Haiku"
+                }
+              ],
+              "defaultModel": "default"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        },
+        {
+          "provider": "claude_code",
+          "model": "default",
+          "effort": "medium"
+        }
+      ],
+      "result": "padrão do claude code · médio · claude code"
     }
   ],
   "modelName": [
@@ -3024,6 +3094,728 @@
         "openrouter"
       ],
       "result": "O OpenRouter não está ligado neste ambiente."
+    },
+    {
+      "args": [
+        "claude_code"
+      ],
+      "result": "O Claude Code da assinatura não está ligado neste ambiente."
+    }
+  ],
+  "parseClaudeCommand": [
+    {
+      "args": [
+        "/"
+      ],
+      "result": [
+        "compact",
+        "context",
+        "cost",
+        "engineering:code-review",
+        "Review"
+      ]
+    },
+    {
+      "args": [
+        "/co"
+      ],
+      "result": [
+        "compact",
+        "context",
+        "cost",
+        "engineering:code-review"
+      ]
+    },
+    {
+      "args": [
+        "/con"
+      ],
+      "result": [
+        "context"
+      ]
+    },
+    {
+      "args": [
+        "/cont"
+      ],
+      "result": [
+        "context"
+      ]
+    },
+    {
+      "args": [
+        "/context"
+      ],
+      "result": [
+        "context"
+      ]
+    },
+    {
+      "args": [
+        "/CONTEXT"
+      ],
+      "result": [
+        "context"
+      ]
+    },
+    {
+      "args": [
+        "/usa"
+      ],
+      "result": [
+        "cost"
+      ]
+    },
+    {
+      "args": [
+        "/usage"
+      ],
+      "result": [
+        "cost"
+      ]
+    },
+    {
+      "args": [
+        "/cost"
+      ],
+      "result": [
+        "cost"
+      ]
+    },
+    {
+      "args": [
+        "/code"
+      ],
+      "result": [
+        "engineering:code-review"
+      ]
+    },
+    {
+      "args": [
+        "/eng"
+      ],
+      "result": [
+        "engineering:code-review"
+      ]
+    },
+    {
+      "args": [
+        "/engineering:code-review"
+      ],
+      "result": [
+        "engineering:code-review"
+      ]
+    },
+    {
+      "args": [
+        "/rev"
+      ],
+      "result": [
+        "Review"
+      ]
+    },
+    {
+      "args": [
+        "/review"
+      ],
+      "result": [
+        "Review"
+      ]
+    },
+    {
+      "args": [
+        "/tarefa"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/hermes"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/h"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/compact keep the plan"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/context "
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/context "
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "compact"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        "/x"
+      ],
+      "result": []
+    },
+    {
+      "args": [
+        ""
+      ],
+      "result": []
+    }
+  ],
+  "isWholeClaudeCommand": [
+    {
+      "args": [
+        "/cost",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/usage",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/USAGE",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        " /cost ",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/co",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/Review",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/code-review",
+        "compact"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/usage",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/USAGE",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        " /cost ",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/co",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/Review",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/code-review",
+        "context"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost",
+        "cost"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "/usage",
+        "cost"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "/USAGE",
+        "cost"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        " /cost ",
+        "cost"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "/co",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/Review",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/code-review",
+        "cost"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/usage",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/USAGE",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        " /cost ",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/co",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/Review",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "engineering:code-review"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "/code-review",
+        "engineering:code-review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/usage",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/USAGE",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        " /cost ",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/co",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "Review"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "/Review",
+        "Review"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/code-review",
+        "Review"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/usage",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/USAGE",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        " /cost ",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/co",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/Review",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/code-review",
+        "tarefa"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/usage",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/USAGE",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        " /cost ",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/co",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/cost x",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "cost",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/review",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/Review",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/engineering:code-review",
+        "hermes"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "/code-review",
+        "hermes"
+      ],
+      "result": false
     }
   ],
   "failureText": [
