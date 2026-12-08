@@ -5,7 +5,6 @@ import app.braid.mobile.data.tasks.ScheduleDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -34,11 +33,6 @@ class ScheduleRuleTest {
         for (case in cases) {
             val name = case.getValue("name").jsonPrimitive.content
             val json = case.getValue("schedule").jsonObject
-            // O intervalo ou o dia quebrado (1,5) não cabe no modelo: o app não lê esse agendamento.
-            if (listOf("interval", "monthDay").any { json.getValue(it).jsonPrimitive.double % 1 != 0.0 }) {
-                assertNull(name, BraidJson.decodeFromJsonElement(ScheduleDto.serializer(), json).toDomain())
-                continue
-            }
             val schedule = checkNotNull(BraidJson.decodeFromJsonElement(ScheduleDto.serializer(), json).toDomain()) { name }
             val now = Instant.parse(case.getValue("now").jsonPrimitive.content)
 

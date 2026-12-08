@@ -13,7 +13,11 @@ import {
   taskCardSchema,
   taskSchema,
 } from "../../../packages/contracts/src/schemas";
-import { SCHEDULED_LIMIT_CODE, SCHEDULED_RUN_MAX_ATTEMPTS } from "../../../packages/contracts/src/tasks/schedule";
+import {
+  MAX_ACTIVE_SCHEDULED_TASKS,
+  SCHEDULED_LIMIT_CODE,
+  SCHEDULED_RUN_MAX_ATTEMPTS,
+} from "../../../packages/contracts/src/tasks/schedule";
 import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
 import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
@@ -92,7 +96,6 @@ const ruleCases = [
   ruleCase("hora inválida", { time: "24:00" }),
   ruleCase("data que não existe", { date: "2026-02-30" }),
   ruleCase("intervalo zero", { interval: 0 }),
-  ruleCase("intervalo quebrado", { interval: 1.5 }),
   ruleCase("intervalo acima do teto", { frequency: "hourly", interval: 24 }),
   ruleCase("semana sem dia", { frequency: "weekly", weekdays: 0 }),
   ruleCase("dia do mês fora", { frequency: "monthly", monthDay: 32 }),
@@ -311,7 +314,10 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     }),
     "scheduled-task-created": { taskId: "task-new" },
     // As recusas 409: o teto de tarefas ativas traz o `code`; o envio ainda em andamento, não.
-    "scheduled-limit-conflict": { error: "Você já tem 20 tarefas agendadas ativas, o máximo permitido.", code: SCHEDULED_LIMIT_CODE },
+    "scheduled-limit-conflict": {
+      error: `Você já tem ${MAX_ACTIVE_SCHEDULED_TASKS} tarefas agendadas ativas, o máximo permitido.`,
+      code: SCHEDULED_LIMIT_CODE,
+    },
     "scheduled-pending-conflict": { error: "Este envio ainda está em andamento." },
     "task-list-scheduled-waiting": [card({ id: "task-cron", name: "Resumo da manhã", status: "queued", schedule: base })],
     "task-list-scheduled-running": [card({ id: "task-cron", name: "Resumo da manhã", status: "running", schedule: base })],

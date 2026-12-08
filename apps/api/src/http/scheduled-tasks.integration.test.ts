@@ -188,6 +188,9 @@ describe("o que é recusado", () => {
     ["sem agendamento", { schedule: undefined }, "Agendamento incompleto ou inválido."],
     ["agendamento sem um campo", { schedule: { ...schedule(), time: undefined } }, "Agendamento incompleto ou inválido."],
     ["modo que não existe", { schedule: { ...schedule(), mode: "sometimes" } }, "Agendamento incompleto ou inválido."],
+    // Os números são inteiros também no modo que não os usa: os clientes os leem como inteiros.
+    ["intervalo quebrado numa de uma única vez", { schedule: schedule({ mode: "once", interval: 1.5 }) }, "Agendamento incompleto ou inválido."],
+    ["dia do mês quebrado num cron", { schedule: schedule({ mode: "cron", monthDay: 2.5 }) }, "Agendamento incompleto ou inválido."],
     ["semana sem dia", { schedule: schedule({ frequency: "weekly", weekdays: 0 }) }, "Escolha um dia da semana."],
     ["expressão cron errada", { schedule: schedule({ mode: "cron", expression: "7h todo dia" }) }, "Use cinco campos: minuto, hora, dia, mês e dia da semana."],
     ["de 5 em 5 minutos", { schedule: schedule({ mode: "cron", expression: "*/5 * * * *" }) }, "Deixe pelo menos 15 minutos entre uma execução e outra."],

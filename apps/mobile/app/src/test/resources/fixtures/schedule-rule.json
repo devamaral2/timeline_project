@@ -665,25 +665,6 @@
       "next": []
     },
     {
-      "name": "intervalo quebrado",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1.5,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      },
-      "now": "2026-09-14T15:00:00.000Z",
-      "error": "O intervalo começa em 1.",
-      "problem": "O intervalo começa em 1.",
-      "label": "A cada 1.5 dias · 07:00",
-      "next": []
-    },
-    {
       "name": "intervalo acima do teto",
       "schedule": {
         "mode": "repeat",

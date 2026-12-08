@@ -60,21 +60,7 @@ data class ScheduledTaskInputDto(
     val name: String,
     val description: String,
     val projectId: String? = null,
-    val schedule: ScheduleInputDto,
-)
-
-/** `scheduleSchema` na escrita: os números inteiros saem inteiros (na leitura o [ScheduleDto] aceita o quebrado). */
-@Serializable
-data class ScheduleInputDto(
-    val mode: String,
-    val date: String,
-    val time: String,
-    val frequency: String,
-    val interval: Int,
-    val weekdays: Int,
-    val monthDay: Int,
-    val expression: String,
-    val timeZone: String,
+    val schedule: ScheduleDto,
 )
 
 @Serializable
@@ -114,7 +100,7 @@ fun ScheduledTaskDto.toDomain() =
         updatedAt = updatedAt?.let(::parseInstant),
     )
 
-private fun Schedule.toDto() = ScheduleInputDto(mode.code, date, time, frequency.code, interval, weekdays, monthDay, expression, timeZone)
+private fun Schedule.toDto() = ScheduleDto(mode.code, date, time, frequency.code, interval, weekdays, monthDay, expression, timeZone)
 
 private fun ScheduledTaskInput.toDto() = ScheduledTaskInputDto(name, description, projectId, schedule.toDto())
 
