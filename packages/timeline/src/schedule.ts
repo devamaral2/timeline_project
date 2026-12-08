@@ -229,6 +229,14 @@ function runsTooClose(schedule: Schedule, cron: CronFields): boolean {
 }
 
 /**
+ * Os dois agendamentos dizem o mesmo, campo a campo. Quem edita sem mexer no agendamento nao o valida nem o recalcula: a
+ * de uma unica vez que ja passou continua podendo ser renomeada.
+ */
+export function sameSchedule(a: Schedule, b: Schedule): boolean {
+  return (Object.keys(a) as (keyof Schedule)[]).every((field) => a[field] === b[field]);
+}
+
+/**
  * O que impede o agendamento de ser salvo em `now`, na frase que a tela mostra e a API devolve: o que `scheduleError` diz,
  * execucoes mais proximas que o minimo, ou nenhuma vez pela frente. `null` quando da para salvar.
  */

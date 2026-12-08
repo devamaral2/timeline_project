@@ -27,7 +27,13 @@ export interface Schedule {
   timeZone: string;
 }
 
-/** `POST /api/requests/scheduled`: cria a tarefa agendada. */
+/**
+ * O `code` do 409 de quem ja tem o maximo de tarefas agendadas ativas. Distingue essa recusa dos outros conflitos, como
+ * o de uma `Idempotency-Key` ainda em andamento.
+ */
+export const SCHEDULED_LIMIT_CODE = "scheduled_limit";
+
+/** `POST /api/requests/scheduled` cria a tarefa agendada; `PUT /api/requests/scheduled/:taskId` a edita por inteiro. */
 export interface CreateScheduledTaskInput {
   name: string;
   /** A instrucao para a IA; na tarefa gravada, e a descricao. */

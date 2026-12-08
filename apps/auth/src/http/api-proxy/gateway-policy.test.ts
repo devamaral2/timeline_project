@@ -70,6 +70,13 @@ describe("policyFor", () => {
     expect(sharedReadResourceFor("GET", "/api/requests/scheduled/task-1")).toBeNull();
   });
 
+  it("asks for a write permission on the agent to edit or delete a scheduled task", () => {
+    // No recurso `agent`, toda ação que não é leitura exige o mesmo de criar: quem escreve.
+    expect(policyFor("PUT", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "update" });
+    expect(policyFor("DELETE", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "delete" });
+    expect(sharedReadResourceFor("DELETE", "/api/requests/scheduled/task-1")).toBeNull();
+  });
+
   it("refuses the removed old task and note routes", () => {
     expect(() => policyFor("GET", ROTA_ANTIGA)).toThrow(`No gateway policy for ${ROTA_ANTIGA}`);
     expect(() => policyFor("POST", ROTA_ANTIGA)).toThrow(`No gateway policy for ${ROTA_ANTIGA}`);

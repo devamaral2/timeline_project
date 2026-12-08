@@ -1,4 +1,5 @@
-import { isOpenAgentStatus, SCHEDULED_RUN_MAX_ATTEMPTS, type AgentTaskStatus, type TaskCardDto } from "@repo/contracts";
+import { isOpenAgentStatus, SCHEDULED_RUN_MAX_ATTEMPTS, type AgentTaskStatus, type Schedule, type TaskCardDto } from "@repo/contracts";
+import { sameSchedule } from "@repo/timeline";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 
 /**
@@ -48,6 +49,15 @@ export function scheduledRunStatusName(status: AgentTaskStatus): string {
 /** Qual tentativa uma execução é, entre as que ela pode ter. */
 export function scheduledRunAttemptLabel(attempt: number): string {
   return `Tentativa ${attempt} de ${SCHEDULED_RUN_MAX_ATTEMPTS}`;
+}
+
+/**
+ * O agendamento gravado (`saved`) depois de uma mudança no editor. O que a pessoa mudou vale no fuso do aparelho dela
+ * (`timeZone`); desfeita a mudança, volta a ser o gravado, no fuso em que foi salvo.
+ */
+export function editedSchedule(saved: Schedule, current: Schedule, patch: Partial<Schedule>, timeZone: string): Schedule {
+  const next = { ...current, ...patch };
+  return sameSchedule({ ...next, timeZone: saved.timeZone }, saved) ? saved : { ...next, timeZone };
 }
 
 /** A execução ainda não terminou: a mesma regra da API para recusar um segundo disparo. */

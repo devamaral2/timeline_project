@@ -1,7 +1,8 @@
-import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule } from "@repo/contracts";
+import { SCHEDULED_RUN_MAX_ATTEMPTS, type CreateScheduledTaskInput, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
-import { nextRuns } from "@repo/timeline";
+import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
+import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { AgentTaskStatus, Task } from "../../domain";
 
 /**
@@ -72,7 +73,39 @@ export function nextRunAtAfter(schedule: Schedule, now: Date): string | undefine
   return nextRuns(schedule, now, 1)[0]?.toISOString();
 }
 
+/**
+ * O que a edicao muda em `data` quando o agendamento gravado deixa de valer: o proximo instante e contado de novo
+ * (`null` o apaga) e a nova tentativa que esperava e abandonada. `undefined` quando o agendamento e o mesmo, e entao o
+ * que venceu continua vencido. Recusa o agendamento novo que nao pode ser salvo.
+ */
+export function reschedule(current: Schedule | undefined, next: Schedule, now: Date) {
+  if (current && sameSchedule(current, next)) return undefined;
+  const problem = scheduleProblem(next, now);
+  if (problem) throw new InvalidInputError(problem);
+  return { schedule: next, nextRunAt: nextRunAtAfter(next, now) ?? null, retry: null };
+}
+
+/** A edicao: os campos da criacao, e o instante em que vale o agendamento novo. Sem projeto, a tarefa vai para `diario`. */
+export type ScheduledTaskEdit = CreateScheduledTaskInput & { now: Date };
+
+/**
+ * `limit`: a de uma unica vez ja encerrada voltaria a aguardar, mas a pessoa ja esta no teto. `not_found`: nao e uma
+ * tarefa agendada viva deste usuario.
+ */
+export type UpdateScheduledTaskResult = "updated" | "not_found" | "limit";
+
 export interface ScheduledTasks {
+  /**
+   * Edita a tarefa agendada numa transacao so, com o que `reschedule` disser do agendamento. A que estava encerrada e
+   * ganhou um agendamento novo volta a aguardar, se a pessoa tem menos de `maxActive` ativas.
+   */
+  update(taskId: string, userId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<UpdateScheduledTaskResult>;
+  /**
+   * Exclui a tarefa agendada e as execucoes dela, cancelando a aberta, numa transacao so: depois dela nada mais nasce
+   * nem roda. Devolve os ids cujos jobs ainda tem de ser parados, ou `undefined` quando nao e uma tarefa agendada viva
+   * deste usuario.
+   */
+  remove(taskId: string, userId: string): Promise<string[] | undefined>;
   /** As tarefas agendadas, de qualquer usuario, cujo proximo instante ou nova tentativa ja chegou. */
   dueTasks(now: Date): Promise<{ id: string; userId: string }[]>;
   /**

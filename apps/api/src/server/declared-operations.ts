@@ -31,8 +31,10 @@ import { listProjectsOperation } from "../features/list-projects/list-projects.r
 import { listRecurrencesOperation } from "../features/list-recurrences/list-recurrences.route";
 import { listRequestsOperation } from "../features/list-requests/list-requests.route";
 import { createScheduledTaskOperation } from "../features/create-scheduled-task/create-scheduled-task.route";
+import { deleteScheduledTaskOperation } from "../features/delete-scheduled-task/delete-scheduled-task.route";
 import { getScheduledTaskOperation } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { runScheduledTaskOperation } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { updateScheduledTaskOperation } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { listTrackedTasksOperation } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { readAgentFileOperation } from "../features/read-agent-file/read-agent-file.route";
 import { renewTranscriptionLeaseOperation } from "../features/renew-transcription-lease/renew-transcription-lease.route";
@@ -107,6 +109,8 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   startVoiceRequestOperation,
   createScheduledTaskOperation,
   getScheduledTaskOperation,
+  updateScheduledTaskOperation,
+  deleteScheduledTaskOperation,
   runScheduledTaskOperation,
   reportLocalChatOperation,
   getRequestOperation,

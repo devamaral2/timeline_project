@@ -1,16 +1,74 @@
 "use client";
 
 import type { Schedule } from "@repo/contracts";
-import { nextRuns, scheduleError, scheduleLabel } from "@repo/timeline";
-import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/detail-parts";
+import { nextRuns, sameSchedule, scheduleError, scheduleLabel, scheduleProblem } from "@repo/timeline";
+import { useState } from "react";
+import { DetailFact, DetailFacts, DetailMessage, DetailSection } from "@/components/detail/detail-parts";
+import { editStyles as edit } from "@/components/edit/edit-parts";
+import { editedSchedule } from "@/lib/tasks/scheduled-task";
 import { momentLabel } from "@/lib/tasks/task-read-model";
+import { scheduledTaskFailure } from "./scheduled-task-failure";
+import { ScheduleFields } from "./ScheduleFields";
+import { browserTimeZone } from "./task-recurrence-draft";
+import fields from "./task-edit-recurrence.module.css";
 import detail from "./task-detail.module.css";
 
-/** A seção "Agendamento" do detalhe, só para leitura. */
-export function ScheduleSection({ schedule, now }: { schedule: Schedule; now: Date }) {
+interface ScheduleSectionProps {
+  schedule: Schedule;
+  now: Date;
+  /** Grava o agendamento novo. A falha vira o aviso, e o editor fica aberto. */
+  onSave: (next: Schedule) => Promise<void>;
+}
+
+/** A seção "Agendamento" do detalhe: a regra, as próximas três execuções e o editor, que abre no lugar. */
+export function ScheduleSection({ schedule, now, onSave }: ScheduleSectionProps) {
+  const [draft, setDraft] = useState<Schedule | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // O que não mudou não é validado de novo: o de uma vez pode já ter passado.
+  const problem = draft && !sameSchedule(draft, schedule) ? scheduleProblem(draft, now) : null;
+
+  function close() {
+    setDraft(null);
+    setFailure(null);
+  }
+
+  async function save(next: Schedule) {
+    if (sameSchedule(next, schedule)) return close();
+    setSaving(true);
+    setFailure(null);
+    try {
+      await onSave(next);
+      close();
+    } catch (cause) {
+      setFailure(scheduledTaskFailure(cause, "edit"));
+    }
+    setSaving(false);
+  }
+
   return (
     <DetailSection title="Agendamento" labelId="scheduled-rule">
-      <ScheduleFacts schedule={schedule} now={now} />
+      <ScheduleFacts schedule={draft ?? schedule} now={now} blocked={problem !== null} />
+      {draft === null ? (
+        <div className={fields.actions}>
+          <button type="button" className={edit.textAction} onClick={() => setDraft(schedule)}>Alterar agendamento</button>
+        </div>
+      ) : (
+        <>
+          <ScheduleFields
+            value={draft}
+            error={problem}
+            onChange={(patch) => setDraft((current) => current && editedSchedule(schedule, current, patch, browserTimeZone()))}
+          />
+          {failure ? <DetailMessage alert>{failure}</DetailMessage> : null}
+          <div className={fields.actions}>
+            <button type="button" className={edit.textAction} disabled={saving} onClick={close}>Cancelar</button>
+            <button type="button" className={edit.textAction} disabled={saving || problem !== null} onClick={() => void save(draft)}>
+              Salvar agendamento
+            </button>
+          </div>
+        </>
+      )}
     </DetailSection>
   );
 }

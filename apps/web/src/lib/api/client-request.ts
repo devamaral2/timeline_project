@@ -22,6 +22,8 @@ export class ApiRequestError extends Error {
     readonly status: number,
     readonly method: ApiMethod,
     readonly path: string,
+    /** O `code` que a API mandou com a recusa, se mandou. */
+    readonly code?: string,
   ) {
     super(`${method} ${path} -> ${status} (${kind})`);
     this.name = "ApiRequestError";
@@ -59,7 +61,7 @@ export function buildQuery(query: ApiRequestOptions["query"]): string {
 export function translateFailure(error: unknown, method: ApiMethod, path: string): unknown {
   if (!(error instanceof ApiError)) return error;
   const kind = failureKind(error.status, method);
-  return kind ? new ApiRequestError(kind, error.status, method, path) : error;
+  return kind ? new ApiRequestError(kind, error.status, method, path, error.code) : error;
 }
 
 function failureKind(status: number, method: ApiMethod): ApiFailureKind | undefined {

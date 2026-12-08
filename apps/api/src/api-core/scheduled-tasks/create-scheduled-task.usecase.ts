@@ -1,3 +1,4 @@
+import { SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput } from "@repo/contracts";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
@@ -15,9 +16,27 @@ const INPUT_MESSAGES: Record<string, string> = {
   schedule: "Agendamento incompleto ou inválido.",
 };
 
+/** A forma da entrada de criar e de editar, com a mensagem do campo que falhou. O horario quem confere e quem chama. */
+export function parseScheduledTaskInput(input: unknown): CreateScheduledTaskInput {
+  const parsed = createScheduledTaskInputSchema.safeParse(input);
+  if (!parsed.success) {
+    const field = String(parsed.error.issues[0]?.path[0]);
+    throw new InvalidInputError(INPUT_MESSAGES[field] ?? "Pedido de tarefa agendada inválido.");
+  }
+  return parsed.data;
+}
+
+/** A recusa de quem passaria do teto de tarefas agendadas ativas. */
+export function scheduledLimitError(): ConflictError {
+  return new ConflictError(
+    `Você já tem ${MAX_ACTIVE_SCHEDULED_TASKS} tarefas agendadas ativas, o máximo permitido.`,
+    { code: SCHEDULED_LIMIT_CODE },
+  );
+}
+
 /**
  * Cria a tarefa agendada do usuario, aguardando a primeira execucao. E o unico lugar das validacoes e do teto: quem
- * criar por outro caminho passa por aqui.
+ * criar por outro caminho passa por aqui. A edicao usa as mesmas (`parseScheduledTaskInput`, `scheduledLimitError`).
  */
 export class CreateScheduledTaskUseCase {
   constructor(
@@ -26,12 +45,7 @@ export class CreateScheduledTaskUseCase {
   ) {}
 
   async execute(input: unknown, actor: AuthenticatedUser): Promise<{ taskId: string }> {
-    const parsed = createScheduledTaskInputSchema.safeParse(input);
-    if (!parsed.success) {
-      const field = String(parsed.error.issues[0]?.path[0]);
-      throw new InvalidInputError(INPUT_MESSAGES[field] ?? "Pedido de tarefa agendada inválido.");
-    }
-    const { name, description, projectId, schedule } = parsed.data;
+    const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);
@@ -49,9 +63,7 @@ export class CreateScheduledTaskUseCase {
       data: { ...data },
       now,
     });
-    if (!(await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS))) {
-      throw new ConflictError(`Você já tem ${MAX_ACTIVE_SCHEDULED_TASKS} tarefas agendadas ativas, o máximo permitido.`);
-    }
+    if (!(await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS))) throw scheduledLimitError();
     return { taskId: task.id };
   }
 }

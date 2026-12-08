@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule, TaskDto } from "@repo/contracts";
+import { pickTime } from "@/components/edit/edit-test-helpers";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { finishRun, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -58,7 +60,19 @@ function fact(label: string): string {
   return screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent ?? "";
 }
 
+const writes = () => api.calls.filter((call) => call.method === "PUT" || call.method === "DELETE");
+
+/** Abre "Mais ações" e escolhe um item. */
+function chooseAction(name: "Editar" | "Excluir") {
+  fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 beforeEach(() => {
+  router.push.mockReset();
+  router.replace.mockReset();
+  router.back.mockReset();
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
   net.authedFetch.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
@@ -66,18 +80,106 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 describe("o detalhe da tarefa agendada", () => {
-  it("mostra o status, a regra e as próximas três execuções, só para leitura", async () => {
+  it("mostra o status, a regra e as próximas três execuções, com o editor fechado", async () => {
     show();
 
     expect(await screen.findByText("Dias úteis · 07:00")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Aguardando execução");
     expect(fact("Próxima execução")).toBe("Ter, 8 dez · 07:00");
     expect(fact("Depois")).toBe("Qua, 9 dez · 07:00Qui, 10 dez · 07:00");
-    expect(screen.queryByRole("button", { name: "Alterar agendamento" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Alterar agendamento" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Tipo de agendamento" })).not.toBeInTheDocument();
+  });
+
+  it("Alterar agendamento edita no lugar e grava na API, com o resto da tarefa como estava", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+
+    fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
+    pickTime("Hora", "18:30");
+
+    expect(fact("Quando")).toBe("Dias úteis · 18:30");
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar agendamento" }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Salvar agendamento" })).not.toBeInTheDocument());
+    expect(writes()).toEqual([expect.objectContaining({
+      method: "PUT",
+      pathname: "/api/requests/scheduled/agendada-1",
+      body: {
+        name: "Resumo da manhã",
+        description: "Resuma o que está marcado para hoje.",
+        projectId: parent.project.id,
+        schedule: { ...WEEKDAYS_AT_SEVEN, time: "18:30" },
+      },
+    })]);
+    expect(fact("Próxima execução")).toBe("Seg, 7 dez · 18:30");
+  });
+
+  it("Cancelar o editor, ou salvar sem mudar nada, não grava", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+
+    fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
+    pickTime("Hora", "18:30");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(fact("Quando")).toBe("Dias úteis · 07:00");
+
+    fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar agendamento" }));
+
+    expect(screen.queryByRole("group", { name: "Tipo de agendamento" })).not.toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("um agendamento que não vale não se salva, e a recusa da API deixa o editor aberto", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+    fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Uma vez" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Esse horário já passou.");
+    expect(screen.getByRole("button", { name: "Salvar agendamento" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Repetir" }));
+    pickTime("Hora", "18:30");
+    api.failNext("PUT", "/api/requests/scheduled/agendada-1", 409, "scheduled_limit");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar agendamento" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Você já tem 20 tarefas agendadas ativas, o máximo permitido.");
+    expect(screen.getByRole("button", { name: "Salvar agendamento" })).toBeEnabled();
+  });
+
+  it("Mais ações leva à edição da tarefa agendada", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+
+    chooseAction("Editar");
+
+    expect(router.push).toHaveBeenCalledWith("/user-1/tarefas/agendada-1/editar");
+  });
+
+  it("Excluir pede confirmação, avisando das execuções, e volta para a lista de tarefas", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+
+    chooseAction("Excluir");
+    const dialog = screen.getByRole("alertdialog", { name: "Excluir tarefa agendada" });
+    expect(dialog).toHaveTextContent("As execuções vão junto, a que estiver em andamento é cancelada e nada mais roda.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(writes()).toHaveLength(0);
+
+    chooseAction("Excluir");
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/tarefas"));
+    expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", pathname: "/api/requests/scheduled/agendada-1" })]);
+    expect(api.store.table("tasks").has("execucao-1")).toBe(false);
   });
 
   it("o agendamento e o histórico vêm de uma leitura só", async () => {

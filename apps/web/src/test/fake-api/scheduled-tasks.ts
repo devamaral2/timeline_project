@@ -1,18 +1,56 @@
-import { isOpenAgentStatus, type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
+import { isOpenAgentStatus, SCHEDULED_LIMIT_CODE, type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
 import { createScheduledTaskInputSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
-import { nextRuns, scheduleProblem } from "@repo/timeline";
+import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { z } from "zod";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 import { taskFixture, toCard } from "./tasks";
 
 /**
- * Área da tarefa agendada: criar e ler o detalhe, com as regras da API (agendamento que vale e no máximo 20 ativas). A
+ * Área da tarefa agendada: criar, ler o detalhe, editar e excluir, com as regras da API (agendamento que vale e no máximo 20 ativas). A
  * tarefa mora na mesma coleção das outras (`tasks`), e as execuções são as `cron_run` subtarefas dela.
  */
 
 const MAX_ACTIVE = 20;
 const ENDED = ["completed", "interrupted", "failed", "cancelled", "rolled_back"];
+const LIMIT: FakeResult = { status: 409, code: SCHEDULED_LIMIT_CODE };
+
+const atLimit = (tasks: Map<string, TaskDto>) =>
+  [...tasks.values()].filter((task) => task.kind === "cron" && !ENDED.includes(task.status ?? "")).length >= MAX_ACTIVE;
+
+/** Edita por inteiro: o agendamento diferente é validado e faz a encerrada voltar a aguardar. */
+function update(request: FakeRequest, store: FakeStore): FakeResult {
+  const tasks = store.table<TaskDto>("tasks");
+  const task = tasks.get(request.params.taskId ?? "");
+  if (task?.kind !== "cron" || !task.schedule) return { status: 404 };
+  const input = request.body as CreateScheduledTaskInput;
+  const rescheduled = !sameSchedule(task.schedule, input.schedule);
+  if (rescheduled && scheduleProblem(input.schedule, new Date())) return { status: 400 };
+  const project = input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId) ?? task.project;
+  const revived = rescheduled && ENDED.includes(task.status ?? "");
+  if (revived && atLimit(tasks)) return LIMIT;
+  tasks.set(task.id, {
+    ...task,
+    name: input.name,
+    description: input.description,
+    project,
+    schedule: input.schedule,
+    ...(revived ? { status: "queued" as const, finishedAt: undefined } : {}),
+    updatedAt: new Date().toISOString(),
+  });
+  return { status: 204 };
+}
+
+function remove(request: FakeRequest, store: FakeStore): FakeResult {
+  const tasks = store.table<TaskDto>("tasks");
+  const task = tasks.get(request.params.taskId ?? "");
+  if (task?.kind !== "cron") return { status: 404 };
+  for (const id of task.subtaskIds) {
+    if (tasks.get(id)?.kind === "cron_run") tasks.delete(id);
+  }
+  tasks.delete(task.id);
+  return { status: 204 };
+}
 
 function create(request: FakeRequest, store: FakeStore): FakeResult {
   const input = request.body as CreateScheduledTaskInput;
@@ -21,8 +59,7 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
   const project = input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId);
   if (!project) return { status: 404 };
   const tasks = store.table<TaskDto>("tasks");
-  const active = [...tasks.values()].filter((task) => task.kind === "cron" && !ENDED.includes(task.status ?? ""));
-  if (active.length >= MAX_ACTIVE) return { status: 409 };
+  if (atLimit(tasks)) return LIMIT;
 
   const id = store.nextId("agendada");
   tasks.set(id, taskFixture({
@@ -111,6 +148,8 @@ export const scheduledTasksArea: FakeArea = {
       handle: create,
     },
     { method: "GET", path: "/api/requests/scheduled/:taskId", output: scheduledTaskSchema, handle: read },
+    { method: "PUT", path: "/api/requests/scheduled/:taskId", input: createScheduledTaskInputSchema, handle: update },
+    { method: "DELETE", path: "/api/requests/scheduled/:taskId", handle: remove },
     {
       method: "POST",
       path: "/api/requests/scheduled/:taskId/runs",
