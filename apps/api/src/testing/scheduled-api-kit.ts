@@ -32,7 +32,7 @@ export const SCHEDULE: Schedule = {
 type HermesEnd = "refused" | "failed" | "interrupted" | "lost";
 
 /** O que o stream do Hermes manda no fim; o `lost` acaba sem dizer nada. */
-const HERMES_EVENTS = { failed: { event: "run.failed" }, interrupted: { event: "run.interrupted" }, lost: {}, refused: {} };
+const HERMES_LAST_WORDS = { failed: { event: "run.failed" }, interrupted: { event: "run.interrupted" }, lost: {}, refused: {} };
 
 export const newUser = () => `scheduled-user-${randomUUID()}`;
 
@@ -57,7 +57,7 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
     if (path === "/v1/runs") {
       return ai.hermes === "refused" ? Response.json({}, { status: 400 }) : Response.json({ run_id: "run-simulado" });
     }
-    if (path === "/v1/runs/run-simulado/events") return new Response(`data: ${JSON.stringify(HERMES_EVENTS[ai.hermes])}\n\n`);
+    if (path === "/v1/runs/run-simulado/events") return new Response(`data: ${JSON.stringify(HERMES_LAST_WORDS[ai.hermes])}\n\n`);
     return Response.json({}, { status: path.endsWith("/stop") ? 200 : 404 });
   }
 
