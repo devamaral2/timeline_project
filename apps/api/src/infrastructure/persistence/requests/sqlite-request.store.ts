@@ -39,7 +39,11 @@ export { chatRequestTitleOf, requestTitleOf } from "./request-store/request-titl
  * delega a um modulo de `request-store/`, que tem uma razao de mudar so.
  */
 export class SqliteRequestStore implements RequestStore {
-  constructor(private readonly database: Db) {}
+  constructor(
+    private readonly database: Db,
+    /** O relogio do agendamento (ADR 0035): a nova tentativa de uma execucao conta dele. */
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
 
   start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     return startRequest(this.database, input);
@@ -152,7 +156,7 @@ export class SqliteRequestStore implements RequestStore {
   }
 
   async finish(requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<void> {
-    await inTransaction(this.database, undefined, (tx) => closeRequest(tx, requestId, status, outcome));
+    await inTransaction(this.database, undefined, (tx) => closeRequest(tx, requestId, status, outcome, this.clock()));
   }
 
   completeVoice(tx: unknown, input: { requestId: string; taskId: string }): Promise<void> {

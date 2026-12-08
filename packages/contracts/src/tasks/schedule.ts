@@ -37,10 +37,18 @@ export interface CreateScheduledTaskInput {
   schedule: Schedule;
 }
 
+/**
+ * Quantas vezes, no maximo, uma execucao e tentada quando falha: a primeira e mais tres. Os clientes escrevem
+ * "Tentativa n de 4" com este numero.
+ */
+export const SCHEDULED_RUN_MAX_ATTEMPTS = 4;
+
 /** Uma execucao agendada (`cron_run`) no historico da tarefa agendada. */
 export interface ScheduledRunDto {
   id: string;
   status: AgentTaskStatus;
+  /** Qual tentativa ela e, de 1 a `SCHEDULED_RUN_MAX_ATTEMPTS`. */
+  attempt: number;
   startedAt?: string;
   finishedAt?: string;
 }

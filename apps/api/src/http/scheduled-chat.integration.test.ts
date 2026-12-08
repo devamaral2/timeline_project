@@ -153,7 +153,8 @@ describe("criar pelo MCP", () => {
     api.ai.route = "none";
     const taskId = await api.created(userId);
     await api.started(userId, taskId);
-    await api.dispatchOnly();
+    // Uma passada: o despacho entrega ao Hermes, e a execução fica aberta lá.
+    await api.pass();
 
     const refused = await api.call("POST", "/api/requests/scheduled", newUser(), body, viaMcp);
 

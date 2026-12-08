@@ -90,6 +90,32 @@ describe("o detalhe da tarefa agendada", () => {
     expect(api.calls.filter((call) => call.method === "GET").map((call) => call.pathname)).toEqual(["/api/requests/scheduled/agendada-1"]);
   });
 
+  it("o histórico diz qual tentativa cada execução é", async () => {
+    const retried: TaskDto = { ...run, id: "execucao-2", attempt: 2, startedAt: "2026-12-04T10:05:00.000Z", finishedAt: "2026-12-04T10:05:40.000Z" };
+    const withRetry: TaskDto = { ...parent, subtaskIds: ["execucao-1", "execucao-2"] };
+    show(withRetry, [withRetry, { ...run, status: "failed", attempt: 1 }, retried]);
+
+    const history = await screen.findByRole("list", { name: /^Execuções/ });
+
+    const [second, first] = within(history).getAllByRole("listitem");
+    expect(second).toHaveTextContent("Tentativa 2 de 4");
+    expect(first).toHaveTextContent("Tentativa 1 de 4");
+  });
+
+  it("a de uma vez que espera uma nova tentativa continua se relendo, sem horário marcado", async () => {
+    const waiting: TaskDto = {
+      ...parent, status: "queued", subtaskIds: [], updatedAt: "2026-12-07T12:00:00.000Z",
+      schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "09:00" },
+    };
+    show(waiting, [waiting]);
+    await screen.findByText("Uma vez, 7 dez · 09:00");
+    const reads = () => api.calls.filter((call) => call.method === "GET").length;
+
+    await act(() => vi.advanceTimersByTimeAsync(SCHEDULED_IDLE_POLL_MS));
+
+    expect(reads()).toBe(2);
+  });
+
   it("Executar agora roda pela API, mostra a execução aberta e volta à espera quando ela termina", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");

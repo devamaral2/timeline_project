@@ -142,16 +142,17 @@ const scheduledRunTask = task({
   parentTaskId: "task-cron",
   startedAt: "2026-09-14T10:00:00.000Z",
   finishedAt: "2026-09-14T10:00:42.000Z",
+  attempt: 1,
 });
 
 /** As execuções fora de ordem de propósito: a tela as mostra da mais recente para a mais antiga. */
 const runs = [
-  { id: "run-failed", status: "failed", startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z" },
-  { id: "run-new", status: "completed", startedAt: "2026-09-14T10:00:00.000Z", finishedAt: "2026-09-14T10:00:42.000Z" },
-  { id: "run-nostart", status: "cancelled" },
+  { id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z" },
+  { id: "run-new", status: "completed", attempt: 1, startedAt: "2026-09-14T10:00:00.000Z", finishedAt: "2026-09-14T10:00:42.000Z" },
+  { id: "run-nostart", status: "cancelled", attempt: 1 },
 ];
 
-const OPEN_RUN = { id: "run-open", status: "running", startedAt: "2026-09-14T14:59:00.000Z" };
+const OPEN_RUN = { id: "run-open", status: "running", attempt: 1, startedAt: "2026-09-14T14:59:00.000Z" };
 
 function scheduled(input: Record<string, unknown>) {
   return scheduledTaskSchema.parse({

@@ -307,6 +307,7 @@ const taskCardShape = {
   hermes: z.literal(true).optional(),
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
+  attempt: z.number().int().min(1).optional(),
 };
 
 /** O status de um cartao pertence ao executor dele: pessoa so tem os seus e agente so tem os seus. */
@@ -373,7 +374,8 @@ export const scheduledTaskSchema = z.object({
   schedule: scheduleSchema,
   nextRunAt: z.string().optional(),
   runs: z.array(z.object({
-    id: z.string(), status: agentTaskStatusSchema, startedAt: z.string().optional(), finishedAt: z.string().optional(),
+    id: z.string(), status: agentTaskStatusSchema, attempt: z.number().int().min(1),
+    startedAt: z.string().optional(), finishedAt: z.string().optional(),
   }).strict()).max(50),
 }).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR);
 

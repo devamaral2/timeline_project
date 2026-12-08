@@ -25,21 +25,38 @@ export const SCHEDULE: Schedule = {
   weekdays: 0b0111110, monthDay: 2, expression: "0 7 * * 1-5", timeZone: "America/Sao_Paulo",
 };
 
+/** O que o stream do Hermes manda quando a execucao dele termina mal. */
+const HERMES_END = { failed: { event: "run.failed" }, interrupted: { event: "run.interrupted" } };
+
 export const newUser = () => `scheduled-user-${randomUUID()}`;
 
 export type ScheduledApi = Awaited<ReturnType<typeof startScheduledApi>>;
 
-/** `clock` e o relogio da API para o agendamento; sem valor, o de verdade. */
-export async function startScheduledApi(options: { clock?: () => Date } = {}) {
-  /** O que a IA simulada responde: o destino que o JEV escolhe e o que o agente de escrita devolve. */
-  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown> } = {
+/**
+ * `clock` e o relogio da API para o agendamento; sem valor, o de verdade. `hermes` liga o Hermes, simulado como o resto
+ * da IA; sem ele, o pedido que chega ao Hermes falha com o aviso de desligado.
+ */
+export async function startScheduledApi(options: { clock?: () => Date; hermes?: boolean } = {}) {
+  /**
+   * O que a IA simulada responde: o destino que o JEV escolhe, o que o agente de escrita devolve e como acaba a execucao
+   * entregue ao Hermes.
+   */
+  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown>; hermes: "failed" | "interrupted" } = {
     route: "write",
     entity: { ...NOTHING, tasks: [{ ...NEW_TASK, name: "Pagar o aluguel" }] },
+    hermes: "failed",
   };
+
+  function simulatedHermes(path: string): Response {
+    if (path === "/v1/runs") return Response.json({ run_id: "run-simulado" });
+    if (path === "/v1/runs/run-simulado/events") return new Response(`data: ${JSON.stringify(HERMES_END[ai.hermes])}\n\n`);
+    return Response.json({}, { status: path.endsWith("/stop") ? 200 : 404 });
+  }
 
   async function simulatedAi(input: string | URL | Request, init?: RequestInit): Promise<Response> {
     const url = new URL(input instanceof Request ? input.url : input);
     if (url.hostname === "127.0.0.1") return realFetch(input, init);
+    if (url.hostname === "hermes.simulado") return simulatedHermes(url.pathname);
     const body = JSON.parse(String(init?.body ?? "{}")) as { questions?: Record<string, unknown> };
     if (body.questions) {
       const answers = Object.fromEntries(Object.keys(body.questions).map((name) => {
@@ -61,7 +78,9 @@ export async function startScheduledApi(options: { clock?: () => Date } = {}) {
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
     API_HOST: "0.0.0.0",
-    AI_AUTOMATION: "off",
+    AI_AUTOMATION: options.hermes ? "on" : "off",
+    HERMES_URL: "http://hermes.simulado",
+    HERMES_API_KEY: "hermes-simulado",
     AI_JOBS_POLL_MS: "60000",
     JEV_API_KEY: "jev-simulado",
     OPENROUTER_API_KEY: "openrouter-simulado",
@@ -118,11 +137,16 @@ export async function startScheduledApi(options: { clock?: () => Date } = {}) {
   const tracked = async (userId: string) =>
     (await call("GET", "/api/tasks/tracked", userId)).json as unknown as { id: string; status: string }[];
 
+  /** Uma passada so pela fila: roda o que esta pronto, e o que isso enfileirar fica para a proxima. */
+  async function pass(): Promise<void> {
+    await app.runtime.jobs.tick();
+    await app.runtime.jobs.idle();
+  }
+
   /** Anda a fila ate nao sobrar job: despacho, passos e finalizacao sao jobs separados. */
   async function drain(): Promise<void> {
-    for (let pass = 0; pass < 20; pass += 1) {
-      await app.runtime.jobs.tick();
-      await app.runtime.jobs.idle();
+    for (let count = 0; count < 20; count += 1) {
+      await pass();
       const { rows } = await ctx.query<{ total: number }>("SELECT count(*) AS total FROM jobs WHERE status IN ('queued', 'running')");
       if (Number(rows[0]?.total) === 0) return;
     }
@@ -139,11 +163,9 @@ export async function startScheduledApi(options: { clock?: () => Date } = {}) {
     request,
     tracked,
     drain,
-    /** Uma volta so da fila: o despacho roda e o job que ele entrega fica esperando. */
-    async dispatchOnly(): Promise<void> {
-      await app.runtime.jobs.tick();
-      await app.runtime.jobs.idle();
-    },
+    pass,
+    /** O worker morre com os jobs que estao na fila ate acabarem as tentativas: na proxima passada eles sao abandonados. */
+    exhaustQueuedJobs: () => ctx.query("UPDATE jobs SET attempts = 4 WHERE status = 'queued'"),
     /** Apaga os dados, para os horarios de um teste nao vencerem no outro. */
     reset: () => ctx.reset(),
     /** A varredura das tarefas vencidas que o relogio da API faria sozinho. */

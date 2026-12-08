@@ -174,7 +174,10 @@ export interface CreateApiRuntimeOptions {
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
-  /** O relogio que diz quais tarefas agendadas venceram (ADR 0035), controlado nos testes. Sem valor, o de verdade. */
+  /**
+   * O relogio do agendamento (ADR 0035), controlado nos testes: diz o que venceu e de quando conta a nova tentativa.
+   * Sem valor, o de verdade.
+   */
   clock?: () => Date;
 }
 
@@ -207,7 +210,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const entityBatchWriter = new SqliteEntityBatchWriter(database);
     const scopedSql = new SqliteScopedSqlQuery(database);
     const idempotencyStore = new SqliteIdempotencyStore(database);
-    const requestStore = new SqliteRequestStore(database);
+    const requestStore = new SqliteRequestStore(database, options.clock);
     const transcriptionRequests = new SqliteTranscriptionRequests(database);
     const taskRelations = new SqliteTaskRelations();
 
