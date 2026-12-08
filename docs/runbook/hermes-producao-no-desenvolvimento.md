@@ -25,7 +25,8 @@ A resposta e o rastro voltam pela mesma conexão que a API abriu; não há chama
 
    Antes de rodar: o Secret guarda **um** token de desenvolvimento. Todo computador que usa o Hermes de produção
    precisa do mesmo `MCP_TOKEN` local (o mesmo Environment do 1Password): rodar o setup de uma máquina com outro token
-   bloqueia as ferramentas `braid` das demais.
+   bloqueia as ferramentas `braid` das demais. E, como o pod reinicia, espere os pedidos do Hermes em andamento (de
+   produção e das worktrees) terminarem: uma run interrompida termina `interrupted`.
 
    ```bash
    pnpm hermes:producao:setup usuario@ip-da-vps-na-tailnet
@@ -82,8 +83,9 @@ Com esta mudança implantada, os pedidos de **produção** também levam a linha
 4. Se as ferramentas `braid` de produção falharem por causa da linha (plugin fora do ar, ou o `MCP_TOKEN` da API
    diferente do `hermes-env`), ponha
    `HERMES_MCP_URL=off` na API (o `set env` já recria o pod) e os pedidos voltam ao MCP do `config.yaml`, sem nova
-   imagem. Isso não conserta um `hermes-env` com o token velho: o MCP do `config.yaml` usa esse token, e aí o caminho é
-   o passo 3. Confira depois do próximo deploy, que reaplica o Deployment:
+   imagem. Antes, compare o `MCP_TOKEN` do `hermes-env` com o do MCP: o `off` não conserta um `hermes-env` com o token
+   velho (o MCP do `config.yaml` usa esse token), e aí o caminho é o passo 3. Depois, confira que uma ferramenta
+   `braid` responde no chat de produção, e de novo depois do próximo deploy, que reaplica o Deployment:
 
    ```bash
    KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid set env deployment/api HERMES_MCP_URL=off
