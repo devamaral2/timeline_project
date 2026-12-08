@@ -43,7 +43,7 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
 function read(request: FakeRequest, store: FakeStore): FakeResult {
   const tasks = store.table<TaskDto>("tasks");
   const task = tasks.get(request.params.taskId ?? "");
-  if (!task || task.kind !== "cron" || !task.schedule) return { status: 404 };
+  if (task?.kind !== "cron" || !task.schedule) return { status: 404 };
   const runs = task.subtaskIds
     .flatMap((id) => {
       const run = tasks.get(id);
