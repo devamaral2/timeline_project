@@ -11,6 +11,7 @@ const dueRow = rowDecoder({ id: c.text, userId: c.text });
 const runRow = rowDecoder({
   id: c.text,
   status: c.oneOf(AGENT_STATUSES),
+  attempt: c.integer,
   startedAt: c.timestamp.nullable(),
   finishedAt: c.timestamp.nullable(),
 });
@@ -47,7 +48,8 @@ export class SqliteScheduledTasks implements ScheduledTasks {
 
   async runsOf(taskId: string, limit: number): Promise<ScheduledRun[]> {
     const rows = await this.db.all(
-      sql`SELECT t.id AS "id", t.status AS "status", t.started_at AS "startedAt", t.finished_at AS "finishedAt"
+      sql`SELECT t.id AS "id", t.status AS "status", coalesce(t.data->>'attempt', 1) AS "attempt",
+          t.started_at AS "startedAt", t.finished_at AS "finishedAt"
         FROM task_task_relation r JOIN tasks t ON t.id = r.to_task_id
         WHERE r.from_task_id = ${taskId} AND r.relation = ${SUBTASK_RELATION} AND t.kind = 'cron_run' AND t.deleted_at IS NULL
         ORDER BY coalesce(t.started_at, t.created_at) DESC, t.id DESC
@@ -57,6 +59,7 @@ export class SqliteScheduledTasks implements ScheduledTasks {
     return rows.map((row) => ({
       id: row.id,
       status: row.status,
+      attempt: row.attempt,
       ...(row.startedAt ? { startedAt: row.startedAt } : {}),
       ...(row.finishedAt ? { finishedAt: row.finishedAt } : {}),
     }));

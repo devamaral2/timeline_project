@@ -1,8 +1,10 @@
 import { c, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { parseFallbackCommand, REQUEST_JOBS } from "../../../api-core/requests/request-steps";
-import { nextRunAtAfter, scheduleOf, type StartDueRunResult, type StartRunResult } from "../../../api-core/scheduled-tasks/scheduled-tasks";
+import {
+  nextRunAtAfter, retryAfter, scheduleOf, type ScheduledRetry, type StartDueRunResult, type StartRunResult,
+} from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { startStatusOf } from "../../../domain/agent-status";
-import { SUBTASK_RELATION } from "../../../domain/sets";
+import { AGENT_STATUSES, SUBTASK_RELATION } from "../../../domain/sets";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { tasks, taskTaskRelation } from "../database/tables";
 import { OPEN_REQUEST } from "../requests/agent-status-sql";
@@ -17,10 +19,18 @@ import { appendEntry } from "../requests/request-store/request-entries";
 const parentRow = rowDecoder({ name: c.text, description: c.text, projectId: c.text });
 const idRow = rowDecoder({ id: c.text });
 const dataRow = rowDecoder({ data: tasks.columns.data });
+const endedRow = rowDecoder({
+  parentId: c.text, status: c.oneOf(AGENT_STATUSES), attempt: c.integer, route: c.text.nullable(), acted: c.boolean,
+});
 
-/** Tarefa agendada viva com o instante devido vencido em `now` (os instantes sao ISO 8601, que se comparam como texto). */
-export const isDue = (now: Date) =>
-  sql`kind = 'cron' AND deleted_at IS NULL AND data->>'nextRunAt' <= ${now.toISOString()}`;
+/**
+ * Tarefa agendada viva com algo vencido em `now`, o horario marcado ou a nova tentativa (os instantes sao ISO 8601, que
+ * se comparam como texto).
+ */
+export const isDue = (now: Date) => {
+  const until = now.toISOString();
+  return sql`kind = 'cron' AND deleted_at IS NULL AND (data->>'nextRunAt' <= ${until} OR data->>'$.retry.at' <= ${until})`;
+};
 
 /** Ha uma execucao aberta da tarefa agendada `parentId` (uma expressao SQL). */
 const hasOpenRun = (parentId: ReturnType<typeof sql>) => sql`EXISTS (
@@ -31,9 +41,10 @@ const hasOpenRun = (parentId: ReturnType<typeof sql>) => sql`EXISTS (
 /**
  * Nasce a execucao e comeca a rodar: a `cron_run` no projeto da agendada, subtarefa dela, com a instrucao como mensagem
  * do usuario, e o job do despacho, o mesmo caminho de um pedido digitado ao assistente (`fallback:` incluido). A
- * agendada passa a `running`. O proximo horario marcado nao e tocado. Nada e gravado quando ja ha uma execucao aberta.
+ * agendada passa a `running`, e a nova tentativa que esperava deixa de existir. O proximo horario marcado nao e tocado.
+ * Nada e gravado quando ja ha uma execucao aberta.
  */
-export async function startRunIn(tx: Tx, taskId: string, userId: string): Promise<StartRunResult> {
+export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt = 1): Promise<StartRunResult> {
   const parent = await tx.get(sql`
     SELECT name, description, project_id AS "projectId" FROM tasks
     WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL`, parentRow);
@@ -49,12 +60,15 @@ export async function startRunIn(tx: Tx, taskId: string, userId: string): Promis
     kind: "cron_run",
     status: startStatusOf("steps"),
     name: parent.name,
-    data: { route: "steps", ...(forced ? { forceFallback: true } : {}) },
+    data: { route: "steps", attempt, ...(forced ? { forceFallback: true } : {}) },
     project: { projectId: parent.projectId },
   });
   await appendEntry(tx, runId, { kind: "message", role: "user", content: forced ?? parent.description });
   await tx.execute(taskTaskRelation.insert({ fromTaskId: taskId, toTaskId: runId, relation: SUBTASK_RELATION }));
-  await tx.execute(sql`UPDATE tasks SET status = 'running', finished_at = NULL, updated_at = ${NOW} WHERE id = ${taskId}`);
+  await tx.execute(sql`
+    UPDATE tasks SET status = 'running', finished_at = NULL, updated_at = ${NOW},
+      data = ${jsonMerge(sql.raw("data"), { retry: null })}
+    WHERE id = ${taskId}`);
   await enqueueJobInTransaction(tx, {
     kind: REQUEST_JOBS.dispatch, userId, actorId: userId, taskId: runId, payload: { requestId: runId }, dedupeKey: runId,
   });
@@ -62,38 +76,66 @@ export async function startRunIn(tx: Tx, taskId: string, userId: string): Promis
 }
 
 /**
- * O disparo no horario: `startRunIn` para a tarefa com o instante vencido em `now`, avancando o instante para o primeiro
- * depois de `now` na mesma transacao. Com uma execucao aberta nada e gravado, e o horario continua vencido.
+ * O disparo do que venceu em `now`. No horario marcado, `startRunIn` e o instante avanca para o primeiro depois de `now`
+ * na mesma transacao: o horario passa na frente da nova tentativa, que e abandonada. Sem horario vencido, roda a nova
+ * tentativa. Com uma execucao aberta nada e gravado, e o que venceu continua vencido.
  */
 export async function startDueRunIn(tx: Tx, taskId: string, userId: string, now: Date): Promise<StartDueRunResult> {
   const due = await tx.get(sql`
     SELECT data FROM tasks WHERE id = ${taskId} AND user_id = ${userId} AND ${isDue(now)}`, dataRow);
-  const schedule = due && scheduleOf({ kind: "cron", data: due.data as Record<string, unknown> })?.schedule;
-  if (!schedule) return { outcome: "not_due" };
-  const result = await startRunIn(tx, taskId, userId);
-  if (result.outcome !== "started") return result;
+  const data = due?.data as Record<string, unknown> | undefined;
+  const scheduled = data && scheduleOf({ kind: "cron", data });
+  if (!data || !scheduled) return { outcome: "not_due" };
+  const onTime = scheduled.nextRunAt !== undefined && scheduled.nextRunAt <= now.toISOString();
+  const retry = data.retry as ScheduledRetry | null | undefined;
+  const result = await startRunIn(tx, taskId, userId, onTime ? 1 : retry?.attempt);
+  if (result.outcome !== "started" || !onTime) return result;
   // `null` apaga o instante: nao ha mais vez nenhuma.
-  const data = jsonMerge(sql.raw("data"), { nextRunAt: nextRunAtAfter(schedule, now) ?? null });
-  await tx.execute(sql`UPDATE tasks SET data = ${data} WHERE id = ${taskId}`);
+  const next = jsonMerge(sql.raw("data"), { nextRunAt: nextRunAtAfter(scheduled.schedule, now) ?? null });
+  await tx.execute(sql`UPDATE tasks SET data = ${next} WHERE id = ${taskId}`);
   return result;
 }
 
-/** A de uma unica vez cujo horario ja disparou: nao ha mais vez nenhuma a esperar. */
+/** A de uma unica vez cujo horario ja disparou: nao ha mais horario marcado a esperar. */
 const ONCE_IS_OVER = sql.raw("(parent.data->>'$.schedule.mode' = 'once' AND parent.data->>'nextRunAt' IS NULL)");
 
 /**
- * Uma execucao terminou (por qualquer caminho, cancelamento incluido): a tarefa agendada volta a aguardar a proxima vez.
- * A de uma unica vez que ja passou do horario acaba junto com a execucao, concluida se ela deu certo e falha nos demais
- * casos. Nao faz nada quando `runId` nao e uma execucao agendada.
+ * A execucao `runId` registrou criacao, alteracao ou exclusao, nela ou num passo dela: o mesmo que o detalhe dela mostra.
+ * O artefato que so foi usado nao conta.
  */
-export async function settleScheduledTask(tx: Tx, runId: string): Promise<void> {
+const recordedWrite = (runId: string) => sql`EXISTS (
+  WITH sources(id) AS (
+    SELECT ${runId}
+    UNION ALL
+    SELECT to_task_id FROM task_task_relation WHERE from_task_id = ${runId} AND relation = 'step')
+  SELECT 1 FROM sources s
+  WHERE EXISTS (SELECT 1 FROM task_task_relation w
+      WHERE w.from_task_id = s.id AND w.relation IN ('generates', 'updates', 'deletes'))
+    OR EXISTS (SELECT 1 FROM task_artifact_relation w
+      WHERE w.task_id = s.id AND w.relation IN ('creates', 'updates', 'deletes')))`;
+
+/**
+ * Uma execucao terminou (por qualquer caminho, cancelamento incluido): a tarefa agendada volta a aguardar a proxima vez.
+ * Com `endedAt`, ela terminou sozinha e pode ganhar uma nova tentativa contada dali; sem ele, a pessoa a cancelou e nao
+ * ha nova tentativa. A de uma unica vez que ja passou do horario, e que nao vai ser tentada de novo, acaba junto com a
+ * execucao, concluida se ela deu certo e falha nos demais casos. Nao faz nada quando `runId` nao e uma execucao agendada.
+ */
+export async function settleScheduledTask(tx: Tx, runId: string, endedAt?: Date): Promise<void> {
+  const ended = await tx.get(sql`
+    SELECT parent.id AS "parentId", ended.status AS "status", coalesce(ended.data->>'attempt', 1) AS "attempt",
+      ended.data->>'route' AS "route", ${recordedWrite(runId)} AS "acted"
+    FROM task_task_relation r JOIN tasks parent ON parent.id = r.from_task_id JOIN tasks ended ON ended.id = r.to_task_id
+    WHERE r.to_task_id = ${runId} AND r.relation = ${SUBTASK_RELATION}
+      AND ended.kind = 'cron_run' AND parent.kind = 'cron' AND parent.status = 'running' AND parent.deleted_at IS NULL
+      AND NOT ${hasOpenRun(sql.raw("parent.id"))}`, endedRow);
+  if (!ended) return;
+  const retry = endedAt && retryAfter(ended, endedAt);
+  const over = retry ? sql.raw("0") : ONCE_IS_OVER;
   await tx.execute(sql`
     UPDATE tasks AS parent SET
-      status = CASE WHEN NOT ${ONCE_IS_OVER} THEN 'queued' WHEN ended.status = 'completed' THEN 'completed' ELSE 'failed' END,
-      finished_at = CASE WHEN ${ONCE_IS_OVER} THEN ${NOW} END,
+      status = CASE WHEN NOT ${over} THEN 'queued' WHEN ${ended.status} = 'completed' THEN 'completed' ELSE 'failed' END,
+      finished_at = CASE WHEN ${over} THEN ${NOW} END,
+      data = ${jsonMerge(sql.raw("data"), { retry: retry ?? null })},
       updated_at = ${NOW}
-    FROM task_task_relation r JOIN tasks ended ON ended.id = r.to_task_id
-    WHERE r.from_task_id = parent.id AND r.to_task_id = ${runId} AND r.relation = ${SUBTASK_RELATION}
-      AND ended.kind = 'cron_run' AND parent.kind = 'cron' AND parent.status = 'running' AND parent.deleted_at IS NULL
-      AND NOT ${hasOpenRun(sql.raw("parent.id"))}`);
+    WHERE parent.id = ${ended.parentId}`);
 }

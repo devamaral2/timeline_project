@@ -116,6 +116,8 @@ export interface TaskCardDto {
   local?: true;
   /** So na tarefa agendada (`cron`, ADR 0035): o agendamento, para a lista escrever a regra. Ausente nas demais. */
   schedule?: Schedule;
+  /** So na execucao agendada (`cron_run`): qual tentativa ela e, a partir de 1. Ausente nas demais. */
+  attempt?: number;
 }
 
 export interface TaskArtifactDto {

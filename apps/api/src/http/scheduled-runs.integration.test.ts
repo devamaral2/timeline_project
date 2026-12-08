@@ -70,7 +70,9 @@ describe("executar agora", () => {
 
     const after = await api.scheduled(userId, taskId);
     expect(after).toMatchObject({ status: "queued", nextRunAt: NEXT_RUN_AT });
-    expect(after.runs).toEqual([{ id: runId, status: "completed", startedAt: expect.any(String), finishedAt: expect.any(String) }]);
+    expect(after.runs).toEqual([
+      { id: runId, status: "completed", attempt: 1, startedAt: expect.any(String), finishedAt: expect.any(String) },
+    ]);
 
     // A execução é subtarefa da agendada e herda o projeto.
     const asTask = (await api.call("GET", `/api/tasks/${runId}`, userId)).json;

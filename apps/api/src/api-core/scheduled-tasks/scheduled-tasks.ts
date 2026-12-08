@@ -1,11 +1,12 @@
-import type { Schedule } from "@repo/contracts";
+import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { nextRuns } from "@repo/timeline";
+import { isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
 import type { AgentTaskStatus, Task } from "../../domain";
 
 /**
- * A tarefa agendada (`cron`, ADR 0035): o agendamento e o proximo instante devido moram em `tasks.data`, junto com a
- * tarefa, e cada vez que ela roda e uma `cron_run` subtarefa dela.
+ * A tarefa agendada (`cron`, ADR 0035): o agendamento, o proximo instante devido e a nova tentativa pendente moram em
+ * `tasks.data`, junto com a tarefa, e cada vez que ela roda e uma `cron_run` subtarefa dela.
  */
 
 /** O que `data` guarda da tarefa agendada. */
@@ -18,8 +19,46 @@ export interface ScheduledTaskData {
 export interface ScheduledRun {
   id: string;
   status: AgentTaskStatus;
+  /** Qual tentativa ela e, a partir de 1. */
+  attempt: number;
   startedAt?: Date;
   finishedAt?: Date;
+}
+
+/** Quanto uma execucao que falhou espera antes de ser tentada de novo. */
+const RETRY_DELAY_MS = 5 * 60_000;
+
+/** A nova tentativa que a tarefa agendada espera, em `data.retry`. */
+export interface ScheduledRetry {
+  /** Instante ISO 8601 a partir do qual ela roda. */
+  at: string;
+  attempt: number;
+}
+
+/** O que decide se uma execucao que terminou e tentada de novo. */
+export interface EndedRun {
+  status: AgentTaskStatus;
+  attempt: number;
+  /** `data.route` no fim: `hermes` quando o despacho a entregou ao Hermes. */
+  route: string | null;
+  /** Registrou criacao, alteracao ou exclusao. */
+  acted: boolean;
+}
+
+/**
+ * A nova tentativa de uma execucao que terminou sozinha em `now` (quem a pessoa cancelou nem chega aqui). So quando ela
+ * falhou ou foi interrompida, ha tentativa sobrando e repetir e seguro: nada do que ela pediu pode ter sido feito. O
+ * Hermes age por fora do registro da execucao, entao a interrompida nas maos dele pode ter feito parte.
+ */
+export function retryAfter(run: EndedRun, now: Date): ScheduledRetry | undefined {
+  if (isSuccessAgentStatus(run.status) || run.attempt >= SCHEDULED_RUN_MAX_ATTEMPTS || run.acted) return undefined;
+  if (isInterruptedAgentStatus(run.status) && run.route === "hermes") return undefined;
+  return { at: new Date(now.getTime() + RETRY_DELAY_MS).toISOString(), attempt: run.attempt + 1 };
+}
+
+/** Qual tentativa uma execucao e, do que `data` guarda dela; a anterior as tentativas e a primeira. */
+export function attemptOf(data: Record<string, unknown>): number {
+  return typeof data.attempt === "number" ? data.attempt : 1;
 }
 
 /** `open`: ja ha uma execucao aberta. `not_found`: nao e uma tarefa agendada viva deste usuario. */
@@ -34,18 +73,20 @@ export function nextRunAtAfter(schedule: Schedule, now: Date): string | undefine
 }
 
 export interface ScheduledTasks {
-  /** As tarefas agendadas, de qualquer usuario, cujo proximo instante ja chegou. */
+  /** As tarefas agendadas, de qualquer usuario, cujo proximo instante ou nova tentativa ja chegou. */
   dueTasks(now: Date): Promise<{ id: string; userId: string }[]>;
   /**
-   * O disparo no horario: como `startRun`, e na mesma transacao o proximo instante passa para o primeiro depois de
-   * `now`. Assim um horario nunca gera duas execucoes e os horarios perdidos viram uma so. Com uma execucao aberta nada
-   * muda: o horario continua vencido e roda quando ela terminar.
+   * O disparo do que venceu: como `startRun`. No horario marcado, na mesma transacao o proximo instante passa para o
+   * primeiro depois de `now`, e a nova tentativa que esperava e abandonada. Assim um horario nunca gera duas execucoes e
+   * os horarios perdidos viram uma so. Sem horario vencido, roda a nova tentativa, e o proximo instante nao muda. Com
+   * uma execucao aberta nada muda: o que venceu continua vencido e roda quando ela terminar.
    */
   startDueRun(taskId: string, userId: string, now: Date): Promise<StartDueRunResult>;
   /**
    * A unica operacao que cria uma execucao agendada e a poe para rodar, usada por quem quer que a dispare. Numa
    * transacao so: a `cron_run` subtarefa, a instrucao, o job que a executa e a tarefa agendada em `running`. Ha no maximo
-   * uma execucao aberta por tarefa agendada, e o proximo horario marcado nao muda.
+   * uma execucao aberta por tarefa agendada, o proximo horario marcado nao muda, e a nova tentativa que esperava deixa de
+   * existir: a execucao nova toma o lugar dela.
    */
   startRun(taskId: string, userId: string): Promise<StartRunResult>;
   /**

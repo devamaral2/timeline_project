@@ -19,9 +19,12 @@ const contentRow = rowDecoder({ content: taskEntries.columns.content });
 /**
  * Encerra o pedido se ele ainda esta aberto. Numa conversa encerra o turno (o de `outcome.turnId`, ou o em andamento) e
  * so ele: a tarefa recebe o status do fim dele, e se ha outro turno esperando, ele comeca na mesma transacao. A
- * resposta final e a ultima entrada do turno; depois dela vem a marca do fim.
+ * resposta final e a ultima entrada do turno; depois dela vem a marca do fim. `endedAt` e o relogio do agendamento: dele
+ * conta a nova tentativa de uma execucao agendada que falhou.
  */
-export async function closeRequest(tx: Tx, requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<boolean> {
+export async function closeRequest(
+  tx: Tx, requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome, endedAt = new Date(),
+): Promise<boolean> {
   const task = await tx.get(sql`
     SELECT kind, user_id AS "userId", status FROM tasks WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step'`, kindRow);
   if (!task) return false;
@@ -41,7 +44,7 @@ export async function closeRequest(tx: Tx, requestId: string, status: "completed
     RETURNING id, data, status`, closedRow);
   const [now] = closed.rows;
   if (!now) return false;
-  await settleScheduledTask(tx, requestId);
+  await settleScheduledTask(tx, requestId, endedAt);
 
   if (outcome.trace) {
     // O rastro do Hermes carrega texto (o que ele pensou, o que mandou as ferramentas): cada item e um

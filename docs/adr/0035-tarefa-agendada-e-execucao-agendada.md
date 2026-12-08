@@ -65,8 +65,17 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   aberta o instante fica vencido, e a conferência seguinte ao fim dela roda uma vez. O ponto 6 vale: a de uma única vez
   que já disparou termina `completed` se a execução deu certo e `failed` nos demais casos, o cancelamento incluído;
   "Executar agora" antes do horário não a encerra. As telas releem sem pressa (30 segundos) enquanto só aguardam o
-  horário. As novas tentativas ficam para a fatia seguinte.
+  horário.
+- Desde a quinta fatia (#311) a execução que falha ou é interrompida é tentada de novo, no máximo 4 vezes ao todo, 5
+  minutos depois do fim da anterior; cada tentativa é uma `cron_run` nova, com o número em `tasks.data`. A tentativa
+  pendente (instante e número) também mora em `tasks.data` da agendada, e quem a dispara é a mesma conferência dos
+  horários. Não há nova tentativa quando a anterior registrou criação, alteração ou exclusão, quando foi interrompida já
+  entregue ao Hermes ou quando a pessoa a cancelou. Qualquer execução nova toma o lugar da tentativa pendente: o horário
+  marcado que vence antes dela (e então conta como primeira tentativa) e o "Executar agora", que também pode ser tentado
+  de novo. Enquanto há tentativa pendente a de uma única vez segue em `queued` (ponto 6).
 - A permissão de executar a IA é conferida na entrada da requisição, quando a tarefa agendada é criada ou disparada à
   mão. O disparo no horário não tem sessão e não a confere de novo; a automação ligada continua valendo na execução.
+- O que o Hermes e o modo modelo fazem pelas ferramentas MCP não fica ligado à execução. A nova tentativa de uma que
+  **falhou** no Hermes, ou de uma que terminou mal no modo modelo, pode repetir o que ela já tinha feito.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.

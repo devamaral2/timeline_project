@@ -1,4 +1,4 @@
-import { isOpenAgentStatus, type AgentTaskStatus, type TaskCardDto } from "@repo/contracts";
+import { isOpenAgentStatus, SCHEDULED_RUN_MAX_ATTEMPTS, type AgentTaskStatus, type TaskCardDto } from "@repo/contracts";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 
 /**
@@ -43,6 +43,11 @@ export function scheduledRunStatusName(status: AgentTaskStatus): string {
   if (status === "starting" || status === "running") return "Em execução";
   if (status === "completed") return "Concluída";
   return agentStatusNames[status];
+}
+
+/** Qual tentativa uma execução é, entre as que ela pode ter. */
+export function scheduledRunAttemptLabel(attempt: number): string {
+  return `Tentativa ${attempt} de ${SCHEDULED_RUN_MAX_ATTEMPTS}`;
 }
 
 /** A execução ainda não terminou: a mesma regra da API para recusar um segundo disparo. */
