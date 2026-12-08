@@ -4,17 +4,16 @@ import {
   type StartDueRunResult, type StartRunResult, type UpdateScheduledTaskResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { isFinalAgentStatus } from "../../../domain/agent-status";
-import { FINAL_AGENT_STATUSES, SUBTASK_RELATION, type Task } from "../../../domain";
+import { SUBTASK_RELATION, type Task } from "../../../domain";
 import { AGENT_STATUSES } from "../../../domain/sets";
 import { tasks } from "../database/tables";
 import { resolveProjectId } from "../projects/resolve-project";
 import { OPEN_REQUEST } from "../requests/agent-status-sql";
 import { cancelRequest } from "../requests/request-store/request-close";
-import type { Db, Tx } from "../shared/tx";
+import type { Db } from "../shared/tx";
 import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
-import { isDue, startDueRunIn, startRunIn } from "./scheduled-run";
+import { activeCount, isDue, startDueRunIn, startRunIn } from "./scheduled-run";
 
-const countRow = rowDecoder({ total: c.integer });
 const idRow = rowDecoder({ id: c.text });
 const editedRow = rowDecoder({ status: c.oneOf(AGENT_STATUSES), data: tasks.columns.data });
 const dueRow = rowDecoder({ id: c.text, userId: c.text });
@@ -30,17 +29,6 @@ const runRow = rowDecoder({
 /** A tarefa agendada que o turno `origin` criou; a excluida tambem, para ela nao voltar. */
 const createdByTurn = (userId: string, origin: string) =>
   sql`user_id = ${userId} AND kind = 'cron' AND data->>'createdFrom' = ${origin}`;
-
-/** Quantas tarefas agendadas da pessoa estao ativas (em um status que nao e final). */
-async function activeCount(tx: Tx, userId: string): Promise<number> {
-  const [active] = await tx.all(
-    sql`SELECT count(*) AS "total" FROM tasks
-      WHERE user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
-        AND status NOT IN ${sql.in(FINAL_AGENT_STATUSES)}`,
-    countRow,
-  );
-  return active?.total ?? 0;
-}
 
 export class SqliteScheduledTasks implements ScheduledTasks {
   constructor(private readonly db: Db) {}

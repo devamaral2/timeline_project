@@ -80,7 +80,9 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   atrás quando o turno comprovadamente não chegou (conexão que nem se formou, ou recusa 4xx, 429 ou 503 na entrada); com
   a automação desligada ela nem é feita. Nesses casos a nova tentativa continua. Qualquer execução nova toma o lugar da tentativa pendente: o horário
   marcado que vence antes dela (e então conta como primeira tentativa) e o "Executar agora", que também pode ser tentado
-  de novo. Enquanto há tentativa pendente a de uma única vez segue em `queued` (ponto 6).
+  de novo. Enquanto há tentativa pendente a de uma única vez segue em `queued` (ponto 6). O teto de 20 ativas vale aqui
+  também: o "Executar agora" numa de uma única vez já encerrada, com o teto cheio, roda sem direito a nova tentativa.
+  Enquanto essa execução está aberta a agendada conta como ativa, uma além do teto.
 - Desde a sexta fatia (#312) a tarefa agendada se edita e se exclui (`PUT` e `DELETE /api/requests/scheduled/{taskId}`,
   com o mesmo dono e a mesma permissão da criação). A edição troca nome, instrução, projeto e agendamento de uma vez. Só
   um agendamento diferente do gravado é validado: ele recalcula o próximo instante a partir de agora, descarta a

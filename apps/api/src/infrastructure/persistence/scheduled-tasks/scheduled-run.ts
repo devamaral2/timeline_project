@@ -1,9 +1,11 @@
+import { MAX_ACTIVE_SCHEDULED_TASKS } from "@repo/contracts";
 import { c, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { parseFallbackCommand, REQUEST_JOBS } from "../../../api-core/requests/request-steps";
 import {
   nextRunAtAfter, retryAfter, scheduleOf, type StartDueRunResult, type StartRunResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
-import { startStatusOf } from "../../../domain/agent-status";
+import { FINAL_AGENT_STATUSES } from "../../../domain";
+import { isFinalAgentStatus, startStatusOf } from "../../../domain/agent-status";
 import { AGENT_STATUSES, SUBTASK_RELATION } from "../../../domain/sets";
 import { enqueueJobInTransaction } from "../../jobs/job-context";
 import { tasks, taskTaskRelation } from "../database/tables";
@@ -16,12 +18,24 @@ import { appendEntry } from "../requests/request-store/request-entries";
  * que o status da tarefa agendada anda com as execucoes dela, fora da tabela de transicoes.
  */
 
-const parentRow = rowDecoder({ name: c.text, description: c.text, projectId: c.text });
+const parentRow = rowDecoder({ name: c.text, description: c.text, projectId: c.text, status: c.oneOf(AGENT_STATUSES) });
 const idRow = rowDecoder({ id: c.text });
+const countRow = rowDecoder({ total: c.integer });
 const dataRow = rowDecoder({ data: tasks.columns.data });
 const endedRow = rowDecoder({
-  parentId: c.text, status: c.oneOf(AGENT_STATUSES), attempt: c.integer, acted: c.boolean,
+  parentId: c.text, status: c.oneOf(AGENT_STATUSES), attempt: c.integer, acted: c.boolean, overLimit: c.boolean,
 });
+
+/** Quantas tarefas agendadas da pessoa estao ativas (em um status que nao e final). */
+export async function activeCount(tx: Tx, userId: string): Promise<number> {
+  const [active] = await tx.all(
+    sql`SELECT count(*) AS "total" FROM tasks
+      WHERE user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
+        AND status NOT IN ${sql.in(FINAL_AGENT_STATUSES)}`,
+    countRow,
+  );
+  return active?.total ?? 0;
+}
 
 /**
  * Tarefa agendada viva com algo vencido em `now`, o horario marcado ou a nova tentativa (os instantes sao ISO 8601, que
@@ -43,10 +57,13 @@ const hasOpenRun = (parentId: ReturnType<typeof sql>) => sql`EXISTS (
  * do usuario, e o job do despacho, o mesmo caminho de um pedido digitado ao assistente (`fallback:` incluido). A
  * agendada passa a `running`, e a nova tentativa que esperava deixa de existir. O proximo horario marcado nao e tocado.
  * Nada e gravado quando ja ha uma execucao aberta.
+ *
+ * A que roda uma agendada ja encerrada com o teto de ativas cheio e marcada (`overLimit`): ela roda, mas nao ganha nova
+ * tentativa, que devolveria a agendada a espera alem do teto. Com vaga, a vaga e dela enquanto roda.
  */
 export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt = 1): Promise<StartRunResult> {
   const parent = await tx.get(sql`
-    SELECT name, description, project_id AS "projectId" FROM tasks
+    SELECT name, description, project_id AS "projectId", status FROM tasks
     WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL`, parentRow);
   if (!parent) return { outcome: "not_found" };
   const open = await tx.get(sql`SELECT ${taskId} AS id WHERE ${hasOpenRun(sql`${taskId}`)}`, idRow);
@@ -54,13 +71,14 @@ export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt
 
   const runId = newOrderedId();
   const forced = parseFallbackCommand(parent.description);
+  const overLimit = isFinalAgentStatus(parent.status) && (await activeCount(tx, userId)) >= MAX_ACTIVE_SCHEDULED_TASKS;
   await insertAgentTask(tx, {
     id: runId,
     userId,
     kind: "cron_run",
     status: startStatusOf("steps"),
     name: parent.name,
-    data: { route: "steps", attempt, ...(forced ? { forceFallback: true } : {}) },
+    data: { route: "steps", attempt, ...(forced ? { forceFallback: true } : {}), ...(overLimit ? { overLimit } : {}) },
     project: { projectId: parent.projectId },
   });
   await appendEntry(tx, runId, { kind: "message", role: "user", content: forced ?? parent.description });
@@ -121,13 +139,14 @@ const recordedWrite = (runId: string) => sql`EXISTS (
 export async function settleScheduledTask(tx: Tx, runId: string, endedAt?: Date): Promise<void> {
   const ended = await tx.get(sql`
     SELECT parent.id AS "parentId", ended.status AS "status", coalesce(ended.data->>'attempt', 1) AS "attempt",
-      (coalesce(ended.data->>'mayHaveActed', 0) OR ${recordedWrite(runId)}) AS "acted"
+      (coalesce(ended.data->>'mayHaveActed', 0) OR ${recordedWrite(runId)}) AS "acted",
+      coalesce(ended.data->>'overLimit', 0) AS "overLimit"
     FROM task_task_relation r JOIN tasks parent ON parent.id = r.from_task_id JOIN tasks ended ON ended.id = r.to_task_id
     WHERE r.to_task_id = ${runId} AND r.relation = ${SUBTASK_RELATION}
       AND ended.kind = 'cron_run' AND parent.kind = 'cron' AND parent.status = 'running' AND parent.deleted_at IS NULL
       AND NOT ${hasOpenRun(sql.raw("parent.id"))}`, endedRow);
   if (!ended) return;
-  const retry = endedAt && retryAfter(ended, endedAt);
+  const retry = endedAt && !ended.overLimit ? retryAfter(ended, endedAt) : undefined;
   const over = retry ? sql.raw("0") : ONCE_IS_OVER;
   await tx.execute(sql`
     UPDATE tasks AS parent SET

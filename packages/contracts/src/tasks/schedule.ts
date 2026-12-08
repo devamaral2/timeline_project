@@ -27,6 +27,9 @@ export interface Schedule {
   timeZone: string;
 }
 
+/** Quantas tarefas agendadas uma pessoa pode ter ativas (fora dos status finais). */
+export const MAX_ACTIVE_SCHEDULED_TASKS = 20;
+
 /**
  * O `code` do 409 de quem ja tem o maximo de tarefas agendadas ativas. Distingue essa recusa dos outros conflitos, como
  * o de uma `Idempotency-Key` ainda em andamento.

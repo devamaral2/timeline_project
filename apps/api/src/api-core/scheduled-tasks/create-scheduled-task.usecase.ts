@@ -1,4 +1,4 @@
-import { SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput } from "@repo/contracts";
+import { MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput } from "@repo/contracts";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
@@ -7,8 +7,6 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import { requestClock } from "../tasks/request-clock";
 import { nextRunAtAfter, type ScheduledTaskData, type ScheduledTasks } from "./scheduled-tasks";
-
-export const MAX_ACTIVE_SCHEDULED_TASKS = 20;
 
 /** O que responder quando a forma da entrada nao vale, pelo campo que falhou. */
 const INPUT_MESSAGES: Record<string, string> = {

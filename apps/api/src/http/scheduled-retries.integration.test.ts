@@ -233,6 +233,25 @@ describe("a de uma única vez", () => {
     expect(done.runs).toHaveLength(4);
   });
 
+  test.each([
+    ["com vaga no teto de 20, é tentada de novo e volta a aguardar", 19, "queued", 3],
+    ["com o teto de 20 cheio, não é tentada de novo e segue encerrada", 20, "failed", 2],
+  ] as const)("já encerrada, o \"Executar agora\" que falha, %s", async (_what, others, status, total) => {
+    const userId = newUser();
+    const taskId = await once(userId);
+    await fireAt("2099-03-02T10:00:00.000Z");
+    expect(await api.scheduled(userId, taskId)).toMatchObject({ status: "completed" });
+    for (let index = 0; index < others; index += 1) await api.created(userId);
+    failFromNowOn();
+
+    await api.started(userId, taskId);
+    await api.drain();
+
+    expect(await api.scheduled(userId, taskId)).toMatchObject({ status });
+    await fireAt("2099-03-02T10:05:00.000Z");
+    expect((await api.scheduled(userId, taskId)).runs).toHaveLength(total);
+  });
+
   test("termina como concluída quando uma nova tentativa dá certo", async () => {
     const userId = newUser();
     const taskId = await once(userId);
