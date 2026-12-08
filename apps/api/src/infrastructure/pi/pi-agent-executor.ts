@@ -81,9 +81,10 @@ export class PiAgentExecutor implements AgentExecutor {
     const model = resolveModel(runtime, selection);
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
 
-    const state = new AgentRunState(input.knownIds);
     const tools = this.deps.catalog.select(profile.tools);
     const stored = await this.deps.sessions.load(task.id);
+    // Uma sessao por conversa: o que uma consulta de um turno anterior mostrou ainda vale como alvo neste.
+    const state = new AgentRunState([...(input.knownIds ?? []), ...idsSeenIn(stored)]);
     const sessionManager = sdk.SessionManager.inMemory(AGENT_CWD, undefined, stored.length > 0 ? (stored as unknown as PiFileEntries) : undefined);
     const persisted = new Set<string>(stored.flatMap((entry) => (typeof entry.id === "string" ? [entry.id] : [])));
 
@@ -233,7 +234,7 @@ export class PiAgentExecutor implements AgentExecutor {
         if (!parsed.success) throw new Error(`Argumentos inválidos: ${z.prettifyError(parsed.error)}`);
         const result = await tool.execute(parsed.data, { ...context, toolCallId, signal: signal ?? context.signal });
         if (result.failed) throw new Error(result.text);
-        return { content: [{ type: "text" as const, text: result.text }], details: {} };
+        return { content: [{ type: "text" as const, text: result.text }], details: { ids: result.ids ?? [] } };
       },
     } as unknown as PiToolDefinition;
   }
@@ -263,6 +264,15 @@ export class PiAgentExecutor implements AgentExecutor {
 }
 
 type PiSessionOptionsLoader = NonNullable<Parameters<PiSdk["createAgentSession"]>[0]>["resourceLoader"];
+
+/** Os ids que as ferramentas mostraram ao agente em turnos anteriores: ficam nos `details` dos resultados da sessao. */
+function idsSeenIn(stored: readonly SessionEntryData[]): string[] {
+  return stored.flatMap((entry) => {
+    const message = entry.type === "message" ? (entry.message as { role?: string; details?: { ids?: unknown } }) : undefined;
+    const ids = message?.role === "toolResult" ? message.details?.ids : undefined;
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  });
+}
 
 /** O modelo pedido; um id fora do catalogo do pi (modelo novo do provedor) usa os parametros de outro modelo do mesmo provedor. */
 function resolveModel(runtime: PiModelRuntime, selection: ModelSelection): PiModel | undefined {

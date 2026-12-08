@@ -251,6 +251,7 @@ export class InMemoryRequestStore implements RequestStore {
   }
 
   async recordStepEntities(_tx: unknown, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void> {
+    if (!isInProgressAgentStatus(this.stepOf(input.stepId).status)) throw new Error("Step is no longer open");
     for (const entity of input.entities) this.touched.push({ ...entity, requestId: input.requestId, stepId: input.stepId });
   }
 

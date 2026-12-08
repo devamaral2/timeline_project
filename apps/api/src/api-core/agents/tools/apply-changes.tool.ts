@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { artifactModelOf } from "../../../domain";
-import { allowedOf, allowEverywhere, type EntityChangeApplier } from "../../requests/entity-change-applier";
+import { allowedOf, allowEverywhere, type EntityChangeApplier, type PreparedChanges } from "../../requests/entity-change-applier";
 import { entityOutput } from "../../requests/request-agent-schemas";
 import type { RequestStore } from "../../requests/request-store";
 import type { AgentTool } from "../agent-tool";
@@ -42,7 +42,7 @@ export function applyChangesTool(
         };
       }
 
-      let prepared;
+      let prepared: PreparedChanges;
       try {
         prepared = await applier.prepare({
           userId: owner.userId, now: task.now, changes, allowed, writer: artifactModelOf(model.provider, model.model),
@@ -66,7 +66,7 @@ export function applyChangesTool(
       const written = prepared.entities.map((entity) => ({ kind: entity.kind, id: entity.id, operation: entity.operation }));
       state.touch(written);
       for (const entity of written) state.knownIds.add(entity.id);
-      return { text: JSON.stringify({ written }) };
+      return { text: JSON.stringify({ written }), ids: written.map((entity) => entity.id) };
     },
   };
 }

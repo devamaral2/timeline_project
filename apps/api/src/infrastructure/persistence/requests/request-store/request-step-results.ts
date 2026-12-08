@@ -57,7 +57,13 @@ export async function recordStepEntities(database: Db, tx: unknown, input: {
   stepId: string;
   entities: readonly NewEntity[];
 }): Promise<void> {
-  await inTransaction(database, tx, (run) => linkEntities(run, input));
+  await inTransaction(database, tx, async (run) => {
+    // O passo foi cancelado enquanto o agente trabalhava: o lote que ele acabou de gravar e desfeito (o erro volta ao
+    // `EntityBatchWriter`, que desfaz a transacao inteira), como no fim de `recordStepSuccess`.
+    const open = await run.all(sql`SELECT 1 FROM tasks WHERE id = ${input.stepId} AND kind = 'step' AND status IN ${IN_PROGRESS}`);
+    if (open.length === 0) throw new Error("Step is no longer open");
+    await linkEntities(run, input);
+  });
 }
 
 async function linkEntities(run: Tx, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void> {

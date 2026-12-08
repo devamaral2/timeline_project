@@ -5,12 +5,21 @@ date: 2026-12-08
 
 # Os agentes do chat rodam em sessões do pi, com perfis em arquivo e a sessão em entradas
 
-Substitui, atrás de `AGENT_RUNTIME=pi`, as chamadas estruturadas por etapa (agentes `entity` e `query`, ADR 0020) e o
-Hermes como destino dos pedidos de agente (ADR 0018). Altera a [ADR 0005](./0005-skills-e-agentes-do-hermes-como-arquivos.md)
-(os agentes passam a ser **perfis** em arquivo do próprio servidor, em vez de arquivos compartilhados com o Hermes), a
-[ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md) (a sessão do agente passa a viver em entradas da tarefa, sem
-tabela nova) e a [ADR 0020](./0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md) (o agente único de escrita deixa
-de devolver um JSON e passa a gravar por uma ferramenta). A spec é a #321; este é o primeiro agente (#322).
+Troca o OpenRouter estruturado e o Hermes pelo pi embutido na API (spec #321; este é o primeiro agente, #322). O que
+cada ADR anterior perde, e quando:
+
+- [ADR 0005](./0005-skills-e-agentes-do-hermes-como-arquivos.md): **substituída.** Skills e agentes deixam de ser arquivos
+  compartilhados com o Hermes e viram **perfis** em arquivo do próprio servidor; a sincronização com o Hermes sai na virada.
+- [ADR 0013](./0013-ia-sem-tabelas-proprias-e-fila-unica.md): **alterada.** A sessão do agente mora em entradas da tarefa,
+  sem tabela nova, e a regra "o texto do usuário só aparece em `message`, `thought` e `input`" ganha o quarto tipo,
+  `session`. A fila única, os passos e as relações `creates`/`updates` continuam.
+- [ADR 0018](./0018-hermes-como-fallback-do-pedido-por-passos.md): **substituída na virada.** O destino de toda tarefa de
+  agente passa a ser o perfil `geral` do pi, no lugar do Hermes. Este ticket só liga o perfil `entidades`; com
+  `AGENT_RUNTIME=hermes`, e para o que não cai em `entidades`, o Hermes segue como está.
+- [ADR 0020](./0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md): **o item do Hermes e a forma do agente de
+  escrita são substituídos.** Os agentes `entity` e `query` (resposta estruturada em JSON, com uma consulta pedida e uma
+  segunda chamada) dão lugar ao perfil `entidades`, que grava por uma ferramenta. As três perguntas do JEV, a lista curta
+  e as decisões 4 a 6 (lote único, quem liga é o agente) continuam valendo.
 
 ## Contexto
 

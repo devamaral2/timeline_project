@@ -35,10 +35,11 @@ export function queryEntitiesTool(sql: Pick<ScopedSqlQuery, "describeSchema" | "
       const outcome = await sql.run({ userId: owner.userId, sql: text });
       if (!outcome.ok) return { failed: true, text: `Consulta recusada: ${outcome.error}` };
       const rows = outcome.rows.slice(0, QUERY_ENTITIES_MAX_ROWS);
-      for (const id of idsIn(rows)) state.knownIds.add(id);
+      const ids = idsIn(rows);
+      for (const id of ids) state.knownIds.add(id);
       const truncated = outcome.truncated || outcome.rows.length > rows.length;
       const body = JSON.stringify({ columns: outcome.columns, rows, truncated });
-      return { text: body.length > MAX_RESULT_CHARS ? `${body.slice(0, MAX_RESULT_CHARS)}… (cortado)` : body };
+      return { text: body.length > MAX_RESULT_CHARS ? `${body.slice(0, MAX_RESULT_CHARS)}… (cortado)` : body, ids };
     },
   };
 }

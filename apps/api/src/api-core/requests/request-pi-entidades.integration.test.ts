@@ -54,6 +54,7 @@ let ctx: SqliteTestContext;
 let jobs: JobsService;
 let operations: RequestOperations;
 let sessions: SqliteAgentSessionStore;
+let requestStore: SqliteRequestStore;
 let keys: Partial<Record<"openrouter", string>>;
 let route: DispatchRoute | undefined = "write";
 const provider = new ScriptedPiProvider();
@@ -88,6 +89,7 @@ beforeAll(async () => {
   const batchWriter = new SqliteEntityBatchWriter(ctx.db);
   const createTask = new CreateTaskUseCase(tasks, artifacts, artifactBuilder, batchWriter);
   const store = new SqliteRequestStore(database);
+  requestStore = store;
   const scoped = new SqliteScopedSqlQuery(ctx.db);
   const projects = new SqliteProjectQuery(ctx.db);
   const runner = new RequestAgentRunner(gateway, { thoughts: store, reasoning: "low" });
@@ -132,6 +134,7 @@ beforeEach(async () => {
   gateway.failure = undefined;
   route = "write";
   keys = { openrouter: "test-key" };
+  provider.script();
 });
 
 afterAll(async () => {
@@ -285,18 +288,70 @@ test("o teto de idas ao modelo falha o passo com o motivo, sem cair no agente ge
   const view = await operations.view(requestId, actor);
   expect(view).toMatchObject({ status: "failed", agent: "entidades", route: "steps" });
   expect(view.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["entidades", "failed", "agent_model_calls"]]);
-  expect(provider.requests.length).toBeLessThanOrEqual(7);
+  // A sexta ida e a ultima: a setima nem e pedida ao modelo.
+  expect(provider.requests).toHaveLength(6);
 });
 
 test("sem a chave do provedor o passo falha como indisponivel, com o aviso de sempre", async () => {
   keys = {};
-  gateway.outputs.set("failure_explainer", { message: "O modelo não está disponível." });
   const requestId = await operations.start({ userId: "user-1", text: "reunião" }, actor);
   await drain();
 
   const view = await operations.view(requestId, actor);
   expect(view.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["entidades", "failed", "unavailable"]]);
-  expect(view.status).toBe("failed");
+  expect(view).toMatchObject({ status: "failed", message: "Não consegui concluir: registrando e consultando." });
+  expect(provider.requests).toHaveLength(0);
+});
+
+test("a escolha da pessoa vira o modelo e o esforco da sessao; sem escolha, vale o padrao do perfil", async () => {
+  provider.script(say("Sem escolha."));
+  await operations.start({ userId: "user-1", text: "oi" }, actor);
+  await drain();
+  expect(provider.requests.map((request) => [request.model, request.reasoning])).toEqual([["google/gemini-4-neon", "low"]]);
+
+  // Um modelo que o catalogo do pi ainda nao conhece usa os parametros de outro do mesmo provedor.
+  provider.script(say("Com escolha."));
+  await operations.start({ userId: "user-1", text: "oi de novo", model: { provider: "openrouter", model: "x-ai/grok-9", effort: "high" } }, actor);
+  await drain();
+  expect(provider.requests.map((request) => [request.model, request.reasoning])).toEqual([["x-ai/grok-9", "high"]]);
+});
+
+test("o que uma consulta mostrou num turno ainda vale como alvo no turno seguinte da conversa", async () => {
+  provider.script(callTool("apply_changes", changes({ tasks: [task("Dentista", "common", 10)] })), say("Ok."));
+  const created = await operations.start({ userId: "user-1", text: "dentista às 10h" }, actor);
+  await drain();
+  const [dentist] = (await operations.view(created, actor)).entities;
+  // Fora da lista curta: so a consulta do primeiro turno mostra a tarefa ao agente.
+  await rows("UPDATE tasks SET started_at = '2999-01-01T10:00:00.000Z', estimated_finish_at = '2999-01-01T11:00:00.000Z' WHERE id = $1", [dentist?.id]);
+
+  route = "query";
+  provider.script(callTool("query_entities", { sql: "SELECT id, name FROM tasks" }), say("Achei."));
+  const first = await operations.start({ userId: "user-1", text: "tem dentista marcado?" }, actor);
+  await drain();
+
+  route = "write";
+  const edit = { id: dentist?.id, name: "Dentista (remarcado)", kind: null, status: null, priority: null, startedAt: null, estimatedFinishAt: null, finishedAt: null, description: null, location: null, tags: null, project: null, subtasks: [] };
+  provider.script(callTool("apply_changes", changes({ taskEdits: [edit] })), say("Renomeei."));
+  const second = await operations.start({ userId: "user-1", text: "renomeia para remarcado", sessionId: first }, actor);
+  await drain();
+
+  expect(await operations.view(second, actor)).toMatchObject({
+    status: "completed", entities: [{ kind: "task", id: dentist?.id, operation: "update" }],
+  });
+  expect((await rows("SELECT name FROM tasks WHERE id = $1", [dentist?.id]))[0]?.name).toBe("Dentista (remarcado)");
+});
+
+test("o passo cancelado nao aceita mais um lote do agente", async () => {
+  const requestId = await operations.start({ userId: "user-1", text: "reunião" }, actor);
+  await jobs.tick();
+  await jobs.idle();
+  const [step] = await requestStore.steps({ id: requestId });
+  expect(step?.agent).toBe("entidades");
+  await operations.cancel(requestId, actor);
+
+  await expect(
+    requestStore.recordStepEntities(undefined, { requestId, stepId: step?.id as string, entities: [{ kind: "task", id: "x", operation: "create" }] }),
+  ).rejects.toThrow("no longer open");
 });
 
 test("a sessao do pi vira entradas session da tarefa, que as telas nao mostram, e o segundo turno le o historico", async () => {

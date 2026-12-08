@@ -33,7 +33,7 @@ export class AgentRunState {
 export interface AgentToolContext {
   owner: AgentOwner;
   task: AgentTask;
-  /** O id da chamada da ferramenta, estavel dentro da sessao: a chave de idempotencia das escritas parte dele. */
+  /** O id da chamada da ferramenta, estavel dentro da sessao. */
   toolCallId: string;
   state: AgentRunState;
   /** O provedor e o modelo que estao rodando a sessao: o que o agente escreve leva a assinatura dele. */
@@ -48,6 +48,11 @@ export interface AgentToolContext {
 export interface AgentToolResult {
   text: string;
   failed?: boolean;
+  /**
+   * Os ids de entidades que o resultado mostrou ao agente. Vao nos `details` do resultado da ferramenta, que o pi grava
+   * na sessao: nos turnos seguintes da conversa o agente ainda pode alterar o que consultou antes.
+   */
+  ids?: string[];
 }
 
 export interface AgentTool<Input = unknown> {

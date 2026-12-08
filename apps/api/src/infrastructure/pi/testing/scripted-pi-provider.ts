@@ -22,6 +22,9 @@ export interface ScriptedRequest {
   tools: string[];
   /** O historico enviado, uma linha por mensagem: `papel: texto`. */
   messages: string[];
+  /** O id do modelo e o nivel de raciocinio (`thinkingLevel`) com que a sessao pediu a ida. */
+  model: string;
+  reasoning: string | undefined;
 }
 
 /** Os dados que o provedor roteirizado fala: o que o perfil usa por padrao (`provider: openrouter`). */
@@ -56,14 +59,19 @@ export class ScriptedPiProvider {
   private apply(): void {
     if (!this.faux || !this.sdk) return;
     const { fauxAssistantMessage, fauxToolCall } = this.sdk.ai;
-    this.faux.setResponses(this.pending.map((reply, index) => (context: { messages: SystemOrOther[] }) => {
-      this.requests.push(requestOf(context.messages));
+    const answer = (reply: ScriptedReply, index: number): ReturnType<typeof fauxAssistantMessage> => {
       if ("text" in reply) return fauxAssistantMessage(reply.text);
       if ("error" in reply) return fauxAssistantMessage([], { stopReason: "error", errorMessage: reply.error });
       return fauxAssistantMessage(
         reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${index}-${position}` })),
         { stopReason: "toolUse" },
       );
+    };
+    this.faux.setResponses(this.pending.map((reply, index) => async (
+      context: { messages: SystemOrOther[] }, options?: { reasoning?: string }, _state?: unknown, model?: { id: string },
+    ) => {
+      this.requests.push({ ...requestOf(context.messages), model: model?.id ?? "", reasoning: options?.reasoning });
+      return answer(reply, index);
     }));
   }
 }
@@ -74,7 +82,7 @@ const textOf = (content: unknown): string =>
   typeof content === "string" ? content : (content as { text?: string }[] | undefined)?.map((block) => block.text ?? "").join("") ?? "";
 
 /** O transcript do pi leva as instrucoes e as ferramentas em mensagens `system`: refazer a ordem dá o que o modelo viu. */
-function requestOf(messages: readonly SystemOrOther[]): ScriptedRequest {
+function requestOf(messages: readonly SystemOrOther[]): Omit<ScriptedRequest, "model" | "reasoning"> {
   const tools = new Set<string>();
   const prompts: string[] = [];
   for (const message of messages) {
