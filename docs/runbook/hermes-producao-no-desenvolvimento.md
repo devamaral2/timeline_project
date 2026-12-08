@@ -30,6 +30,10 @@ A resposta e o rastro voltam pela mesma conexão que a API abriu; não há chama
    O comando cria o Secret `hermes-dev-route` (o `MCP_TOKEN` local, como `BRAID_DEV_MCP_TOKEN`), instala o plugin
    `braid-mcp-por-requisicao`, o port-forward da API na VPS e o túnel local.
 
+   O Secret guarda **um** token de desenvolvimento. Todo computador que usa o Hermes de produção precisa do mesmo
+   `MCP_TOKEN` local (o mesmo Environment do 1Password): rodar o setup de uma máquina com outro token bloqueia as
+   ferramentas `braid` das demais. Confira antes de rodar.
+
 ## Ligar numa worktree
 
 No `.env.local` da worktree, e depois reinicie os servidores de dev:
@@ -42,6 +46,9 @@ HERMES_TARGET=producao
 A API não sobe se o Tailscale estiver desligado ou se faltar o `MCP_TOKEN`: sem a linha do MCP, o pedido gravaria na
 agenda de produção.
 
+Troque o alvo só sem pedidos do Hermes em andamento na worktree. A fila guarda o pedido, não o Hermes: depois do
+reinício, um pedido que estava esperando vai para o Hermes do alvo novo.
+
 ## Conferir antes de gravar qualquer coisa
 
 O plugin envolve um ponto interno do Hermes, e o Hermes se atualiza todo dia. Se o plugin não carregar, o pedido segue
@@ -49,7 +56,9 @@ O plugin envolve um ponto interno do Hermes, e o Hermes se atualiza todo dia. Se
 
 1. No chat da worktree, peça só uma leitura: `/hermes liste os meus projetos`. A worktree nova está vazia: se vier
    projeto de produção, pare.
-2. Na VPS, o log precisa mostrar `braid-mcp: … -> http://100.…:<MCP_PORT>/mcp`:
+2. Na VPS, o log precisa mostrar `braid-mcp: … -> http://100.…:<MCP_PORT>/mcp` com o IP e a porta desta worktree, numa
+   linha **escrita depois** do pedido do passo 1. O volume guarda logs antigos: uma linha de antes da atualização não
+   prova que o plugin carregou. Anote a hora (`date -u`) antes do passo 1 e compare:
 
    ```bash
    KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid exec deploy/hermes -- sh -c 'grep -h braid-mcp: /opt/data/logs/*.log | tail'
@@ -65,8 +74,9 @@ Com esta mudança implantada, os pedidos de **produção** também levam a linha
 1. Rode o `pnpm hermes:producao:setup` antes do merge: sem o plugin, a linha entra no prompt como texto.
 2. Depois do deploy, faça um pedido no chat de produção que use a agenda. O log precisa mostrar
    `braid-mcp: sessão … -> http://mcp.braid.svc.cluster.local:3003/mcp` e a ferramenta precisa responder.
-3. Ao trocar o `MCP_TOKEN` de produção, atualize o Secret `hermes-env` junto: com os dois diferentes, o plugin recusa
-   todas as ferramentas `braid`.
+3. Ao trocar o `MCP_TOKEN` de produção, atualize o Secret `hermes-env` junto e reinicie a API também: ela assina a
+   linha com o token que leu ao subir. Com os dois diferentes, o plugin recusa todas as ferramentas `braid`
+   (`kubectl -n braid rollout restart deployment/hermes deployment/mcp deployment/api`).
 4. Se as ferramentas `braid` de produção falharem por causa da linha (plugin fora do ar, tokens diferentes), ponha
    `HERMES_MCP_URL=off` na API (o `set env` já recria o pod) e os pedidos voltam ao MCP do `config.yaml`, sem nova
    imagem. Confira depois do próximo deploy, que reaplica o Deployment:
@@ -76,6 +86,9 @@ Com esta mudança implantada, os pedidos de **produção** também levam a linha
    ```
 
 ## Desfazer
+
+Na worktree, volte o alvo (`HERMES_TARGET=local` no `.env.local`, ou apague a linha) e reinicie os servidores de dev:
+sem isso a API continua chamando o túnel. Depois, no computador:
 
 ```bash
 systemctl --user disable --now hermes-api-tunnel.service
