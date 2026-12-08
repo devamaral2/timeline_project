@@ -24,6 +24,7 @@
   "revision": 1,
   "createdAt": "2026-09-01T12:00:00.000Z",
   "updatedAt": "2026-09-01T12:00:00.000Z",
+  "attempt": 1,
   "artifacts": [],
   "subtaskIds": [],
   "requests": []
