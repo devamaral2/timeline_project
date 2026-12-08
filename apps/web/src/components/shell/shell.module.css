@@ -731,8 +731,8 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 .whatsappBridge { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
 .whatsappBridge h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .whatsappBridge p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
-/* O QR precisa de fundo claro e margem para o celular lê-lo, em qualquer tema. */
-.whatsappBridge img { justify-self: center; width: min(240px, 100%); aspect-ratio: 1; padding: 12px; border-radius: 12px; background: #fff; }
+/* O QR precisa de fundo branco fixo (não um token que escurece no Noite) e margem para o celular lê-lo. */
+.whatsappBridge img { justify-self: center; width: min(240px, 100%); aspect-ratio: 1; padding: 12px; border-radius: 12px; background: white; }
 
 /* A faixa de quem visita pelo link: no topo, acima do conteúdo. */
 .sharedBanner { display: flex; align-items: center; gap: 10px; margin: calc(8px + env(safe-area-inset-top)) 16px 0; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
