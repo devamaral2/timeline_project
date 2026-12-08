@@ -90,10 +90,82 @@
       "problem": null,
       "label": "A cada 5 horas",
       "next": [
-        "2026-09-14T15:30:00.000Z",
-        "2026-09-14T20:30:00.000Z",
-        "2026-09-15T01:30:00.000Z",
-        "2026-09-15T05:30:00.000Z"
+        "2026-09-14T18:30:00.000Z",
+        "2026-09-14T23:30:00.000Z",
+        "2026-09-15T04:30:00.000Z",
+        "2026-09-15T09:30:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 5 horas na virada do dia",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "hourly",
+        "interval": 5,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-15T00:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 5 horas",
+      "next": [
+        "2026-09-15T04:00:00.000Z",
+        "2026-09-15T09:00:00.000Z",
+        "2026-09-15T14:00:00.000Z",
+        "2026-09-15T19:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 23 horas",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "00:00",
+        "frequency": "hourly",
+        "interval": 23,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 23 horas",
+      "next": [
+        "2026-09-15T12:00:00.000Z",
+        "2026-09-16T11:00:00.000Z",
+        "2026-09-17T10:00:00.000Z",
+        "2026-09-18T09:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 5 horas, no dia da data",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2027-03-10",
+        "time": "14:00",
+        "frequency": "hourly",
+        "interval": 5,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 5 horas",
+      "next": [
+        "2027-03-10T17:00:00.000Z",
+        "2027-03-10T22:00:00.000Z",
+        "2027-03-11T03:00:00.000Z",
+        "2027-03-11T08:00:00.000Z"
       ]
     },
     {

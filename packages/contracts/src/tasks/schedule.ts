@@ -14,7 +14,7 @@ export interface Schedule {
   mode: ScheduleMode;
   /** `YYYY-MM-DD`: o dia da execucao unica, ou desde quando a repeticao conta. */
   date: string;
-  /** `HH:MM`. Na repeticao por hora, da o minuto e a primeira hora do dia. */
+  /** `HH:MM`. Na repeticao por hora, e com a data o ponto de onde as horas contam, atravessando os dias. */
   time: string;
   frequency: ScheduleFrequency;
   interval: number;

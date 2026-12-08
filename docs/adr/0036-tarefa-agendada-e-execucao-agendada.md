@@ -28,7 +28,10 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
    descreve e os próximos instantes mora em `@repo/timeline`, para o servidor e o web chegarem aos mesmos resultados. A
    data e a hora são de relógio no fuso gravado. Na virada do horário de verão, a hora que o relógio pula roda logo depois
    do salto e a hora que ele repete roda só na primeira passagem. O formulário grava o fuso do aparelho; o chat usa o fuso
-   padrão do app.
+   padrão do app. A data é a âncora de toda repetição, e nada roda antes dela: na de por hora, as horas de relógio contam
+   sem parar a partir da data e da hora, atravessando os dias (de 5 em 5, depois das 22:00 vêm as 03:00), como os dias e
+   as semanas contam a partir da data. Por serem horas de relógio, na virada do horário de verão um dos intervalos sai
+   uma hora menor ou maior.
 4. **O horário mora com a tarefa, não na fila.** A API guarda o agendamento e o próximo instante devido; a fila de jobs
    continua única e o job, descartável (ADR 0013). Criar a execução e avançar o próximo instante são atômicos; horários
    perdidos viram uma execução só; há no máximo uma execução aberta por tarefa agendada.

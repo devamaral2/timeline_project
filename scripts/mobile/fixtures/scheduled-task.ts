@@ -64,6 +64,10 @@ const ruleCases = [
   ruleCase("a cada 3 dias", { interval: 3 }),
   ruleCase("a cada hora", { frequency: "hourly", time: "00:15" }),
   ruleCase("a cada 5 horas", { frequency: "hourly", interval: 5, time: "07:30" }),
+  // As horas contam sem parar a partir da data e da hora, atravessando os dias.
+  ruleCase("a cada 5 horas na virada do dia", { frequency: "hourly", interval: 5, time: "07:00" }, "2026-09-15T00:00:00.000Z"),
+  ruleCase("a cada 23 horas", { frequency: "hourly", interval: 23, time: "00:00" }),
+  ruleCase("a cada 5 horas, no dia da data", { frequency: "hourly", interval: 5, time: "14:00", date: "2027-03-10" }),
   ruleCase("dias úteis", { frequency: "weekly" }),
   ruleCase("fim de semana", { frequency: "weekly", weekdays: 0b1000001 }),
   ruleCase("a cada 2 semanas", { frequency: "weekly", weekdays: 0b0001010, interval: 2, date: "2026-09-09" }),

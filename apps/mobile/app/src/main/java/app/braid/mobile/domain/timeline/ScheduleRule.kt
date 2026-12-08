@@ -196,6 +196,7 @@ private fun dayMatches(
     val elapsed = daysBetween(schedule.date, dayKey)
     if (elapsed < 0) return false
     return when (schedule.frequency) {
+        // Com intervalo de até 23 horas, todo dia a partir da data tem ao menos uma vez (`timesOfDay`).
         ScheduleFrequency.Hourly -> true
         ScheduleFrequency.Daily -> elapsed % schedule.interval == 0
         ScheduleFrequency.Weekly -> {
@@ -208,15 +209,23 @@ private fun dayMatches(
     }
 }
 
-/** As horas de relógio de um dia que casa. */
+/** As horas de relógio da expressão, as mesmas em qualquer dia que casa. */
+private fun cronTimes(cron: CronFields): List<LocalTime> = cron.hours.flatMap { hour -> cron.minutes.map { LocalTime.of(hour, it) } }
+
+/**
+ * As horas de relógio de um dia que casa, nos modos de campos. Na repetição por hora elas contam sem parar a partir da
+ * data e da hora do agendamento, atravessando os dias: de 5 em 5 horas, depois das 22:00 vêm as 03:00.
+ */
 private fun timesOfDay(
     schedule: Schedule,
-    cron: CronFields?,
+    dayKey: String,
 ): List<LocalTime> {
-    if (cron != null) return cron.hours.flatMap { hour -> cron.minutes.map { LocalTime.of(hour, it) } }
     val time = LocalTime.parse(schedule.time)
     if (schedule.mode != ScheduleMode.Repeat || schedule.frequency != ScheduleFrequency.Hourly) return listOf(time)
-    return (time.hour % schedule.interval until 24 step schedule.interval).map { LocalTime.of(it, time.minute) }
+    // Quantas horas de relógio já se passaram da âncora à meia-noite deste dia; negativo só no dia da própria data.
+    val atMidnight = daysBetween(schedule.date, dayKey) * 24 - time.hour
+    val first = if (atMidnight <= 0) -atMidnight else (schedule.interval - atMidnight % schedule.interval) % schedule.interval
+    return (first until 24 step schedule.interval).map { LocalTime.of(it, time.minute) }
 }
 
 /** Quanto o relógio do fuso está à frente do UTC naquele instante, em milissegundos. */
@@ -261,7 +270,7 @@ private fun runsTooClose(
     schedule: Schedule,
     cron: CronFields,
 ): Boolean {
-    val minutes = timesOfDay(schedule, cron).map { it.hour * 60 + it.minute }
+    val minutes = cronTimes(cron).map { it.hour * 60 + it.minute }
     if (minutes.zipWithNext().any { (earlier, later) -> later - earlier < MIN_GAP_MINUTES }) return true
     if (minutes.first() + DAY_MINUTES - minutes.last() >= MIN_GAP_MINUTES) return false
     val start = LocalDate.of(2028, 1, 1)
@@ -298,7 +307,7 @@ fun nextRuns(
     if (scheduleError(schedule) != null) return emptyList()
     val zone = checkNotNull(zoneOf(schedule.timeZone))
     val cron = if (schedule.mode == ScheduleMode.Cron) parseCron(schedule.expression) else null
-    val times = timesOfDay(schedule, cron)
+    val expressionTimes = cron?.let(::cronTimes)
     // A véspera entra porque uma hora pulada no fim de um dia cai no seguinte.
     val eve = from.atZone(zone).toLocalDate().minusDays(1)
     // A regra não vale antes da data dela, e a execução única pode estar a anos daqui.
@@ -310,7 +319,7 @@ fun nextRuns(
         val day = first.plusDays(offset.toLong())
         offset++
         if (!dayMatches(schedule, cron, day.toString())) continue
-        for (instant in instantsOfDay(day, times, zone)) {
+        for (instant in instantsOfDay(day, expressionTimes ?: timesOfDay(schedule, day.toString()), zone)) {
             if (instant > from.toEpochMilli() && runs.size < count) runs += Instant.ofEpochMilli(instant)
         }
     }
