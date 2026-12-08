@@ -56,6 +56,8 @@ import { GetTaskUseCase } from "../features/get-task/get-task.usecase";
 import { listAgendaTasksRoute } from "../features/list-agenda-tasks/list-agenda-tasks.route";
 import { ListAgendaTasksUseCase } from "../features/list-agenda-tasks/list-agenda-tasks.usecase";
 import { listAgentFileBackupsRoute } from "../features/list-agent-file-backups/list-agent-file-backups.route";
+import { getWhatsAppBridgeRoute } from "../features/get-whatsapp-bridge/get-whatsapp-bridge.route";
+import { restartWhatsAppPairingRoute } from "../features/restart-whatsapp-pairing/restart-whatsapp-pairing.route";
 import { listAgentFilesRoute } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsRoute } from "../features/list-artifacts/list-artifacts.route";
 import { ListArtifactsUseCase } from "../features/list-artifacts/list-artifacts.usecase";
@@ -149,6 +151,9 @@ import {
   registerFormatTranscriptionJob,
 } from "./request-workers";
 import { assertDeclaredOperations } from "./declared-operations";
+import { createWhatsApp } from "./whatsapp-bridge";
+import type { WhatsAppSocketFactory } from "../api-core/whatsapp/whatsapp-bridge";
+import type { WhatsAppReader } from "../api-core/whatsapp/whatsapp-reader";
 import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
 
@@ -167,6 +172,8 @@ export interface ApiRuntime {
   agentFiles: AgentFilesService;
   /** O bootstrap unico que inicia e encerra os watchers dos arquivos. */
   agentFilesBootstrap: AgentFilesBootstrap;
+  /** A leitura das conversas do WhatsApp que a ponte guardou (ADR 0038), para o agente de WhatsApp. */
+  whatsAppReader: WhatsAppReader;
   /** Registra os handlers, inicia os recursos, deixa o servidor pronto e comeca o polling. */
   start(): Promise<void>;
   /** Para o trabalho, espera o que roda e fecha os recursos na ordem inversa. */
@@ -186,6 +193,8 @@ export interface CreateApiRuntimeOptions {
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
+  /** O soquete da ponte do WhatsApp, controlado nos testes. Sem valor, o da Baileys (so com `WHATSAPP_BRIDGE=on`). */
+  whatsappSocketFactory?: WhatsAppSocketFactory;
 }
 
 /**
@@ -270,6 +279,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const jobStore = new SqliteJobStore(database, jobsEnv.AI_JOBS_LEASE_MS, jobsEnv.AI_JOBS_MAX_ATTEMPTS);
     const jobs = new JobsService(jobStore, jobsEnv);
     const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks, jobs);
+
+    // A ponte do WhatsApp (ADR 0038): so de leitura, ligada por `WHATSAPP_BRIDGE=on`; o aviso da queda e uma tarefa do dono.
+    const whatsApp = createWhatsApp({ database, env: serverEnv, createTask, logger: options.logger ?? new Logger("WhatsAppBridge"), socketFactory: options.whatsappSocketFactory });
 
     // A pasta de skills e agentes tem um servico e um watcher, compartilhados pelas rotas e pelo worker.
     const { files: agentFiles, bootstrap: agentFilesBootstrap } = createAgentFiles(serverEnv, artifactRepository);
@@ -396,6 +408,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listAgentFileBackupsRoute(agentFiles),
       restoreAgentFileRoute(agentFiles),
       requestAgentFileEditRoute(agentFiles, requestOperations),
+      getWhatsAppBridgeRoute(whatsApp.bridge, whatsApp.renderQr),
+      restartWhatsAppPairingRoute(whatsApp.bridge),
     ];
 
     // Fora do loopback a API e alcancavel pela rede local: o CORS liga, como no Express.
@@ -417,6 +431,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       fastify,
       jobs,
       sweepers: [deploySweeper, localChatSweeper, scheduleSweeper],
+      whatsappBridge: whatsApp.resource,
       database,
     });
 
@@ -428,6 +443,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       dueScheduledTasks,
       agentFiles,
       agentFilesBootstrap,
+      whatsAppReader: whatsApp.reader,
       start: lifecycle.start,
       close: lifecycle.close,
     };

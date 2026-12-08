@@ -264,7 +264,7 @@ function profileWorker(
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
   const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env) });
   return new RequestProfileWorker({
-    store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.MCP_OWNER_USER_ID,
+    store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID,
   });
 }
 

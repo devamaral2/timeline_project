@@ -18,6 +18,18 @@ test("falls back to port 3001 when API_PORT is unset", () => {
   expect(getServerEnv({ API_PORT: undefined }).API_PORT).toBe(3001);
 });
 
+test("a ponte do WhatsApp vem desligada, guarda 7 dias e nunca impede a API de subir", () => {
+  vi.stubEnv("WHATSAPP_BRIDGE", "");
+  vi.stubEnv("WHATSAPP_RETENTION_DAYS", "");
+
+  expect(getServerEnv({})).toMatchObject({ WHATSAPP_BRIDGE: "off", WHATSAPP_RETENTION_DAYS: 7 });
+  expect(getServerEnv({ WHATSAPP_BRIDGE: " ON " }).WHATSAPP_BRIDGE).toBe("on");
+  expect(getServerEnv({ WHATSAPP_BRIDGE: "talvez" }).WHATSAPP_BRIDGE).toBe("off");
+  expect(getServerEnv({ WHATSAPP_RETENTION_DAYS: "14" }).WHATSAPP_RETENTION_DAYS).toBe(14);
+  expect(getServerEnv({ WHATSAPP_RETENTION_DAYS: "9999" }).WHATSAPP_RETENTION_DAYS).toBe(7);
+  expect(getServerEnv({ AGENT_OWNER_USER_ID: "owner-1" }).AGENT_OWNER_USER_ID).toBe("owner-1");
+});
+
 test("binds to loopback unless API_HOST says otherwise", () => {
   vi.stubEnv("API_HOST", "");
 

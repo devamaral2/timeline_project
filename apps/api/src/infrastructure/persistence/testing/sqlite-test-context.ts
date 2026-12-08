@@ -20,6 +20,9 @@ export interface SqliteTestContext {
 // Das folhas para as raizes; as chaves estrangeiras ficam desligadas so durante a limpeza.
 const TABLES = [
   "jobs",
+  "whatsapp_messages",
+  "whatsapp_chats",
+  "whatsapp_auth",
   "deploy_log_chunks",
   "deploy_step_logs",
   "deploy_runs",
@@ -53,6 +56,8 @@ export async function createSqliteTestContext(): Promise<SqliteTestContext> {
     try {
       handle.exec("BEGIN IMMEDIATE");
       for (const table of TABLES) handle.exec(`DELETE FROM ${table}`);
+      // A linha unica da ponte do WhatsApp fica; so volta ao estado inicial.
+      handle.exec("UPDATE whatsapp_bridge SET lease_holder = NULL, lease_expires_at = NULL, alert_open = 0");
       handle.exec("DELETE FROM artifacts WHERE id NOT LIKE '01KDVDNA0%'");
       handle.exec("COMMIT");
     } finally {

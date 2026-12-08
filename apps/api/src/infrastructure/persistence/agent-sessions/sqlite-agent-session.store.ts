@@ -3,7 +3,7 @@ import type { AgentSessionStore, SessionEntryData } from "../../../api-core/agen
 import { taskEntries } from "../database/tables";
 import { appendEntry } from "../requests/request-store/request-entries";
 
-/** A sessao do pi como entradas `session` da tarefa dona (migracao 0019): sem `turnId`, nunca alteradas. */
+/** A sessao do pi como entradas `session` da tarefa dona (migracao 0020): sem `turnId`, nunca alteradas. */
 export class SqliteAgentSessionStore implements AgentSessionStore {
   constructor(private readonly database: Db) {}
 
