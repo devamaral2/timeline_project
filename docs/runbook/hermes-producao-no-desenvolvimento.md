@@ -25,8 +25,9 @@ A resposta e o rastro voltam pela mesma conexão que a API abriu; não há chama
 
    Antes de rodar: o Secret guarda **um** token de desenvolvimento. Todo computador que usa o Hermes de produção
    precisa do mesmo `MCP_TOKEN` local (o mesmo Environment do 1Password): rodar o setup de uma máquina com outro token
-   bloqueia as ferramentas `braid` das demais. E, como o pod reinicia, espere os pedidos do Hermes em andamento (de
-   produção e das worktrees) terminarem: uma run interrompida termina `interrupted`.
+   bloqueia as ferramentas `braid` das demais. E, como o pod reinicia, pare de mandar pedidos ao Hermes (web, Android e
+   worktrees com `HERMES_TARGET=producao`) e espere a fila e os pedidos em andamento de produção e de cada worktree
+   esvaziarem: uma run interrompida termina `interrupted`.
 
    ```bash
    pnpm hermes:producao:setup usuario@ip-da-vps-na-tailnet
