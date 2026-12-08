@@ -201,6 +201,7 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
     ? { input: usages.reduce((sum, entry) => sum + Number(entry.data.input ?? 0), 0), output: usages.reduce((sum, entry) => sum + Number(entry.data.output ?? 0), 0) }
     : undefined;
   const timings = entries.filter((entry) => entry.kind === "trace" && entry.data.timings).at(-1)?.data.timings as Record<string, number> | undefined;
+  const answer = entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content ?? undefined;
   const query = entries.find((entry) => entry.kind === "result" && entry.data.type === "query")?.data as
     | (RequestQueryResult & { type?: string })
     | undefined;
@@ -219,5 +220,6 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
     ...(timings ? { timings } : {}),
     ...(thoughts.length > 0 ? { thoughts } : {}),
     ...(usage ? { usage } : {}),
+    ...(answer ? { answer } : {}),
   };
 }

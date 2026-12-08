@@ -1,0 +1,100 @@
+import type { PiModelRuntime, PiSdk } from "../pi-sdk";
+
+/**
+ * O provedor roteirizado dos testes (spec #321): registra no runtime do pi um provedor falso, no lugar do OpenRouter, que
+ * responde o que o teste combinou, na ordem, e guarda o que o pi lhe mandou (instrucoes, ferramentas, historico). Os
+ * testes de agente nunca falam com um modelo de verdade; o pi e as ferramentas rodam como em producao.
+ */
+
+/** Uma resposta do "modelo": texto, ou chamadas de ferramenta (o pi as executa e volta com o resultado). */
+export type ScriptedReply =
+  | { text: string }
+  | { calls: { name: string; args: unknown }[] }
+  | { error: string };
+
+export const say = (text: string): ScriptedReply => ({ text });
+export const callTool = (name: string, args: unknown): ScriptedReply => ({ calls: [{ name, args }] });
+export const fail = (error: string): ScriptedReply => ({ error });
+
+/** O que o pi mandou ao modelo numa ida: e o que os testes conferem (ferramentas ativas, instrucoes, historico). */
+export interface ScriptedRequest {
+  systemPrompt: string;
+  tools: string[];
+  /** O historico enviado, uma linha por mensagem: `papel: texto`. */
+  messages: string[];
+}
+
+/** Os dados que o provedor roteirizado fala: o que o perfil usa por padrao (`provider: openrouter`). */
+export const SCRIPTED_PROVIDER = "openrouter";
+export const SCRIPTED_MODEL = "google/gemini-4-neon";
+
+export class ScriptedPiProvider {
+  /** Cada ida ao modelo, na ordem. */
+  readonly requests: ScriptedRequest[] = [];
+  private sdk: PiSdk | undefined;
+  private faux: { setResponses(responses: unknown[]): void; getPendingResponseCount?(): number } | undefined;
+
+  /** Passa para `PiAgentExecutor({ configureRuntime })`. */
+  readonly configureRuntime = (runtime: PiModelRuntime, sdk: PiSdk): void => {
+    this.sdk = sdk;
+    const faux = sdk.ai.fauxProvider({ provider: SCRIPTED_PROVIDER, models: [{ id: SCRIPTED_MODEL, reasoning: true }] });
+    runtime.registerNativeProvider(faux.provider);
+    this.faux = faux as never;
+    this.apply();
+  };
+
+  /** As respostas das proximas idas ao modelo, na ordem. Uma ida alem do combinado faz o pi falhar, o que o teste ve. */
+  script(...replies: ScriptedReply[]): void {
+    this.requests.length = 0;
+    this.pending = replies;
+    this.apply();
+  }
+
+  private pending: ScriptedReply[] = [];
+
+  /** O pi carrega o SDK na primeira execucao: um roteiro combinado antes disso espera o provedor existir. */
+  private apply(): void {
+    if (!this.faux || !this.sdk) return;
+    const { fauxAssistantMessage, fauxToolCall } = this.sdk.ai;
+    this.faux.setResponses(this.pending.map((reply, index) => (context: { messages: SystemOrOther[] }) => {
+      this.requests.push(requestOf(context.messages));
+      if ("text" in reply) return fauxAssistantMessage(reply.text);
+      if ("error" in reply) return fauxAssistantMessage([], { stopReason: "error", errorMessage: reply.error });
+      return fauxAssistantMessage(
+        reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${index}-${position}` })),
+        { stopReason: "toolUse" },
+      );
+    }));
+  }
+}
+
+type SystemOrOther = { role: string; content?: unknown; sections?: Record<string, string | null>; toolsAdded?: { name: string }[]; toolsRemoved?: { name: string }[] };
+
+const textOf = (content: unknown): string =>
+  typeof content === "string" ? content : (content as { text?: string }[] | undefined)?.map((block) => block.text ?? "").join("") ?? "";
+
+/** O transcript do pi leva as instrucoes e as ferramentas em mensagens `system`: refazer a ordem dá o que o modelo viu. */
+function requestOf(messages: readonly SystemOrOther[]): ScriptedRequest {
+  const tools = new Set<string>();
+  const prompts: string[] = [];
+  for (const message of messages) {
+    if (message.role !== "system") continue;
+    prompts.push(textOf(message.content), ...Object.values(message.sections ?? {}).flatMap((section) => (section ? [section] : [])));
+    for (const tool of message.toolsAdded ?? []) tools.add(tool.name);
+    for (const tool of message.toolsRemoved ?? []) tools.delete(tool.name);
+  }
+  return {
+    systemPrompt: prompts.join("\n"),
+    tools: [...tools],
+    messages: messages.filter((message) => message.role !== "system").map(describe),
+  };
+}
+
+function describe(message: unknown): string {
+  const { role, content } = message as { role: string; content: unknown };
+  const text = typeof content === "string"
+    ? content
+    : (content as { type: string; text?: string; name?: string; arguments?: unknown }[]).map((block) =>
+      block.type === "text" ? (block.text ?? "") : block.type === "toolCall" ? `[chamada ${block.name} ${JSON.stringify(block.arguments)}]` : `[${block.type}]`).join(" ");
+  return `${role}: ${text}`;
+}

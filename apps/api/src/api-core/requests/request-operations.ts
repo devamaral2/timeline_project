@@ -23,7 +23,7 @@ import type { RequestFinalizer } from "./request-finalizer";
 import type { RequestQueryWorker } from "./request-query-worker";
 import type { StepPayload } from "./request-step-common";
 import {
-  ENTITY_AGENT, ENTITY_EDIT_AGENTS, isAgent, parseFallbackCommand, REQUEST_JOBS, STEP_AGENTS, TARGET_EDIT_AGENTS,
+  ENTITY_AGENT, ENTITY_EDIT_AGENTS, isAgent, parseFallbackCommand, profileOf, REQUEST_JOBS, STEP_AGENTS, TARGET_EDIT_AGENTS,
 } from "./request-steps";
 import { askedAt, type RequestRecord, type RequestStore, type RequestTurn } from "./request-store";
 import type { RequestTargetEditWorker } from "./request-target-edit-worker";
@@ -49,6 +49,13 @@ export interface RequestWorkers {
   /** O titulo da conversa, depois do primeiro turno. */
   title: ChatTitleWorker;
   food: GenerateFoodUseCase;
+  /** Os agentes de perfil (pi, ADR 0038); so existe com `AGENT_RUNTIME=pi`. */
+  profile?: ProfileStepWorker;
+}
+
+/** O passo de um agente de perfil: quem o executa e o executor, nao um `.md` de passo. */
+export interface ProfileStepWorker {
+  run(payload: StepPayload, signal?: AbortSignal): Promise<void>;
 }
 
 /** Registra os handlers da fila dos pedidos e expoe o que o transporte precisa: iniciar, acompanhar e cancelar. */
@@ -134,6 +141,10 @@ export class RequestOperations {
     if (isAgent(ENTITY_EDIT_AGENTS, agent)) return this.workers.edit.run(agent, payload, signal);
     if (isAgent(TARGET_EDIT_AGENTS, agent)) return this.workers.targetEdit.run(agent, payload, signal);
     if (agent === "query") return this.workers.query.run(payload, signal);
+    if (profileOf(agent)) {
+      if (!this.workers.profile) throw new Error(`Profile step without a worker: ${agent}`);
+      return this.workers.profile.run(payload, signal);
+    }
     throw new Error(`Step agent without a worker: ${agent}`);
   }
 
@@ -334,6 +345,7 @@ function turnOf(dto: RequestDto, turn: RequestTurn): RequestTurnDto {
     ...(record.finishedAt ? { finishedAt: record.finishedAt.toISOString() } : {}),
     steps: dto.steps,
     entities: dto.entities,
+    ...(dto.agent ? { agent: dto.agent } : {}),
     ...(dto.message ? { message: dto.message } : {}),
     ...(dto.errorCode ? { errorCode: dto.errorCode } : {}),
     ...(dto.progress ? { progress: dto.progress } : {}),

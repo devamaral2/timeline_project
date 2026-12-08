@@ -1,4 +1,4 @@
-import type { RequestEditEntityType } from "@repo/contracts";
+import type { AgentProfileName, RequestEditEntityType } from "@repo/contracts";
 
 /**
  * Os agentes que a fila de passos executa. O Hermes e o modo modelo nao sao passos: o pedido muda de rota
@@ -11,7 +11,14 @@ export const ENTITY_EDIT_AGENTS = ["task-edit", "artifact-edit"] as const;
 /** Edicao de um alvo ja conhecido (a tela de detalhe): sem JEV, sem candidatos, so o alvo (ADR 006). */
 export const TARGET_EDIT_AGENTS = ["food-edit", "sleep-edit", "training-edit", "agent-file-edit"] as const;
 export const STEP_AGENTS = [ENTITY_AGENT, ...ENTITY_EDIT_AGENTS, ...TARGET_EDIT_AGENTS, "query"] as const;
-export type StepAgent = (typeof STEP_AGENTS)[number];
+/**
+ * Os perfis de agente pi que rodam como passo (spec #321, ADR 0038): o agente do passo e o nome do perfil. Nao tem `.md`
+ * de passo: as instrucoes moram no arquivo do perfil (`api-core/agents/profiles`). Os outros perfis entram aqui quando
+ * rodam como passo.
+ */
+export const PROFILE_STEP_AGENTS = ["entidades"] as const satisfies readonly AgentProfileName[];
+export type ProfileStepAgent = (typeof PROFILE_STEP_AGENTS)[number];
+export type StepAgent = (typeof STEP_AGENTS)[number] | ProfileStepAgent;
 /**
  * Os agentes que existiam antes do agente unico de escrita e do Hermes como fallback. Nenhum passo novo nasce
  * com eles: so a leitura de pedidos antigos os encontra, e o rotulo deles continua em `ui.json`.
@@ -91,6 +98,11 @@ export const EDIT_TARGET_AGENTS: Readonly<Record<RequestEditEntityType, StepAgen
   skill_artifact: "agent-file-edit",
   agent_artifact: "agent-file-edit",
 };
+
+/** O perfil de agente que um passo gravado executa; nada nos passos dos agentes de uma chamada so. */
+export function profileOf(agent: string): ProfileStepAgent | undefined {
+  return (PROFILE_STEP_AGENTS as readonly string[]).includes(agent) ? (agent as ProfileStepAgent) : undefined;
+}
 
 export function isAgent<T extends string>(agents: readonly T[], value: string): value is T {
   return (agents as readonly string[]).includes(value);

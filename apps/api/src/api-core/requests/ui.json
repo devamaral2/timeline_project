@@ -2,6 +2,7 @@
   "_when": "Textos predefinidos dos pedidos do chat. Nada aqui passa por modelo. Em `steps`, os rótulos de `task-create`, `artifact-create`, `recurring-task-create`, `recurring-task-edit` e `fallback` só servem aos pedidos antigos.",
   "steps": {
     "entity": "Criando e atualizando registros",
+    "entidades": "Registrando e consultando",
     "task-edit": "Editando tarefas",
     "artifact-edit": "Editando artefatos",
     "query": "Consultando dados",

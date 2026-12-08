@@ -192,6 +192,8 @@ export interface StepRecord {
   thoughts?: StepThought[];
   /** A soma dos tokens de todas as chamadas ao modelo do passo. */
   usage?: TokenUsage;
+  /** A resposta em texto do agente de perfil (pi): vira a mensagem do turno quando o pedido fecha. */
+  answer?: string;
 }
 
 /** Uma tarefa ou artefato que o pedido tocou: a relacao que parte do passo (ou do proprio pedido, na voz). */
@@ -347,12 +349,19 @@ export interface RequestStore {
   recordThought(stepId: string, thought: StepThought): Promise<void>;
   /** Soma ao passo os tokens de uma chamada ao modelo. */
   recordUsage(stepId: string, usage: TokenUsage): Promise<void>;
+  /** A resposta em texto de um agente de perfil, para o turno mostrar quando o pedido fechar. */
+  recordStepAnswer(stepId: string, text: string): Promise<void>;
   recordStepSuccess(tx: unknown, input: {
     requestId: string;
     stepId: string;
     entities: readonly NewEntity[];
     timings: Record<string, number>;
   }): Promise<void>;
+  /**
+   * Liga ao passo o que um lote gravou, na transacao do lote (`EntityBatch.afterWrite`), sem encerra-lo: o agente com
+   * ferramentas grava mais de um lote por passo e o passo termina uma vez so, com `recordStepSuccess`.
+   */
+  recordStepEntities(tx: unknown, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void>;
   /** O passo de consulta terminou: resultado guardado, passo concluido e finalizacao enfileirada, juntos. */
   recordQueryResult(input: { requestId: string; stepId: string; result: RequestQueryResult; timings: Record<string, number> }): Promise<void>;
   failStep(input: { requestId: string; stepId: string; errorCode: string; timings?: Record<string, number> }): Promise<void>;
