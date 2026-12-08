@@ -3,6 +3,9 @@
  * preencher e `@repo/timeline`, para o servidor e os clientes chegarem aos mesmos instantes.
  */
 
+import type { TaskCardDto } from "./task.dto";
+import type { AgentTaskStatus } from "./task-types";
+
 export type ScheduleMode = "once" | "repeat" | "cron";
 
 export type ScheduleFrequency = "hourly" | "daily" | "weekly" | "monthly";
@@ -22,4 +25,31 @@ export interface Schedule {
   expression: string;
   /** Nome IANA do fuso em que a data, a hora e a expressao valem. */
   timeZone: string;
+}
+
+/** `POST /api/requests/scheduled`: cria a tarefa agendada. */
+export interface CreateScheduledTaskInput {
+  name: string;
+  /** A instrucao para a IA; na tarefa gravada, e a descricao. */
+  description: string;
+  /** Sem ele, a tarefa fica em `diario`. */
+  projectId?: string;
+  schedule: Schedule;
+}
+
+/** Uma execucao agendada (`cron_run`) no historico da tarefa agendada. */
+export interface ScheduledRunDto {
+  id: string;
+  status: AgentTaskStatus;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
+/** `GET /api/requests/scheduled/:taskId`: a tarefa agendada com o agendamento, o proximo instante e o historico. */
+export interface ScheduledTaskDto extends TaskCardDto {
+  schedule: Schedule;
+  /** O proximo instante devido (ISO 8601); ausente quando nao ha mais vez nenhuma. */
+  nextRunAt?: string;
+  /** As 50 execucoes mais recentes, da mais nova para a mais antiga. */
+  runs: ScheduledRunDto[];
 }

@@ -1,6 +1,6 @@
 import type { Schedule } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { defaultSchedule, nextRuns, scheduleError, scheduleLabel } from "./schedule";
+import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "./schedule";
 
 const SAO_PAULO = "America/Sao_Paulo";
 /** America/Sao_Paulo nao tem horario de verao desde 2019: as viradas se testam num fuso que ainda tem. */
@@ -118,6 +118,41 @@ describe("invalid schedules", () => {
       expect(nextRuns(schedule(patch), NOW, 3), JSON.stringify(patch)).toEqual([]);
     }
     expect(scheduleError(schedule({}))).toBeNull();
+  });
+
+  test("an interval too long to be found again is refused", () => {
+    expect(scheduleError(schedule({ frequency: "daily", interval: 366 }))).toBe("Use até 365 dias.");
+    expect(scheduleError(schedule({ frequency: "weekly", interval: 53 }))).toBe("Use até 52 semanas.");
+    expect(scheduleError(schedule({ frequency: "monthly", interval: 37 }))).toBe("Use até 36 meses.");
+  });
+});
+
+describe("what stops a schedule from being saved", () => {
+  const problem = (patch: Partial<Schedule>) => scheduleProblem(schedule(patch), NOW);
+  const TOO_OFTEN = "Deixe pelo menos 15 minutos entre uma execução e outra.";
+
+  test("a missing field comes first, with the same sentence", () => {
+    expect(problem({ time: "" })).toBe("Informe a hora.");
+  });
+
+  test("a cron expression cannot run less than 15 minutes apart, within the hour or across hours and days", () => {
+    // 07:50 e 08:00; 23:55 e 00:05 do dia seguinte; e o mesmo so na virada de 31 para 1.
+    for (const expression of ["* * * * *", "*/10 * * * *", "0,10 7 * * *", "0,50 7,8 * * *", "5,55 0,23 * * *", "5,55 0,23 31,1 * *"]) {
+      expect(problem({ mode: "cron", expression }), expression).toBe(TOO_OFTEN);
+    }
+  });
+
+  test("a cron expression 15 minutes apart or more is accepted", () => {
+    // O ultimo so vira 10 minutos se dois dias seguidos casassem, e segunda e quinta nunca sao seguidas.
+    for (const expression of ["*/15 * * * *", "0,15 7 * * *", "50 7,8 * * *", "5,55 0,23 * * 1,4", "0 7 * * 1-5"]) {
+      expect(problem({ mode: "cron", expression }), expression).toBeNull();
+    }
+  });
+
+  test("a one-off in the past and a rule that never lands on a day are refused", () => {
+    expect(problem({ mode: "once", date: "2026-12-07", time: "09:00" })).toBe("Esse horário já passou.");
+    expect(problem({ mode: "once", date: "2026-12-07", time: "11:00" })).toBeNull();
+    expect(problem({ mode: "cron", expression: "0 7 30 2 *" })).toBe("Esse agendamento nunca vai rodar.");
   });
 });
 

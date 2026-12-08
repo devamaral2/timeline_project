@@ -7,7 +7,6 @@ import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { isScheduledTask, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
-import { useSchedule } from "@/lib/tasks/use-schedule";
 import { AgentStatusIcon } from "./agent-status-icon";
 import { TaskKindMark } from "./task-kind-mark";
 import styles from "./task-row.module.css";
@@ -47,7 +46,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
   const overdue = !isAgent && cardIsOverdue(card, now);
   // A tarefa agendada não tem horário próprio: a segunda linha diz o status por extenso e a regra.
   const scheduled = isScheduledTask(card);
-  const [schedule] = useSchedule(scheduled ? card.id : null);
+  const schedule = scheduled ? card.schedule : undefined;
   const scheduledStatus = scheduled ? scheduledTaskStatusName(card.status as AgentTaskStatus) : undefined;
   const when = scheduled ? null : cardWhenLabel(card, now, { ruleInPlaceOfTime });
   const duration = cardDurationLabel(card);

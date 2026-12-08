@@ -24,6 +24,11 @@ import { CreateProjectUseCase } from "../features/create-project/create-project.
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
+import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
+import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
+import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
+import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -205,6 +210,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const updateTask = new UpdateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter);
     const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, taskRequestLinkQuery, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
+    const scheduledTasks = new SqliteScheduledTasks(database);
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, requestClock);
+    const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -341,6 +349,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startHermesRequestRoute(requestOperations),
       startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
+      // A tarefa agendada (ADR 0035): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
+      createScheduledTaskRoute(createScheduledTask),
+      getScheduledTaskRoute(getScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(requestOperations),

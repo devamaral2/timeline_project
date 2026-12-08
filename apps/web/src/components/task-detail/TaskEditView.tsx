@@ -9,7 +9,7 @@ import { EditTagSection } from "@/components/edit/EditTagSection";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { createTask, newIdempotencyKey, updateTask } from "@/lib/api/tasks";
 import { createRecurrence, editRecurrence } from "@/lib/api/recurrences";
-import { buildCreateTaskInput, buildTaskPatch, type TaskDraftErrors, validateTaskDraft } from "./task-draft";
+import { buildCreateTaskInput, buildTaskPatch, type TaskDraft, type TaskDraftErrors, validateTaskDraft } from "./task-draft";
 import {
   type RecurrenceErrors,
   browserTimeZone,
@@ -36,8 +36,10 @@ interface TaskEditViewProps {
   task?: TaskDto;
   /** O dono da tela: os pedidos ao Hermes saem em nome dele. */
   userId?: string;
-  /** O título de uma tarefa nova, vindo de `/tarefa comprar pão`. */
-  initialName?: string;
+  /** O que uma tarefa nova já traz preenchido: o título de `/tarefa comprar pão`, ou o rascunho de antes. */
+  initial?: Partial<TaskDraft>;
+  /** Só na criação: o tipo "Agendada" foi escolhido, e o rascunho segue para o outro formulário. */
+  onSchedule?: (draft: TaskDraft) => void;
   /** Relê a tarefa depois de uma revisão velha. Não lança. */
   onReload?: () => Promise<void>;
   /** Volta para a tela de onde a pessoa veio, depois de salvar ou de descartar. */
@@ -58,8 +60,8 @@ const CREATE_FAILED_MESSAGE = "Não foi possível criar a tarefa. Tente novament
  * dela no `TaskDraft` e em `buildTaskPatch` (e em `buildCreateTaskInput`, se
  * a criação os enviar).
  */
-export function TaskEditView({ task: loaded, userId, initialName, onReload, onLeave }: TaskEditViewProps) {
-  const { task, draft, setField } = useTaskDraft(loaded ?? null, initialName);
+export function TaskEditView({ task: loaded, userId, initial, onSchedule, onReload, onLeave }: TaskEditViewProps) {
+  const { task, draft, setField } = useTaskDraft(loaded ?? null, initial);
   // A recorrência é outra chamada, com a revisão da série: o rascunho dela fica fora do `TaskDraft`.
   const recurrence = useRecurrenceDraft(task?.recurrence?.id ?? null);
   const [recurrenceErrors, setRecurrenceErrors] = useState<RecurrenceErrors>({});
@@ -136,7 +138,7 @@ export function TaskEditView({ task: loaded, userId, initialName, onReload, onLe
       lead={
         <>
           <EditBar>{task ? "Editar tarefa" : "Nova tarefa"}</EditBar>
-          <TaskEditHeaderFields draft={draft} errors={errors} onChange={setField} />
+          <TaskEditHeaderFields draft={draft} errors={errors} onChange={setField} onSchedule={onSchedule ? () => onSchedule(draft) : undefined} />
         </>
       }
     >

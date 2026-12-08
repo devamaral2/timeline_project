@@ -1,16 +1,13 @@
 "use client";
 
-import type { TaskPriority, HumanTaskKind, HumanTaskStatus } from "@repo/contracts";
+import type { TaskPriority, HumanTaskStatus } from "@repo/contracts";
 import { EditCaret, EditSelect, editStyles as edit } from "@/components/edit/edit-parts";
-import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskPriorityMark, taskPriorityLabels } from "@/components/tasks/task-priority-mark";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
-import { visualForItemType } from "@/components/tasks/task-visuals";
 import { humanStatusOptions } from "@/lib/tasks/task-read-model";
+import { TaskKindSelect } from "./TaskKindSelect";
 import type { TaskDraft, TaskDraftErrors, TaskDraftField } from "./task-draft";
 
-/** Os tipos de tarefa de pessoa, na ordem do quadro Tipos. */
-const KINDS: HumanTaskKind[] = ["common", "meal", "sleep", "training"];
 /** A prioridade da mais alta para a mais baixa, como no seletor da leitura. */
 const PRIORITY_ORDER: TaskPriority[] = ["urgent", "high", "medium", "low"];
 /** O valor do `<select>` para "sem status": o rascunho guarda `null`. */
@@ -20,6 +17,8 @@ interface TaskEditHeaderFieldsProps {
   draft: TaskDraft;
   errors: TaskDraftErrors;
   onChange: <K extends TaskDraftField>(field: K, value: TaskDraft[K]) => void;
+  /** Só na criação: o tipo "Agendada" troca de formulário. */
+  onSchedule?: () => void;
 }
 
 /**
@@ -29,7 +28,7 @@ interface TaskEditHeaderFieldsProps {
  * "Sem status" vale só para tarefa que não é longo (o longo sempre tem status).
  * O que vale é o rascunho: a tarefa persistente ligada agora já muda as opções.
  */
-export function TaskEditHeaderFields({ draft, errors, onChange }: TaskEditHeaderFieldsProps) {
+export function TaskEditHeaderFields({ draft, errors, onChange, onSchedule }: TaskEditHeaderFieldsProps) {
   const statuses = humanStatusOptions({ longRunning: draft.longRunning });
   const statusOptions: { value: string; label: string }[] = statuses.map((status) => ({ value: status, label: taskStatusName("human", status) }));
   if (!draft.longRunning) statusOptions.push({ value: NO_STATUS, label: "Sem status" });
@@ -37,17 +36,11 @@ export function TaskEditHeaderFields({ draft, errors, onChange }: TaskEditHeader
   return (
     <div className={edit.summary}>
       <div className={edit.summaryRow}>
-        <EditSelect<HumanTaskKind>
-          id="task-kind"
-          label="Tipo"
-          pill
+        <TaskKindSelect
           value={draft.kind}
-          options={KINDS.map((kind) => ({ value: kind, label: visualForItemType(kind).label }))}
-          onChange={(kind) => onChange("kind", kind)}
-        >
-          <span className={edit.kindBox}><TaskKindMark kind={draft.kind} size={16} /></span>
-          <EditCaret />
-        </EditSelect>
+          scheduled={onSchedule !== undefined}
+          onChange={(kind) => (kind === "cron" ? onSchedule?.() : onChange("kind", kind))}
+        />
       </div>
 
       <input

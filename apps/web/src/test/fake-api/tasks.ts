@@ -22,7 +22,7 @@ const TASKS = "tasks";
 const CARD_KEYS = [
   "id", "actor", "kind", "status", "situation", "priority", "name", "description", "project", "location", "startedAt", "estimatedFinishAt",
   "finishedAt", "longRunning", "notifyOffsetsMinutes", "tags", "artifactTypes", "parentTaskId",
-  "recurrence", "revision", "createdAt", "updatedAt", "model",
+  "recurrence", "revision", "createdAt", "updatedAt", "model", "schedule",
 ] as const;
 /**
  * Campos que a edição aceita e que o fake aplica; `artifacts` não está aqui porque os vínculos vivem no artefato, e
@@ -73,7 +73,7 @@ function table(store: FakeStore) {
   return store.table<StoredTask>(TASKS);
 }
 
-function toCard(task: StoredTask): TaskCardDto {
+export function toCard(task: StoredTask): TaskCardDto {
   const card: Record<string, unknown> = {};
   for (const key of CARD_KEYS) if (task[key] !== undefined) card[key] = task[key];
   return card as unknown as TaskCardDto;

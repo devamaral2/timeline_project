@@ -13,6 +13,9 @@ const EVERY_WEEKDAY = 0b1111111;
 /** Quatro anos e pouco: cobre ate uma expressao que so cai em 29 de fevereiro. */
 const SEARCH_DAYS = 1500;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** O menor intervalo entre duas execucoes. */
+const MIN_GAP_MINUTES = 15;
+const MAX_INTERVAL = { hourly: [23, "horas"], daily: [365, "dias"], weekly: [52, "semanas"], monthly: [36, "meses"] } as const;
 
 export function defaultSchedule(now: Date, timeZone: string): Schedule {
   const today = dayKeyOf(now, timeZone);
@@ -103,7 +106,9 @@ export function scheduleError(schedule: Schedule): string | null {
   if (!isDayKey(schedule.date)) return "Informe a data.";
   if (schedule.mode === "once") return null;
   if (!Number.isInteger(schedule.interval) || schedule.interval < 1) return "O intervalo começa em 1.";
-  if (schedule.frequency === "hourly" && schedule.interval > 23) return "Use até 23 horas.";
+  // Alem destes tetos a vez seguinte cairia fora do alcance da busca (`SEARCH_DAYS`).
+  const [most, unit] = MAX_INTERVAL[schedule.frequency];
+  if (schedule.interval > most) return `Use até ${most} ${unit}.`;
   if (schedule.frequency === "weekly" && (schedule.weekdays & EVERY_WEEKDAY) === 0) return "Escolha um dia da semana.";
   if (schedule.frequency === "monthly" && !(Number.isInteger(schedule.monthDay) && schedule.monthDay >= 1 && schedule.monthDay <= 31)) {
     return "O dia vai de 1 a 31.";
@@ -202,6 +207,38 @@ function instantsOfDay(dayKey: string, times: readonly string[], timeZone: strin
     return fitting.length > 0 ? Math.min(...fitting) : wallClock - before;
   });
   return [...new Set(instants)].sort((a, b) => a - b);
+}
+
+/**
+ * Se a expressao roda duas vezes com menos de `MIN_GAP_MINUTES` entre elas. Os modos de campos repetem de hora em hora no
+ * minimo, entao so o cron precisa da conta: dentro do dia, e da ultima hora de um dia para a primeira do seguinte quando
+ * ha dois dias seguidos na regra (procurados em quatro anos, com um bissexto).
+ */
+function runsTooClose(schedule: Schedule, cron: CronFields): boolean {
+  const minutes = timesOfDay(schedule, cron).map((time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3)));
+  if (minutes.some((minute, index) => index > 0 && minute - (minutes[index - 1] as number) < MIN_GAP_MINUTES)) return true;
+  const overnight = (minutes[0] as number) + 24 * 60 - (minutes[minutes.length - 1] as number);
+  if (overnight >= MIN_GAP_MINUTES) return false;
+  let matchedEve = false;
+  for (let offset = 0; offset <= SEARCH_DAYS; offset += 1) {
+    const matches = dayMatches(schedule, cron, shiftDayKey("2028-01-01", offset));
+    if (matches && matchedEve) return true;
+    matchedEve = matches;
+  }
+  return false;
+}
+
+/**
+ * O que impede o agendamento de ser salvo em `now`, na frase que a tela mostra e a API devolve: o que `scheduleError` diz,
+ * execucoes mais proximas que o minimo, ou nenhuma vez pela frente. `null` quando da para salvar.
+ */
+export function scheduleProblem(schedule: Schedule, now: Date): string | null {
+  const error = scheduleError(schedule);
+  if (error) return error;
+  const cron = schedule.mode === "cron" ? parseCron(schedule.expression) : null;
+  if (cron && runsTooClose(schedule, cron)) return `Deixe pelo menos ${MIN_GAP_MINUTES} minutos entre uma execução e outra.`;
+  if (nextRuns(schedule, now, 1).length > 0) return null;
+  return schedule.mode === "once" ? "Esse horário já passou." : "Esse agendamento nunca vai rodar.";
 }
 
 /** As proximas execucoes depois de `from`. Vazio quando o agendamento nao vale ou ja passou. */

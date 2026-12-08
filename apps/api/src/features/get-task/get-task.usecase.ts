@@ -24,6 +24,8 @@ export class GetTaskUseCase {
     const task = await this.taskRepository.findById(input.taskId);
     if (!task) return null;
     if (task.userId !== actor.userId) {
+      // A tarefa agendada e as execucoes dela so o dono enxerga: para os outros, nao existem (ADR 0035).
+      if (task.kind === "cron" || task.kind === "cron_run") return null;
       throw new TaskOwnershipError();
     }
     if (actor.shared && !isSharedTask(task)) return null;
