@@ -26,6 +26,11 @@ export interface RequestDispatcherOptions {
   conversation?: ConversationActions;
   /** Quem cria a tarefa agendada pedida em texto. Sem isto, o JEV nem recebe a pergunta. */
   schedule?: SchedulingActions;
+  /**
+   * Os pedidos `query` e `write` vao ao agente de perfil `entidades` (pi, ADR 0038), com a lista curta, em vez dos
+   * agentes de consulta e de escrita dos passos. Ligado so com `AGENT_RUNTIME=pi`; sem isto nada muda.
+   */
+  entityProfile?: boolean;
 }
 
 /**
@@ -137,9 +142,17 @@ export class RequestDispatcher {
         return;
       }
       case "query":
+        if (this.options.entityProfile) {
+          await this.beginEntityProfile(request, record);
+          return;
+        }
         await this.begin(request, record, { id: newOrderedId(), agent: "query", expected: "one" });
         return;
       case "write": {
+        if (this.options.entityProfile) {
+          await this.beginEntityProfile(request, record);
+          return;
+        }
         const step: NewStep = { id: newOrderedId(), agent: ENTITY_AGENT, expected: "many" };
         await this.attachCandidates(request, step, record);
         await this.begin(request, record, step);
@@ -228,6 +241,13 @@ export class RequestDispatcher {
     } catch (error) {
       this.logger.warn(`request=${request.id} lista de candidatos falhou: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+
+  /** Um passo do perfil `entidades`: consulta e escrita sao o mesmo agente, com a lista curta do que ja existe. */
+  private async beginEntityProfile(request: RequestRecord, record: DispatchRecord): Promise<void> {
+    const step: NewStep = { id: newOrderedId(), agent: "entidades", expected: "many" };
+    await this.attachCandidates(request, step, record);
+    await this.begin(request, record, step);
   }
 
   private async begin(request: RequestRecord, record: DispatchRecord, step: NewStep): Promise<void> {

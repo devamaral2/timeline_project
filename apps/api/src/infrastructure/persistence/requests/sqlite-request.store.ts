@@ -27,7 +27,7 @@ import { startNextTurn, startRequest } from "./request-store/request-start";
 import { inTransaction } from "./request-store/request-sql";
 import { previousTurnAwaitsReply } from "./request-store/request-turns";
 import {
-  failStep, markFinalized, markStepRunning, recordQueryResult, recordStepSuccess, recordThought, recordUsage,
+  failStep, markFinalized, markStepRunning, recordQueryResult, recordStepAnswer, recordStepEntities, recordStepSuccess, recordThought, recordUsage,
 } from "./request-store/request-step-results";
 
 // A fachada: quem importa o store, os titulos ou a chave de idempotencia continua importando daqui.
@@ -146,6 +146,10 @@ export class SqliteRequestStore implements RequestStore {
     return recordUsage(this.database, stepId, usage);
   }
 
+  recordStepAnswer(stepId: string, text: string): Promise<void> {
+    return recordStepAnswer(this.database, stepId, text);
+  }
+
   recordStepSuccess(tx: unknown, input: {
     requestId: string;
     stepId: string;
@@ -153,6 +157,10 @@ export class SqliteRequestStore implements RequestStore {
     timings: Record<string, number>;
   }): Promise<void> {
     return recordStepSuccess(this.database, tx, input);
+  }
+
+  recordStepEntities(tx: unknown, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void> {
+    return recordStepEntities(this.database, tx, input);
   }
 
   recordQueryResult(input: {

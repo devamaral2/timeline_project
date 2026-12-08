@@ -48,6 +48,10 @@ _Avoid_: especialista, skill
 Agente que lê entidades da agenda para responder ao usuário, sem criar nem editar.
 _Avoid_: leitor, query
 
+**Perfil de agente**:
+O conjunto fixo, num arquivo `.md` do servidor, com que uma sessão do pi nasce: nome, rótulo, ferramentas, skills, modelo e esforço padrão, tetos (idas ao modelo, tempo, custo), quem pode usá-lo e as instruções. Quem decide o perfil de um turno é o roteador (`entidades` para consultar e escrever; os demais perfis entram com os tickets seguintes); a conversa é uma só e cada turno cria uma sessão nova com as ferramentas do perfil e o histórico inteiro. O turno e o passo dizem o perfil em `agent` (ADR 0038).
+_Avoid_: agente fixo, persona, modo
+
 ### Agenda
 
 **Tarefa**:

@@ -357,7 +357,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     const entry = (taskId: string, overrides: Row) =>
       insert("task_entries", { id: ulid(), task_id: taskId, user_id: "user-1", ...overrides });
 
-    test("aceita os cinco tipos", async () => {
+    test("aceita os seis tipos", async () => {
       const request = await agentTask();
 
       await entry(request, { kind: "message", role: "user", content: "marca o treino" });
@@ -365,8 +365,9 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       await entry(request, { kind: "trace", data: { ms: 420, code: "dispatch" } });
       await entry(request, { kind: "result", data: { taskId: "x" } });
       await entry(request, { kind: "input", content: "retrato da tarefa" });
+      await entry(request, { kind: "session", data: { type: "message", id: "a1b2c3d4", parentId: null } });
 
-      expect(await count("task_entries")).toBe(5);
+      expect(await count("task_entries")).toBe(6);
     });
 
     test("role existe so em mensagem, e so user ou agent", async () => {

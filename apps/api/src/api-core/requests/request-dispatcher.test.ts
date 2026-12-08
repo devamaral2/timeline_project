@@ -66,6 +66,14 @@ describe("despacho pelo JEV de entrada", () => {
     expect(store.require("r1").dispatch?.fallbackReason).toBeUndefined();
   });
 
+  test.each(["query", "write"] as const)("com o perfil entidades ligado, o pedido %s vai a ele, num passo so", async (route) => {
+    const { store, dispatcher } = setup(() => dispatchAnswers(route), { entityProfile: true });
+    await dispatcher.run("r1");
+    expect(store.stepRecords.map((step) => step.agent)).toEqual(["entidades"]);
+    expect(store.jobs.map((job) => job.kind)).toEqual(["request-step"]);
+    expect(store.require("r1")).toMatchObject({ route: "steps", status: "running", dispatch: { route } });
+  });
+
   test("configuracao do app vai ao modo modelo: o pedido muda de rota e guarda o modelo que responde", async () => {
     const asked: string[] = [];
     const { store, dispatcher } = setup(() => dispatchAnswers("config"), {

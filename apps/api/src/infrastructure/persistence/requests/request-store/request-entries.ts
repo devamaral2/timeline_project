@@ -20,11 +20,12 @@ export async function appendEntry(
     FROM tasks e WHERE e.id = ${taskId}`);
 }
 
+/** As entradas que as telas e o redator de rastros leem: a sessao do agente (`session`) fica de fora. */
 export async function entriesOf(executor: Pick<SqlExecutor, "all">, taskIds: readonly string[]): Promise<Map<string, EntryRow[]>> {
   const byTask = new Map<string, EntryRow[]>();
   if (taskIds.length === 0) return byTask;
   const rows = await executor.all(sql`
-    SELECT ${taskEntries.select()} FROM task_entries WHERE task_id IN ${sql.in(taskIds)} ORDER BY id`, taskEntries);
+    SELECT ${taskEntries.select()} FROM task_entries WHERE task_id IN ${sql.in(taskIds)} AND kind <> 'session' ORDER BY id`, taskEntries);
   for (const row of rows) byTask.set(row.taskId, [...(byTask.get(row.taskId) ?? []), row]);
   return byTask;
 }

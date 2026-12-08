@@ -70,7 +70,7 @@ export const SITUATIONS = ["to_review", "reviewed", "bookmarked"] as const;
 
 export const PRIORITIES = ["urgent", "high", "medium", "low"] as const;
 
-export const ENTRY_KINDS = ["message", "thought", "trace", "result", "input"] as const;
+export const ENTRY_KINDS = ["message", "thought", "trace", "result", "input", "session"] as const;
 export const ENTRY_ROLES = ["user", "agent"] as const;
 
 export const ARTIFACT_TYPES = [

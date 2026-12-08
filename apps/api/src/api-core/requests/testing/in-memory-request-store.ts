@@ -232,6 +232,11 @@ export class InMemoryRequestStore implements RequestStore {
     if (step) step.thoughts = [...(step.thoughts ?? []), thought];
   }
 
+  async recordStepAnswer(stepId: string, text: string): Promise<void> {
+    const step = this.stepRecords.find((candidate) => candidate.id === stepId);
+    if (step) step.answer = text;
+  }
+
   async recordUsage(stepId: string, usage: TokenUsage): Promise<void> {
     const step = this.stepRecords.find((candidate) => candidate.id === stepId);
     if (step) step.usage = { input: (step.usage?.input ?? 0) + usage.input, output: (step.usage?.output ?? 0) + usage.output };
@@ -243,6 +248,11 @@ export class InMemoryRequestStore implements RequestStore {
     if (!this.closeStep(input.stepId, "completed", input.timings)) throw new Error("Step is no longer open");
     for (const entity of input.entities) this.touched.push({ ...entity, requestId: input.requestId, stepId: input.stepId });
     this.jobs.push({ kind: REQUEST_JOBS.finalize, requestId: input.requestId, stepId: input.stepId });
+  }
+
+  async recordStepEntities(_tx: unknown, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void> {
+    if (!isInProgressAgentStatus(this.stepOf(input.stepId).status)) throw new Error("Step is no longer open");
+    for (const entity of input.entities) this.touched.push({ ...entity, requestId: input.requestId, stepId: input.stepId });
   }
 
   async recordQueryResult(input: {

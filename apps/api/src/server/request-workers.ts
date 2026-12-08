@@ -1,5 +1,14 @@
 import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "../domain/ports";
 import type { ArtifactRepository } from "../domain/ports";
+import { loadAgentProfile } from "../api-core/agents/agent-profile";
+import { ToolCatalog } from "../api-core/agents/agent-tool";
+import { applyChangesTool } from "../api-core/agents/tools/apply-changes.tool";
+import { queryEntitiesTool } from "../api-core/agents/tools/query-entities.tool";
+import { EntityChangeApplier } from "../api-core/requests/entity-change-applier";
+import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
+import { RequestProfileWorker } from "../api-core/requests/request-profile-worker";
+import { PiAgentExecutor } from "../infrastructure/pi/pi-agent-executor";
+import { SqliteAgentSessionStore } from "../infrastructure/persistence/agent-sessions/sqlite-agent-session.store";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
 import {
@@ -40,7 +49,7 @@ import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrou
 import { OpenRouterTaskCommandParsingGateway } from "../api-core/tasks/gateways/openrouter-task-command-parsing.gateway";
 import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service";
 import { TRANSCRIPTION_FORMAT_JOB, type TranscriptionRequests } from "../api-core/transcription/transcription-requests";
-import type { ServerEnv } from "../config/env";
+import { agentRuntimeOf, type ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
@@ -191,9 +200,13 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   const commandParsing = new OpenRouterTaskCommandParsingGateway();
   const workers = { store, runner, batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, places };
 
+  // Os agentes de perfil (pi, ADR 0038): so com `AGENT_RUNTIME=pi`. Com `hermes` nada muda.
+  const profiles = agentRuntimeOf(env) === "pi" ? profileWorker(deps, repositories, places) : undefined;
+
   return new RequestOperations(deps.jobs, store, {
     dispatcher: new RequestDispatcher(store, new JevClient(), {
       candidates: new SqliteCandidateQuery(deps.database), model: configModelFor,
+      ...(profiles ? { entityProfile: true } : {}),
       ...(deps.conversation ? { conversation: deps.conversation } : {}),
       ...(deps.scheduling ? { schedule: new ScheduleFromChat({ runner, store, projects: deps.projects, ...deps.scheduling }) } : {}),
     }),
@@ -229,6 +242,29 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),
     title: new ChatTitleWorker({ store, runner }),
     food: deps.food,
+    ...(profiles ? { profile: profiles } : {}),
+  });
+}
+
+/**
+ * O executor do pi com o catalogo de ferramentas do servidor e o passo que o roda. As ferramentas chamam os mesmos
+ * casos de uso dos agentes de passo: a consulta enxuta e o aplicador de lote.
+ */
+function profileWorker(
+  deps: RequestOperationsDeps, repositories: { tasks: TaskRepository; artifacts: ArtifactRepository; recurrences: RecurrenceRepository },
+  places: PlaceResolver,
+): RequestProfileWorker {
+  const { store, env } = deps;
+  const applier = new EntityChangeApplier({
+    batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, projects: deps.projects, places,
+    ...(deps.transcribe ? { transcribe: transcribeWith(deps.transcribe) } : {}),
+  });
+  const catalog = new ToolCatalog([queryEntitiesTool(deps.sql), applyChangesTool(applier, store)]);
+  // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
+  for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
+  const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env) });
+  return new RequestProfileWorker({
+    store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID,
   });
 }
 

@@ -48,6 +48,9 @@ const serverSchema = z.object({
   // `~/Documents/projects` quando existe, senao a pasta pessoal).
   BRAID_CLAUDE_EXECUTABLE: z.string().min(1).default("claude"),
   BRAID_CLAUDE_CWD: z.string().min(1).optional(),
+  // Quem atende os pedidos de chat (spec #321, ADR 0038): `pi` roda os agentes de perfil numa sessao do pi; `hermes` e o
+  // caminho de antes. Sem valor: `pi` so com `NODE_ENV=development` (o `pnpm dev` e as worktrees) e `hermes` no resto (producao e testes), ate a virada.
+  AGENT_RUNTIME: z.enum(["pi", "hermes"]).optional(),
   // O dono das integracoes (e-mail, WhatsApp): so ele ve e pareia a ponte do WhatsApp e recebe o aviso da queda (ADR 0038).
   AGENT_OWNER_USER_ID: z.string().min(1).optional(),
   // A ponte do WhatsApp (ADR 0038): uma conexao Baileys so de leitura, dentro da API, uma por ambiente. Desligada por
@@ -100,11 +103,17 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
+    AGENT_RUNTIME: read("AGENT_RUNTIME"),
     AGENT_OWNER_USER_ID: read("AGENT_OWNER_USER_ID"),
     WHATSAPP_BRIDGE: read("WHATSAPP_BRIDGE"),
     WHATSAPP_RETENTION_DAYS: read("WHATSAPP_RETENTION_DAYS"),
     NODE_ENV: read("NODE_ENV"),
   });
+}
+
+/** O runtime dos agentes neste ambiente: o escolhido, ou o padrao de cada ambiente (`pi` so no desenvolvimento). */
+export function agentRuntimeOf(env: Pick<ServerEnv, "AGENT_RUNTIME" | "NODE_ENV">): "pi" | "hermes" {
+  return env.AGENT_RUNTIME ?? (env.NODE_ENV === "development" ? "pi" : "hermes");
 }
 
 /** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (`MCP_PORT`): a primeira da faixa 3900-3999. */

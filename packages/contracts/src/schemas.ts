@@ -736,6 +736,7 @@ const requestEntitySchema = z.object({
   operation: z.enum(["create", "update", "delete"]),
   linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
 }).strict();
+const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
 const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
 
@@ -749,6 +750,7 @@ const requestTurnSchema = z.object({
   finishedAt: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  agent: agentProfileSchema.optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -770,6 +772,7 @@ export const requestSchema = z.object({
   text: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  agent: agentProfileSchema.optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),

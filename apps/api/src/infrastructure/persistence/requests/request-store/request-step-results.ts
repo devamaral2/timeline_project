@@ -29,6 +29,10 @@ export async function recordUsage(database: Db, stepId: string, usage: TokenUsag
   await appendEntry(database, stepId, { kind: "trace", data: { stage: "usage", input: usage.input, output: usage.output } });
 }
 
+export async function recordStepAnswer(database: Db, stepId: string, text: string): Promise<void> {
+  await appendEntry(database, stepId, { kind: "message", role: "agent", content: text });
+}
+
 export async function recordStepSuccess(database: Db, tx: unknown, input: {
   requestId: string;
   stepId: string;
@@ -39,25 +43,47 @@ export async function recordStepSuccess(database: Db, tx: unknown, input: {
     const userId = await closeStep(run, input.stepId, "completed", { timings: input.timings });
     // O passo foi cancelado enquanto o agente trabalhava: o erro desfaz as entidades do lote.
     if (!userId) throw new Error("Step is no longer open");
-    for (const entity of input.entities) {
-      if (entity.kind === "task") {
-        // O passo e o pedido apontam para a tarefa: a tarefa mostra o pedido ("criado por", "atualizado
-        // por") sem descer pelos passos, e cada pedido que o altera deixa a sua propria relacao.
-        const relation = TASK_RELATION[entity.operation];
-        await run.execute(sql`
-          ${taskTaskRelation.insert([
-            { fromTaskId: input.stepId, toTaskId: entity.id, relation },
-            { fromTaskId: input.requestId, toTaskId: entity.id, relation },
-          ])}
-          ON CONFLICT (from_task_id, relation, to_task_id) DO NOTHING`);
-      } else {
-        await run.execute(sql`
-          ${taskArtifactRelation.insert({ taskId: input.stepId, artifactId: entity.id, relation: ARTIFACT_RELATION[entity.operation] })}
-          ON CONFLICT (task_id, artifact_id) DO NOTHING`);
-      }
-    }
+    await linkEntities(run, input);
     await enqueueFinalize(run, input.requestId, input.stepId, userId);
   });
+}
+
+/**
+ * O que um lote gravou liga-se ao passo sem encerra-lo: o agente com ferramentas grava mais de um lote por passo, e cada
+ * um traz as suas relacoes na propria transacao. Repetir uma entidade ja ligada nao faz nada.
+ */
+export async function recordStepEntities(database: Db, tx: unknown, input: {
+  requestId: string;
+  stepId: string;
+  entities: readonly NewEntity[];
+}): Promise<void> {
+  await inTransaction(database, tx, async (run) => {
+    // O passo foi cancelado enquanto o agente trabalhava: o lote que ele acabou de gravar e desfeito (o erro volta ao
+    // `EntityBatchWriter`, que desfaz a transacao inteira), como no fim de `recordStepSuccess`.
+    const open = await run.all(sql`SELECT 1 FROM tasks WHERE id = ${input.stepId} AND kind = 'step' AND status IN ${IN_PROGRESS}`);
+    if (open.length === 0) throw new Error("Step is no longer open");
+    await linkEntities(run, input);
+  });
+}
+
+async function linkEntities(run: Tx, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void> {
+  for (const entity of input.entities) {
+    if (entity.kind === "task") {
+      // O passo e o pedido apontam para a tarefa: a tarefa mostra o pedido ("criado por", "atualizado
+      // por") sem descer pelos passos, e cada pedido que o altera deixa a sua propria relacao.
+      const relation = TASK_RELATION[entity.operation];
+      await run.execute(sql`
+        ${taskTaskRelation.insert([
+          { fromTaskId: input.stepId, toTaskId: entity.id, relation },
+          { fromTaskId: input.requestId, toTaskId: entity.id, relation },
+        ])}
+        ON CONFLICT (from_task_id, relation, to_task_id) DO NOTHING`);
+    } else {
+      await run.execute(sql`
+        ${taskArtifactRelation.insert({ taskId: input.stepId, artifactId: entity.id, relation: ARTIFACT_RELATION[entity.operation] })}
+        ON CONFLICT (task_id, artifact_id) DO NOTHING`);
+    }
+  }
 }
 
 export async function recordQueryResult(database: Db, input: {
