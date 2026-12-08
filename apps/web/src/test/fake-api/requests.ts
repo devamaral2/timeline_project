@@ -418,8 +418,9 @@ function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   const cancelled = requestSchema.parse({
     ...current,
     status: "cancelled",
-    // Como a API: só o turno que termina bem pula a revisão; cancelar deixa para revisar, com a opção ligada ou não.
-    situation: "to_review",
+    // Como a API: só o turno que termina bem pula a revisão; cancelar deixa para revisar, com a opção ligada ou não. A
+    // execução agendada não tem situação.
+    ...(current.kind === "cron_run" ? {} : { situation: "to_review" }),
     errorCode: "cancelled",
     updatedAt: new Date().toISOString(),
   }) as RequestDto;

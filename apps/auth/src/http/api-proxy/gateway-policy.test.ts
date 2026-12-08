@@ -63,8 +63,9 @@ describe("policyFor", () => {
     expect(policyFor(method, "/api/requests")).toEqual({ resource: "agent", action });
   });
 
-  it("asks for the permission of a request to the assistant to create a scheduled task, closed to the visitor", () => {
+  it("asks for the permission of a request to the assistant to create or run a scheduled task, closed to the visitor", () => {
     expect(policyFor("POST", "/api/requests/scheduled")).toEqual(policyFor("POST", "/api/requests"));
+    expect(policyFor("POST", "/api/requests/scheduled/task-1/runs")).toEqual(policyFor("POST", "/api/requests"));
     expect(policyFor("GET", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "read" });
     expect(sharedReadResourceFor("GET", "/api/requests/scheduled/task-1")).toBeNull();
   });

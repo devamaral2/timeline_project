@@ -1,8 +1,8 @@
-import type { CreateScheduledTaskInput, ScheduledTaskDto, TaskDto } from "@repo/contracts";
+import { isOpenAgentStatus, type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
 import { createScheduledTaskInputSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
 import { nextRuns, scheduleProblem } from "@repo/timeline";
 import { z } from "zod";
-import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
+import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
 import { taskFixture, toCard } from "./tasks";
 
@@ -61,6 +61,37 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 200, body: body as ScheduledTaskDto };
 }
 
+/** "Executar agora": a execução nasce aberta e a agendada passa a em execução; com uma aberta, 409. */
+function run(request: FakeRequest, store: FakeStore): FakeResult {
+  const tasks = store.table<TaskDto>("tasks");
+  const task = tasks.get(request.params.taskId ?? "");
+  if (task?.kind !== "cron") return { status: 404 };
+  const open =task.subtaskIds.some((id) => {
+    const child = tasks.get(id);
+    return child?.kind === "cron_run" && isOpenAgentStatus(child.status as AgentTaskStatus);
+  });
+  if (open) return { status: 409 };
+
+  const id = store.nextId("execucao-nova");
+  const now = new Date().toISOString();
+  tasks.set(id, taskFixture({
+    id, actor: "agent", kind: "cron_run", status: "preparing", name: task.name,
+    parentTaskId: task.id, project: task.project, startedAt: now, createdAt: now, updatedAt: now,
+  }));
+  tasks.set(task.id, { ...task, status: "running", subtaskIds: [...task.subtaskIds, id] });
+  return { status: 202, body: { runId: id } };
+}
+
+/** Termina a execução, como o agente faria, e devolve a agendada à espera da próxima vez. */
+export function finishRun(api: FakeApi, runId: string, status: AgentTaskStatus = "completed"): void {
+  const tasks = api.store.table<TaskDto>("tasks");
+  const ended = tasks.get(runId);
+  const parent = ended?.parentTaskId ? tasks.get(ended.parentTaskId) : undefined;
+  if (!ended || !parent) throw new Error(`Execução ${runId} não existe na API falsa.`);
+  tasks.set(runId, { ...ended, status, finishedAt: new Date().toISOString() });
+  tasks.set(parent.id, { ...parent, status: "queued" });
+}
+
 export const scheduledTasksArea: FakeArea = {
   name: "tarefas agendadas",
   routes: [
@@ -73,5 +104,12 @@ export const scheduledTasksArea: FakeArea = {
       handle: create,
     },
     { method: "GET", path: "/api/requests/scheduled/:taskId", output: scheduledTaskSchema, handle: read },
+    {
+      method: "POST",
+      path: "/api/requests/scheduled/:taskId/runs",
+      output: z.object({ runId: z.string() }).strict(),
+      idempotent: true,
+      handle: run,
+    },
   ],
 };

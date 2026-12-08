@@ -30,31 +30,36 @@ export function ProcessAnswer({ request, entityHref, onOpenEntity }: ProcessAnsw
       {(text || result) && (
         <>
           {text && <p>{text}</p>}
-          {result && (
-            <section className={styles.processRows} aria-label="Resultado da consulta">
-              {result.rows.length === 0 ? (
-                <p>Nenhum resultado.</p>
-              ) : (
-                <table>
-                  <thead>
-                    <tr>{result.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {result.rows.map((row, index) => (
-                      // As linhas nao tem id; a posicao e a identidade numa tabela so de leitura.
-                      // biome-ignore lint/suspicious/noArrayIndexKey: leitura apenas
-                      <tr key={index}>{row.map((cell, cellIndex) => <td key={`${index}:${cellIndex}`}>{cellText(cell)}</td>)}</tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              {result.truncated && <p>Mostrando só as primeiras linhas.</p>}
-            </section>
-          )}
+          {result && <QueryResult result={result} />}
         </>
       )}
       <EntityRows entities={entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
     </li>
+  );
+}
+
+/** As linhas de uma consulta, só para ler. */
+export function QueryResult({ result }: { result: NonNullable<RequestDto["steps"][number]["result"]> }) {
+  return (
+    <section className={styles.processRows} aria-label="Resultado da consulta">
+      {result.rows.length === 0 ? (
+        <p>Nenhum resultado.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>{result.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
+          </thead>
+          <tbody>
+            {result.rows.map((row, index) => (
+              // As linhas nao tem id; a posicao e a identidade numa tabela so de leitura.
+              // biome-ignore lint/suspicious/noArrayIndexKey: leitura apenas
+              <tr key={index}>{row.map((cell, cellIndex) => <td key={`${index}:${cellIndex}`}>{cellText(cell)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {result.truncated && <p>Mostrando só as primeiras linhas.</p>}
+    </section>
   );
 }
 

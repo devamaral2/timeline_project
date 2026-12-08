@@ -55,7 +55,12 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
 - Desde a segunda fatia (#308) a API cria e lê a tarefa agendada (`/api/requests/scheduled`, sob a mesma permissão de
   mandar um pedido ao assistente) e guarda o agendamento e o próximo instante em `tasks.data`. Ela recusa o agendamento
   incompleto ou sem execução futura, o intervalo menor que 15 minutos e a 21ª tarefa agendada ativa de uma pessoa.
-- O disparo no horário e os pontos 5 e 6 valem a partir das fatias seguintes da spec. Até lá a execução manual é
-  simulada no web e a tarefa agendada fica em Contínuas com qualquer status.
+- Desde a terceira fatia (#309) "Executar agora" (`POST /api/requests/scheduled/{taskId}/runs`) cria a execução e a
+  manda pelo mesmo despacho de um pedido digitado, sem tocar no próximo horário; com uma execução aberta, responde
+  conflito. O ponto 5 vale: a agendada passa a `running` quando a execução nasce e volta a `queued` quando ela termina
+  por qualquer caminho, cancelamento incluído. Cancela-se a execução; o cancelamento de pedido recusa a tarefa agendada.
+  A execução fica fora dos vínculos mostrados na tarefa e no artefato, como fica fora das listagens.
+- O disparo no horário e o ponto 6 valem a partir das fatias seguintes da spec. Até lá a tarefa agendada fica em
+  Contínuas com qualquer status.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.

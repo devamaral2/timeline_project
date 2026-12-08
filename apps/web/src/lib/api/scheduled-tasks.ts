@@ -5,6 +5,7 @@ import { apiRequest } from "./client-request";
 export const scheduledTasksRoutes = {
   createScheduledTask: "POST /api/requests/scheduled",
   getScheduledTask: "GET /api/requests/scheduled/{taskId}",
+  runScheduledTask: "POST /api/requests/scheduled/{taskId}/runs",
 } as const;
 
 /** Devolve o id da tarefa criada. Quem cria passa a chave de `newIdempotencyKey`, estável no formulário. */
@@ -14,6 +15,14 @@ export async function createScheduledTask(input: CreateScheduledTaskInput, optio
     idempotencyKey: options.idempotencyKey,
   });
   return created.taskId;
+}
+
+/** "Executar agora". Com uma execução já aberta, a API responde conflito; a mesma chave repete a mesma resposta. */
+export async function runScheduledTask(taskId: string, options: { idempotencyKey: string }): Promise<string> {
+  const started = await apiRequest<{ runId: string }>("POST", `/api/requests/scheduled/${encodeURIComponent(taskId)}/runs`, {
+    idempotencyKey: options.idempotencyKey,
+  });
+  return started.runId;
 }
 
 /** A tarefa agendada com o agendamento, o próximo instante e as execuções recentes. */
