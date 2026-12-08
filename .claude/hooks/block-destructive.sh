@@ -48,7 +48,7 @@ START="(^|[ ;&|(\"'])"        # início de comando
 
 # Alvos que um `rm -r` nunca deve apagar: raiz, home, pasta atual ou acima, glob puro,
 # o .git, os bancos locais (.data, ADR 0024) e a pasta compartilhada do projeto.
-RM_TARGET="(/|/\*|~|~/|~/\*|\\\$HOME|\\\$HOME/|\\\$HOME/\*|\\\$\{HOME\}/?|\.|\./|\./\*|\.\.(/\.\.)*/?|\*|\.git/?|[^ ]*\.data/?|/home(/[^ /]+)?/?|/(etc|usr|var|bin|lib|boot|opt|root)/?|/mnt/project-files/?)"
+RM_TARGET="(/|/\*|~|~/|~/\*|\\\$HOME|\\\$HOME/|\\\$HOME/\*|\\\$\{HOME\}/?|\.|\./|\./\*|\.\.(/\.\.)*/?|\*|\.git(/\*?)?|[^ ]*\.data(/\*?)?|/home(/[^ /]+)?(/\*?)?|/(etc|usr|var|bin|lib|boot|opt|root)(/\*?)?|/mnt/project-files(/\*?)?)"
 RECURSIVE="(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)"
 
 PATTERNS=(
@@ -65,10 +65,8 @@ PATTERNS=(
   "git branch$ARGS -[a-zA-Z]*(D|df|fd)[a-zA-Z]*$END"
   "git branch$ARGS (-d|--delete)$ARGS (-f|--force)$END"
   "git branch$ARGS (-f|--force)$ARGS (-d|--delete)$END"
-  "git checkout \."
   "git checkout$ARGS \.$END"
-  "git checkout$ARGS -- \.$END"
-  "git restore \."
+  "git restore \.$END"
   "git restore$ARGS (-W|--worktree)$ARGS \.$END"
   "git stash (clear|drop)"
   "git (filter-branch|filter-repo)"

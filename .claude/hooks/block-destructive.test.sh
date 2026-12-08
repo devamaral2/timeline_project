@@ -12,10 +12,10 @@ for c in 'git push --force' 'git push -f origin x' 'git push -uf origin x' 'git 
  'sudo rm -rf /etc' 'rm -r -f ./*' 'rm .data/api.sqlite' 'cd x && rm -rf ../..' 'rm -rf /mnt/project-files/' \
  'sqlite3 .data/api.sqlite "DROP TABLE tasks"' 'sqlite3 db "delete from tasks;"' 'psql -c "truncate users"' \
  'dropdb braid' 'docker compose -f infra/x.yml down -v' 'docker volume rm postgres-data' 'docker system prune -af' \
- 'gh repo delete x' 'gh api -X DELETE repos/a/b/git/refs/heads/x' 'bash -c "git push --force"' 'git "push" -f'; do run block "$c"; done
+ 'rm -rf .data/*' 'rm -rf .git/*' 'rm -rf /mnt/project-files/*' 'git restore -W .' 'git checkout -- .' 'gh repo delete x' 'gh api -X DELETE repos/a/b/git/refs/heads/x' 'bash -c "git push --force"' 'git "push" -f'; do run block "$c"; done
 # deve liberar
 for c in 'git push -u origin claude/project-thread-1yo5o9' 'git push --force-with-lease origin claude/x' \
- 'git push origin claude/main-fix' 'git branch -d x' 'git status' 'git checkout -b feat' 'git restore src/a.ts' \
+ 'git push origin claude/main-fix' 'git branch -d x' 'git status' 'git checkout -b feat' 'git restore src/a.ts' 'git restore .claude/settings.json' 'git checkout .github/workflows/ci.yml' 'git checkout -- .agents/hooks.json' \
  'rm -rf node_modules' 'rm -rf apps/web/dist .turbo' 'rm file.txt' 'rm -rf /tmp/claude-0/x' \
  'grep -rn "DROP TABLE" apps/api' 'sqlite3 .data/api.sqlite "select count(*) from tasks"' \
  'sqlite3 db "delete from tasks where id=1"' 'pnpm compose:down' 'docker compose down' 'pnpm worktree:teardown ../w' \
