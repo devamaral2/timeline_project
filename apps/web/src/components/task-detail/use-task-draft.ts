@@ -10,14 +10,14 @@ interface DraftState {
 
 /**
  * O único estado do formulário de edição e de criação. Sem tarefa (criação), o
- * rascunho começa vazio, com `initialName` no título. Quando a tarefa chega de
+ * rascunho começa vazio, com o que `initial` trouxer. Quando a tarefa chega de
  * novo (uma recarga depois de revisão velha), o rascunho se rebaseia durante a
  * renderização: o que a pessoa digitou fica, e o resto segue a versão nova.
  */
-export function useTaskDraft(task: TaskDto | null, initialName?: string) {
+export function useTaskDraft(task: TaskDto | null, initial?: Partial<TaskDraft>) {
   const [state, setState] = useState<DraftState>(() => ({
     task,
-    draft: task ? draftFromTask(task) : emptyTaskDraft(initialName),
+    draft: task ? draftFromTask(task) : { ...emptyTaskDraft(), ...initial },
   }));
   let current = state;
   if (task && state.task && state.task !== task) {

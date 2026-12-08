@@ -67,6 +67,7 @@ interface EditSelectProps<T extends string> {
   control?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  disabled?: boolean;
   onChange: (value: T) => void;
   /** O desenho do valor atual: ícone e texto. É decorativo; quem fala é o nome e o valor do botão. */
   children?: ReactNode;
@@ -78,7 +79,7 @@ interface EditSelectProps<T extends string> {
  * Enter, espaço ou seta para baixo, e a lista anda com as setas. Não usa o `<select>` do sistema, cuja lista não
  * pega as cores do tema.
  */
-export function EditSelect<T extends string>({ id, label, value, options, pill = false, control = false, invalid = false, describedBy, onChange, children }: EditSelectProps<T>) {
+export function EditSelect<T extends string>({ id, label, value, options, pill = false, control = false, invalid = false, describedBy, disabled = false, onChange, children }: EditSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const uid = useId();
@@ -101,6 +102,7 @@ export function EditSelect<T extends string>({ id, label, value, options, pill =
         aria-labelledby={`${uid}-label ${uid}-value`}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
+        disabled={disabled}
         onClick={() => setOpen((now) => !now)}
         onKeyDown={(key) => {
           if (key.key !== "ArrowDown" && key.key !== "ArrowUp") return;

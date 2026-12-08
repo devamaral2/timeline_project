@@ -28,6 +28,7 @@ const KIND_NAMES: Record<TaskKind, string> = {
   inquiry_request: "Consulta",
   review_request: "Revisão",
   cron: "Agendada",
+  cron_run: "Execução agendada",
   deploy: "Deploy",
   step: "Passo",
 };
@@ -35,6 +36,11 @@ const KIND_NAMES: Record<TaskKind, string> = {
 /** O nome do tipo na ficha e na linha, em português; o código do contrato fica para o detalhe. */
 export function taskKindName(kind: TaskKind): string {
   return KIND_NAMES[kind] ?? kind;
+}
+
+/** O que o detalhe escreve ao lado do desenho: o código do contrato, salvo o da execução, que não diz nada a quem lê. */
+export function taskKindCode(kind: TaskKind): string {
+  return kind === "cron_run" ? "execução da cron" : kind;
 }
 
 /**

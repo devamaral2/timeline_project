@@ -57,6 +57,7 @@ import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.PreviousRequest
+import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestStep
@@ -68,20 +69,24 @@ import app.braid.mobile.domain.request.stepProgress
 import app.braid.mobile.domain.request.traceKindName
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskDetail
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.elapsedLabel
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
 import app.braid.mobile.domain.task.momentLabel
+import app.braid.mobile.domain.task.scheduledRunStatusName
 import app.braid.mobile.domain.timeline.formatTime
 import app.braid.mobile.ui.aiedit.MicrophonePermissionEffect
 import app.braid.mobile.ui.chat.BotState
+import app.braid.mobile.ui.chat.ChatAnswer
 import app.braid.mobile.ui.chat.HermesComposer
 import app.braid.mobile.ui.chat.HermesContextCard
 import app.braid.mobile.ui.chat.HermesDraft
 import app.braid.mobile.ui.chat.HermesSend
 import app.braid.mobile.ui.chat.HermesStatusLine
+import app.braid.mobile.ui.chat.QueryRows
 import app.braid.mobile.ui.chat.VoiceButton
 import app.braid.mobile.ui.chat.VoiceUiState
 import app.braid.mobile.ui.documents.ArtifactTypeCapsule
@@ -167,7 +172,15 @@ fun AgentTaskScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp)
+                    // A execução agendada não tem rodapé: o fim da rolagem respeita a barra do sistema.
+                    .then(
+                        if ((state as? AgentTaskUiState.Content)?.isScheduledRun == true) {
+                            Modifier.navigationBarsPadding()
+                        } else {
+                            Modifier
+                        },
+                    ),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 when (state) {
@@ -178,12 +191,12 @@ fun AgentTaskScreen(
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
                     is AgentTaskUiState.Content ->
-                        Body(state, onOpenTask, onOpenArtifact, onOpenChat, onOpenProject, onSituationPick)
+                        Body(state, onOpenTask, onOpenArtifact, onOpenChat, onOpenProject, onSituationPick, onCancel)
                 }
             }
         }
-        // A conversa continua no chat: o detalhe dela não tem o campo do agente no rodapé.
-        if (state is AgentTaskUiState.Content && !state.isChat) {
+        // A conversa continua no chat e a execução agendada não é uma conversa: sem o campo do agente no rodapé.
+        if (state is AgentTaskUiState.Content && state.takesReply) {
             RequestBar(state, voice, onDraftChange, onSend, onCancel, onToggleVoice)
         }
     }
@@ -197,11 +210,13 @@ private fun Body(
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onOpenProject: (String) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
+    onCancel: () -> Unit,
 ) {
     val request = content.request
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
     content.pullNotice?.let { Alert(it) }
-    Header(content.task, request, content.situationError, onSituationPick)
+    Header(content.task, request, content.attemptLabel, content.situationError, onSituationPick)
+    if (content.isScheduledRun && content.canCancel) RunCancel(content.composer, onCancel)
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
         val card = content.task.card
@@ -222,6 +237,7 @@ private fun Body(
     content.subtasks?.let {
         LinkedSection("Subtarefas", "Carregando subtarefas…", "Algumas subtarefas não carregaram.", it, content.now, onOpenTask)
     }
+    RunAnswerSection(content.answerText, content.answerRows)
     EntriesSection(request.entries)
     StepsSection(request.steps)
     ProducedSection(request.entities, onOpenTask, onOpenArtifact)
@@ -237,6 +253,7 @@ private fun Body(
 private fun Header(
     task: TaskDetail,
     request: AgentRequest,
+    attemptLabel: String?,
     situationError: String?,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
@@ -253,6 +270,16 @@ private fun Header(
             letterSpacing = (-0.02).em,
         )
         Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            // A execução agendada não tem situação: a tentativa dela abre a mesma linha.
+            attemptLabel?.let {
+                Text(
+                    it,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                )
+            }
             if (situation != null) {
                 ChoiceChip(
                     description = "${situationName(situation)}. Mudar situação",
@@ -266,7 +293,11 @@ private fun Header(
             }
             Spacer(Modifier.weight(1f))
             Text(
-                agentStatusLabel(request.status) ?: "Agente",
+                if (task.card.kind == TaskKind.CronRun) {
+                    scheduledRunStatusName(request.status)
+                } else {
+                    agentStatusLabel(request.status) ?: "Agente"
+                },
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -287,6 +318,40 @@ private fun Header(
             )
         }
         situationError?.let { Alert(it) }
+    }
+}
+
+/** "Cancelar execução", sob o topo, enquanto ela está aberta: cancela só ela, sem desligar a tarefa agendada. */
+@Composable
+private fun RunCancel(
+    composer: Composer,
+    onCancel: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        composer.error?.let { Alert(it) }
+        Box(
+            Modifier
+                .heightIn(min = 44.dp)
+                .alpha(if (composer.cancelling) DISABLED_ALPHA else 1f)
+                .clickable(enabled = !composer.cancelling, role = Role.Button, onClick = onCancel)
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Cancelar execução", color = MaterialTheme.colorScheme.error, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** "Resposta": o texto da IA e as linhas da consulta, na execução que terminou bem; sem nenhum dos dois não aparece. */
+@Composable
+private fun RunAnswerSection(
+    text: String?,
+    rows: QueryTable?,
+) {
+    if (text == null && rows == null) return
+    Section("Resposta") {
+        text?.let { ChatAnswer(it, onChoose = null) }
+        rows?.let { QueryRows(it) }
     }
 }
 

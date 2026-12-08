@@ -33,8 +33,20 @@ export async function markRunning(database: Db, { id: requestId, turnId }: TurnR
   });
 }
 
-export async function beginSteps(database: Db, { id: requestId, turnId }: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
+/** `null` apaga a marca de `data` (`jsonMerge`). */
+export async function setMayHaveActed(database: Db, requestId: string, mayHaveActed: boolean): Promise<void> {
   await inTransaction(database, undefined, async (tx) => {
+    await tx.execute(sql`
+      UPDATE tasks SET data = ${jsonMerge(sql.raw("data"), { mayHaveActed: mayHaveActed ? true : null })}, updated_at = ${NOW}
+      WHERE id = ${requestId} AND kind = 'cron_run'`);
+  });
+}
+
+/** `open` e a transacao de quem desdobra o pedido junto com outra gravacao; sem ela, abre a sua. */
+export async function beginSteps(
+  database: Db, { id: requestId, turnId }: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord, open?: Tx,
+): Promise<void> {
+  await inTransaction(database, open, async (tx) => {
     // Qualquer pedido aberto se desdobra: o status so vira `running` (o que ja roda segue rodando).
     const userId = await lockRequest(tx, requestId, OPEN_AGENT_STATUSES);
     if (!userId || !(await isTurnOf(tx, requestId, turnId))) return;

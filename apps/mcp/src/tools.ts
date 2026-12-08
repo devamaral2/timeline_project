@@ -11,8 +11,8 @@ const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
 // MCP nao depende do pacote de contratos; a API valida de novo e o erro volta ao modelo.
 const HUMAN_KINDS = ["common", "meal", "sleep", "training"] as const;
-// Fora daqui, de proposito: `save_content*` e `deploy` ficam fora da agenda, e o filtro de tipo e o da agenda.
-const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request", "cron"] as const;
+// Fora daqui, de proposito: `save_content*`, `deploy`, `cron` e `cron_run` ficam fora da agenda, e o filtro de tipo e o da agenda.
+const REQUEST_KINDS = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request"] as const;
 const HUMAN_STATUSES = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"] as const;
 // Nenhum status de agente e igual a um de pessoa: o filtro aceita os dois conjuntos.
 const AGENT_STATUSES = [
@@ -236,6 +236,113 @@ function weekdayMask(weekdays: readonly (typeof WEEKDAY_CODES)[number][]): numbe
   return weekdays.reduce((mask, code) => mask | (1 << WEEKDAY_CODES.indexOf(code)), 0);
 }
 
+/** O fuso padrao do app (`TIME_ZONE` da API): o chat nao escolhe outro para a tarefa agendada. */
+const APP_TIME_ZONE = "America/Sao_Paulo";
+
+const scheduledShape = {
+  name: z.string().trim().min(1).max(200).describe("Short title of what the assistant will do."),
+  instruction: z
+    .string()
+    .trim()
+    .min(1)
+    .max(4000)
+    .describe("What the assistant must do at each run, a complete sentence WITHOUT the time and repetition part."),
+  mode: z
+    .enum(["once", "repeat", "cron"])
+    .describe("'once' for a single run, 'repeat' for a routine, 'cron' only for what 'repeat' cannot say (minutes, several times a day)."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD. Required for 'once'; for 'repeat', only when the owner said since when."),
+  time: WALL_CLOCK.optional().describe(`HH:MM in ${APP_TIME_ZONE}, as the owner said it. Never choose one: ask.`),
+  frequency: z.enum(["hourly", "daily", "weekly", "monthly"]).optional().describe("Only for 'repeat'."),
+  interval: z.number().int().min(1).optional().describe("Every N hours/days/weeks/months. Omit for 1."),
+  weekdays: z.array(z.enum(WEEKDAY_CODES)).min(1).optional().describe("Required for weekly."),
+  monthDay: z.number().int().min(1).max(31).optional().describe("Required for monthly."),
+  expression: z.string().max(500).optional().describe("Five-field cron expression, only for 'cron'."),
+  projectId: projectIdOnCreate,
+};
+
+type ScheduledArguments = z.infer<z.ZodObject<typeof scheduledShape>>;
+
+/**
+ * O corpo de `POST /api/requests/scheduled`. O que o dono nao disse nao e preenchido: a ferramenta manda perguntar. Sem
+ * data, a repeticao conta desde o dia de `now`.
+ */
+function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArguments, now: Date) {
+  const { mode, date, time, frequency, interval, weekdays, monthDay, expression } = rule;
+  const need = (field: string, value: unknown) => {
+    if (value === undefined || value === "") {
+      throw new ApiError(400, `Nothing was created. Ask the owner: '${field}' was not said, and it must not be guessed.`);
+    }
+  };
+  if (mode === "cron") need("expression", expression);
+  if (mode === "once") need("date", date);
+  if (mode === "repeat") need("frequency", frequency);
+  if (mode === "once" || (mode === "repeat" && frequency !== "hourly")) need("time", time);
+  if (mode === "repeat" && frequency === "weekly") need("weekdays", weekdays);
+  if (mode === "repeat" && frequency === "monthly") need("monthDay", monthDay);
+
+  const since = date ?? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(now);
+  return {
+    name,
+    description: instruction,
+    ...(projectId ? { projectId } : {}),
+    schedule: {
+      mode,
+      date: since,
+      // Sem horario so chega aqui a repeticao por hora (de hora cheia) e o cron, que nao o usa.
+      time: time ?? "00:00",
+      frequency: frequency ?? "daily",
+      interval: interval ?? 1,
+      weekdays: weekdays ? weekdayMask(weekdays) : 0,
+      monthDay: monthDay ?? Number(since.slice(8)),
+      expression: expression ?? "",
+      timeZone: APP_TIME_ZONE,
+    },
+  };
+}
+
+/** O instante por extenso no fuso do app, para o modelo repetir sem fazer a conta. */
+const spoken = (instant: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIME_ZONE, dateStyle: "full", timeStyle: "short" }).format(new Date(instant));
+
+/**
+ * Cria com a chave do chamador. Sem data dita, a repeticao depois da meia-noite manda outro corpo e a API recusa a chave
+ * (422): o corpo de ontem a devolve. Uma chave ja usada nao cria nada, entao a segunda ida nunca cria em dobro.
+ */
+async function createScheduledTask(api: ApiClient, task: ScheduledArguments, key: string): Promise<{ taskId: string }> {
+  const post = (now: Date) => api.post<{ taskId: string }>("/api/requests/scheduled", scheduledBody(task, now), key);
+  try {
+    return await post(new Date());
+  } catch (error) {
+    if (task.date || !(error instanceof ApiError) || error.status !== 422) throw error;
+    return post(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  }
+}
+
+function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
+  server.registerTool(
+    "create_scheduled_task",
+    {
+      description:
+        "Create a scheduled task: an instruction the assistant (not the owner) carries out by itself at a time or in a routine, e.g. 'every weekday at 7, summarize my e-mails'. For something the owner will do, use create_task or create_recurrence instead. When the owner did not say the time (or the day, the weekdays, the day of the month), ask before calling: never guess. After it, tell the owner the rule and the next run ('nextRun'). Runs at least 15 minutes apart, at most 20 active scheduled tasks. Never call it while carrying out a scheduled task.",
+      inputSchema: { ...scheduledShape, idempotencyKey },
+      annotations: CREATE_ONLY,
+    },
+    ({ idempotencyKey: key, ...task }) =>
+      guarded(async () => {
+        const { taskId } = await createScheduledTask(api, task, key);
+        try {
+          const { schedule, nextRunAt } = await api.get<{ schedule: unknown; nextRunAt?: string }>(
+            `/api/requests/scheduled/${encodeURIComponent(taskId)}`,
+          );
+          return { taskId, schedule, ...(nextRunAt ? { nextRunAt, nextRun: spoken(nextRunAt) } : {}) };
+        } catch {
+          // A tarefa ja existe: um erro aqui faria o modelo cria-la de novo.
+          return { taskId };
+        }
+      }),
+  );
+}
+
 export function registerTools(server: McpServer, api: ApiClient): void {
   server.registerTool(
     "create_task",
@@ -443,6 +550,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
   );
 
   registerProjectTools(server, api);
+  registerScheduledTaskTool(server, api);
 
   server.registerTool(
     "list_recurrences",

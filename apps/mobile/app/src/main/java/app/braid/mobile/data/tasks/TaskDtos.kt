@@ -7,6 +7,9 @@ import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.domain.task.FinishedAtChange
 import app.braid.mobile.domain.task.RecurrenceFrequency
 import app.braid.mobile.domain.task.RecurrenceRule
+import app.braid.mobile.domain.task.Schedule
+import app.braid.mobile.domain.task.ScheduleFrequency
+import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.StatusPatch
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
@@ -55,7 +58,30 @@ data class TaskCardDto(
     val hermes: Boolean = false,
     /** `local: true` do contrato: só a conversa com o Claude Code da máquina de origem (tarefa `chat`, ADR 0032) o traz. */
     val local: Boolean = false,
+    /** Só na tarefa agendada (`cron`, ADR 0036). */
+    val schedule: ScheduleDto? = null,
 )
+
+/** `scheduleSchema`, na leitura e no corpo da criação e da edição. */
+@Serializable
+data class ScheduleDto(
+    val mode: String,
+    val date: String,
+    val time: String,
+    val frequency: String,
+    val interval: Int,
+    val weekdays: Int,
+    val monthDay: Int,
+    val expression: String,
+    val timeZone: String,
+)
+
+/** Um modo ou uma frequência que este app não entende não derruba a leitura: a tarefa fica sem a regra. */
+fun ScheduleDto.toDomain(): Schedule? {
+    val knownMode = ScheduleMode.entries.firstOrNull { it.code == mode } ?: return null
+    val knownFrequency = ScheduleFrequency.entries.firstOrNull { it.code == frequency } ?: return null
+    return Schedule(knownMode, date, time, knownFrequency, interval, weekdays, monthDay, expression, timeZone)
+}
 
 @Serializable
 data class TaskRecurrenceDto(
@@ -112,6 +138,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         model = model?.toDomain(),
         hermes = hermes,
         local = local,
+        schedule = schedule?.toDomain(),
     )
 
 fun TaskRecurrenceDto.toDomain() =

@@ -10,6 +10,7 @@ import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
@@ -22,6 +23,7 @@ import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.drawerOf
 import app.braid.mobile.domain.task.drawersOf
 import app.braid.mobile.domain.task.hasOpenAgentTask
+import app.braid.mobile.domain.task.isAwaitingSchedule
 import app.braid.mobile.domain.task.listedCards
 import app.braid.mobile.domain.task.nestSubtasks
 import app.braid.mobile.domain.task.oneRowPerSeries
@@ -132,7 +134,8 @@ class TasksViewModel
         /** Só a resposta da leitura mais recente entra na tela: um filtro trocado no meio não deixa lista velha. */
         private var latestRequest = 0
         private var searchJob: Job? = null
-        private val polling = PollingLoop(viewModelScope)
+        private val busyPolling = PollingLoop(viewModelScope)
+        private val idlePolling = PollingLoop(viewModelScope, SCHEDULED_IDLE_POLL_MS)
         private var visible = false
 
         init {
@@ -290,11 +293,16 @@ class TasksViewModel
         }
 
         /**
-         * Com tarefa de agente em aberto na lista, relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], sem o esqueleto e sem avisar de falha;
-         * para quando não sobra nenhuma ou a tela sai de vista.
+         * Com tarefa de agente em aberto na lista, relê a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], sem o esqueleto e sem avisar de falha.
+         * Só aguardando o horário de uma tarefa agendada, relê a cada [SCHEDULED_IDLE_POLL_MS], para notar o começo.
+         * Para quando não sobra nenhuma das duas ou a tela sai de vista.
          */
         private fun syncPolling() {
-            polling.sync(active = { visible && hasOpenAgentTask(mutableState.value.cards.orEmpty()) }) { refresh(quiet = true) }
+            fun cards() = mutableState.value.cards.orEmpty()
+            busyPolling.sync(active = { visible && hasOpenAgentTask(cards()) }) { refresh(quiet = true) }
+            idlePolling.sync(active = { visible && !hasOpenAgentTask(cards()) && cards().any(::isAwaitingSchedule) }) {
+                refresh(quiet = true)
+            }
         }
 
         /**

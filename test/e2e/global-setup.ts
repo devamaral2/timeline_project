@@ -97,6 +97,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
       OPENROUTER_API_KEY: "e2e-mocked-key",
+      // O modelo dos agentes por passos: sem ele nada chama o OpenRouter (simulado em `model-mocks.mjs`).
+      OPENROUTER_PROCESS_MODEL: "e2e/modelo",
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
       // O chat segue JEV -> Hermes; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
@@ -104,6 +106,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AI_AUTOMATION: "on",
       HERMES_URL: "http://hermes.e2e.test",
       HERMES_API_KEY: "e2e-mocked-key",
+      // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` faria a execucao agendada deles ser
+      // recusada antes do Hermes (ADR 0036). Vazio, a variavel do arquivo nao a substitui.
+      MCP_OWNER_USER_ID: "",
       WEB_PORT: String(webPort),
       E2E_NEXT_BUILD_ID: nextBuildId,
     };

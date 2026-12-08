@@ -28,7 +28,7 @@ então os dois podem rodar na mesma execução.
 ## Cenários por arquivo
 
 Um usuário por arquivo (`signedInTest(__filename)`), seletores por papel e rótulo acessível, navegador sem acesso a
-host externo. Uma linha por arquivo (71 cenários na execução completa, contando o perfil `mobile`):
+host externo. Uma linha por arquivo (68 cenários na execução completa, contando o perfil `mobile`):
 
 | Arquivo | O que prova |
 | --- | --- |
@@ -37,6 +37,7 @@ host externo. Uma linha por arquivo (71 cenários na execução completa, contan
 | `task-create` / `task-detail` / `task-subtasks` / `task-list-states` | criar tarefa (e recusar sem título), o que o detalhe mostra, editar, concluir e desfazer, conflito de edição e de status, subtarefas e contagem, lista vazia, com erro da API (com nova tentativa) e com muitas tarefas |
 | `task-boundary` / `projects` / `artifacts` / `share-link` | outro usuário não lê nem altera tarefa, projeto ou artefato (tela e API); projeto criado no formulário e projeto padrão; nota longa com acentos e emojis volta idêntica; link de compartilhamento gerado, inválido e revogado |
 | `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
+| `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa |
 | `chat-hermes` / `chat-hermes-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
 | `pages-sweep` | toda página do web abre sem erro de página, `console.error` nem requisição externa, e toda rota nova precisa entrar na lista ou nas exceções |
 | `mobile-navigation` | barra inferior do celular (só no perfil `mobile`) |

@@ -52,6 +52,10 @@ data class TaskDetailDto(
     val hermes: Boolean = false,
     /** `local: true` do contrato: a conversa com o Claude Code da máquina de origem (ADR 0032), só para leitura. */
     val local: Boolean = false,
+    /** Só na tarefa agendada (`cron`, ADR 0036). */
+    val schedule: ScheduleDto? = null,
+    /** Só na execução agendada (`cron_run`): qual tentativa ela é. */
+    val attempt: Int? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
 )
@@ -94,6 +98,7 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 model = model?.toDomain(),
                 hermes = hermes,
                 local = local,
+                schedule = schedule?.toDomain(),
             ),
         priority = TaskPriority.fromCode(priority),
         description = description,
@@ -107,6 +112,7 @@ fun TaskDetailDto.toDomain(): TaskDetail =
         artifacts = artifacts.map { TaskArtifact(ArtifactRelation.fromCode(it.relation), it.fromRecurrence, it.artifact.toDomain()) },
         createdAt = createdAt?.let(::parseInstant),
         updatedAt = updatedAt?.let(::parseInstant),
+        attempt = attempt,
     )
 
 internal fun TaskRequestDto.toDomain() =

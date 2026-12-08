@@ -31,6 +31,7 @@
   transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast) var(--ease-out);
 }
 .select:active { transform: scale(.98); }
+.select:disabled { opacity: .6; cursor: default; }
 .select[aria-expanded="true"] { border-color: var(--color-ring); }
 .select[data-pill] { height: 44px; padding: 0 12px; border: 1px solid var(--input); }
 .select[data-pill]:hover, .select[data-control]:hover { border-color: var(--muted); }

@@ -1,5 +1,6 @@
 import {
   createArtifactRequestSchema,
+  createScheduledTaskInputSchema,
   createTaskInputSchema,
   updateArtifactRequestSchema,
   updateTaskInputSchema,
@@ -57,6 +58,19 @@ describe("o que o MCP manda passa na API", () => {
     });
     expect(() => assertTaskFields(body, false)).not.toThrow();
     expect(createTaskInputSchema.safeParse(body).success).toBe(true);
+  });
+
+  test.each([
+    { mode: "once", date: "2099-03-02", time: "09:00" },
+    { mode: "repeat", frequency: "hourly", interval: 2 },
+    { mode: "repeat", frequency: "weekly", weekdays: ["mon"], time: "07:00" },
+    { mode: "repeat", frequency: "monthly", monthDay: 5, time: "07:00" },
+    { mode: "cron", expression: "*/30 * * * *" },
+  ])("create_scheduled_task: %o", async (rule) => {
+    const { body } = await mcp().call("create_scheduled_task", {
+      name: "Resumo", instruction: "Resuma.", projectId: "p1", idempotencyKey: key, ...rule,
+    });
+    expect(createScheduledTaskInputSchema.safeParse(body).error).toBeUndefined();
   });
 
   test("update_task manda so o que mudou, com null para limpar", async () => {

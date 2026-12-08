@@ -1,6 +1,6 @@
 import type { TokenUsage } from "../../agent/gateways/structured-completion.gateway";
 import type { ModelSelection, RequestQueryResult } from "@repo/contracts";
-import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, reviewFlagsOf, situationOnClose, type ReviewChoice, stoppedStatusOf, type Artifact, type Task } from "../../../domain";
+import { canTransitionAgentStatus, isChatKind, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus, reviewFlagsOf, situationOnClose, type ReviewChoice, stoppedStatusOf, OFF_REQUEST_LIST_KINDS, type Artifact, type Task } from "../../../domain";
 import { newOrderedId } from "../../../infrastructure/persistence/requests/request-rows";
 import { chatRequestTitleOf, requestTitleOf } from "../../../infrastructure/persistence/requests/sqlite-request.store";
 import type { ProjectRef, Situation } from "../../../domain";
@@ -78,7 +78,7 @@ export class InMemoryRequestStore implements RequestStore {
 
   async list(userId: string, limit: number): Promise<RequestRecord[]> {
     return [...this.requests.values()]
-      .filter((request) => request.userId === userId)
+      .filter((request) => request.userId === userId && !(OFF_REQUEST_LIST_KINDS as readonly string[]).includes(request.kind))
       .sort((left, right) => right.id.localeCompare(left.id))
       .slice(0, limit);
   }
@@ -92,6 +92,11 @@ export class InMemoryRequestStore implements RequestStore {
       steps: this.stepRecords.filter((step) => step.requestId === requestId),
       entities: await this.entities({ id: requestId }),
     }];
+  }
+
+  /** Com um turno so, nao ha anterior. */
+  async previousTurnAwaitsReply(): Promise<boolean> {
+    return false;
   }
 
   readonly priorTurnHistory: PriorTurn[] = [];
@@ -269,6 +274,18 @@ export class InMemoryRequestStore implements RequestStore {
     links: readonly LinkRecord[],
   ): Promise<void> {
     this.finalized.push({ kind: entity.kind, id: entity.id, links: [...links] });
+  }
+
+  async answer(ref: TurnRef, dispatch: DispatchRecord, message: string): Promise<void> {
+    await this.beginSteps(ref, [], dispatch);
+    await this.finish(ref.id, "completed", { ...(ref.turnId ? { turnId: ref.turnId } : {}), message });
+  }
+
+  async setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void> {
+    const request = this.requests.get(requestId);
+    if (!request) return;
+    if (mayHaveActed) request.mayHaveActed = true;
+    else delete request.mayHaveActed;
   }
 
   async finish(requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<void> {

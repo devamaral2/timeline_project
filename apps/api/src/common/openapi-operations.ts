@@ -5,6 +5,9 @@ import {
   createArtifactResponseSchema,
   createProjectInputSchema, projectInfoSchema, projectDetailSchema, updateProjectInputSchema,
   createTaskInputSchema,
+  createScheduledTaskInputSchema,
+  updateScheduledTaskInputSchema,
+  scheduledTaskSchema,
   createRecurrenceInputSchema,
   dailyReadingInputSchema,
   deployLogAppendResultSchema,
@@ -81,6 +84,10 @@ export const documentedSchemas = {
   UpdateTaskInput: updateTaskInputSchema.omit({ taskId: true }),
   SetTaskSituationInput: setTaskSituationInputSchema,
   CreatedTask: z.object({ taskId: z.string() }),
+  StartedScheduledRun: z.object({ runId: z.string() }),
+  CreateScheduledTaskInput: createScheduledTaskInputSchema,
+  UpdateScheduledTaskInput: updateScheduledTaskInputSchema,
+  ScheduledTask: scheduledTaskSchema,
   DailyReadingInput: dailyReadingInputSchema,
   DailyReadingResult: dailyReadingResultSchema,
   WhatsAppSummaryInput: whatsappSummaryInputSchema,
@@ -384,7 +391,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma. Vale a última gravação, sem `expectedRevision`.",
     body: "SetTaskSituationInput",
     success: { status: 200, description: "O cartão da tarefa com a situação nova.", schema: "TaskCard" },
-    errors: { 400: invalid, 404: "Tarefa não encontrada (não existe ou não é do usuário).", 409: "A tarefa não aceita situação: é de pessoa, passo, execução agendada ou ainda está aberta." },
+    errors: { 400: invalid, 404: "Tarefa não encontrada (não existe ou não é do usuário).", 409: "A tarefa não aceita situação: é de pessoa, passo, tarefa agendada, execução agendada ou ainda está aberta." },
   },
   "DELETE /api/tasks/{taskId}": {
     tag: "Tarefas",
@@ -600,6 +607,53 @@ export const documentedOperations: Record<string, OperationDoc> = {
     query: { limit: limit(50, 20) },
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
     errors: { 400: invalid },
+  },
+  "POST /api/requests/scheduled": {
+    tag: "Pedidos ao agente",
+    summary: "Cria uma tarefa agendada",
+    description:
+      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0036). Pede a mesma permissão de um pedido ao assistente. A tarefa nasce aguardando a primeira execução. Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
+    body: "CreateScheduledTaskInput",
+    success: { status: 201, description: "A tarefa agendada foi criada.", schema: "CreatedTask" },
+    errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: "Já há 20 tarefas agendadas ativas, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
+    idempotent: true,
+  },
+  "GET /api/requests/scheduled/{taskId}": {
+    tag: "Pedidos ao agente",
+    summary: "Lê uma tarefa agendada",
+    description: "A tarefa agendada com o agendamento, o próximo instante devido e as 50 execuções mais recentes, numa resposta só. Só o dono enxerga.",
+    success: { status: 200, description: "A tarefa agendada.", schema: "ScheduledTask" },
+    errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
+  },
+  "PUT /api/requests/scheduled/{taskId}": {
+    tag: "Pedidos ao agente",
+    summary: "Edita uma tarefa agendada",
+    description:
+      "Substitui nome, instrução, projeto (sem `projectId`, a tarefa vai para `diario`) e agendamento, com as validações da criação; um corpo só com `schedule` troca o agendamento e mantém o resto. Um agendamento diferente do gravado conta o próximo instante de novo, abandona a nova tentativa que esperava (e a que a execução aberta ganharia) e faz a de uma única vez já encerrada voltar a aguardar; o mesmo agendamento não é revalidado. Pede a mesma permissão de um pedido ao assistente.",
+    body: "UpdateScheduledTaskInput",
+    success: { status: 204, description: "A tarefa agendada foi editada." },
+    errors: {
+      400: invalid,
+      404: "Tarefa agendada ou projeto não encontrado (não existe, não é do usuário ou não é uma tarefa agendada).",
+      409: "A tarefa encerrada (ou rodando um \"Executar agora\" além do teto) voltaria a aguardar e já há 20 tarefas agendadas ativas.",
+    },
+  },
+  "DELETE /api/requests/scheduled/{taskId}": {
+    tag: "Pedidos ao agente",
+    summary: "Exclui uma tarefa agendada",
+    description:
+      "Cancela a execução aberta, exclui a tarefa agendada com as execuções dela e nada mais roda. O que a IA criou ou alterou fica. Pede a mesma permissão de um pedido ao assistente.",
+    success: { status: 204, description: "A tarefa agendada foi excluída." },
+    errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
+  },
+  "POST /api/requests/scheduled/{taskId}/runs": {
+    tag: "Pedidos ao agente",
+    summary: "Executa agora uma tarefa agendada",
+    description:
+      "Cria uma execução agendada (subtarefa, no projeto da agendada) e roda a instrução pelo mesmo caminho de um pedido ao assistente. O `runId` é lido e cancelado como um pedido (`/api/requests/{runId}`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+    success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
+    errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
+    idempotent: true,
   },
   "PUT /api/requests/local/{sessionId}": {
     tag: "Pedidos ao agente",

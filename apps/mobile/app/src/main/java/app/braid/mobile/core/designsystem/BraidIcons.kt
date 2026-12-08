@@ -200,7 +200,7 @@ object BraidIcons {
                     SvgPart("M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"),
                     SvgPart(svgCircle(12f, 12f, 3f)),
                 )
-            "cron" ->
+            "cron", "cron_run" ->
                 listOf(
                     SvgPart(svgLine(10f, 2f, 14f, 2f)),
                     SvgPart(svgLine(12f, 14f, 15f, 11f)),

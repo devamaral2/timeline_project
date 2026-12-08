@@ -7,6 +7,8 @@ export interface AgentStatusIconProps {
   /** Lado em pixels; o desenho é sempre o da grade de 20. */
   size?: number;
   className?: string;
+  /** O nome anunciado, quando o tipo chama o status por outro nome (a tarefa agendada). */
+  label?: string;
 }
 
 /** O desenho de dentro de cada status, centrado em (10, 10) na grade de 20. */
@@ -60,11 +62,11 @@ function Square({ status }: { status: AgentTaskStatus }) {
  * dentro centrado em (10, 10). A cor sai do `data-status` no CSS; o giro e o pulso
  * param quando o sistema pede menos movimento.
  */
-export function AgentStatusIcon({ status, size = 20, className }: AgentStatusIconProps) {
+export function AgentStatusIcon({ status, size = 20, className, label }: AgentStatusIconProps) {
   return (
     <svg
       role="img"
-      aria-label={agentStatusAccessibleName(status)}
+      aria-label={label ?? agentStatusAccessibleName(status)}
       width={size}
       height={size}
       viewBox="0 0 20 20"

@@ -109,12 +109,27 @@ fun TaskDetailPage(
     onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
+    /** "Editar" da tarefa agendada, que tem o próprio formulário. */
+    onEditScheduled: (String) -> Unit,
+    /** A tarefa agendada excluída: para a lista de tarefas. */
+    onScheduledDeleted: () -> Unit,
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // A tarefa de deploy não é um pedido: o detalhe dela lê o instantâneo que o pipeline relatou, antes do ramo de agente.
     if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Deploy) {
         DeployTaskPage(onBack = onBack)
+        return
+    }
+    // A tarefa agendada não é um pedido: o detalhe dela lê o agendamento e as execuções, antes do ramo de agente.
+    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Cron) {
+        ScheduledTaskPage(
+            onBack = onBack,
+            onOpenTask = onOpenTask,
+            onOpenProject = onOpenProject,
+            onEdit = onEditScheduled,
+            onDeleted = onScheduledDeleted,
+        )
         return
     }
     // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
@@ -253,7 +268,7 @@ fun TaskDetailScreen(
         footer?.invoke()
     }
     if (content != null && content.delete.open) {
-        DeleteDialog(content.task.card.name, content.delete, onDismissDelete, onConfirmDelete, onGone = onBack)
+        DeleteTaskDialog(content.task.card.name, content.delete, onDismissDelete, onConfirmDelete, onGone = onBack)
     }
 }
 
@@ -262,9 +277,10 @@ internal fun TopBar(
     onBack: () -> Unit,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    title: String = "TAREFA",
 ) {
     DetailTopBar(
-        title = "TAREFA",
+        title = title,
         onBack = onBack,
         menu =
             if (onDelete == null) {
@@ -959,23 +975,27 @@ internal fun TagText(tag: String) {
     )
 }
 
+/** A confirmação de exclusão. [warning] é o que vai junto, dito antes de a pessoa confirmar. */
 @Composable
-private fun DeleteDialog(
+internal fun DeleteTaskDialog(
     taskName: String,
     dialog: DeleteDialog,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     onGone: () -> Unit,
+    title: String = "Excluir tarefa",
+    warning: String? = null,
 ) {
     AlertDialog(
         onDismissRequest = { if (dialog.gone) onGone() else onDismiss() },
         containerColor = MaterialTheme.colorScheme.background,
         icon = { SvgIcon(DetailIcons.alertTriangle, size = 24.dp, color = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir tarefa", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val together = warning?.let { "$it " }.orEmpty()
                 Text(
-                    text = "Tem certeza que deseja excluir “$taskName”? Essa ação não pode ser desfeita.",
+                    text = "Tem certeza que deseja excluir “$taskName”? ${together}Essa ação não pode ser desfeita.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp,
                     lineHeight = 24.sp,

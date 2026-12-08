@@ -4,6 +4,7 @@ import type { TaskDto } from "@repo/contracts";
 import { BackLink, DetailFrame, DetailMessage } from "@/components/detail/detail-parts";
 import { RecordSection } from "@/components/detail/record-section";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { isScheduledRun } from "@/lib/tasks/scheduled-task";
 import { AgentTaskHeader } from "./AgentTaskHeader";
 import { AgentEntriesSection } from "./AgentEntriesSection";
 import { AgentFailureSection } from "./AgentFailureSection";
@@ -12,6 +13,7 @@ import { AgentInfoSection } from "./AgentInfoSection";
 import { AgentProducedSection } from "./AgentProducedSection";
 import { AgentSessionSection } from "./AgentSessionSection";
 import { AgentStepsSection } from "./AgentStepsSection";
+import { ScheduledRunAnswerSection, ScheduledRunCancel } from "./ScheduledRunSections";
 import { TaskHierarchySection } from "./TaskHierarchySection";
 import { useAgentRequest } from "./use-agent-request";
 import styles from "./task-detail.module.css";
@@ -47,6 +49,16 @@ export function AgentTaskDetailView({ userId, task, onChanged, onPull, notice }:
         <div className={styles.topbarActions} />
       </nav>
       {request ? <AgentTaskHeader task={task} request={request} onRequestChange={applyRequest} /> : null}
+      {request && isScheduledRun(task) ? (
+        <ScheduledRunCancel
+          request={request}
+          onCancelled={(view) => {
+            applyRequest(view);
+            // A releitura periódica para no estado final: a tarefa é relida aqui.
+            void onChanged();
+          }}
+        />
+      ) : null}
     </>
   );
 
@@ -57,13 +69,15 @@ export function AgentTaskDetailView({ userId, task, onChanged, onPull, notice }:
         <>
           <AgentInfoSection userId={userId} task={task} />
           <TaskHierarchySection userId={userId} task={task} />
+          {isScheduledRun(task) ? <ScheduledRunAnswerSection request={request} /> : null}
           <AgentEntriesSection entries={request.trace?.entries ?? []} />
           <AgentStepsSection steps={request.steps} />
           <AgentProducedSection userId={userId} entities={request.entities} />
           <AgentSessionSection sessionId={request.sessionId} />
           <AgentFailureSection request={request} />
           <RecordSection createdAt={request.createdAt} updatedAt={request.updatedAt} />
-          <AgentRequestBar userId={userId} request={request} onRequestChange={applyRequest} />
+          {/* A execução de uma tarefa agendada não é uma conversa: sem campo de resposta; o cancelamento fica no topo. */}
+          {isScheduledRun(task) ? null : <AgentRequestBar userId={userId} request={request} onRequestChange={applyRequest} />}
         </>
       ) : load === "missing" ? (
         <DetailMessage alert>Pedido não encontrado.</DetailMessage>

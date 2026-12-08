@@ -1,0 +1,11 @@
+/*
+ * O que é próprio do detalhe da tarefa agendada: o status sob o título, "Executar agora" e o campo da expressão cron.
+ * O topo, os fatos e os campos vêm dos módulos do detalhe e da recorrência. Cor só por token.
+ */
+
+.status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--font-size-sm); line-height: 20px; color: var(--ink); }
+.run { display: flex; flex-direction: column; gap: 8px; }
+.runButton { width: 100%; }
+/* Em coluna, o `flex: 1` do controle achata o campo: aqui ele guarda a altura dos outros. */
+input.expression { flex: none; height: 48px; font-family: var(--font-mono); }
+button.runButton:disabled { opacity: .6; }

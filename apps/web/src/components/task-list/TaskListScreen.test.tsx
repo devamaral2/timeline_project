@@ -62,7 +62,7 @@ const drawerTasks: TaskDto[] = [
   taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo", startedAt: "2026-09-13T00:00:00-03:00", tags: ["casa"] }),
   taskFixture({ id: "resposta", name: "Qual hotel prefere?", actor: "agent", kind: "inquiry_request", status: "waiting" }),
   taskFixture({ id: "mestrado", name: "Projeto longo", status: "doing", longRunning: true }),
-  taskFixture({ id: "backup", name: "Backup da noite", actor: "agent", kind: "cron", status: "failed" }),
+  taskFixture({ id: "backup", name: "Backup da noite", actor: "agent", kind: "cron", status: "queued" }),
   taskFixture({ id: "pneu", name: "Trocar o pneu", status: "inHold" }),
   taskFixture({ id: "guardada", name: "Resumo guardado", actor: "agent", kind: "request", status: "completed", situation: "bookmarked" }),
   taskFixture({ id: "relatorio", name: "Enviar relatório", status: "done" }),
@@ -450,10 +450,10 @@ test("com a API falhando, a tarefa volta para a gaveta de antes e a tela avisa",
   expect(drawerNames()).toEqual(["Para agora2"]);
 });
 
-test("a tarefa de agente esperando você e a execução agendada têm ponto inerte, sem botão", async () => {
+test("a tarefa de agente esperando você e a tarefa agendada têm ponto inerte, sem botão", async () => {
   serve([
     taskFixture({ id: "espera", name: "Aguardando resposta", actor: "agent", kind: "request", status: "waiting" }),
-    taskFixture({ id: "rotina", name: "Rotina da manhã", actor: "agent", kind: "cron", status: "completed" }),
+    taskFixture({ id: "rotina", name: "Rotina da manhã", actor: "agent", kind: "cron", status: "queued" }),
   ]);
   render(<TaskListScreen userId="user-1" />);
 
@@ -636,6 +636,38 @@ test("sem tarefa de agente em aberto, a lista não se relê em intervalo", async
   await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
 
   expect(reads()).toBe(before);
+});
+
+test("esperando só o horário de uma tarefa agendada, a lista se relê sem pressa e nota que a execução começou", async () => {
+  const api = serve([taskFixture({ id: "rotina", name: "Rotina da manhã", actor: "agent", kind: "cron", status: "queued" })]);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Rotina da manhã/ });
+  const reads = trackedReads(api);
+  const before = reads();
+
+  await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
+  expect(reads()).toBe(before);
+
+  const table = api.store.table<TaskDto>("tasks");
+  table.set("rotina", { ...(table.get("rotina") as TaskDto), status: "running" });
+  await act(async () => { await vi.advanceTimersByTimeAsync(21_000); });
+
+  const row = screen.getByRole("link", { name: /Rotina da manhã/ }).closest("li") as HTMLElement;
+  expect(row).toHaveTextContent("Em execução");
+});
+
+test("a tarefa agendada de uma vez que acabou sai de Contínuas e vai para Finalizadas", async () => {
+  serve([
+    taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo" }),
+    taskFixture({ id: "uma-vez", name: "Conferir o reembolso", actor: "agent", kind: "cron", status: "completed" }),
+  ]);
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+
+  expect(screen.queryByRole("region", { name: /Contínuas/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Finalizadas/ }));
+  const ended = within(screen.getByRole("region", { name: /Finalizadas/ }));
+  expect(ended.getByRole("link", { name: /Conferir o reembolso/ })).toBeInTheDocument();
 });
 
 test("uma releitura que falha mantém a lista na tela, sem o aviso de erro", async () => {

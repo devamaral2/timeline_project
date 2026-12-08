@@ -9,7 +9,7 @@ import { acceptsSituation } from "./tasks/agent-status-groups";
 const taskActorSchema = z.enum(["human", "agent"]);
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
 const agentRequestKindSchema = z.enum([
-  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "deploy",
+  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "cron_run", "deploy",
 ]);
 const taskKindSchema = z.enum([...humanTaskKindSchema.options, ...agentRequestKindSchema.options, "step"]);
 const humanTaskStatusSchema = z.enum(["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]);
@@ -334,6 +334,36 @@ export const modelSelectionSchema = z.object({
   effort: modelEffortSchema,
 }).strict();
 
+/**
+ * O agendamento da tarefa agendada (`Schedule`). So a forma: o que falta preencher e o que nao vale quem diz, em
+ * portugues, e `scheduleProblem` de `@repo/timeline`.
+ */
+export const scheduleSchema = z.object({
+  mode: z.enum(["once", "repeat", "cron"]),
+  date: z.string().max(10),
+  time: z.string().max(5),
+  frequency: z.enum(["hourly", "daily", "weekly", "monthly"]),
+  interval: z.number().int(),
+  weekdays: z.number().int(),
+  monthDay: z.number().int(),
+  expression: z.string().max(500),
+  timeZone: z.string().max(100),
+}).strict();
+
+/** `POST /api/requests/scheduled`. A instrucao tem o teto do texto de um pedido ao assistente. */
+export const createScheduledTaskInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().trim().min(1).max(4000),
+  projectId: z.string().min(1).max(128).optional(),
+  schedule: scheduleSchema,
+}).strict();
+
+/** `PUT /api/requests/scheduled/:taskId` (`UpdateScheduledTaskInput`): a tarefa por inteiro ou so o agendamento. */
+export const updateScheduledTaskInputSchema = z.union([
+  createScheduledTaskInputSchema,
+  createScheduledTaskInputSchema.pick({ schedule: true }),
+]);
+
 const taskCardShape = {
   id: z.string(), actor: taskActorSchema, kind: taskKindSchema, status: taskStatusSchema.optional(), priority: taskPrioritySchema,
   name: z.string(), description: z.string(), project: projectSchema, situation: taskSituationSchema.optional(), location: z.string().optional(), startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
@@ -343,6 +373,8 @@ const taskCardShape = {
   model: modelSelectionSchema.optional(),
   hermes: z.literal(true).optional(),
   local: z.literal(true).optional(),
+  schedule: scheduleSchema.optional(),
+  attempt: z.number().int().min(1).optional(),
 };
 
 /** O status de um cartao pertence ao executor dele: pessoa so tem os seus e agente so tem os seus. */
@@ -354,7 +386,7 @@ function statusMatchesActor(card: { actor: "human" | "agent"; status?: string | 
 
 const STATUS_MATCHES_ACTOR = { message: "O status nao e do executor da tarefa", path: ["status"] };
 
-/** So o pedido de agente (nem passo, nem execucao agendada) num status final tem situacao. */
+/** So o pedido de agente (nem passo, nem tarefa agendada, nem execucao dela) num status final tem situacao. */
 function situationFitsTask(card: { actor: "human" | "agent"; kind: string; status?: string | undefined; situation?: string | undefined }): boolean {
   return card.situation === undefined || acceptsSituation(card);
 }
@@ -402,6 +434,17 @@ export const taskSchema = z.object({
   subtaskIds: z.array(z.string()),
   requests: z.array(taskRequestSchema),
 }).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR).refine(situationFitsTask, SITUATION_FITS_TASK);
+
+/** `GET /api/requests/scheduled/:taskId` (`ScheduledTaskDto`). */
+export const scheduledTaskSchema = z.object({
+  ...taskCardShape,
+  schedule: scheduleSchema,
+  nextRunAt: z.string().optional(),
+  runs: z.array(z.object({
+    id: z.string(), status: agentTaskStatusSchema, attempt: z.number().int().min(1),
+    startedAt: z.string().optional(), finishedAt: z.string().optional(),
+  }).strict()).max(50),
+}).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR);
 
 /** `PUT /api/tasks/:taskId/situation`: a situacao nova. Vale a ultima gravacao, sem `expectedRevision`. */
 export const setTaskSituationInputSchema = z.object({ situation: taskSituationSchema }).strict();
@@ -751,6 +794,9 @@ export const contractSchemas = {
   setTaskSituationInput: setTaskSituationInputSchema,
   createTaskInput: createTaskInputSchema,
   updateTaskInput: updateTaskInputSchema,
+  createScheduledTaskInput: createScheduledTaskInputSchema,
+  updateScheduledTaskInput: updateScheduledTaskInputSchema,
+  scheduledTask: scheduledTaskSchema,
   artifact: artifactSchema,
   createArtifactRequest: createArtifactRequestSchema,
   createArtifactResponse: createArtifactResponseSchema,

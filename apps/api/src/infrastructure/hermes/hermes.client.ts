@@ -55,6 +55,30 @@ export class HermesRunInterruptedError extends HermesRequestError {
   }
 }
 
+/** As falhas de rede em que a conexao nem chegou a existir. */
+const NEVER_CONNECTED = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+/** As respostas de quem recusou o turno sem recebe-lo: um erro de pedido, o excesso de chamadas ou o servidor ocupado. */
+const refusedByHermes = (status: number) => (status >= 400 && status < 500) || status === 503;
+
+const NOT_DELIVERED = new WeakSet<object>();
+
+/** Marca a falha de um turno que comprovadamente nao chegou ao Hermes. */
+export function notDelivered<T extends object>(error: T): T {
+  NOT_DELIVERED.add(error);
+  return error;
+}
+
+/**
+ * O Hermes comprovadamente nao recebeu o turno. Sem isto, ele pode ter recebido e agido: o prazo estourou, a conexao
+ * caiu depois do envio ou a execucao ja existia.
+ */
+export function isNotDelivered(error: unknown): boolean {
+  return typeof error === "object" && error !== null && NOT_DELIVERED.has(error);
+}
+
+const neverConnected = (error: unknown): error is Error =>
+  error instanceof Error && NEVER_CONNECTED.has(String((error.cause as { code?: unknown } | undefined)?.code));
+
 const DEFAULT_TIMEOUT_MS = 150_000;
 const DEFAULT_POLL_MS = 1_000;
 const MODEL_TIMEOUT_MS = 3_000;
@@ -75,7 +99,7 @@ export class HermesClient implements HermesChat {
   constructor(private readonly config: HermesClientConfig) {}
 
   async chat({ text, context, sessionId, signal, onTrace }: HermesChatInput): Promise<HermesReply> {
-    if (!this.config.apiKey) throw new HermesRequestError("HERMES_API_KEY is not configured");
+    if (!this.config.apiKey) throw notDelivered(new HermesRequestError("HERMES_API_KEY is not configured"));
     const timeout = AbortSignal.timeout(this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
@@ -112,13 +136,15 @@ export class HermesClient implements HermesChat {
       response = await this.request("POST", "/v1/runs", signal, { input: text, session_id: sessionId });
     } catch (error) {
       if (timeout.aborted && !outer?.aborted) throw new HermesRequestError("Hermes timed out");
-      throw error;
+      throw neverConnected(error) ? notDelivered(error) : error;
     }
     if (!response.ok) {
       // So 429 e 503 (nao atendeu) valem uma nova tentativa da fila; o resto e erro de configuracao ou de pedido.
       const message = `Hermes responded ${response.status}`;
-      if (response.status === 429 || response.status === 503) throw new RetryableJobError(message);
-      throw new HermesRequestError(message, response.status);
+      const error = response.status === 429 || response.status === 503
+        ? new RetryableJobError(message)
+        : new HermesRequestError(message, response.status);
+      throw refusedByHermes(response.status) ? notDelivered(error) : error;
     }
     const body = (await response.json()) as { run_id?: unknown };
     if (typeof body.run_id !== "string" || !body.run_id) throw new HermesRequestError("Hermes returned no run id");

@@ -185,6 +185,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
         "inquiry_request",
         "review_request",
         "cron",
+        "cron_run",
         "deploy",
         "step",
         "save_content",
@@ -236,6 +237,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       }
       await expect(agentTask({ kind: "step", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
       await expect(agentTask({ kind: "cron", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
+      await expect(agentTask({ kind: "cron_run", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
       for (const kind of ["save_content", "save_content_with_transcription", "deploy"]) {
         for (const status of ["completed", "failed", "cancelled"]) {
           await agentTask({ kind, status });
@@ -634,7 +636,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       return rows.map((row) => String(row.detail)).join("\n");
     }
 
-    const OFF_AGENDA = "'step', 'save_content', 'save_content_with_transcription', 'deploy'";
+    const OFF_AGENDA = "'step', 'save_content', 'save_content_with_transcription', 'deploy', 'cron', 'cron_run'";
     const DAY = "2026-11-14T03:00:00.000Z";
 
     test("janela da agenda", async () => {
@@ -677,9 +679,9 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("com os tipos em parametros o SQLite nao prova o indice: por isso a consulta escreve os literais", async () => {
       const plan = await planOf(
         `SELECT id FROM tasks
-         WHERE user_id = $1 AND started_at IS NOT NULL AND NOT long_running AND kind NOT IN ($2, $3, $4, $5) AND deleted_at IS NULL
+         WHERE user_id = $1 AND started_at IS NOT NULL AND NOT long_running AND kind NOT IN ($2, $3, $4, $5, $6, $7) AND deleted_at IS NULL
          ORDER BY started_at DESC, id DESC`,
-        ["user-1", "step", "save_content", "save_content_with_transcription", "deploy"],
+        ["user-1", "step", "save_content", "save_content_with_transcription", "deploy", "cron", "cron_run"],
       );
 
       expect(plan).not.toContain("tasks_agenda_idx");
@@ -700,7 +702,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("lista de tarefas por status", async () => {
       const plan = await planOf(
         `SELECT e.id FROM tasks e
-         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.kind <> 'step' AND e.deleted_at IS NULL AND e.status IN ($2, $3)
+         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.kind <> 'step' AND e.kind <> 'cron_run' AND e.deleted_at IS NULL AND e.status IN ($2, $3)
          ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id LIMIT 50`,
         ["user-1", "todo", "doing"],
       );
@@ -711,7 +713,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("lista de tarefas sem filtro de status", async () => {
       const plan = await planOf(
         `SELECT e.id FROM tasks e
-         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.kind <> 'step' AND e.deleted_at IS NULL
+         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.kind <> 'step' AND e.kind <> 'cron_run' AND e.deleted_at IS NULL
          ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id`,
         ["user-1"],
       );
@@ -722,7 +724,8 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("lista de pedidos", async () => {
       const plan = await planOf(
         `SELECT e.id FROM tasks e
-         WHERE e.user_id = $1 AND e.actor = 'agent' AND e.kind <> 'step' AND e.deleted_at IS NULL
+         WHERE e.user_id = $1 AND e.actor = 'agent' AND e.kind <> 'step' AND e.kind <> 'deploy' AND e.kind NOT IN ('cron', 'cron_run')
+           AND e.deleted_at IS NULL
          ORDER BY e.id DESC LIMIT 50`,
         ["user-1"],
       );

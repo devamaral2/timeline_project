@@ -5,6 +5,7 @@ import { isChatKind } from "../../../../domain/agent-status";
 import { enqueueJobInTransaction } from "../../../jobs/job-context";
 import { taskEntries, tasks, taskTaskRelation } from "../../database/tables";
 import { type Db, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
+import { settleScheduledTask } from "../../scheduled-tasks/scheduled-run";
 import { before, onCloseSituation, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, IN_PROGRESS } from "../agent-status-sql";
 import { appendEntry } from "./request-entries";
 import { closedRow, idRow, inTransaction, kindRow } from "./request-sql";
@@ -18,9 +19,12 @@ const contentRow = rowDecoder({ content: taskEntries.columns.content });
 /**
  * Encerra o pedido se ele ainda esta aberto. Numa conversa encerra o turno (o de `outcome.turnId`, ou o em andamento) e
  * so ele: a tarefa recebe o status do fim dele, e se ha outro turno esperando, ele comeca na mesma transacao. A
- * resposta final e a ultima entrada do turno; depois dela vem a marca do fim.
+ * resposta final e a ultima entrada do turno; depois dela vem a marca do fim. `endedAt` e o relogio do agendamento: dele
+ * conta a nova tentativa de uma execucao agendada que falhou.
  */
-export async function closeRequest(tx: Tx, requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<boolean> {
+export async function closeRequest(
+  tx: Tx, requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome, endedAt = new Date(),
+): Promise<boolean> {
   const task = await tx.get(sql`
     SELECT kind, user_id AS "userId", status FROM tasks WHERE id = ${requestId} AND actor = 'agent' AND kind <> 'step'`, kindRow);
   if (!task) return false;
@@ -40,6 +44,7 @@ export async function closeRequest(tx: Tx, requestId: string, status: "completed
     RETURNING id, data, status`, closedRow);
   const [now] = closed.rows;
   if (!now) return false;
+  await settleScheduledTask(tx, requestId, endedAt);
 
   if (outcome.trace) {
     // O rastro do Hermes carrega texto (o que ele pensou, o que mandou as ferramentas): cada item e um
@@ -108,8 +113,9 @@ async function endTurn(tx: Tx, requestId: string, turn: string, task: { status: 
   }, turn);
 }
 
-export async function cancelRequest(database: Db, requestId: string): Promise<string[]> {
-  return inTransaction(database, undefined, async (tx) => {
+/** `open` e a transacao de quem cancela junto com outra gravacao; sem ela, o cancelamento abre a sua. */
+export async function cancelRequest(database: Db, requestId: string, open?: Tx): Promise<string[]> {
+  return inTransaction(database, open, async (tx) => {
     // Numa conversa so o turno em andamento: o resto espera por `startNextTurn`, depois dos jobs cancelados.
     const [turn] = (await turnMarks(tx, requestId)).filter((mark) => !mark.closed);
     const cancelled = await tx.execute(sql`
@@ -119,6 +125,7 @@ export async function cancelRequest(database: Db, requestId: string): Promise<st
       RETURNING id, data, status`, closedRow);
     const [now] = cancelled.rows;
     if (!now) return [];
+    await settleScheduledTask(tx, requestId);
     const ofTurn = turn ? sql`AND s.data->>'turnId' = ${turn.id}` : sql``;
     await tx.execute(sql`
       UPDATE tasks AS s SET status = ${STOPPED_STATUS_OF_STEP}, finished_at = ${NOW}, updated_at = ${NOW}

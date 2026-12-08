@@ -146,20 +146,24 @@ _Avoid_: geração, criação
 Pedido para o agente revisar algo que já foi produzido.
 _Avoid_: checagem, auditoria
 
-**Execução agendada**:
-Tarefa de agente que roda sozinha num horário definido, sem um pedido do usuário naquele momento. Na tela, o tipo aparece escrito como `cron`.
+**Tarefa agendada**:
+Tarefa de agente do tipo `cron` que guarda um nome, uma instrução para a IA (a descrição), um projeto e um agendamento (uma única vez, uma repetição ou uma expressão cron, sempre num fuso). Não é executada ela mesma: nos horários marcados a API faz nascer dela uma **Execução agendada** (uma só para os horários perdidos com o servidor desligado, e nunca duas abertas ao mesmo tempo). A execução que falha ou é interrompida sem ter feito nada é tentada de novo, até 4 tentativas ao todo, com 5 minutos entre elas. Aparece na lista de tarefas, em Contínuas enquanto vale, e no projeto; nunca na agenda nem na lista de pedidos, e não tem situação. O status dela diz onde o agendamento está: aguardando a primeira execução (`preparing`), aguardando a próxima (`queued`) ou em execução (`running`). A de uma única vez termina em `completed` ou `failed` e vai para Finalizadas (ADR 0036).
 _Avoid_: cron (como nome do conceito), automação, rotina do agente
+
+**Execução agendada**:
+Tarefa de agente do tipo `cron_run`: uma vez em que a **Tarefa agendada** rodou, ou cada nova tentativa dessa vez. É subtarefa dela, com o seu próprio status, o que a IA respondeu e o que ela criou ou alterou. Não aparece em listagem nenhuma (agenda, lista de tarefas, projeto, lista de pedidos), só dentro da tarefa agendada; não tem situação e não entra na gaveta de execução (ADR 0036).
+_Avoid_: cron, rodada, job (que é o item da fila)
 
 **Passo**:
 Tarefa de agente em que um pedido se desdobra, executada por um agente interno. Liga-se ao pedido pela relação de passo e não aparece na lista de pedidos do usuário nem na agenda.
 _Avoid_: etapa, step do processo, processo
 
 **Gaveta de execução**:
-Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as tarefas de agente em andamento (`preparing`, `queued`, `starting`, `running`) que não são passo nem execução agendada, da mais recente para a mais antiga. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
+Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as tarefas de agente em andamento (`preparing`, `queued`, `starting`, `running`) que não são passo, tarefa agendada nem execução agendada, da mais recente para a mais antiga. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
 _Avoid_: gaveta (sozinha), barra de progresso, fila de execução
 
 **Gaveta da lista**:
-Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. Pedido de agente em andamento não está em nenhuma: mora só na gaveta de execução. A tarefa de agente que terminou cai pela situação (Para revisar: Para agora; Guardada: Para depois; Revisada: Finalizadas), a execução agendada e a tarefa longa de pessoa em Contínuas.
+Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. Pedido de agente em andamento não está em nenhuma: mora só na gaveta de execução. A tarefa de agente que terminou cai pela situação (Para revisar: Para agora; Guardada: Para depois; Revisada: Finalizadas), a tarefa agendada e a tarefa longa de pessoa em Contínuas; a tarefa agendada de uma única vez que terminou, em Finalizadas. A execução agendada não está em nenhuma.
 _Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, categoria, seção (que é a divisão da lista de Artefatos)
 
 **Sessão**:
@@ -215,11 +219,11 @@ O glifo (um desenho em traço, sem caixa nem borda) mais a cor de um **Projeto**
 _Avoid_: ícone do projeto, avatar, iniciais, logo
 
 **Situação**:
-O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente, nem passo nem execução agendada, num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine (a conversa de chat, com Revisada ligada, que é o padrão, nasce Revisada; com Guardada ligada, nasce Guardada, até o turno que falha: os dois ícones embaixo da última resposta do chat escolhem, e um exclui o outro); o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
+O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente (nem passo, nem tarefa agendada, nem execução agendada) num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine (a conversa de chat, com Revisada ligada, que é o padrão, nasce Revisada; com Guardada ligada, nasce Guardada, até o turno que falha: os dois ícones embaixo da última resposta do chat escolhem, e um exclui o outro); o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
 _Avoid_: modo, estado de revisão, leitura, arquivada
 
 **Subtarefa**:
-Tarefa que é parte de outra, a tarefa principal. Cada tarefa tem no máximo uma principal e pode ter várias subtarefas; as duas podem ser de pessoa ou de agente. A ligação é informativa: não segura nada em espera, não muda status e não revisa nenhuma das duas.
+Tarefa que é parte de outra, a tarefa principal. Cada tarefa tem no máximo uma principal e pode ter várias subtarefas; as duas podem ser de pessoa ou de agente. A ligação é informativa: não segura nada em espera, não muda status e não revisa nenhuma das duas. A exceção é a execução agendada, subtarefa da tarefa agendada: quando ela começa e quando termina, o status da principal muda.
 _Avoid_: sequência, filha, etapa, passo, bloqueio, dependência
 
 **Tarefa principal**:

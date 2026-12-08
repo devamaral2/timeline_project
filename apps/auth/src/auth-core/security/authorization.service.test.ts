@@ -33,4 +33,11 @@ describe("AuthorizationService", () => {
     await expect(subject(["viewer"], ["task:update", "task:read"]).execute(request)).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(subject(["member"], ["task:update"], [], false).execute(request)).rejects.toBeInstanceOf(AuthenticationFailedError);
   });
+
+  // Criar (`execute`), editar e excluir a tarefa agendada são ações diferentes do mesmo recurso, com a mesma regra.
+  it.each(["execute", "update", "delete"] as const)("asks for a writer to %s on the agent", async (action) => {
+    const onAgent = { ...request, resource: "agent" as const, action };
+    await expect(subject(["member"], []).execute(onAgent)).resolves.toMatchObject({ userId: "user-1" });
+    await expect(subject(["viewer"], []).execute(onAgent)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
 });

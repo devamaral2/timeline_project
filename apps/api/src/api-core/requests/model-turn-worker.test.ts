@@ -82,6 +82,42 @@ test("numa conversa o modelo recebe o id dela, para pedir a troca de projeto; nu
   expect(request).not.toContain("send_conversation_to_review");
 });
 
+test("numa execucao agendada o modelo nao recebe a ferramenta de agendar; nos demais pedidos, recebe", async () => {
+  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  store.seed({ id: "01RUN", prompt: "resuma", kind: "cron_run", route: "model", status: "queued", model: SELECTION });
+
+  await run("01RUN");
+  await run();
+
+  const [execution, request] = (agent?.chat.mock.calls ?? []).map(([input]) => input);
+  expect(execution?.withheldTools).toEqual(["create_scheduled_task"]);
+  expect(execution?.context).toContain("execução de uma tarefa agendada");
+  expect(request?.withheldTools).toBeUndefined();
+});
+
+test("a execucao agendada em que o modelo vai agir fica marcada, e continua marcada se o turno falhar", async () => {
+  // O que o modelo grava pelo MCP nao fica ligado a execucao: e a marca que impede a nova tentativa (ADR 0036).
+  const { store, run } = setup(async (input) => {
+    await input.onActing?.();
+    throw new ModelRequestError("O modelo demorou demais para responder.");
+  });
+  store.require("01NEXT").kind = "cron_run";
+
+  await expect(run()).rejects.toBeInstanceOf(ModelRequestError);
+
+  expect(store.require("01NEXT")).toMatchObject({ status: "failed", mayHaveActed: true });
+});
+
+test("a execucao agendada marcada que volta ao worker termina interrompida, sem chegar ao modelo de novo", async () => {
+  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  Object.assign(store.require("01NEXT"), { kind: "cron_run", mayHaveActed: true });
+
+  await run();
+
+  expect(agent?.chat).not.toHaveBeenCalled();
+  expect(store.require("01NEXT")).toMatchObject({ status: "interrupted", errorCode: "unavailable" });
+});
+
 test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {
   const { store, run } = setup();
   await run();

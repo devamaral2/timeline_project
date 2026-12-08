@@ -35,6 +35,8 @@ data class TaskDetail(
     /** Quando a tarefa nasceu e foi alterada pela última vez; o detalhe da tarefa `chat` os mostra em "Informações". */
     val createdAt: Instant? = null,
     val updatedAt: Instant? = null,
+    /** Só na execução agendada: qual tentativa ela é. */
+    val attempt: Int? = null,
 ) {
     val id: String get() = card.id
     val actor: TaskActor get() = card.actor

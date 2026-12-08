@@ -11,7 +11,8 @@ import { ListSkeleton } from "@/components/ui/list-skeleton";
 import page from "@/components/ui/page.module.css";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listTrackedTasks, setTaskSituation, updateTask } from "@/lib/api/tasks";
-import { hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
+import { AGENT_REQUEST_POLL_MS, hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
+import { isAwaitingSchedule, SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { type FacetSelection, facetSelectionCount, facetViews, filterByFacets, toggleFacet } from "@/lib/filters/facets";
 import { taskFacetDefs } from "@/lib/tasks/task-facets";
@@ -50,7 +51,7 @@ const SEARCH_DEBOUNCE_MS = 250;
  * executor são parâmetros da consulta; as fichas (status, tipo, projeto, tag, prioridade, quando e outros) estreitam
  * na tela a lista que a consulta devolveu (`lib/tasks/task-facets.ts`), e por isso cada ficha sabe se traria algo. Os
  * filtros moram no menu de opções da barra inferior (tocar na aba Tarefas já selecionada). Recarregar
- * sozinha, sem o estado de carregando, enquanto houver tarefa de agente em aberto.
+ * sozinha, sem o estado de carregando, enquanto houver tarefa de agente em aberto ou aguardando o horário.
  */
 export function TaskListScreen({ userId }: { userId: string }) {
   const now = useNow();
@@ -111,10 +112,12 @@ export function TaskListScreen({ userId }: { userId: string }) {
     void refresh();
   }, [refresh]);
 
-  // Enquanto houver tarefa de agente em aberto nesta lista, ela se relê sozinha; sem ele, não há recarga.
-  useOpenAgentRefresh(hasOpenAgentTask(cards ?? []), async () => {
+  // Enquanto houver tarefa de agente em aberto nesta lista, ela se relê sozinha. Só aguardando o horário de uma tarefa
+  // agendada, relê sem pressa, para notar o começo. Sem nenhuma das duas, não há recarga.
+  const agentOpen = hasOpenAgentTask(cards ?? []);
+  useOpenAgentRefresh(agentOpen || (cards ?? []).some(isAwaitingSchedule), async () => {
     await refresh(true);
-  });
+  }, agentOpen ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
 
   // Puxar a tela para baixo relê a lista em silêncio; se a leitura falhar, a lista fica e o aviso diz.
   usePullRefresh(async () => {

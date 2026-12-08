@@ -3,6 +3,7 @@ import type { RecurrenceRule } from "../recurrences/recurrence-rule";
 import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSituation, TaskStatus } from "./task-types";
 import type { ModelSelection } from "../agent/model.dto";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
+import type { Schedule } from "./schedule";
 
 /**
  * A marca de um projeto: o glifo, pelo id no catalogo (`ProjectMarkCatalogDto`), e o matiz OKLCH (0 a 359), `null` na
@@ -113,6 +114,10 @@ export interface TaskCardDto {
    * a conversa e o campo de mensagem fica desligado fora do computador de origem. Ausente nas demais; nunca `false`.
    */
   local?: true;
+  /** So na tarefa agendada (`cron`, ADR 0036): o agendamento, para a lista escrever a regra. Ausente nas demais. */
+  schedule?: Schedule;
+  /** So na execucao agendada (`cron_run`): qual tentativa ela e, a partir de 1. Ausente nas demais. */
+  attempt?: number;
 }
 
 export interface TaskArtifactDto {

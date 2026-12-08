@@ -134,6 +134,24 @@ describe("TaskRow", () => {
     expect(within(link).getByText("Revisar proposta")).toBeInTheDocument();
   });
 
+  it("a tarefa agendada diz o status por extenso e a regra que veio no cartão", () => {
+    const card = cardOf({
+      actor: "agent",
+      kind: "cron",
+      status: "preparing",
+      schedule: {
+        mode: "repeat", date: "2026-09-14", time: "18:30", frequency: "daily", interval: 1,
+        weekdays: 0, monthDay: 14, expression: "0 7 * * *", timeZone: "America/Sao_Paulo",
+      },
+    });
+
+    render(<TaskRow card={card} userId="user-1" now={NOW} />);
+
+    expect(screen.getByRole("img", { name: "Aguardando execução" })).toBeInTheDocument();
+    expect(screen.getByText("Aguardando execução")).toBeInTheDocument();
+    expect(screen.getByText("Todo dia · 18:30")).toBeInTheDocument();
+  });
+
   describe("chat local (rota local, ADR 0032)", () => {
     const local = (overrides: Partial<TaskCardDto> = {}) =>
       cardOf({ id: "ch-1", actor: "agent", kind: "chat", status: "completed", situation: "to_review", name: "Ajustar o desktop", local: true, ...overrides });

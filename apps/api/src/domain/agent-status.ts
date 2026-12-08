@@ -127,7 +127,7 @@ export function stoppedStatusOf(status: AgentTaskStatus): typeof STOPPED_FROM_RU
 export const REVIEW_SITUATION_ON_CLOSE = "to_review" as const satisfies Situation;
 
 /**
- * Quem nunca tem situacao (o passo e a execucao agendada) e quem a aceita (um pedido de agente num status final): a regra
+ * Quem nunca tem situacao (o passo, a tarefa e a execucao agendadas) e quem a aceita (um pedido de agente num status final): a regra
  * mora nos contratos, onde o esquema do cartao e a gaveta de execucao do web a alcancam.
  */
 /**
@@ -141,6 +141,16 @@ export const REVIEW_SITUATION_WHEN_SKIPPED = "reviewed" as const satisfies Situa
 /** A tarefa de agente que e uma conversa do assistente (ADR 0026). A unica comparacao com o literal `"chat"` no TypeScript. */
 export function isChatKind(kind: string | undefined): kind is "chat" {
   return kind === "chat";
+}
+
+/** A tarefa agendada, que guarda o agendamento (ADR 0036). */
+export function isScheduledTaskKind(kind: string | undefined): kind is "cron" {
+  return kind === "cron";
+}
+
+/** Uma execucao da tarefa agendada, subtarefa dela (ADR 0036). */
+export function isScheduledRunKind(kind: string | undefined): kind is "cron_run" {
+  return kind === "cron_run";
 }
 
 /** A situacao que a conversa de chat guardada deixa em todo fim de turno (ADR 0026): guardada continua guardada. */

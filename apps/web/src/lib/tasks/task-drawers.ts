@@ -1,5 +1,6 @@
-import { isClosedStatus, isInProgressAgentStatus, isOpenAgentStatus } from "@repo/contracts";
+import { isClosedStatus, isFinalAgentStatus, isInProgressAgentStatus, isOpenAgentStatus } from "@repo/contracts";
 import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto, TaskSituation } from "@repo/contracts";
+import { isScheduledRun } from "./scheduled-task";
 
 /**
  * As quatro gavetas da lista de tarefas, pela ação que a tarefa pede: Para agora, Contínuas, Para depois e
@@ -47,14 +48,15 @@ const SITUATION_DRAWER: Record<TaskSituation, ListDrawerKey> = {
 
 /**
  * A gaveta de um cartão. Pedido de agente em andamento é `execution` (fora da lista); esperando a resposta é Para
- * agora; terminado vai pela situação (sem nenhuma, Finalizadas). A execução agendada é sempre Contínuas, com qualquer
- * status, assim como a tarefa longa de pessoa que ainda não acabou. Sem status (referência) não há gaveta.
+ * agora; terminado vai pela situação (sem nenhuma, Finalizadas). A tarefa agendada é Contínuas enquanto vale, assim como
+ * a tarefa longa de pessoa que ainda não acabou; a de uma única vez que terminou vai para Finalizadas. Sem status
+ * (referência) não há gaveta, nem para a execução agendada, que mora no detalhe da tarefa agendada.
  */
 export function drawerOf(card: TaskCardDto): DrawerKey | null {
-  if (card.status === undefined) return null;
+  if (card.status === undefined || isScheduledRun(card)) return null;
   if (card.actor === "agent") {
-    if (card.kind === "cron") return "continuous";
     const status = card.status as AgentTaskStatus;
+    if (card.kind === "cron") return isFinalAgentStatus(status) ? "ended" : "continuous";
     if (isInProgressAgentStatus(status)) return "execution";
     if (isOpenAgentStatus(status)) return "now";
     return card.situation ? SITUATION_DRAWER[card.situation] : "ended";
@@ -64,11 +66,11 @@ export function drawerOf(card: TaskCardDto): DrawerKey | null {
 }
 
 /**
- * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução.
- * Vai antes de `nestSubtasks`, para a subtarefa cuja principal está em andamento continuar como linha.
+ * Os cartões que podem virar linha da lista: tira o trabalho em andamento do agente, que mora só na gaveta de execução,
+ * e as execuções da tarefa agendada, que moram no detalhe dela (senão a linha cresce a cada horário). Vai antes de `nestSubtasks`, para a subtarefa cuja principal está em andamento continuar como linha.
  */
 export function listedCards(cards: readonly TaskCardDto[]): TaskCardDto[] {
-  return cards.filter((card) => drawerOf(card) !== "execution");
+  return cards.filter((card) => drawerOf(card) !== "execution" && !isScheduledRun(card));
 }
 
 /**

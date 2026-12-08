@@ -50,7 +50,7 @@ fun TaskRow(
     onStatusClick: (() -> Unit)? = null,
     /**
      * Na tarefa de agente que terminou, o toque no glifo da esquerda, que mostra a situação; sem isso ou sem situação
-     * (esperando você, execução agendada) o glifo é o ponto inerte.
+     * (esperando você, tarefa agendada) o glifo é o ponto inerte.
      */
     onSituationClick: (() -> Unit)? = null,
     /** A lista pede a regra da série no lugar do horário, quando a ocorrência segue uma. */
@@ -105,17 +105,22 @@ fun TaskRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        MonoMeta(layout.whenText, if (layout.overdue) MaterialTheme.colorScheme.error else muted)
-                        layout.duration?.let { duration -> MonoMeta("· $duration", muted) }
+                    layout.whenText?.let { whenText ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            MonoMeta(whenText, if (layout.overdue) MaterialTheme.colorScheme.error else muted)
+                            layout.duration?.let { duration -> MonoMeta("· $duration", muted) }
+                        }
                     }
-                    if (layout.isAgent) AgentStatusIcon(status = layout.agentStatus, size = 16.dp)
+                    if (layout.isAgent) AgentStatusIcon(status = layout.agentStatus, size = 16.dp, label = layout.scheduledStatus)
                     ProjectMark(layout.project, labelled = true)
                 }
             }
             // As tags: uma fileira neutra na coluna do título, sem cor; as cores de tag são dos filtros e da edição.
-            if (layout.routeName != null || layout.tags.isNotEmpty()) {
+            if (layout.scheduledStatus != null || layout.routeName != null || layout.tags.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().clipToBounds(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Na tarefa agendada, o status por extenso e a regra.
+                    layout.scheduledStatus?.let { status -> MonoMeta(status, muted) }
+                    layout.scheduleText?.let { rule -> MonoMeta(rule, faint) }
                     // A rota do chat local ("Claude (local)") abre a fileira: de onde veio a conversa.
                     layout.routeName?.let { name -> MonoMeta(name, muted) }
                     layout.tags.forEach { tag -> MonoMeta("#$tag", faint) }

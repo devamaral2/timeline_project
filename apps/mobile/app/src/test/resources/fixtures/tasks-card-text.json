@@ -591,6 +591,32 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "task-24",
+      "actor": "agent",
+      "kind": "cron_run",
+      "status": "completed",
+      "priority": "medium",
+      "name": "Backup de ontem",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-14T02:00:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "parentTaskId": "task-15",
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z"
     }
   ],
   "expected": [
@@ -729,6 +755,12 @@
     {
       "id": "task-23",
       "when": "há 1 h",
+      "overdue": false,
+      "duration": null
+    },
+    {
+      "id": "task-24",
+      "when": "há 13 h",
       "overdue": false,
       "duration": null
     }

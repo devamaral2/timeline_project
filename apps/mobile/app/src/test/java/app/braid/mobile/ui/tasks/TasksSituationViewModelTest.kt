@@ -179,7 +179,7 @@ class TasksSituationViewModelTest {
 
             assertTrue(loaded.drawers.flatMap { it.cards }.none { it.id == "sit-running" })
             assertEquals(null, loaded.drawerOfRow("sit-running"))
-            assertEquals(TaskDrawerKey.Continuous, loaded.drawerOfRow("sit-cron"))
+            assertEquals(TaskDrawerKey.Ended, loaded.drawerOfRow("sit-cron"))
         }
 
     @Test

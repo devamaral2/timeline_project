@@ -1,6 +1,6 @@
 import { Logger } from "../../common/logger";
 import type { ModelSelection } from "@repo/contracts";
-import { isChatKind } from "../../domain";
+import { isChatKind, isScheduledRunKind } from "../../domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";
 import type { CandidateQuery } from "./request-candidates";
 import type { ConversationActions } from "./conversation-actions";
@@ -9,6 +9,7 @@ import { askedAt, type DispatchRecord, type NewStep, type RequestRecord, type Re
 import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
 import { CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, type ConversationRoute, type DispatchRoute } from "./request-steps";
 import { formatNow } from "../agent/time";
+import { namesScheduledTask, type SchedulingActions, type SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
 
 export interface RequestDispatcherOptions {
   /** A lista curta das entidades que o agente de escrita pode alterar. Sem ela, ele so cria ou busca por consulta. */
@@ -23,6 +24,8 @@ export interface RequestDispatcherOptions {
    * JEV nem recebe as duas perguntas e o pedido segue o caminho de sempre (o Hermes, pelas ferramentas).
    */
   conversation?: ConversationActions;
+  /** Quem cria a tarefa agendada pedida em texto. Sem isto, o JEV nem recebe a pergunta. */
+  schedule?: SchedulingActions;
 }
 
 /**
@@ -32,9 +35,15 @@ export interface RequestDispatcherOptions {
  * - `write`: o pedido so cria ou atualiza entidades. Um passo do agente de escrita, que recebe a lista curta do que
  *   ja existe e decide sozinho o que criar, o que alterar e o que ligar.
  * - `config`: o pedido trata da configuracao do app, do modelo ou do provedor. Passa para a rota do modo modelo.
+ * - `schedule`: o pedido e para a IA fazer algo sozinha num horario (ADR 0036). A API cria a tarefa agendada, ou
+ *   pergunta o que falta, e responde em texto, sem passo; a mensagem seguinte a uma pergunta vai direto a ela, sem o
+ *   JEV. Ao atender uma execucao agendada a pergunta nao e feita: uma rotina nao cria rotinas.
  * - `conversation_project` e `conversation_review`, so numa conversa (`chat`): o pedido e para pôr a propria conversa num
  *   projeto ou mandá-la para revisao. A API faz isso aqui mesmo e responde em texto, sem passo, sem Hermes e sem
  *   modelo (ADR 0026).
+ *
+ * O pedido que cita "cron" ou "tarefa agendada" vai ao agente de agendamento antes do JEV; se o agente disser que nao
+ * e para criar, segue o caminho daqui.
  *
  * Sem nenhum `yes`, o pedido e uma tarefa de agente e passa para a rota do Hermes. Um `yes` incerto, mais de um
  * `yes`, JEV fora do ar ou modo modelo indisponivel tambem vao ao Hermes, como fallback (ADR 0018). Um pedido
@@ -61,6 +70,25 @@ export class RequestDispatcher {
       this.logger.log(`request=${requestId} fallback pedido pelo prefixo; JEV de entrada pulado, direto ao Hermes`);
       await this.store.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: "forced" });
       return;
+    }
+
+    // Uma tentativa anterior do job ja criou a tarefa agendada deste turno e caiu antes de responder: so falta fechar,
+    // seja qual for o destino que o roteador escolheria agora.
+    const created = await this.options.schedule?.created(request);
+    if (created) {
+      await this.answerSchedule(request, { answers: {}, uncertain: [], route: "schedule" }, created);
+      return;
+    }
+
+    // A resposta a uma pergunta do agendamento ("as 7h") o roteador nao reconheceria sozinha, e quem cita a cron ja
+    // disse o que quer. Se nao era para criar nada, o agente diz e o pedido segue o caminho de sempre.
+    if (this.options.schedule && !isScheduledRunKind(request.kind)
+      && (namesScheduledTask(request.prompt) || await this.awaitsScheduleReply(request))) {
+      const reply = await this.options.schedule.reply(request, signal);
+      if (reply) {
+        await this.answerSchedule(request, { answers: {}, uncertain: [], route: "schedule" }, reply);
+        return;
+      }
     }
 
     const routes = this.routesOf(request);
@@ -98,6 +126,16 @@ export class RequestDispatcher {
       return;
     }
     switch (route) {
+      case "schedule": {
+        const reply = await this.options.schedule?.reply(request, signal);
+        if (!reply) {
+          delete record.route;
+          await this.toHermes(request, record, "not_schedule");
+          return;
+        }
+        await this.answerSchedule(request, record, reply);
+        return;
+      }
       case "query":
         await this.begin(request, record, { id: newOrderedId(), agent: "query", expected: "one" });
         return;
@@ -122,19 +160,35 @@ export class RequestDispatcher {
   }
 
   /**
-   * As perguntas que este pedido faz ao JEV: as do despacho e, so numa conversa (`chat`) com as acoes da conversa
-   * ligadas, as duas que agem sobre ela. Um pedido que nao e conversa nao tem o que pôr num projeto nem o que revisar.
+   * As perguntas que este pedido faz ao JEV: as do despacho, a do agendamento (menos ao atender uma execucao agendada)
+   * e, so numa conversa (`chat`) com as acoes da conversa ligadas, as duas que agem sobre ela. Um pedido que nao e
+   * conversa nao tem o que pôr num projeto nem o que revisar.
    */
   private routesOf(request: RequestRecord): readonly DispatchRoute[] {
     const onConversation = this.options.conversation !== undefined && isChatKind(request.kind);
-    return DISPATCH_ROUTES.filter((name) => onConversation || !isConversationRoute(name));
+    const schedules = this.options.schedule !== undefined && !isScheduledRunKind(request.kind);
+    return DISPATCH_ROUTES.filter((name) => {
+      if (name === "schedule") return schedules;
+      return onConversation || !isConversationRoute(name);
+    });
+  }
+
+  /** O turno anterior desta conversa terminou com uma pergunta do agendamento. */
+  private async awaitsScheduleReply(request: RequestRecord): Promise<boolean> {
+    return isChatKind(request.kind) && this.store.previousTurnAwaitsReply(request);
+  }
+
+  /** A resposta do agendamento encerra o turno em texto, como as acoes da conversa: sem passo, Hermes ou modelo. */
+  private async answerSchedule(request: RequestRecord, record: DispatchRecord, reply: SchedulingReply): Promise<void> {
+    this.logDispatch(request.id, record, reply.awaitsReply ? "agendamento: pergunta" : "agendamento");
+    await this.store.answer(request, { ...record, ...(reply.awaitsReply ? { awaitsReply: true } : {}) }, reply.message);
   }
 
   /**
    * O pedido e sobre a propria conversa: a API faz o que ele pede, chamando os casos de uso das ferramentas, e o turno
    * termina com a resposta em texto. Vem antes de gravar o despacho: se a acao falha, o job tenta de novo com o pedido
-   * ainda `preparing` (as duas sao idempotentes). O despacho entra sem passo nenhum e o turno fecha na hora; o fim do
-   * turno le "Pular revisao" ja desligada e deixa `to_review`.
+   * ainda `preparing` (as duas sao idempotentes). O despacho entra sem passo nenhum e o turno fecha na mesma gravacao;
+   * o fim do turno le "Pular revisao" ja desligada e deixa `to_review`.
    */
   private async actOnConversation(request: RequestRecord, record: DispatchRecord, route: ConversationRoute): Promise<void> {
     const actions = this.options.conversation;
@@ -143,8 +197,7 @@ export class RequestDispatcher {
       ? await actions.setProject(request.id, request.userId, request.prompt)
       : await actions.sendToReview(request.id, request.userId);
     this.logDispatch(request.id, record, `conversa: ${route}`);
-    await this.store.beginSteps(request, [], record);
-    await this.store.finish(request.id, "completed", { ...(request.turnId ? { turnId: request.turnId } : {}), message });
+    await this.store.answer(request, record, message);
   }
 
   /**
@@ -194,8 +247,8 @@ export class RequestDispatcher {
    * escolhas, confiancas e nomes: o texto do pedido nao vai para o log.
    */
   private logDispatch(requestId: string, record: DispatchRecord, outcome: string): void {
-    // As perguntas da conversa so aparecem quando foram feitas: um pedido que nao e conversa nao as tem.
-    const asked = DISPATCH_ROUTES.filter((name) => !isConversationRoute(name) || record.answers[name]);
+    // As perguntas do agendamento e da conversa so aparecem quando foram feitas.
+    const asked = DISPATCH_ROUTES.filter((name) => (name !== "schedule" && !isConversationRoute(name)) || record.answers[name]);
     const width = Math.max(...asked.map((name) => name.length));
     const rows = asked.map((name) => {
       const answer = record.answers[name];

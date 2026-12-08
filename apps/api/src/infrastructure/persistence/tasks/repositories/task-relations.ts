@@ -63,6 +63,11 @@ export async function applySubtaskChanges(tx: Tx, userId: string, changes: reado
     if (missing.length > 0) throw new TaskValidationError(`Related tasks not found: ${missing.join(", ")}`);
   }
 
+  // A execucao agendada e subtarefa so da agendada que a criou, pelo ciclo de vida dela (ADR 0036).
+  const moved = await tx.all<{ id: string }>(sql`
+    SELECT id FROM tasks WHERE id IN ${sql.in(changes.map((change) => change.subtaskId))} AND kind = 'cron_run'`);
+  if (moved.length > 0) throw new TaskValidationError("A scheduled run cannot change its parent task");
+
   for (const change of changes) {
     if (change.op !== "remove") continue;
     await tx.execute(sql`

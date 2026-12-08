@@ -83,8 +83,8 @@ describe("perguntas que servem aos dois executores", () => {
 });
 
 describe("tipos sem situacao e a gaveta de execucao", () => {
-  test("passo, execucao agendada, conteudo guardado e deploy nunca tem situacao", () => {
-    expect([...KINDS_WITHOUT_SITUATION]).toEqual(["step", "cron", "save_content", "save_content_with_transcription", "deploy"]);
+  test("passo, tarefa agendada e execucao, conteudo guardado e deploy nunca tem situacao", () => {
+    expect([...KINDS_WITHOUT_SITUATION]).toEqual(["step", "cron", "cron_run", "save_content", "save_content_with_transcription", "deploy"]);
     for (const kind of KINDS_WITHOUT_SITUATION) {
       for (const status of FINAL_AGENT_STATUSES) expect(acceptsSituation({ actor: "agent", kind, status })).toBe(false);
     }
@@ -103,8 +103,9 @@ describe("tipos sem situacao e a gaveta de execucao", () => {
     expect(isExecutionRun({ actor: "agent", kind: "deploy", status: "failed" })).toBe(false);
   });
 
-  test("passo e execucao agendada nunca entram na gaveta, mesmo em andamento", () => {
+  test("passo, tarefa agendada e execucao nunca entram na gaveta, mesmo em andamento", () => {
     expect(isExecutionRun({ actor: "agent", kind: "step", status: "running" })).toBe(false);
     expect(isExecutionRun({ actor: "agent", kind: "cron", status: "running" })).toBe(false);
+    expect(isExecutionRun({ actor: "agent", kind: "cron_run", status: "running" })).toBe(false);
   });
 });

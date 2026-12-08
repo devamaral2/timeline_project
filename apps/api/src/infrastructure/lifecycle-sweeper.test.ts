@@ -26,6 +26,19 @@ test("a primeira varredura espera um intervalo (o relator reenvia antes de a API
   expect(sweep).toHaveBeenCalledTimes(2);
 });
 
+test("quem pede `onStart` varre ao subir, sem esperar o intervalo", async () => {
+  vi.useFakeTimers();
+  const sweep = sweepOf();
+  const sweeper = new LifecycleSweeper({ execute: sweep }, { warn: vi.fn(), error: vi.fn() }, 30_000, "Scheduled task", { onStart: true });
+
+  sweeper.start();
+  expect(sweep).toHaveBeenCalledTimes(1);
+
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(sweep).toHaveBeenCalledTimes(2);
+  await sweeper.stop();
+});
+
 test("a varredura que falha nao derruba o processo nem para as seguintes", async () => {
   vi.useFakeTimers();
   const warn = vi.fn();

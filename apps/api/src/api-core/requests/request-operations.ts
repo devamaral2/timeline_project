@@ -4,7 +4,7 @@ import type {
 } from "@repo/contracts";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { FoodGenerationPayload } from "../../domain/ports";
-import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus, isScheduledTaskKind} from "../../domain/agent-status";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, type JobsService } from "../../infrastructure/jobs/jobs.service";
 import { FOOD_GENERATION_JOB } from "../../infrastructure/persistence/artifacts/repositories/food-generation";
@@ -76,7 +76,7 @@ export class RequestOperations {
     if (this.started) return;
     const { workers } = this;
     // Um `.md` que falta ou quebrou derruba a subida, em vez de virar "erro interno" na primeira edicao.
-    for (const agent of [...STEP_AGENTS, "failure-explainer", "chat-title"]) loadAgentDefinition(agent);
+    for (const agent of [...STEP_AGENTS, "failure-explainer", "chat-title", "schedule"]) loadAgentDefinition(agent);
 
     this.jobs.register(REQUEST_JOBS.dispatch, async (raw, context) => {
       await workers.dispatcher.run((raw as { requestId: string }).requestId, context.signal);
@@ -252,10 +252,12 @@ export class RequestOperations {
   /**
    * `POST /api/requests/:id/cancel`: cancela os jobs vivos do pedido e dos passos e marca como cancelado o que nao
    * terminou. O pedido que calcula um alimento nao se cancela por aqui: apagar o alimento e o caminho. O turno da conversa
-   * local tambem nao (409): so o desktop o cancela.
+   * local tambem nao (409): so o desktop o cancela. Nem a tarefa agendada (409): cancela-se a execucao dela.
    */
   async cancel(id: string, actor: AuthenticatedUser): Promise<RequestDto> {
     const request = await this.owned(id, actor);
+    // Cancelar a agendada a deixaria num status final, e ela nao rodaria mais (ADR 0036).
+    if (isScheduledTaskKind(request.kind)) throw new ConflictError("A tarefa agendada não se cancela: cancele a execução em andamento.");
     if (request.route === "food") throw new ConflictError("Delete the food artifact to stop its generation");
     // A conversa local roda no computador da pessoa (ADR 0032): a API nao a executa, entao so o desktop cancela.
     if (request.route === "local") throw new ConflictError("A local chat turn is cancelled on the desktop only; the API does not run it");

@@ -7,6 +7,8 @@ import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/
 import { DeployTaskDetailView } from "@/components/deploy-detail/DeployTaskDetailView";
 import { AgentTaskDetailView } from "@/components/task-detail/AgentTaskDetailView";
 import { ChatTaskDetailView } from "@/components/task-detail/ChatTaskDetailView";
+import { ScheduledTaskDetailView } from "@/components/task-detail/ScheduledTaskDetailView";
+import { isScheduledTask } from "@/lib/tasks/scheduled-task";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { getTask } from "@/lib/api/tasks";
@@ -126,6 +128,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   if (state === "loading" || !task || !userId) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
 
   // A conversa (`chat`) tem o detalhe próprio: aponta para a conversa em vez de desenhá-la.
+  if (isScheduledTask(task)) return <ScheduledTaskDetailView userId={userId} task={task} onPull={pull} notice={refreshNotice} />;
   if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
   // O deploy não é um pedido: o detalhe dele lê o instantâneo do pipeline, antes do ramo genérico de agente.
   if (task.actor === "agent" && task.kind === "deploy") return <DeployTaskDetailView userId={userId} task={task} onChanged={refresh} onPull={pull} notice={refreshNotice} />;
