@@ -116,7 +116,10 @@ class ScheduledTaskTextTest {
 
         assertTrue(durations.size > 5)
         for (case in durations) {
-            val instant = { field: String -> case.getValue(field).jsonPrimitive.contentOrNull?.let(Instant::parse) }
+            fun instant(field: String): Instant? {
+                val text = case.getValue(field).jsonPrimitive.contentOrNull
+                return text?.let(Instant::parse)
+            }
             assertEquals(
                 case.toString(),
                 case.getValue("label").jsonPrimitive.contentOrNull,
