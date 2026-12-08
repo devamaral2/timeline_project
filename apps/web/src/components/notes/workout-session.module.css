@@ -36,7 +36,8 @@
 .splits { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .splits th, .splits td { height: 36px; padding: 0 0 0 8px; border-bottom: 1px solid var(--hairline); text-align: right; font-weight: 400; color: var(--muted); }
 .splits th:first-child { padding-left: 0; text-align: left; }
-.splits thead th { height: 22px; font-family: var(--font-sans); font-size: 11px; color: var(--faint); }
+/* A célula vazia sobre as barras também é do cabeçalho: sem a regra, ela esticaria a linha para a altura das outras. */
+.splits thead th, .splits thead td { height: 22px; font-family: var(--font-sans); font-size: 11px; color: var(--faint); }
 .splits abbr { text-decoration: none; }
 .splits .speedCell { width: 100%; min-width: 48px; }
 .splits .pace { font-weight: 500; color: var(--ink); }
