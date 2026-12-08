@@ -89,7 +89,7 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, saved, kind
               id="task-name"
               type="text"
               aria-label="Título"
-              placeholder="Nome da tarefa agendada"
+              placeholder="Título da tarefa"
               autoComplete="off"
               maxLength={200}
               className={edit.titleInput}

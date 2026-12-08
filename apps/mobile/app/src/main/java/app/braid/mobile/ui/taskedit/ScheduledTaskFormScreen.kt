@@ -100,7 +100,7 @@ private fun ColumnScope.FormBody(
                     if (kind != TaskKind.Cron) onHumanKind(kind, NewTaskCarry(form.name, form.description, form.project))
                 }
             }
-            TitleField(form.name, form.nameError, placeholder = "Nome da tarefa agendada", onChange = viewModel::changeName)
+            TitleField(form.name, form.nameError, onChange = viewModel::changeName)
         }
         Section("Instrução") {
             FormField(
