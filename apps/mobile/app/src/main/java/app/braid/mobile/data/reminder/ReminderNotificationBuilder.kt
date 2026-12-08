@@ -50,7 +50,7 @@ internal fun buildReminderNotification(
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setWhen(reminder.triggerAt.toEpochMilli())
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(silent)
             .setSilent(silent)
             .setOngoing(ongoing)
             .setAutoCancel(!ongoing)

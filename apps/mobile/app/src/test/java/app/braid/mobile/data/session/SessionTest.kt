@@ -26,6 +26,7 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStoreException
+import java.security.UnrecoverableKeyException
 import java.util.concurrent.atomic.AtomicInteger
 import javax.crypto.AEADBadTagException
 
@@ -230,6 +231,7 @@ class SessionTest {
         assertTrue(isPermanentSessionFailure(SerializationException("corrupt json")))
 
         assertFalse(isPermanentSessionFailure(KeyStoreException("locked")))
+        assertFalse(isPermanentSessionFailure(UnrecoverableKeyException("SYSTEM_ERROR")))
         assertFalse(isPermanentSessionFailure(IOException("keystore busy")))
         assertFalse(isPermanentSessionFailure(GeneralSecurityException("other transient error")))
     }

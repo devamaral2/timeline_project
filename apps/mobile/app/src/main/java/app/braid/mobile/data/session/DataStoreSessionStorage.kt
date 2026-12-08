@@ -2,6 +2,7 @@ package app.braid.mobile.data.session
 
 import android.content.Context
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.security.keystore.UserNotAuthenticatedException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
 import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
-import java.security.UnrecoverableKeyException
 import javax.crypto.AEADBadTagException
 import javax.crypto.BadPaddingException
 import javax.inject.Inject
@@ -74,8 +74,7 @@ internal fun isPermanentSessionFailure(error: Throwable): Boolean =
         cause is KeyPermanentlyInvalidatedException ||
             cause is AEADBadTagException ||
             cause is BadPaddingException ||
-            cause is InvalidKeyException ||
-            cause is UnrecoverableKeyException ||
+            (cause is InvalidKeyException && cause !is UserNotAuthenticatedException) ||
             cause is IllegalArgumentException ||
             cause is SerializationException ||
             (cause is GeneralSecurityException && cause.message == "decryption failed")
