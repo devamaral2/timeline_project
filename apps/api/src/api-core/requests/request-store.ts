@@ -56,6 +56,8 @@ export interface DispatchRecord {
   uncertain: string[];
   /** O destino que o JEV escolheu. Ausente quando o pedido foi ao Hermes. */
   route?: DispatchRoute;
+  /** O turno terminou perguntando o que falta para a tarefa agendada: a proxima mensagem da conversa e a resposta. */
+  awaitsReply?: boolean;
   /** Por que o pedido foi ao Hermes sem ser uma tarefa de agente: duvida, JEV fora do ar, prefixo `fallback:`. */
   fallbackReason?: string;
   /** Quantas entidades o servidor entregou ao agente de escrita como candidatas a alteracao. */

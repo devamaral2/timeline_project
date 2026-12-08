@@ -65,6 +65,8 @@ export class ApiClient {
       ...this.extraHeaders,
       "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY,
       "x-auth-user-id": this.config.MCP_OWNER_USER_ID,
+      // Quem pede e a ferramenta de um agente, nao a tela: a API recusa a tarefa agendada de uma execucao no Hermes.
+      "x-braid-via": "mcp",
       accept: "application/json",
     };
     if (options.body !== undefined) headers["content-type"] = "application/json";

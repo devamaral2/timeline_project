@@ -66,7 +66,7 @@ export class RequestOperations {
     if (this.started) return;
     const { workers } = this;
     // Um `.md` que falta ou quebrou derruba a subida, em vez de virar "erro interno" na primeira edicao.
-    for (const agent of [...STEP_AGENTS, "failure-explainer", "chat-title"]) loadAgentDefinition(agent);
+    for (const agent of [...STEP_AGENTS, "failure-explainer", "chat-title", "schedule"]) loadAgentDefinition(agent);
 
     this.jobs.register(REQUEST_JOBS.dispatch, async (raw, context) => {
       await workers.dispatcher.run((raw as { requestId: string }).requestId, context.signal);
