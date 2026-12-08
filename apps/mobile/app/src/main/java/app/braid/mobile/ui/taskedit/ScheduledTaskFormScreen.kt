@@ -115,7 +115,7 @@ private fun ColumnScope.FormBody(
             form.descriptionError?.let { ErrorLine(it) }
         }
         Section("Agendamento") {
-            ScheduleFields(form.schedule, form.problem, viewModel::changeSchedule)
+            ScheduleFields(form.schedule, form.problem, viewModel::changeSchedule, enabled = !form.saving)
             ScheduleFacts(form.schedule, form.nextRuns)
         }
         Section("Informações") {

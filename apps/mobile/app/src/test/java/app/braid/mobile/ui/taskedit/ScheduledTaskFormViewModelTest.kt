@@ -224,6 +224,30 @@ class ScheduledTaskFormViewModelTest {
         }
 
     @Test
+    fun `what changes while it is being created does not get in`() =
+        runTest {
+            val gate = RequestGate()
+            backend.route("POST", createPath) {
+                gate.pass()
+                fixture("scheduled-task-created", code = 201)
+            }
+            val viewModel = filled()
+            val schedule = viewModel.current.schedule
+            gate.close()
+
+            viewModel.save()
+            viewModel.changeName("Outra")
+            viewModel.changeDescription("Outra instrução.")
+            viewModel.changeSchedule { it.copy(frequency = ScheduleFrequency.Weekly, weekdays = 0) }
+
+            assertEquals("  Revisão da sexta ", viewModel.current.name)
+            assertNotEquals("Outra instrução.", viewModel.current.description)
+            assertEquals(schedule, viewModel.current.schedule)
+            gate.open()
+            viewModel.until { it.done }
+        }
+
+    @Test
     fun `after a failure, going to another type and back with the same fields keeps the key`() =
         runTest {
             backend.route("POST", createPath, status(500), fixture("scheduled-task-created", code = 201))

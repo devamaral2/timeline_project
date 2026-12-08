@@ -46,9 +46,14 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, saved, kind
   const problemAt = (moment: Date) => (saved && sameSchedule(schedule, saved) ? null : scheduleProblem(schedule, moment));
   const problem = problemAt(now);
 
-  const change = (patch: Partial<NewTaskCarry>) => setCarry((current) => ({ ...current, ...patch }));
-  const changeSchedule = (patch: Partial<Schedule>) =>
+  // Com a gravação a caminho os campos não mudam: o que fosse digitado agora ficaria fora do que foi enviado.
+  const change = (patch: Partial<NewTaskCarry>) => {
+    if (!busy.current) setCarry((current) => ({ ...current, ...patch }));
+  };
+  const changeSchedule = (patch: Partial<Schedule>) => {
+    if (busy.current) return;
     setSchedule((current) => (saved ? editedSchedule(saved, current, patch, browserTimeZone()) : { ...current, ...patch }));
+  };
 
   async function save() {
     if (busy.current) return;

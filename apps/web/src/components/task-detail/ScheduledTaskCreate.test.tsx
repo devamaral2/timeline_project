@@ -176,6 +176,22 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     expect(getField("Tipo")).toBeEnabled();
   });
 
+  it("com a criação a caminho o que se mexe nos campos não entra", async () => {
+    const post = holdPost();
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+
+    save();
+    await waitFor(() => expect(getField("Tipo")).toBeDisabled());
+    setField("Instrução", "Outra coisa.");
+    pickTime("Hora", "18:30");
+
+    expect(getField("Instrução")).toHaveValue("Resuma.");
+    expect(fact("Quando")).toBe("Todo dia · 07:00");
+    await act(async () => post.release());
+  });
+
   it("com a criação de uma tarefa comum a caminho o tipo também não muda", async () => {
     const post = holdPost();
     render(<TaskCreateRoute userId="user-1" />);

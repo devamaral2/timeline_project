@@ -165,15 +165,15 @@ class ScheduledTaskFormViewModel
             }
         }
 
-        fun changeName(name: String) = updateForm { it.copy(name = name.take(SCHEDULED_NAME_MAX)) }
+        fun changeName(name: String) = edit { it.copy(name = name.take(SCHEDULED_NAME_MAX)) }
 
-        fun changeDescription(description: String) = updateForm { it.copy(description = description.take(SCHEDULED_INSTRUCTION_MAX)) }
+        fun changeDescription(description: String) = edit { it.copy(description = description.take(SCHEDULED_INSTRUCTION_MAX)) }
 
-        fun openProjectPicker() = projectPicker.open { project -> updateForm { it.copy(project = project) } }
+        fun openProjectPicker() = projectPicker.open { project -> edit { it.copy(project = project) } }
 
         /** Troca um campo do agendamento; na edição, o que muda passa a valer no fuso do aparelho. */
         fun changeSchedule(change: (Schedule) -> Schedule) =
-            updateForm { form ->
+            edit { form ->
                 val saved = form.saved
                 val next =
                     if (saved == null) change(form.schedule) else editedSchedule(saved, form.schedule, change, TimeZone.getDefault().id)
@@ -223,6 +223,11 @@ class ScheduledTaskFormViewModel
             if (lastCreate != null && lastCreate != input) idempotencyKey = UUID.randomUUID().toString()
             lastCreate = input
             return idempotencyKey
+        }
+
+        /** O que a pessoa muda. Com a gravação a caminho não entra: ficaria fora do que foi enviado. */
+        private fun edit(transform: (ScheduledFormUiState.Form) -> ScheduledFormUiState.Form) {
+            if (!busy) updateForm(transform)
         }
 
         private fun updateForm(transform: (ScheduledFormUiState.Form) -> ScheduledFormUiState.Form) =
