@@ -95,6 +95,12 @@ function scheduleFrom(extracted: Extracted, now: Date): Schedule {
 
 const folded = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
+/**
+ * A pessoa chamou o que quer pelo nome. O roteador fica em duvida quando a instrucao cria registros ("uma cron que cria
+ * um compromisso"), entao esse pedido vai direto ao agente de agendamento, que ainda pode dizer que nao e para criar.
+ */
+export const namesScheduledTask = (text: string) => /\b(cron(s|jobs?)?|tarefas? agendadas?)\b/.test(folded(text));
+
 /** O turno que pede a tarefa agendada: numa conversa, a mensagem; fora dela, o pedido. */
 const originOf = (request: RequestRecord) => (request.turnId ? `${request.id}:${request.turnId}` : request.id);
 

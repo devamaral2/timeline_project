@@ -133,3 +133,12 @@ tarefa agendada virou, em nenhuma execução.
 Ainda vão ao Hermes pedidos de agendamento perto da certeza mínima, alguns mudando de lado entre execuções ("dia 15 de
 cada mês, revisa minhas assinaturas", "me avisa todo dia meio-dia quantas calorias já comi", "agenda aí pra você"). E
 uma consulta piorou: "faz um relatório da minha semana agora" ia ao agente de consulta e passou a ir ao Hermes.
+
+Quem **cita "cron" ou "tarefa agendada"** não passa pelo roteador: o despacho manda a mensagem direto ao agente de
+agendamento, que ainda pode dizer que não é para criar (aí ela segue pelo JEV). O roteador ficava dividido quando a
+instrução criava registros ("uma cron que cria um evento de corrida" saiu `write` 0,51 e `schedule` 0,49, e foi ao
+Hermes sem criar nada). Medido no mesmo modelo, duas execuções por frase: 10 pedidos de criação que citam o nome deram
+18 de 20 tarefas criadas na hora certa (o outro, sem dizer se repete, recebeu a pergunta), 2 pedidos incompletos
+receberam a pergunta, e 12 mensagens que citam o nome sem pedir criação (consultar, mudar, apagar, executar) não criaram
+nada. As frases que não citam o nome, medidas de novo uma vez, ficaram como antes: 24 de 30 pedidos, nenhuma das 40
+negativas virou tarefa agendada.

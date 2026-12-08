@@ -9,7 +9,7 @@ import { askedAt, type DispatchRecord, type NewStep, type RequestRecord, type Re
 import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
 import { CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, type ConversationRoute, type DispatchRoute } from "./request-steps";
 import { formatNow } from "../agent/time";
-import type { SchedulingActions, SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
+import { namesScheduledTask, type SchedulingActions, type SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
 
 export interface RequestDispatcherOptions {
   /** A lista curta das entidades que o agente de escrita pode alterar. Sem ela, ele so cria ou busca por consulta. */
@@ -41,6 +41,9 @@ export interface RequestDispatcherOptions {
  * - `conversation_project` e `conversation_review`, so numa conversa (`chat`): o pedido e para pôr a propria conversa num
  *   projeto ou mandá-la para revisao. A API faz isso aqui mesmo e responde em texto, sem passo, sem Hermes e sem
  *   modelo (ADR 0026).
+ *
+ * O pedido que cita "cron" ou "tarefa agendada" vai ao agente de agendamento antes do JEV; se o agente disser que nao
+ * e para criar, segue o caminho daqui.
  *
  * Sem nenhum `yes`, o pedido e uma tarefa de agente e passa para a rota do Hermes. Um `yes` incerto, mais de um
  * `yes`, JEV fora do ar ou modo modelo indisponivel tambem vao ao Hermes, como fallback (ADR 0018). Um pedido
@@ -77,9 +80,10 @@ export class RequestDispatcher {
       return;
     }
 
-    // A resposta a uma pergunta do agendamento ("as 7h") o roteador nao reconheceria sozinha. Se a pessoa mudou de
-    // assunto, o agente diz e o pedido segue o caminho de sempre.
-    if (this.options.schedule && await this.awaitsScheduleReply(request)) {
+    // A resposta a uma pergunta do agendamento ("as 7h") o roteador nao reconheceria sozinha, e quem cita a cron ja
+    // disse o que quer. Se nao era para criar nada, o agente diz e o pedido segue o caminho de sempre.
+    if (this.options.schedule && !isScheduledRunKind(request.kind)
+      && (namesScheduledTask(request.prompt) || await this.awaitsScheduleReply(request))) {
       const reply = await this.options.schedule.reply(request, signal);
       if (reply) {
         await this.answerSchedule(request, { answers: {}, uncertain: [], route: "schedule" }, reply);

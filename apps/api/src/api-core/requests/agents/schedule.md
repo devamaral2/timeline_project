@@ -37,9 +37,10 @@ Responda SOMENTE com JSON neste formato, sem texto fora dele:
 }
 ```
 
-- `isSchedule`: `false` quando a mensagem não pede nem completa uma tarefa agendada (mudou de assunto, desistiu, pede outra coisa). Aí o resto vem `null`. Também é `false`, mesmo com dia e hora e mesmo depois de o assistente ter perguntado algo, o que é da própria pessoa: um lembrete do que ELA vai fazer ("me lembra de pagar o boleto sexta"), um compromisso ou uma rotina dela ("tenho aula toda terça às 19h", "natação sábado 8h"). Esses são registros da agenda, não trabalho da IA.
+- `isSchedule`: `false` quando a mensagem não pede nem completa uma tarefa agendada (mudou de assunto, desistiu, pede outra coisa). Aí o resto vem `null`. Também é `false`, mesmo com dia e hora e mesmo depois de o assistente ter perguntado algo, o que é da própria pessoa: um lembrete do que ELA vai fazer ("me lembra de pagar o boleto sexta"), um compromisso ou uma rotina dela ("tenho aula toda terça às 19h", "natação sábado 8h"). Esses são registros da agenda, não trabalho da IA. E é `false` para tudo o que trata de uma tarefa agendada que já existe (perguntar, mudar, pausar, apagar, executar) e para conversa ou pergunta sobre o que é uma cron.
+  Já quem pede para criar uma cron ou tarefa agendada que registra algo na agenda ("uma cron que toda noite cria um compromisso de academia") pede trabalho da IA: é `true`.
 - `name`: título curto e substantivo do que a IA vai fazer.
-- `instruction`: o que a IA deve fazer a cada vez, em frase completa, SEM a parte do horário e da repetição, com todos os detalhes que a pessoa deu.
+- `instruction`: o que a IA deve fazer a cada vez, em frase completa, SEM a parte do horário e da repetição, com todos os detalhes que a pessoa deu. O horário do que a IA vai criar (o do compromisso, o da tarefa) não é o da rotina: fica na instrução como a pessoa disse, sem duração nem fuso que ela não disse.
 - `project`: o nome do projeto que a pessoa citou; `null` se não citou.
 - `mode`: `once` (uma vez só), `repeat` (se repete) ou `cron` (só quando a repetição não cabe nos campos de `repeat`: intervalo em minutos, mais de um horário no dia, ou uma expressão que a pessoa escreveu). `null` se ela não disse quando.
 - `date`: `AAAA-MM-DD`. Em `once`, o dia pedido, calculado a partir de `Agora` ("amanhã", "daqui a três dias"). Em `repeat`, só quando ela disse a partir de quando.
