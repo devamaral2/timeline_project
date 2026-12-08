@@ -194,10 +194,12 @@ class ScheduledTaskFormViewModel
                     now = now,
                 )
             }
-            // O problema do agendamento já está na tela, sob os campos dele.
-            if (name.isEmpty() || description.isEmpty() || form.problemAt(now) != null) return
-
             val input = ScheduledTaskInput(name, description, form.project?.id?.ifEmpty { null }, form.schedule)
+            // O corpo já enviado vai de novo mesmo com o horário passado: se a resposta se perdeu, a chave a devolve.
+            val repeated = form.taskId == null && input == lastCreate
+            // O problema do agendamento já está na tela, sob os campos dele.
+            if (name.isEmpty() || description.isEmpty() || (!repeated && form.problemAt(now) != null)) return
+
             busy = true
             updateForm { it.copy(saving = true, failure = null) }
             viewModelScope.launch {

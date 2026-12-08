@@ -32,7 +32,7 @@ interface ScheduledTaskDetailViewProps {
   notice?: string | null;
 }
 
-const DELETE_WARNING = "As execuções vão junto, a que estiver em andamento é cancelada e nada mais roda.";
+const DELETE_WARNING = "As execuções vão junto e nada mais é agendado. A que estiver em andamento é cancelada, mas o que ela já começou ainda pode terminar.";
 
 /**
  * O detalhe da tarefa agendada: o status, "Executar agora", o agendamento, o que ela pede à IA e as execuções (as

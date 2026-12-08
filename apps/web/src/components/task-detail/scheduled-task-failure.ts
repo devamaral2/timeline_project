@@ -6,6 +6,7 @@ import { ApiRequestError } from "@/lib/api/client-request";
 const LIMIT_MESSAGE = `Você já tem ${MAX_ACTIVE_SCHEDULED_TASKS} tarefas agendadas ativas, o máximo permitido.`;
 const PENDING_MESSAGE = "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes.";
 const REFUSED_MESSAGE = "A API recusou alguma entrada. Confira os campos e tente de novo.";
+const SENT_MESSAGE = "O envio anterior pode ter criado a tarefa. Confira a lista de tarefas antes de tentar de novo.";
 const GONE_MESSAGE = "Esta tarefa já não existe. Ela foi apagada em outro lugar.";
 
 const MESSAGES = {
@@ -25,6 +26,8 @@ export function scheduledTaskFailure(cause: unknown, action: keyof typeof MESSAG
   // O 409 sem o código do teto é o da mesma `Idempotency-Key` ainda em andamento: o formulário guarda a chave.
   if (cause.kind === "conflict") return cause.code === SCHEDULED_LIMIT_CODE ? LIMIT_MESSAGE : PENDING_MESSAGE;
   if (cause.kind === "forbidden") return forbidden;
+  // O 422 é o da `Idempotency-Key` já gasta por outro corpo: a resposta do primeiro envio se perdeu.
+  if (cause.status === 422 && action === "create") return SENT_MESSAGE;
   if (cause.kind === "not_found" && action === "edit") return GONE_MESSAGE;
   return cause.kind === "invalid_input" ? REFUSED_MESSAGE : failed;
 }

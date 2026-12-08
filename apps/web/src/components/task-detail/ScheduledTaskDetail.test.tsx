@@ -136,6 +136,25 @@ describe("o detalhe da tarefa agendada", () => {
     expect(writes()).toHaveLength(0);
   });
 
+  it("com o agendamento sendo gravado o editor não muda", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+    fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
+    pickTime("Hora", "18:30");
+    let release = () => {};
+    net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (init?.method === "PUT") await new Promise<void>((resolve) => { release = resolve; });
+      return api.authedFetch(path, init);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar agendamento" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar agendamento" })).toBeDisabled());
+    pickTime("Hora", "20:00");
+
+    expect(fact("Quando")).toBe("Dias úteis · 18:30");
+    await act(async () => release());
+  });
+
   it("um agendamento que não vale não se salva, e a recusa da API deixa o editor aberto", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
@@ -169,7 +188,7 @@ describe("o detalhe da tarefa agendada", () => {
 
     chooseAction("Excluir");
     const dialog = screen.getByRole("alertdialog", { name: "Excluir tarefa agendada" });
-    expect(dialog).toHaveTextContent("As execuções vão junto, a que estiver em andamento é cancelada e nada mais roda.");
+    expect(dialog).toHaveTextContent("As execuções vão junto e nada mais é agendado. A que estiver em andamento é cancelada, mas o que ela já começou ainda pode terminar.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
     expect(writes()).toHaveLength(0);
 
