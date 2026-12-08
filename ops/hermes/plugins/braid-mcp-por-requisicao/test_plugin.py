@@ -1,5 +1,7 @@
 """`pnpm hermes:plugin:test`. Sem o Hermes: um registro falso e dois MCPs de mentira em portas livres."""
 
+import hashlib
+import hmac
 import importlib.util
 import json
 import os
@@ -13,16 +15,18 @@ plugin = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(plugin)
 
 TOKEN = "t" * 40
+DEV_TOKEN = "d" * 40
 # O mesmo exemplo de `hermes.client.test.ts`: a API assina, o plugin confere.
 VECTOR_URL = "http://host.docker.internal:3912/mcp"
 VECTOR_SIGNATURE = "ad81da1b8525d4ca51a45a42aa9a4eb116b0aa0f5c491fa0ea2d7ed179755d2f"
 
 
-def marker(url, token=TOKEN):
-    import hashlib
-    import hmac
+def signature(url, token):
+    return hmac.new(token.encode(), url.encode(), hashlib.sha256).hexdigest()
 
-    return f'<braid-mcp url="{url}" sig="{hmac.new(token.encode(), url.encode(), hashlib.sha256).hexdigest()}"/>'
+
+def marker(url, token=TOKEN):
+    return f'<braid-mcp url="{url}" sig="{signature(url, token)}"/>'
 
 
 class FakeMcp:
@@ -66,6 +70,7 @@ class FakeRegistry:
 class PluginTest(unittest.TestCase):
     def setUp(self):
         os.environ["MCP_TOKEN"] = TOKEN
+        os.environ["BRAID_DEV_MCP_TOKEN"] = DEV_TOKEN
         plugin._routes.clear()
         self.registry = FakeRegistry()
         plugin.install(self.registry)
@@ -135,7 +140,23 @@ class PluginTest(unittest.TestCase):
         self.assertEqual(self.call(None, task_id="default"), {"result": "mcp do config.yaml"})
 
     def test_aceita_a_assinatura_que_a_api_gera(self):
-        self.assertEqual(plugin._verified_url(VECTOR_URL, VECTOR_SIGNATURE), VECTOR_URL)
+        self.assertEqual(plugin._verified_route(VECTOR_URL, VECTOR_SIGNATURE), (VECTOR_URL, TOKEN))
+
+    def test_a_chave_de_desenvolvimento_vale_so_para_a_tailnet_e_vai_como_bearer(self):
+        url = "http://100.74.223.111:3903/mcp"
+        self.assertEqual(plugin._verified_route(url, signature(url, DEV_TOKEN)), (url, DEV_TOKEN))
+        for outside in (self.first.url, "http://mcp.braid.svc.cluster.local:3003/mcp", "http://100.74.223.111@evil.test/mcp"):
+            self.assertIs(plugin._verified_route(outside, signature(outside, DEV_TOKEN)), plugin.INVALID, outside)
+
+    def test_o_token_do_proprio_hermes_nao_sai_para_a_tailnet(self):
+        url = "http://100.74.223.111:3903/mcp"
+        self.assertIs(plugin._verified_route(url, signature(url, TOKEN)), plugin.INVALID)
+
+    def test_sem_a_chave_de_desenvolvimento_o_pedido_da_tailnet_e_bloqueado(self):
+        del os.environ["BRAID_DEV_MCP_TOKEN"]
+        self.turn("a", marker("http://100.74.223.111:3903/mcp", DEV_TOKEN))
+        self.assertIn("assinatura", self.call("a")["error"])
+        self.assertEqual(self.registry.static_calls, [])
 
     def test_instalar_de_novo_nao_empilha(self):
         plugin.install(self.registry)

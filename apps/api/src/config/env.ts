@@ -1,3 +1,4 @@
+import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { z } from "zod";
 
@@ -21,6 +22,9 @@ const serverSchema = z.object({
   AI_AUTOMATION: z.enum(["off", "on"]).default("off"),
   HERMES_URL: z.string().url().default("http://127.0.0.1:8642"),
   HERMES_API_KEY: z.string().min(1).optional(),
+  // Qual Hermes a worktree chama (ADR 0033): `local` e o container do computador; `producao` e o da VPS, pelo tunel.
+  // Nos dois casos a chave e `HERMES_API_KEY`. Em producao a API ignora isto.
+  HERMES_TARGET: z.enum(["local", "producao"]).default("local"),
   // Dono da configuracao editavel do agente (ADR 0004). Sem valor, ninguem altera a configuracao.
   AGENT_CONFIG_OWNER_USER_ID: z.string().min(1).optional(),
   // Pasta de skills e agentes compartilhada com o Hermes (ADR 0005). Sem valor, vale o padrao de fabrica.
@@ -32,8 +36,8 @@ const serverSchema = z.object({
   // O MCP da agenda (apps/mcp), pelo qual o modelo le, cria e edita as entidades do dono. Sem o token, o modelo so
   // conversa. Sem a URL, vale a porta local do MCP (`MCP_PORT`).
   MCP_URL: z.string().url().optional(),
-  // O endereco do MCP que cada pedido ao Hermes leva consigo, visto de dentro do container dele. So existe em
-  // desenvolvimento com o Hermes local; em producao o `config.yaml` do Hermes aponta para o unico MCP.
+  // O endereco do MCP que cada pedido ao Hermes leva consigo, visto de onde o Hermes roda (ADR 0033): dentro do
+  // cluster, dentro do Docker local ou pela tailnet.
   HERMES_MCP_URL: z.string().url().optional(),
   MCP_TOKEN: z.string().min(32).optional(),
   // O dono que o MCP representa: so ele usa o modo modelo enquanto as ferramentas da agenda estao ligadas.
@@ -51,8 +55,14 @@ function orUndefined(value: string | undefined): string | undefined {
   return value === "" ? undefined : value;
 }
 
-export function getServerEnv(source?: Record<string, string | undefined>): ServerEnv {
+export function getServerEnv(
+  source?: Record<string, string | undefined>,
+  tailnetAddress: () => string | undefined = tailscaleAddress,
+): ServerEnv {
   const read = (key: keyof ServerEnv) => orUndefined(source?.[key] ?? process.env[key]);
+  const nodeEnv = source?.NODE_ENV ?? process.env.NODE_ENV;
+  const mcpPort = orUndefined(source?.MCP_PORT ?? process.env.MCP_PORT);
+  const productionHermes = read("HERMES_TARGET") === "producao" && nodeEnv !== "production";
 
   return serverSchema.parse({
     API_PORT: read("API_PORT"),
@@ -64,18 +74,17 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     OPENROUTER_PROCESS_MODEL: read("OPENROUTER_PROCESS_MODEL"),
     OPENROUTER_PROCESS_REASONING: read("OPENROUTER_PROCESS_REASONING"),
     AI_AUTOMATION: read("AI_AUTOMATION"),
-    HERMES_URL: read("HERMES_URL"),
+    HERMES_TARGET: read("HERMES_TARGET"),
+    HERMES_URL: productionHermes ? PRODUCTION_HERMES_TUNNEL_URL : read("HERMES_URL"),
     HERMES_API_KEY: read("HERMES_API_KEY"),
     AGENT_CONFIG_OWNER_USER_ID: read("AGENT_CONFIG_OWNER_USER_ID"),
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
-    MCP_URL: read("MCP_URL") ?? localMcpUrl(orUndefined(source?.MCP_PORT ?? process.env.MCP_PORT)),
-    HERMES_MCP_URL: read("HERMES_MCP_URL") ?? devHermesMcpUrl({
-      nodeEnv: source?.NODE_ENV ?? process.env.NODE_ENV,
-      hermesUrl: read("HERMES_URL"),
-      mcpPort: orUndefined(source?.MCP_PORT ?? process.env.MCP_PORT),
-    }),
+    MCP_URL: read("MCP_URL") ?? localMcpUrl(mcpPort),
+    HERMES_MCP_URL: read("HERMES_MCP_URL") ?? (productionHermes
+      ? tailnetMcpUrl(tailnetAddress(), mcpPort)
+      : hermesMcpUrl({ nodeEnv, hermesUrl: read("HERMES_URL"), clusterMcpUrl: read("MCP_URL"), mcpPort })),
     MCP_TOKEN: read("MCP_TOKEN"),
     MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
   });
@@ -89,15 +98,43 @@ function localMcpUrl(port: string | undefined): string {
   return `http://127.0.0.1:${port ?? DEFAULT_MCP_PORT}/mcp`;
 }
 
+/** A ponta local do tunel ate a API do Hermes de producao (`ops/local/hermes-api-tunnel.service`). */
+const PRODUCTION_HERMES_TUNNEL_URL = "http://127.0.0.1:18642";
+
 /**
- * Um Hermes no loopback e o container local, um so para todas as worktrees: cada pedido precisa dizer qual MCP usar,
- * e do container o computador se chama `host.docker.internal`. Em producao, ou com um Hermes em outro endereco, nada.
+ * Um Hermes no cluster usa o MCP do cluster. Um Hermes no loopback, fora de producao, e o container local, um so
+ * para todas as worktrees: de dentro dele o computador se chama `host.docker.internal`. Em outro endereco, nada.
  */
-function devHermesMcpUrl(input: { nodeEnv?: string; hermesUrl?: string; mcpPort?: string }): string | undefined {
-  if (input.nodeEnv === "production") return undefined;
+function hermesMcpUrl(input: { nodeEnv?: string; hermesUrl?: string; clusterMcpUrl?: string; mcpPort?: string }): string | undefined {
   const hermes = input.hermesUrl ?? "http://127.0.0.1:8642";
-  if (!URL.canParse(hermes) || !["127.0.0.1", "localhost", "[::1]"].includes(new URL(hermes).hostname)) return undefined;
+  if (!URL.canParse(hermes)) return undefined;
+  const { hostname } = new URL(hermes);
+  if (hostname.endsWith(".svc.cluster.local")) return input.clusterMcpUrl;
+  if (input.nodeEnv === "production" || !["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return undefined;
   return `http://host.docker.internal:${input.mcpPort ?? DEFAULT_MCP_PORT}/mcp`;
+}
+
+/** O MCP desta worktree visto do Hermes de producao. Sem o Tailscale, nada: `hermesMcpTarget` barra o cliente. */
+function tailnetMcpUrl(address: string | undefined, mcpPort: string | undefined): string | undefined {
+  return address ? `http://${address}:${mcpPort ?? DEFAULT_MCP_PORT}/mcp` : undefined;
+}
+
+/**
+ * O MCP que o cliente do Hermes manda em cada pedido. Para o Hermes de producao ele e obrigatorio: um pedido sem a
+ * linha gravaria na agenda de producao, entao a API nao monta o cliente.
+ */
+export function hermesMcpTarget(env: ServerEnv): { url: string; token: string } | undefined {
+  if (env.HERMES_MCP_URL && env.MCP_TOKEN) return { url: env.HERMES_MCP_URL, token: env.MCP_TOKEN };
+  if (env.HERMES_TARGET !== "producao") return undefined;
+  throw new Error(
+    env.MCP_TOKEN
+      ? "HERMES_TARGET=producao precisa do Tailscale ligado (interface tailscale0)."
+      : "HERMES_TARGET=producao precisa do MCP_TOKEN, que assina o MCP desta worktree.",
+  );
+}
+
+function tailscaleAddress(): string | undefined {
+  return networkInterfaces().tailscale0?.find((address) => address.family === "IPv4")?.address;
 }
 
 /**

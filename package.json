@@ -48,6 +48,7 @@
     "hermes:setup": "cross-env ONEPASSWORD_SCOPE=hermes-runtime node scripts/onepassword/exec.mjs docker compose -f infra/docker-compose.hermes.yml run --rm hermes setup",
     "hermes:logs": "docker logs -f braid-hermes",
     "hermes:mcp-plugin": "bash scripts/hermes/install-mcp-plugin.sh",
+    "hermes:producao:setup": "bash scripts/hermes/setup-producao-dev.sh",
     "hermes:plugin:test": "python3 -m unittest discover -s ops/hermes/plugins/braid-mcp-por-requisicao",
     "hermes:down": "cross-env ONEPASSWORD_SCOPE=hermes-runtime node scripts/onepassword/exec.mjs docker compose -f infra/docker-compose.hermes.yml down",
     "app:open": "bash scripts/worktree/open-app.sh",

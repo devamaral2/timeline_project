@@ -37,7 +37,7 @@ import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrou
 import { OpenRouterTaskCommandParsingGateway } from "../api-core/tasks/gateways/openrouter-task-command-parsing.gateway";
 import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service";
 import { TRANSCRIPTION_FORMAT_JOB, type TranscriptionRequests } from "../api-core/transcription/transcription-requests";
-import type { ServerEnv } from "../config/env";
+import { hermesMcpTarget, type ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
@@ -194,7 +194,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
         ? new HermesClient({
             url: env.HERMES_URL,
             apiKey: env.HERMES_API_KEY,
-            ...(env.HERMES_MCP_URL && env.MCP_TOKEN ? { mcp: { url: env.HERMES_MCP_URL, token: env.MCP_TOKEN } } : {}),
+            mcp: hermesMcpTarget(env),
           })
         : undefined,
     ),

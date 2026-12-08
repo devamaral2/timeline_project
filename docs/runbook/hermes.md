@@ -233,8 +233,9 @@ O comando copia o plugin para o volume, liga-o, põe a `url` do `config.yaml` na
 **reinicia o `braid-hermes`**, interrompendo o que estiver rodando. Testes do plugin, sem o Hermes:
 `pnpm hermes:plugin:test`.
 
-- A API só manda a URL com o Hermes no loopback e fora de produção (`HERMES_MCP_URL` a troca, se precisar). Na VPS
-  nada muda.
+- A API manda a URL com o Hermes no loopback (fora de produção) e com o Hermes no cluster, onde vai o `MCP_URL` do
+  Deployment (`HERMES_MCP_URL` a troca, se precisar). Para apontar uma worktree ao Hermes de produção, veja
+  [hermes-producao-no-desenvolvimento.md](./hermes-producao-no-desenvolvimento.md).
 - Se o MCP da URL não responder, a ferramenta devolve erro: **nunca** cai no MCP do `config.yaml`. Um pedido sem URL
   (o Hermes usado por fora do app) segue para o `config.yaml`.
 - A **lista** de ferramentas e os esquemas delas continuam vindo do MCP do `config.yaml`: ele precisa estar no ar, e
