@@ -55,5 +55,13 @@ fun statusPatch(
             },
     )
 
-/** Há tarefa de agente na fila, executando ou aguardando você? Só ela faz a lista se reler sozinha; tarefa de pessoa nunca conta. */
-fun hasOpenAgentTask(cards: List<TaskCard>): Boolean = cards.any { it.actor == TaskActor.Agent && isOpenAgentStatus(it.status) }
+/** A agendada que espera o horário (nunca rodou, ou entre uma vez e outra): nada dela está em andamento. */
+fun isAwaitingSchedule(card: TaskCard): Boolean =
+    card.kind == TaskKind.Cron && (card.status == TaskStatus.Preparing || card.status == TaskStatus.Queued)
+
+/**
+ * Há tarefa de agente na fila, executando ou aguardando você? Só ela faz a lista se reler a cada intervalo curto; tarefa de
+ * pessoa nunca conta, nem a agendada que só aguarda o horário.
+ */
+fun hasOpenAgentTask(cards: List<TaskCard>): Boolean =
+    cards.any { it.actor == TaskActor.Agent && isOpenAgentStatus(it.status) && !isAwaitingSchedule(it) }

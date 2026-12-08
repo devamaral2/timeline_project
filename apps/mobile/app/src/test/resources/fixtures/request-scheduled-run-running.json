@@ -1,0 +1,21 @@
+{
+  "id": "run-new",
+  "kind": "cron_run",
+  "route": "steps",
+  "status": "running",
+  "title": "Resumo da manhã",
+  "project": {
+    "id": "project-skills",
+    "name": "agent-skills",
+    "personal": false,
+    "glyph": "cluster",
+    "hue": 338,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T10:00:00.000Z",
+  "updatedAt": "2026-09-14T10:00:10.000Z",
+  "text": "Resuma os e-mails que chegaram desde ontem.",
+  "steps": [],
+  "entities": [],
+  "progress": "Lendo os e-mails…"
+}

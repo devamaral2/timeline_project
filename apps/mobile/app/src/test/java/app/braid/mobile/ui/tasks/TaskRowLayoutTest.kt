@@ -2,6 +2,9 @@ package app.braid.mobile.ui.tasks
 
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.task.Schedule
+import app.braid.mobile.domain.task.ScheduleFrequency
+import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
@@ -114,6 +117,38 @@ class TaskRowLayoutTest {
 
         assertEquals("Claude (local)", local.routeName)
         assertNull(plain.routeName)
+    }
+
+    @Test
+    fun `a scheduled task row has no when and says its status and rule on the second line`() {
+        val schedule =
+            Schedule(
+                mode = ScheduleMode.Repeat,
+                date = "2026-09-01",
+                time = "07:00",
+                frequency = ScheduleFrequency.Daily,
+                interval = 1,
+                weekdays = 0,
+                monthDay = 1,
+                expression = "",
+                timeZone = "America/Sao_Paulo",
+            )
+        val cron = agentCard(kind = TaskKind.Cron, status = TaskStatus.Queued, withTimes = true).copy(schedule = schedule)
+
+        val layout = taskRowLayout(cron, now)
+
+        assertNull(layout.whenText)
+        assertEquals("Aguardando próxima execução", layout.scheduledStatus)
+        assertEquals("Todo dia · 07:00", layout.scheduleText)
+        assertEquals(TaskStatus.Queued, layout.agentStatus)
+    }
+
+    @Test
+    fun `any other row has no scheduled status and no rule`() {
+        val layout = taskRowLayout(agentCard(), now)
+
+        assertNull(layout.scheduledStatus)
+        assertNull(layout.scheduleText)
     }
 
     @Test

@@ -1,0 +1,37 @@
+{
+  "id": "task-cron",
+  "actor": "agent",
+  "kind": "cron",
+  "status": "preparing",
+  "priority": "medium",
+  "name": "Resumo da manhã",
+  "description": "Resuma os e-mails que chegaram desde ontem.",
+  "project": {
+    "id": "project-skills",
+    "name": "agent-skills",
+    "personal": false,
+    "glyph": "cluster",
+    "hue": 338,
+    "glyphChosen": false
+  },
+  "longRunning": false,
+  "notifyOffsetsMinutes": [],
+  "tags": [],
+  "artifactTypes": [],
+  "revision": 1,
+  "createdAt": "2026-09-01T12:00:00.000Z",
+  "updatedAt": "2026-09-01T12:00:00.000Z",
+  "schedule": {
+    "mode": "repeat",
+    "date": "2026-09-01",
+    "time": "07:00",
+    "frequency": "daily",
+    "interval": 1,
+    "weekdays": 62,
+    "monthDay": 1,
+    "expression": "0 7 * * 1-5",
+    "timeZone": "America/Sao_Paulo"
+  },
+  "nextRunAt": "2026-09-15T10:00:00.000Z",
+  "runs": []
+}

@@ -2439,23 +2439,23 @@
       },
       {
         "id": "cron-completed",
-        "drawer": "continuous"
+        "drawer": "ended"
       },
       {
         "id": "cron-interrupted",
-        "drawer": "continuous"
+        "drawer": "ended"
       },
       {
         "id": "cron-failed",
-        "drawer": "continuous"
+        "drawer": "ended"
       },
       {
         "id": "cron-cancelled",
-        "drawer": "continuous"
+        "drawer": "ended"
       },
       {
         "id": "cron-rolled_back",
-        "drawer": "continuous"
+        "drawer": "ended"
       },
       {
         "id": "cron-run-preparing",
@@ -3113,8 +3113,7 @@
         "title": "Contínuas",
         "collapsedByDefault": false,
         "ids": [
-          "pe-long",
-          "ag-cron"
+          "pe-long"
         ]
       },
       {
@@ -3133,6 +3132,7 @@
         "ids": [
           "pe-done",
           "pe-cancel",
+          "ag-cron",
           "ag-reviewed",
           "ag-failed"
         ]
@@ -3179,9 +3179,9 @@
     },
     "drawers": [
       {
-        "key": "continuous",
-        "title": "Contínuas",
-        "collapsedByDefault": false,
+        "key": "ended",
+        "title": "Finalizadas",
+        "collapsedByDefault": true,
         "ids": [
           "ag-cron"
         ]
@@ -3260,8 +3260,7 @@
           "title": "Contínuas",
           "collapsedByDefault": false,
           "ids": [
-            "pe-long",
-            "ag-cron"
+            "pe-long"
           ]
         },
         {
@@ -3280,6 +3279,7 @@
           "ids": [
             "pe-done",
             "pe-cancel",
+            "ag-cron",
             "ag-reviewed",
             "ag-failed"
           ]
@@ -3356,8 +3356,7 @@
           "title": "Contínuas",
           "collapsedByDefault": false,
           "ids": [
-            "pe-long",
-            "ag-cron"
+            "pe-long"
           ]
         },
         {
@@ -3377,6 +3376,7 @@
           "ids": [
             "pe-done",
             "pe-cancel",
+            "ag-cron",
             "ag-reviewed",
             "ag-failed"
           ]
@@ -3453,8 +3453,7 @@
           "title": "Contínuas",
           "collapsedByDefault": false,
           "ids": [
-            "pe-long",
-            "ag-cron"
+            "pe-long"
           ]
         },
         {
@@ -3474,6 +3473,7 @@
             "pe-done",
             "pe-cancel",
             "ag-review",
+            "ag-cron",
             "ag-reviewed",
             "ag-failed"
           ]

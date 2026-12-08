@@ -8,6 +8,9 @@ import kotlinx.coroutines.launch
 /** De quanto em quanto tempo se relê o pedido do agente aberto: no detalhe da tarefa, nas listas e nas barras de edição. */
 const val AGENT_POLL_MS = 3_000L
 
+/** A tela que só espera o horário de uma tarefa agendada se relê sem pressa, o bastante para notar que ela disparou. */
+const val SCHEDULED_IDLE_POLL_MS = 30_000L
+
 /** O chat acompanha o pedido a cada 1 s, como o web (os 3 s valem para o detalhe e as listas). */
 const val CHAT_POLL_MS = 1_000L
 

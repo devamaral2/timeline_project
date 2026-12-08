@@ -117,6 +117,11 @@ fun TaskDetailPage(
         DeployTaskPage(onBack = onBack)
         return
     }
+    // A tarefa agendada não é um pedido: o detalhe dela lê o agendamento e as execuções, antes do ramo de agente.
+    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Cron) {
+        ScheduledTaskPage(onBack = onBack, onOpenTask = onOpenTask, onOpenProject = onOpenProject)
+        return
+    }
     // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
     if ((state as? TaskDetailUiState.Content)?.task?.actor == TaskActor.Agent) {
         AgentTaskPage(
