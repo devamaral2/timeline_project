@@ -108,6 +108,10 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "task_tags",
       "task_task_relation",
       "tasks",
+      "whatsapp_auth",
+      "whatsapp_bridge",
+      "whatsapp_chats",
+      "whatsapp_messages",
     ]);
   });
 

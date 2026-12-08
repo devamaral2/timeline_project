@@ -48,6 +48,14 @@ const serverSchema = z.object({
   // `~/Documents/projects` quando existe, senao a pasta pessoal).
   BRAID_CLAUDE_EXECUTABLE: z.string().min(1).default("claude"),
   BRAID_CLAUDE_CWD: z.string().min(1).optional(),
+  // O dono das integracoes (e-mail, WhatsApp): so ele ve e pareia a ponte do WhatsApp e recebe o aviso da queda (ADR 0038).
+  AGENT_OWNER_USER_ID: z.string().min(1).optional(),
+  // A ponte do WhatsApp (ADR 0038): uma conexao Baileys so de leitura, dentro da API, uma por ambiente. Desligada por
+  // padrao. Cada banco pareado e outro aparelho conectado ao WhatsApp do dono: ligue so no ambiente que precisa.
+  // Sem diferenciar maiusculas; um valor que nao e nenhum dos dois desliga, em vez de impedir a API de subir.
+  WHATSAPP_BRIDGE: z.preprocess((value) => (typeof value === "string" ? value.trim().toLowerCase() : value), z.enum(["off", "on"]).catch("off")).default("off"),
+  // Quantos dias o texto das mensagens recebidas fica guardado (1 a 30).
+  WHATSAPP_RETENTION_DAYS: z.coerce.number().int().min(1).max(30).catch(7).default(7),
   NODE_ENV: z.string().optional(),
 });
 
@@ -92,6 +100,9 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
+    AGENT_OWNER_USER_ID: read("AGENT_OWNER_USER_ID"),
+    WHATSAPP_BRIDGE: read("WHATSAPP_BRIDGE"),
+    WHATSAPP_RETENTION_DAYS: read("WHATSAPP_RETENTION_DAYS"),
     NODE_ENV: read("NODE_ENV"),
   });
 }

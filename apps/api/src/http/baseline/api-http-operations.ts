@@ -90,6 +90,8 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/config/backups", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/restore", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/edit-request", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/whatsapp", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/ai/whatsapp/pairing", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
 ] as const;
 
 /** As duas rotas de documentação; nenhuma delas passa por autenticação. */

@@ -34,3 +34,4 @@ export type * from "./recurrences/recurrence.dto";
 export type * from "./agent/agent-trace.dto";
 export type * from "./agent/request.dto";
 export type * from "./agent/model.dto";
+export type * from "./agent/whatsapp-bridge.dto";
