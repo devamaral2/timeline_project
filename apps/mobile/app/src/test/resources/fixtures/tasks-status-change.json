@@ -602,6 +602,72 @@
       "open": false
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "preparing",
+      "open": false
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "queued",
+      "open": false
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "starting",
+      "open": true
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "running",
+      "open": true
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "waiting",
+      "open": true
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "awaiting_transcription",
+      "open": true
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "completed",
+      "open": false
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "interrupted",
+      "open": false
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "failed",
+      "open": false
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "cancelled",
+      "open": false
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "status": "rolled_back",
+      "open": false
+    },
+    {
       "actor": "human",
       "status": "todo",
       "open": false

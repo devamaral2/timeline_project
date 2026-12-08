@@ -254,7 +254,43 @@ class ScheduledTaskViewModelTest {
         }
 
     @Test
-    fun `it re-reads every 3 seconds while a run is open and the screen is visible, and stops when it ends`() =
+    fun `waiting for the scheduled time, it re-reads every 30 seconds and only while visible`() =
+        runTest {
+            serve()
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            val before = reads(schedulePath)
+
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals("not visible, no polling", before, reads(schedulePath))
+
+            viewModel.setVisible(true)
+            advanceTimeBy(29_999)
+            runCurrent()
+            assertEquals(before, reads(schedulePath))
+            advanceTimeBy(1)
+            runCurrent()
+            awaitReads(schedulePath, before + 1)
+        }
+
+    @Test
+    fun `without a next time and without an open run, nothing is re-read`() =
+        runTest {
+            serve("scheduled-task-ended")
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.loaded()
+            val before = reads(schedulePath)
+
+            advanceTimeBy(120_000)
+            runCurrent()
+
+            assertEquals(before, reads(schedulePath))
+        }
+
+    @Test
+    fun `it re-reads every 3 seconds while a run is open and the screen is visible, and slows down when it ends`() =
         runTest {
             serve("scheduled-task-running")
             val viewModel = newViewModel()
@@ -271,7 +307,7 @@ class ScheduledTaskViewModelTest {
             runCurrent()
             val ended = viewModel.until { !it.busy }
             val after = reads(schedulePath)
-            advanceTimeBy(60_000)
+            advanceTimeBy(3_000)
             runCurrent()
 
             assertEquals(TaskStatus.Queued, ended.status)

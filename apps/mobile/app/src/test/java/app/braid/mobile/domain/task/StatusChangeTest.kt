@@ -80,10 +80,12 @@ class StatusChangeTest {
             val case = entry.jsonObject
             val actor = if (case.getValue("actor").jsonPrimitive.content == "agent") TaskActor.Agent else TaskActor.Human
             val status = statusOf(case.getValue("status"))
+            val scheduled = case["kind"]?.jsonPrimitive?.content == "cron"
+            val kind = if (scheduled) TaskKind.Cron else TaskKind.Common
 
-            val open = hasOpenAgentTask(listOf(card(actor = actor, status = status)))
+            val open = hasOpenAgentTask(listOf(card(actor = actor, status = status).copy(kind = kind)))
 
-            assertEquals("${actor.name} ${status?.code}", case.getValue("open").jsonPrimitive.boolean, open)
+            assertEquals("${actor.name} ${kind.name} ${status?.code}", case.getValue("open").jsonPrimitive.boolean, open)
         }
     }
 }

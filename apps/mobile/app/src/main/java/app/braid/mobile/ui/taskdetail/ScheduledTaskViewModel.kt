@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
 import app.braid.mobile.domain.task.RunAlreadyOpenException
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledRun
@@ -66,6 +67,9 @@ sealed interface ScheduledTaskUiState {
 
         val running: Boolean get() = status == TaskStatus.Running || runs.any { isOpenAgentStatus(it.status) }
 
+        /** Nada em execução, mas há um horário marcado: ela pode disparar a qualquer momento. */
+        val awaitsSchedule: Boolean get() = !running && scheduled?.nextRunAt != null
+
         /** "Executar agora" desligado e escrito "Executando…". */
         val busy: Boolean get() = running || starting
 
@@ -79,8 +83,9 @@ sealed interface ScheduledTaskUiState {
 }
 
 /**
- * O detalhe da tarefa agendada: a tarefa, o agendamento com as execuções, "Executar agora" e, enquanto há uma execução
- * aberta e a tela está à vista, a releitura a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS].
+ * O detalhe da tarefa agendada: a tarefa, o agendamento com as execuções, "Executar agora" e, com a tela à vista, a
+ * releitura a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS] durante uma execução e a cada [SCHEDULED_IDLE_POLL_MS]
+ * enquanto só há um horário marcado.
  */
 @HiltViewModel
 class ScheduledTaskViewModel
@@ -96,7 +101,8 @@ class ScheduledTaskViewModel
         val state: StateFlow<ScheduledTaskUiState> = mutableState.asStateFlow()
         private var visible = false
         private var left = false
-        private val polling = PollingLoop(viewModelScope)
+        private val busyPolling = PollingLoop(viewModelScope)
+        private val idlePolling = PollingLoop(viewModelScope, SCHEDULED_IDLE_POLL_MS)
 
         /**
          * A chave do "Executar agora" desta tela. Fica até a API responder, para repetir sem duplicar, e muda depois: a
@@ -216,8 +222,10 @@ class ScheduledTaskViewModel
             return read
         }
 
+        /** Em execução, relê a cada intervalo curto; aguardando um horário marcado, sem pressa, para notar que ele disparou. */
         private fun syncPolling() {
-            polling.sync(active = { visible && current()?.running == true }) { readSchedule() }
+            busyPolling.sync(active = { visible && current()?.running == true }) { readSchedule() }
+            idlePolling.sync(active = { visible && current()?.awaitsSchedule == true }) { readSchedule() }
         }
 
         private fun current(): ScheduledTaskUiState.Content? = mutableState.value as? ScheduledTaskUiState.Content

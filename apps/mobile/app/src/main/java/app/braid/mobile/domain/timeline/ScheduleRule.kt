@@ -36,7 +36,7 @@ private class CronFields(
 
 // `[0-9]` e não `\d`: no Android o `\d` aceita dígitos de outras escritas, e o do JavaScript não.
 private val CRON_PART = Regex("""^(?:(\*)|([0-9]+)(?:-([0-9]+))?)(?:/([0-9]+))?$""")
-private val SPACES = Regex("""[\s\p{Z}﻿]+""")
+private val SPACES = Regex("""[\s\p{Z}\x{FEFF}]+""")
 private val CLOCK = Regex("""^([01][0-9]|2[0-3]):[0-5][0-9]$""")
 private val DAY_KEY = Regex("""^[0-9]{4}-[0-9]{2}-[0-9]{2}$""")
 

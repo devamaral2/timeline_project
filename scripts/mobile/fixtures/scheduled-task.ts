@@ -197,6 +197,10 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     "scheduled-task": scheduled({}),
     "scheduled-task-new": scheduled({ status: "preparing", runs: [] }),
     "scheduled-task-running": scheduled({ status: "running", runs: [OPEN_RUN, ...runs] }),
+    // A de uma única vez que já disparou: sem próximo horário.
+    "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),
+    "task-list-scheduled-waiting": [card({ id: "task-cron", name: "Resumo da manhã", status: "queued", schedule: base })],
+    "task-list-scheduled-running": [card({ id: "task-cron", name: "Resumo da manhã", status: "running", schedule: base })],
     "scheduled-run-started": { runId: "run-open" },
     "request-scheduled-run": runRequest({
       message: answer,

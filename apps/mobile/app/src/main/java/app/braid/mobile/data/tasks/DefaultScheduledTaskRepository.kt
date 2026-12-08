@@ -19,6 +19,7 @@ data class ScheduledTaskDto(
     val status: String? = null,
     val schedule: ScheduleDto,
     val runs: List<ScheduledRunDto> = emptyList(),
+    val nextRunAt: String? = null,
 )
 
 @Serializable
@@ -47,6 +48,7 @@ fun ScheduledTaskDto.toDomain() =
                     finishedAt = run.finishedAt?.let { OffsetDateTime.parse(it).toInstant() },
                 )
             },
+        nextRunAt = nextRunAt?.let { OffsetDateTime.parse(it).toInstant() },
     )
 
 class DefaultScheduledTaskRepository

@@ -42,6 +42,8 @@ data class ScheduledTask(
     /** `null` quando o app não entende o agendamento que a API mandou. */
     val schedule: Schedule?,
     val runs: List<ScheduledRun>,
+    /** O próximo horário marcado; `null` quando não há mais nenhum. */
+    val nextRunAt: Instant? = null,
 )
 
 /** Quanto a execução durou: "42 s", "3 min". Sem o começo e o fim, nada. */
