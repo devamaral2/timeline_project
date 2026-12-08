@@ -69,6 +69,20 @@ test("numa conversa o Hermes recebe o id dela como contexto, fora do texto da pe
   expect(request?.context).toBeUndefined();
 });
 
+test("numa execucao agendada o Hermes e avisado de que nao agenda nada; numa conversa, de como agendar", async () => {
+  const { hermes, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  store.seed({ id: "01RUN", prompt: "resuma meus e-mails", kind: "cron_run", route: "hermes", status: "queued" });
+  store.seed({ id: "01CHAT", prompt: "oi", kind: "chat", route: "hermes", status: "queued", turnId: "t1" });
+
+  await run("01RUN");
+  await run("01CHAT");
+
+  const [execution, chat] = (hermes?.chat.mock.calls ?? []).map(([input]) => input.context);
+  expect(execution).toContain("execução de uma tarefa agendada");
+  expect(execution).toContain("Não crie, altere nem exclua tarefas agendadas");
+  expect(chat).toContain("create_scheduled_task");
+});
+
 test("o rastro e escrito no progresso no maximo uma vez por intervalo, e uma escrita que falha nao quebra o turno", async () => {
   const { store, progress, run } = setup(async (input) => {
     for (let index = 0; index < 5; index += 1) input.onTrace?.(trace("running"));

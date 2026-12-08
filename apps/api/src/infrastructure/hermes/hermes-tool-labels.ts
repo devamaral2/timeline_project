@@ -20,6 +20,7 @@ const MCP_LABELS: Record<string, string> = {
   create_task: "Criou uma tarefa",
   create_artifact: "Criou um artefato",
   create_recurrence: "Criou uma recorrência",
+  create_scheduled_task: "Criou uma tarefa agendada",
   update_task: "Editou uma tarefa",
   update_artifact: "Editou um artefato",
   update_recurrence: "Editou uma recorrência",

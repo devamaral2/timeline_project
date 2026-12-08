@@ -32,7 +32,7 @@ export type ScheduledApi = Awaited<ReturnType<typeof startScheduledApi>>;
 /** `clock` e o relogio da API para o agendamento; sem valor, o de verdade. */
 export async function startScheduledApi(options: { clock?: () => Date } = {}) {
   /** O que a IA simulada responde: o destino que o JEV escolhe e o que o agente de escrita devolve. */
-  const ai: { route: "write" | "none"; entity: Record<string, unknown> } = {
+  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown> } = {
     route: "write",
     entity: { ...NOTHING, tasks: [{ ...NEW_TASK, name: "Pagar o aluguel" }] },
   };
@@ -139,6 +139,11 @@ export async function startScheduledApi(options: { clock?: () => Date } = {}) {
     request,
     tracked,
     drain,
+    /** Uma volta so da fila: o despacho roda e o job que ele entrega fica esperando. */
+    async dispatchOnly(): Promise<void> {
+      await app.runtime.jobs.tick();
+      await app.runtime.jobs.idle();
+    },
     /** Apaga os dados, para os horarios de um teste nao vencerem no outro. */
     reset: () => ctx.reset(),
     /** A varredura das tarefas vencidas que o relogio da API faria sozinho. */

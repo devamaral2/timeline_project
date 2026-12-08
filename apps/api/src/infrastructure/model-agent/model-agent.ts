@@ -17,6 +17,8 @@ export interface ModelChatInput {
   /** O que o servidor sabe e o modelo nao: data, hora e fuso. Entra junto da mensagem, fora do prompt fixo. */
   context: string;
   signal: AbortSignal;
+  /** Ferramentas que este turno nao oferece; pedidas assim mesmo, nao rodam. */
+  withheldTools?: readonly string[];
   /** Chamado a cada mudanca no rastro do turno (pensamentos, ferramentas) enquanto o modelo trabalha. */
   onTrace?(trace: AgentTraceDto): void;
 }
@@ -114,7 +116,7 @@ const EFFORT_NAMES: Record<ModelEffort, string> = { low: "Baixo", medium: "Médi
 export class ModelAgent implements ModelChat {
   constructor(private readonly config: ModelAgentConfig) {}
 
-  async chat({ selection, text, history, context, signal, onTrace }: ModelChatInput): Promise<ModelReply> {
+  async chat({ selection, text, history, context, signal, onTrace, withheldTools = [] }: ModelChatInput): Promise<ModelReply> {
     const provider = this.config.providers[selection.provider];
     if (!provider) throw new ModelRequestError("Este provedor não está ligado neste ambiente.");
     const timeout = AbortSignal.timeout(this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -153,7 +155,8 @@ export class ModelAgent implements ModelChat {
       // Quem responde: sem isso, um modelo treinado com respostas de outro (DeepSeek, por exemplo) diz que e o outro.
       const identity = `Você é o modelo ${selection.model}, servido por ${provider.name}, com esforço ${effort.toLowerCase()}.`;
       const conversation = provider.open({
-        system: this.config.system, history, context: `${context}\n${identity}`, text, tools: session?.tools ?? [],
+        system: this.config.system, history, context: `${context}\n${identity}`, text,
+        tools: (session?.tools ?? []).filter((tool) => !withheldTools.includes(tool.name)),
         model: selection.model, effort: selection.effort,
       });
       const maxIterations = this.config.maxIterations ?? DEFAULT_MAX_ITERATIONS;
@@ -178,12 +181,17 @@ export class ModelAgent implements ModelChat {
 
         for (const call of step.calls) trace.toolStarted(call.id, call.name, call.input);
         onTrace?.(trace.snapshot());
-        if (step.calls.some((call) => !isReadOnly(call.name))) acted = true;
+        if (step.calls.some((call) => !isReadOnly(call.name) && !withheldTools.includes(call.name))) acted = true;
 
         const tools = session;
-        const outcomes = await Promise.all(step.calls.map((call) => (call.invalid
-          ? Promise.resolve({ content: "A entrada da ferramenta não é um JSON válido. Mande de novo.", isError: true })
-          : tools.call(call.name, call.input, combined))));
+        const outcomes = await Promise.all(step.calls.map((call) => {
+          if (withheldTools.includes(call.name)) {
+            return Promise.resolve({ content: `A ferramenta ${call.name} não está disponível neste pedido.`, isError: true });
+          }
+          return call.invalid
+            ? Promise.resolve({ content: "A entrada da ferramenta não é um JSON válido. Mande de novo.", isError: true })
+            : tools.call(call.name, call.input, combined);
+        }));
         const results = step.calls.map((call, index) => {
           const outcome = outcomes[index] as ToolOutcome;
           trace.toolCompleted(call.id, outcome);

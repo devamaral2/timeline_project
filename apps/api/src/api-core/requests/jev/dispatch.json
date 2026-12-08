@@ -5,7 +5,7 @@
   "timeoutMs": 8000,
   "_minCertainty": "Certeza mínima de um `yes` (confiança e probabilidade da escolha). Numa pergunta de sim ou não a confiança é 2p - 1, então 0,7 pede probabilidade acima de 0,85. Medido no JEV em 115 frases, em duas execuções: nenhum destino errado foi aceito, e o `yes` errado mais forte ficou em 0,71 de probabilidade. Depois de ampliar a pergunta `write`, nova medição em 74 frases: nenhum destino errado aceito (ADR 0020).",
   "minCertainty": 0.7,
-  "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo e, só numa conversa de chat, `conversation_project` e `conversation_review` agem sobre a própria conversa na API, sem passo, sem Hermes e sem modelo. Três `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes.",
+  "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo, `schedule` ao agente que cria a tarefa agendada (nunca perguntada ao atender uma execução agendada) e, só numa conversa de chat, `conversation_project` e `conversation_review` agem sobre a própria conversa na API, sem passo, sem Hermes e sem modelo. Todas `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes.",
   "questions": {
     "query": {
       "type": "choice",
@@ -29,6 +29,14 @@
       "criteria": {
         "yes": "Quer configurar o app ou tratar do modelo, do provedor ou do funcionamento interno.",
         "no": "O pedido não é sobre a configuração nem sobre o funcionamento interno do app."
+      }
+    },
+    "schedule": {
+      "type": "choice",
+      "instructions": "O usuário está pedindo que o ASSISTENTE faça algo sozinho mais tarde, num dia e hora, ou repetidamente numa rotina (uma tarefa agendada)? Responda 'yes' quando o que fica marcado ou se repete é uma ação da IA, como resumir, pesquisar, verificar, revisar, escrever ou mandar um texto ('todo dia útil às 7h, resuma meus e-mails', 'toda sexta faça uma revisão da minha semana', 'daqui a três dias verifique se o preço baixou', 'a cada 2 horas veja se chegou algo importante', 'todo dia me mande um resumo das notícias'), mesmo sem dizer o horário. Responda 'no' quando é a própria pessoa que vai fazer, o que é um registro da agenda (tarefa, evento, lembrete ou série: 'corrida toda segunda às 7h', 'me lembra de tomar água às 15h', 'reunião toda sexta'), quando o pedido é para fazer agora, quando só consulta ou registra, quando pede para mudar ou apagar uma tarefa agendada que já existe, e para conversa e configuração do app.",
+      "criteria": {
+        "yes": "Pede que a IA faça algo num horário futuro ou numa rotina.",
+        "no": "Não pede que a IA faça algo depois por conta própria."
       }
     },
     "conversation_project": {

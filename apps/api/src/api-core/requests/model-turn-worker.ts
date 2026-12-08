@@ -3,7 +3,7 @@ import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
 import type { ModelChat, ModelHistoryMessage } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
-import { conversationNote } from "./conversation-note";
+import { conversationNote, SCHEDULED_RUN_NOTE, SCHEDULED_TASK_TOOL } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
 import type { RequestRecord, RequestStore } from "./request-store";
 import type { RequestProgress } from "./request-view";
@@ -58,7 +58,10 @@ export class ModelTurnWorker {
         context: [
           `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
           ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
+          ...(request.kind === "cron_run" ? [SCHEDULED_RUN_NOTE] : []),
         ].join("\n"),
+        // Uma rotina nao cria rotinas (ADR 0035): a ferramenta de agendar sai do turno de uma execucao.
+        ...(request.kind === "cron_run" ? { withheldTools: [SCHEDULED_TASK_TOOL] } : {}),
         signal: context.signal,
         onTrace: (trace) => {
           latest = trace;

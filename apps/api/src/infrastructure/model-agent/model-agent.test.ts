@@ -20,7 +20,7 @@ const API_TOOLS = [{ name: "create_task", input_schema: { type: "object" } }, { 
 function setup(
   replies: Array<unknown | Error>,
   outcomes: Record<string, ToolOutcome> = {},
-  options: { tools?: boolean; selection?: Partial<ModelSelection> } = {},
+  options: { tools?: boolean; selection?: Partial<ModelSelection>; withheldTools?: string[] } = {},
 ) {
   const requests: Array<Record<string, unknown>> = [];
   const create = vi.fn(async (body: Record<string, unknown>) => {
@@ -56,6 +56,7 @@ function setup(
     context: "Agora: quarta-feira.",
     signal,
     onTrace: (trace) => traces.push(trace),
+    ...(options.withheldTools ? { withheldTools: options.withheldTools } : {}),
   });
   return { chat, create, requests, calls, close, traces, tools };
 }
@@ -67,6 +68,24 @@ describe("o turno", () => {
     await chat();
 
     expect(tools.open).toHaveBeenCalledWith(expect.any(AbortSignal), { provider: "anthropic", model: "claude-opus-5-5" });
+  });
+
+  test("a ferramenta retirada do turno nao e oferecida e, pedida assim mesmo, nao roda", async () => {
+    const { chat, requests, calls } = setup(
+      [
+        response([{ type: "tool_use", id: "toolu_1", name: "create_task", input: { name: "x" } }], "tool_use"),
+        response([{ type: "text", text: "Não posso criar." }]),
+      ],
+      {},
+      { withheldTools: ["create_task"] },
+    );
+
+    await chat();
+
+    expect(requests[0]).toMatchObject({ tools: [API_TOOLS[1]] });
+    expect(requests[0]?.tools).toHaveLength(1);
+    expect(calls).toEqual([]);
+    expect(JSON.stringify(requests[1]?.messages)).toContain("não está disponível neste pedido");
   });
 
   test("o modelo pede ferramentas, elas rodam no MCP e a resposta final volta com o rastro", async () => {

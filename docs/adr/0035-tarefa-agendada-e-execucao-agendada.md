@@ -70,3 +70,9 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   mão. O disparo no horário não tem sessão e não a confere de novo; a automação ligada continua valendo na execução.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.
+- A criação pelo chat (#313) usa o mesmo caso de uso do formulário: o despacho ganhou o destino `schedule` (o agente
+  extrai o agendamento e pergunta o que não foi dito) e o MCP, a ferramenta `create_scheduled_task`. **Uma execução não
+  cria tarefa agendada**: o despacho dela nem pergunta por esse destino, o modo modelo sai sem a ferramenta e, como o
+  MCP não diz de que pedido veio a chamada do Hermes, a API recusa a criação vinda do MCP enquanto houver execução
+  aberta no Hermes. Fica de fora o que o Hermes fizer depois de o app dar a execução por encerrada (cancelada,
+  interrompida ou estourado o tempo) e o agendador próprio dele, que só a instrução do turno proíbe.

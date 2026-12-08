@@ -1,7 +1,7 @@
 ---
 name: personal-tasks-and-timeline
 description: "Braid MCP: user's tasks, artifacts, recurrences."
-version: 2.2.0
+version: 2.3.0
 author: Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -29,6 +29,8 @@ tarefa", "marque na agenda", "anote", "salve um resumo".
 - Reading, creating or rewriting an artifact (note, news, e-mail summary,
   YouTube transcript).
 - A recurring personal series ("todo dia às 7h").
+- Something the user wants **you** to do by yourself at a time or on a routine
+  ("todo dia útil às 7h, resuma meus e-mails"): a scheduled task.
 
 Not this skill when they mean their Google Calendar (use `google-workspace`) or
 a work tracker such as GitHub or Jira.
@@ -59,6 +61,7 @@ without `status`; a note is an artifact of type `text`. There is no delete tool.
 | Rewrite an artifact | `update_artifact` (`artifactId`, `expectedRevision`; `body` replaces the whole text) |
 | Projects | `list_projects`, `create_project` (`name`) |
 | Recurring series | `create_recurrence`, `get_recurrence` (`id`), `update_recurrence` (`recurrenceId`, `expectedRevision`), `list_recurrences` |
+| Something you do by yourself later or on a routine | `create_scheduled_task` (`name`, `instruction`, `mode` and its date, time and frequency) |
 
 If these tools are not available in the session, say so and stop. Do not call the
 MCP server over HTTP by hand: the allowlist in the configuration is the owner's
@@ -74,6 +77,14 @@ moves it back to `diario`. Call `create_project` when they want a project that
 does not exist yet, and never guess another one. To answer a question about a
 project, filter `list_tracked_tasks`, `list_agenda_tasks` or `list_artifacts`
 by `projectId`; "not finished" is `status: ["todo","toDefine","doing","inHold"]`.
+
+## Scheduled tasks
+
+The app itself runs the instruction at each occurrence, so use
+`create_scheduled_task` and never your own scheduler or cron. A series the user
+carries out stays a recurrence. Never invent the time, the day or the frequency:
+ask. After creating, tell the rule and the next run the tool returned. While you
+are carrying out a scheduled task, do not create, change or delete one.
 
 ## Fields of a task
 
@@ -169,7 +180,8 @@ key, and on a 422 (key already used with other data) call again with a new key.
 6. **Report in one line**: name, status or artifact type, and the date when one
    was set. When a request to create something has no time, pick the smallest
    defensible window (starting now, about one hour), say which window you used and
-   offer to change it: a task without a date does not show in the agenda.
+   offer to change it: a task without a date does not show in the agenda. This
+   never applies to a scheduled task: without a time, ask.
 
 ## Pitfalls
 
