@@ -15,14 +15,17 @@ esteira e treino livre, no projeto Saúde, e que o Hermes sempre registre assim 
 
 1. **Três tipos de artefato**: `walking_running`, `treadmill` e `free_training`. São o registro do que aconteceu; o
    `training` continua sendo o treino montado na tarefa.
-2. **Uma ferramenta, `save_workout`**, com `type`, sobre `POST /api/tasks/workout`. A sessão é identificada por dono,
-   tipo e início; regravar atualiza. A API cria a tarefa de treino de referência e acha ou cria o projeto Saúde.
-   Só essa gravação liga uma tarefa como criadora da sessão: outra pode usá-la, e a API recusa que a tome para si. O artefato também não troca de tipo.
+2. **Uma ferramenta, `save_workout`**, com `type`, sobre `POST /api/tasks/workout`. A sessão é identificada por dono e
+   início; regravar atualiza, também para corrigir o tipo (o nome automático acompanha; o que a pessoa deu fica). A API cria a tarefa de treino de referência e acha ou cria o projeto Saúde.
+   Só essa gravação liga uma tarefa como criadora da sessão: outra pode usá-la, e a API recusa que a tome para si. Fora do `save_workout`, o artefato não deixa os três tipos de sessão.
 3. **Só leitura no app.** Corrigir é o Hermes gravar a mesma sessão de novo.
 4. **A regra "sempre assim" mora na descrição das ferramentas** (que acompanha o deploy do MCP) e nas skills
    `wearable-workout-data` e `personal-tasks-and-timeline`. A conversão de unidades é do `fit_to_braid.py`, não do
    modelo.
 5. **O Hermes chama a ferramenta ele mesmo**, sem delegar ao perfil `braid_bot`.
+
+6. **O trajeto não sai pelo link da agenda** ([ADR 0027](./0027-link-da-agenda-somente-leitura.md)): o visitante vê o
+   treino sem o GPS, que costuma apontar a casa do dono.
 
 ## Alternativas rejeitadas
 

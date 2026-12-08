@@ -231,9 +231,9 @@ export class Artifact {
     if (typeChanged && changes.data === undefined) {
       throw new ArtifactValidationError("Changing the artifact type requires new data");
     }
-    // A sessao do relogio e achada pelo tipo e pelo inicio (ADR 0035): trocado o tipo, o `save_workout` a duplicaria.
-    if (typeChanged && isWorkoutSessionArtifact(this)) {
-      throw new ArtifactValidationError("A watch workout keeps its type");
+    // O `save_workout` so procura entre os tipos de sessao do relogio (ADR 0035): fora deles, ele a duplicaria.
+    if (isWorkoutSessionArtifact(this) && !isWorkoutSessionArtifact({ type: changes.type ?? this.type })) {
+      throw new ArtifactValidationError("A watch workout cannot become another kind of artifact");
     }
     let data = changes.data !== undefined ? changes.data : this.data;
     if ((changes.type ?? this.type) === "food" && changes.data !== undefined) {

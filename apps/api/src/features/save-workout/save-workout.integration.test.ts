@@ -169,6 +169,49 @@ describe("POST /api/tasks/workout", () => {
     expect((await save(user, free)).json).toEqual({ ...first, artifactCreated: false, taskCreated: false });
   });
 
+  test("resending the same start with another type corrects the session instead of creating a second one", async () => {
+    const user = newUser();
+    const first = (await save(user, free)).json as Saved;
+    const walked = { ...walk, startedAt: free.startedAt, sourceFile: undefined };
+
+    const corrected = (await save(user, walked)).json as Saved;
+
+    const artifactPath = `/api/artifacts/${first.artifactId}`;
+    const taskPath = `/api/tasks/${first.taskId}`;
+    expect(corrected).toEqual({ ...first, artifactCreated: false, taskCreated: false });
+    expect(await read(user, artifactPath)).toMatchObject({ type: "walking_running", name: "Caminhada de 01/03", data: { distanceMeters: 2500 } });
+    expect(await read(user, taskPath)).toMatchObject({ name: "Caminhada" });
+
+    // O nome que a pessoa deu fica, no artefato e na tarefa.
+    const patch = async (path: string, name: string) => call("PATCH", path, { headers: session(user), body: { name, expectedRevision: (await read(user, path)).revision } });
+    await patch(artifactPath, "Volta no parque");
+    await patch(taskPath, "Passeio");
+    await save(user, { ...treadmill, startedAt: free.startedAt });
+
+    expect(await read(user, artifactPath)).toMatchObject({ type: "treadmill", name: "Volta no parque" });
+    expect(await read(user, taskPath)).toMatchObject({ name: "Passeio" });
+  });
+
+  test("hides the GPS route from whoever reads through the agenda link", async () => {
+    const user = newUser();
+    const route = [[0, 0], [0.001, 0.001]];
+    const saved = (await save(user, { ...walk, route })).json as Saved;
+    const visitor = { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": user, "x-auth-access": "shared" };
+    const dataSeenBy = async (headers: Record<string, string>) => {
+      type Seen = { id: string; data: { route?: unknown }; artifacts: { artifact: { data: { route?: unknown } } }[] };
+      const one = (await call("GET", `/api/artifacts/${saved.artifactId}`, { headers })).json as Seen;
+      const list = (await call("GET", "/api/artifacts", { headers })).json as Seen[];
+      const task = (await call("GET", `/api/tasks/${saved.taskId}`, { headers })).json as Seen;
+      return [one.data, list.find((item) => item.id === saved.artifactId)?.data, task.artifacts[0]?.artifact.data];
+    };
+
+    for (const data of await dataSeenBy(visitor)) {
+      expect(data).toMatchObject({ distanceMeters: 2500 });
+      expect(data?.route).toBeUndefined();
+    }
+    for (const data of await dataSeenBy(session(user))) expect(data?.route).toEqual(route);
+  });
+
   test("uses the project the person already has, ignoring case and accents", async () => {
     const user = newUser();
     await call("POST", "/api/projects", { headers: session(user), body: { name: "saude" } });

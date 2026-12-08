@@ -1,4 +1,5 @@
 import type { WorkoutSessionInput, WorkoutSessionResult } from "@repo/contracts";
+import { WORKOUT_SESSION_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { Artifact, Task, type ArtifactModel } from "../../domain";
 import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "../../domain/ports";
 import { ProjectNameTakenError } from "../../domain/projects/errors/project.errors";
@@ -30,9 +31,9 @@ function windowOf(input: WorkoutSessionInput): { startedAt: Date; estimatedFinis
 }
 
 /**
- * Guarda no Braid o treino que o Hermes leu do relogio (ADR 0035). A chave da sessao e (dono, tipo, `startedAt`): na
+ * Guarda no Braid o treino que o Hermes leu do relogio (ADR 0035). A chave da sessao e (dono, `startedAt`): na
  * primeira vez nascem o artefato e a tarefa de referencia que o cria, no projeto Saúde, numa transacao so; salvar de
- * novo a mesma sessao troca os dados no mesmo artefato e reposiciona a mesma tarefa.
+ * novo a mesma sessao troca os dados no mesmo artefato, com o tipo corrigido se for o caso, e reposiciona a mesma tarefa.
  *
  * Duas gravacoes do mesmo dono esperam uma pela outra: sem isso, cada uma acharia que a sessao ainda nao existe.
  */
@@ -66,10 +67,13 @@ export class SaveWorkoutUseCase {
     const existing = await this.sessionOf(actor.userId, input);
     const task = existing ? await this.workoutTaskOf(existing.id) : undefined;
 
-    // O nome que a pessoa deu, o projeto para onde ela moveu e quem escreveu no nascimento nao mudam: so os dados e
-    // o horario sao substituidos.
+    // O nome que a pessoa deu, o projeto para onde ela moveu e quem escreveu no nascimento nao mudam: so os dados, o
+    // tipo e o horario sao substituidos. O nome automatico acompanha a correcao ("Treino livre" vira "Caminhada").
+    const before = existing ? ({ ...(existing.data as object), type: existing.type } as WorkoutSessionInput) : undefined;
+    const renamed = (current: string, nameOf: (session: WorkoutSessionInput) => string) =>
+      before && current === nameOf(before) ? nameOf(input) : undefined;
     const artifact = existing
-      ? existing.revise({ data })
+      ? existing.revise({ type, data, name: renamed(existing.name, workoutArtifactName) })
       : signed(Artifact.create({ userId: actor.userId, type, name: workoutArtifactName(input), data, projectId: await this.healthProjectId(actor.userId) }));
     const artifactWrite = existing
       ? { op: "update" as const, entity: artifact, expectedRevision: existing.revision }
@@ -79,7 +83,7 @@ export class SaveWorkoutUseCase {
       await this.batchWriter.commit({
         userId: actor.userId,
         artifacts: [artifactWrite],
-        tasks: [{ op: "update", entity: task.revise({ startedAt, estimatedFinishAt }), expectedRevision: task.revision }],
+        tasks: [{ op: "update", entity: task.revise({ name: renamed(task.name, workoutTaskName), startedAt, estimatedFinishAt }), expectedRevision: task.revision }],
       });
       return { taskId: task.id, artifactId: artifact.id, taskCreated: false, artifactCreated: false };
     }
@@ -100,10 +104,10 @@ export class SaveWorkoutUseCase {
     return { taskId: created.id, artifactId: artifact.id, taskCreated: true, artifactCreated: !existing };
   }
 
-  /** O artefato do mesmo tipo que comecou no mesmo instante; havendo mais de um, o mais antigo. */
+  /** O treino do relogio, de qualquer dos tres tipos, que comecou no mesmo instante; havendo mais de um, o mais antigo. */
   private async sessionOf(userId: string, input: WorkoutSessionInput): Promise<Artifact | undefined> {
     const instant = new Date(input.startedAt).getTime();
-    const sessions = await this.artifactRepository.listByUserId(userId, { types: [input.type] });
+    const sessions = await this.artifactRepository.listByUserId(userId, { types: [...WORKOUT_SESSION_ARTIFACT_TYPES] });
     return sessions
       .filter((artifact) => artifact.userId === userId && new Date((artifact.data as { startedAt: string }).startedAt).getTime() === instant)
       .sort((a, b) => a.id.localeCompare(b.id))[0];

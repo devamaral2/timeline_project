@@ -4,7 +4,7 @@
  * com os exercícios do catálogo). Só o `save_workout` do MCP escreve estes três (ADR 0035).
  */
 export interface WorkoutSessionData {
-  /** O início da sessão, ISO 8601 com o fuso. Junto do tipo, é a identidade do treino. */
+  /** O início da sessão, ISO 8601 com o fuso. Junto do dono, é a identidade do treino. */
   startedAt: string;
   /** O fim da sessão. Ausente, é o início mais a duração. */
   finishedAt?: string;
