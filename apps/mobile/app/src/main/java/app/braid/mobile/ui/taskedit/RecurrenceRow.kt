@@ -307,30 +307,8 @@ private fun RuleEditor(
         }
         if (rule.frequency == RecurrenceFrequency.Weekly) {
             EditorField("Dias da semana", error = recurrence.errors[RecurrenceField.Weekdays]) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    WEEKDAYS.forEachIndexed { bit, (letter, name) ->
-                        val on = rule.weekdays and (1 shl bit) != 0
-                        Box(
-                            Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (on) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent,
-                                ).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                .toggleable(value = on, role = Role.Checkbox) {
-                                    actions.changeRecurrence { it.copy(weekdays = it.weekdays xor (1 shl bit)) }
-                                }.semantics { contentDescription = name },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                letter,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                fontSize = 14.sp,
-                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                                modifier = Modifier.clearAndSetSemantics {},
-                            )
-                        }
-                    }
+                WeekdayToggles(rule.weekdays) { bit ->
+                    actions.changeRecurrence { it.copy(weekdays = it.weekdays xor (1 shl bit)) }
                 }
             }
         }
@@ -431,16 +409,51 @@ private fun EditorField(
     }
 }
 
+/** Os sete dias, de domingo a sábado, ligados pela máscara [weekdays] (bit 0 = domingo). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun WeekdayToggles(
+    weekdays: Int,
+    enabled: Boolean = true,
+    onToggle: (bit: Int) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        WEEKDAYS.forEachIndexed { bit, (letter, name) ->
+            val on = weekdays and (1 shl bit) != 0
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (on) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    .toggleable(value = on, enabled = enabled, role = Role.Checkbox) { onToggle(bit) }
+                    .semantics { contentDescription = name },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    letter,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = 14.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    }
+}
+
 /** Um número inteiro: só dígitos; vazio vale 0, que a validação recusa ao salvar. */
 @Composable
-private fun NumberField(
+internal fun NumberField(
     value: Int,
     label: String,
     invalid: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onChange: (Int) -> Unit,
 ) {
     FormField(
+        enabled = enabled,
         value = if (value > 0) value.toString() else "",
         onChange = { text -> onChange(text.filter(Char::isDigit).take(MAX_DIGITS).toIntOrNull() ?: 0) },
         label = label,

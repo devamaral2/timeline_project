@@ -7,6 +7,9 @@ date: 2026-11-16
 
 Substitui a [ADR 0014](./0014-sequencia-entre-eventos-no-lugar-de-subtarefa-e-bloqueio.md).
 
+> Nota ([ADR 0036](./0036-tarefa-agendada-e-execucao-agendada.md)): a execução agendada (`cron_run`) é subtarefa da tarefa
+> agendada (`cron`) e abre a única exceção ao ponto 4: quando ela começa e quando termina, o status da principal muda.
+
 ## Contexto
 
 A ADR 0014 trocou subtarefa e bloqueio por uma sequência informativa: qualquer tarefa podia "seguir-se de" várias

@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -64,6 +67,21 @@ fun TaskEditPage(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val done = (state as? TaskEditUiState.Form)?.done == true
     LaunchedEffect(done) { if (done) onLeave() }
+    // A criação também oferece a tarefa agendada, que tem o próprio formulário; o preenchido passa de um ao outro.
+    val creating = (state as? TaskEditUiState.Form)?.let { it.taskId == null } == true
+    val scheduledForm: ScheduledTaskFormViewModel? = if (creating) hiltViewModel() else null
+    var scheduled by rememberSaveable { mutableStateOf(false) }
+    if (scheduled && scheduledForm != null) {
+        ScheduledTaskFormPage(
+            onLeave = onLeave,
+            onHumanKind = { kind, carry ->
+                viewModel.update { it.copy(kind = kind, name = carry.name, description = carry.description, project = carry.project) }
+                scheduled = false
+            },
+            viewModel = scheduledForm,
+        )
+        return
+    }
     TaskEditScreen(
         state = state,
         onLeave = onLeave,
@@ -88,6 +106,15 @@ fun TaskEditPage(
                 hierarchy = viewModel.hierarchy,
                 projectPicker = viewModel.projectPicker,
                 openProjectPicker = viewModel::openProjectPicker,
+                schedule =
+                    scheduledForm?.let { form ->
+                        {
+                            (viewModel.state.value as? TaskEditUiState.Form)?.draft?.let { draft ->
+                                form.start(NewTaskCarry(draft.name, draft.description, draft.project))
+                                scheduled = true
+                            }
+                        }
+                    },
                 artifacts =
                     ArtifactEditActions(
                         picker = viewModel.artifactPicker,
@@ -124,6 +151,8 @@ class TaskEditActions(
     val hierarchy: TaskHierarchyEditor? = null,
     /** Os artefatos (ticket 16): só a edição os mostra. */
     val artifacts: ArtifactEditActions? = null,
+    /** O tipo "Agendada": só a criação o oferece. */
+    val schedule: (() -> Unit)? = null,
 )
 
 @Composable
@@ -169,7 +198,7 @@ private fun Notice(
 
 /** O topo do formulário: só o rótulo em mono, sem botões (o voltar fica nos estados sem formulário). */
 @Composable
-private fun EditBar(
+internal fun EditBar(
     title: String,
     onBack: (() -> Unit)?,
 ) {
@@ -221,7 +250,13 @@ private fun ColumnScope.FormBody(
             .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        HeaderFields(draft, form.errors, actions.update)
+        HeaderFields(
+            draft,
+            form.errors,
+            actions.update,
+            onSchedule = if (creating) actions.schedule else null,
+            kindLocked = form.saving,
+        )
         InfoSection(draft, form.errors, creating, form.recurrence, actions)
         LocationSection(draft.location, form, actions)
         TagsSection(draft.tags, form.tagSuggestions, actions)
@@ -246,7 +281,7 @@ private fun ColumnScope.FormBody(
 
 /** Descartar e Salvar, no pé da tela. Salvar vira "Salvando…" e não aceita outro toque enquanto grava. */
 @Composable
-private fun Footer(
+internal fun Footer(
     saving: Boolean,
     onDiscard: () -> Unit,
     onSave: () -> Unit,

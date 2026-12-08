@@ -1,6 +1,6 @@
 import type { HumanTaskKind, TaskKind } from "@repo/contracts";
 import { TypeIconPaths, typeIconNodes } from "@/components/ui/type-icons";
-import { taskKindName } from "@/lib/tasks/task-facets";
+import { taskKindCode, taskKindName } from "@/lib/tasks/task-facets";
 import styles from "./task-glyphs.module.css";
 
 const humanKinds: readonly HumanTaskKind[] = ["common", "meal", "sleep", "training"];
@@ -74,7 +74,9 @@ function KindPaths({ kind }: { kind: TaskKind }) {
           <circle cx="12" cy="12" r="3" />
         </>
       );
+    // A execução leva o mesmo desenho da tarefa agendada; o código ao lado é o que as separa.
     case "cron":
+    case "cron_run":
       return (
         <>
           <line x1="10" x2="14" y1="2" y2="2" />
@@ -151,7 +153,7 @@ export function TaskKindMark({ kind, size = 14, className, showCode = true, tone
   return (
     <span className={className ?? styles.kindMark} data-kind={kind} data-actor={actor} data-tone={dataTone}>
       {icon}
-      <span className={styles.code}>{kind}</span>
+      <span className={styles.code}>{taskKindCode(kind)}</span>
     </span>
   );
 }

@@ -29,8 +29,8 @@ function card(input: CardInput) {
 
 /**
  * O que a lista de acompanhadas devolve com agentes ativos, fora da ordem de propósito: cinco execuções em andamento
- * (uma de cada status do grupo, com projetos diferentes), mais o que a gaveta não mostra (um passo, uma execução
- * agendada, um pedido esperando a pessoa, um concluído e uma tarefa de pessoa).
+ * (uma de cada status do grupo, com projetos diferentes), mais o que a gaveta não mostra (um passo, uma tarefa
+ * agendada e uma execução dela, um pedido esperando a pessoa, um concluído e uma tarefa de pessoa).
  */
 const mixed = [
   card({ id: "run-old", name: "Montar relatório", kind: "build_request", status: "queued", startedAt: "2026-09-14T14:10:00.000Z", project: TIMELINE_PROJECT }),
@@ -38,6 +38,7 @@ const mixed = [
   card({ id: "step-1", name: "Passo: abrir o site", kind: "step", status: "running", startedAt: "2026-09-14T14:59:00.000Z" }),
   card({ id: "run-mid", name: "Resumir os e-mails da semana", kind: "request", status: "starting", startedAt: "2026-09-14T14:40:00.000Z" }),
   card({ id: "cron-1", name: "Backup diário", kind: "cron", status: "running", startedAt: "2026-09-14T14:30:00.000Z" }),
+  card({ id: "cron-run-1", name: "Backup diário", kind: "cron_run", status: "running", startedAt: "2026-09-14T14:31:00.000Z" }),
   card({ id: "run-preparing", name: "Entender o pedido", kind: "request", status: "preparing", startedAt: "2026-09-14T14:50:00.000Z" }),
   card({ id: "waiting-1", name: "Qual hotel prefere?", kind: "inquiry_request", status: "waiting", startedAt: "2026-09-14T14:55:00.000Z" }),
   card({ id: "done-1", name: "Resumo pronto", kind: "review_request", status: "completed", startedAt: "2026-09-14T13:00:00.000Z" }),

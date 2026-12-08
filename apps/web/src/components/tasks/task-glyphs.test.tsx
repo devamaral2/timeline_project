@@ -100,6 +100,13 @@ describe("TaskKindMark", () => {
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("a execução leva o nome dela no lugar do código cron_run", () => {
+    const { container } = render(<TaskKindMark kind="cron_run" />);
+
+    expect(screen.getByText("execução da cron")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("o deploy tem desenho e nome próprios na linha sem código", () => {
     const { container } = render(<TaskKindMark kind="deploy" showCode={false} />);
 

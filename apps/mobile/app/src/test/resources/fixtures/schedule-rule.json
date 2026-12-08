@@ -1,0 +1,1034 @@
+{
+  "cases": [
+    {
+      "name": "todo dia",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Todo dia · 07:00",
+      "next": [
+        "2026-09-15T10:00:00.000Z",
+        "2026-09-16T10:00:00.000Z",
+        "2026-09-17T10:00:00.000Z",
+        "2026-09-18T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 3 dias",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 3,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 3 dias · 07:00",
+      "next": [
+        "2026-09-16T10:00:00.000Z",
+        "2026-09-19T10:00:00.000Z",
+        "2026-09-22T10:00:00.000Z",
+        "2026-09-25T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada hora",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "00:15",
+        "frequency": "hourly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada hora",
+      "next": [
+        "2026-09-14T15:15:00.000Z",
+        "2026-09-14T16:15:00.000Z",
+        "2026-09-14T17:15:00.000Z",
+        "2026-09-14T18:15:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 5 horas",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:30",
+        "frequency": "hourly",
+        "interval": 5,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 5 horas",
+      "next": [
+        "2026-09-14T18:30:00.000Z",
+        "2026-09-14T23:30:00.000Z",
+        "2026-09-15T04:30:00.000Z",
+        "2026-09-15T09:30:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 5 horas na virada do dia",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "hourly",
+        "interval": 5,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-15T00:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 5 horas",
+      "next": [
+        "2026-09-15T04:00:00.000Z",
+        "2026-09-15T09:00:00.000Z",
+        "2026-09-15T14:00:00.000Z",
+        "2026-09-15T19:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 23 horas",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "00:00",
+        "frequency": "hourly",
+        "interval": 23,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 23 horas",
+      "next": [
+        "2026-09-15T12:00:00.000Z",
+        "2026-09-16T11:00:00.000Z",
+        "2026-09-17T10:00:00.000Z",
+        "2026-09-18T09:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 5 horas, no dia da data",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2027-03-10",
+        "time": "14:00",
+        "frequency": "hourly",
+        "interval": 5,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 5 horas",
+      "next": [
+        "2027-03-10T17:00:00.000Z",
+        "2027-03-10T22:00:00.000Z",
+        "2027-03-11T03:00:00.000Z",
+        "2027-03-11T08:00:00.000Z"
+      ]
+    },
+    {
+      "name": "dias úteis",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "weekly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dias úteis · 07:00",
+      "next": [
+        "2026-09-15T10:00:00.000Z",
+        "2026-09-16T10:00:00.000Z",
+        "2026-09-17T10:00:00.000Z",
+        "2026-09-18T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "fim de semana",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "weekly",
+        "interval": 1,
+        "weekdays": 65,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dom, sáb · 07:00",
+      "next": [
+        "2026-09-19T10:00:00.000Z",
+        "2026-09-20T10:00:00.000Z",
+        "2026-09-26T10:00:00.000Z",
+        "2026-09-27T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 2 semanas",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-09",
+        "time": "07:00",
+        "frequency": "weekly",
+        "interval": 2,
+        "weekdays": 10,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada 2 semanas, seg, qua · 07:00",
+      "next": [
+        "2026-09-21T10:00:00.000Z",
+        "2026-09-23T10:00:00.000Z",
+        "2026-10-05T10:00:00.000Z",
+        "2026-10-07T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "dia 31 de cada mês",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 31,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dia 31 de cada mês · 07:00",
+      "next": [
+        "2026-10-31T10:00:00.000Z",
+        "2026-12-31T10:00:00.000Z",
+        "2027-01-31T10:00:00.000Z",
+        "2027-03-31T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 2 meses",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 2,
+        "weekdays": 62,
+        "monthDay": 15,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dia 15 de cada 2 meses · 07:00",
+      "next": [
+        "2026-09-15T10:00:00.000Z",
+        "2026-11-15T10:00:00.000Z",
+        "2027-01-15T10:00:00.000Z",
+        "2027-03-15T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 30 meses, dia 31",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-02-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 30,
+        "weekdays": 62,
+        "monthDay": 31,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2028-08-31T12:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dia 31 de cada 30 meses · 07:00",
+      "next": [
+        "2033-08-31T10:00:00.000Z",
+        "2038-08-31T10:00:00.000Z",
+        "2043-08-31T10:00:00.000Z",
+        "2048-08-31T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "a cada 36 meses de fevereiro, dia 29",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2027-02-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 36,
+        "weekdays": 62,
+        "monthDay": 29,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Dia 29 de cada 36 meses · 07:00",
+      "next": [
+        "2036-02-29T10:00:00.000Z",
+        "2048-02-29T10:00:00.000Z",
+        "2060-02-29T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "mensal que nunca cai",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-04-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 12,
+        "weekdays": 62,
+        "monthDay": 31,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Esse agendamento nunca vai rodar.",
+      "label": "Dia 31 de cada 12 meses · 07:00",
+      "next": []
+    },
+    {
+      "name": "cron de 29 de fevereiro na virada do século",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 29 2 *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2096-03-01T00:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0 7 29 2 *",
+      "next": [
+        "2104-02-29T10:00:00.000Z",
+        "2108-02-29T10:00:00.000Z",
+        "2112-02-29T10:00:00.000Z",
+        "2116-02-29T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "começa no futuro",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2027-03-10",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Todo dia · 07:00",
+      "next": [
+        "2027-03-10T10:00:00.000Z",
+        "2027-03-11T10:00:00.000Z",
+        "2027-03-12T10:00:00.000Z",
+        "2027-03-13T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "uma vez, pela frente",
+      "schedule": {
+        "mode": "once",
+        "date": "2026-09-20",
+        "time": "18:45",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Uma vez, 20 set · 18:45",
+      "next": [
+        "2026-09-20T21:45:00.000Z"
+      ]
+    },
+    {
+      "name": "uma vez, já passou",
+      "schedule": {
+        "mode": "once",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Esse horário já passou.",
+      "label": "Uma vez, 1 set · 07:00",
+      "next": []
+    },
+    {
+      "name": "cron de dias úteis",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0 7 * * 1-5",
+      "next": [
+        "2026-09-15T10:00:00.000Z",
+        "2026-09-16T10:00:00.000Z",
+        "2026-09-17T10:00:00.000Z",
+        "2026-09-18T10:00:00.000Z"
+      ]
+    },
+    {
+      "name": "cron com passo e lista",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "  */20 8-9,18 * * *  ",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron */20 8-9,18 * * *",
+      "next": [
+        "2026-09-14T21:00:00.000Z",
+        "2026-09-14T21:20:00.000Z",
+        "2026-09-14T21:40:00.000Z",
+        "2026-09-15T11:00:00.000Z"
+      ]
+    },
+    {
+      "name": "cron a partir de um minuto",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "5/25 12 * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 5/25 12 * * *",
+      "next": [
+        "2026-09-14T15:05:00.000Z",
+        "2026-09-14T15:30:00.000Z",
+        "2026-09-14T15:55:00.000Z",
+        "2026-09-15T15:05:00.000Z"
+      ]
+    },
+    {
+      "name": "cron com dia do mês e da semana",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 9 1,15 * 1",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0 9 1,15 * 1",
+      "next": [
+        "2026-09-15T12:00:00.000Z",
+        "2026-09-21T12:00:00.000Z",
+        "2026-09-28T12:00:00.000Z",
+        "2026-10-01T12:00:00.000Z"
+      ]
+    },
+    {
+      "name": "cron com domingo escrito 7",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 9 * * 7",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0 9 * * 7",
+      "next": [
+        "2026-09-20T12:00:00.000Z",
+        "2026-09-27T12:00:00.000Z",
+        "2026-10-04T12:00:00.000Z",
+        "2026-10-11T12:00:00.000Z"
+      ]
+    },
+    {
+      "name": "cron de 29 de fevereiro",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 0 29 2 *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0 0 29 2 *",
+      "next": [
+        "2028-02-29T03:00:00.000Z",
+        "2032-02-29T03:00:00.000Z",
+        "2036-02-29T03:00:00.000Z",
+        "2040-02-29T03:00:00.000Z"
+      ]
+    },
+    {
+      "name": "cron que nunca cai",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 0 30 2 *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Esse agendamento nunca vai rodar.",
+      "label": "cron 0 0 30 2 *",
+      "next": []
+    },
+    {
+      "name": "cron com quatro campos",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "problem": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "label": "cron 0 7 * *",
+      "next": []
+    },
+    {
+      "name": "cron fora da faixa",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "60 7 * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "problem": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "label": "cron 60 7 * * *",
+      "next": []
+    },
+    {
+      "name": "cron com passo zero",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "*/0 7 * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "problem": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "label": "cron */0 7 * * *",
+      "next": []
+    },
+    {
+      "name": "cron com intervalo invertido",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 9-8 * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "problem": "Use cinco campos: minuto, hora, dia, mês e dia da semana.",
+      "label": "cron 0 9-8 * * *",
+      "next": []
+    },
+    {
+      "name": "fuso inválido",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "Marte/Olimpo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Fuso horário inválido.",
+      "problem": "Fuso horário inválido.",
+      "label": "Todo dia · 07:00",
+      "next": []
+    },
+    {
+      "name": "hora inválida",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "24:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Informe a hora.",
+      "problem": "Informe a hora.",
+      "label": "Todo dia · 24:00",
+      "next": []
+    },
+    {
+      "name": "data que não existe",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-02-30",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Informe a data.",
+      "problem": "Informe a data.",
+      "label": null,
+      "next": []
+    },
+    {
+      "name": "intervalo zero",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 0,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "O intervalo começa em 1.",
+      "problem": "O intervalo começa em 1.",
+      "label": "A cada 0 dias · 07:00",
+      "next": []
+    },
+    {
+      "name": "intervalo acima do teto",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "hourly",
+        "interval": 24,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Use até 23 horas.",
+      "problem": "Use até 23 horas.",
+      "label": "A cada 24 horas",
+      "next": []
+    },
+    {
+      "name": "semana sem dia",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "weekly",
+        "interval": 1,
+        "weekdays": 0,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "Escolha um dia da semana.",
+      "problem": "Escolha um dia da semana.",
+      "label": " · 07:00",
+      "next": []
+    },
+    {
+      "name": "dia do mês fora",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 32,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": "O dia vai de 1 a 31.",
+      "problem": "O dia vai de 1 a 31.",
+      "label": "Dia 32 de cada mês · 07:00",
+      "next": []
+    },
+    {
+      "name": "hora pulada",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-03-01",
+        "time": "02:30",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/New_York"
+      },
+      "now": "2026-03-07T12:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Todo dia · 02:30",
+      "next": [
+        "2026-03-08T07:30:00.000Z",
+        "2026-03-09T06:30:00.000Z",
+        "2026-03-10T06:30:00.000Z",
+        "2026-03-11T06:30:00.000Z"
+      ]
+    },
+    {
+      "name": "hora repetida",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-10-01",
+        "time": "01:30",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/New_York"
+      },
+      "now": "2026-10-31T12:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Todo dia · 01:30",
+      "next": [
+        "2026-11-01T05:30:00.000Z",
+        "2026-11-02T06:30:00.000Z",
+        "2026-11-03T06:30:00.000Z",
+        "2026-11-04T06:30:00.000Z"
+      ]
+    },
+    {
+      "name": "de hora em hora na volta do relógio",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-10-01",
+        "time": "00:00",
+        "frequency": "hourly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/New_York"
+      },
+      "now": "2026-11-01T03:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "A cada hora",
+      "next": [
+        "2026-11-01T04:00:00.000Z",
+        "2026-11-01T05:00:00.000Z",
+        "2026-11-01T07:00:00.000Z",
+        "2026-11-01T08:00:00.000Z"
+      ]
+    },
+    {
+      "name": "outro fuso, outro dia",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "00:30",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "Asia/Tokyo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "Todo dia · 00:30",
+      "next": [
+        "2026-09-14T15:30:00.000Z",
+        "2026-09-15T15:30:00.000Z",
+        "2026-09-16T15:30:00.000Z",
+        "2026-09-17T15:30:00.000Z"
+      ]
+    },
+    {
+      "name": "cron de 15 em 15 minutos",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "*/15 * * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron */15 * * * *",
+      "next": [
+        "2026-09-14T15:15:00.000Z",
+        "2026-09-14T15:30:00.000Z",
+        "2026-09-14T15:45:00.000Z",
+        "2026-09-14T16:00:00.000Z"
+      ]
+    },
+    {
+      "name": "cron de 10 em 10 minutos",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "*/10 * * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Deixe pelo menos 15 minutos entre uma execução e outra.",
+      "label": "cron */10 * * * *",
+      "next": [
+        "2026-09-14T15:10:00.000Z",
+        "2026-09-14T15:20:00.000Z",
+        "2026-09-14T15:30:00.000Z",
+        "2026-09-14T15:40:00.000Z"
+      ]
+    },
+    {
+      "name": "cron perto demais na virada do dia",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0,50 0,23 * * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Deixe pelo menos 15 minutos entre uma execução e outra.",
+      "label": "cron 0,50 0,23 * * *",
+      "next": [
+        "2026-09-15T02:00:00.000Z",
+        "2026-09-15T02:50:00.000Z",
+        "2026-09-15T03:00:00.000Z",
+        "2026-09-15T03:50:00.000Z"
+      ]
+    },
+    {
+      "name": "cron perto na virada, sem dias seguidos",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0,50 0,23 * * 1",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": null,
+      "label": "cron 0,50 0,23 * * 1",
+      "next": [
+        "2026-09-15T02:00:00.000Z",
+        "2026-09-15T02:50:00.000Z",
+        "2026-09-21T03:00:00.000Z",
+        "2026-09-21T03:50:00.000Z"
+      ]
+    },
+    {
+      "name": "cron perto na virada do mês",
+      "schedule": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0,50 0,23 1,31 * *",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "now": "2026-09-14T15:00:00.000Z",
+      "error": null,
+      "problem": "Deixe pelo menos 15 minutos entre uma execução e outra.",
+      "label": "cron 0,50 0,23 1,31 * *",
+      "next": [
+        "2026-10-01T03:00:00.000Z",
+        "2026-10-01T03:50:00.000Z",
+        "2026-10-02T02:00:00.000Z",
+        "2026-10-02T02:50:00.000Z"
+      ]
+    }
+  ]
+}

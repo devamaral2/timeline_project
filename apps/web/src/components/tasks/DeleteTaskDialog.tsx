@@ -18,9 +18,16 @@ interface DeleteTaskDialogProps {
   taskName: string;
   onClose: () => void;
   onDeleted: () => void;
+  /** Como se exclui. Sem ele, a tarefa de pessoa (`DELETE /api/tasks/{id}`). */
+  remove?: (taskId: string) => Promise<void>;
+  title?: string;
+  /** O que vai junto, dito antes de a pessoa confirmar. */
+  warning?: string;
 }
 
-export function DeleteTaskDialog({ taskId, taskName, onClose, onDeleted }: DeleteTaskDialogProps) {
+export function DeleteTaskDialog({
+  taskId, taskName, onClose, onDeleted, remove = deleteTask, title = "Excluir tarefa", warning,
+}: DeleteTaskDialogProps) {
   const [deleting, setDeleting] = useState(false);
   /** A tarefa já não existe: a tela avisa e o único botão é voltar, como no caminho de sucesso. */
   const [gone, setGone] = useState(false);
@@ -46,7 +53,7 @@ export function DeleteTaskDialog({ taskId, taskName, onClose, onDeleted }: Delet
     setError(null);
 
     try {
-      await deleteTask(taskId);
+      await remove(taskId);
 
       onDeleted();
       onClose();
@@ -86,7 +93,7 @@ export function DeleteTaskDialog({ taskId, taskName, onClose, onDeleted }: Delet
               <AlertTriangle aria-hidden className="size-4.5" />
             </span>
             <h2 id="delete-task-title" className={dialogTitleClass}>
-              Excluir tarefa
+              {title}
             </h2>
           </div>
           <button
@@ -102,8 +109,8 @@ export function DeleteTaskDialog({ taskId, taskName, onClose, onDeleted }: Delet
 
         <p className="text-sm leading-6 text-muted-foreground">
           Tem certeza que deseja excluir{" "}
-          <span className="font-medium text-foreground">&ldquo;{taskName}&rdquo;</span>? Essa ação não
-          pode ser desfeita.
+          <span className="font-medium text-foreground">&ldquo;{taskName}&rdquo;</span>?{" "}
+          {warning ? `${warning} ` : null}Essa ação não pode ser desfeita.
         </p>
 
         {error ? <p role="alert" className="mt-3 text-xs text-destructive">{error}</p> : null}

@@ -73,8 +73,8 @@ describe("MCP over HTTP", () => {
 
     expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("kind 'deploy'");
     const kind = tools.find((tool) => tool.name === "list_agenda_tasks")?.inputSchema.properties?.kind as { enum: string[] } | undefined;
-    expect(kind?.enum).toEqual(expect.arrayContaining(["request", "cron"]));
-    expect(kind?.enum).not.toContain("deploy");
+    expect(kind?.enum).toContain("request");
+    for (const offAgenda of ["deploy", "cron", "cron_run"]) expect(kind?.enum).not.toContain(offAgenda);
   });
 
   test("exposes creation, read and edit tools, none that delete", async () => {
@@ -85,6 +85,7 @@ describe("MCP over HTTP", () => {
       "create_artifact",
       "create_project",
       "create_recurrence",
+      "create_scheduled_task",
       "create_task",
       "get_artifact",
       "get_recurrence",
@@ -288,6 +289,95 @@ describe("MCP over HTTP", () => {
       startsOn: "2026-11-09",
       template: { name: "Revisar semana", status: "todo" },
     });
+    await client.close();
+  });
+
+  test("create_scheduled_task sends the schedule in the app's time zone, says it comes from the MCP and returns the next run", async () => {
+    const scheduled = { schedule: { mode: "repeat" }, nextRunAt: "2099-03-02T10:00:00.000Z" };
+    fetchApi.mockResolvedValueOnce(reply({ taskId: "t1" }, 201)).mockResolvedValueOnce(reply(scheduled));
+    const client = await connect();
+
+    const result = await client.callTool({
+      name: "create_scheduled_task",
+      arguments: {
+        name: "Resumo dos e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "weekly",
+        weekdays: ["mon", "fri"], time: "07:00", date: "2099-03-02", idempotencyKey: "agenda:emails",
+      },
+    });
+
+    expect(requested()).toEqual(["POST /api/requests/scheduled", "GET /api/requests/scheduled/t1"]);
+    const [, init] = fetchApi.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ "x-braid-via": "mcp", "idempotency-key": "agenda:emails", "x-auth-user-id": "owner-1" });
+    expect(JSON.parse(init.body as string)).toEqual({
+      name: "Resumo dos e-mails",
+      description: "Resuma meus e-mails.",
+      schedule: {
+        mode: "repeat", date: "2099-03-02", time: "07:00", frequency: "weekly", interval: 1, weekdays: (1 << 1) | (1 << 5),
+        monthDay: 2, expression: "", timeZone: "America/Sao_Paulo",
+      },
+    });
+    const answer = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
+    expect(answer).toEqual({
+      taskId: "t1", schedule: { mode: "repeat" }, nextRunAt: "2099-03-02T10:00:00.000Z",
+      nextRun: "segunda-feira, 2 de março de 2099 às 07:00",
+    });
+    await client.close();
+  });
+
+  test("create_scheduled_task repeated after midnight without a date still replays the same creation", async () => {
+    // Como a API: a primeira chamada de uma chave grava o corpo; outro corpo sob a mesma chave e 422.
+    let stored: string | undefined;
+    fetchApi.mockImplementation(async (_url, init) => {
+      if (init?.method !== "POST") return reply({ schedule: { mode: "repeat" } });
+      stored ??= init.body as string;
+      return init.body === stored
+        ? reply({ taskId: "t1" }, 201)
+        : reply({ error: "Idempotency-Key was already used with a different request" }, 422);
+    });
+    const client = await connect();
+    const create = (name: string) => client.callTool({
+      name: "create_scheduled_task",
+      arguments: { name, instruction: "y", mode: "repeat", frequency: "daily", time: "07:00", idempotencyKey: "agenda:virada" },
+    });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // 23:59 de 1 de marco em Sao Paulo.
+      vi.setSystemTime(new Date("2099-03-02T02:59:00.000Z"));
+      await create("x");
+      vi.setSystemTime(new Date("2099-03-02T03:01:00.000Z"));
+      const repeated = await create("x");
+      const other = await create("outro pedido");
+
+      expect(repeated.content).toEqual([{ type: "text", text: JSON.stringify({ taskId: "t1", schedule: { mode: "repeat" } }) }]);
+      expect(JSON.parse(stored ?? "{}")).toMatchObject({ schedule: { date: "2099-03-01", monthDay: 1 } });
+      // Argumentos diferentes na mesma chave continuam recusados.
+      expect(other.isError).toBe(true);
+      expect(JSON.stringify(other.content)).toContain("API 422");
+    } finally {
+      vi.useRealTimers();
+      await client.close();
+    }
+  });
+
+  test.each([
+    ["no time", { mode: "repeat", frequency: "daily" }, "time"],
+    ["no day for a single run", { mode: "once", time: "09:00" }, "date"],
+    ["no weekdays", { mode: "repeat", frequency: "weekly", time: "09:00" }, "weekdays"],
+    ["no day of the month", { mode: "repeat", frequency: "monthly", time: "09:00" }, "monthDay"],
+    ["no expression", { mode: "cron" }, "expression"],
+  ])("create_scheduled_task creates nothing with %s and tells the model to ask", async (_, rule, field) => {
+    const client = await connect();
+
+    const result = await client.callTool({
+      name: "create_scheduled_task",
+      arguments: { name: "x", instruction: "y", idempotencyKey: "k", ...rule },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain(`Ask the owner`);
+    expect(JSON.stringify(result.content)).toContain(`'${field}'`);
+    expect(fetchApi).not.toHaveBeenCalled();
     await client.close();
   });
 

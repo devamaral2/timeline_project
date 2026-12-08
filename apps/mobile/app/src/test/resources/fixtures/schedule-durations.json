@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:00:00.000Z",
+      "label": "0 s"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:00:41.600Z",
+      "label": "42 s"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:00:59.499Z",
+      "label": "59 s"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:00:59.500Z",
+      "label": "1 min"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:01:00.000Z",
+      "label": "1 min"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:01:30.000Z",
+      "label": "2 min"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T15:03:10.000Z",
+      "label": "3 min"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": "2026-09-14T16:00:00.000Z",
+      "label": "60 min"
+    },
+    {
+      "startedAt": "2026-09-14T15:00:00.000Z",
+      "finishedAt": null,
+      "label": null
+    },
+    {
+      "startedAt": null,
+      "finishedAt": "2026-09-14T15:00:00.000Z",
+      "label": null
+    }
+  ]
+}

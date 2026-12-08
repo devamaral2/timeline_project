@@ -27,12 +27,16 @@ private val KIND_NAMES: List<Pair<String, String>> =
         "inquiry_request" to "Consulta",
         "review_request" to "Revisão",
         "cron" to "Agendada",
+        "cron_run" to "Execução agendada",
         "deploy" to "Deploy",
         "step" to "Passo",
     )
 
 /** O nome do tipo em português (`taskKindName` do web), na ficha e na linha; o código do contrato fica para o detalhe. */
 fun taskKindName(kind: TaskKind): String = KIND_NAMES.firstOrNull { it.first == kind.code }?.second ?: kind.code
+
+/** O que o detalhe escreve ao lado do desenho (`taskKindCode` do web): o código, salvo o da execução. */
+fun taskKindCode(kind: TaskKind): String = if (kind == TaskKind.CronRun) "execução da cron" else kind.code
 
 /**
  * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por

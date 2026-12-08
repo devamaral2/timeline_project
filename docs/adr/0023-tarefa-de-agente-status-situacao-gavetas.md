@@ -12,6 +12,11 @@ date: 2026-11-27
 > situação** (`KINDS_WITHOUT_SITUATION`) e, rodando, aparece na gaveta de execução (não está em
 > `KINDS_OUTSIDE_EXECUTION_DRAWER`); terminada (`completed`, `failed` ou `interrupted`), cai em Finalizadas. Só usa os
 > status `running`, `completed`, `failed` e `interrupted`.
+>
+> Nota ([ADR 0036](./0036-tarefa-agendada-e-execucao-agendada.md)): o que esta ADR chama de "execução agendada (`cron`)" é
+> hoje a **tarefa agendada**; a execução é o tipo `cron_run`, sem situação, fora da gaveta de execução e de todas as
+> gavetas da lista. O status da tarefa agendada não segue a tabela de transições, e a de uma única vez já terminada vai
+> para Finalizadas.
 
 Spec 51. Esta ADR junta as decisões da tarefa de agente na spec; cada ticket acrescenta a sua seção. A primeira é a
 dos status de agente, que **substitui o item 3 da ADR 0011** no que diz respeito aos status de agente. Os tipos de

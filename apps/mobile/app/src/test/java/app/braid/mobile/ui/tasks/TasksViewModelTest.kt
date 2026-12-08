@@ -128,9 +128,10 @@ class TasksViewModelTest {
                 // Pessoa antes de agente em cada gaveta; o trabalho em andamento (task-3, task-4) não está na lista.
                 mapOf(
                     TaskDrawerKey.Now to listOf("task-1", "task-2", "series-a-2", "series-a-4", "task-5"),
-                    TaskDrawerKey.Continuous to listOf("task-13", "task-10"),
+                    TaskDrawerKey.Continuous to listOf("task-13"),
                     TaskDrawerKey.Later to listOf("task-6", "task-7", "series-c-2"),
-                    TaskDrawerKey.Ended to listOf("task-8", "task-12", "series-b-2", "task-9", "task-11"),
+                    // task-10 é uma tarefa agendada que falhou: acabou, vai para Finalizadas.
+                    TaskDrawerKey.Ended to listOf("task-8", "task-12", "series-b-2", "task-9", "task-10", "task-11"),
                 ),
                 drawerIds(state),
             )
@@ -567,6 +568,35 @@ class TasksViewModelTest {
 
             assertEquals(TaskStatus.Completed, card(state, "task-3").status)
             assertEquals(readsNow, reads())
+        }
+
+    @Test
+    fun `a scheduled task waiting for its time re-reads every 30 seconds, and every 3 while it runs`() =
+        runTest {
+            var running = false
+            backend.route("GET", listPath) {
+                fixture(if (running) "task-list-scheduled-running" else "task-list-scheduled-waiting")
+            }
+            val viewModel = newViewModel()
+            viewModel.setVisible(true)
+            viewModel.settled()
+            val before = reads()
+            running = true
+
+            advanceTimeBy(29_999)
+            runCurrent()
+            // Espera de verdade, sem andar o relógio virtual: uma leitura disparada antes já teria chegado ao servidor.
+            Thread.sleep(200)
+            assertEquals(before, reads())
+            advanceTimeBy(1)
+            runCurrent()
+            viewModel.state.first { card(it, "task-cron").status == TaskStatus.Running }
+            val whenRunning = reads()
+            running = false
+
+            advanceTimeBy(3_000)
+            runCurrent()
+            awaitReads(whenRunning + 1)
         }
 
     @Test

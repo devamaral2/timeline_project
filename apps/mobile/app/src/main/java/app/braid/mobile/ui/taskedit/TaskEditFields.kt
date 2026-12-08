@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
@@ -89,20 +90,25 @@ private val KIND_LABELS =
 
 /**
  * O resumo do formulário: o tipo, o título (serifa, grande) e a linha com status e prioridade. "Sem status" vale só
- * para a tarefa que não é persistente (a persistente sempre tem status).
+ * para a tarefa que não é persistente (a persistente sempre tem status). Com [onSchedule] (a criação), o tipo também
+ * oferece a tarefa agendada, que tem o próprio formulário.
  */
 @Composable
 internal fun HeaderFields(
     draft: TaskDraft,
     errors: TaskDraftErrors,
     update: ((TaskDraft) -> TaskDraft) -> Unit,
+    onSchedule: (() -> Unit)? = null,
+    /** O envio da criação está em voo: o tipo não muda até ele responder. */
+    kindLocked: Boolean = false,
 ) {
-    var kindOpen by rememberSaveable { mutableStateOf(false) }
     var statusOpen by rememberSaveable { mutableStateOf(false) }
     var priorityOpen by rememberSaveable { mutableStateOf(false) }
     val statusName = taskStatusName(TaskActor.Human, draft.status)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ChoiceChip("Tipo: ${kindLabel(draft.kind)}", onClick = { kindOpen = true }) { TaskKindMark(draft.kind) }
+        KindChoice(draft.kind, offersScheduled = onSchedule != null, enabled = !kindLocked) { kind ->
+            if (kind == TaskKind.Cron) onSchedule?.invoke() else update { it.copy(kind = kind) }
+        }
         TitleField(draft.name, errors[TaskDraftField.Name]) { value -> update { it.copy(name = value) } }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ChoiceChip("Status: $statusName", onClick = { statusOpen = true }) {
@@ -125,18 +131,6 @@ internal fun HeaderFields(
             }
         }
         FieldError(errors, TaskDraftField.Status)
-    }
-    if (kindOpen) {
-        OptionSheet(
-            description = "Tipo da tarefa",
-            options = KIND_LABELS.map { (kind, label) -> Option(kind, label, kind == draft.kind) },
-            onPick = { kind ->
-                kindOpen = false
-                update { it.copy(kind = kind) }
-            },
-            onDismiss = { kindOpen = false },
-            leading = { kind -> TaskKindMark(kind) },
-        )
     }
     if (statusOpen) {
         val statuses: List<TaskStatus?> = humanStatusOptions(draft.longRunning) + if (draft.longRunning) emptyList() else listOf(null)
@@ -179,20 +173,48 @@ internal fun HeaderFields(
     }
 }
 
-private fun kindLabel(kind: TaskKind): String = KIND_LABELS.firstOrNull { it.first == kind }?.second ?: kind.code
+/** O tipo no topo do formulário: o botão com a marca do tipo e a folha de escolha. */
+@Composable
+internal fun KindChoice(
+    current: TaskKind,
+    offersScheduled: Boolean,
+    enabled: Boolean = true,
+    onPick: (TaskKind) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val kinds = if (offersScheduled) KIND_LABELS + (TaskKind.Cron to "Agendada") else KIND_LABELS
+    val label = kinds.firstOrNull { it.first == current }?.second ?: current.code
+    ChoiceChip("Tipo: $label", onClick = { open = true }, enabled = enabled) { TaskKindMark(current) }
+    if (open) {
+        OptionSheet(
+            description = "Tipo da tarefa",
+            options = kinds.map { (kind, name) -> Option(kind, name, kind == current) },
+            onPick = { kind ->
+                open = false
+                onPick(kind)
+            },
+            onDismiss = { open = false },
+            leading = { kind -> TaskKindMark(kind) },
+        )
+    }
+}
+
+private const val LOCKED_CHOICE_ALPHA = 0.6f
 
 /** O botão de escolha do resumo: o desenho do valor atual e a seta, sem moldura, com a área de toque de 48dp. */
 @Composable
 private fun ChoiceChip(
     description: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Row(
         Modifier
             .defaultMinSize(minHeight = 48.dp)
+            .alpha(if (enabled) 1f else LOCKED_CHOICE_ALPHA)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp)
             .semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
@@ -213,7 +235,7 @@ private fun ChoiceChip(
 
 /** O título como campo, na serifa do detalhe; o foco ganha o verde da marca. */
 @Composable
-private fun TitleField(
+internal fun TitleField(
     value: String,
     error: String?,
     onChange: (String) -> Unit,
@@ -247,6 +269,7 @@ internal fun FormField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     onFocusLost: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -259,6 +282,7 @@ internal fun FormField(
     BasicTextField(
         value = value,
         onValueChange = onChange,
+        enabled = enabled,
         singleLine = singleLine,
         minLines = minLines,
         interactionSource = interaction,
@@ -422,12 +446,13 @@ private fun DateRow(
 private fun dateText(dayKey: String): String = "${shortDate(dayKey).lowercase()} ${dayKey.substringBefore('-')}"
 
 @Composable
-private fun PickerButton(
+internal fun PickerButton(
     text: String,
     empty: Boolean,
     description: String,
     invalid: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Box(
         Modifier
@@ -436,7 +461,7 @@ private fun PickerButton(
                 BorderStroke(1.dp, if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
                 CircleShape,
             ).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,

@@ -2,10 +2,11 @@ package app.braid.mobile.domain.task
 
 import app.braid.mobile.domain.timeline.taskDayKeysOf
 
-/** Tarefas de agente que a agenda nunca mostra (ADR 0021): o passo e o conteúdo guardado. */
-private val OFF_AGENDA_KINDS = setOf(TaskKind.Step, TaskKind.SaveContent, TaskKind.SaveContentWithTranscription, TaskKind.Deploy)
+/** Tarefas de agente que a agenda nunca mostra (ADR 0021, 0031 e 0036). */
+private val OFF_AGENDA_KINDS =
+    setOf(TaskKind.Step, TaskKind.SaveContent, TaskKind.SaveContentWithTranscription, TaskKind.Deploy, TaskKind.Cron, TaskKind.CronRun)
 
-/** Um cartão que entra na agenda: tem início e não é tarefa longa, passo nem conteúdo guardado, mesmo quando a resposta os traz. */
+/** Um cartão que entra na agenda: tem início, não é tarefa longa nem de um tipo fora da agenda, mesmo quando a resposta o traz. */
 fun TaskCard.isAgendaCard(): Boolean = startedAt != null && !longRunning && kind !in OFF_AGENDA_KINDS
 
 /**

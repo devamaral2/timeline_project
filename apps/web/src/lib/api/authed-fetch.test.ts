@@ -42,6 +42,15 @@ test("keeps the headers the caller asked for", async () => {
   );
 });
 
+test("carries the code of a refusal that sends one", async () => {
+  const body = JSON.stringify({ error: "Já há 20.", code: "scheduled_limit" });
+  vi.mocked(fetch).mockResolvedValue(new Response(body, { status: 409 }));
+
+  const error = await authedFetch("/api/requests/scheduled", { method: "POST" }).catch((cause: unknown) => cause);
+
+  expect(error).toMatchObject({ status: 409, code: "scheduled_limit" });
+});
+
 test("carries the status of a failed response, and not only a message", async () => {
   vi.mocked(fetch).mockResolvedValue(new Response("nope", { status: 503 }));
 

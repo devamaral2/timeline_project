@@ -3,7 +3,7 @@ import type { AgentTraceDto, ModelSelection } from "@repo/contracts";
 import { describe, expect, test, vi } from "vitest";
 import type { AgendaToolSession, AgendaTools, ToolOutcome } from "./agenda-tools";
 import { AnthropicProvider } from "./anthropic-provider";
-import { ModelAgent, ModelRequestError } from "./model-agent";
+import { ModelAgent, ModelRequestError, toolCallOf } from "./model-agent";
 
 type Block = Record<string, unknown>;
 
@@ -20,7 +20,7 @@ const API_TOOLS = [{ name: "create_task", input_schema: { type: "object" } }, { 
 function setup(
   replies: Array<unknown | Error>,
   outcomes: Record<string, ToolOutcome> = {},
-  options: { tools?: boolean; selection?: Partial<ModelSelection> } = {},
+  options: { tools?: boolean; selection?: Partial<ModelSelection>; withheldTools?: string[] } = {},
 ) {
   const requests: Array<Record<string, unknown>> = [];
   const create = vi.fn(async (body: Record<string, unknown>) => {
@@ -49,13 +49,15 @@ function setup(
   });
   const selection: ModelSelection = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium", ...options.selection };
   const traces: AgentTraceDto[] = [];
-  const chat = (signal = new AbortController().signal) => client.chat({
+  const chat = (signal = new AbortController().signal, onActing?: () => Promise<void>) => client.chat({
     selection,
     text: "marque dentista amanhã às 9h",
     history: [{ role: "user", text: "oi" }, { role: "assistant", text: "Olá!" }],
     context: "Agora: quarta-feira.",
     signal,
     onTrace: (trace) => traces.push(trace),
+    ...(onActing ? { onActing } : {}),
+    ...(options.withheldTools ? { withheldTools: options.withheldTools } : {}),
   });
   return { chat, create, requests, calls, close, traces, tools };
 }
@@ -67,6 +69,24 @@ describe("o turno", () => {
     await chat();
 
     expect(tools.open).toHaveBeenCalledWith(expect.any(AbortSignal), { provider: "anthropic", model: "claude-opus-5-5" });
+  });
+
+  test("a ferramenta retirada do turno nao e oferecida e, pedida assim mesmo, nao roda", async () => {
+    const { chat, requests, calls } = setup(
+      [
+        response([{ type: "tool_use", id: "toolu_1", name: "create_task", input: { name: "x" } }], "tool_use"),
+        response([{ type: "text", text: "Não posso criar." }]),
+      ],
+      {},
+      { withheldTools: ["create_task"] },
+    );
+
+    await chat();
+
+    expect(requests[0]).toMatchObject({ tools: [API_TOOLS[1]] });
+    expect(requests[0]?.tools).toHaveLength(1);
+    expect(calls).toEqual([]);
+    expect(JSON.stringify(requests[1]?.messages)).toContain("não está disponível neste pedido");
   });
 
   test("o modelo pede ferramentas, elas rodam no MCP e a resposta final volta com o rastro", async () => {
@@ -170,6 +190,73 @@ describe("falhas", () => {
       Object.assign(new Error("overloaded"), { status: 529 }),
     ]);
     await expect(chat()).rejects.toBeInstanceOf(ModelRequestError);
+  });
+
+  test("avisa que vai agir antes de rodar a ferramenta de escrita, e nao avisa quando so le", async () => {
+    const seen: string[] = [];
+    const acting = setup([
+      response([{ type: "tool_use", id: "toolu_1", name: "list_agenda_tasks", input: {} }], "tool_use"),
+      response([{ type: "tool_use", id: "toolu_2", name: "create_task", input: { name: "x" } }], "tool_use"),
+      response([{ type: "text", text: "Pronto." }]),
+    ]);
+    await acting.chat(undefined, async () => {
+      seen.push(acting.calls.map((call) => call.name).join());
+    });
+    // Uma vez so, depois da leitura e antes de a escrita rodar.
+    expect(seen).toEqual(["list_agenda_tasks"]);
+
+    const onActing = vi.fn(async () => {});
+    const reading = setup([
+      response([{ type: "tool_use", id: "toolu_1", name: "list_agenda_tasks", input: {} }], "tool_use"),
+      response([{ type: "text", text: "Pronto." }]),
+    ]);
+    await reading.chat(undefined, onActing);
+    expect(onActing).not.toHaveBeenCalled();
+  });
+
+  test("se quem chamou recusa a acao, a ferramenta nao roda e o erro segue como veio", async () => {
+    const { chat, calls } = setup([
+      response([{ type: "tool_use", id: "toolu_1", name: "create_task", input: {} }], "tool_use"),
+    ]);
+    const refused = new Error("posse perdida");
+
+    await expect(chat(undefined, async () => { throw refused; })).rejects.toBe(refused);
+
+    expect(calls).toHaveLength(0);
+  });
+
+  test("a chamada com a entrada invalida nao roda, entao nao conta como acao: o erro ainda pode ser repetido", async () => {
+    const overloaded = Object.assign(new Error("overloaded"), { status: 529 });
+    const steps = [
+      { model: "m", usage: {}, thoughts: [], text: "", calls: [toolCallOf("c1", "create_task", "{\"name\":")], stop: "tools" as const },
+    ];
+    const onActing = vi.fn(async () => {});
+    const call = vi.fn(async () => ({ content: "ok", isError: false }));
+    const agent = new ModelAgent({
+      providers: {
+        openrouter: {
+          name: "OpenRouter",
+          open: () => ({
+            next: async () => {
+              const step = steps.shift();
+              if (!step) throw overloaded;
+              return step;
+            },
+            answer: () => {},
+          }),
+        },
+      },
+      system: "prompt fixo",
+      tools: { open: async () => ({ tools: TOOLS, call, close: async () => {} }) },
+    });
+
+    await expect(agent.chat({
+      selection: { provider: "openrouter", model: "m", effort: "medium" },
+      text: "marque dentista", history: [], context: "", signal: new AbortController().signal, onActing,
+    })).rejects.toBe(overloaded);
+
+    expect(onActing).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
   });
 
   test("depois de so ler, o erro ainda pode ser repetido", async () => {

@@ -24,6 +24,19 @@ import { CreateProjectUseCase } from "../features/create-project/create-project.
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
+import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { RunDueScheduledTasksUseCase, SCHEDULE_SWEEP_INTERVAL_MS } from "../api-core/scheduled-tasks/scheduled-lifecycle";
+import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
+import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
+import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
+import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
+import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/delete-scheduled-task.route";
+import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
+import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
+import { UpdateScheduledTaskUseCase } from "../features/update-scheduled-task/update-scheduled-task.usecase";
+import { hermesMayNotSchedule } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -148,6 +161,8 @@ export interface ApiRuntime {
   jobs: JobsService;
   /** O registro unico dos handlers dos pedidos. */
   requestOperations: RequestOperations;
+  /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0036). */
+  dueScheduledTasks: RunDueScheduledTasksUseCase;
   /** O servico unico das skills e agentes como arquivos (ADR 0005). */
   agentFiles: AgentFilesService;
   /** O bootstrap unico que inicia e encerra os watchers dos arquivos. */
@@ -166,6 +181,11 @@ export interface CreateApiRuntimeOptions {
   /** Silencia a saida nos testes. */
   logger?: LogSink;
   bodyLimit?: number;
+  /**
+   * O relogio do agendamento (ADR 0036), controlado nos testes: diz o que venceu e de quando conta a nova tentativa.
+   * Sem valor, o de verdade.
+   */
+  clock?: () => Date;
 }
 
 /**
@@ -197,7 +217,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const entityBatchWriter = new SqliteEntityBatchWriter(database);
     const scopedSql = new SqliteScopedSqlQuery(database);
     const idempotencyStore = new SqliteIdempotencyStore(database);
-    const requestStore = new SqliteRequestStore(database);
+    const requestStore = new SqliteRequestStore(database, options.clock);
     const transcriptionRequests = new SqliteTranscriptionRequests(database);
     const taskRelations = new SqliteTaskRelations();
 
@@ -208,6 +228,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const updateTask = new UpdateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter);
     const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, taskRequestLinkQuery, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
+    const scheduledTasks = new SqliteScheduledTasks(database);
+    // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock);
+    // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
+    const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
+    const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
+    const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
+    const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
+    const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
+    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -239,6 +269,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // O worker unico da fila no SQLite da API: uma instancia por processo, um registro por handler.
     const jobStore = new SqliteJobStore(database, jobsEnv.AI_JOBS_LEASE_MS, jobsEnv.AI_JOBS_MAX_ATTEMPTS);
     const jobs = new JobsService(jobStore, jobsEnv);
+    const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks, jobs);
 
     // A pasta de skills e agentes tem um servico e um watcher, compartilhados pelas rotas e pelo worker.
     const { files: agentFiles, bootstrap: agentFilesBootstrap } = createAgentFiles(serverEnv, artifactRepository);
@@ -295,6 +326,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
+      scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
@@ -347,6 +379,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startHermesRequestRoute(requestOperations),
       startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
+      // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
+      createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
+      getScheduledTaskRoute(getScheduledTask),
+      updateScheduledTaskRoute(updateScheduledTask),
+      deleteScheduledTaskRoute(deleteScheduledTask),
+      runScheduledTaskRoute(runScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(requestOperations),
@@ -378,7 +416,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles: agentFilesBootstrap,
       fastify,
       jobs,
-      sweepers: [deploySweeper, localChatSweeper],
+      sweepers: [deploySweeper, localChatSweeper, scheduleSweeper],
       database,
     });
 
@@ -387,6 +425,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       routes,
       jobs,
       requestOperations,
+      dueScheduledTasks,
       agentFiles,
       agentFilesBootstrap,
       start: lifecycle.start,

@@ -16,6 +16,14 @@ describe("hasOpenAgentTask", () => {
     expect(hasOpenAgentTask([agentCard(status)])).toBe(false);
   });
 
+  it.each(["preparing", "queued"] as const)("a tarefa agendada que aguarda o horário (%s) não está em andamento", (status) => {
+    expect(hasOpenAgentTask([taskFixture({ id: "rotina", actor: "agent", kind: "cron", status }) as TaskCardDto])).toBe(false);
+  });
+
+  it("a tarefa agendada em execução está em andamento", () => {
+    expect(hasOpenAgentTask([taskFixture({ id: "rotina", actor: "agent", kind: "cron", status: "running" }) as TaskCardDto])).toBe(true);
+  });
+
   it("tarefa de pessoa nunca conta, mesmo com status que o agente também usa", () => {
     const person = taskFixture({ id: "luz", actor: "human", status: "doing" }) as TaskCardDto;
     expect(hasOpenAgentTask([person])).toBe(false);

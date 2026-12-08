@@ -12,9 +12,21 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** O `code` do corpo, quando a API manda um para separar recusas de mesmo status. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
+  }
+}
+
+/** O `code` do corpo de uma recusa; sem corpo JSON ou sem o campo, nada. */
+async function refusalCode(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.json()) as { code?: unknown } | null;
+    return typeof body?.code === "string" ? body.code : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -29,7 +41,7 @@ export async function authedFetch<T>(path: string, init: RequestInit = {}): Prom
   if (response.status === 304) return undefined as T;
 
   if (!response.ok) {
-    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`);
+    throw new ApiError(response.status, `${init.method ?? "GET"} ${path} -> ${response.status}`, await refusalCode(response));
   }
 
   // PATCH e DELETE respondem 204: nao ha corpo para ler, e `json()` quebraria.

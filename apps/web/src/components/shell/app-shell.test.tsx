@@ -6,7 +6,7 @@ import { AppShell } from "./app-shell";
 const { openConversation } = vi.hoisted(() => ({ openConversation: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/mockups/tarefas",
+  usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("@/lib/session/use-session", () => ({

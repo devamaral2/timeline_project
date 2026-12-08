@@ -1,0 +1,228 @@
+{
+  "cases": [
+    {
+      "name": "intervalo vazio some com o campo",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 0,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "mode": "cron"
+      },
+      "result": {
+        "mode": "cron",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "intervalo válido fica",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 3,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "mode": "once"
+      },
+      "result": {
+        "mode": "once",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 3,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "intervalo vazio continua à vista na repetição",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 0,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "frequency": "weekly"
+      },
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "weekly",
+        "interval": 0,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "dia do mês vazio some com o campo",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 0,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "frequency": "daily"
+      },
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 7,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "dia do mês fora some com o modo",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 99,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "mode": "cron"
+      },
+      "result": {
+        "mode": "cron",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 7,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "dia do mês válido fica",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 15,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "frequency": "daily"
+      },
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 15,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "dia do mês inválido continua à vista no mensal",
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 0,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "frequency": "monthly"
+      },
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-07",
+        "time": "07:00",
+        "frequency": "monthly",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 0,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "sem data legível, o dia 1",
+      "current": {
+        "mode": "repeat",
+        "date": "",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 0,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "mode": "once"
+      },
+      "result": {
+        "mode": "once",
+        "date": "",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    }
+  ]
+}

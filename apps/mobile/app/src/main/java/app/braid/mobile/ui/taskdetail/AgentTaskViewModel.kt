@@ -10,6 +10,7 @@ import app.braid.mobile.domain.request.FOOD_CANCEL_TEXT
 import app.braid.mobile.domain.request.FoodRequestCancelException
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.PreviousRequest
+import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestNotFoundException
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
@@ -26,6 +27,8 @@ import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
+import app.braid.mobile.domain.task.isSuccessAgentStatus
+import app.braid.mobile.domain.task.scheduledRunAttemptLabel
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.ui.aiedit.DraftDictation
 import app.braid.mobile.ui.chat.VoiceUiState
@@ -48,6 +51,7 @@ const val AGENT_TASK_NOT_FOUND_TEXT = "Tarefa não encontrada."
 const val FAILED_AGENT_PULL_NOTICE = "Não foi possível atualizar a tarefa. Tente novamente."
 const val AGENT_TASK_LOAD_FAILED_TEXT = "Não foi possível carregar a tarefa. Tente novamente."
 const val SITUATION_FAILED_TEXT = "Não foi possível mudar a situação. Tente novamente."
+const val RUN_CANCEL_FAILED_TEXT = "Não foi possível cancelar a execução. Tente novamente."
 
 /** O campo do rodapé: o texto, o envio e o cancelamento em voo e o pedido novo que a tela passou a acompanhar. */
 data class Composer(
@@ -95,6 +99,23 @@ sealed interface AgentTaskUiState {
 
         /** A conversa do assistente (tarefa `chat`): o detalhe é o da prévia da conversa, não o do pedido. */
         val isChat: Boolean get() = task.card.kind == TaskKind.Chat
+
+        /** Uma execução da tarefa agendada (`cron_run`): mostra a resposta, cancela-se no topo e não se responde. */
+        val isScheduledRun: Boolean get() = task.card.kind == TaskKind.CronRun
+
+        /** "Tentativa n de 4", só na execução agendada. */
+        val attemptLabel: String? get() = if (isScheduledRun) scheduledRunAttemptLabel(task.attempt ?: 1) else null
+
+        /** Só o pedido que se responde tem o campo do agente no rodapé: a conversa continua no chat e a execução não é uma. */
+        val takesReply: Boolean get() = !isChat && !isScheduledRun
+
+        /** A resposta à instrução, na execução que terminou bem. */
+        val answerText: String? get() = request.message?.takeIf { answers && it.isNotEmpty() }
+
+        /** As linhas da consulta que a execução fez, quando houve uma. */
+        val answerRows: QueryTable? get() = if (answers) request.steps.firstNotNullOfOrNull { it.result } else null
+
+        private val answers: Boolean get() = isScheduledRun && isSuccessAgentStatus(request.status)
 
         /** O pedido que o rodapé mostra e cancela: o que o campo abriu, ou o da tarefa enquanto nenhum foi aberto. */
         val tracked: AgentRequest? get() = if (composer.followId != null) composer.followed else request
@@ -309,7 +330,7 @@ class AgentTaskViewModel
             val content = current() ?: return
             val tracked = content.tracked
             val text = content.composer.draft.trim()
-            if (tracked == null || !content.canSend || text.isEmpty()) return
+            if (tracked == null || content.isScheduledRun || !content.canSend || text.isEmpty()) return
             dictation.cancel()
             updateComposer { it.copy(sending = true, error = null) }
             viewModelScope.launch {
@@ -327,11 +348,15 @@ class AgentTaskViewModel
             }
         }
 
-        /** Cancela o pedido que o rodapé acompanha; o de alimento (409) pede para apagar o alimento. */
+        /**
+         * Cancela o pedido que o rodapé acompanha (na execução agendada, ela mesma, sem desligar a agendada); o de
+         * alimento (409) pede para apagar o alimento.
+         */
         fun cancel() {
             val content = current() ?: return
             val tracked = content.tracked ?: return
             if (!content.canCancel || content.composer.cancelling) return
+            val failureText = if (content.isScheduledRun) RUN_CANCEL_FAILED_TEXT else agentFailureText("connection_failed")
             updateComposer { it.copy(cancelling = true, error = null) }
             viewModelScope.launch {
                 try {
@@ -343,12 +368,16 @@ class AgentTaskViewModel
                             c.copy(request = view, composer = c.composer.copy(cancelling = false))
                         }
                     }
+                    // A releitura periódica para no estado final: a tarefa é relida aqui, pela conclusão.
+                    if (content.isScheduledRun) {
+                        quietly { tasks.task(taskId) }?.let { task -> updateContent { it.copy(task = task, now = clock.now()) } }
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (food: FoodRequestCancelException) {
-                    updateComposer { it.copy(cancelling = false, error = FOOD_CANCEL_TEXT) }
+                    updateComposer { it.copy(cancelling = false, error = if (content.isScheduledRun) failureText else FOOD_CANCEL_TEXT) }
                 } catch (failure: Exception) {
-                    updateComposer { it.copy(cancelling = false, error = agentFailureText("connection_failed")) }
+                    updateComposer { it.copy(cancelling = false, error = failureText) }
                 }
             }
         }

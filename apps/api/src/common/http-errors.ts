@@ -37,7 +37,7 @@ export class NotFoundError extends HttpError {
 }
 
 export class ConflictError extends HttpError {
-  constructor(message = "Conflict") {
-    super(409, message);
+  constructor(message = "Conflict", details?: Readonly<Record<string, unknown>>) {
+    super(409, message, details);
   }
 }

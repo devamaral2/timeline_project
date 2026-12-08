@@ -16,14 +16,6 @@ test("sections move sideways in the order of the bottom bar, with the agenda in 
   expect(navKind("/ana/tarefas", "/ana/notas")).toBe("next");
 });
 
-test("the logged-out preview follows the same rules", () => {
-  expect(navKind("/mockups/tarefas", "/mockups/tarefas/notas")).toBe("next");
-  expect(navKind("/mockups/tarefas", "/mockups/tarefas/tarefas")).toBe("prev");
-  expect(navKind("/mockups/tarefas/tarefas", "/mockups/tarefas/tarefas/1")).toBe("open");
-  expect(navKind("/mockups/tarefas", "/mockups/tarefas/almoco")).toBe("open");
-  expect(navKind("/mockups/tarefas/almoco", "/mockups/tarefas")).toBe("close");
-});
-
 test("a destination's path drops the query and the anchor", () => {
   expect(pathOf("/ana/tarefas?ordem=data#tarefas-done")).toBe("/ana/tarefas");
 });

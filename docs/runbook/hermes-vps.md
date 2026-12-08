@@ -398,6 +398,7 @@ mcp_servers:
         - update_recurrence
         - set_conversation_project
         - send_conversation_to_review
+        - create_scheduled_task
 EOF
 ```
 
@@ -421,8 +422,22 @@ $H mcp list
 $H mcp test braid
 ```
 
-Esperado: servidor `braid` com 20 ferramentas selecionadas e o teste listando
-as 20 (`create_task` ... `send_conversation_to_review`).
+Esperado: servidor `braid` com 21 ferramentas selecionadas e o teste listando
+as 21 (`create_task` ... `create_scheduled_task`).
+
+#### Habilitar a tarefa agendada num Hermes já configurado
+
+Passo **manual, uma vez**, depois do deploy que traz a ferramenta `create_scheduled_task` no MCP. O deploy atualiza o
+MCP e a skill `personal-tasks-and-timeline`, mas não o `config.yaml` do volume: sem este passo, o Hermes não enxerga a
+ferramenta e não cria tarefa agendada (o assistente por passos do app não depende dele).
+
+1. Traga o arquivo, acrescente `- create_scheduled_task` em `mcp_servers.braid.tools.include` e devolva (os quatro
+   comandos de "Se a chave já existe", acima).
+2. Reinicie o gateway: `kubectl -n braid rollout restart deployment/hermes`.
+3. Confira com `$H mcp test braid`: a lista tem de trazer `create_scheduled_task`.
+
+Enquanto uma execução agendada roda no Hermes, a API recusa a criação que vier do MCP (uma rotina não cria rotinas,
+ADR 0036); a recusa vale para qualquer conversa até a execução terminar.
 
 ### B4. Provar a criação de uma entidade
 

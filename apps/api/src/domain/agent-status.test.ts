@@ -149,7 +149,7 @@ describe("situacao da tarefa de agente", () => {
   test("fechar um pedido deixa a situacao para revisar, menos nos tipos que nunca tem situacao", () => {
     expect(situationOnClose("request", "completed")).toBe("to_review");
     expect(situationOnClose("review_request", "completed")).toBe("to_review");
-    for (const kind of (["step", "cron", "save_content", "save_content_with_transcription"] as const)) {
+    for (const kind of (["step", "cron", "cron_run", "save_content", "save_content_with_transcription"] as const)) {
       expect(situationOnClose(kind, "completed")).toBeUndefined();
     }
   });
@@ -191,9 +191,10 @@ describe("situacao da tarefa de agente", () => {
     expect(reviewChoiceOf({ skipReview: true, bookmarked: true })).toBe("bookmarked");
   });
 
-  test("passo, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {
+  test("passo, tarefa agendada, execucao agendada e tarefa de pessoa nao aceitam, mesmo num status final", () => {
     expect(acceptsSituation({ actor: "agent", kind: "step", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "cron", status: "completed" })).toBe(false);
+    expect(acceptsSituation({ actor: "agent", kind: "cron_run", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "save_content", status: "completed" })).toBe(false);
     expect(acceptsSituation({ actor: "agent", kind: "save_content_with_transcription", status: "failed" })).toBe(false);
     expect(acceptsSituation({ actor: "human", kind: "common", status: "done" })).toBe(false);

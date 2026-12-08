@@ -1,4 +1,4 @@
-import { enqueueJobInTransaction, type EnqueueJobInput } from "../../jobs/job-context";
+import { cancelJobsInTransaction, enqueueJobInTransaction, type EnqueueJobInput } from "../../jobs/job-context";
 import { jobs } from "../database/tables";
 import { NOW, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 
@@ -70,12 +70,8 @@ export class SqliteJobStore {
   }
 
   /** Cancela os jobs vivos das tarefas; devolve os ids, para o worker abortar os que estao rodando. */
-  async cancelOfTasks(taskIds: readonly string[], userId: string): Promise<string[]> {
-    if (taskIds.length === 0) return [];
-    const result = await this.database.execute<{ id: string }>(sql`
-      UPDATE jobs SET status = 'cancelled', lease_until = NULL, progress = NULL, updated_at = ${NOW}
-      WHERE task_id IN ${sql.in(taskIds)} AND user_id = ${userId} AND status IN ('queued', 'running') RETURNING id`);
-    return result.rows.map((row) => row.id);
+  cancelOfTasks(taskIds: readonly string[], userId: string): Promise<string[]> {
+    return cancelJobsInTransaction(this.database, taskIds, userId);
   }
 
   /**

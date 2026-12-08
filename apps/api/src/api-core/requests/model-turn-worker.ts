@@ -1,10 +1,10 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
 import type { ClaudeCodeChat } from "../../infrastructure/claude-code/claude-code-agent";
 import type { ModelChat, ModelHistoryMessage, ModelReply } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
-import { conversationNote } from "./conversation-note";
+import { conversationNote, SCHEDULED_RUN_NOTE, SCHEDULED_TASK_TOOL } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
 import type { RequestRecord, RequestStore } from "./request-store";
 import type { RequestProgress } from "./request-view";
@@ -57,6 +57,13 @@ export class ModelTurnWorker {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "internal", message: CLAUDE_CODE_INTERRUPTED_MESSAGE });
       return;
     }
+    // A execucao agendada ja marcada voltou ao worker (posse vencida): repetir o turno pode refazer o que ele ja
+    // gravou pelo MCP (ADR 0036). Termina interrompida, como no Hermes.
+    if (isScheduledRunKind(request.kind) && request.mayHaveActed) {
+      await this.store.markRunning(request);
+      await this.store.finish(request.id, "interrupted", { turnId: request.turnId, errorCode: "unavailable" });
+      return;
+    }
     await this.store.markStarting(request);
     const claudeCode = request.model?.provider === "claude_code" ? this.claudeCode : undefined;
     if (!request.model || (request.model.provider === "claude_code" ? !claudeCode : !this.agent)) {
@@ -89,6 +96,7 @@ export class ModelTurnWorker {
     const note = [
       `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
       ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
+      ...(isScheduledRunKind(request.kind) ? [SCHEDULED_RUN_NOTE] : []),
     ].join("\n");
     try {
       let reply: ModelReply;
@@ -103,7 +111,19 @@ export class ModelTurnWorker {
           onSession: (sessionId) => this.store.setClaudeSession(request.id, sessionId),
         });
       } else if (agent) {
-        reply = await agent.chat({ selection, text: request.prompt, history, context: note, signal: context.signal, onTrace });
+        reply = await agent.chat({
+          selection,
+          text: request.prompt,
+          history,
+          context: note,
+          // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao. E o que ela
+          // grava pelo MCP nao fica ligado a ela: marcada antes de agir, ela nao e tentada de novo.
+          ...(isScheduledRunKind(request.kind)
+            ? { withheldTools: [SCHEDULED_TASK_TOOL], onActing: () => this.store.setMayHaveActed(request.id, true) }
+            : {}),
+          signal: context.signal,
+          onTrace,
+        });
       } else {
         throw new Error(MODEL_OFF_MESSAGE);
       }

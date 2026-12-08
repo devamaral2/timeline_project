@@ -1,10 +1,11 @@
-import type { ModelSelection } from "@repo/contracts";
-import { describe, expect, test } from "vitest";
+import type { AgentRequestKind, ModelSelection } from "@repo/contracts";
+import { describe, expect, test, vi } from "vitest";
 import { SetConversationProjectUseCase } from "../../features/set-conversation-project/set-conversation-project.usecase";
 import { SetConversationSkipReviewUseCase } from "../../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
 import { InMemoryProjectQuery } from "../projects/testing/in-memory-project.query";
 import { ConversationActionsFromUseCases, type ConversationActions } from "./conversation-actions";
 import { JevUnavailableError } from "./jev.client";
+import type { SchedulingActions, SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
 import type { EditCandidate } from "./request-candidates";
 import { dispatchConfig } from "./request-config";
 import { RequestDispatcher, type RequestDispatcherOptions } from "./request-dispatcher";
@@ -296,5 +297,66 @@ describe("a conversa age sobre si mesma, sem Hermes e sem passo", () => {
     await expect(dispatcher.run("c1")).rejects.toThrow("banco fora");
     expect(store.require("c1")).toMatchObject({ status: "preparing" });
     expect(store.require("c1").dispatch).toBeUndefined();
+  });
+});
+
+describe("pedido que cita cron ou tarefa agendada", () => {
+  const USER_ASKED = "crie uma tarefa de cron para mim que roda toda meia noite e 30 min que cria um compromisso de corrida para 6 horas do proximo dia";
+
+  function withSchedule(prompt: string, answer: SchedulingReply | undefined, kind: AgentRequestKind = "chat") {
+    const reply = vi.fn<SchedulingActions["reply"]>(async () => answer);
+    const built = setup(() => dispatchAnswers("write"), { schedule: { created: async () => undefined, reply } });
+    built.store.seed({ id: "r1", prompt, kind, status: "preparing" });
+    return { ...built, reply };
+  }
+
+  test.each([
+    USER_ASKED,
+    "cria uma cron que todo dia 7h resume meus e-mails",
+    "Cron: toda sexta 18h faz um balanço da semana",
+    "quero um cronjob que roda de hora em hora",
+    "faz um cron job pra conferir o preço amanhã 10h",
+    "nova tarefa agendada: todo dia 8h me traga as notícias",
+  ])("vai direto ao agendamento, sem o JEV: %s", async (prompt) => {
+    const { store, jev, dispatcher, reply } = withSchedule(prompt, { message: "Criei.", awaitsReply: false });
+    await dispatcher.run("r1");
+    expect(reply).toHaveBeenCalledTimes(1);
+    expect(jev.ask).not.toHaveBeenCalled();
+    expect(store.require("r1")).toMatchObject({ status: "completed", answer: "Criei.", dispatch: { route: "schedule" } });
+  });
+
+  test("a resposta a uma pergunta do agendamento volta ao agente sem ler a conversa inteira", async () => {
+    const { store, jev, dispatcher, reply } = withSchedule("às 7h", { message: "Criei.", awaitsReply: false });
+    vi.spyOn(store, "previousTurnAwaitsReply").mockResolvedValue(true);
+    const turns = vi.spyOn(store, "turns");
+
+    await dispatcher.run("r1");
+
+    expect(reply).toHaveBeenCalledTimes(1);
+    expect(jev.ask).not.toHaveBeenCalled();
+    expect(turns).not.toHaveBeenCalled();
+  });
+
+  test("se o agente diz que nao e para criar, o pedido segue pelo JEV", async () => {
+    const { store, jev, dispatcher } = withSchedule("anota que a cron do servidor quebrou", undefined);
+    await dispatcher.run("r1");
+    expect(jev.ask).toHaveBeenCalledTimes(1);
+    expect(store.require("r1")).toMatchObject({ dispatch: { route: "write" } });
+  });
+
+  test.each(["crie uma tarefa de corrida", "monta o cronograma de estudos", "liga o cronômetro", "li uma crônica hoje"])(
+    "sem citar, o agente nao e chamado: %s",
+    async (prompt) => {
+      const { jev, dispatcher, reply } = withSchedule(prompt, { message: "Criei.", awaitsReply: false });
+      await dispatcher.run("r1");
+      expect(reply).not.toHaveBeenCalled();
+      expect(jev.ask).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test("ao atender uma execucao agendada, citar cron nao cria outra rotina", async () => {
+    const { dispatcher, reply } = withSchedule("registre que a cron rodou", undefined, "cron_run");
+    await dispatcher.run("r1");
+    expect(reply).not.toHaveBeenCalled();
   });
 });

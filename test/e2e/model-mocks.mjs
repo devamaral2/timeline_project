@@ -8,8 +8,10 @@ import { http, HttpResponse } from "msw";
 //      cai na rota do Hermes ("tarefa de agente").
 //   2. Hermes (HERMES_URL, `AI_AUTOMATION=on` em `global-setup.ts`): POST /v1/runs cria a execucao e
 //      GET /v1/runs/{id}/events devolve o stream SSE que vira o passo atual e a resposta final do chat.
-// O provedor OpenRouter (modelo fixo dos agentes por passos, modo modelo) nao e chamado por essa rota: o simulador
-// dele entra aqui quando um cenario passar pelo JEV com `query`/`write`/`config`.
+// O provedor OpenRouter (modelo fixo dos agentes por passos, modo modelo) nao e chamado por essa rota: so o agente
+// de agendamento e simulado. Outro cenario que passe pelo JEV com `query`/`write`/`config` acrescenta o dele.
+// AGENDAMENTO: uma mensagem com SCHEDULE_PHRASE recebe `yes` do JEV so na pergunta `schedule`; o agente simulado so
+// devolve o horario quando "às 7h" aparece na conversa (sem ele, o assistente pergunta).
 //
 // FALHA: uma mensagem com a palavra FAILURE_WORD faz a execucao do Hermes terminar em `run.failed`, sempre.
 // FALHA SO NA PRIMEIRA VEZ: uma mensagem com FAILURE_ONCE_WORD falha na primeira vez que esse texto chega e responde
@@ -45,6 +47,8 @@ export const REPLIES = [
 ];
 
 const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
+const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+const SCHEDULE_PHRASE = /resuma meus e-mails/i;
 const hermesOrigin = () => new URL(process.env.HERMES_URL ?? "http://hermes.e2e.test").origin;
 
 /** run_id -> { message, attempt } da execucao. */
@@ -85,11 +89,30 @@ function sseStream(events, signal) {
 
 export const modelMockHandlers = () => [
   http.post(JEV_ENDPOINT, async ({ request }) => {
-    const { questions = {} } = await request.json();
+    const { state, questions = {} } = await request.json();
+    const scheduling = SCHEDULE_PHRASE.test(String(state?.message ?? ""));
     const answers = Object.fromEntries(
-      Object.keys(questions).map((name) => [name, { type: "choice", choice: "no", confidence: 1, probabilities: { yes: 0, no: 1 } }]),
+      Object.keys(questions).map((name) => {
+        const choice = scheduling && name === "schedule" ? "yes" : "no";
+        return [name, { type: "choice", choice, confidence: 1, probabilities: { [choice]: 1 } }];
+      }),
     );
     return HttpResponse.json({ model: "jev-e2e", answers });
+  }),
+  http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
+    const { messages = [], response_format: format } = await request.json();
+    // Qualquer outra chamada (o titulo da conversa) falha, e o app segue como quando nao ha modelo.
+    if (format?.json_schema?.name !== "schedule") return new HttpResponse(null, { status: 400 });
+    const schedule = {
+      isSchedule: true,
+      name: "Resumo dos e-mails",
+      instruction: "Resuma meus e-mails.",
+      mode: "repeat",
+      frequency: "weekly",
+      weekdays: ["mon", "tue", "wed", "thu", "fri"],
+      time: String(messages.at(-1)?.content ?? "").includes("às 7h") ? "07:00" : null,
+    };
+    return HttpResponse.json({ choices: [{ message: { content: JSON.stringify(schedule) } }] });
   }),
   http.post(`${hermesOrigin()}/v1/runs`, async ({ request }) => {
     const { input } = await request.json();

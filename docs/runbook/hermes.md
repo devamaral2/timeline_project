@@ -209,6 +209,7 @@ mcp_servers:
         - update_recurrence
         - set_conversation_project
         - send_conversation_to_review
+        - create_scheduled_task
 ```
 
 `${MCP_TOKEN}` vem do ambiente do container; o token não é escrito no arquivo.
@@ -484,7 +485,11 @@ mcp_servers:
         - update_recurrence
         - set_conversation_project
         - send_conversation_to_review
+        - create_scheduled_task
 ```
+
+Num Hermes que já estava configurado, o `include` não muda sozinho no deploy: acrescente `create_scheduled_task` à mão
+(o passo está em [hermes-vps.md](hermes-vps.md#habilitar-a-tarefa-agendada-num-hermes-já-configurado)).
 
 `MCP_TOKEN` já está no Secret `hermes-env` (seção 2.2). Reinicie e confira:
 

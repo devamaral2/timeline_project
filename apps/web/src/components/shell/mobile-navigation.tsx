@@ -89,7 +89,7 @@ export function MobileNavigation({ userId, onHubOpenChange, onMenuOpenChange, th
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const router = useRouter();
-  const notesHref = userId ? `/${userId}/notas` : "/mockups/tarefas/notas";
+  const notesHref = userId ? `/${userId}/notas` : null;
   const onNotes = notesHref !== null && (pathname === notesHref || pathname.startsWith(`${notesHref}/`));
   const tasksHref = userId ? `/${userId}/tarefas` : null;
   const onTasks = tasksHref !== null && (pathname === tasksHref || pathname.startsWith(`${tasksHref}/`));
@@ -415,7 +415,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
           ) : (
             <button type="button" aria-label="Tarefas" onClick={() => openPanel("Tarefa")} aria-haspopup="dialog" aria-expanded={panel === "Tarefa"} aria-controls={dialogId}><NavFace label="Tarefas"><TasksNavIcon /></NavFace></button>
           )}
-          <Link href={userId ? `/${userId}` : "/mockups/tarefas"} aria-label="Agenda" aria-current={onAgenda ? "page" : undefined} aria-expanded={onAgenda ? menuOpen : undefined} aria-controls={onAgenda ? menuId : undefined} data-no-motion={onAgenda ? "" : undefined} onClick={event => tabClick(event, onAgenda)}><NavFace label="Agenda" dot={onAgenda && sectionFiltered}><AgendaNavIcon /></NavFace></Link>
+          <Link href={userId ? `/${userId}` : "/"} aria-label="Agenda" aria-current={onAgenda ? "page" : undefined} aria-expanded={onAgenda ? menuOpen : undefined} aria-controls={onAgenda ? menuId : undefined} data-no-motion={onAgenda ? "" : undefined} onClick={event => tabClick(event, onAgenda)}><NavFace label="Agenda" dot={onAgenda && sectionFiltered}><AgendaNavIcon /></NavFace></Link>
           {notesHref ? (
             <Link href={notesHref} aria-label="Artefatos" aria-current={onNotes ? "page" : undefined} aria-expanded={onNotes ? menuOpen : undefined} aria-controls={onNotes ? menuId : undefined} data-no-motion={onNotes ? "" : undefined} onClick={event => tabClick(event, onNotes)}><NavFace label="Artefatos" dot={onNotes && sectionFiltered}><ArtifactsNavIcon /></NavFace></Link>
           ) : (

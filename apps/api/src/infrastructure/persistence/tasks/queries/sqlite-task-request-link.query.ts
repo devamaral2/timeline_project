@@ -1,4 +1,5 @@
 import type { TaskRequestLink, TaskRequestLinkQuery, TaskRequestRelationKind } from "../../../../domain/ports";
+import { OFF_TASK_LIST_KINDS } from "../../../../domain/sets";
 import type { TaskKind } from "@repo/contracts";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import type { Db } from "../../shared/tx";
@@ -22,7 +23,7 @@ export class SqliteTaskRequestLinkQuery implements TaskRequestLinkQuery {
         JOIN tasks e ON e.id = r.from_task_id
         WHERE r.to_task_id = ${taskId}
           AND r.relation IN ('generates', 'updates')
-          AND e.actor = 'agent' AND e.kind <> 'step' AND e.deleted_at IS NULL
+          AND e.actor = 'agent' AND e.kind NOT IN ${sql.in(OFF_TASK_LIST_KINDS)} AND e.deleted_at IS NULL
         ORDER BY r.created_at, e.id`,
       linkRow,
     );

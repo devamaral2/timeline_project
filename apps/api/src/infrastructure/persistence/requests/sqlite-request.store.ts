@@ -19,12 +19,13 @@ import type {
 import type { ProjectRef, ReviewChoice, Situation } from "../../../domain";
 import type { Db } from "@repo/sqlite";
 import { cancelRequest, closeRequest, completeVoice } from "./request-store/request-close";
-import { beginSteps, handToHermes, handToModel, markRunning, markStarting } from "./request-store/request-dispatch";
+import { beginSteps, handToHermes, handToModel, markRunning, markStarting, setMayHaveActed } from "./request-store/request-dispatch";
 import { readEntities } from "./request-store/request-entities";
 import { findRequest, listRequests, priorTurnsOf, readSteps, sessionTurnsOf, turnsOfRequest } from "./request-store/request-reads";
 import { retitle, setClaudeSession, setProject, setReviewChoice } from "./request-store/request-settings";
 import { startNextTurn, startRequest } from "./request-store/request-start";
 import { inTransaction } from "./request-store/request-sql";
+import { previousTurnAwaitsReply } from "./request-store/request-turns";
 import {
   failStep, markFinalized, markStepRunning, recordQueryResult, recordStepSuccess, recordThought, recordUsage,
 } from "./request-store/request-step-results";
@@ -39,7 +40,11 @@ export { chatRequestTitleOf, requestTitleOf } from "./request-store/request-titl
  * delega a um modulo de `request-store/`, que tem uma razao de mudar so.
  */
 export class SqliteRequestStore implements RequestStore {
-  constructor(private readonly database: Db) {}
+  constructor(
+    private readonly database: Db,
+    /** O relogio do agendamento (ADR 0036): a nova tentativa de uma execucao conta dele. */
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
 
   start(input: NewRequest): Promise<{ requestId: string; turnId?: string; created: boolean }> {
     return startRequest(this.database, input);
@@ -85,6 +90,10 @@ export class SqliteRequestStore implements RequestStore {
     return priorTurnsOf(this.database, request, limit);
   }
 
+  previousTurnAwaitsReply({ id, turnId }: TurnRef): Promise<boolean> {
+    return previousTurnAwaitsReply(this.database, id, turnId);
+  }
+
   steps(ref: TurnRef): Promise<StepRecord[]> {
     return readSteps(this.database, ref);
   }
@@ -101,8 +110,20 @@ export class SqliteRequestStore implements RequestStore {
     return markRunning(this.database, ref);
   }
 
+  setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void> {
+    return setMayHaveActed(this.database, requestId, mayHaveActed);
+  }
+
   beginSteps(ref: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
     return beginSteps(this.database, ref, steps, dispatch);
+  }
+
+  async answer(ref: TurnRef, dispatch: DispatchRecord, message: string): Promise<void> {
+    await inTransaction(this.database, undefined, async (tx) => {
+      await beginSteps(this.database, ref, [], dispatch, tx);
+      const outcome = { ...(ref.turnId ? { turnId: ref.turnId } : {}), message };
+      await closeRequest(tx, ref.id, "completed", outcome, this.clock());
+    });
   }
 
   handToHermes(ref: TurnRef, dispatch: DispatchRecord): Promise<void> {
@@ -156,7 +177,7 @@ export class SqliteRequestStore implements RequestStore {
   }
 
   async finish(requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<void> {
-    await inTransaction(this.database, undefined, (tx) => closeRequest(tx, requestId, status, outcome));
+    await inTransaction(this.database, undefined, (tx) => closeRequest(tx, requestId, status, outcome, this.clock()));
   }
 
   completeVoice(tx: unknown, input: { requestId: string; taskId: string }): Promise<void> {

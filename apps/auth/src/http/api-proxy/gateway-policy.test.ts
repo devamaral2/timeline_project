@@ -64,6 +64,20 @@ describe("policyFor", () => {
     expect(policyFor(method, "/api/requests")).toEqual({ resource: "agent", action });
   });
 
+  it("asks for the permission of a request to the assistant to create or run a scheduled task, closed to the visitor", () => {
+    expect(policyFor("POST", "/api/requests/scheduled")).toEqual(policyFor("POST", "/api/requests"));
+    expect(policyFor("POST", "/api/requests/scheduled/task-1/runs")).toEqual(policyFor("POST", "/api/requests"));
+    expect(policyFor("GET", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "read" });
+    expect(sharedReadResourceFor("GET", "/api/requests/scheduled/task-1")).toBeNull();
+  });
+
+  it("asks for a write permission on the agent to edit or delete a scheduled task", () => {
+    // No recurso `agent`, toda ação que não é leitura exige o mesmo de criar: quem escreve.
+    expect(policyFor("PUT", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "update" });
+    expect(policyFor("DELETE", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "delete" });
+    expect(sharedReadResourceFor("DELETE", "/api/requests/scheduled/task-1")).toBeNull();
+  });
+
   it("refuses the removed old task and note routes", () => {
     expect(() => policyFor("GET", ROTA_ANTIGA)).toThrow(`No gateway policy for ${ROTA_ANTIGA}`);
     expect(() => policyFor("POST", ROTA_ANTIGA)).toThrow(`No gateway policy for ${ROTA_ANTIGA}`);

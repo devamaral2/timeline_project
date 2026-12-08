@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { TaskOwnershipError } from "../../domain/index";
+import { isScheduledRunKind, isScheduledTaskKind, TaskOwnershipError } from "../../domain/index";
 import type {
   ArtifactRepository,
   ProjectQuery,
@@ -24,6 +24,8 @@ export class GetTaskUseCase {
     const task = await this.taskRepository.findById(input.taskId);
     if (!task) return null;
     if (task.userId !== actor.userId) {
+      // A tarefa agendada e as execucoes dela so o dono enxerga: para os outros, nao existem (ADR 0036).
+      if (isScheduledTaskKind(task.kind) || isScheduledRunKind(task.kind)) return null;
       throw new TaskOwnershipError();
     }
     if (actor.shared && !isSharedTask(task)) return null;

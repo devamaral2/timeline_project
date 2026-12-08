@@ -9,3 +9,4 @@ export * from "./agenda-day";
 export * from "./agenda-page";
 export * from "./week";
 export * from "./recurrence";
+export * from "./schedule";
