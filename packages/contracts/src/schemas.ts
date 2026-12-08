@@ -358,6 +358,12 @@ export const createScheduledTaskInputSchema = z.object({
   schedule: scheduleSchema,
 }).strict();
 
+/** `PUT /api/requests/scheduled/:taskId` (`UpdateScheduledTaskInput`): a tarefa por inteiro ou so o agendamento. */
+export const updateScheduledTaskInputSchema = z.union([
+  createScheduledTaskInputSchema,
+  createScheduledTaskInputSchema.pick({ schedule: true }),
+]);
+
 const taskCardShape = {
   id: z.string(), actor: taskActorSchema, kind: taskKindSchema, status: taskStatusSchema.optional(), priority: taskPrioritySchema,
   name: z.string(), description: z.string(), project: projectSchema, situation: taskSituationSchema.optional(), location: z.string().optional(), startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
@@ -779,6 +785,7 @@ export const contractSchemas = {
   createTaskInput: createTaskInputSchema,
   updateTaskInput: updateTaskInputSchema,
   createScheduledTaskInput: createScheduledTaskInputSchema,
+  updateScheduledTaskInput: updateScheduledTaskInputSchema,
   scheduledTask: scheduledTaskSchema,
   artifact: artifactSchema,
   createArtifactRequest: createArtifactRequestSchema,

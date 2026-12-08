@@ -55,6 +55,18 @@ export async function completeCurrentJob(tx: JobTransaction): Promise<void> {
   context.completed = true;
 }
 
+/**
+ * Cancela os jobs vivos das tarefas e devolve os ids, para o worker abortar os que esta rodando (`JobsService.abort`);
+ * o que roda em outro processo para no proximo heartbeat.
+ */
+export async function cancelJobsInTransaction(tx: JobTransaction, taskIds: readonly string[], userId: string): Promise<string[]> {
+  if (taskIds.length === 0) return [];
+  const result = await tx.execute<{ id: string }>(sql`
+    UPDATE jobs SET status = 'cancelled', lease_until = NULL, progress = NULL, updated_at = ${NOW}
+    WHERE task_id IN ${sql.in(taskIds)} AND user_id = ${userId} AND status IN ('queued', 'running') RETURNING id`);
+  return result.rows.map((row) => row.id);
+}
+
 /** O recibo e o id do job gravado; a deduplicacao vale por usuario e tipo. */
 export async function enqueueJobInTransaction(tx: JobTransaction, input: EnqueueJobInput): Promise<string> {
   if (!input.userId || !input.actorId) throw new Error("Jobs require authenticated ownership");

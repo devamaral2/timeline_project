@@ -206,6 +206,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
             ...(env.HERMES_MCP_URL && env.MCP_TOKEN ? { mcp: { url: env.HERMES_MCP_URL, token: env.MCP_TOKEN } } : {}),
           })
         : undefined,
+      env.MCP_OWNER_USER_ID,
     ),
     // Sem nenhuma chave de provedor nao ha agente: a rota responde 404 e um pedido antigo termina com o aviso.
     model: new ModelTurnWorker(store, modelAgent(env)),

@@ -1,12 +1,15 @@
-import { MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput } from "@repo/contracts";
+import {
+  MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput, type UpdateScheduledTaskInput,
+} from "@repo/contracts";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
 import { Task } from "../../domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
+import type { TurnRef } from "../requests/request-store";
 import { requestClock } from "../tasks/request-clock";
-import { nextRunAtAfter, type ScheduledTaskData, type ScheduledTasks } from "./scheduled-tasks";
+import { nextRunAtAfter, originOf, type ScheduledTaskData, type ScheduledTasks } from "./scheduled-tasks";
 
 /** O que responder quando a forma da entrada nao vale, pelo campo que falhou. */
 const INPUT_MESSAGES: Record<string, string> = {
@@ -22,6 +25,17 @@ export function parseScheduledTaskInput(input: unknown): CreateScheduledTaskInpu
     const field = String(parsed.error.issues[0]?.path[0]);
     throw new InvalidInputError(INPUT_MESSAGES[field] ?? "Pedido de tarefa agendada inválido.");
   }
+  return parsed.data;
+}
+
+const scheduleOnlySchema = createScheduledTaskInputSchema.pick({ schedule: true });
+
+/** A forma da edicao: a da criacao ou um corpo so com o agendamento. */
+export function parseScheduledTaskUpdate(input: unknown): UpdateScheduledTaskInput {
+  const keys = typeof input === "object" && input !== null ? Object.keys(input) : [];
+  if (keys.length !== 1 || keys[0] !== "schedule") return parseScheduledTaskInput(input);
+  const parsed = scheduleOnlySchema.safeParse(input);
+  if (!parsed.success) throw new InvalidInputError(INPUT_MESSAGES.schedule as string);
   return parsed.data;
 }
 
@@ -43,14 +57,16 @@ export class CreateScheduledTaskUseCase {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  /** `createdFrom` e o turno do chat que pediu a tarefa: repetido, devolve a que ele ja criou. */
-  async execute(input: unknown, actor: AuthenticatedUser, createdFrom?: string): Promise<{ taskId: string }> {
+  /** `turn` e o turno do chat que pediu a tarefa: repetido, devolve a que ele ja criou; cancelado, nao cria. */
+  async execute(input: unknown, actor: AuthenticatedUser, turn?: TurnRef): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);
 
-    const data: ScheduledTaskData = { schedule, nextRunAt: nextRunAtAfter(schedule, now), ...(createdFrom ? { createdFrom } : {}) };
+    const data: ScheduledTaskData = {
+      schedule, nextRunAt: nextRunAtAfter(schedule, now), ...(turn ? { createdFrom: originOf(turn) } : {}),
+    };
     const task = Task.create({
       userId: actor.userId,
       actor: "agent",
@@ -64,7 +80,7 @@ export class CreateScheduledTaskUseCase {
       // A data do registro e a do envio; o relogio do agendamento (`clock`) so conta horarios.
       now: requestClock(),
     });
-    const taskId = await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS);
+    const taskId = await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS, turn);
     if (!taskId) throw scheduledLimitError();
     return { taskId };
   }

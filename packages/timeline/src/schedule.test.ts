@@ -90,6 +90,22 @@ test("a monthly schedule skips the months without that day", () => {
   expect(runs({ frequency: "monthly", monthDay: 31 }, 2)).toEqual(["31/12 07:00", "31/1 07:00"]);
 });
 
+test("a monthly schedule or an expression whose next turn is years away is still found", () => {
+  const years = (patch: Partial<Schedule>, from: string, count: number) =>
+    nextRuns(schedule(patch), new Date(from), count).map((run) => run.toISOString().slice(0, 10));
+  // A cada 30 meses de fevereiro de 2026: agosto de 2028 e, como fevereiro de 2031 nao tem dia 31, agosto de 2033.
+  expect(years({ frequency: "monthly", interval: 30, monthDay: 31, date: "2026-02-01" }, "2028-08-31T12:00:00Z", 2))
+    .toEqual(["2033-08-31", "2038-08-31"]);
+  // A cada 36 meses de fevereiro, dia 29: so os anos bissextos da serie.
+  expect(years({ frequency: "monthly", interval: 36, monthDay: 29, date: "2027-02-01" }, "2027-01-01T00:00:00Z", 2))
+    .toEqual(["2036-02-29", "2048-02-29"]);
+  // 2100 nao e bissexto: oito anos entre um 29 de fevereiro e o seguinte.
+  expect(years({ mode: "cron", expression: "0 7 29 2 *" }, "2096-03-01T00:00:00Z", 1)).toEqual(["2104-02-29"]);
+  // E o que nunca cai continua sem vez nenhuma.
+  expect(years({ frequency: "monthly", interval: 12, monthDay: 31, date: "2026-04-01" }, "2026-01-01T00:00:00Z", 1)).toEqual([]);
+  expect(years({ mode: "cron", expression: "0 7 31 2 *" }, "2026-01-01T00:00:00Z", 1)).toEqual([]);
+});
+
 test("a repetition does not start before its anchor day", () => {
   expect(runs({ date: "2027-03-10", interval: 2 }, 2)).toEqual(["10/3 07:00", "12/3 07:00"]);
 });

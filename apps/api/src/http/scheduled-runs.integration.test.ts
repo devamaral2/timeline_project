@@ -143,6 +143,21 @@ describe("executar agora", () => {
     expect((await api.runNow(userId, "nao-existe")).status).toBe(404);
     expect((await api.scheduled(userId, taskId)).runs).toEqual([]);
   });
+
+  test("a execução não muda de principal pela hierarquia das tarefas", async () => {
+    const userId = newUser();
+    const taskId = await api.created(userId);
+    const runId = await api.started(userId, taskId);
+    const human = (await api.call("POST", "/api/tasks", userId, { name: "Dentista" })).json.taskId as string;
+    const { revision } = (await api.call("GET", `/api/tasks/${human}`, userId)).json;
+
+    const moved = await api.call("PATCH", `/api/tasks/${human}`, userId, { expectedRevision: revision, subtaskIds: [runId] });
+    const born = await api.call("POST", "/api/tasks", userId, { name: "Nova principal", subtaskIds: [runId] });
+
+    expect([moved.status, born.status]).toEqual([400, 400]);
+    expect(await api.scheduled(userId, taskId)).toMatchObject({ status: "running", runs: [{ id: runId }] });
+    expect((await api.runNow(userId, taskId)).status).toBe(409);
+  });
 });
 
 describe("cancelar", () => {

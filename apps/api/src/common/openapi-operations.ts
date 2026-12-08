@@ -6,6 +6,7 @@ import {
   createProjectInputSchema, projectInfoSchema, projectDetailSchema, updateProjectInputSchema,
   createTaskInputSchema,
   createScheduledTaskInputSchema,
+  updateScheduledTaskInputSchema,
   scheduledTaskSchema,
   createRecurrenceInputSchema,
   dailyReadingInputSchema,
@@ -84,6 +85,7 @@ export const documentedSchemas = {
   CreatedTask: z.object({ taskId: z.string() }),
   StartedScheduledRun: z.object({ runId: z.string() }),
   CreateScheduledTaskInput: createScheduledTaskInputSchema,
+  UpdateScheduledTaskInput: updateScheduledTaskInputSchema,
   ScheduledTask: scheduledTaskSchema,
   DailyReadingInput: dailyReadingInputSchema,
   DailyReadingResult: dailyReadingResultSchema,
@@ -618,13 +620,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Edita uma tarefa agendada",
     description:
-      "Substitui nome, instrução, projeto (sem `projectId`, a tarefa vai para `diario`) e agendamento, com as validações da criação. Um agendamento diferente do gravado conta o próximo instante de novo, abandona a nova tentativa que esperava e faz a de uma única vez já encerrada voltar a aguardar; o mesmo agendamento não é revalidado. Pede a mesma permissão de um pedido ao assistente.",
-    body: "CreateScheduledTaskInput",
+      "Substitui nome, instrução, projeto (sem `projectId`, a tarefa vai para `diario`) e agendamento, com as validações da criação; um corpo só com `schedule` troca o agendamento e mantém o resto. Um agendamento diferente do gravado conta o próximo instante de novo, abandona a nova tentativa que esperava (e a que a execução aberta ganharia) e faz a de uma única vez já encerrada voltar a aguardar; o mesmo agendamento não é revalidado. Pede a mesma permissão de um pedido ao assistente.",
+    body: "UpdateScheduledTaskInput",
     success: { status: 204, description: "A tarefa agendada foi editada." },
     errors: {
       400: invalid,
       404: "Tarefa agendada ou projeto não encontrado (não existe, não é do usuário ou não é uma tarefa agendada).",
-      409: "A tarefa encerrada voltaria a aguardar e já há 20 tarefas agendadas ativas.",
+      409: "A tarefa encerrada (ou rodando um \"Executar agora\" além do teto) voltaria a aguardar e já há 20 tarefas agendadas ativas.",
     },
   },
   "DELETE /api/requests/scheduled/{taskId}": {

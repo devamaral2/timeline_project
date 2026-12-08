@@ -10,8 +10,13 @@ import { weekdayIndexOf } from "./week";
 const WEEKDAY_NAMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const WORKDAYS = 0b0111110;
 const EVERY_WEEKDAY = 0b1111111;
-/** Quatro anos e pouco: cobre ate uma expressao que so cai em 29 de fevereiro. */
+/** Quatro anos e pouco: mais que o maior intervalo da execucao por hora, por dia e por semana. */
 const SEARCH_DAYS = 1500;
+/**
+ * A repeticao mensal e a expressao podem passar muitos anos sem um dia que case (29 ou 31 em meses que nao os tem, 29 de
+ * fevereiro): quarenta cobrem o pior caso, e os meses que nao podem casar sao pulados.
+ */
+const MONTHS_SEARCH_DAYS = 40 * 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** O menor intervalo entre duas execucoes. */
 const MIN_GAP_MINUTES = 15;
@@ -106,7 +111,7 @@ export function scheduleError(schedule: Schedule): string | null {
   if (!isDayKey(schedule.date)) return "Informe a data.";
   if (schedule.mode === "once") return null;
   if (!Number.isInteger(schedule.interval) || schedule.interval < 1) return "O intervalo começa em 1.";
-  // Alem destes tetos a vez seguinte cairia fora do alcance da busca (`SEARCH_DAYS`).
+  // Com estes tetos a vez seguinte cabe no alcance da busca (`SEARCH_DAYS`, `MONTHS_SEARCH_DAYS`).
   const [most, unit] = MAX_INTERVAL[schedule.frequency];
   if (schedule.interval > most) return `Use até ${most} ${unit}.`;
   if (schedule.frequency === "weekly" && (schedule.weekdays & EVERY_WEEKDAY) === 0) return "Escolha um dia da semana.";
@@ -165,6 +170,15 @@ function dayMatches(schedule: Schedule, cron: CronFields | null, dayKey: string)
   }
   return dayOfMonth === schedule.monthDay && (monthNumberOf(dayKey) - monthNumberOf(schedule.date)) % schedule.interval === 0;
 }
+
+/** Se algum dia do mes de `dayKey` pode casar, na expressao ou na repeticao mensal. */
+function monthMatches(schedule: Schedule, cron: CronFields | null, dayKey: string): boolean {
+  if (cron) return cron.months.includes(Number(dayKey.slice(5, 7)));
+  return (monthNumberOf(dayKey) - monthNumberOf(schedule.date)) % schedule.interval === 0;
+}
+
+/** O dia 28 mais quatro cai sempre no mes seguinte. */
+const firstOfNextMonth = (dayKey: string) => `${shiftDayKey(`${dayKey.slice(0, 7)}-28`, 4).slice(0, 7)}-01`;
 
 const clock = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 
@@ -271,9 +285,14 @@ export function nextRuns(schedule: Schedule, from: Date, count: number): Date[] 
   // A regra nao vale antes da data dela, e a execucao unica pode estar a anos daqui.
   const first = !cron && schedule.date > eve ? schedule.date : eve;
   const runs: Date[] = [];
-  for (let offset = 0; offset < SEARCH_DAYS && runs.length < count; offset += 1) {
-    const dayKey = shiftDayKey(first, offset);
-    if (!dayMatches(schedule, cron, dayKey)) continue;
+  const byMonth = cron !== null || (schedule.mode === "repeat" && schedule.frequency === "monthly");
+  const end = dayNumberOf(first) + (byMonth ? MONTHS_SEARCH_DAYS : SEARCH_DAYS);
+  let next = first;
+  while (dayNumberOf(next) < end && runs.length < count) {
+    const dayKey = next;
+    const month = !byMonth || monthMatches(schedule, cron, dayKey);
+    next = month ? shiftDayKey(dayKey, 1) : firstOfNextMonth(dayKey);
+    if (!month || !dayMatches(schedule, cron, dayKey)) continue;
     for (const instant of instantsOfDay(dayKey, expressionTimes ?? timesOfDay(schedule, dayKey), schedule.timeZone)) {
       if (instant > from.getTime() && runs.length < count) runs.push(new Date(instant));
     }

@@ -4,6 +4,7 @@ import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sq
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
 import { SqliteScheduledTasks } from "../../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
 import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
+import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import type { RequestAgentRunner } from "../requests/request-agent-runner";
 import { RequestDispatcher } from "../requests/request-dispatcher";
 import { dispatchAnswers, scriptedJev } from "../requests/testing/request-test-kit";
@@ -34,17 +35,20 @@ afterAll(async () => {
   await ctx?.stop();
 });
 
-/** O despacho com o agendamento ligado; `route` e o que o JEV responde. */
-function dispatcher(route: "schedule" | "write" = "schedule") {
+/** O despacho com o agendamento ligado; `route` e o que o JEV responde, `meanwhile` roda enquanto o agente "pensa". */
+function dispatcher(route: "schedule" | "write" = "schedule", meanwhile: () => Promise<unknown> = async () => {}) {
   const scheduled = new SqliteScheduledTasks(ctx.db);
   const runner = {
-    run: async () => ({
-      value: scheduleOutput.parse({
-        name: "Resumo dos e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", date: "2099-03-02",
-        time: "07:00", frequency: "daily",
-      }),
-      modelName: "simulado",
-    }),
+    run: async () => {
+      await meanwhile();
+      return {
+        value: scheduleOutput.parse({
+          name: "Resumo dos e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", date: "2099-03-02",
+          time: "07:00", frequency: "daily",
+        }),
+        modelName: "simulado",
+      };
+    },
   } as unknown as RequestAgentRunner;
   const clock = () => new Date("2099-03-01T12:00:00.000Z");
   const schedule = new ScheduleFromChat({
@@ -96,5 +100,40 @@ describe("a queda entre criar a tarefa agendada e responder", () => {
     await recover();
 
     expect(await store.find(requestId)).toMatchObject({ status: "preparing" });
+  });
+});
+
+describe("a pergunta que espera resposta", () => {
+  test("e lida so do turno anterior ao da mensagem", async () => {
+    const requestId = await conversation();
+    const say = () => store.start({
+      kind: "chat", userId: USER, route: "steps", text: "e então?", job: "request-dispatch", sessionId: requestId,
+      clientMessageId: randomUUID(),
+    });
+    const dispatch = { answers: {}, uncertain: [], route: "schedule" as const };
+    const turn = async () => {
+      const record = await store.find(requestId);
+      if (!record) throw new Error("conversa sumiu");
+      return record;
+    };
+
+    expect(await store.previousTurnAwaitsReply(await turn())).toBe(false);
+    await store.answer(await turn(), { ...dispatch, awaitsReply: true }, "A que horas?");
+    await say();
+    expect(await store.previousTurnAwaitsReply(await turn())).toBe(true);
+    await store.answer(await turn(), dispatch, "Criei.");
+    await say();
+    expect(await store.previousTurnAwaitsReply(await turn())).toBe(false);
+  });
+});
+
+describe("o turno cancelado", () => {
+  test("não cria a tarefa agendada, mesmo que o cancelamento chegue antes do sinal ao worker", async () => {
+    const requestId = await conversation();
+
+    await expect(dispatcher("schedule", () => store.cancel(requestId)).run(requestId))
+      .rejects.toBeInstanceOf(AgentRunCancelledError);
+
+    expect(await scheduledTasks()).toEqual([]);
   });
 });

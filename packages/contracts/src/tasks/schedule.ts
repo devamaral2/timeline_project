@@ -47,6 +47,12 @@ export interface CreateScheduledTaskInput {
 }
 
 /**
+ * O corpo do `PUT /api/requests/scheduled/:taskId`: a tarefa por inteiro, ou so o agendamento, que mantem o nome, a
+ * instrucao e o projeto gravados.
+ */
+export type UpdateScheduledTaskInput = CreateScheduledTaskInput | { schedule: Schedule };
+
+/**
  * Quantas vezes, no maximo, uma execucao e tentada quando falha: a primeira e mais tres. Os clientes escrevem
  * "Tentativa n de 4" com este numero.
  */

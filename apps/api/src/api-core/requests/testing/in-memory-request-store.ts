@@ -94,6 +94,11 @@ export class InMemoryRequestStore implements RequestStore {
     }];
   }
 
+  /** Com um turno so, nao ha anterior. */
+  async previousTurnAwaitsReply(): Promise<boolean> {
+    return false;
+  }
+
   readonly priorTurnHistory: PriorTurn[] = [];
   async priorTurns(): Promise<PriorTurn[]> {
     return this.priorTurnHistory;

@@ -9,8 +9,9 @@ export const updateScheduledTaskOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `PUT /api/requests/scheduled/:taskId`: edita a tarefa agendada por inteiro (ADR 0036). Sob `/api/requests` para o
- * gateway pedir a permissao de quem escreve no agente, a mesma de criar.
+ * `PUT /api/requests/scheduled/:taskId`: edita a tarefa agendada por inteiro ou, com um corpo so de `schedule`, so o
+ * agendamento (ADR 0036). Sob `/api/requests` para o gateway pedir a permissao de quem escreve no agente, a mesma de
+ * criar.
  */
 export function updateScheduledTaskRoute(update: Pick<UpdateScheduledTaskUseCase, "execute">): ApiRoute {
   return {

@@ -9,7 +9,7 @@ import { describeProjects, describeRequest, type RequestAgentRunner } from "../r
 import { askedAt, type PriorTurn, type RequestRecord, type RequestStore } from "../requests/request-store";
 import { requestClock } from "../tasks/request-clock";
 import type { CreateScheduledTaskUseCase } from "./create-scheduled-task.usecase";
-import type { CreatedFromChat, ScheduledTasks } from "./scheduled-tasks";
+import { originOf, type CreatedFromChat, type ScheduledTasks } from "./scheduled-tasks";
 
 /** Quantas trocas anteriores da conversa o agente de agendamento le. */
 const HISTORY_TURNS = 5;
@@ -101,9 +101,6 @@ const folded = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").
  */
 export const namesScheduledTask = (text: string) => /\b(cron(s|jobs?)?|tarefas? agendadas?)\b/.test(folded(text));
 
-/** O turno que pede a tarefa agendada: numa conversa, a mensagem; fora dela, o pedido. */
-const originOf = (request: RequestRecord) => (request.turnId ? `${request.id}:${request.turnId}` : request.id);
-
 /** A frase do servidor sobre a tarefa criada, tirada do que foi gravado. */
 const confirmation = ({ name, schedule, nextRunAt }: CreatedFromChat): SchedulingReply => ({
   message: [
@@ -176,7 +173,7 @@ export class ScheduleFromChat implements SchedulingActions {
       await this.deps.create.execute(
         { name, description: instruction, ...(project ? { projectId: project.id } : {}), schedule },
         { userId: request.userId },
-        originOf(request),
+        { id: request.id, turnId: request.turnId },
       );
     } catch (error) {
       if (error instanceof InvalidInputError) return ask(`Não criei a tarefa agendada: ${error.message} Como devo agendar, então?`);

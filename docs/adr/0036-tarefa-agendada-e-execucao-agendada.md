@@ -84,26 +84,35 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   também: o "Executar agora" numa de uma única vez já encerrada, com o teto cheio, roda sem direito a nova tentativa.
   Enquanto essa execução está aberta a agendada conta como ativa, uma além do teto.
 - Desde a sexta fatia (#312) a tarefa agendada se edita e se exclui (`PUT` e `DELETE /api/requests/scheduled/{taskId}`,
-  com o mesmo dono e a mesma permissão da criação). A edição troca nome, instrução, projeto e agendamento de uma vez. Só
-  um agendamento diferente do gravado é validado: ele recalcula o próximo instante a partir de agora, descarta a
-  tentativa pendente e devolve à espera a de uma única vez já encerrada, que volta a contar entre as 20 ativas. A
-  exclusão cancela a execução aberta e apaga as execuções junto; as tarefas e os artefatos que elas produziram ficam.
+  com o mesmo dono e a mesma permissão da criação). A edição troca nome, instrução, projeto e agendamento de uma vez, ou
+  só o agendamento (um corpo só com `schedule`, que mantém o resto como está gravado). Só um agendamento diferente do
+  gravado é validado: ele recalcula o próximo instante a partir de agora, descarta a tentativa pendente, tira o direito
+  a nova tentativa da execução que estiver aberta (ela é do agendamento antigo) e devolve à espera a de uma única vez já
+  encerrada, que volta a contar entre as 20 ativas. A exclusão cancela a execução aberta, na mesma transação, e apaga as
+  execuções junto; as tarefas e os artefatos que elas produziram ficam.
 - A permissão de executar a IA é conferida na entrada da requisição, quando a tarefa agendada é criada ou disparada à
   mão. O disparo no horário não tem sessão e não a confere de novo; a automação ligada continua valendo na execução.
 - O que o Hermes e o modo modelo fazem pelas ferramentas MCP não fica ligado à execução: o histórico dela não mostra
   esses itens. Em troca de não duplicar, uma instabilidade passageira depois de o Hermes receber o turno não ganha nova
   tentativa, mesmo que ele não tenha feito nada. A repetição que a própria fila faz de um job com erro passageiro (uma
-  conexão derrubada depois do envio, por exemplo) continua como está e reenvia o turno.
+  conexão derrubada depois do envio, por exemplo) continua reenviando o turno de um pedido comum. O da execução agendada
+  não: a que volta ao worker já marcada como podendo ter agido não é reenviada e termina interrompida.
+- As ferramentas MCP do Hermes agem na conta do `MCP_OWNER_USER_ID` (ADR 0019). Com essa variável definida, a execução
+  agendada de outra pessoa que cairia no Hermes não é entregue: ela falha com uma mensagem que diz o motivo, sem nova
+  tentativa. O pedido comum não mudou.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.
+- A busca do próximo instante de uma expressão cron ou de uma repetição mensal salta os meses que a regra não aceita e
+  vai até 40 anos à frente, para alcançar os agendamentos raros (29 de fevereiro numa data de semana certa, um mês a
+  cada vários anos).
 - A criação pelo chat (#313) usa o mesmo caso de uso do formulário: o despacho ganhou o destino `schedule` (o agente
   extrai o agendamento e pergunta o que não foi dito) e o MCP, a ferramenta `create_scheduled_task`. O job do despacho
   pode ser tentado de novo, então a criação é idempotente por turno (a tarefa guarda o turno que a pediu, em
   `tasks.data`) e a resposta fecha a conversa na mesma transação do despacho: uma queda no meio nem cria em dobro nem
   deixa a conversa em `running`. **Uma execução não
   cria tarefa agendada**: o despacho dela nem pergunta por esse destino, o modo modelo sai sem a ferramenta e, como o
-  MCP não diz de que pedido veio a chamada do Hermes, a API recusa a criação vinda do MCP enquanto houver execução
-  aberta no Hermes. Fica de fora o que o Hermes fizer depois de o app dar a execução por encerrada (cancelada,
+  MCP não diz de que pedido veio a chamada do Hermes, a API recusa a criação vinda do MCP enquanto houver execução com
+  o turno já enviado ao Hermes (a que só espera na fila não conta). Fica de fora o que o Hermes fizer depois de o app dar a execução por encerrada (cancelada,
   interrompida ou estourado o tempo) e o agendador próprio dele, que só a instrução do turno proíbe.
 
 ## Medição do chat no modelo real (#313)

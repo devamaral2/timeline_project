@@ -82,11 +82,31 @@ describe("excluir", () => {
     expect(await readsOf(userId, runId)).toEqual(GONE);
   });
 
+  test("o cancelamento dos jobs é gravado junto com a exclusão: se ele falha, nada é excluído e dá para repetir", async () => {
+    const userId = newUser();
+    const taskId = await api.created(userId);
+    const runId = await api.started(userId, taskId);
+    await api.query("CREATE TRIGGER queda BEFORE UPDATE ON jobs WHEN NEW.status = 'cancelled' BEGIN SELECT RAISE(ABORT, 'queda'); END");
+    try {
+      expect((await remove(userId, taskId)).status).toBe(500);
+    } finally {
+      await api.query("DROP TRIGGER queda");
+    }
+
+    expect((await readsOf(userId, runId)).task).toBe(200);
+    expect((await remove(userId, taskId)).status).toBe(204);
+    const { rows } = await api.query<{ status: string }>("SELECT status FROM jobs WHERE task_id = $1", [runId]);
+    expect(rows).toEqual([{ status: "cancelled" }]);
+  });
+
   test("a nova tentativa que esperava não roda", async () => {
     const userId = newUser();
     const taskId = await api.created(userId);
+    // O turno recusado não chegou ao Hermes: só assim a falha ganha nova tentativa.
     api.ai.route = "none";
+    api.ai.hermes = "refused";
     await fireAt("2099-03-02T10:00:00.000Z");
+    expect(await api.retryOf(taskId)).toEqual({ at: "2099-03-02T10:05:00.000Z", attempt: 2 });
     api.ai.route = "write";
 
     expect((await remove(userId, taskId)).status).toBe(204);

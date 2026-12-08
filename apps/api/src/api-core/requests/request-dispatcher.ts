@@ -175,10 +175,7 @@ export class RequestDispatcher {
 
   /** O turno anterior desta conversa terminou com uma pergunta do agendamento. */
   private async awaitsScheduleReply(request: RequestRecord): Promise<boolean> {
-    if (!isChatKind(request.kind)) return false;
-    const turns = await this.store.turns(request.id);
-    const current = turns.findIndex((turn) => turn.record.turnId === request.turnId);
-    return turns[current - 1]?.record.dispatch?.awaitsReply === true;
+    return isChatKind(request.kind) && this.store.previousTurnAwaitsReply(request);
   }
 
   /** A resposta do agendamento encerra o turno em texto, como as acoes da conversa: sem passo, Hermes ou modelo. */

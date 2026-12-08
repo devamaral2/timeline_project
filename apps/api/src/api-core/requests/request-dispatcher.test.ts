@@ -325,6 +325,18 @@ describe("pedido que cita cron ou tarefa agendada", () => {
     expect(store.require("r1")).toMatchObject({ status: "completed", answer: "Criei.", dispatch: { route: "schedule" } });
   });
 
+  test("a resposta a uma pergunta do agendamento volta ao agente sem ler a conversa inteira", async () => {
+    const { store, jev, dispatcher, reply } = withSchedule("às 7h", { message: "Criei.", awaitsReply: false });
+    vi.spyOn(store, "previousTurnAwaitsReply").mockResolvedValue(true);
+    const turns = vi.spyOn(store, "turns");
+
+    await dispatcher.run("r1");
+
+    expect(reply).toHaveBeenCalledTimes(1);
+    expect(jev.ask).not.toHaveBeenCalled();
+    expect(turns).not.toHaveBeenCalled();
+  });
+
   test("se o agente diz que nao e para criar, o pedido segue pelo JEV", async () => {
     const { store, jev, dispatcher } = withSchedule("anota que a cron do servidor quebrou", undefined);
     await dispatcher.run("r1");

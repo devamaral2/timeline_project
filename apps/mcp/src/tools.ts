@@ -262,8 +262,11 @@ const scheduledShape = {
 
 type ScheduledArguments = z.infer<z.ZodObject<typeof scheduledShape>>;
 
-/** O corpo de `POST /api/requests/scheduled`. O que o dono nao disse nao e preenchido: a ferramenta manda perguntar. */
-function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArguments) {
+/**
+ * O corpo de `POST /api/requests/scheduled`. O que o dono nao disse nao e preenchido: a ferramenta manda perguntar. Sem
+ * data, a repeticao conta desde o dia de `now`.
+ */
+function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArguments, now: Date) {
   const { mode, date, time, frequency, interval, weekdays, monthDay, expression } = rule;
   const need = (field: string, value: unknown) => {
     if (value === undefined || value === "") {
@@ -277,7 +280,7 @@ function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArgum
   if (mode === "repeat" && frequency === "weekly") need("weekdays", weekdays);
   if (mode === "repeat" && frequency === "monthly") need("monthDay", monthDay);
 
-  const since = date ?? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(new Date());
+  const since = date ?? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(now);
   return {
     name,
     description: instruction,
@@ -301,6 +304,20 @@ function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArgum
 const spoken = (instant: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIME_ZONE, dateStyle: "full", timeStyle: "short" }).format(new Date(instant));
 
+/**
+ * Cria com a chave do chamador. Sem data dita, a repeticao depois da meia-noite manda outro corpo e a API recusa a chave
+ * (422): o corpo de ontem a devolve. Uma chave ja usada nao cria nada, entao a segunda ida nunca cria em dobro.
+ */
+async function createScheduledTask(api: ApiClient, task: ScheduledArguments, key: string): Promise<{ taskId: string }> {
+  const post = (now: Date) => api.post<{ taskId: string }>("/api/requests/scheduled", scheduledBody(task, now), key);
+  try {
+    return await post(new Date());
+  } catch (error) {
+    if (task.date || !(error instanceof ApiError) || error.status !== 422) throw error;
+    return post(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  }
+}
+
 function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
   server.registerTool(
     "create_scheduled_task",
@@ -312,7 +329,7 @@ function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
     },
     ({ idempotencyKey: key, ...task }) =>
       guarded(async () => {
-        const { taskId } = await api.post<{ taskId: string }>("/api/requests/scheduled", scheduledBody(task), key);
+        const { taskId } = await createScheduledTask(api, task, key);
         try {
           const { schedule, nextRunAt } = await api.get<{ schedule: unknown; nextRunAt?: string }>(
             `/api/requests/scheduled/${encodeURIComponent(taskId)}`,

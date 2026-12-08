@@ -1,18 +1,22 @@
 import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
+import { AgentRunCancelledError } from "../../../api-core/agent/errors/agent.errors";
+import type { TurnRef } from "../../../api-core/requests/request-store";
 import {
-  reschedule, scheduleOf, type CreatedFromChat, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks,
+  originOf, reschedule, scheduleOf, type CreatedFromChat, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks,
   type StartDueRunResult, type StartRunResult, type UpdateScheduledTaskResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { isFinalAgentStatus } from "../../../domain/agent-status";
 import { SUBTASK_RELATION, type Task } from "../../../domain";
 import { AGENT_STATUSES } from "../../../domain/sets";
+import { cancelJobsInTransaction } from "../../jobs/job-context";
 import { tasks } from "../database/tables";
 import { resolveProjectId } from "../projects/resolve-project";
 import { OPEN_REQUEST } from "../requests/agent-status-sql";
 import { cancelRequest } from "../requests/request-store/request-close";
+import { isTurnOf } from "../requests/request-store/request-turns";
 import type { Db } from "../shared/tx";
 import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
-import { activeCount, isDue, startDueRunIn, startRunIn } from "./scheduled-run";
+import { activeCount, hasOpenRun, isDue, startDueRunIn, startRunIn } from "./scheduled-run";
 
 const idRow = rowDecoder({ id: c.text });
 const editedRow = rowDecoder({ status: c.oneOf(AGENT_STATUSES), data: tasks.columns.data });
@@ -26,6 +30,10 @@ const runRow = rowDecoder({
   finishedAt: c.timestamp.nullable(),
 });
 
+/** Os ids das execucoes da tarefa agendada. */
+const runsOfTask = (taskId: string) =>
+  sql`SELECT to_task_id FROM task_task_relation WHERE from_task_id = ${taskId} AND relation = ${SUBTASK_RELATION}`;
+
 /** A tarefa agendada que o turno `origin` criou; a excluida tambem, para ela nao voltar. */
 const createdByTurn = (userId: string, origin: string) =>
   sql`user_id = ${userId} AND kind = 'cron' AND data->>'createdFrom' = ${origin}`;
@@ -33,12 +41,14 @@ const createdByTurn = (userId: string, origin: string) =>
 export class SqliteScheduledTasks implements ScheduledTasks {
   constructor(private readonly db: Db) {}
 
-  create(task: Task, maxActive: number): Promise<string | undefined> {
+  create(task: Task, maxActive: number, turn?: TurnRef): Promise<string | undefined> {
     return this.db.transaction(async (tx) => {
-      const origin = task.data.createdFrom;
-      if (typeof origin === "string") {
-        const created = await tx.get(sql`SELECT id FROM tasks WHERE ${createdByTurn(task.userId, origin)}`, idRow);
+      if (turn) {
+        const created = await tx.get(sql`SELECT id FROM tasks WHERE ${createdByTurn(task.userId, originOf(turn))}`, idRow);
         if (created) return created.id;
+        // O cancelamento e gravado antes de o worker ser avisado: quem confere e a transacao que cria.
+        const open = await tx.get(sql`SELECT id FROM tasks WHERE id = ${turn.id} AND status IN ${OPEN_REQUEST}`, idRow);
+        if (!open || !(await isTurnOf(tx, turn.id, turn.turnId))) throw new AgentRunCancelledError();
       }
       if ((await activeCount(tx, task.userId)) >= maxActive) return undefined;
       await insertTaskAggregate(tx, task);
@@ -62,15 +72,30 @@ export class SqliteScheduledTasks implements ScheduledTasks {
       const stored = scheduleOf({ kind: "cron", data: current.data as Record<string, unknown> });
       const patch = reschedule(stored?.schedule, edit.schedule, edit.now);
       // So um agendamento novo tira a de uma unica vez das encerradas; ela volta a contar no teto.
-      const revived = patch !== undefined && isFinalAgentStatus(current.status);
-      if (revived && (await activeCount(tx, userId)) >= maxActive) return "limit";
-      const projectId = await resolveProjectId(tx, { userId, projectId: edit.projectId ?? null });
+      const finished = isFinalAgentStatus(current.status);
+      const revived = patch !== undefined && finished;
+      // A que so esta `running` pelo "Executar agora" alem do teto tambem nao tem vaga: o horario novo a ocuparia.
+      const overLimit = patch !== undefined && !finished && (await tx.get(
+        sql`SELECT ${taskId} AS id WHERE ${hasOpenRun(sql`${taskId}`, sql`AND run.data->>'overLimit'`)}`, idRow,
+      )) !== undefined;
+      // `activeCount` ja conta a `running`: ela nao disputa a vaga consigo mesma.
+      if ((revived || overLimit) && (await activeCount(tx, userId)) - (overLimit ? 1 : 0) >= maxActive) return "limit";
+      const fields = "name" in edit
+        ? sql`name = ${edit.name}, description = ${edit.description},
+            project_id = ${await resolveProjectId(tx, { userId, projectId: edit.projectId ?? null })},`
+        : sql.empty;
       await tx.execute(sql`
-        UPDATE tasks SET name = ${edit.name}, description = ${edit.description}, project_id = ${projectId},
+        UPDATE tasks SET ${fields}
           ${patch ? sql`data = ${jsonMerge(sql.raw("data"), patch)},` : sql.empty}
           ${revived ? sql`status = 'queued', finished_at = NULL,` : sql.empty}
           revision = revision + 1, updated_at = ${NOW}
         WHERE id = ${taskId}`);
+      // A execucao aberta comecou no agendamento antigo: se falhar, nao e tentada de novo (`settleScheduledTask`).
+      if (patch) {
+        await tx.execute(sql`
+          UPDATE tasks SET data = ${jsonMerge(sql.raw("data"), { rescheduled: true })}
+          WHERE id IN (${runsOfTask(taskId)}) AND kind = 'cron_run' AND status IN ${OPEN_REQUEST}`);
+      }
       return "updated";
     });
   }
@@ -83,7 +108,7 @@ export class SqliteScheduledTasks implements ScheduledTasks {
         WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
         RETURNING id`);
       if (removed.rows.length === 0) return undefined;
-      const runs = sql`SELECT to_task_id FROM task_task_relation WHERE from_task_id = ${taskId} AND relation = ${SUBTASK_RELATION}`;
+      const runs = runsOfTask(taskId);
       const open = await tx.all(
         sql`SELECT id FROM tasks WHERE id IN (${runs}) AND kind = 'cron_run' AND deleted_at IS NULL AND status IN ${OPEN_REQUEST}`,
         idRow,
@@ -93,7 +118,8 @@ export class SqliteScheduledTasks implements ScheduledTasks {
       await tx.execute(sql`
         UPDATE tasks SET deleted_at = ${NOW}, updated_at = ${NOW}
         WHERE id IN (${runs}) AND kind = 'cron_run' AND deleted_at IS NULL`);
-      return toStop;
+      // Na mesma transacao: uma falha aqui nao deixa a tarefa excluida com o job dela ainda rodando.
+      return cancelJobsInTransaction(tx, toStop, userId);
     });
   }
 

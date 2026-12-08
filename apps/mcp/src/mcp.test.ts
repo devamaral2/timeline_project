@@ -324,6 +324,42 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
+  test("create_scheduled_task repeated after midnight without a date still replays the same creation", async () => {
+    // Como a API: a primeira chamada de uma chave grava o corpo; outro corpo sob a mesma chave e 422.
+    let stored: string | undefined;
+    fetchApi.mockImplementation(async (_url, init) => {
+      if (init?.method !== "POST") return reply({ schedule: { mode: "repeat" } });
+      stored ??= init.body as string;
+      return init.body === stored
+        ? reply({ taskId: "t1" }, 201)
+        : reply({ error: "Idempotency-Key was already used with a different request" }, 422);
+    });
+    const client = await connect();
+    const create = (name: string) => client.callTool({
+      name: "create_scheduled_task",
+      arguments: { name, instruction: "y", mode: "repeat", frequency: "daily", time: "07:00", idempotencyKey: "agenda:virada" },
+    });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // 23:59 de 1 de marco em Sao Paulo.
+      vi.setSystemTime(new Date("2099-03-02T02:59:00.000Z"));
+      await create("x");
+      vi.setSystemTime(new Date("2099-03-02T03:01:00.000Z"));
+      const repeated = await create("x");
+      const other = await create("outro pedido");
+
+      expect(repeated.content).toEqual([{ type: "text", text: JSON.stringify({ taskId: "t1", schedule: { mode: "repeat" } }) }]);
+      expect(JSON.parse(stored ?? "{}")).toMatchObject({ schedule: { date: "2099-03-01", monthDay: 1 } });
+      // Argumentos diferentes na mesma chave continuam recusados.
+      expect(other.isError).toBe(true);
+      expect(JSON.stringify(other.content)).toContain("API 422");
+    } finally {
+      vi.useRealTimers();
+      await client.close();
+    }
+  });
+
   test.each([
     ["no time", { mode: "repeat", frequency: "daily" }, "time"],
     ["no day for a single run", { mode: "once", time: "09:00" }, "date"],

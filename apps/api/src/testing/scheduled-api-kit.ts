@@ -40,9 +40,10 @@ export type ScheduledApi = Awaited<ReturnType<typeof startScheduledApi>>;
 
 /**
  * `clock` e o relogio da API para o agendamento; sem valor, o de verdade. `hermes` liga o Hermes, simulado como o resto
- * da IA; sem ele, o pedido que chega ao Hermes falha com o aviso de desligado.
+ * da IA; sem ele, o pedido que chega ao Hermes falha com o aviso de desligado. `mcpOwner` e o `MCP_OWNER_USER_ID`, vazio
+ * por padrao para o teste nao herdar o do ambiente.
  */
-export async function startScheduledApi(options: { clock?: () => Date; hermes?: boolean } = {}) {
+export async function startScheduledApi(options: { clock?: () => Date; hermes?: boolean; mcpOwner?: string } = {}) {
   /**
    * O que a IA simulada responde: o destino que o JEV escolhe, o que o agente de escrita devolve e como acaba a execucao
    * entregue ao Hermes.
@@ -95,6 +96,7 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
     OPENROUTER_MODEL: "simulado/modelo",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
+    MCP_OWNER_USER_ID: options.mcpOwner ?? "",
   }, options);
   let app = await start();
 
@@ -172,6 +174,13 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
     tracked,
     drain,
     pass,
+    /** Leitura e escrita direta no banco, para o que a API nao mostra. */
+    query: ctx.query,
+    /** A nova tentativa que a tarefa agendada espera; `null` quando nao espera nenhuma. */
+    async retryOf(taskId: string): Promise<unknown> {
+      const { rows } = await ctx.query<{ retry: string | null }>("SELECT data->'$.retry' AS retry FROM tasks WHERE id = $1", [taskId]);
+      return JSON.parse(rows[0]?.retry ?? "null") as unknown;
+    },
     /** O worker morre com os jobs que estao na fila ate acabarem as tentativas: na proxima passada eles sao abandonados. */
     exhaustQueuedJobs: () => ctx.query("UPDATE jobs SET attempts = 4 WHERE status = 'queued'"),
     /** Apaga os dados, para os horarios de um teste nao vencerem no outro. */

@@ -1,9 +1,10 @@
-import { SCHEDULED_RUN_MAX_ATTEMPTS, type CreateScheduledTaskInput, type Schedule } from "@repo/contracts";
+import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule, type UpdateScheduledTaskInput } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { isScheduledTaskKind, isSuccessAgentStatus } from "../../domain/agent-status";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { AgentTaskStatus, Task } from "../../domain";
+import type { TurnRef } from "../requests/request-store";
 
 /**
  * A tarefa agendada (`cron`, ADR 0036): o agendamento, o proximo instante devido e a nova tentativa pendente moram em
@@ -91,12 +92,18 @@ export function reschedule(current: Schedule | undefined, next: Schedule, now: D
   return { schedule: next, nextRunAt: nextRunAtAfter(next, now) ?? null, retry: null };
 }
 
-/** A edicao: os campos da criacao, e o instante em que vale o agendamento novo. Sem projeto, a tarefa vai para `diario`. */
-export type ScheduledTaskEdit = CreateScheduledTaskInput & { now: Date };
+/**
+ * A edicao: os campos da criacao (sem projeto, a tarefa vai para `diario`) ou so o agendamento, que mantem os gravados;
+ * e o instante em que vale o agendamento novo.
+ */
+export type ScheduledTaskEdit = UpdateScheduledTaskInput & { now: Date };
+
+/** A chave do turno que pediu a tarefa pelo chat (`data.createdFrom`): numa conversa, a mensagem; fora dela, o pedido. */
+export const originOf = ({ id, turnId }: TurnRef): string => (turnId ? `${id}:${turnId}` : id);
 
 /**
- * `limit`: a de uma unica vez ja encerrada voltaria a aguardar, mas a pessoa ja esta no teto. `not_found`: nao e uma
- * tarefa agendada viva deste usuario.
+ * `limit`: a de uma unica vez ja encerrada voltaria a aguardar (tambem a que roda um "Executar agora" alem do teto),
+ * mas a pessoa ja esta no teto. `not_found`: nao e uma tarefa agendada viva deste usuario.
  */
 export type UpdateScheduledTaskResult = "updated" | "not_found" | "limit";
 
@@ -108,8 +115,8 @@ export interface ScheduledTasks {
   update(taskId: string, userId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<UpdateScheduledTaskResult>;
   /**
    * Exclui a tarefa agendada e as execucoes dela, cancelando a aberta, numa transacao so: depois dela nada mais nasce
-   * nem roda. Devolve os ids cujos jobs ainda tem de ser parados, ou `undefined` quando nao e uma tarefa agendada viva
-   * deste usuario.
+   * nem roda, e os jobs vivos dela ficam gravados como cancelados. Devolve os ids desses jobs, para abortar os que este
+   * processo esta rodando, ou `undefined` quando nao e uma tarefa agendada viva deste usuario.
    */
   remove(taskId: string, userId: string): Promise<string[] | undefined>;
   /** As tarefas agendadas, de qualquer usuario, cujo proximo instante ou nova tentativa ja chegou. */
@@ -131,10 +138,11 @@ export interface ScheduledTasks {
   /**
    * Grava a tarefa agendada nova, se a pessoa tem menos de `maxActive` ativas (em um status que nao e final). Conta e
    * grava na mesma transacao: dois pedidos ao mesmo tempo nao passam do teto. Devolve o id dela, ou `undefined` quando o
-   * teto ja foi atingido. A que traz `data.createdFrom` e idempotente: se aquele turno ja criou a sua, vale o id dela e
-   * nada e gravado, nem o teto conta.
+   * teto ja foi atingido. A pedida pelo `turn` do chat e idempotente: se ele ja criou a sua, vale o id dela e nada e
+   * gravado, nem o teto conta. Se o turno nao esta mais aberto (cancelado), nada e gravado e sobe
+   * `AgentRunCancelledError`.
    */
-  create(task: Task, maxActive: number): Promise<string | undefined>;
+  create(task: Task, maxActive: number, turn?: TurnRef): Promise<string | undefined>;
   /** A tarefa agendada que o turno `origin` criou, mesmo que ja excluida; `undefined` quando ele nao criou nenhuma. */
   createdFrom(userId: string, origin: string): Promise<CreatedFromChat | undefined>;
   /** As execucoes mais recentes da tarefa agendada, da mais nova para a mais antiga. */

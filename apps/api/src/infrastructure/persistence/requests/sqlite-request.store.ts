@@ -25,6 +25,7 @@ import { findRequest, listRequests, priorTurnsOf, readSteps, sessionTurnsOf, tur
 import { retitle, setProject, setReviewChoice } from "./request-store/request-settings";
 import { startNextTurn, startRequest } from "./request-store/request-start";
 import { inTransaction } from "./request-store/request-sql";
+import { previousTurnAwaitsReply } from "./request-store/request-turns";
 import {
   failStep, markFinalized, markStepRunning, recordQueryResult, recordStepSuccess, recordThought, recordUsage,
 } from "./request-store/request-step-results";
@@ -83,6 +84,10 @@ export class SqliteRequestStore implements RequestStore {
 
   priorTurns(request: TurnRef & Pick<RequestRecord, "userId" | "kind">, limit: number): Promise<PriorTurn[]> {
     return priorTurnsOf(this.database, request, limit);
+  }
+
+  previousTurnAwaitsReply({ id, turnId }: TurnRef): Promise<boolean> {
+    return previousTurnAwaitsReply(this.database, id, turnId);
   }
 
   steps(ref: TurnRef): Promise<StepRecord[]> {

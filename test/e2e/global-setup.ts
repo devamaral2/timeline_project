@@ -106,6 +106,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AI_AUTOMATION: "on",
       HERMES_URL: "http://hermes.e2e.test",
       HERMES_API_KEY: "e2e-mocked-key",
+      // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` faria a execucao agendada deles ser
+      // recusada antes do Hermes (ADR 0036). Vazio, a variavel do arquivo nao a substitui.
+      MCP_OWNER_USER_ID: "",
       WEB_PORT: String(webPort),
       E2E_NEXT_BUILD_ID: nextBuildId,
     };

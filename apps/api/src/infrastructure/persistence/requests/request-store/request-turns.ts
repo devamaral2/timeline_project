@@ -23,6 +23,21 @@ export async function currentTurnId(executor: Pick<SqlExecutor, "all">, requestI
   return (marks.find((mark) => !mark.closed) ?? marks.at(-1))?.id;
 }
 
+/** O turno anterior a `turnId` terminou esperando resposta (`dispatch.awaitsReply` na marca do fim). */
+export async function previousTurnAwaitsReply(
+  executor: Pick<SqlExecutor, "all">, requestId: string, turnId: string | undefined,
+): Promise<boolean> {
+  const marks = await turnMarks(executor, requestId);
+  const previous = marks[marks.findIndex((mark) => mark.id === turnId) - 1];
+  if (!previous) return false;
+  const awaiting = await executor.all(sql`
+    SELECT id FROM task_entries
+    WHERE task_id = ${requestId} AND kind = 'result' AND data->>'type' = 'turn' AND data->>'turnId' = ${previous.id}
+      AND data->>'$.dispatch.awaitsReply'
+    LIMIT 1`);
+  return awaiting.length > 0;
+}
+
 /**
  * Quem escreve no pedido em nome de um turno (`turnId`) so o faz enquanto ele e o turno em andamento da conversa: o
  * worker de um turno cancelado, que acorda depois, nao mexe no turno seguinte. Sem `turnId`, sempre.

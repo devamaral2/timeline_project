@@ -94,7 +94,12 @@ export class JobsService {
 
   /** Cancela os jobs vivos das tarefas e aborta os que este worker esta rodando. */
   async cancelOfTasks(taskIds: readonly string[], userId: string): Promise<void> {
-    for (const id of await this.store.cancelOfTasks(taskIds, userId)) this.active.get(id)?.abort();
+    this.abort(await this.store.cancelOfTasks(taskIds, userId));
+  }
+
+  /** Aborta os jobs que este worker esta rodando; para os que ja foram gravados como cancelados. */
+  abort(jobIds: readonly string[]): void {
+    for (const id of jobIds) this.active.get(id)?.abort();
   }
 
   /** O progresso passageiro do job vivo de uma tarefa, se houver. */

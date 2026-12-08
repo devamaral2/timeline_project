@@ -183,7 +183,8 @@ export class ModelAgent implements ModelChat {
 
         for (const call of step.calls) trace.toolStarted(call.id, call.name, call.input);
         onTrace?.(trace.snapshot());
-        if (!acted && step.calls.some((call) => !isReadOnly(call.name) && !withheldTools.includes(call.name))) {
+        // So a chamada que vai rodar conta: a de entrada invalida e a retirada do pedido voltam como erro ao modelo.
+        if (!acted && step.calls.some((call) => !call.invalid && !isReadOnly(call.name) && !withheldTools.includes(call.name))) {
           acted = true;
           await onActing?.();
         }

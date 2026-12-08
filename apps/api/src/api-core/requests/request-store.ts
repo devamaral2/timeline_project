@@ -291,6 +291,11 @@ export interface RequestStore {
    */
   priorTurns(request: TurnRef & Pick<RequestRecord, "userId" | "kind">, limit: number): Promise<PriorTurn[]>;
   /**
+   * O turno anterior ao de `request` terminou com `dispatch.awaitsReply`. Le so as marcas dos turnos: e perguntado a cada
+   * mensagem. `false` fora de uma conversa.
+   */
+  previousTurnAwaitsReply(request: TurnRef): Promise<boolean>;
+  /**
    * Entrega o proximo turno aberto da conversa, se ela esta parada (o turno anterior terminou): reabre a tarefa com o
    * status inicial da rota dele e enfileira o job. `finish` faz isto na propria transacao; quem cancela um turno chama
    * depois de cancelar os jobs vivos, para o job novo nao ser cancelado junto. Nada acontece se a conversa tem um

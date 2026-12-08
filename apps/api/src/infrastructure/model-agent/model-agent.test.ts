@@ -3,7 +3,7 @@ import type { AgentTraceDto, ModelSelection } from "@repo/contracts";
 import { describe, expect, test, vi } from "vitest";
 import type { AgendaToolSession, AgendaTools, ToolOutcome } from "./agenda-tools";
 import { AnthropicProvider } from "./anthropic-provider";
-import { ModelAgent, ModelRequestError } from "./model-agent";
+import { ModelAgent, ModelRequestError, toolCallOf } from "./model-agent";
 
 type Block = Record<string, unknown>;
 
@@ -212,6 +212,40 @@ describe("falhas", () => {
     ]);
     await reading.chat(undefined, onActing);
     expect(onActing).not.toHaveBeenCalled();
+  });
+
+  test("a chamada com a entrada invalida nao roda, entao nao conta como acao: o erro ainda pode ser repetido", async () => {
+    const overloaded = Object.assign(new Error("overloaded"), { status: 529 });
+    const steps = [
+      { model: "m", usage: {}, thoughts: [], text: "", calls: [toolCallOf("c1", "create_task", "{\"name\":")], stop: "tools" as const },
+    ];
+    const onActing = vi.fn(async () => {});
+    const call = vi.fn(async () => ({ content: "ok", isError: false }));
+    const agent = new ModelAgent({
+      providers: {
+        openrouter: {
+          name: "OpenRouter",
+          open: () => ({
+            next: async () => {
+              const step = steps.shift();
+              if (!step) throw overloaded;
+              return step;
+            },
+            answer: () => {},
+          }),
+        },
+      },
+      system: "prompt fixo",
+      tools: { open: async () => ({ tools: TOOLS, call, close: async () => {} }) },
+    });
+
+    await expect(agent.chat({
+      selection: { provider: "openrouter", model: "m", effort: "medium" },
+      text: "marque dentista", history: [], context: "", signal: new AbortController().signal, onActing,
+    })).rejects.toBe(overloaded);
+
+    expect(onActing).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
   });
 
   test("depois de so ler, o erro ainda pode ser repetido", async () => {

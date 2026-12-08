@@ -2,7 +2,7 @@ import type { AgentTraceDto } from "@repo/contracts";
 import { expect, test, vi } from "vitest";
 import { HermesRequestError, HermesRunInterruptedError, notDelivered, type HermesChatInput } from "../../infrastructure/hermes/hermes.client";
 import { RetryableJobError } from "../../infrastructure/jobs/jobs.service";
-import { HERMES_OFF_MESSAGE, HermesTurnWorker } from "./hermes-turn-worker";
+import { HERMES_OFF_MESSAGE, HERMES_OTHER_OWNER_MESSAGE, HermesTurnWorker } from "./hermes-turn-worker";
 import { toRequestDto } from "./request-view";
 import { InMemoryRequestStore } from "./testing/in-memory-request-store";
 
@@ -14,14 +14,14 @@ const trace = (status: AgentTraceDto["status"], toolStatus: "running" | "done" |
   ],
 });
 
-function setup(chat?: (input: HermesChatInput) => Promise<{ text: string; trace: AgentTraceDto }>) {
+function setup(chat?: (input: HermesChatInput) => Promise<{ text: string; trace: AgentTraceDto }>, mcpOwner?: string) {
   const store = new InMemoryRequestStore();
   const first = store.seed({ id: "01FIRST", prompt: "oi", route: "hermes", status: "completed" });
   const request = store.seed({ id: "01NEXT", prompt: "crie uma tarefa", route: "hermes", status: "queued", sessionId: first.id });
   const hermes = chat ? { chat: vi.fn(chat) } : undefined;
   const progress = vi.fn(async () => {});
   const signal = new AbortController().signal;
-  return { store, request, hermes, progress, run: (id = request.id) => new HermesTurnWorker(store, hermes).run(id, { signal, progress }) };
+  return { store, request, hermes, progress, run: (id = request.id) => new HermesTurnWorker(store, hermes, mcpOwner).run(id, { signal, progress }) };
 }
 
 test("a mensagem vai na sessao do primeiro pedido; a resposta e o rastro ficam no pedido, que termina", async () => {
@@ -144,16 +144,41 @@ test("a execucao agendada fica marcada como podendo ter agido antes de o turno s
   await expect(refused.run()).rejects.toBeInstanceOf(HermesRequestError);
   expect(mark(refused)).toBe(false);
 
-  // Uma tentativa anterior do job pode ter entregue: a recusa desta nao apaga a marca dela.
-  const again = asScheduledRun(setup(async () => { throw notDelivered(new RetryableJobError("503")); }));
-  again.store.require("01NEXT").mayHaveActed = true;
-  await expect(again.run()).rejects.toBeInstanceOf(RetryableJobError);
-  expect(mark(again)).toBe(true);
-
   // Fora de uma execucao agendada nada e marcado.
   const chat = setup(async () => ({ text: "ok", trace: trace("done") }));
   await chat.run();
   expect(mark(chat)).toBe(false);
+});
+
+test("a execucao agendada que volta a fila ja marcada nao e entregue de novo: termina interrompida", async () => {
+  // Uma tentativa anterior do job pode ter entregue o turno e caido antes de encerrar a execucao (ADR 0036).
+  const { store, hermes, run } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  Object.assign(store.require("01NEXT"), { kind: "cron_run", status: "running", mayHaveActed: true });
+
+  await run();
+
+  expect(hermes?.chat).not.toHaveBeenCalled();
+  expect(store.require("01NEXT")).toMatchObject({ status: "interrupted", errorCode: "unavailable", mayHaveActed: true });
+});
+
+test("com o dono do MCP definido, a execucao agendada de outra pessoa nao vai ao Hermes; o pedido comum vai", async () => {
+  // O que o Hermes faz pelas ferramentas sai na conta do dono do MCP (ADR 0019).
+  const { store, hermes, run } = setup(async () => ({ text: "ok", trace: trace("done") }), "dono-do-mcp");
+  store.seed({ id: "01RUN", prompt: "resuma meus e-mails", kind: "cron_run", route: "hermes", status: "queued" });
+
+  await run("01RUN");
+
+  expect(hermes?.chat).not.toHaveBeenCalled();
+  expect(store.require("01RUN")).toMatchObject({ status: "failed", errorCode: "forbidden", answer: HERMES_OTHER_OWNER_MESSAGE });
+  expect(store.require("01RUN").mayHaveActed).toBeUndefined();
+
+  await run();
+  expect(hermes?.chat).toHaveBeenCalledTimes(1);
+
+  const owner = setup(async () => ({ text: "ok", trace: trace("done") }), "user-1");
+  owner.store.require("01NEXT").kind = "cron_run";
+  await owner.run();
+  expect(owner.hermes?.chat).toHaveBeenCalledTimes(1);
 });
 
 test("erro que a fila ainda vai tentar de novo nao encerra o pedido", async () => {

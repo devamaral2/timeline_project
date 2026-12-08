@@ -147,14 +147,28 @@ describe("criar pelo MCP", () => {
     expect(response.status, JSON.stringify(response.json)).toBe(201);
   });
 
-  test("com uma execução entregue ao Hermes, nada que venha pelo MCP cria tarefa agendada", async () => {
-    const userId = newUser();
-    // Com o Hermes desligado a execução falharia na hora: a fila anda só o despacho, e ela fica entregue e aberta.
+  /** Uma execução despachada para o Hermes e ainda na fila dele: só uma passada, a do despacho. */
+  async function queuedForHermes(userId: string): Promise<string> {
     api.ai.route = "none";
     const taskId = await api.created(userId);
-    await api.started(userId, taskId);
-    // Uma passada: o despacho entrega ao Hermes, e a execução fica aberta lá.
+    const runId = await api.started(userId, taskId);
     await api.pass();
+    return runId;
+  }
+
+  test("a execução que só espera o Hermes na fila não impede o MCP de criar", async () => {
+    await queuedForHermes(newUser());
+
+    const response = await api.call("POST", "/api/requests/scheduled", newUser(), body, viaMcp);
+
+    expect(response.status, JSON.stringify(response.json)).toBe(201);
+  });
+
+  test("com o turno de uma execução no Hermes, nada que venha pelo MCP cria tarefa agendada", async () => {
+    const userId = newUser();
+    const runId = await queuedForHermes(userId);
+    // O que o worker grava antes de o turno sair (o Hermes desligado deste arquivo não chega a recebê-lo).
+    await api.query("UPDATE tasks SET status = 'running', data = json_set(data, '$.mayHaveActed', json('true')) WHERE id = $1", [runId]);
 
     const refused = await api.call("POST", "/api/requests/scheduled", newUser(), body, viaMcp);
 
@@ -162,7 +176,8 @@ describe("criar pelo MCP", () => {
     // Pelo formulário continua valendo.
     expect((await api.call("POST", "/api/requests/scheduled", userId, body)).status).toBe(201);
 
-    await api.drain();
+    // Encerrada, o MCP volta a criar.
+    expect((await api.call("POST", `/api/requests/${runId}/cancel`, userId)).status).toBe(200);
     expect((await api.call("POST", "/api/requests/scheduled", userId, body, viaMcp)).status).toBe(201);
   });
 });
