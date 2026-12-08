@@ -139,6 +139,14 @@ class ChatViewModel
             }
         }
 
+        /**
+         * O chat do painel do assistente do celular: a mensagem fora de um modo vai sempre ao assistente da agenda, nunca ao
+         * Claude Code da assinatura (ADR 0037), e a barra "/" não lê os comandos dele.
+         */
+        fun keepOnAgendaAssistant() {
+            mutableState.update { it.copy(agendaAssistantOnly = true) }
+        }
+
         fun close() {
             voice.pauseVoice()
             mutableState.value = mutableState.value.copy(open = false, freeWindow = null)

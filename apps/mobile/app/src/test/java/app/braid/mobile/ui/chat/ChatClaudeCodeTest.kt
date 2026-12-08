@@ -210,6 +210,31 @@ class ChatClaudeCodeTest {
         }
 
     @Test
+    fun `the phone assistant panel keeps a message outside a mode on the agenda assistant with the subscription chosen`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", commandsPath, fixture("chat-claude-commands"))
+            backend.route("POST", requestsPath, fixture("chat-accepted", 202))
+            backend.route("GET", firstPath, fixture("chat-request-queued"), fixture("chat-request-done"))
+            val panel = newViewModel()
+            panel.keepOnAgendaAssistant()
+            panel.startNewConversation()
+            panel.open()
+            val ready = panel.until { it.picker != null }
+            assertEquals(ModelProvider.ClaudeCode, ready.model.selection?.provider)
+            assertFalse(ready.claudeCodeActive)
+
+            panel.send("me lembra de ligar para a Ana amanhã")
+            panel.until { it.pending == null && it.messages.size == 2 }
+            panel.send("às 9h")
+            panel.until { it.pending == null && it.messages.size == 4 }
+
+            assertEquals(2, backend.requestsTo("POST", requestsPath).size)
+            assertEquals(0, backend.requestsTo("POST", modelPath).size)
+            assertEquals(0, backend.requestsTo("GET", commandsPath).size)
+        }
+
+    @Test
     fun `the slash bar gets the Claude Code commands with the subscription chosen, and none in the Hermes mode`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))

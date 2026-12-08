@@ -161,6 +161,11 @@ data class ChatUiState(
     val savingReview: Boolean = false,
     /** Os comandos `/` do Claude Code da assinatura que a API anuncia (ADR 0037); a barra "/" só os mostra em [claudeCodeActive]. */
     val claudeCommands: List<ClaudeCommand> = emptyList(),
+    /**
+     * O painel do assistente do celular: a mensagem fora de um modo fica no assistente da agenda mesmo com a assinatura do
+     * Claude escolhida, porque o painel mostra um cartão por registro criado e o Claude Code não cria registros.
+     */
+    val agendaAssistantOnly: Boolean = false,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
@@ -195,10 +200,10 @@ data class ChatUiState(
 
     /**
      * A conversa roda pelo Claude Code da assinatura (ADR 0037): o modelo que ela fixou ou, numa conversa nova, o do seletor.
-     * Fora do modo Hermes, a barra "/" oferece também os comandos dele.
+     * Fora do modo Hermes, a barra "/" oferece também os comandos dele. No painel do assistente ([agendaAssistantOnly]), nunca.
      */
     val claudeCodeActive: Boolean
-        get() = agentMode != ChatAgent.Hermes && isClaudeCode(conversationModel ?: model.selection)
+        get() = !agendaAssistantOnly && agentMode != ChatAgent.Hermes && isClaudeCode(conversationModel ?: model.selection)
 
     /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */
     val claudeCommandsShown: List<ClaudeCommand> get() = if (claudeCodeActive) claudeCommands else emptyList()

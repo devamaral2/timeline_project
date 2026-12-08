@@ -109,13 +109,15 @@ internal class ChatSender(
     /**
      * A mensagem fora de um modo: com a assinatura do Claude escolhida (ADR 0037) ela vai ao Claude Code pela rota do modelo,
      * porque o assistente da agenda não roda nele; senão, ao assistente. A conversa que já era do assistente segue nele. A
-     * escolha é lida depois das opções: a primeira mensagem pode sair antes de o chat as ter lido. Não liga o modo modelo.
+     * escolha é lida depois das opções: a primeira mensagem pode sair antes de o chat as ter lido. Não liga o modo modelo. O
+     * painel do assistente do celular ([ChatUiState.agendaAssistantOnly]) fica sempre no assistente.
      */
     fun sendOutsideMode(
         id: String,
         text: String,
         sentEpoch: Int = epoch,
     ) {
+        if (mutableState.value.agendaAssistantOnly) return runRequest(id, text, sentEpoch)
         scope.launch {
             val claude =
                 store.fixedFor(null) == null &&
