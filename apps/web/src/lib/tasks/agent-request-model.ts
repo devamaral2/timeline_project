@@ -1,6 +1,7 @@
 import { isOpenAgentStatus, isSuccessAgentStatus } from "@repo/contracts";
 import type { AgentTaskStatus, AgentTraceEntryDto, TaskCardDto, RequestDto, RequestEntityDto } from "@repo/contracts";
 import { artifactTypeLabel } from "@/lib/artifacts/artifact-model";
+import { isAwaitingSchedule } from "./scheduled-task";
 
 /**
  * O que o detalhe da tarefa de agente lê do pedido: se ainda está em aberto (e portanto se relê), a
@@ -16,11 +17,12 @@ export function isOpenRequest(status: AgentTaskStatus): boolean {
 }
 
 /**
- * Há uma tarefa de agente em aberto nesta lista (fila, execução ou espera)? Só ele faz a lista se reler sozinha.
- * Tarefa de pessoa nunca conta, mesmo com status parecido.
+ * Há uma tarefa de agente em aberto nesta lista (fila, execução ou espera)? Só ela faz a lista se reler sozinha a cada
+ * intervalo curto. Tarefa de pessoa nunca conta, mesmo com status parecido, nem a agendada que só aguarda o horário.
  */
 export function hasOpenAgentTask(cards: readonly TaskCardDto[]): boolean {
-  return cards.some((card) => card.actor === "agent" && card.status !== undefined && isOpenRequest(card.status as AgentTaskStatus));
+  return cards.some((card) =>
+    card.actor === "agent" && card.status !== undefined && isOpenRequest(card.status as AgentTaskStatus) && !isAwaitingSchedule(card));
 }
 
 /** Quantos passos terminaram e quantos há no total. */

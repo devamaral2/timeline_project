@@ -82,14 +82,21 @@ function run(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 202, body: { runId: id } };
 }
 
-/** Termina a execução, como o agente faria, e devolve a agendada à espera da próxima vez. */
+/**
+ * Termina a execução, como o agente faria, e devolve a agendada à espera da próxima vez; a de uma única vez que já passou
+ * do horário acaba junto, concluída ou falha.
+ */
 export function finishRun(api: FakeApi, runId: string, status: AgentTaskStatus = "completed"): void {
   const tasks = api.store.table<TaskDto>("tasks");
   const ended = tasks.get(runId);
   const parent = ended?.parentTaskId ? tasks.get(ended.parentTaskId) : undefined;
   if (!ended || !parent) throw new Error(`Execução ${runId} não existe na API falsa.`);
-  tasks.set(runId, { ...ended, status, finishedAt: new Date().toISOString() });
-  tasks.set(parent.id, { ...parent, status: "queued" });
+  const now = new Date();
+  tasks.set(runId, { ...ended, status, finishedAt: now.toISOString() });
+  const over = parent.schedule?.mode === "once" && nextRuns(parent.schedule, now, 1).length === 0;
+  const final = status === "completed" ? "completed" : "failed";
+  // `updatedAt` e o instante a partir do qual a leitura calcula a proxima vez.
+  tasks.set(parent.id, { ...parent, status: over ? final : "queued", updatedAt: now.toISOString() });
 }
 
 export const scheduledTasksArea: FakeArea = {

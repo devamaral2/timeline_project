@@ -68,10 +68,18 @@ test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"])("p
   expect(drawerOf(agent("a", status))).toBe("ended");
 });
 
-test.each(["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back"])(
-  "a tarefa agendada cai em Contínuas com o status %s",
+test.each(["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription"])(
+  "a tarefa agendada que ainda vale cai em Contínuas com o status %s",
   (status) => {
     expect(drawerOf(card({ id: "c", actor: "agent", kind: "cron", status }))).toBe("continuous");
+  },
+);
+
+// Só a de uma única vez chega a um status final (ADR 0035).
+test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"])(
+  "a tarefa agendada que acabou (%s) vai para Finalizadas",
+  (status) => {
+    expect(drawerOf(card({ id: "c", actor: "agent", kind: "cron", status }))).toBe("ended");
   },
 );
 

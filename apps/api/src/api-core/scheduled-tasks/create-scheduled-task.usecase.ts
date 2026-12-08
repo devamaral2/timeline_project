@@ -1,10 +1,10 @@
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
-import { nextRuns, scheduleProblem } from "@repo/timeline";
+import { scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
 import { Task } from "../../domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
-import type { ScheduledTaskData, ScheduledTasks } from "./scheduled-tasks";
+import { nextRunAtAfter, type ScheduledTaskData, type ScheduledTasks } from "./scheduled-tasks";
 
 export const MAX_ACTIVE_SCHEDULED_TASKS = 20;
 
@@ -36,7 +36,7 @@ export class CreateScheduledTaskUseCase {
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);
 
-    const data: ScheduledTaskData = { schedule, nextRunAt: nextRuns(schedule, now, 1)[0]?.toISOString() };
+    const data: ScheduledTaskData = { schedule, nextRunAt: nextRunAtAfter(schedule, now) };
     const task = Task.create({
       userId: actor.userId,
       actor: "agent",
