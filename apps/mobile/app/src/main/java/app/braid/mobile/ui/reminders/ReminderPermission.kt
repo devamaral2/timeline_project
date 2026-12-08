@@ -2,8 +2,8 @@ package app.braid.mobile.ui.reminders
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.NotificationManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -108,7 +108,7 @@ fun ExactAlarmPrompt(
         PromptBanner(
             text = EXACT_ALARM_EXPLANATION,
             actionLabel = "Permitir",
-            onAction = { context.startActivity(exactAlarmSettingsIntent(context)) },
+            onAction = { startSettingsWithFallback(context, exactAlarmSettingsIntent(context)) },
             onDismiss = viewModel::dismiss,
             modifier = modifier,
         )
@@ -138,7 +138,7 @@ fun FullScreenIntentPrompt(modifier: Modifier = Modifier) {
         PromptBanner(
             text = FULL_SCREEN_EXPLANATION,
             actionLabel = "Permitir",
-            onAction = { context.startActivity(fullScreenIntentSettingsIntent(context)) },
+            onAction = { startSettingsWithFallback(context, fullScreenIntentSettingsIntent(context)) },
             onDismiss = { dismissed = true },
             modifier = modifier,
         )
@@ -156,15 +156,15 @@ const val BATTERY_EXPLANATION =
 @Composable
 fun BatteryPrompt(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var exempt by remember { mutableStateOf(ignoresBatteryOptimizations(context)) }
+    var unrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
     var dismissed by rememberSaveable { mutableStateOf(false) }
 
     // Voltar do pedido do sistema com a isenção dada some com a faixa.
     LifecycleResumeEffect(Unit) {
-        exempt = ignoresBatteryOptimizations(context)
+        unrestricted = isBatteryUnrestricted(context)
         onPauseOrDispose { }
     }
-    if (!exempt && !dismissed) {
+    if (!unrestricted && !dismissed) {
         PromptBanner(
             text = BATTERY_EXPLANATION,
             actionLabel = "Permitir",
@@ -198,7 +198,7 @@ fun OverlayPrompt(modifier: Modifier = Modifier) {
         PromptBanner(
             text = OVERLAY_EXPLANATION,
             actionLabel = "Permitir",
-            onAction = { context.startActivity(overlaySettingsIntent(context)) },
+            onAction = { startSettingsWithFallback(context, overlaySettingsIntent(context)) },
             onDismiss = { dismissed = true },
             modifier = modifier,
         )
@@ -269,21 +269,43 @@ private fun fullScreenIntentSettingsIntent(context: Context): Intent =
 private fun ignoresBatteryOptimizations(context: Context): Boolean =
     context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
 
+private fun isBackgroundRestricted(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        context.getSystemService(ActivityManager::class.java)?.isBackgroundRestricted == true
+
+private fun isBatteryUnrestricted(context: Context): Boolean = ignoresBatteryOptimizations(context) && !isBackgroundRestricted(context)
+
+private fun appDetailsSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+private fun startSettingsWithFallback(
+    context: Context,
+    wanted: Intent,
+) {
+    for (intent in listOf(wanted, appDetailsSettingsIntent(context))) {
+        if (runCatching { context.startActivity(intent) }.isSuccess) return
+    }
+}
+
 /**
  * O pedido direto do sistema ("Permitir que o app sempre funcione em segundo plano?"). A Play Store restringe esse
  * pedido a apps cuja função depende dele; aqui o lembrete na hora é a função, e o APK sai fora da loja. Onde o
- * aparelho não tem essa tela, abre a lista de otimização de bateria.
+ * aparelho não tem essa tela ou quando o app já é isento mas está com o segundo plano restrito, abre os dados do app.
  */
 @SuppressLint("BatteryLife")
 private fun openBatteryExemption(context: Context) {
+    if (ignoresBatteryOptimizations(context)) {
+        startSettingsWithFallback(context, appDetailsSettingsIntent(context))
+        return
+    }
     val request =
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(request)
-    } catch (_: ActivityNotFoundException) {
-        runCatching {
-            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+    if (runCatching { context.startActivity(request) }.isFailure) {
+        startSettingsWithFallback(
+            context,
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 }

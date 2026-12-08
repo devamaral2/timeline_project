@@ -20,4 +20,10 @@ class SessionGateViewModel
         init {
             viewModelScope.launch { session.restore() }
         }
+
+        fun retryRestore() {
+            if (state.value is SessionState.Unknown) {
+                viewModelScope.launch { session.restore() }
+            }
+        }
     }
