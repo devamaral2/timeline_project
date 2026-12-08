@@ -8,6 +8,7 @@ import app.braid.mobile.domain.reminder.ReminderDeliveryStore
 import app.braid.mobile.domain.reminder.ReminderNotifier
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,10 +46,18 @@ class AndroidReminderNotifier
             val wakeLock = acquirePartialWakeLock(context, DIRECT_WAKE_TAG, DIRECT_WAKE_MILLIS)
             try {
                 val delivery = ReminderDelivery(reminder.name, reminder.triggerAt, arrivedAt = clock.now(), opened = false)
-                deliveries.write(delivery)
-                if (present(reminder)) deliveries.write(delivery.copy(opened = true))
+                recordDelivery(delivery)
+                if (present(reminder)) recordDelivery(delivery.copy(opened = true))
             } finally {
                 releaseWakeLockSafely(wakeLock)
+            }
+        }
+
+        private suspend fun recordDelivery(delivery: ReminderDelivery) {
+            try {
+                deliveries.write(delivery)
+            } catch (_: IOException) {
+                // Diagnóstico nunca deve impedir o alerta de abrir.
             }
         }
 

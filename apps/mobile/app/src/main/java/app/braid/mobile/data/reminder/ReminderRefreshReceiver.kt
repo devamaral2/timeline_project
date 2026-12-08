@@ -6,6 +6,7 @@ import android.content.Intent
 import app.braid.mobile.domain.reminder.ReminderSync
 import app.braid.mobile.domain.session.SessionRepository
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +36,13 @@ class ReminderRefreshReceiver : BroadcastReceiver() {
                 if (session.hasStoredSession()) {
                     WorkManagerBackgroundRefresh.scheduleNextHeartbeat(context, force = true)
                 }
-                withTimeoutOrNull(REFRESH_BUDGET_MS) { sync.refreshWhenSignedIn() }
+                try {
+                    withTimeoutOrNull(REFRESH_BUDGET_MS) { sync.refreshWhenSignedIn() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Falha transitória de rede ou armazenamento não derruba o processo; o próximo pulso já está agendado.
+                }
             } finally {
                 releaseWakeLockSafely(wakeLock)
                 pending.finish()

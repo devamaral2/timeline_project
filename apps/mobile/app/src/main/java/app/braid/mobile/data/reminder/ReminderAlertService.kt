@@ -23,6 +23,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import javax.inject.Inject
 
 private const val ALERT_NOTIFICATION_ID = 42_001
@@ -47,6 +49,8 @@ class ReminderAlertService : Service() {
     @Inject lateinit var clock: AppClock
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var nextAlertToken = 0L
+    private var currentToken = 0L
     private var currentKey: String? = null
     private var currentReminder: Reminder? = null
     private var activeJob: Job? = null
@@ -99,6 +103,8 @@ class ReminderAlertService : Service() {
             postTrayNotification(this, previous, fullScreen = false, silent = true)
         }
 
+        val token = ++nextAlertToken
+        currentToken = token
         currentReminder = reminder
         currentKey = reminder.key
 
@@ -112,15 +118,19 @@ class ReminderAlertService : Service() {
         activeJob =
             serviceScope.launch {
                 val delivery = ReminderDelivery(reminder.name, reminder.triggerAt, arrivedAt = clock.now(), opened = false)
-                deliveries.write(delivery)
+                recordDelivery(delivery)
 
                 val opened = present(reminder)
-                if (opened) deliveries.write(delivery.copy(opened = true))
+                if (opened) recordDelivery(delivery.copy(opened = true))
 
                 delay(if (opened) SERVICE_TIMEOUT_MILLIS else TRAY_ONLY_HOLD_MILLIS)
-                // Passado o tempo sem resposta (ou se só o aviso comum pôde aparecer), solta o serviço e deixa na gaveta.
-                postTrayNotification(this@ReminderAlertService, reminder, fullScreen = false, silent = true)
-                stopServiceNow()
+                withContext(Dispatchers.Main) {
+                    if (currentToken == token) {
+                        // Passado o tempo sem resposta (ou se só o aviso comum pôde aparecer), solta o serviço e deixa na gaveta.
+                        postTrayNotification(this@ReminderAlertService, reminder, fullScreen = false, silent = true)
+                        stopServiceNow()
+                    }
+                }
             }
 
         return START_NOT_STICKY
@@ -151,7 +161,16 @@ class ReminderAlertService : Service() {
         ServiceCompat.startForeground(this, ALERT_NOTIFICATION_ID, notification, type)
     }
 
+    private suspend fun recordDelivery(delivery: ReminderDelivery) {
+        try {
+            deliveries.write(delivery)
+        } catch (_: IOException) {
+            // Diagnóstico nunca deve derrubar ou impedir a exibição do lembrete.
+        }
+    }
+
     private fun stopServiceNow() {
+        currentToken = 0L
         activeJob?.cancel()
         activeJob = null
         currentKey = null

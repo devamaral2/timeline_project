@@ -96,6 +96,11 @@ fun AppNavHost(
     execution: ExecutionDrawerViewModel = hiltViewModel(),
 ) {
     val session by gate.state.collectAsStateWithLifecycle()
+    // Se a leitura inicial do Keystore falhou de forma transitória, tenta de novo ao voltar ao primeiro plano.
+    LifecycleResumeEffect(gate) {
+        gate.retryRestore()
+        onPauseOrDispose { }
+    }
     val mode by sectionMenu.mode.collectAsStateWithLifecycle()
     val chatState by chat.state.collectAsStateWithLifecycle()
     // Em segundo plano o chat deixa de reler o pedido em andamento e retoma ao voltar.
