@@ -44,7 +44,7 @@
     {
       "id": "run-new",
       "status": "completed",
-      "attempt": 1,
+      "attempt": 2,
       "startedAt": "2026-09-14T10:00:00.000Z",
       "finishedAt": "2026-09-14T10:00:42.000Z"
     },

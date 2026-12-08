@@ -28,6 +28,7 @@ import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.task.isSuccessAgentStatus
+import app.braid.mobile.domain.task.scheduledRunAttemptLabel
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.ui.aiedit.DraftDictation
 import app.braid.mobile.ui.chat.VoiceUiState
@@ -101,6 +102,9 @@ sealed interface AgentTaskUiState {
 
         /** Uma execução da tarefa agendada (`cron_run`): mostra a resposta, cancela-se no topo e não se responde. */
         val isScheduledRun: Boolean get() = task.card.kind == TaskKind.CronRun
+
+        /** "Tentativa n de 4", só na execução agendada. */
+        val attemptLabel: String? get() = if (isScheduledRun) scheduledRunAttemptLabel(task.attempt ?: 1) else null
 
         /** Só o pedido que se responde tem o campo do agente no rodapé: a conversa continua no chat e a execução não é uma. */
         val takesReply: Boolean get() = !isChat && !isScheduledRun

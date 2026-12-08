@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "attempt": 1,
+      "label": "Tentativa 1 de 4"
+    },
+    {
+      "attempt": 2,
+      "label": "Tentativa 2 de 4"
+    },
+    {
+      "attempt": 3,
+      "label": "Tentativa 3 de 4"
+    },
+    {
+      "attempt": 4,
+      "label": "Tentativa 4 de 4"
+    }
+  ]
+}

@@ -24,6 +24,29 @@ private const val EVERY_WEEKDAY = 0b1111111
 private const val SEARCH_DAYS = 1500
 private const val SECOND_MS = 1000L
 
+/** O menor intervalo entre duas execuções. */
+private const val MIN_GAP_MINUTES = 15
+private const val DAY_MINUTES = 24 * 60
+
+/** O agendamento com que o formulário abre: todo dia às 07:00, no fuso [timeZone]. */
+fun defaultSchedule(
+    now: Instant,
+    timeZone: String,
+): Schedule {
+    val today = now.atZone(zoneOf(timeZone) ?: ZoneOffset.UTC).toLocalDate()
+    return Schedule(
+        mode = ScheduleMode.Repeat,
+        date = today.toString(),
+        time = "07:00",
+        frequency = ScheduleFrequency.Daily,
+        interval = 1,
+        weekdays = WORKDAYS,
+        monthDay = today.dayOfMonth,
+        expression = "0 7 * * 1-5",
+        timeZone = timeZone,
+    )
+}
+
 private class CronFields(
     val minutes: List<Int>,
     val hours: List<Int>,
@@ -227,6 +250,43 @@ private fun instantsOfDay(
             }
         }.distinct()
         .sorted()
+}
+
+/**
+ * Se a expressão roda duas vezes com menos de [MIN_GAP_MINUTES] entre elas. Os modos de campos repetem de hora em hora no
+ * mínimo, então só o cron precisa da conta: dentro do dia, e da última hora de um dia para a primeira do seguinte quando
+ * há dois dias seguidos na regra (procurados em quatro anos, com um bissexto).
+ */
+private fun runsTooClose(
+    schedule: Schedule,
+    cron: CronFields,
+): Boolean {
+    val minutes = timesOfDay(schedule, cron).map { it.hour * 60 + it.minute }
+    if (minutes.zipWithNext().any { (earlier, later) -> later - earlier < MIN_GAP_MINUTES }) return true
+    if (minutes.first() + DAY_MINUTES - minutes.last() >= MIN_GAP_MINUTES) return false
+    val start = LocalDate.of(2028, 1, 1)
+    var matchedEve = false
+    for (offset in 0..SEARCH_DAYS) {
+        val matches = dayMatches(schedule, cron, start.plusDays(offset.toLong()).toString())
+        if (matches && matchedEve) return true
+        matchedEve = matches
+    }
+    return false
+}
+
+/**
+ * O que impede o agendamento de ser salvo em [now], na frase que a tela mostra e a API devolve: o que [scheduleError] diz,
+ * execuções mais próximas que o mínimo, ou nenhuma vez pela frente. `null` quando dá para salvar.
+ */
+fun scheduleProblem(
+    schedule: Schedule,
+    now: Instant,
+): String? {
+    scheduleError(schedule)?.let { return it }
+    val cron = if (schedule.mode == ScheduleMode.Cron) parseCron(schedule.expression) else null
+    if (cron != null && runsTooClose(schedule, cron)) return "Deixe pelo menos $MIN_GAP_MINUTES minutos entre uma execução e outra."
+    if (nextRuns(schedule, now, 1).isNotEmpty()) return null
+    return if (schedule.mode == ScheduleMode.Once) "Esse horário já passou." else "Esse agendamento nunca vai rodar."
 }
 
 /** As próximas [count] execuções depois de [from]. Vazio quando o agendamento não vale ou já passou. */

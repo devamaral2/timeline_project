@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.task
 
+import app.braid.mobile.domain.project.Project
 import java.time.Instant
 
 /*
@@ -28,10 +29,31 @@ fun scheduledRunStatusName(status: TaskStatus?): String =
         else -> agentStatusName(status) ?: "Agente"
     }
 
+/** Quantas vezes, no máximo, uma execução é tentada quando falha (`SCHEDULED_RUN_MAX_ATTEMPTS` do contrato). */
+private const val MAX_ATTEMPTS = 4
+
+/** Qual tentativa uma execução é, entre as que ela pode ter. */
+fun scheduledRunAttemptLabel(attempt: Int): String = "Tentativa $attempt de $MAX_ATTEMPTS"
+
+/**
+ * O agendamento gravado ([saved]) depois de uma mudança no editor. O que a pessoa mudou vale no fuso do aparelho dela
+ * ([timeZone]); desfeita a mudança, volta a ser o gravado, no fuso em que foi salvo.
+ */
+fun editedSchedule(
+    saved: Schedule,
+    current: Schedule,
+    change: (Schedule) -> Schedule,
+    timeZone: String,
+): Schedule {
+    val next = change(current)
+    return if (next.copy(timeZone = saved.timeZone) == saved) saved else next.copy(timeZone = timeZone)
+}
+
 /** Uma execução no histórico da tarefa agendada. */
 data class ScheduledRun(
     val id: String,
     val status: TaskStatus,
+    val attempt: Int,
     val startedAt: Instant?,
     val finishedAt: Instant?,
 )
@@ -44,6 +66,20 @@ data class ScheduledTask(
     val runs: List<ScheduledRun>,
     /** O próximo horário marcado; `null` quando não há mais nenhum. */
     val nextRunAt: Instant? = null,
+    /** O nome, a instrução e o projeto gravados: mais novos que os da tarefa que abriu a tela. */
+    val name: String,
+    val description: String,
+    val project: Project,
+    val updatedAt: Instant? = null,
+)
+
+/** O que a criação e a edição gravam. A edição substitui tudo: sem [projectId] a tarefa vai para o `diario`. */
+data class ScheduledTaskInput(
+    val name: String,
+    /** A instrução para a IA. */
+    val description: String,
+    val projectId: String?,
+    val schedule: Schedule,
 )
 
 /** Quanto a execução durou: "42 s", "3 min". Sem o começo e o fim, nada. */
@@ -68,7 +104,39 @@ interface ScheduledTaskRepository {
         taskId: String,
         idempotencyKey: String,
     )
+
+    /**
+     * Cria a tarefa agendada. A recusa sobe como [ScheduledLimitException], [ScheduledSendPendingException],
+     * [ScheduledForbiddenException] ou [InvalidInputException]; a edição e a exclusão também.
+     */
+    suspend fun create(
+        input: ScheduledTaskInput,
+        idempotencyKey: String,
+    )
+
+    /** Edita por inteiro. A tarefa que já não existe sobe como [ScheduleNotFoundException]. */
+    suspend fun update(
+        taskId: String,
+        input: ScheduledTaskInput,
+    )
+
+    /** Exclui a tarefa agendada com as execuções; a que está em andamento é cancelada. */
+    suspend fun delete(taskId: String)
 }
+
+/** Já há o máximo de tarefas agendadas ativas. */
+class ScheduledLimitException(
+    cause: Throwable? = null,
+) : Exception("Teto de tarefas agendadas ativas.", cause)
+
+/** A mesma `Idempotency-Key` ainda está sendo processada. */
+class ScheduledSendPendingException(
+    cause: Throwable? = null,
+) : Exception("O envio anterior ainda está em andamento.", cause)
+
+class ScheduledForbiddenException(
+    cause: Throwable? = null,
+) : Exception("Sem permissão para a tarefa agendada.", cause)
 
 class ScheduleNotFoundException(
     cause: Throwable? = null,

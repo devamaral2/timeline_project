@@ -6,9 +6,12 @@ import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
 import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.tasks.TaskDetailApi
+import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.scheduledRunAttemptLabel
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -27,6 +30,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,6 +43,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.util.TimeZone
 
 /** O detalhe da tarefa agendada pela rede: o agendamento, o histórico, "Executar agora" e a releitura a cada 3 s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -113,8 +121,27 @@ class ScheduledTaskViewModelTest {
                 content.nextRuns,
             )
             assertEquals(listOf("run-new", "run-failed", "run-nostart"), content.runs.map { it.id })
+            assertEquals(
+                listOf("Tentativa 2 de 4", "Tentativa 1 de 4", "Tentativa 1 de 4"),
+                content.runs.map { scheduledRunAttemptLabel(it.attempt) },
+            )
             assertFalse(content.busy)
             assertNull(content.problem)
+        }
+
+    @Test
+    fun `a one-time task waiting for a new attempt has no next time and is still re-read`() =
+        runTest {
+            serve("scheduled-task-retrying")
+            val viewModel = newViewModel()
+            assertNull(viewModel.loaded().scheduled?.nextRunAt)
+            val before = reads(schedulePath)
+
+            viewModel.setVisible(true)
+            advanceTimeBy(30_000)
+            runCurrent()
+
+            awaitReads(schedulePath, before + 1)
         }
 
     @Test
@@ -275,7 +302,7 @@ class ScheduledTaskViewModelTest {
         }
 
     @Test
-    fun `without a next time and without an open run, nothing is re-read`() =
+    fun `a one-time task that ended is not re-read`() =
         runTest {
             serve("scheduled-task-ended")
             val viewModel = newViewModel()
@@ -332,6 +359,164 @@ class ScheduledTaskViewModelTest {
             assertTrue(content.showsRuns)
             assertEquals(before + 1, reads(schedulePath))
             awaitReads(taskPath, 2)
+        }
+
+    private fun deletes() = backend.requestsTo("DELETE", schedulePath).size
+
+    private fun puts() = backend.requestsTo("PUT", schedulePath)
+
+    private fun noContent() = MockResponse().setResponseCode(204)
+
+    @Test
+    fun `deleting asks first, and giving up deletes nothing`() =
+        runTest {
+            serve()
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.askDelete()
+            assertTrue(viewModel.until { true }.delete.open)
+            viewModel.dismissDelete()
+
+            assertFalse(viewModel.until { true }.delete.open)
+            assertEquals(0, deletes())
+        }
+
+    @Test
+    fun `confirming deletes the scheduled task and leaves the detail`() =
+        runTest {
+            serve()
+            backend.route("DELETE", schedulePath, noContent())
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.askDelete()
+            viewModel.confirmDelete()
+            viewModel.until { it.deleted }
+
+            assertEquals(1, deletes())
+        }
+
+    @Test
+    fun `a task already deleted elsewhere only offers going back`() =
+        runTest {
+            serve()
+            backend.route("DELETE", schedulePath, status(404))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.askDelete()
+            viewModel.confirmDelete()
+            val content = viewModel.until { it.delete.gone }
+
+            assertEquals("Esta tarefa já não existe. Ela foi apagada em outro lugar.", content.delete.error)
+            assertFalse(content.deleted)
+        }
+
+    @Test
+    fun `a delete that fails keeps the task and says so`() =
+        runTest {
+            serve()
+            backend.route("DELETE", schedulePath, status(500))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.askDelete()
+            viewModel.confirmDelete()
+            val content = viewModel.until { it.delete.error != null }
+
+            assertEquals("Não foi possível excluir a tarefa. Tente novamente.", content.delete.error)
+            assertFalse(content.delete.running)
+            assertFalse(content.deleted)
+        }
+
+    @Test
+    fun `the schedule changes in place and saving keeps name, instruction and project`() =
+        runTest {
+            serve()
+            backend.route("PUT", schedulePath, noContent())
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            val before = reads(schedulePath)
+
+            viewModel.editSchedule()
+            viewModel.changeSchedule { it.copy(time = "08:30") }
+            val editing = viewModel.until { it.edit?.draft?.time == "08:30" }
+            assertEquals("Todo dia · 08:30", scheduleLabel(checkNotNull(editing.shownSchedule)))
+            viewModel.saveSchedule()
+            viewModel.until { it.edit == null }
+
+            val sent =
+                Json
+                    .parseToJsonElement(
+                        puts()
+                            .single()
+                            .body
+                            .clone()
+                            .readUtf8(),
+                    ).jsonObject
+            val saved = Fixtures.json("scheduled-task").jsonObject
+            assertEquals(saved.getValue("name"), sent.getValue("name"))
+            assertEquals(saved.getValue("description"), sent.getValue("description"))
+            assertEquals(saved.getValue("project").jsonObject.getValue("id"), sent.getValue("projectId"))
+            val schedule = sent.getValue("schedule").jsonObject
+            assertEquals("08:30", schedule.getValue("time").jsonPrimitive.content)
+            assertEquals(TimeZone.getDefault().id, schedule.getValue("timeZone").jsonPrimitive.content)
+            assertEquals("the new next time is read", before + 1, reads(schedulePath))
+        }
+
+    @Test
+    fun `saving a schedule that did not change closes the editor without a request`() =
+        runTest {
+            serve()
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.editSchedule()
+            viewModel.changeSchedule { it.copy(time = "08:30") }
+            viewModel.changeSchedule { it.copy(time = "07:00") }
+            viewModel.saveSchedule()
+
+            assertNull(viewModel.until { true }.edit)
+            assertTrue(puts().isEmpty())
+        }
+
+    @Test
+    fun `a schedule that cannot be saved says why, promises no run and is not sent`() =
+        runTest {
+            serve()
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.editSchedule()
+            viewModel.changeSchedule { it.copy(mode = ScheduleMode.Cron, expression = "*/5 * * * *") }
+            viewModel.saveSchedule()
+            val content = viewModel.until { true }
+
+            assertEquals("Deixe pelo menos 15 minutos entre uma execução e outra.", content.editProblem)
+            assertTrue(content.nextRuns.isEmpty())
+            assertTrue(puts().isEmpty())
+
+            viewModel.cancelScheduleEdit()
+            assertEquals(3, viewModel.until { it.edit == null }.nextRuns.size)
+        }
+
+    @Test
+    fun `a refused save keeps the editor open with the web's sentence`() =
+        runTest {
+            serve()
+            backend.route("PUT", schedulePath, fixture("scheduled-limit-conflict", code = 409))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.editSchedule()
+            viewModel.changeSchedule { it.copy(time = "08:30") }
+            viewModel.saveSchedule()
+            val content = viewModel.until { it.edit?.failure != null }
+
+            assertEquals("Você já tem 20 tarefas agendadas ativas, o máximo permitido.", content.edit?.failure)
+            assertEquals("08:30", content.edit?.draft?.time)
+            assertFalse(checkNotNull(content.edit).saving)
         }
 
     @Test

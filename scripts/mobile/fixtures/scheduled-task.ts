@@ -1,19 +1,29 @@
 /**
- * Fixtures da tarefa agendada (ADR 0035, ticket 314): as saídas da regra dos horários de `@repo/timeline`
- * (`scheduleError`, `scheduleLabel`, `nextRuns`) e dos nomes de status do web, e as respostas da API que o detalhe da
- * tarefa agendada e o da execução leem, validadas pelos schemas do contrato.
+ * Fixtures da tarefa agendada (ADR 0035, tickets 314 e 315): as saídas da regra dos horários de `@repo/timeline`
+ * (`scheduleError`, `scheduleProblem`, `scheduleLabel`, `nextRuns`, `defaultSchedule`) e das funções do web (nomes de
+ * status, "Tentativa n de 4", o agendamento editado e a frase de cada recusa), as respostas da API que o detalhe da
+ * tarefa agendada e o da execução leem e o corpo que a criação e a edição mandam, validados pelos schemas do contrato.
  */
 import {
   agentTaskStatusSchema,
+  createScheduledTaskInputSchema,
   requestSchema,
   scheduleSchema,
   scheduledTaskSchema,
   taskCardSchema,
   taskSchema,
 } from "../../../packages/contracts/src/schemas";
-import { nextRuns, scheduleError, scheduleLabel } from "../../../packages/timeline/src/schedule";
+import { SCHEDULED_LIMIT_CODE, SCHEDULED_RUN_MAX_ATTEMPTS } from "../../../packages/contracts/src/tasks/schedule";
+import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
+import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
+import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
-import { scheduledRunStatusName, scheduledTaskStatusName } from "../../../apps/web/src/lib/tasks/scheduled-task";
+import {
+  editedSchedule,
+  scheduledRunAttemptLabel,
+  scheduledRunStatusName,
+  scheduledTaskStatusName,
+} from "../../../apps/web/src/lib/tasks/scheduled-task";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 import { NOW } from "./tasks";
 
@@ -40,6 +50,7 @@ function ruleCase(name: string, input: ScheduleInput, now: string = NOW) {
     schedule,
     now,
     error,
+    problem: scheduleProblem(schedule, new Date(now)),
     // Com a data ilegível a frase não é mostrada em lugar nenhum.
     label: error === "Informe a data." ? null : scheduleLabel(schedule),
     next: nextRuns(schedule, new Date(now), 4).map((run) => run.toISOString()),
@@ -85,7 +96,61 @@ const ruleCases = [
   ruleCase("hora repetida", { timeZone: NEW_YORK, time: "01:30", date: "2026-10-01" }, "2026-10-31T12:00:00.000Z"),
   ruleCase("de hora em hora na volta do relógio", { timeZone: NEW_YORK, frequency: "hourly", time: "00:00", date: "2026-10-01" }, "2026-11-01T03:00:00.000Z"),
   ruleCase("outro fuso, outro dia", { timeZone: "Asia/Tokyo", time: "00:30" }, "2026-09-14T15:00:00.000Z"),
+  // O intervalo mínimo de 15 minutos: dentro do dia e da última hora de um dia para a primeira do seguinte.
+  ruleCase("cron de 15 em 15 minutos", { mode: "cron", expression: "*/15 * * * *" }),
+  ruleCase("cron de 10 em 10 minutos", { mode: "cron", expression: "*/10 * * * *" }),
+  ruleCase("cron perto demais na virada do dia", { mode: "cron", expression: "0,50 0,23 * * *" }),
+  ruleCase("cron perto na virada, sem dias seguidos", { mode: "cron", expression: "0,50 0,23 * * 1" }),
+  ruleCase("cron perto na virada do mês", { mode: "cron", expression: "0,50 0,23 1,31 * *" }),
 ];
+
+/** O agendamento com que o formulário abre, no fuso do aparelho. */
+const defaultCases = [
+  { now: NOW, timeZone: "America/Sao_Paulo" },
+  { now: "2026-09-14T15:00:00.000Z", timeZone: "Asia/Tokyo" },
+  { now: "2026-10-01T01:00:00.000Z", timeZone: "America/New_York" },
+].map(({ now, timeZone }) => ({ now, timeZone, schedule: defaultSchedule(new Date(now), timeZone) }));
+
+/** O editor sobre um agendamento gravado: a mudança vale no fuso do aparelho, e a desfeita volta ao gravado. */
+function editCase(name: string, current: ScheduleInput, patch: ScheduleInput) {
+  const timeZone = "Asia/Tokyo";
+  const draft = { ...base, ...current };
+  return { name, saved: base, current: draft, patch, timeZone, result: editedSchedule(base, draft, patch, timeZone) };
+}
+
+const editCases = [
+  editCase("mudar a hora leva o fuso do aparelho", {}, { time: "08:30" }),
+  editCase("mudar o tipo leva o fuso do aparelho", {}, { mode: "cron" }),
+  editCase("desfazer a mudança volta ao gravado", { time: "08:30", timeZone: "Asia/Tokyo" }, { time: "07:00" }),
+  editCase("escolher o que já estava não muda nada", {}, { frequency: "daily" }),
+];
+
+const attemptCases = Array.from({ length: SCHEDULED_RUN_MAX_ATTEMPTS }, (_, index) => ({
+  attempt: index + 1,
+  label: scheduledRunAttemptLabel(index + 1),
+}));
+
+const refusal = (kind: ApiFailureKind, status: number, code?: string) =>
+  new ApiRequestError(kind, status, "POST", "/api/requests/scheduled", code);
+
+/** Cada recusa da API ao gravar e a frase que o web mostra, na criação e na edição. */
+const failureCases = (
+  [
+    { name: "teto de 20", status: 409, code: SCHEDULED_LIMIT_CODE, cause: refusal("conflict", 409, SCHEDULED_LIMIT_CODE) },
+    { name: "envio em andamento", status: 409, code: null, cause: refusal("conflict", 409) },
+    { name: "sem permissão", status: 403, code: null, cause: refusal("forbidden", 403) },
+    { name: "já não existe", status: 404, code: null, cause: refusal("not_found", 404) },
+    { name: "entrada recusada", status: 400, code: null, cause: refusal("invalid_input", 400) },
+    { name: "chave reaproveitada", status: 422, code: null, cause: refusal("invalid_input", 422) },
+    { name: "erro do servidor", status: 500, code: null, cause: new Error("500") },
+  ] as const
+).map(({ name, status, code, cause }) => ({
+  name,
+  status,
+  code,
+  create: scheduledTaskFailure(cause, "create"),
+  edit: scheduledTaskFailure(cause, "edit"),
+}));
 
 const STATUS_NAMES = agentTaskStatusSchema.options.map((status) => ({
   status,
@@ -142,13 +207,13 @@ const scheduledRunTask = task({
   parentTaskId: "task-cron",
   startedAt: "2026-09-14T10:00:00.000Z",
   finishedAt: "2026-09-14T10:00:42.000Z",
-  attempt: 1,
+  attempt: 2,
 });
 
 /** As execuções fora de ordem de propósito: a tela as mostra da mais recente para a mais antiga. */
 const runs = [
   { id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z" },
-  { id: "run-new", status: "completed", attempt: 1, startedAt: "2026-09-14T10:00:00.000Z", finishedAt: "2026-09-14T10:00:42.000Z" },
+  { id: "run-new", status: "completed", attempt: 2, startedAt: "2026-09-14T10:00:00.000Z", finishedAt: "2026-09-14T10:00:42.000Z" },
   { id: "run-nostart", status: "cancelled", attempt: 1 },
 ];
 
@@ -200,6 +265,29 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     "scheduled-task-running": scheduled({ status: "running", runs: [OPEN_RUN, ...runs] }),
     // A de uma única vez que já disparou: sem próximo horário.
     "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),
+    // A de uma única vez que falhou e aguarda a nova tentativa: na fila e sem próximo horário.
+    "scheduled-task-retrying": scheduled({ status: "queued", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [runs[0]] }),
+    "task-detail-scheduled-ended": task({ ...scheduledTask, status: "completed", schedule: { ...base, mode: "once" } }),
+    "schedule-defaults": { cases: defaultCases },
+    "schedule-edits": { cases: editCases },
+    "schedule-attempts": { cases: attemptCases },
+    "scheduled-failures": { cases: failureCases },
+    // O corpo da criação e o da edição de uma tarefa agendada, como o contrato o aceita.
+    "scheduled-task-create-body": createScheduledTaskInputSchema.parse({
+      name: "Revisão da sexta",
+      description: "Revise o que ficou aberto na semana.",
+      schedule: defaultSchedule(new Date(NOW), "America/Sao_Paulo"),
+    }),
+    "scheduled-task-update-body": createScheduledTaskInputSchema.parse({
+      name: "Resumo da tarde",
+      description: INSTRUCTION,
+      projectId: AGENT_SKILLS_PROJECT.id,
+      schedule: base,
+    }),
+    "scheduled-task-created": { taskId: "task-new" },
+    // As recusas 409: o teto de tarefas ativas traz o `code`; o envio ainda em andamento, não.
+    "scheduled-limit-conflict": { error: "Você já tem 20 tarefas agendadas ativas, o máximo permitido.", code: SCHEDULED_LIMIT_CODE },
+    "scheduled-pending-conflict": { error: "Este envio ainda está em andamento." },
     "task-list-scheduled-waiting": [card({ id: "task-cron", name: "Resumo da manhã", status: "queued", schedule: base })],
     "task-list-scheduled-running": [card({ id: "task-cron", name: "Resumo da manhã", status: "running", schedule: base })],
     "scheduled-run-started": { runId: "run-open" },

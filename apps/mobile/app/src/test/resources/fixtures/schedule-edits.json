@@ -1,0 +1,164 @@
+{
+  "cases": [
+    {
+      "name": "mudar a hora leva o fuso do aparelho",
+      "saved": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "time": "08:30"
+      },
+      "timeZone": "Asia/Tokyo",
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "08:30",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "Asia/Tokyo"
+      }
+    },
+    {
+      "name": "mudar o tipo leva o fuso do aparelho",
+      "saved": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "mode": "cron"
+      },
+      "timeZone": "Asia/Tokyo",
+      "result": {
+        "mode": "cron",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "Asia/Tokyo"
+      }
+    },
+    {
+      "name": "desfazer a mudança volta ao gravado",
+      "saved": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "08:30",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "Asia/Tokyo"
+      },
+      "patch": {
+        "time": "07:00"
+      },
+      "timeZone": "Asia/Tokyo",
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "name": "escolher o que já estava não muda nada",
+      "saved": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "current": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "patch": {
+        "frequency": "daily"
+      },
+      "timeZone": "Asia/Tokyo",
+      "result": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    }
+  ]
+}

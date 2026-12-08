@@ -5,18 +5,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.RunAlreadyOpenException
+import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledRun
 import app.braid.mobile.domain.task.ScheduledTask
+import app.braid.mobile.domain.task.ScheduledTaskInput
 import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.domain.task.TaskDetailRepository
 import app.braid.mobile.domain.task.TaskNotFoundException
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.editedSchedule
+import app.braid.mobile.domain.task.isAwaitingSchedule
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.nextRuns
+import app.braid.mobile.domain.timeline.scheduleProblem
+import app.braid.mobile.ui.taskedit.ScheduledAction
+import app.braid.mobile.ui.taskedit.scheduledTaskFailure
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.util.TimeZone
 import java.util.UUID
 import javax.inject.Inject
 
@@ -35,8 +44,19 @@ const val SCHEDULE_LOAD_FAILED_TEXT = "Não foi possível carregar o agendamento
 
 private const val NEXT_RUNS = 3
 
+/** O que a confirmação de exclusão diz que vai junto. */
+const val SCHEDULED_DELETE_WARNING = "As execuções vão junto, a que estiver em andamento é cancelada e nada mais roda."
+
 /** Por que o agendamento não está na tela: a tarefa não tem um, ou a leitura falhou. */
 enum class ScheduleProblem { Missing, Failed }
+
+/** O editor do agendamento aberto no próprio detalhe. */
+data class ScheduleEdit(
+    val draft: Schedule,
+    val saving: Boolean = false,
+    /** Por que não gravou; o editor continua aberto. */
+    val failure: String? = null,
+)
 
 sealed interface ScheduledTaskUiState {
     data object Loading : ScheduledTaskUiState
@@ -58,17 +78,37 @@ sealed interface ScheduledTaskUiState {
         val runError: String? = null,
         val refreshing: Boolean = false,
         val pullNotice: String? = null,
+        /** O "Alterar agendamento" aberto, com o que está nos campos. */
+        val edit: ScheduleEdit? = null,
+        val delete: DeleteDialog = DeleteDialog(),
+        /** Excluída: a tela vai para a lista de tarefas. */
+        val deleted: Boolean = false,
     ) : ScheduledTaskUiState {
         /** A leitura da tarefa agendada é mais nova que a da tarefa. */
         val status: TaskStatus? get() = scheduled?.status ?: task.status
+        val name: String get() = scheduled?.name ?: task.card.name
+        val description: String get() = scheduled?.description ?: task.description
+        val project: Project get() = scheduled?.project ?: task.card.project
+        val updatedAt: Instant? get() = scheduled?.updatedAt ?: task.updatedAt
+
+        /** O agendamento que a seção descreve: o do editor, enquanto aberto, ou o gravado. */
+        val shownSchedule: Schedule? get() = edit?.draft ?: scheduled?.schedule
+
+        /** O que impede o que está no editor de ser salvo. O que não mudou não é validado de novo. */
+        val editProblem: String?
+            get() = edit?.draft?.takeIf { it != scheduled?.schedule }?.let { scheduleProblem(it, now) }
 
         /** As execuções, da mais recente para a mais antiga; a que não começou fica no fim. */
         val runs: List<ScheduledRun> get() = scheduled?.runs.orEmpty().sortedByDescending { it.startedAt ?: Instant.MIN }
 
         val running: Boolean get() = status == TaskStatus.Running || runs.any { isOpenAgentStatus(it.status) }
 
-        /** Nada em execução, mas há um horário marcado: ela pode disparar a qualquer momento. */
-        val awaitsSchedule: Boolean get() = !running && scheduled?.nextRunAt != null
+        /**
+         * Nada em execução, mas ela espera um horário ou uma nova tentativa (que a de uma única vez aguarda sem próximo
+         * horário marcado): pode disparar a qualquer momento.
+         */
+        val awaitsSchedule: Boolean
+            get() = !running && scheduled != null && isAwaitingSchedule(task.card.copy(status = status))
 
         /** "Executar agora" desligado e escrito "Executando…". */
         val busy: Boolean get() = running || starting
@@ -78,7 +118,8 @@ sealed interface ScheduledTaskUiState {
         /** Sem a leitura, "nenhuma execução" seria mentira: a seção só fica para o que há a mostrar ou a esperar. */
         val showsRuns: Boolean get() = problem == null || runs.isNotEmpty()
 
-        val nextRuns: List<Instant> get() = scheduled?.schedule?.let { nextRuns(it, now, NEXT_RUNS) }.orEmpty()
+        val nextRuns: List<Instant>
+            get() = if (editProblem != null) emptyList() else shownSchedule?.let { nextRuns(it, now, NEXT_RUNS) }.orEmpty()
     }
 }
 
@@ -184,6 +225,86 @@ class ScheduledTaskViewModel
                 updateContent { it.copy(starting = false) }
             }
         }
+
+        /** "Alterar agendamento": abre o editor no próprio detalhe, com o gravado. */
+        fun editSchedule() {
+            val saved = current()?.scheduled?.schedule ?: return
+            updateContent { it.copy(edit = ScheduleEdit(saved), now = clock.now()) }
+        }
+
+        /** Troca um campo no editor; o que muda passa a valer no fuso do aparelho. */
+        fun changeSchedule(change: (Schedule) -> Schedule) =
+            updateContent { content ->
+                val saved = content.scheduled?.schedule
+                val edit = content.edit
+                if (saved == null || edit == null) {
+                    content
+                } else {
+                    val draft = editedSchedule(saved, edit.draft, change, TimeZone.getDefault().id)
+                    content.copy(edit = edit.copy(draft = draft), now = clock.now())
+                }
+            }
+
+        fun cancelScheduleEdit() = updateContent { if (it.edit?.saving == true) it else it.copy(edit = null) }
+
+        /** "Salvar agendamento": grava com o resto da tarefa como está e relê o próximo instante. */
+        fun saveSchedule() {
+            val content = current() ?: return
+            val edit = content.edit ?: return
+            val scheduled = content.scheduled ?: return
+            if (edit.saving) return
+            if (edit.draft == scheduled.schedule) {
+                updateContent { it.copy(edit = null) }
+                return
+            }
+            val now = clock.now()
+            if (scheduleProblem(edit.draft, now) != null) {
+                updateContent { it.copy(now = now) }
+                return
+            }
+            updateEdit { it.copy(saving = true, failure = null) }
+            val input = ScheduledTaskInput(scheduled.name, scheduled.description, scheduled.project.id, edit.draft)
+            viewModelScope.launch {
+                try {
+                    scheduledTasks.update(taskId, input)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    updateEdit { it.copy(saving = false, failure = scheduledTaskFailure(failure, ScheduledAction.Edit)) }
+                    return@launch
+                }
+                // Já gravou: se a releitura falhar, o puxão na tela a traz.
+                readSchedule()
+                updateContent { it.copy(edit = null) }
+            }
+        }
+
+        fun askDelete() = updateDelete { DeleteDialog(open = true) }
+
+        fun dismissDelete() = updateDelete { if (it.running) it else DeleteDialog() }
+
+        /** Exclui a tarefa agendada com as execuções; "já não existe" deixa só "Voltar" e outra falha avisa. */
+        fun confirmDelete() {
+            val content = current() ?: return
+            if (content.delete.running) return
+            updateDelete { it.copy(running = true, error = null) }
+            viewModelScope.launch {
+                try {
+                    scheduledTasks.delete(taskId)
+                    updateContent { it.copy(delete = DeleteDialog(), deleted = true) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (missing: ScheduleNotFoundException) {
+                    updateDelete { it.copy(running = false, gone = true, error = GONE_TASK_NOTICE) }
+                } catch (failure: Exception) {
+                    updateDelete { it.copy(running = false, error = FAILED_DELETE_NOTICE) }
+                }
+            }
+        }
+
+        private fun updateEdit(transform: (ScheduleEdit) -> ScheduleEdit) = updateContent { it.copy(edit = it.edit?.let(transform)) }
+
+        private fun updateDelete(transform: (DeleteDialog) -> DeleteDialog) = updateContent { it.copy(delete = transform(it.delete)) }
 
         /** Relê a tarefa e o agendamento sem apagar o que está na tela; `false` quando uma das leituras falhou. */
         private suspend fun readAll(): Boolean {

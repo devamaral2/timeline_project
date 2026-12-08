@@ -43,6 +43,7 @@ class ScheduleRuleTest {
             val now = Instant.parse(case.getValue("now").jsonPrimitive.content)
 
             assertEquals("$name: erro", nullable(case.getValue("error")), scheduleError(schedule))
+            assertEquals("$name: o que impede salvar", nullable(case.getValue("problem")), scheduleProblem(schedule, now))
             nullable(case.getValue("label"))?.let { assertEquals("$name: frase", it, scheduleLabel(schedule)) }
             assertEquals(
                 "$name: próximas",
@@ -52,6 +53,24 @@ class ScheduleRuleTest {
             compared++
         }
         assertTrue(compared > 30)
+    }
+
+    @Test
+    fun `the form opens with the same schedule the web opens with, in the device zone`() {
+        val defaults =
+            Fixtures
+                .json("schedule-defaults")
+                .jsonObject
+                .getValue("cases")
+                .jsonArray
+                .map { it.jsonObject }
+        for (case in defaults) {
+            val now = Instant.parse(case.getValue("now").jsonPrimitive.content)
+            val zone = case.getValue("timeZone").jsonPrimitive.content
+            val expected = BraidJson.decodeFromJsonElement(ScheduleDto.serializer(), case.getValue("schedule")).toDomain()
+
+            assertEquals(zone, expected, defaultSchedule(now, zone))
+        }
     }
 
     @Test

@@ -215,7 +215,7 @@ private fun Body(
     val request = content.request
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
     content.pullNotice?.let { Alert(it) }
-    Header(content.task, request, content.situationError, onSituationPick)
+    Header(content.task, request, content.attemptLabel, content.situationError, onSituationPick)
     if (content.isScheduledRun && content.canCancel) RunCancel(content.composer, onCancel)
     if (content.isChat) {
         // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
@@ -253,6 +253,7 @@ private fun Body(
 private fun Header(
     task: TaskDetail,
     request: AgentRequest,
+    attemptLabel: String?,
     situationError: String?,
     onSituationPick: (TaskSituation) -> Unit,
 ) {
@@ -269,6 +270,16 @@ private fun Header(
             letterSpacing = (-0.02).em,
         )
         Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            // A execução agendada não tem situação: a tentativa dela abre a mesma linha.
+            attemptLabel?.let {
+                Text(
+                    it,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                )
+            }
             if (situation != null) {
                 ChoiceChip(
                     description = "${situationName(situation)}. Mudar situação",

@@ -89,20 +89,23 @@ private val KIND_LABELS =
 
 /**
  * O resumo do formulário: o tipo, o título (serifa, grande) e a linha com status e prioridade. "Sem status" vale só
- * para a tarefa que não é persistente (a persistente sempre tem status).
+ * para a tarefa que não é persistente (a persistente sempre tem status). Com [onSchedule] (a criação), o tipo também
+ * oferece a tarefa agendada, que tem o próprio formulário.
  */
 @Composable
 internal fun HeaderFields(
     draft: TaskDraft,
     errors: TaskDraftErrors,
     update: ((TaskDraft) -> TaskDraft) -> Unit,
+    onSchedule: (() -> Unit)? = null,
 ) {
-    var kindOpen by rememberSaveable { mutableStateOf(false) }
     var statusOpen by rememberSaveable { mutableStateOf(false) }
     var priorityOpen by rememberSaveable { mutableStateOf(false) }
     val statusName = taskStatusName(TaskActor.Human, draft.status)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ChoiceChip("Tipo: ${kindLabel(draft.kind)}", onClick = { kindOpen = true }) { TaskKindMark(draft.kind) }
+        KindChoice(draft.kind, offersScheduled = onSchedule != null) { kind ->
+            if (kind == TaskKind.Cron) onSchedule?.invoke() else update { it.copy(kind = kind) }
+        }
         TitleField(draft.name, errors[TaskDraftField.Name]) { value -> update { it.copy(name = value) } }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ChoiceChip("Status: $statusName", onClick = { statusOpen = true }) {
@@ -125,18 +128,6 @@ internal fun HeaderFields(
             }
         }
         FieldError(errors, TaskDraftField.Status)
-    }
-    if (kindOpen) {
-        OptionSheet(
-            description = "Tipo da tarefa",
-            options = KIND_LABELS.map { (kind, label) -> Option(kind, label, kind == draft.kind) },
-            onPick = { kind ->
-                kindOpen = false
-                update { it.copy(kind = kind) }
-            },
-            onDismiss = { kindOpen = false },
-            leading = { kind -> TaskKindMark(kind) },
-        )
     }
     if (statusOpen) {
         val statuses: List<TaskStatus?> = humanStatusOptions(draft.longRunning) + if (draft.longRunning) emptyList() else listOf(null)
@@ -179,7 +170,30 @@ internal fun HeaderFields(
     }
 }
 
-private fun kindLabel(kind: TaskKind): String = KIND_LABELS.firstOrNull { it.first == kind }?.second ?: kind.code
+/** O tipo no topo do formulário: o botão com a marca do tipo e a folha de escolha. */
+@Composable
+internal fun KindChoice(
+    current: TaskKind,
+    offersScheduled: Boolean,
+    onPick: (TaskKind) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val kinds = if (offersScheduled) KIND_LABELS + (TaskKind.Cron to "Agendada") else KIND_LABELS
+    val label = kinds.firstOrNull { it.first == current }?.second ?: current.code
+    ChoiceChip("Tipo: $label", onClick = { open = true }) { TaskKindMark(current) }
+    if (open) {
+        OptionSheet(
+            description = "Tipo da tarefa",
+            options = kinds.map { (kind, name) -> Option(kind, name, kind == current) },
+            onPick = { kind ->
+                open = false
+                onPick(kind)
+            },
+            onDismiss = { open = false },
+            leading = { kind -> TaskKindMark(kind) },
+        )
+    }
+}
 
 /** O botão de escolha do resumo: o desenho do valor atual e a seta, sem moldura, com a área de toque de 48dp. */
 @Composable
@@ -213,9 +227,10 @@ private fun ChoiceChip(
 
 /** O título como campo, na serifa do detalhe; o foco ganha o verde da marca. */
 @Composable
-private fun TitleField(
+internal fun TitleField(
     value: String,
     error: String?,
+    placeholder: String = "Título da tarefa",
     onChange: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -223,7 +238,7 @@ private fun TitleField(
             value = value,
             onChange = onChange,
             label = "Título",
-            placeholder = "Título da tarefa",
+            placeholder = placeholder,
             invalid = error != null,
             textStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Normal, lineHeight = 36.sp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
@@ -422,7 +437,7 @@ private fun DateRow(
 private fun dateText(dayKey: String): String = "${shortDate(dayKey).lowercase()} ${dayKey.substringBefore('-')}"
 
 @Composable
-private fun PickerButton(
+internal fun PickerButton(
     text: String,
     empty: Boolean,
     description: String,
