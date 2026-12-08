@@ -52,7 +52,10 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
 
 - A migration `0017_execucao_agendada` reconstrói `tasks` com o tipo novo e muda o índice da agenda. A execução que
   existia como `cron` subtarefa de `cron` passa a `cron_run`.
-- Os pontos 4 a 6 valem a partir das fatias seguintes da spec. Até lá o web guarda o agendamento no navegador, a
-  execução manual é simulada e a tarefa agendada fica em Contínuas com qualquer status.
+- Desde a segunda fatia (#308) a API cria e lê a tarefa agendada (`/api/requests/scheduled`, sob a mesma permissão de
+  mandar um pedido ao assistente) e guarda o agendamento e o próximo instante em `tasks.data`. Ela recusa o agendamento
+  incompleto ou sem execução futura, o intervalo menor que 15 minutos e a 21ª tarefa agendada ativa de uma pessoa.
+- O disparo no horário e os pontos 5 e 6 valem a partir das fatias seguintes da spec. Até lá a execução manual é
+  simulada no web e a tarefa agendada fica em Contínuas com qualquer status.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.

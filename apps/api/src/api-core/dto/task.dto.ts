@@ -3,6 +3,7 @@ import type { TaskCard, TaskRequestLink } from "../../domain/ports";
 import type { ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
 import { toProjectDto } from "./project.dto";
+import { scheduleOf } from "../scheduled-tasks/scheduled-tasks";
 
 function recurrenceOf(task: Task, recurrence: Recurrence | undefined): TaskRecurrenceDto | undefined {
   if (!task.occurrence || !recurrence) return undefined;
@@ -60,6 +61,7 @@ function modelChoiceOf(task: Task): ModelSelection | undefined {
 export function toTaskCardDto({ task, project, artifactTypes, recurrence }: TaskCard): TaskCardDto {
   const series = recurrenceOf(task, recurrence);
   const model = modelChoiceOf(task);
+  const scheduled = scheduleOf(task);
   return {
     id: task.id,
     actor: task.actor,
@@ -86,6 +88,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     ...(model ? { model } : {}),
     ...(isHermesChat(task) ? { hermes: true as const } : {}),
     ...(isLocalChat(task) ? { local: true as const } : {}),
+    ...(scheduled ? { schedule: scheduled.schedule } : {}),
   };
 }
 

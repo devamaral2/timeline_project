@@ -1,0 +1,160 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseValue, fieldValue, getField, pickTime, setField } from "@/components/edit/edit-test-helpers";
+import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
+import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+
+const back = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+vi.mock("@/lib/api/authed-fetch", async (original) => ({
+  ...(await original<typeof import("@/lib/api/authed-fetch")>()),
+  authedFetch: net.authedFetch,
+}));
+
+const { TaskCreateRoute } = await import("./TaskCreateRoute");
+
+let api: FakeApi;
+
+const posts = () => api.calls.filter((call) => call.method === "POST");
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+/** Abre a tela de nova tarefa e escolhe a tarefa agendada no tipo. */
+async function openScheduled() {
+  const view = render(<TaskCreateRoute userId="user-1" />);
+  await screen.findByRole("heading", { level: 1, name: "Nova tarefa" });
+  chooseValue("Tipo", "cron");
+  return view;
+}
+
+/** O texto de um fato do agendamento ("Quando", "Próxima execução", "Depois"). */
+function fact(label: string): string {
+  return screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent ?? "";
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
+  vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
+  back.mockReset();
+  Object.defineProperty(window.history, "length", { configurable: true, value: 2 });
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
+  api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks: [] } });
+  net.authedFetch.mockImplementation(api.authedFetch);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe("a tarefa agendada na tela de nova tarefa", () => {
+  it("é um dos tipos: leva o título digitado e dá para voltar a uma tarefa comum", async () => {
+    render(<TaskCreateRoute userId="user-1" />);
+    await screen.findByRole("heading", { level: 1, name: "Nova tarefa" });
+    setField("Título", "Resumo da manhã");
+
+    chooseValue("Tipo", "cron");
+
+    expect(getField("Título")).toHaveValue("Resumo da manhã");
+    expect(getField("Instrução")).toHaveValue("");
+    expect(screen.queryByRole("combobox", { name: /^Status/ })).not.toBeInTheDocument();
+
+    chooseValue("Tipo", "meal");
+
+    expect(fieldValue("Tipo")).toBe("meal");
+    expect(getField("Título")).toHaveValue("Resumo da manhã");
+  });
+
+  it("mostra a regra e as próximas três execuções antes de salvar, e acompanha o que muda", async () => {
+    await openScheduled();
+
+    expect(fact("Quando")).toBe("Todo dia · 07:00");
+    expect(fact("Próxima execução")).toBe("Ter, 8 dez · 07:00");
+    expect(fact("Depois")).toBe("Qua, 9 dez · 07:00Qui, 10 dez · 07:00");
+
+    pickTime("Hora", "18:30");
+
+    expect(fact("Quando")).toBe("Todo dia · 18:30");
+    expect(fact("Próxima execução")).toBe("Seg, 7 dez · 18:30");
+  });
+
+  it("Salvar cria com nome, instrução e agendamento no fuso do aparelho, e volta", async () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Manaus" } as Intl.ResolvedDateTimeFormatOptions);
+    await openScheduled();
+    setField("Título", "Resumo da manhã");
+    setField("Instrução", "Resuma o que está marcado para hoje.");
+
+    save();
+
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]).toMatchObject({ pathname: "/api/requests/scheduled", idempotencyKey: expect.any(String) });
+    expect(posts()[0]?.body).toEqual({
+      name: "Resumo da manhã",
+      description: "Resuma o que está marcado para hoje.",
+      schedule: {
+        mode: "repeat", date: "2026-12-07", time: "07:00", frequency: "daily", interval: 1,
+        weekdays: 0b0111110, monthDay: 7, expression: "0 7 * * 1-5", timeZone: "America/Manaus",
+      },
+    });
+  });
+
+  it("sem nome e sem instrução não envia, e os campos avisam", async () => {
+    await openScheduled();
+
+    save();
+
+    expect(await screen.findByText("Dê um nome à tarefa agendada.")).toBeInTheDocument();
+    expect(screen.getByText("Escreva a instrução para a IA.")).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("um agendamento que não vale avisa na hora e não é enviado", async () => {
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cron" }));
+    setField("Expressão cron", "*/5 * * * *");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Deixe pelo menos 15 minutos entre uma execução e outra.");
+    expect(fact("Próxima execução")).toBe("nenhuma");
+
+    save();
+
+    expect(posts()).toHaveLength(0);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [409, "Você já tem 20 tarefas agendadas ativas, o máximo permitido."],
+    [403, "Você não tem permissão para criar tarefas agendadas."],
+    [500, "Não foi possível criar a tarefa agendada. Tente novamente."],
+  ])("a recusa %i da API vira a mensagem, e o que foi digitado fica", async (status, message) => {
+    api.failNext("POST", "/api/requests/scheduled", status);
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+
+    save();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(getField("Instrução")).toHaveValue("Resuma.");
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("a edição de uma tarefa de pessoa não oferece o tipo agendado", async () => {
+    const { TaskEditView } = await import("./TaskEditView");
+    render(<TaskEditView task={taskFixture({ id: "ev-1" })} userId="user-1" onLeave={vi.fn()} />);
+
+    fireEvent.click(getField("Tipo"));
+
+    expect(screen.getByRole("listbox", { name: "Tipo" }).querySelector('[data-value="cron"]')).toBeNull();
+  });
+});

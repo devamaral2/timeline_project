@@ -1,19 +1,19 @@
 "use client";
 
-import type { AgentTaskStatus, TaskDto } from "@repo/contracts";
+import type { AgentTaskStatus, ScheduledTaskDto, TaskDto } from "@repo/contracts";
 import { Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackLink, DetailFact, DetailFacts, DetailFrame, DetailMessage, DetailSection, Prose } from "@/components/detail/detail-parts";
 import { RecordSection } from "@/components/detail/record-section";
 import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import controls from "@/components/ui/controls.module.css";
-import { getTask } from "@/lib/api/tasks";
+import { ApiRequestError } from "@/lib/api/client-request";
+import { getScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { isOpenRun, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
-import { useSchedule } from "@/lib/tasks/use-schedule";
 import { ScheduledRunsSection, type ScheduledRun } from "./ScheduledRunsSection";
 import { ScheduleSection } from "./ScheduleSection";
 import detail from "./task-detail.module.css";
@@ -22,8 +22,8 @@ import styles from "./scheduled-task.module.css";
 interface ScheduledTaskDetailViewProps {
   userId: string;
   task: TaskDto;
-  /** O puxão na tela: relê a tarefa. */
-  onPull: () => Promise<void>;
+  /** O puxão na tela: relê a tarefa e, junto, o agendamento (`alsoRead`). */
+  onPull: (alsoRead?: () => Promise<void>) => Promise<void>;
   notice?: string | null;
 }
 
@@ -33,17 +33,16 @@ const FINISH_AFTER_MS = 6000;
 
 /**
  * O detalhe da tarefa agendada: o status, "Executar agora", o agendamento, o que ela pede à IA e as execuções (as
- * subtarefas). Prévia de frontend: o agendamento fica no navegador e a execução manual é simulada.
+ * subtarefas). O agendamento e as execuções vêm da API; a execução manual ainda é simulada.
  */
 export function ScheduledTaskDetailView({ userId, task, onPull, notice }: ScheduledTaskDetailViewProps) {
   const now = useNow();
-  const [schedule, saveSchedule] = useSchedule(task.id);
-  const stored = useRuns(task.subtaskIds);
+  const { data, problem, reload } = useScheduledTask(task.id);
   const manual = useSimulatedRuns();
 
-  usePullRefresh(() => onPull());
+  usePullRefresh(() => onPull(reload));
 
-  const runs = [...manual.runs, ...(stored.runs ?? [])];
+  const runs = [...manual.runs, ...(data?.runs ?? [])];
   const running = task.status === "running" || runs.some((run) => isOpenRun(run.status));
   const status: AgentTaskStatus = running ? "running" : manual.runs.length > 0 ? "queued" : (task.status as AgentTaskStatus);
 
@@ -75,14 +74,17 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   return (
     <DetailFrame type={task.kind} leadLabel="Resumo da tarefa" bodyLabel="Conteúdo da tarefa" lead={lead}>
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
-      {schedule && now ? <ScheduleSection schedule={schedule} now={now} onSave={saveSchedule} /> : null}
+      {data && now ? <ScheduleSection schedule={data.schedule} now={now} /> : null}
+      {problem === "missing" ? <DetailMessage>Esta tarefa não tem agendamento.</DetailMessage> : null}
+      {problem === "failed" ? <DetailMessage alert>Não foi possível carregar o agendamento e as execuções.</DetailMessage> : null}
       <DetailSection title="O que executa" labelId="scheduled-action">
         <DetailFacts label="O que executa">
           <DetailFact label="Ação">Chamada à IA</DetailFact>
         </DetailFacts>
         {task.description ? <Prose clamp>{task.description}</Prose> : <DetailMessage>Sem instrução.</DetailMessage>}
       </DetailSection>
-      <ScheduledRunsSection userId={userId} runs={runs} loading={stored.runs === null} failed={stored.failed} />
+      {/* Sem a leitura, "nenhuma execução" seria mentira: a seção só fica para o que há a mostrar ou a esperar. */}
+      {!problem || runs.length > 0 ? <ScheduledRunsSection userId={userId} runs={runs} loading={!data && !problem} /> : null}
       <DetailSection title="Informações" labelId="scheduled-info">
         <DetailFacts label="Informações">
           <DetailFact label="Projeto"><ProjectDetailLink userId={userId} project={task.project} from={`/${userId}/tarefas/${task.id}`} /></DetailFact>
@@ -93,36 +95,35 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   );
 }
 
-/** As execuções gravadas: as subtarefas, lidas uma a uma, como a seção "Subtarefas" faz. */
-function useRuns(ids: string[]): { runs: ScheduledRun[] | null; failed: boolean } {
-  const key = ids.join(",");
-  const [state, setState] = useState<{ runs: ScheduledRun[] | null; failed: boolean }>({ runs: null, failed: false });
+interface ScheduledTaskRead {
+  data: ScheduledTaskDto | null;
+  /** `missing`: a tarefa não tem agendamento. `failed`: a leitura falhou. */
+  problem: "missing" | "failed" | null;
+}
+
+/** O agendamento, o próximo instante e as execuções, numa leitura só. `reload` relê sem apagar o que está na tela. */
+function useScheduledTask(taskId: string): ScheduledTaskRead & { reload: () => Promise<void> } {
+  const [read, setRead] = useState<ScheduledTaskRead>({ data: null, problem: null });
+
+  const reload = useCallback(async () => {
+    try {
+      setRead({ data: await getScheduledTask(taskId), problem: null });
+    } catch (cause) {
+      if (cause instanceof ApiRequestError && cause.kind === "not_found") {
+        setRead({ data: null, problem: "missing" });
+        return;
+      }
+      setRead((current) => ({ data: current.data, problem: current.data ? null : "failed" }));
+      // Quem puxou a tela avisa que a releitura falhou.
+      throw cause;
+    }
+  }, [taskId]);
 
   useEffect(() => {
-    let cancelled = false;
-    const wanted = key ? key.split(",") : [];
-    void Promise.allSettled(wanted.map((id) => getTask(id))).then((results) => {
-      if (cancelled) return;
-      setState({
-        runs: results.flatMap((result) =>
-          result.status === "fulfilled"
-            ? [{
-                id: result.value.id,
-                status: result.value.status as AgentTaskStatus,
-                startedAt: result.value.startedAt,
-                finishedAt: result.value.finishedAt,
-              }]
-            : [],
-        ),
-        failed: results.some((result) => result.status === "rejected"),
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
+    void reload().catch(() => {});
+  }, [reload]);
 
-  return state;
+  return { ...read, reload };
 }
 
 /** O "Executar agora" da prévia: uma execução que passa por aguardando, em execução e concluída, só na tela. */
