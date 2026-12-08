@@ -49,13 +49,14 @@ function setup(
   });
   const selection: ModelSelection = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium", ...options.selection };
   const traces: AgentTraceDto[] = [];
-  const chat = (signal = new AbortController().signal) => client.chat({
+  const chat = (signal = new AbortController().signal, onActing?: () => Promise<void>) => client.chat({
     selection,
     text: "marque dentista amanhã às 9h",
     history: [{ role: "user", text: "oi" }, { role: "assistant", text: "Olá!" }],
     context: "Agora: quarta-feira.",
     signal,
     onTrace: (trace) => traces.push(trace),
+    ...(onActing ? { onActing } : {}),
     ...(options.withheldTools ? { withheldTools: options.withheldTools } : {}),
   });
   return { chat, create, requests, calls, close, traces, tools };
@@ -189,6 +190,28 @@ describe("falhas", () => {
       Object.assign(new Error("overloaded"), { status: 529 }),
     ]);
     await expect(chat()).rejects.toBeInstanceOf(ModelRequestError);
+  });
+
+  test("avisa que vai agir antes de rodar a ferramenta de escrita, e nao avisa quando so le", async () => {
+    const seen: string[] = [];
+    const acting = setup([
+      response([{ type: "tool_use", id: "toolu_1", name: "list_agenda_tasks", input: {} }], "tool_use"),
+      response([{ type: "tool_use", id: "toolu_2", name: "create_task", input: { name: "x" } }], "tool_use"),
+      response([{ type: "text", text: "Pronto." }]),
+    ]);
+    await acting.chat(undefined, async () => {
+      seen.push(acting.calls.map((call) => call.name).join());
+    });
+    // Uma vez so, depois da leitura e antes de a escrita rodar.
+    expect(seen).toEqual(["list_agenda_tasks"]);
+
+    const onActing = vi.fn(async () => {});
+    const reading = setup([
+      response([{ type: "tool_use", id: "toolu_1", name: "list_agenda_tasks", input: {} }], "tool_use"),
+      response([{ type: "text", text: "Pronto." }]),
+    ]);
+    await reading.chat(undefined, onActing);
+    expect(onActing).not.toHaveBeenCalled();
   });
 
   test("depois de so ler, o erro ainda pode ser repetido", async () => {

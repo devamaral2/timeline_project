@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { RetryableJobError } from "../jobs/jobs.service";
-import { HermesClient, HermesRequestError, HermesRunInterruptedError, hermesSessionId } from "./hermes.client";
+import { HermesClient, HermesRequestError, HermesRunInterruptedError, hermesSessionId, isNotDelivered } from "./hermes.client";
 import type { AgentTraceDto } from "@repo/contracts";
 
 const KEY = "k".repeat(32);
@@ -206,6 +206,35 @@ describe("HermesClient", () => {
     const error = await client(refused).chat({ text: "oi", sessionId: "s" }).catch((cause: unknown) => cause);
 
     expect(error).toBeInstanceOf(TypeError);
+  });
+
+  test("says when a turn provably never reached Hermes, and only then", async () => {
+    const failure = (fetchImpl: typeof fetch, extra: { apiKey?: undefined; timeoutMs?: number } = {}) =>
+      client(fetchImpl, extra).chat({ text: "oi", sessionId: "s" }).catch((cause: unknown) => cause);
+    const throwing = (error: unknown) => vi.fn<typeof fetch>(async () => {
+      throw error;
+    });
+    const network = (code: string) => new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+    const hanging = vi.fn<typeof fetch>(async (_input, init) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    }));
+
+    // Antes de entregar: sem chave, sem conexao ou recusado na entrada.
+    expect(isNotDelivered(await failure(hermes({}), { apiKey: undefined }))).toBe(true);
+    for (const code of ["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]) {
+      expect(isNotDelivered(await failure(throwing(network(code)))), code).toBe(true);
+    }
+    for (const status of [400, 401, 429, 503]) {
+      expect(isNotDelivered(await failure(hermes({ start: () => json({}, status) }))), String(status)).toBe(true);
+    }
+
+    // Pode ter chegado: a conexao caiu depois do envio, o prazo estourou, o servidor errou, ou a execucao ja existia.
+    expect(isNotDelivered(await failure(throwing(network("ECONNRESET"))))).toBe(false);
+    expect(isNotDelivered(await failure(hanging, { timeoutMs: 20 }))).toBe(false);
+    for (const status of [500, 502, 504]) {
+      expect(isNotDelivered(await failure(hermes({ start: () => json({}, status) }))), String(status)).toBe(false);
+    }
+    expect(isNotDelivered(await failure(hermes({ events: () => sse([{ event: "run.failed" }]) })))).toBe(false);
   });
 
   test("a run that fails reports Hermes' error, never retried", async () => {

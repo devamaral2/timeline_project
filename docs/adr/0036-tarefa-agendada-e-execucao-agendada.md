@@ -69,8 +69,13 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
 - Desde a quinta fatia (#311) a execução que falha ou é interrompida é tentada de novo, no máximo 4 vezes ao todo, 5
   minutos depois do fim da anterior; cada tentativa é uma `cron_run` nova, com o número em `tasks.data`. A tentativa
   pendente (instante e número) também mora em `tasks.data` da agendada, e quem a dispara é a mesma conferência dos
-  horários. Não há nova tentativa quando a anterior registrou criação, alteração ou exclusão, quando foi interrompida já
-  entregue ao Hermes ou quando a pessoa a cancelou. Qualquer execução nova toma o lugar da tentativa pendente: o horário
+  horários. Não há nova tentativa quando a anterior **pode ter agido**, nem quando a pessoa a cancelou. Pode ter agido a
+  que registrou criação, alteração ou exclusão, a que teve o turno recebido pelo Hermes (tenha ele falhado, sumido,
+  estourado o tempo ou interrompido) e a em que o modo modelo foi rodar uma ferramenta que grava. As duas últimas gravam
+  por MCP, sem ligar nada à execução: por isso ela é marcada em `tasks.data` (`mayHaveActed`) **antes** de o turno sair
+  para o Hermes ou de a ferramenta rodar, e a marca vale mesmo que o processo caia no meio. A marca do Hermes só volta
+  atrás quando o turno comprovadamente não chegou (conexão que nem se formou, ou recusa 4xx, 429 ou 503 na entrada); com
+  a automação desligada ela nem é feita. Nesses casos a nova tentativa continua. Qualquer execução nova toma o lugar da tentativa pendente: o horário
   marcado que vence antes dela (e então conta como primeira tentativa) e o "Executar agora", que também pode ser tentado
   de novo. Enquanto há tentativa pendente a de uma única vez segue em `queued` (ponto 6).
 - Desde a sexta fatia (#312) a tarefa agendada se edita e se exclui (`PUT` e `DELETE /api/requests/scheduled/{taskId}`,
@@ -80,8 +85,10 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   exclusão cancela a execução aberta e apaga as execuções junto; as tarefas e os artefatos que elas produziram ficam.
 - A permissão de executar a IA é conferida na entrada da requisição, quando a tarefa agendada é criada ou disparada à
   mão. O disparo no horário não tem sessão e não a confere de novo; a automação ligada continua valendo na execução.
-- O que o Hermes e o modo modelo fazem pelas ferramentas MCP não fica ligado à execução. A nova tentativa de uma que
-  **falhou** no Hermes, ou de uma que terminou mal no modo modelo, pode repetir o que ela já tinha feito.
+- O que o Hermes e o modo modelo fazem pelas ferramentas MCP não fica ligado à execução: o histórico dela não mostra
+  esses itens. Em troca de não duplicar, uma instabilidade passageira depois de o Hermes receber o turno não ganha nova
+  tentativa, mesmo que ele não tenha feito nada. A repetição que a própria fila faz de um job com erro passageiro (uma
+  conexão derrubada depois do envio, por exemplo) continua como está e reenvia o turno.
 - Numa expressão de poucos minutos, a hora repetida do horário de verão passa sem execuções, uma vez por ano, nos fusos
   que o adotam.
 - A criação pelo chat (#313) usa o mesmo caso de uso do formulário: o despacho ganhou o destino `schedule` (o agente

@@ -20,7 +20,7 @@ const parentRow = rowDecoder({ name: c.text, description: c.text, projectId: c.t
 const idRow = rowDecoder({ id: c.text });
 const dataRow = rowDecoder({ data: tasks.columns.data });
 const endedRow = rowDecoder({
-  parentId: c.text, status: c.oneOf(AGENT_STATUSES), attempt: c.integer, route: c.text.nullable(), acted: c.boolean,
+  parentId: c.text, status: c.oneOf(AGENT_STATUSES), attempt: c.integer, acted: c.boolean,
 });
 
 /**
@@ -123,7 +123,7 @@ const recordedWrite = (runId: string) => sql`EXISTS (
 export async function settleScheduledTask(tx: Tx, runId: string, endedAt?: Date): Promise<void> {
   const ended = await tx.get(sql`
     SELECT parent.id AS "parentId", ended.status AS "status", coalesce(ended.data->>'attempt', 1) AS "attempt",
-      ended.data->>'route' AS "route", ${recordedWrite(runId)} AS "acted"
+      (coalesce(ended.data->>'mayHaveActed', 0) OR ${recordedWrite(runId)}) AS "acted"
     FROM task_task_relation r JOIN tasks parent ON parent.id = r.from_task_id JOIN tasks ended ON ended.id = r.to_task_id
     WHERE r.to_task_id = ${runId} AND r.relation = ${SUBTASK_RELATION}
       AND ended.kind = 'cron_run' AND parent.kind = 'cron' AND parent.status = 'running' AND parent.deleted_at IS NULL

@@ -1,7 +1,7 @@
 import { SCHEDULED_RUN_MAX_ATTEMPTS, type CreateScheduledTaskInput, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
-import { isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
+import { isSuccessAgentStatus } from "../../domain/agent-status";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { AgentTaskStatus, Task } from "../../domain";
 
@@ -40,20 +40,19 @@ export interface ScheduledRetry {
 export interface EndedRun {
   status: AgentTaskStatus;
   attempt: number;
-  /** `data.route` no fim: `hermes` quando o despacho a entregou ao Hermes. */
-  route: string | null;
-  /** Registrou criacao, alteracao ou exclusao. */
+  /**
+   * Pode ter agido: registrou criacao, alteracao ou exclusao, ou fez o que nao fica ligado a ela (o turno chegou ao
+   * Hermes, ou o modo modelo rodou uma ferramenta que grava).
+   */
   acted: boolean;
 }
 
 /**
  * A nova tentativa de uma execucao que terminou sozinha em `now` (quem a pessoa cancelou nem chega aqui). So quando ela
- * falhou ou foi interrompida, ha tentativa sobrando e repetir e seguro: nada do que ela pediu pode ter sido feito. O
- * Hermes age por fora do registro da execucao, entao a interrompida nas maos dele pode ter feito parte.
+ * falhou ou foi interrompida, ha tentativa sobrando e repetir e seguro: nada do que ela pediu pode ter sido feito.
  */
 export function retryAfter(run: EndedRun, now: Date): ScheduledRetry | undefined {
   if (isSuccessAgentStatus(run.status) || run.attempt >= SCHEDULED_RUN_MAX_ATTEMPTS || run.acted) return undefined;
-  if (isInterruptedAgentStatus(run.status) && run.route === "hermes") return undefined;
   return { at: new Date(now.getTime() + RETRY_DELAY_MS).toISOString(), attempt: run.attempt + 1 };
 }
 

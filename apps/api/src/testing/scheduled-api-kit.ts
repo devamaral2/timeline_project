@@ -25,8 +25,14 @@ export const SCHEDULE: Schedule = {
   weekdays: 0b0111110, monthDay: 2, expression: "0 7 * * 1-5", timeZone: "America/Sao_Paulo",
 };
 
-/** O que o stream do Hermes manda quando a execucao dele termina mal. */
-const HERMES_END = { failed: { event: "run.failed" }, interrupted: { event: "run.interrupted" } };
+/**
+ * Como o Hermes simulado termina mal: `refused` recusa o turno antes de recebe-lo; nos demais ele o recebe e depois
+ * responde com falha (`failed`), o interrompe (`interrupted`) ou some sem dizer como acabou (`lost`).
+ */
+type HermesEnd = "refused" | "failed" | "interrupted" | "lost";
+
+/** O que o stream do Hermes manda no fim; o `lost` acaba sem dizer nada. */
+const HERMES_EVENTS = { failed: { event: "run.failed" }, interrupted: { event: "run.interrupted" }, lost: {}, refused: {} };
 
 export const newUser = () => `scheduled-user-${randomUUID()}`;
 
@@ -41,15 +47,17 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
    * O que a IA simulada responde: o destino que o JEV escolhe, o que o agente de escrita devolve e como acaba a execucao
    * entregue ao Hermes.
    */
-  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown>; hermes: "failed" | "interrupted" } = {
+  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown>; hermes: HermesEnd } = {
     route: "write",
     entity: { ...NOTHING, tasks: [{ ...NEW_TASK, name: "Pagar o aluguel" }] },
     hermes: "failed",
   };
 
   function simulatedHermes(path: string): Response {
-    if (path === "/v1/runs") return Response.json({ run_id: "run-simulado" });
-    if (path === "/v1/runs/run-simulado/events") return new Response(`data: ${JSON.stringify(HERMES_END[ai.hermes])}\n\n`);
+    if (path === "/v1/runs") {
+      return ai.hermes === "refused" ? Response.json({}, { status: 400 }) : Response.json({ run_id: "run-simulado" });
+    }
+    if (path === "/v1/runs/run-simulado/events") return new Response(`data: ${JSON.stringify(HERMES_EVENTS[ai.hermes])}\n\n`);
     return Response.json({}, { status: path.endsWith("/stop") ? 200 : 404 });
   }
 

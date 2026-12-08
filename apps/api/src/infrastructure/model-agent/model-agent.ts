@@ -19,6 +19,8 @@ export interface ModelChatInput {
   signal: AbortSignal;
   /** Ferramentas que este turno nao oferece; pedidas assim mesmo, nao rodam. */
   withheldTools?: readonly string[];
+  /** Chamado uma vez, e esperado, antes de a primeira ferramenta que nao e so leitura rodar. */
+  onActing?(): Promise<void>;
   /** Chamado a cada mudanca no rastro do turno (pensamentos, ferramentas) enquanto o modelo trabalha. */
   onTrace?(trace: AgentTraceDto): void;
 }
@@ -116,7 +118,7 @@ const EFFORT_NAMES: Record<ModelEffort, string> = { low: "Baixo", medium: "Médi
 export class ModelAgent implements ModelChat {
   constructor(private readonly config: ModelAgentConfig) {}
 
-  async chat({ selection, text, history, context, signal, onTrace, withheldTools = [] }: ModelChatInput): Promise<ModelReply> {
+  async chat({ selection, text, history, context, signal, onTrace, onActing, withheldTools = [] }: ModelChatInput): Promise<ModelReply> {
     const provider = this.config.providers[selection.provider];
     if (!provider) throw new ModelRequestError("Este provedor não está ligado neste ambiente.");
     const timeout = AbortSignal.timeout(this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -181,7 +183,10 @@ export class ModelAgent implements ModelChat {
 
         for (const call of step.calls) trace.toolStarted(call.id, call.name, call.input);
         onTrace?.(trace.snapshot());
-        if (step.calls.some((call) => !isReadOnly(call.name) && !withheldTools.includes(call.name))) acted = true;
+        if (!acted && step.calls.some((call) => !isReadOnly(call.name) && !withheldTools.includes(call.name))) {
+          acted = true;
+          await onActing?.();
+        }
 
         const tools = session;
         const outcomes = await Promise.all(step.calls.map((call) => {

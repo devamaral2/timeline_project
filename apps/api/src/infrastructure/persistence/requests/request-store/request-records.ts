@@ -83,6 +83,8 @@ type RequestData = {
   /** So na conversa local (ADR 0032): a rota do primeiro turno e o id da sessao do Claude Code. */
   mode?: RequestRoute;
   sessionId?: string;
+  /** So na execucao agendada (ADR 0036). */
+  mayHaveActed?: boolean;
 };
 
 /**
@@ -167,6 +169,7 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     ...(data.context ? { context: data.context } : {}),
     ...(data.target ? { target: data.target } : {}),
     ...(data.forceFallback ? { forceFallback: true } : {}),
+    ...(data.mayHaveActed ? { mayHaveActed: true } : {}),
     ...(row.sessionId ? { sessionId: row.sessionId } : {}),
     ...(data.model ? { model: data.model } : {}),
     createdAt: row.createdAt,

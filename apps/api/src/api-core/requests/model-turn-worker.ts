@@ -60,8 +60,11 @@ export class ModelTurnWorker {
           ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
           ...(request.kind === "cron_run" ? [SCHEDULED_RUN_NOTE] : []),
         ].join("\n"),
-        // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao.
-        ...(request.kind === "cron_run" ? { withheldTools: [SCHEDULED_TASK_TOOL] } : {}),
+        // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao. E o que ela
+        // grava pelo MCP nao fica ligado a ela: marcada antes de agir, ela nao e tentada de novo.
+        ...(request.kind === "cron_run"
+          ? { withheldTools: [SCHEDULED_TASK_TOOL], onActing: () => this.store.setMayHaveActed(request.id, true) }
+          : {}),
         signal: context.signal,
         onTrace: (trace) => {
           latest = trace;
