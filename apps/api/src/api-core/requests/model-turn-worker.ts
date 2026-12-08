@@ -3,7 +3,6 @@ import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/
 import type { ClaudeCodeChat } from "../../infrastructure/claude-code/claude-code-agent";
 import type { ModelChat, ModelHistoryMessage, ModelReply } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
-import { holdLease } from "./hold-lease";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
 import { conversationNote, SCHEDULED_RUN_NOTE, SCHEDULED_TASK_TOOL } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
@@ -120,13 +119,7 @@ export class ModelTurnWorker {
           // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao. E o que ela
           // grava pelo MCP nao fica ligado a ela: marcada antes de agir, ela nao e tentada de novo.
           ...(isScheduledRunKind(request.kind)
-            ? {
-              withheldTools: [SCHEDULED_TASK_TOOL],
-              onActing: async () => {
-                await holdLease(context, latest ? { trace: latest } : {});
-                await this.store.setMayHaveActed(request.id, true);
-              },
-            }
+            ? { withheldTools: [SCHEDULED_TASK_TOOL], onActing: () => this.store.setMayHaveActed(request.id, true) }
             : {}),
           signal: context.signal,
           onTrace,

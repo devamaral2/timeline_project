@@ -156,8 +156,8 @@ agendada.
 - Enquanto o Hermes atende o pedido de quem não é o `MCP_OWNER_USER_ID`, o MCP não cria tarefa agendada, nem a pedido do
   dono: o Hermes não diz em nome de quem chama, e a rotina continuaria agindo na conta do dono depois da conversa. Em
   produção a API e o MCP leem o `MCP_OWNER_USER_ID` do mesmo campo do Environment.
-- Antes de marcar a execução, o worker confere que ainda detém o job: o que ficou parado além da posse não age junto
-  com o que o substituiu.
+- A marca de que a execução pode ter agido só é gravada por quem ainda detém o job, na mesma transação em que isso é
+  conferido: o worker que ficou parado além da posse não age junto com o que o substituiu.
 - Casos raros que ficaram sem tratamento: uma queda entre gravar a execução e gravar a resposta da `Idempotency-Key`
   deixa a mesma chave, repetida depois de a execução acabar, iniciar outra; e, no Android, mudar os campos depois de uma
   resposta perdida cria uma segunda tarefa (o web avisa e não envia).

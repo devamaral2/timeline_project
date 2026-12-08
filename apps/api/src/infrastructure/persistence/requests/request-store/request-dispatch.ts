@@ -4,7 +4,8 @@ import { REQUEST_JOBS } from "../../../../api-core/requests/request-steps";
 import type { DispatchRecord, NewStep, TurnRef } from "../../../../api-core/requests/request-store";
 import { agentStatusesBefore, OPEN_AGENT_STATUSES } from "../../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../../domain/sets";
-import { enqueueJobInTransaction } from "../../../jobs/job-context";
+import { enqueueJobInTransaction, holdsCurrentJob } from "../../../jobs/job-context";
+import { RetryableJobError } from "../../../jobs/jobs.service";
 import { taskTaskRelation } from "../../database/tables";
 import { sqlList } from "../../database/schema/sets";
 import { type Db, jsonMerge, NOW, sql, type Tx } from "@repo/sqlite";
@@ -33,9 +34,14 @@ export async function markRunning(database: Db, { id: requestId, turnId }: TurnR
   });
 }
 
-/** `null` apaga a marca de `data` (`jsonMerge`). */
+/**
+ * `null` apaga a marca de `data` (`jsonMerge`). Marcar e a licenca para agir: so quem ainda detem o job a grava, na mesma
+ * transacao em que isso e conferido. Um worker que ficou parado alem da posse recebe o erro e nao age junto com o que o
+ * substituiu (ADR 0036).
+ */
 export async function setMayHaveActed(database: Db, requestId: string, mayHaveActed: boolean): Promise<void> {
   await inTransaction(database, undefined, async (tx) => {
+    if (mayHaveActed && !(await holdsCurrentJob(tx))) throw new RetryableJobError("A posse do job venceu antes de agir");
     await tx.execute(sql`
       UPDATE tasks SET data = ${jsonMerge(sql.raw("data"), { mayHaveActed: mayHaveActed ? true : null })}, updated_at = ${NOW}
       WHERE id = ${requestId} AND kind = 'cron_run'`);

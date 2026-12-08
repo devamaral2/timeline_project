@@ -119,12 +119,12 @@ test("a execucao agendada marcada que volta ao worker termina interrompida, sem 
 });
 
 test("o worker que perdeu a posse do job nao marca a execucao nem age, e o pedido segue aberto", async () => {
-  const { store, run, progress } = setup(async (input) => {
+  const { store, run } = setup(async (input) => {
     await input.onActing?.();
     return { text: "Feito.", trace: trace("done") };
   });
   store.require("01NEXT").kind = "cron_run";
-  progress.mockRejectedValueOnce(new Error("Job lease lost or cancelled"));
+  vi.spyOn(store, "setMayHaveActed").mockRejectedValueOnce(new RetryableJobError("posse perdida"));
 
   await expect(run()).rejects.toBeInstanceOf(RetryableJobError);
 
