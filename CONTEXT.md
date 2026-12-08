@@ -223,7 +223,7 @@ O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (
 _Avoid_: modo, estado de revisão, leitura, arquivada
 
 **Subtarefa**:
-Tarefa que é parte de outra, a tarefa principal. Cada tarefa tem no máximo uma principal e pode ter várias subtarefas; as duas podem ser de pessoa ou de agente. A ligação é informativa: não segura nada em espera, não muda status e não revisa nenhuma das duas.
+Tarefa que é parte de outra, a tarefa principal. Cada tarefa tem no máximo uma principal e pode ter várias subtarefas; as duas podem ser de pessoa ou de agente. A ligação é informativa: não segura nada em espera, não muda status e não revisa nenhuma das duas. A exceção é a execução agendada, subtarefa da tarefa agendada: quando ela começa e quando termina, o status da principal muda.
 _Avoid_: sequência, filha, etapa, passo, bloqueio, dependência
 
 **Tarefa principal**:
