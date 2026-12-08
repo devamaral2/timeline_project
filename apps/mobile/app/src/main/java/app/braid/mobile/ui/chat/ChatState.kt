@@ -120,6 +120,11 @@ data class VoiceUiState(
     val askPermission: Boolean = false,
 )
 
+/** A rota de uma conversa: o agente dela, ou nulo no assistente da agenda. */
+data class ConversationRoute(
+    val agent: ChatAgent?,
+)
+
 data class ChatUiState(
     val open: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
@@ -166,6 +171,8 @@ data class ChatUiState(
      * Claude escolhida, porque o painel mostra um cartão por registro criado e o Claude Code não cria registros.
      */
     val agendaAssistantOnly: Boolean = false,
+    /** A rota que a conversa da tela fixou no primeiro turno; nula sem conversa. */
+    val conversationRoute: ConversationRoute? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
@@ -199,15 +206,21 @@ data class ChatUiState(
         }
 
     /**
-     * A conversa roda pelo Claude Code da assinatura (ADR 0037): o modelo que ela fixou ou, numa conversa nova, o do seletor.
-     * Fora do modo Hermes, a barra "/" oferece também os comandos dele. No painel do assistente ([agendaAssistantOnly]), nunca.
+     * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
+     * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota abre uma conversa nova
+     * com o seletor. Fora do modo Hermes, a barra "/" oferece também os comandos dele. No painel do assistente
+     * ([agendaAssistantOnly]), nunca.
      */
     val claudeCodeActive: Boolean
         get() {
-            // O seletor só vale numa conversa nova: a que já existe usa o modelo que fixou (nenhum, no assistente sem escolha).
-            val exists = taskId != null || conversation != null
-            val selection = if (exists) conversationModel else model.selection
-            return !agendaAssistantOnly && agentMode != ChatAgent.Hermes && isClaudeCode(selection)
+            if (agendaAssistantOnly || agentMode == ChatAgent.Hermes) return false
+            val route = conversationRoute
+            // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
+            if (route != null && route.agent == null && agentMode == null) return false
+            // A conversa do modo modelo continua com o modelo dela; qualquer outra rota (o Hermes, o assistente no modo
+            // modelo) abre outra conversa, com o seletor, como faz o envio.
+            val selection = if (route?.agent == ChatAgent.Model) conversationModel else model.selection
+            return isClaudeCode(selection)
         }
 
     /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */

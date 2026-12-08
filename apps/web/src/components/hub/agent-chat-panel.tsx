@@ -25,8 +25,8 @@ import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
-import { isClaudeCode, modelFooter, modelName } from "@/lib/agent-chat/model-selection";
-import { useClaudeCommands } from "@/lib/agent-chat/claude-commands";
+import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
+import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
@@ -248,9 +248,13 @@ export function AgentChatPanel({
   const view = chat.messages.length > 0 ? "conversation" : "home";
   // Com a assinatura do Claude na conversa, a barra "/" oferece tambem os comandos do Claude Code (ADR 0037): a
   // mensagem com um deles vai ao `claude` como esta.
-  // O seletor so vale numa conversa nova: a que ja existe usa o modelo que fixou (nenhum, no assistente sem escolha).
-  const conversationExists = chat.taskId !== null || chat.conversation !== null;
-  const claudeActive = chat.agentMode !== "hermes" && isClaudeCode(conversationExists ? chat.conversationModel : picker.choice?.selection);
+  // A mesma regra do envio: a conversa do modelo segue com o dela, a do assistente nele; outra rota abre com o seletor.
+  const claudeActive = nextTurnIsClaudeCode({
+    agentMode: chat.agentMode,
+    route: chat.conversationRoute,
+    conversationModel: chat.conversationModel,
+    picked: picker.choice?.selection,
+  });
   const claudeCommands = useClaudeCommands(chat.userId, claudeActive, prompt.trimStart().startsWith("/"));
   const command = onCommand && !listening ? parseCommand(prompt) : null;
   const commandMatches = listening ? [] : commandItems(prompt, command?.matches ?? [], claudeActive ? parseClaudeCommand(prompt, claudeCommands) : []);

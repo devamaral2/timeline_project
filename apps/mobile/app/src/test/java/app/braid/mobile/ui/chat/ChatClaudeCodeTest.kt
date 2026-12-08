@@ -34,6 +34,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.RecordedRequest
@@ -456,6 +458,57 @@ class ChatClaudeCodeTest {
             val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
             assertEquals("e amanhã?", body.string("text"))
             assertEquals("anthropic", body.selection().string("provider"))
+        }
+
+    @Test
+    fun `after a Hermes conversation, the model mode offers the Claude Code commands of the picker it will use`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", commandsPath, fixture("chat-claude-commands"))
+            backend.route("POST", "$requestsPath/hermes", fixture("chat-hermes-accepted", 202))
+            backend.route("GET", firstPath, fixture("chat-hermes-done"))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+
+            chat.send("/hermes Oi Hermes")
+            val hermes = chat.until { it.agentMode == ChatAgent.Hermes && it.pending == null && it.taskId == first }
+            assertFalse(hermes.claudeCodeActive)
+
+            chat.send("/modelo")
+            val model = chat.until { it.agentMode == ChatAgent.Model && it.pending == null }
+
+            // A conversa é do Hermes: a próxima mensagem do modo modelo abre outra com o seletor, que é a assinatura.
+            assertTrue(model.claudeCodeActive)
+            chat.until { it.claudeCommandsShown.isNotEmpty() }
+        }
+
+    @Test
+    fun `a message written before another conversation opens is sent in its own conversation, not in the opened one`() =
+        runTest {
+            val release = CountDownLatch(1)
+            backend.route("GET", optionsPath) {
+                release.await(5, TimeUnit.SECONDS)
+                fixture("chat-model-options-claude")
+            }
+            backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
+            backend.route("GET", firstPath, fixture("chat-claude-accepted"))
+            backend.route("GET", "$requestsPath/chat-hermes", fixture("request-chat-hermes"))
+            val chat = newViewModel()
+
+            chat.send("/context")
+            awaitRequests("GET", optionsPath, 1)
+            chat.openConversation("chat-hermes", hermes = true)
+            chat.until { it.taskId == "chat-hermes" }
+            release.countDown()
+            awaitRequests("POST", modelPath, 1)
+
+            // A mensagem foi escrita numa conversa nova: sai sem a sessão da conversa aberta durante a espera.
+            val body = bodyOf(backend.requestsTo("POST", modelPath).single())
+            assertEquals("/context", body.string("text"))
+            assertNull((body["sessionId"] as? JsonPrimitive)?.contentOrNull)
+            val shown = chat.until { it.others.any { other -> other.id == first } }
+            assertEquals("chat-hermes", shown.taskId)
         }
 
     @Test

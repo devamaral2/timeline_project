@@ -29,9 +29,14 @@ import app.braid.mobile.domain.transcription.TranscriptionText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** A escolha de modelo que quem decidiu a rota já resolveu: o pedido leva essa, sem ler o seletor de novo (nula: sem escolha). */
+/**
+ * O que a mensagem fora de um modo já fixou antes de esperar as opções: a escolha de modelo que decidiu a rota (nula: sem
+ * escolha) e a conversa em que ela foi escrita (nula: uma nova). O pedido leva as duas, sem ler o seletor nem a conversa da
+ * tela de novo: uma conversa aberta durante a espera não recebe a mensagem.
+ */
 internal class ChosenSelection(
     val selection: ModelSelection?,
+    val session: String?,
 )
 
 /**
@@ -124,15 +129,18 @@ internal class ChatSender(
         sentEpoch: Int = epoch,
     ) {
         if (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null) return runRequest(id, text, sentEpoch)
-        // A conta que escreveu: a que entrar enquanto as opções são lidas não manda a mensagem da outra.
+        // A conta que escreveu e a conversa em que escreveu: a conta que entrar, ou a conversa que abrir, enquanto as opções
+        // são lidas não recebe a mensagem.
         val user = userId ?: return
+        val session = sessionId
+        val fixedModel = store.fixedFor(ChatAgent.Model)?.model
         scope.launch {
-            val selection = store.fixedFor(ChatAgent.Model)?.model ?: models.selectionForRequest()
+            val chosen = ChosenSelection(fixedModel ?: models.selectionForRequest(), session)
             if (userId != user) return@launch
-            if (isClaudeCode(selection)) {
-                runAgent(ChatAgent.Model, id, text, sentEpoch)
+            if (isClaudeCode(chosen.selection)) {
+                runAgent(ChatAgent.Model, id, text, sentEpoch, chosen)
             } else {
-                runRequest(id, text, sentEpoch, ChosenSelection(selection))
+                runRequest(id, text, sentEpoch, chosen)
             }
         }
     }
@@ -151,18 +159,20 @@ internal class ChatSender(
     ) {
         val user = userId ?: return
         val sent = sentEpoch
+        // A conversa em que a mensagem foi escrita e o modelo dela, lidos antes de esperar as opções.
+        val session = if (chosen != null) chosen.session else sessionId
+        val continued = if (chosen != null) null else store.fixedFor(null)
         scope.launch {
             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
-            val continued = store.fixedFor(null)
             val selection =
                 when {
-                    continued != null -> continued.model
                     chosen != null -> chosen.selection
+                    continued != null -> continued.model
                     else -> models.selectionForRequest()
                 }
             val requestId =
                 try {
-                    repository.start(user, text, sessionId, id, selection)
+                    repository.start(user, text, session, id, selection)
                 } catch (failure: ChatRequestException) {
                     follower.fail(id, failure.failure)
                     return@launch
@@ -231,20 +241,24 @@ internal class ChatSender(
         id: String,
         text: String,
         sentEpoch: Int = epoch,
+        chosen: ChosenSelection? = null,
     ) {
         val user = userId ?: return
         val sent = sentEpoch
+        // A conversa e o modelo dela são lidos antes de esperar as opções: a mensagem fora de um modo já os traz ([chosen]).
+        val session = if (chosen != null) chosen.session else sessionId
+        val fixedModel = if (chosen != null) chosen.selection else store.fixedFor(ChatAgent.Model)?.model
         scope.launch {
             var selection: ModelSelection? = null
             val request =
                 try {
                     when (agent) {
                         ChatAgent.Local -> error("O chat local só se lê: o app não o continua.")
-                        ChatAgent.Hermes -> repository.sendHermes(user, text, sessionId, id)
+                        ChatAgent.Hermes -> repository.sendHermes(user, text, session, id)
                         ChatAgent.Model -> {
                             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
-                            selection = store.fixedFor(ChatAgent.Model)?.model ?: models.picker().selection
-                            repository.sendModel(user, text, sessionId, id, requireNotNull(selection))
+                            selection = fixedModel ?: models.picker().selection
+                            repository.sendModel(user, text, session, id, requireNotNull(selection))
                         }
                     }
                 } catch (failure: Exception) {

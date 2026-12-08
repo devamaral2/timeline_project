@@ -1,8 +1,11 @@
 "use client";
 
-import type { ClaudeCommandDto } from "@repo/contracts";
+import type { ClaudeCommandDto, ModelSelection } from "@repo/contracts";
 import { useEffect, useState } from "react";
 import { getClaudeCommands } from "@/lib/api/requests";
+import type { ChatAgent } from "./chat-mode-command";
+import { isClaudeCode } from "./model-selection";
+import type { ChatConversationRoute } from "./use-chat-session";
 
 /** A API ja guarda a lista por cinco minutos; o web le de novo no mesmo ritmo (uma skill nova aparece sem recarregar). */
 const COMMANDS_TTL_MS = 5 * 60 * 1000;
@@ -51,6 +54,23 @@ export function useClaudeCommands(userId: string | null, active: boolean, asking
     };
   }, [active, userId, asking]);
   return active && userId && loaded?.user === userId ? loaded.commands : NONE;
+}
+
+/**
+ * A proxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
+ * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota (o Hermes, o assistente
+ * no modo modelo) abre uma conversa nova com o seletor ([picked]). No modo Hermes, nunca.
+ */
+export function nextTurnIsClaudeCode(input: {
+  agentMode: ChatAgent | null;
+  route: ChatConversationRoute | null;
+  conversationModel: ModelSelection | undefined;
+  picked: ModelSelection | undefined;
+}): boolean {
+  const { agentMode, route, conversationModel, picked } = input;
+  if (agentMode === "hermes") return false;
+  if (route && route.mode === null && agentMode === null) return false;
+  return isClaudeCode(route?.mode === "model" ? conversationModel : picked);
 }
 
 /** So para os testes: esquece a lista lida. */

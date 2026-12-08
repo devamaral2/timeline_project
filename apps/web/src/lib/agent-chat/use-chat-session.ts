@@ -11,6 +11,11 @@ import { useModelSelection } from "./model-selection-store";
 /** O que o chat guarda de uma conversa que a tela mostra, e como o mudar (as refs e o estado, que os outros ganchos leem). */
 export type ChatSession = ReturnType<typeof useChatSession>;
 
+/** A rota de uma conversa: o agente dela, ou `null` no assistente da agenda. */
+export interface ChatConversationRoute {
+  mode: ChatAgent | null;
+}
+
 /**
  * O estado da conversa da tela: as mensagens, o rastro de cada pedido, o pedido pendente, o modo de agente, a conversa
  * aberta e a fixada. Cada valor tem uma ref (lida por quem roda depois de um `await`) e a forma de o gravar nos dois.
@@ -57,6 +62,8 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
    */
   const fixedRef = useRef<{ id: string; mode: ChatAgent | null; model?: ModelSelection } | null>(null);
   const [conversationModel, setConversationModel] = useState<ModelSelection | undefined>(undefined);
+  /** A rota que a conversa da tela fixou no primeiro turno (`mode: null` e o assistente da agenda); `null` sem conversa. */
+  const [conversationRoute, setConversationRoute] = useState<ChatConversationRoute | null>(null);
 
   /**
    * A escolha da conversa da tela para os proximos turnos (Revisada, Guardada ou nenhuma), lida do servidor a cada vista do
@@ -107,6 +114,7 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     if (fixedRef.current?.id === id) return;
     fixedRef.current = { id, mode, ...(model ? { model } : {}) };
     setConversationModel(model);
+    setConversationRoute({ mode });
   }, []);
 
   /** A conversa fixada, se a mensagem de `mode` a continua (na mesma rota); senao ela abre outra, com o seletor. */
@@ -138,6 +146,6 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     others, setOthers,
     conversation, conversationRef, commitConversation, taskId, setTaskId,
     review, reviewRef, reviewSavingRef, commitReview,
-    fixedRef, conversationModel, setConversationModel, rememberConversation, fixedFor,
+    fixedRef, conversationModel, setConversationModel, conversationRoute, setConversationRoute, rememberConversation, fixedFor,
   };
 }

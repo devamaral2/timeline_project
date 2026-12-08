@@ -3,6 +3,7 @@ import type { ModelOptionsDto, RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { nextTurnIsClaudeCode } from "./claude-commands";
 import { MODEL_SELECTION_KEY } from "./model-selection";
 import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
@@ -503,4 +504,33 @@ test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as 
 
   expect(modelPosts()[0]?.body).toMatchObject({ text: "/context", model: { provider: "claude_code", model: "haiku", effort: "low" } });
   expect(posts("/api/requests")).toHaveLength(0);
+});
+
+test("a conversa guarda a rota do primeiro turno, e o modo modelo depois do Hermes oferece os comandos do seletor", async () => {
+  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
+    current: { provider: "claude_code", model: "default", effort: "medium" },
+    models: {},
+  }));
+  const { result } = setup();
+  await act(() => result.current.model.load());
+  const next = () => nextTurnIsClaudeCode({
+    agentMode: result.current.agentMode,
+    route: result.current.conversationRoute,
+    conversationModel: result.current.conversationModel,
+    picked: result.current.model.selection ?? undefined,
+  });
+  expect(result.current.conversationRoute).toBeNull();
+
+  const hermes = await ask(result, "/hermes Oi Hermes");
+  advanceRequest(api, hermes, { status: "completed", message: "Oi." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  expect(result.current.conversationRoute).toEqual({ mode: "hermes" });
+  expect(next()).toBe(false);
+
+  await enter(result, "/modelo");
+  expect(next()).toBe(true);
+
+  act(() => { result.current.startNewConversation(); });
+  await waitFor(() => expect(result.current.conversationRoute).toBeNull());
 });

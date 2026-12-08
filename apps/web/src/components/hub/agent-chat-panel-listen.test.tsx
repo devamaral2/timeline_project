@@ -29,6 +29,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     review: null,
     toggleReview: async () => {},
     conversationModel: undefined,
+    conversationRoute: null,
     showConversationModel: () => {},
     ready: true,
     userId: "user-1",

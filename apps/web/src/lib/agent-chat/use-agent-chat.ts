@@ -63,6 +63,7 @@ export function useAgentChat({
     toggleReview,
     /** O modelo que a conversa da tela fixou no primeiro turno (o seletor so vale para a primeira mensagem), ou `undefined`. */
     conversationModel: session.conversationModel,
+    conversationRoute: session.conversationRoute,
     /** Diz na conversa qual e o modelo dela (o `/model` de uma conversa que ja comecou). */
     showConversationModel,
     ready: Boolean(userId),

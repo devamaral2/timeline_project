@@ -2,7 +2,9 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
-import { advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { MODEL_SELECTION_KEY } from "./model-selection";
+import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
 
 // Abrir uma conversa existente (a tarefa `chat`) no chat: os turnos viram mensagens e a pessoa continua nela.
@@ -237,4 +239,35 @@ test("sem a conversa na API, o chat avisa e fica como estava", async () => {
 
   expect(result.current.conversation).toBeNull();
   expect(result.current.messages.map((message) => message.role)).toEqual(["error"]);
+});
+
+test("a mensagem escrita antes de abrir outra conversa sai na conversa dela, nao na aberta durante a espera", async () => {
+  seed([conversation()], { model: "on", modelOptions: modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }) });
+  resetModelSelectionStore();
+  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
+    current: { provider: "claude_code", model: "default", effort: "medium" },
+    models: {},
+  }));
+  // As opcoes so chegam depois de a conversa abrir.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.includes("/api/requests/model/options")) await held;
+    return api.authedFetch(path, init);
+  });
+  const { result } = setup();
+
+  act(() => { result.current.send("/context"); });
+  await act(async () => { await result.current.openConversation(CHAT); });
+  expect(result.current.taskId).toBe(CHAT);
+  await act(async () => { release(); });
+  await waitFor(() => expect(posts().filter((call) => call.pathname === "/api/requests/model")).toHaveLength(1));
+
+  const sent = posts().find((call) => call.pathname === "/api/requests/model");
+  expect(sent?.body).toMatchObject({ text: "/context", model: { provider: "claude_code" } });
+  expect(sent?.body).not.toHaveProperty("sessionId");
+  // A conversa aberta fica na tela, sem a mensagem; a outra vai para a faixa.
+  expect(result.current.taskId).toBe(CHAT);
+  expect(summary(result.current.messages)).not.toContain("user:/context");
+  window.localStorage.clear();
 });
