@@ -54,6 +54,8 @@ data class TaskDetailDto(
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0035). */
     val schedule: ScheduleDto? = null,
+    /** Só na execução agendada (`cron_run`): qual tentativa ela é. */
+    val attempt: Int? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
 )
@@ -110,6 +112,7 @@ fun TaskDetailDto.toDomain(): TaskDetail =
         artifacts = artifacts.map { TaskArtifact(ArtifactRelation.fromCode(it.relation), it.fromRecurrence, it.artifact.toDomain()) },
         createdAt = createdAt?.let(::parseInstant),
         updatedAt = updatedAt?.let(::parseInstant),
+        attempt = attempt,
     )
 
 internal fun TaskRequestDto.toDomain() =

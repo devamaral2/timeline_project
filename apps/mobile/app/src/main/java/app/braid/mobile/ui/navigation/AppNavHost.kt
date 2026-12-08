@@ -78,6 +78,7 @@ import app.braid.mobile.ui.shell.SectionMenus
 import app.braid.mobile.ui.shell.executionDrawerShown
 import app.braid.mobile.ui.shell.isSearchMode
 import app.braid.mobile.ui.taskdetail.TaskDetailPage
+import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
 import app.braid.mobile.ui.tasks.TasksScreen
 import kotlinx.coroutines.delay
@@ -317,6 +318,9 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
+                        onEditScheduled = { navController.navigate(ScheduledTaskEditRoute(it)) },
+                        // Excluída, as execuções vão junto: voltar poderia cair numa delas.
+                        onScheduledDeleted = { navController.openTab(MainTab.Tasks) },
                         // A prévia da conversa abre o chat com ela carregada, como o web; "Ver tarefa" volta a este detalhe.
                         onOpenChat = { conversationId, hermes ->
                             menuOpen = false
@@ -326,6 +330,7 @@ fun AppNavHost(
                     )
                 }
                 composable<TaskEditRoute> { TaskEditPage(onLeave = { navController.popBackStack() }) }
+                composable<ScheduledTaskEditRoute> { ScheduledTaskFormPage(onLeave = { navController.popBackStack() }) }
                 composable<TasksRoute> {
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },

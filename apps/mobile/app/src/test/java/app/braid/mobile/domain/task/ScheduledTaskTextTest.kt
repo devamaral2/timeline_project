@@ -1,10 +1,14 @@
 package app.braid.mobile.domain.task
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.tasks.ScheduleDto
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -49,6 +53,49 @@ class ScheduledTaskTextTest {
         for (entry in expected) {
             val id = entry.getValue("id").jsonPrimitive.content
             assertEquals(id, entry.getValue("when").jsonPrimitive.content, cardWhenLabel(cards.getValue(id), now))
+        }
+    }
+
+    private fun cases(fixture: String) =
+        Fixtures
+            .json(fixture)
+            .jsonObject
+            .getValue("cases")
+            .jsonArray
+            .map { it.jsonObject }
+
+    private fun schedule(element: JsonElement): Schedule =
+        checkNotNull(BraidJson.decodeFromJsonElement(ScheduleDto.serializer(), element).toDomain())
+
+    @Test
+    fun `which attempt a run is, out of four, is the web's text`() {
+        val attempts = cases("schedule-attempts")
+
+        assertEquals(4, attempts.size)
+        for (case in attempts) {
+            val attempt = case.getValue("attempt").jsonPrimitive.int
+            assertEquals(case.getValue("label").jsonPrimitive.content, scheduledRunAttemptLabel(attempt))
+        }
+    }
+
+    @Test
+    fun `what the person changes takes the device zone, and undoing it brings back what was saved`() {
+        for (case in cases("schedule-edits")) {
+            val patch = case.getValue("patch").jsonObject
+            val current = case.getValue("current").jsonObject
+            // O patch parcial do web vira o agendamento atual com os campos trocados.
+            val patched = schedule(JsonObject(current + patch))
+
+            assertEquals(
+                case.getValue("name").jsonPrimitive.content,
+                schedule(case.getValue("result")),
+                editedSchedule(
+                    saved = schedule(case.getValue("saved")),
+                    current = schedule(current),
+                    change = { patched },
+                    timeZone = case.getValue("timeZone").jsonPrimitive.content,
+                ),
+            )
         }
     }
 

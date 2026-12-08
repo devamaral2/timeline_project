@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "now": "2026-09-14T15:00:00.000Z",
+      "timeZone": "America/Sao_Paulo",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-14",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 14,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "now": "2026-09-14T15:00:00.000Z",
+      "timeZone": "Asia/Tokyo",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-15",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 15,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "Asia/Tokyo"
+      }
+    },
+    {
+      "now": "2026-10-01T01:00:00.000Z",
+      "timeZone": "America/New_York",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-30",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 30,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/New_York"
+      }
+    }
+  ]
+}

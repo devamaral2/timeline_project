@@ -59,6 +59,12 @@ data class TaskEditRoute(
     val name: String? = null,
 )
 
+/** A edição da tarefa agendada, aberta pelo detalhe dela; o ViewModel lê o [taskId] do argumento. */
+@Serializable
+data class ScheduledTaskEditRoute(
+    val taskId: String,
+)
+
 /** A tela "Notificações" do chat, aberta pelo `/notificacoes`; voltar reabre o chat. */
 @Serializable
 data object NotificationsRoute

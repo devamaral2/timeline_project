@@ -1,0 +1,16 @@
+{
+  "name": "Resumo da tarde",
+  "description": "Resuma os e-mails que chegaram desde ontem.",
+  "projectId": "project-skills",
+  "schedule": {
+    "mode": "repeat",
+    "date": "2026-09-01",
+    "time": "07:00",
+    "frequency": "daily",
+    "interval": 1,
+    "weekdays": 62,
+    "monthDay": 1,
+    "expression": "0 7 * * 1-5",
+    "timeZone": "America/Sao_Paulo"
+  }
+}

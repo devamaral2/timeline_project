@@ -93,6 +93,7 @@ class ScheduledRunViewModelTest {
             val content = newViewModel().until { it.parent?.cards != null }
 
             assertTrue(content.isScheduledRun)
+            assertEquals("Tentativa 2 de 4", content.attemptLabel)
             assertEquals("Chegaram **dois** e-mails que pedem resposta.", content.answerText)
             assertEquals(listOf(listOf("Reunião", "2026-09-14")), content.answerRows?.rows)
             assertEquals(listOf("art-1", "task-1"), content.request.entities.map { it.id })

@@ -1,0 +1,4 @@
+{
+  "error": "Você já tem 20 tarefas agendadas ativas, o máximo permitido.",
+  "code": "scheduled_limit"
+}
