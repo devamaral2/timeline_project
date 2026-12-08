@@ -4,6 +4,7 @@ import type { Schedule, ScheduleFrequency, ScheduleMode } from "@repo/contracts"
 import { EditSelect, editStyles as edit } from "@/components/edit/edit-parts";
 import { DatePicker, TimePicker } from "@/components/edit/pickers";
 import controls from "@/components/ui/controls.module.css";
+import { switchedSchedule } from "@/lib/tasks/scheduled-task";
 import { EditField } from "./EditField";
 import fields from "./task-edit-recurrence.module.css";
 import styles from "./scheduled-task.module.css";
@@ -46,7 +47,7 @@ export function ScheduleFields({ value, error, onChange }: ScheduleFieldsProps) 
       {/* biome-ignore lint/a11y/useSemanticElements: o <fieldset> traz borda, margem e legenda do navegador; o grupo só agrupa para o leitor de tela. */}
       <div role="group" aria-label="Tipo de agendamento" className={controls.chips}>
         {MODES.map((mode) => (
-          <button key={mode.value} type="button" className={controls.pill} aria-pressed={value.mode === mode.value} onClick={() => onChange({ mode: mode.value })}>
+          <button key={mode.value} type="button" className={controls.pill} aria-pressed={value.mode === mode.value} onClick={() => onChange(switchedSchedule(value, { mode: mode.value }))}>
             {mode.label}
           </button>
         ))}
@@ -96,7 +97,7 @@ function RepeatFields({ value, onChange }: { value: Schedule; onChange: (patch: 
           control
           value={value.frequency}
           options={FREQUENCIES}
-          onChange={(next) => onChange({ frequency: next })}
+          onChange={(next) => onChange(switchedSchedule(value, { frequency: next }))}
         />
       </EditField>
 

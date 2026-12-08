@@ -1,4 +1,4 @@
-import type { CreateScheduledTaskInput, ScheduledTaskDto } from "@repo/contracts";
+import type { CreateScheduledTaskInput, ScheduledTaskDto, UpdateScheduledTaskInput } from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada função desta área chama, no formato do catálogo da API. `route-coverage.test.ts` confere. */
@@ -27,8 +27,11 @@ export async function runScheduledTask(taskId: string, options: { idempotencyKey
   return started.runId;
 }
 
-/** Edita a tarefa agendada por inteiro: sem `projectId` ela vai para `diario`. */
-export function updateScheduledTask(taskId: string, input: CreateScheduledTaskInput): Promise<void> {
+/**
+ * Com nome e instrução, edita a tarefa agendada por inteiro (sem `projectId` ela vai para `diario`). Só com o
+ * agendamento, nome, instrução e projeto ficam como estão gravados.
+ */
+export function updateScheduledTask(taskId: string, input: UpdateScheduledTaskInput): Promise<void> {
   return apiRequest<void>("PUT", `/api/requests/scheduled/${encodeURIComponent(taskId)}`, { body: input });
 }
 

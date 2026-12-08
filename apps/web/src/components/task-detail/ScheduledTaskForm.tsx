@@ -26,8 +26,8 @@ interface ScheduledTaskFormProps {
   initialSchedule: Schedule;
   /** Na edição, o agendamento gravado: enquanto não muda, não é validado de novo (o de uma vez pode já ter passado). */
   saved?: Schedule;
-  /** O que fica acima do nome: o tipo da tarefa. */
-  kindControl: (carry: NewTaskCarry) => ReactNode;
+  /** O que fica acima do nome: o tipo da tarefa. `saving` é a gravação a caminho. */
+  kindControl: (carry: NewTaskCarry, saving: boolean) => ReactNode;
   /** Grava. A falha vira a frase de `failureMessage`, e o que foi digitado fica. */
   onSubmit: (input: CreateScheduledTaskInput) => Promise<void>;
   failureMessage: (cause: unknown) => string;
@@ -84,7 +84,7 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, saved, kind
         <>
           <EditBar>{title}</EditBar>
           <div className={edit.summary}>
-            <div className={edit.summaryRow}>{kindControl(carry)}</div>
+            <div className={edit.summaryRow}>{kindControl(carry, saving)}</div>
             <input
               id="task-name"
               type="text"

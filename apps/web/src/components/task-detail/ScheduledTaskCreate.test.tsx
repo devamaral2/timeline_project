@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chooseValue, fieldValue, getField, pickTime, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
@@ -149,6 +149,75 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(getField("Instrução")).toHaveValue("Resuma.");
     expect(back).not.toHaveBeenCalled();
+  });
+
+  /** Segura a resposta de todo POST até `release`. */
+  function holdPost() {
+    const held = { release: () => {} };
+    net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (init?.method === "POST") await new Promise<void>((resolve) => { held.release = resolve; });
+      return api.authedFetch(path, init);
+    });
+    return held;
+  }
+
+  it("com a criação a caminho o tipo não muda; depois de uma falha, volta a mudar", async () => {
+    api.failNext("POST", "/api/requests/scheduled", 500);
+    const post = holdPost();
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+
+    save();
+
+    await waitFor(() => expect(getField("Tipo")).toBeDisabled());
+    await act(async () => post.release());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível criar a tarefa agendada.");
+    expect(getField("Tipo")).toBeEnabled();
+  });
+
+  it("com a criação de uma tarefa comum a caminho o tipo também não muda", async () => {
+    const post = holdPost();
+    render(<TaskCreateRoute userId="user-1" />);
+    await screen.findByRole("heading", { level: 1, name: "Nova tarefa" });
+    setField("Título", "Comprar pão");
+
+    save();
+
+    await waitFor(() => expect(getField("Tipo")).toBeDisabled());
+    await act(async () => post.release());
+    await waitFor(() => expect(back).toHaveBeenCalled());
+  });
+
+  it.each([
+    ["o intervalo", "daily", "Repetir a cada"],
+    ["o dia do mês", "monthly", "Dia do mês"],
+  ])("%s que não é inteiro não vai junto, escondido, quando o agendamento vira cron", async (_, frequency, label) => {
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+    chooseValue("Frequência", frequency);
+    setField(label, "1.5");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cron" }));
+    save();
+
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(posts()[0]?.body).toMatchObject({ schedule: { mode: "cron", interval: 1, monthDay: 7 } });
+  });
+
+  it("o dia do mês que não é inteiro não vai junto quando a frequência deixa de ser mensal", async () => {
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+    chooseValue("Frequência", "monthly");
+    setField("Dia do mês", "1.5");
+
+    chooseValue("Frequência", "daily");
+    save();
+
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(posts()[0]?.body).toMatchObject({ schedule: { frequency: "daily", monthDay: 7 } });
   });
 
   it("a edição de uma tarefa de pessoa não oferece o tipo agendado", async () => {

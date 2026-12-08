@@ -36,7 +36,9 @@ export function ScheduledTaskCreateView({ initial, onHumanKind, onLeave }: Sched
       title="Nova tarefa"
       initial={initial}
       initialSchedule={schedule}
-      kindControl={(carry) => <TaskKindSelect value="cron" scheduled onChange={(kind) => kind !== "cron" && onHumanKind(kind, carry)} />}
+      kindControl={(carry, saving) => (
+        <TaskKindSelect value="cron" scheduled disabled={saving} onChange={(kind) => kind !== "cron" && onHumanKind(kind, carry)} />
+      )}
       onSubmit={create}
       failureMessage={(cause) => scheduledTaskFailure(cause, "create")}
       onLeave={onLeave}

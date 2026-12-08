@@ -59,6 +59,21 @@ export function runDurationLabel(startedAt: string | undefined, finishedAt: stri
 }
 
 /**
+ * A troca de tipo ou de frequência. O número do campo que sai da tela volta ao padrão quando não é um que valha (vazio,
+ * fração): a API o recusaria, e escondido não há como consertá-lo. O que vale fica como foi digitado.
+ */
+export function switchedSchedule(current: Schedule, patch: Pick<Schedule, "mode"> | Pick<Schedule, "frequency">): Partial<Schedule> {
+  const next = { ...current, ...patch };
+  const repeats = next.mode === "repeat";
+  const fixes: Partial<Schedule> = {};
+  if (!repeats && !(Number.isSafeInteger(next.interval) && next.interval >= 1)) fixes.interval = 1;
+  if (!(repeats && next.frequency === "monthly") && !(Number.isInteger(next.monthDay) && next.monthDay >= 1 && next.monthDay <= 31)) {
+    fixes.monthDay = Number(next.date.slice(8)) || 1;
+  }
+  return { ...patch, ...fixes };
+}
+
+/**
  * O agendamento gravado (`saved`) depois de uma mudança no editor. O que a pessoa mudou vale no fuso do aparelho dela
  * (`timeZone`); desfeita a mudança, volta a ser o gravado, no fuso em que foi salvo.
  */

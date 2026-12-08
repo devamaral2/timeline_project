@@ -37,12 +37,12 @@ const DELETE_WARNING = "As execuções vão junto, a que estiver em andamento é
 /**
  * O detalhe da tarefa agendada: o status, "Executar agora", o agendamento, o que ela pede à IA e as execuções (as
  * subtarefas). Editar e excluir ficam no menu "Mais ações"; o agendamento também se altera no lugar. A tela relê a
- * tarefa agendada sozinha enquanto há uma execução aberta ou uma vez a esperar.
+ * tarefa agendada sozinha enquanto há uma execução aberta, uma vez a esperar ou uma gravação que ela ainda não leu.
  */
 export function ScheduledTaskDetailView({ userId, task, onPull, notice }: ScheduledTaskDetailViewProps) {
   const router = useMotionRouter();
   const now = useNow();
-  const { data, problem, reload } = useScheduledTask(task.id);
+  const { data, problem, behind, reload, reloadAfterWrite } = useScheduledTask(task.id);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   usePullRefresh(() => onPull(reload));
@@ -52,18 +52,17 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   const { name, description, project } = data ?? task;
   const status = (data?.status ?? task.status) as AgentTaskStatus;
   const running = status === "running" || runs.some((run) => isOpenAgentStatus(run.status));
-  const manual = useRunNow(task.id, reload);
+  const manual = useRunNow(task.id, reloadAfterWrite);
 
-  // Em execução, relê a cada intervalo curto; aguardando um horário marcado ou uma nova tentativa, sem pressa, para notar
-  // que a execução começou.
+  // Em execução, ou com uma gravação por ler, relê a cada intervalo curto; aguardando um horário marcado ou uma nova
+  // tentativa, sem pressa, para notar que a execução começou.
   const awaiting = data !== null && isAwaitingSchedule(data);
-  useOpenAgentRefresh(running || awaiting, reload, running ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
+  useOpenAgentRefresh(running || awaiting || behind, reload, running || behind ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
 
-  /** O agendamento alterado no lugar: grava com o resto da tarefa como está e relê o próximo instante. */
-  async function saveSchedule(saved: ScheduledTaskDto, schedule: Schedule) {
-    await updateScheduledTask(task.id, { name: saved.name, description: saved.description, projectId: saved.project.id, schedule });
-    // Já gravou: se a releitura falhar, o puxão na tela a traz.
-    await reload().catch(() => {});
+  /** O agendamento alterado no lugar: grava só ele (nome, instrução e projeto ficam) e relê o próximo instante. */
+  async function saveSchedule(schedule: Schedule) {
+    await updateScheduledTask(task.id, { schedule });
+    await reloadAfterWrite();
   }
 
   const lead = (
@@ -103,7 +102,8 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   return (
     <DetailFrame type={task.kind} leadLabel="Resumo da tarefa" bodyLabel="Conteúdo da tarefa" lead={lead}>
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
-      {data && now ? <ScheduleSection schedule={data.schedule} now={now} onSave={(next) => saveSchedule(data, next)} /> : null}
+      {behind && !problem ? <DetailMessage alert>Não foi possível atualizar a tela. Tentando de novo…</DetailMessage> : null}
+      {data && now ? <ScheduleSection schedule={data.schedule} now={now} onSave={saveSchedule} /> : null}
       {problem === "missing" ? <DetailMessage>Esta tarefa não tem agendamento.</DetailMessage> : null}
       {problem === "failed" ? <DetailMessage alert>Não foi possível carregar o agendamento e as execuções.</DetailMessage> : null}
       <DetailSection title="O que executa" labelId="scheduled-action">
@@ -143,35 +143,56 @@ interface ScheduledTaskRead {
   data: ScheduledTaskDto | null;
   /** `missing`: a tarefa não tem agendamento. `failed`: a leitura falhou. */
   problem: "missing" | "failed" | null;
+  /** Uma gravação foi aceita e a releitura dela falhou: a tela mostra o que havia antes. */
+  behind: boolean;
 }
 
-/** O agendamento, o próximo instante e as execuções, numa leitura só. `reload` relê sem apagar o que está na tela. */
-function useScheduledTask(taskId: string): ScheduledTaskRead & { reload: () => Promise<void> } {
-  const [read, setRead] = useState<ScheduledTaskRead>({ data: null, problem: null });
+/**
+ * O agendamento, o próximo instante e as execuções, numa leitura só. `reload` relê sem apagar o que está na tela;
+ * `reloadAfterWrite` relê depois de uma gravação aceita e, na falha, deixa `behind` até uma leitura chegar. Só a leitura
+ * pedida por último vale: a resposta, ou a falha, de uma anterior que chegue depois é descartada.
+ */
+function useScheduledTask(taskId: string): ScheduledTaskRead & { reload: () => Promise<void>; reloadAfterWrite: () => Promise<void> } {
+  const [read, setRead] = useState<ScheduledTaskRead>({ data: null, problem: null, behind: false });
+  const latest = useRef(0);
+  const unread = useRef(false);
 
   const reload = useCallback(async () => {
+    latest.current += 1;
+    const request = latest.current;
     try {
-      setRead({ data: await getScheduledTask(taskId), problem: null });
+      const data = await getScheduledTask(taskId);
+      if (request !== latest.current) return;
+      unread.current = false;
+      setRead({ data, problem: null, behind: false });
     } catch (cause) {
+      if (request !== latest.current) return;
       if (cause instanceof ApiRequestError && cause.kind === "not_found") {
-        setRead({ data: null, problem: "missing" });
+        unread.current = false;
+        setRead({ data: null, problem: "missing", behind: false });
         return;
       }
-      setRead((current) => ({ data: current.data, problem: current.data ? null : "failed" }));
+      const behind = unread.current;
+      setRead((current) => ({ data: current.data, problem: current.data ? null : "failed", behind }));
       // Quem puxou a tela avisa que a releitura falhou.
       throw cause;
     }
   }, [taskId]);
 
+  const reloadAfterWrite = useCallback(async () => {
+    unread.current = true;
+    await reload().catch(() => {});
+  }, [reload]);
+
   useEffect(() => {
     void reload().catch(() => {});
   }, [reload]);
 
-  return { ...read, reload };
+  return { ...read, reload, reloadAfterWrite };
 }
 
 /** O "Executar agora": pede a execução e relê. A chave só muda depois de uma resposta, para repetir sem duplicar. */
-function useRunNow(taskId: string, reload: () => Promise<void>) {
+function useRunNow(taskId: string, reloadAfterWrite: () => Promise<void>) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef<string | null>(null);
@@ -192,8 +213,8 @@ function useRunNow(taskId: string, reload: () => Promise<void>) {
       key.current = null;
       setError("Já há uma execução em andamento.");
     }
-    // A execução já existe: se a releitura falhar, o puxão na tela a traz.
-    await reload().catch(() => {});
+    // A execução já existe: se a releitura falhar, só ela se repete, nunca o pedido.
+    await reloadAfterWrite();
     setStarting(false);
   }
 

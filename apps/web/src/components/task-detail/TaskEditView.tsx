@@ -138,7 +138,7 @@ export function TaskEditView({ task: loaded, userId, initial, onSchedule, onRelo
       lead={
         <>
           <EditBar>{task ? "Editar tarefa" : "Nova tarefa"}</EditBar>
-          <TaskEditHeaderFields draft={draft} errors={errors} onChange={setField} onSchedule={onSchedule ? () => onSchedule(draft) : undefined} />
+          <TaskEditHeaderFields draft={draft} errors={errors} saving={saving} onChange={setField} onSchedule={onSchedule ? () => onSchedule(draft) : undefined} />
         </>
       }
     >

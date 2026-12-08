@@ -1,5 +1,5 @@
-import { isOpenAgentStatus, MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE,type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
-import { createScheduledTaskInputSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
+import { isOpenAgentStatus, MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE,type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto, type UpdateScheduledTaskInput } from "@repo/contracts";
+import { createScheduledTaskInputSchema, scheduledTaskSchema, updateScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { z } from "zod";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
@@ -17,22 +17,29 @@ const LIMIT: FakeResult = { status: 409, code: SCHEDULED_LIMIT_CODE };
 const atLimit = (tasks: Map<string, TaskDto>) =>
   [...tasks.values()].filter((task) => task.kind === "cron" && !ENDED.includes(task.status ?? "")).length >= MAX_ACTIVE_SCHEDULED_TASKS;
 
-/** Edita por inteiro: o agendamento diferente é validado e faz a encerrada voltar a aguardar. */
+/**
+ * Edita por inteiro ou só o agendamento (aí nome, instrução e projeto ficam como estão). O agendamento diferente é
+ * validado e faz a encerrada voltar a aguardar.
+ */
 function update(request: FakeRequest, store: FakeStore): FakeResult {
   const tasks = store.table<TaskDto>("tasks");
   const task = tasks.get(request.params.taskId ?? "");
   if (task?.kind !== "cron" || !task.schedule) return { status: 404 };
-  const input = request.body as CreateScheduledTaskInput;
+  const input = request.body as UpdateScheduledTaskInput;
   const rescheduled = !sameSchedule(task.schedule, input.schedule);
   if (rescheduled && scheduleProblem(input.schedule, new Date())) return { status: 400 };
-  const project = input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId) ?? task.project;
+  const edited = "name" in input
+    ? {
+        name: input.name,
+        description: input.description,
+        project: input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId) ?? task.project,
+      }
+    : {};
   const revived = rescheduled && ENDED.includes(task.status ?? "");
   if (revived && atLimit(tasks)) return LIMIT;
   tasks.set(task.id, {
     ...task,
-    name: input.name,
-    description: input.description,
-    project,
+    ...edited,
     schedule: input.schedule,
     ...(revived ? { status: "queued" as const, finishedAt: undefined } : {}),
     updatedAt: new Date().toISOString(),
@@ -148,7 +155,7 @@ export const scheduledTasksArea: FakeArea = {
       handle: create,
     },
     { method: "GET", path: "/api/requests/scheduled/:taskId", output: scheduledTaskSchema, handle: read },
-    { method: "PUT", path: "/api/requests/scheduled/:taskId", input: createScheduledTaskInputSchema, handle: update },
+    { method: "PUT", path: "/api/requests/scheduled/:taskId", input: updateScheduledTaskInputSchema, handle: update },
     { method: "DELETE", path: "/api/requests/scheduled/:taskId", handle: remove },
     {
       method: "POST",

@@ -19,6 +19,8 @@ interface TaskEditHeaderFieldsProps {
   onChange: <K extends TaskDraftField>(field: K, value: TaskDraft[K]) => void;
   /** Só na criação: o tipo "Agendada" troca de formulário. */
   onSchedule?: () => void;
+  /** A gravação a caminho: o tipo não muda até ela terminar. */
+  saving: boolean;
 }
 
 /**
@@ -28,7 +30,7 @@ interface TaskEditHeaderFieldsProps {
  * "Sem status" vale só para tarefa que não é longo (o longo sempre tem status).
  * O que vale é o rascunho: a tarefa persistente ligada agora já muda as opções.
  */
-export function TaskEditHeaderFields({ draft, errors, onChange, onSchedule }: TaskEditHeaderFieldsProps) {
+export function TaskEditHeaderFields({ draft, errors, onChange, onSchedule, saving }: TaskEditHeaderFieldsProps) {
   const statuses = humanStatusOptions({ longRunning: draft.longRunning });
   const statusOptions: { value: string; label: string }[] = statuses.map((status) => ({ value: status, label: taskStatusName("human", status) }));
   if (!draft.longRunning) statusOptions.push({ value: NO_STATUS, label: "Sem status" });
@@ -39,6 +41,7 @@ export function TaskEditHeaderFields({ draft, errors, onChange, onSchedule }: Ta
         <TaskKindSelect
           value={draft.kind}
           scheduled={onSchedule !== undefined}
+          disabled={saving}
           onChange={(kind) => (kind === "cron" ? onSchedule?.() : onChange("kind", kind))}
         />
       </div>

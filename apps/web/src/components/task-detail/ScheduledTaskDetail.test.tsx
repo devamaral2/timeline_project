@@ -96,9 +96,11 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.queryByRole("group", { name: "Tipo de agendamento" })).not.toBeInTheDocument();
   });
 
-  it("Alterar agendamento edita no lugar e grava na API, com o resto da tarefa como estava", async () => {
+  it("Alterar agendamento edita no lugar e grava só o agendamento, sem desfazer o que mudou em outro lugar", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
+    // Outra aba trocou a instrução depois desta leitura.
+    api.store.table<TaskDto>("tasks").set(parent.id, { ...parent, description: "Resuma só o que é urgente." });
 
     fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
     pickTime("Hora", "18:30");
@@ -111,14 +113,11 @@ describe("o detalhe da tarefa agendada", () => {
     expect(writes()).toEqual([expect.objectContaining({
       method: "PUT",
       pathname: "/api/requests/scheduled/agendada-1",
-      body: {
-        name: "Resumo da manhã",
-        description: "Resuma o que está marcado para hoje.",
-        projectId: parent.project.id,
-        schedule: { ...WEEKDAYS_AT_SEVEN, time: "18:30" },
-      },
+      body: { schedule: { ...WEEKDAYS_AT_SEVEN, time: "18:30" } },
     })]);
     expect(fact("Próxima execução")).toBe("Seg, 7 dez · 18:30");
+    expect(api.store.table<TaskDto>("tasks").get(parent.id)?.description).toBe("Resuma só o que é urgente.");
+    expect(screen.getByText("Resuma só o que é urgente.")).toBeInTheDocument();
   });
 
   it("Cancelar o editor, ou salvar sem mudar nada, não grava", async () => {
@@ -292,6 +291,70 @@ describe("o detalhe da tarefa agendada", () => {
     const after = reads();
     await act(() => vi.advanceTimersByTimeAsync(SCHEDULED_IDLE_POLL_MS * 2));
     expect(reads()).toBe(after);
+  });
+
+  /** A de uma vez que já rodou: nada dela se relê sozinho. */
+  const done: TaskDto = {
+    ...parent, status: "completed", subtaskIds: [],
+    schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "09:00" },
+  };
+  const READ_BEHIND = "Não foi possível atualizar a tela. Tentando de novo…";
+
+  it("Executar agora aceito com a releitura em falha avisa e relê sozinho, sem pedir outra execução", async () => {
+    show(done, [done]);
+    await screen.findByText("Uma vez, 7 dez · 09:00");
+    api.failNext("GET", "/api/requests/scheduled/agendada-1", 500);
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(READ_BEHIND);
+
+    await act(() => vi.advanceTimersByTimeAsync(AGENT_REQUEST_POLL_MS));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  it("o agendamento salvo com a releitura em falha avisa até a leitura voltar, sem gravar de novo", async () => {
+    show(done, [done]);
+    await screen.findByText("Uma vez, 7 dez · 09:00");
+    fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
+    pickTime("Hora", "18:30");
+    api.failNext("GET", "/api/requests/scheduled/agendada-1", 500);
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar agendamento" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(READ_BEHIND);
+
+    await act(() => vi.advanceTimersByTimeAsync(AGENT_REQUEST_POLL_MS));
+
+    await screen.findByText("Uma vez, 7 dez · 18:30");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it.each([
+    ["com o retrato antigo", null],
+    ["com uma recusa", 404],
+  ])("a primeira leitura que chega depois de outra mais nova, %s, é descartada", async (_, status) => {
+    let release = () => {};
+    net.authedFetch.mockImplementationOnce(async (path: string, init?: RequestInit) => {
+      if (status) api.failNext("GET", "/api/requests/scheduled/agendada-1", status);
+      // A API falsa responde já (o retrato é o de agora); a tela só recebe depois do `release`.
+      const response = api.authedFetch(path, init);
+      response.catch(() => {});
+      await new Promise<void>((resolve) => { release = resolve; });
+      return response;
+    });
+    show(done, [done]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
+    await act(async () => release());
+
+    expect(screen.getByRole("status")).toHaveTextContent("Em execução");
+    expect(screen.getByRole("button", { name: "Executando…" })).toBeDisabled();
+    expect(screen.getByRole("list", { name: /^Execuções/ })).toBeInTheDocument();
+    expect(screen.queryByText("Esta tarefa não tem agendamento.")).not.toBeInTheDocument();
   });
 
   it("uma tarefa agendada sem agendamento avisa, sem inventar um", async () => {
