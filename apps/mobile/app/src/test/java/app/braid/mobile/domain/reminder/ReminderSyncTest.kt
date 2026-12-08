@@ -19,6 +19,7 @@ import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.TestReminderStores
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -646,7 +647,16 @@ class ReminderSyncTest {
                     graph.sessionRepository,
                     clock,
                 )
-            val clearJob = CoroutineScope(Dispatchers.Default).launch { unavailableSync.clearWhenSignedOut(graph.sessionRepository.state) }
+            val clearJob =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    unavailableSync.clearWhenSignedOut(graph.sessionRepository.state)
+                }
+
+            graph.sessionRepository.restore()
+            delay(50)
+            assertEquals(SessionState.Unknown, graph.sessionRepository.state.value)
+            assertEquals(5, alarms.scheduled.size)
+            assertEquals(5, stores.schedule.read().size)
 
             unavailableSync.fire(sixty)
             assertEquals(listOf(sixty.key), notifier.shown.map { it.key })
@@ -654,11 +664,12 @@ class ReminderSyncTest {
             alarms.scheduled.clear()
             unavailableSync.rescheduleFromSaved()
             assertEquals(4, alarms.scheduled.size)
+            assertEquals(5, stores.schedule.read().size)
 
             val readsBefore = backend.requestsTo("GET", "/api/tasks").size
             assertEquals(null, unavailableSync.refreshWhenSignedIn())
             assertEquals(readsBefore, backend.requestsTo("GET", "/api/tasks").size)
-            clearJob.cancel()
+            clearJob.cancelAndJoin()
         }
 
     private fun slow(name: String): MockResponse = fixture(name).setHeadersDelay(3, TimeUnit.SECONDS)

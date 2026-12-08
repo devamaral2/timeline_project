@@ -28,6 +28,7 @@ internal fun buildReminderNotification(
     reminder: Reminder,
     fullScreen: Boolean,
     ongoing: Boolean,
+    silent: Boolean = false,
 ): Notification {
     val baseCode = reminder.key.hashCode() * 31
     val open =
@@ -49,6 +50,8 @@ internal fun buildReminderNotification(
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setWhen(reminder.triggerAt.toEpochMilli())
+            .setOnlyAlertOnce(true)
+            .setSilent(silent)
             .setOngoing(ongoing)
             .setAutoCancel(!ongoing)
             .setContentIntent(open)
@@ -80,9 +83,10 @@ internal fun postTrayNotification(
     context: Context,
     reminder: Reminder,
     fullScreen: Boolean,
+    silent: Boolean = false,
 ) {
     if (!canPostNotifications(context)) return
-    val notification = buildReminderNotification(context, reminder, fullScreen = fullScreen, ongoing = false)
+    val notification = buildReminderNotification(context, reminder, fullScreen = fullScreen, ongoing = false, silent = silent)
     // A chave é a etiqueta: o mesmo lembrete nunca vira duas notificações.
     try {
         NotificationManagerCompat.from(context).notify(reminder.key, 0, notification)

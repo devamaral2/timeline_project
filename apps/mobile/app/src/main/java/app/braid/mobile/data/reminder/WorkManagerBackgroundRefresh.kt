@@ -20,6 +20,8 @@ private const val BACKGROUND_REFRESH_MINUTES = 15L
 private const val HEARTBEAT_INTERVAL_MILLIS = 15L * 60L * 1_000L
 private const val HEARTBEAT_REQUEST_CODE = 42_002
 private const val HEARTBEAT_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+private const val HEARTBEAT_PREFS = "braid_reminder_heartbeat"
+private const val KEY_NEXT_HEARTBEAT_AT = "next_heartbeat_at"
 
 private const val WORK_NAME = "reminders_background_refresh"
 
@@ -55,6 +57,8 @@ class WorkManagerBackgroundRefresh
                 context: Context,
                 force: Boolean,
             ) {
+                val now = System.currentTimeMillis()
+                val prefs = context.getSharedPreferences(HEARTBEAT_PREFS, Context.MODE_PRIVATE)
                 if (!force) {
                     val existing =
                         PendingIntent.getBroadcast(
@@ -63,7 +67,8 @@ class WorkManagerBackgroundRefresh
                             ReminderRefreshReceiver.intentFor(context),
                             HEARTBEAT_FLAGS or PendingIntent.FLAG_NO_CREATE,
                         )
-                    if (existing != null) return
+                    val scheduledAt = prefs.getLong(KEY_NEXT_HEARTBEAT_AT, 0L)
+                    if (existing != null && scheduledAt > now) return
                 }
                 val operation =
                     PendingIntent.getBroadcast(
@@ -73,7 +78,8 @@ class WorkManagerBackgroundRefresh
                         HEARTBEAT_FLAGS,
                     )
                 val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-                val triggerAt = System.currentTimeMillis() + HEARTBEAT_INTERVAL_MILLIS
+                val triggerAt = now + HEARTBEAT_INTERVAL_MILLIS
+                prefs.edit().putLong(KEY_NEXT_HEARTBEAT_AT, triggerAt).apply()
                 val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
                 try {
                     if (canExact) {
@@ -87,6 +93,11 @@ class WorkManagerBackgroundRefresh
             }
 
             fun cancelHeartbeat(context: Context) {
+                context
+                    .getSharedPreferences(HEARTBEAT_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_NEXT_HEARTBEAT_AT)
+                    .apply()
                 val existing =
                     PendingIntent.getBroadcast(
                         context,

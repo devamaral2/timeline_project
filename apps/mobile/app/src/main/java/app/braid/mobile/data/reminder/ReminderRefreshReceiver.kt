@@ -32,10 +32,10 @@ class ReminderRefreshReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
-                withTimeoutOrNull(REFRESH_BUDGET_MS) { sync.refreshWhenSignedIn() }
                 if (session.hasStoredSession()) {
                     WorkManagerBackgroundRefresh.scheduleNextHeartbeat(context, force = true)
                 }
+                withTimeoutOrNull(REFRESH_BUDGET_MS) { sync.refreshWhenSignedIn() }
             } finally {
                 releaseWakeLockSafely(wakeLock)
                 pending.finish()

@@ -1,6 +1,7 @@
 package app.braid.mobile.data.session
 
 import android.content.Context
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -13,6 +14,12 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.SerializationException
+import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
+import javax.crypto.BadPaddingException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,15 +45,18 @@ class DataStoreSessionStorage
 
         override suspend fun readResult(): SessionReadResult {
             val stored = context.sessionDataStore.data.first()[ENCRYPTED_SESSION] ?: return SessionReadResult.Absent
-            // O Keystore às vezes falha com o aparelho bloqueado e responde logo depois: tenta novamente antes de desistir
-            // e nunca devolve Absent quando ainda existe envelope gravado, para não apagar os alarmes locais.
-            repeat(READ_RETRIES) {
-                runCatching { cipher.decrypt(stored) }.onSuccess { return SessionReadResult.Present(it) }
-                delay(READ_RETRY_MILLIS)
+            // Falhas definitivas (chave perdida/invalidada, dado corrompido) viram Absent para permitir novo login;
+            // falhas transitórias do Keystore com o aparelho bloqueado tentam novamente e devolvem Unavailable.
+            for (attempt in 0..READ_RETRIES) {
+                val result = runCatching { cipher.decrypt(stored) }
+                result.onSuccess { return SessionReadResult.Present(it) }
+                val error = result.exceptionOrNull()
+                if (error != null && isPermanentSessionFailure(error)) {
+                    return SessionReadResult.Absent
+                }
+                if (attempt < READ_RETRIES) delay(READ_RETRY_MILLIS)
             }
-            return runCatching { cipher.decrypt(stored) }
-                .map { SessionReadResult.Present(it) }
-                .getOrDefault(SessionReadResult.Unavailable)
+            return SessionReadResult.Unavailable
         }
 
         override suspend fun write(session: StoredSession) {
@@ -57,6 +67,18 @@ class DataStoreSessionStorage
         override suspend fun clear() {
             context.sessionDataStore.edit { it.remove(ENCRYPTED_SESSION) }
         }
+    }
+
+internal fun isPermanentSessionFailure(error: Throwable): Boolean =
+    generateSequence(error) { it.cause }.any { cause ->
+        cause is KeyPermanentlyInvalidatedException ||
+            cause is AEADBadTagException ||
+            cause is BadPaddingException ||
+            cause is InvalidKeyException ||
+            cause is UnrecoverableKeyException ||
+            cause is IllegalArgumentException ||
+            cause is SerializationException ||
+            (cause is GeneralSecurityException && cause.message == "decryption failed")
     }
 
 private fun keystoreAead(context: Context): Aead {

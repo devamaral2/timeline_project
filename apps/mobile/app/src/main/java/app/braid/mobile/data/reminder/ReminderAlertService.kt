@@ -70,7 +70,7 @@ class ReminderAlertService : Service() {
         if (intent?.action == ACTION_DETACH) {
             val key = intent.getStringExtra(EXTRA_DISMISS_KEY)
             if (key != null && key == currentKey) {
-                currentReminder?.let { postTrayNotification(this, it, fullScreen = false) }
+                currentReminder?.let { postTrayNotification(this, it, fullScreen = false, silent = true) }
                 stopServiceNow()
             } else if (currentKey == null) {
                 stopSelf()
@@ -96,7 +96,7 @@ class ReminderAlertService : Service() {
 
         val previous = currentReminder
         if (previous != null && previous.key != reminder.key) {
-            postTrayNotification(this, previous, fullScreen = false)
+            postTrayNotification(this, previous, fullScreen = false, silent = true)
         }
 
         currentReminder = reminder
@@ -119,7 +119,7 @@ class ReminderAlertService : Service() {
 
                 delay(if (opened) SERVICE_TIMEOUT_MILLIS else TRAY_ONLY_HOLD_MILLIS)
                 // Passado o tempo sem resposta (ou se só o aviso comum pôde aparecer), solta o serviço e deixa na gaveta.
-                postTrayNotification(this@ReminderAlertService, reminder, fullScreen = false)
+                postTrayNotification(this@ReminderAlertService, reminder, fullScreen = false, silent = true)
                 stopServiceNow()
             }
 
