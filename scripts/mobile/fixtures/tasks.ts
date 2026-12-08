@@ -129,6 +129,8 @@ export function tasksFixtures(): Record<string, unknown> {
       options: [false, true].map((longRunning) => ({ longRunning, statuses: humanStatusOptions({ longRunning }) })),
       openAgent: [
         ...AGENT_STATUSES.map((status) => ({ actor: "agent", status, open: hasOpenAgentTask([{ actor: "agent", status } as never]) })),
+        // A tarefa agendada que só aguarda o horário não conta como em aberto.
+        ...AGENT_STATUSES.map((status) => ({ actor: "agent", kind: "cron", status, open: hasOpenAgentTask([{ actor: "agent", kind: "cron", status } as never]) })),
         ...HUMAN_STATUSES.map((status) => ({ actor: "human", status, open: hasOpenAgentTask([{ actor: "human", status } as never]) })),
         { actor: "human", status: null, open: hasOpenAgentTask([{ actor: "human" } as never]) },
       ],

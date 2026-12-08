@@ -50,16 +50,16 @@ private fun drawerOfHuman(status: TaskStatus): TaskDrawerKey =
 
 /**
  * A gaveta de um cartão. Pedido de agente em andamento é [TaskDrawerKey.Execution] (fora da lista); esperando a resposta é
- * Para agora; terminado vai pela situação (sem nenhuma, Finalizadas). A tarefa agendada é sempre Contínuas, com qualquer
- * status, assim como a tarefa longa de pessoa que ainda não acabou. Sem status (referência) não há gaveta, nem para a
- * execução agendada, que mora no detalhe da tarefa agendada.
+ * Para agora; terminado vai pela situação (sem nenhuma, Finalizadas). A tarefa agendada é Contínuas enquanto vale, assim
+ * como a tarefa longa de pessoa que ainda não acabou; a de uma única vez que terminou vai para Finalizadas (ADR 0035). Sem
+ * status (referência) não há gaveta, nem para a execução agendada, que mora no detalhe da tarefa agendada.
  */
 fun drawerOf(card: TaskCard): TaskDrawerKey? {
     val status = card.status ?: return null
     if (card.kind == TaskKind.CronRun) return null
     if (card.actor == TaskActor.Agent) {
         return when {
-            card.kind == TaskKind.Cron -> TaskDrawerKey.Continuous
+            card.kind == TaskKind.Cron -> if (isFinalAgentStatus(status)) TaskDrawerKey.Ended else TaskDrawerKey.Continuous
             isInProgressAgentStatus(status) -> TaskDrawerKey.Execution
             isOpenAgentStatus(status) || status == TaskStatus.Unknown -> TaskDrawerKey.Now
             else -> drawerOfSituation(card.situation)
