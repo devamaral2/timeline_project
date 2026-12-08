@@ -79,9 +79,7 @@ class ScheduledTaskViewModelTest {
         ).also(created::add)
     }
 
-    private suspend fun ScheduledTaskViewModel.until(
-        condition: (ScheduledTaskUiState.Content) -> Boolean,
-    ): ScheduledTaskUiState.Content =
+    private suspend fun ScheduledTaskViewModel.until(condition: (ScheduledTaskUiState.Content) -> Boolean): ScheduledTaskUiState.Content =
         state.first { it is ScheduledTaskUiState.Content && condition(it) } as ScheduledTaskUiState.Content
 
     private suspend fun ScheduledTaskViewModel.loaded() = until { !it.loadingSchedule }

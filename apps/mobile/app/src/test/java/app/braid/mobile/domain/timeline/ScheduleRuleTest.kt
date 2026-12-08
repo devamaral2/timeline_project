@@ -25,8 +25,7 @@ class ScheduleRuleTest {
             .jsonArray
             .map { it.jsonObject }
 
-    private fun nullable(element: kotlinx.serialization.json.JsonElement) =
-        element.takeUnless { it is JsonNull }?.jsonPrimitive?.content
+    private fun nullable(element: kotlinx.serialization.json.JsonElement) = element.takeUnless { it is JsonNull }?.jsonPrimitive?.content
 
     @Test
     fun `error, sentence and next runs are the ones the TS rule gives`() {
