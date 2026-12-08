@@ -41,7 +41,7 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
    * O que a IA simulada responde: o destino que o JEV escolhe, o que o agente de escrita devolve e como acaba a execucao
    * entregue ao Hermes.
    */
-  const ai: { route: "write" | "none"; entity: Record<string, unknown>; hermes: "failed" | "interrupted" } = {
+  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown>; hermes: "failed" | "interrupted" } = {
     route: "write",
     entity: { ...NOTHING, tasks: [{ ...NEW_TASK, name: "Pagar o aluguel" }] },
     hermes: "failed",

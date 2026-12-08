@@ -32,6 +32,7 @@ import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-sche
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { isScheduledRunOnHermes } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -314,6 +315,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
+      createScheduledTask,
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
@@ -365,7 +367,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
       // A tarefa agendada (ADR 0035): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
-      createScheduledTaskRoute(createScheduledTask),
+      createScheduledTaskRoute(createScheduledTask, () => isScheduledRunOnHermes(database)),
       getScheduledTaskRoute(getScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.

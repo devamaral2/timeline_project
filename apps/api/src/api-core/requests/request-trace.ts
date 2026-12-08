@@ -25,6 +25,7 @@ const FALLBACK_REASONS: Record<string, string> = {
   uncertain: "o roteador não teve certeza",
   forced: "pedido direto, pelo prefixo fallback:",
   model_unavailable: "o modo modelo não está disponível para este pedido",
+  not_schedule: "o pedido não era de uma tarefa agendada",
   no_step: "nenhum agente reconhecido para o pedido",
   unsupported: "o pedido pede uma operação sem agente",
 };
@@ -34,6 +35,7 @@ const ROUTE_LABELS: Record<string, string> = {
   query: "consultar registros",
   write: "criar ou atualizar registros",
   config: "configuração do app (modo modelo)",
+  schedule: "criar uma tarefa agendada",
   conversation_project: "pôr a conversa num projeto",
   conversation_review: "mandar a conversa para revisão",
 };

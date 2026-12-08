@@ -14,6 +14,8 @@ import { providerKeys } from "../api-core/requests/model-catalog";
 import { configModelFor, modelAgendaOwner } from "../api-core/requests/model-config";
 import { modelSystemPrompt } from "../api-core/requests/model-prompt";
 import { ModelTurnWorker } from "../api-core/requests/model-turn-worker";
+import type { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { ScheduleFromChat } from "../api-core/scheduled-tasks/schedule-from-chat";
 import { ChatTitleWorker } from "../api-core/requests/chat-title-worker";
 import { HermesTurnWorker } from "../api-core/requests/hermes-turn-worker";
 import type { ConversationActions } from "../api-core/requests/conversation-actions";
@@ -149,6 +151,8 @@ export interface RequestOperationsDeps {
   transcribe?: Pick<RequestTranscriptionUseCase, "execute">;
   /** Pôr a conversa num projeto e mandá-la para revisão, na rota por passos, sem o Hermes (ADR 0026). */
   conversation?: ConversationActions;
+  /** A criação da tarefa agendada pedida no chat: o mesmo caso de uso do formulário (ADR 0035). */
+  createScheduledTask?: Pick<CreateScheduledTaskUseCase, "execute">;
 }
 
 /**
@@ -171,6 +175,9 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     dispatcher: new RequestDispatcher(store, new JevClient(), {
       candidates: new SqliteCandidateQuery(deps.database), model: configModelFor,
       ...(deps.conversation ? { conversation: deps.conversation } : {}),
+      ...(deps.createScheduledTask
+        ? { schedule: new ScheduleFromChat({ runner, store, projects: deps.projects, create: deps.createScheduledTask }) }
+        : {}),
     }),
     entity: new RequestEntityWorker({
       ...workers,

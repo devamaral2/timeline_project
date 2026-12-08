@@ -58,14 +58,15 @@ export type Expected = "one" | "many";
 
 /**
  * As perguntas de sim ou nao do JEV de entrada, uma por destino: `query` e a consulta ao banco, `write` a criacao
- * e a atualizacao de entidades e `config` a configuracao do app, que vai ao modo modelo. Sem nenhum `yes`, o
- * pedido e uma tarefa de agente e vai ao Hermes.
+ * e a atualizacao de entidades, `config` a configuracao do app, que vai ao modo modelo, e `schedule` o pedido de que a
+ * IA faca algo sozinha num horario (a tarefa agendada, ADR 0035), que nao e perguntado ao atender uma execucao. Sem
+ * nenhum `yes`, o pedido e uma tarefa de agente e vai ao Hermes.
  *
  * As duas ultimas valem so numa conversa (`chat`) e so a rota por passos as responde, sem o Hermes e sem MCP: pedir
  * "poe esta conversa no projeto X" (`conversation_project`) e "manda esta conversa para revisao"
  * (`conversation_review`) age sobre a propria conversa, chamando na propria API os casos de uso de sempre.
  */
-export const DISPATCH_ROUTES = ["query", "write", "config", "conversation_project", "conversation_review"] as const;
+export const DISPATCH_ROUTES = ["query", "write", "config", "schedule", "conversation_project", "conversation_review"] as const;
 export type DispatchRoute = (typeof DISPATCH_ROUTES)[number];
 
 /** Os destinos que agem sobre a propria conversa e respondem em texto, sem passo, sem Hermes e sem modelo. */
