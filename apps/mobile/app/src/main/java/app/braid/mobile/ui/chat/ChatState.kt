@@ -213,7 +213,8 @@ data class ChatUiState(
      */
     val claudeCodeActive: Boolean
         get() {
-            if (agendaAssistantOnly || agentMode == ChatAgent.Hermes) return false
+            // O chat local só se lê: não há próxima mensagem.
+            if (readOnly || agendaAssistantOnly || agentMode == ChatAgent.Hermes) return false
             val route = conversationRoute
             // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
             if (route != null && route.agent == null && agentMode == null) return false

@@ -154,13 +154,23 @@ class ClaudeCommandCatalog(
     private val reading = Mutex()
     private var cached: Read? = null
 
-    suspend fun load(user: String): List<ClaudeCommand> =
+    /**
+     * A lista da conta [user]. [current] diz se a sessão que pediu ainda é a do app: a leitura que esperou a vez depois de
+     * uma troca de conta não sai (o token seria o de outra), e a que voltou depois de uma troca não fica guardada nem é
+     * devolvida (nula nos dois casos).
+     */
+    suspend fun load(
+        user: String,
+        current: () -> Boolean,
+    ): List<ClaudeCommand>? =
         reading.withLock {
+            if (!current()) return@withLock null
             val known = cached
             if (known != null && known.user == user && Duration.between(known.at, clock.now()).toMillis() < ttlMs) {
                 return@withLock known.commands
             }
             val commands = repository.claudeCommands()
+            if (!current()) return@withLock null
             cached = Read(user, commands, clock.now())
             commands
         }

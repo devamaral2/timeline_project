@@ -10,6 +10,7 @@ import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.StoredModelSelection
 import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.request.ModelEffort
@@ -381,6 +382,44 @@ class ChatClaudeCodeTest {
         }
 
     @Test
+    fun `a read queued for one account never runs or stays cached after the session changes back to another`() =
+        runTest {
+            val release = CountDownLatch(1)
+            var calls = 0
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", commandsPath) {
+                calls += 1
+                if (calls == 1) release.await(5, TimeUnit.SECONDS)
+                fixture("chat-claude-commands")
+            }
+            val ana = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
+            val bia = StoredSession("access-b", "refresh-b", "user-2", "bia@example.com", "Bia")
+            val chat = newViewModel()
+            chat.open()
+            awaitRequests("GET", commandsPath, 1)
+
+            // A lê; B entra e pede a lista (espera a vez); A volta antes de a leitura de B sair.
+            graph.storage.session = bia
+            graph.sessionRepository.restore()
+            chat.until { it.claudeCommands.isEmpty() }
+            chat.syncDraft("/")
+            graph.storage.session = ana
+            graph.sessionRepository.restore()
+            release.countDown()
+            withContext(Dispatchers.Default) { delay(300) }
+            assertEquals(1, backend.requestsTo("GET", commandsPath).size)
+
+            // B volta: nada guardado em nome dela; a leitura sai com o token dela.
+            graph.storage.session = bia
+            graph.sessionRepository.restore()
+            chat.syncDraft("")
+            chat.syncDraft("/")
+            awaitRequests("GET", commandsPath, 2)
+            assertEquals("Bearer access-b", backend.requestsTo("GET", commandsPath)[1].getHeader("Authorization"))
+            chat.until { it.claudeCommandsShown.isNotEmpty() }
+        }
+
+    @Test
     fun `opening the slash bar reads the commands again once the cache is old, and retries after a failure`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
@@ -510,6 +549,22 @@ class ChatClaudeCodeTest {
             val shown = chat.until { it.others.any { other -> other.id == first } }
             assertEquals("chat-hermes", shown.taskId)
         }
+
+    @Test
+    fun `the read-only local chat never offers the Claude Code commands, even with the subscription chosen`() {
+        val picked = ModelSelectorState(stored = StoredModelSelection(claudeDefault, mapOf(claudeDefault.provider to claudeDefault.model)))
+        val local =
+            ChatUiState(
+                agentMode = ChatAgent.Local,
+                taskId = "local-1",
+                conversation = OpenedConversation("local-1", "Conversa local", null, local = true),
+                conversationRoute = ConversationRoute(ChatAgent.Local),
+                model = picked,
+            )
+
+        assertTrue(local.copy(conversation = null, conversationRoute = null, taskId = null, agentMode = null).claudeCodeActive)
+        assertFalse(local.claudeCodeActive)
+    }
 
     @Test
     fun `a Claude Code turn is followed past the usual limit, up to its own`() =

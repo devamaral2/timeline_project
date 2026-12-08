@@ -129,18 +129,22 @@ class ChatViewModel
 
         /**
          * Uma falha ao ler deixa a lista como estava: a mensagem com `/` continua indo ao Claude Code, só sem a lista. A
-         * leitura que volta depois de a conta mudar não entra.
+         * leitura é da entrada que a pediu (a sessão atual, comparada pela instância): uma troca de conta no meio, mesmo de
+         * ida e volta, a descarta sem guardar.
          */
         private fun loadClaudeCommands() {
             val user = store.userId ?: return
+            val signedIn = session.state.value as? SessionState.SignedIn ?: return
+            if (signedIn.user.userId != user) return
+            val current = { session.state.value === signedIn }
             viewModelScope.launch {
                 val commands =
                     try {
-                        claudeCommands.load(user)
+                        claudeCommands.load(user, current)
                     } catch (_: ChatRequestException) {
                         return@launch
-                    }
-                if (store.userId == user) mutableState.update { it.copy(claudeCommands = commands) }
+                    } ?: return@launch
+                if (current()) mutableState.update { it.copy(claudeCommands = commands) }
             }
         }
 
