@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -233,14 +235,20 @@ private fun Stats(stats: List<WorkoutStat>) {
                     .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
+                // Com a letra grande o número encolhe até caber: quebrado no meio ("13:5" e "1") ele se lê errado.
+                BasicText(
                     stat.value,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 22.sp,
-                    lineHeight = 28.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.02).em,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    style =
+                        LocalTextStyle.current.copy(
+                            color = MaterialTheme.colorScheme.onBackground,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.02).em,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp),
                 )
                 Text(stat.label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
             }

@@ -73,7 +73,8 @@ def zones_of(session, zone_frames):
 def steps_of(path, session, duration):
     """Total STEPS. The FIT profile counts strides (two steps), but Zepp writes steps in `total_strides`:
     the average cadence (strides per leg per minute) tells which of the two the file used."""
-    raw = number(session, "total_strides", "total_cycles")
+    # Um `total_strides` zerado não esconde o `total_cycles` (a mesma escolha do fit_summary.py).
+    raw = number(session, "total_strides") or number(session, "total_cycles")
     if not raw:
         return None
     cadence = number(session, "avg_running_cadence", "avg_cadence")
