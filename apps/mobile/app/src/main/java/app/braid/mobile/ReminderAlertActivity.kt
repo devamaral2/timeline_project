@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.braid.mobile.core.designsystem.BraidTheme
 import app.braid.mobile.data.reminder.ReminderAlertPresence
+import app.braid.mobile.data.reminder.ReminderAlertService
 import app.braid.mobile.data.reminder.putReminder
 import app.braid.mobile.data.reminder.reminderOrNull
 import app.braid.mobile.data.reminder.reminderUri
@@ -107,6 +108,7 @@ class ReminderAlertActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val next = intent.reminderOrNull() ?: return
+        showOverLockScreen()
         // O sistema e o app podem pedir a mesma tela: o segundo pedido não reinicia a espera.
         if (next.key != reminder?.key) keepScreenOn()
         reminder = next
@@ -130,6 +132,7 @@ class ReminderAlertActivity : ComponentActivity() {
     /** A pessoa saiu pelo gesto de início: a tela cheia já foi vista, e a notificação continua na gaveta. */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        reminder?.let { shown -> ReminderAlertService.detachToTray(this, shown.key) }
         finish()
     }
 
@@ -155,6 +158,7 @@ class ReminderAlertActivity : ComponentActivity() {
 
     private fun dismiss(shown: Reminder) {
         clearNotification(shown)
+        ReminderAlertService.stop(this, shown.key)
         finish()
     }
 
@@ -175,6 +179,7 @@ class ReminderAlertActivity : ComponentActivity() {
 
     private fun openTaskNow(shown: Reminder) {
         clearNotification(shown)
+        ReminderAlertService.stop(this, shown.key)
         startActivity(taskDetailIntent(this, shown))
         finish()
     }
