@@ -21,7 +21,11 @@ A resposta e o rastro voltam pela mesma conexão que a API abriu; não há chama
 
 1. No Environment local do 1Password, ponha no `HERMES_API_KEY` o valor do `HERMES_API_KEY` de produção. O Hermes
    do Docker lê a mesma variável: recrie-o com `pnpm hermes:up`.
-2. Prepare a VPS. **Reinicia o pod do Hermes** de produção:
+2. Prepare a VPS. **Reinicia o pod do Hermes** de produção.
+
+   Antes de rodar: o Secret guarda **um** token de desenvolvimento. Todo computador que usa o Hermes de produção
+   precisa do mesmo `MCP_TOKEN` local (o mesmo Environment do 1Password): rodar o setup de uma máquina com outro token
+   bloqueia as ferramentas `braid` das demais.
 
    ```bash
    pnpm hermes:producao:setup usuario@ip-da-vps-na-tailnet
@@ -29,10 +33,6 @@ A resposta e o rastro voltam pela mesma conexão que a API abriu; não há chama
 
    O comando cria o Secret `hermes-dev-route` (o `MCP_TOKEN` local, como `BRAID_DEV_MCP_TOKEN`), instala o plugin
    `braid-mcp-por-requisicao`, o port-forward da API na VPS e o túnel local.
-
-   O Secret guarda **um** token de desenvolvimento. Todo computador que usa o Hermes de produção precisa do mesmo
-   `MCP_TOKEN` local (o mesmo Environment do 1Password): rodar o setup de uma máquina com outro token bloqueia as
-   ferramentas `braid` das demais. Confira antes de rodar.
 
 ## Ligar numa worktree
 
@@ -112,6 +112,9 @@ systemctl --user disable --now hermes-api-forward.service
 ```bash
 KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid delete secret hermes-dev-route
 ```
+
+Antes de reiniciar o Hermes, espere os pedidos de produção em andamento e na fila terminarem (como na rotação do
+`MCP_TOKEN`, em [hermes.md](./hermes.md)): o restart interrompe a run, e a API não a repete.
 
 ```bash
 KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid rollout restart deployment/hermes
