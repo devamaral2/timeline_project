@@ -5,6 +5,9 @@ date: 2026-12-07
 
 # Chat local: a conversa com o Claude Code da máquina é uma tarefa de chat de rota `local`, relatada pelo desktop
 
+> Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): em desenvolvimento, na máquina do dono, a
+> API executa o `claude` para o provedor `claude_code` do modo modelo. As conversas de rota `local` não mudam.
+
 Spec #282, entregue em fatias (#283 a #288); este ADR nasce com a fatia da API (#284). Altera a
 [ADR 0026](./0026-tarefa-de-chat.md) (a rota `local` entra, e quem executa a conversa deixa de ser sempre a API) e continua
 a [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (o status no card de agente e a gaveta Contínuas no desktop;

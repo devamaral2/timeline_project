@@ -9,6 +9,7 @@ afterEach(cleanup);
 // na hora, e nao no topo: aqui ele carregaria a API antes dos `vi.mock` de cada arquivo de teste.
 afterEach(async () => {
   (await import("@/lib/agent-chat/model-selection-store")).resetModelSelectionStore();
+  (await import("@/lib/agent-chat/claude-commands")).resetClaudeCommandsForTests();
 });
 // Cada teste comeca com o catalogo da marca ja carregado, como num app aberto antes: as telas desenham as marcas sem
 // uma chamada a mais na rede. Os testes do proprio catalogo o esvaziam.

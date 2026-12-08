@@ -22,7 +22,7 @@ import { cancelRequest, closeRequest, completeVoice } from "./request-store/requ
 import { beginSteps, handToHermes, handToModel, markRunning, markStarting } from "./request-store/request-dispatch";
 import { readEntities } from "./request-store/request-entities";
 import { findRequest, listRequests, priorTurnsOf, readSteps, sessionTurnsOf, turnsOfRequest } from "./request-store/request-reads";
-import { retitle, setProject, setReviewChoice } from "./request-store/request-settings";
+import { retitle, setClaudeSession, setProject, setReviewChoice } from "./request-store/request-settings";
 import { startNextTurn, startRequest } from "./request-store/request-start";
 import { inTransaction } from "./request-store/request-sql";
 import {
@@ -59,6 +59,10 @@ export class SqliteRequestStore implements RequestStore {
 
   retitle(requestId: string, from: string, to: string): Promise<boolean> {
     return retitle(this.database, requestId, from, to);
+  }
+
+  setClaudeSession(requestId: string, sessionId: string): Promise<void> {
+    return setClaudeSession(this.database, requestId, sessionId);
   }
 
   find(id: string): Promise<RequestRecord | undefined> {

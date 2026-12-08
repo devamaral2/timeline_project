@@ -70,6 +70,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "POST", path: "/api/requests/edit", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/hermes", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/model/options", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/requests/model/claude-code/commands", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/model", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/voice", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/requests/local/{sessionId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },

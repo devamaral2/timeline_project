@@ -2,6 +2,10 @@ import type {
   ModelEffort, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection,
 } from "@repo/contracts";
 import { getServerEnv, type ServerEnv } from "../../config/env";
+import { claudeCodeEnabled } from "../../infrastructure/claude-code/claude-code-env";
+import {
+  CLAUDE_CODE_DEFAULT_MODEL, claudeCodeProbe, type ClaudeCodeStatusSource,
+} from "../../infrastructure/claude-code/claude-code-probe";
 
 /**
  * Os modelos que o seletor do modo modelo oferece (ADR 0019), por provedor, na ordem em que aparecem. Na Anthropic e
@@ -41,9 +45,15 @@ const CATALOG: Record<ModelProvider, Omit<ModelProviderOptionDto, "id">> = {
       { id: "z-ai/glm-5.3", name: "GLM 5.3" },
     ],
   },
+  // Os modelos sao os que o proprio `claude` anuncia (ADR 0037); sem ele com login, o provedor nao aparece.
+  claude_code: {
+    name: "Claude (assinatura)",
+    defaultModel: CLAUDE_CODE_DEFAULT_MODEL,
+    models: [],
+  },
 };
 
-const PROVIDER_ORDER: ModelProvider[] = ["anthropic", "openai", "openrouter"];
+const PROVIDER_ORDER: ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code"];
 const EFFORTS: ModelEffort[] = ["low", "medium", "high", "max"];
 const DEFAULT_EFFORT: ModelEffort = "medium";
 
@@ -56,13 +66,16 @@ export function providerKeys(env: ServerEnv = getServerEnv()): Partial<Record<Mo
   };
 }
 
-/** Os provedores com chave neste ambiente, na ordem do seletor. */
+/**
+ * Os provedores ligados neste ambiente, na ordem do seletor: os que tem chave e o Claude Code da assinatura onde ele
+ * esta ligado. Se o `claude` tem login so a lista de modelos dele sabe (vazia, o provedor sai das opcoes).
+ */
 export function enabledProviders(env: ServerEnv = getServerEnv()): ModelProvider[] {
   const keys = providerKeys(env);
-  return PROVIDER_ORDER.filter((provider) => keys[provider] !== undefined);
+  return PROVIDER_ORDER.filter((provider) => (provider === "claude_code" ? claudeCodeEnabled(env) : keys[provider] !== undefined));
 }
 
-/** O modo modelo existe neste ambiente: sem nenhuma chave, as rotas do modo respondem 404. */
+/** O modo modelo existe neste ambiente: sem nenhum provedor ligado, as rotas do modo respondem 404. */
 export function modelModeEnabled(env: ServerEnv = getServerEnv()): boolean {
   return enabledProviders(env).length > 0;
 }
@@ -95,9 +108,14 @@ export class CatalogModelLists implements ModelLists {
   constructor(
     private readonly request: typeof fetch = fetch,
     private readonly clock: () => number = Date.now,
+    private readonly claudeCode: ClaudeCodeStatusSource = claudeCodeProbe,
   ) {}
 
   async models(provider: ModelProvider): Promise<ModelOptionDto[]> {
+    if (provider === "claude_code") {
+      const status = await this.claudeCode.status();
+      return status.available ? status.models.map((model) => ({ ...model })) : [];
+    }
     if (provider !== "openrouter") return CATALOG[provider].models.map((model) => ({ ...model }));
     if (this.cached && this.cached.until > this.clock()) return this.cached.models;
     this.loading ??= this.loadOpenRouter().finally(() => {
@@ -137,12 +155,15 @@ export async function modelOptions(
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
 ): Promise<ModelOptionsDto | undefined> {
-  const providers = await Promise.all(enabledProviders(env).map(async (id): Promise<ModelProviderOptionDto> => {
+  const listed = await Promise.all(enabledProviders(env).map(async (id): Promise<ModelProviderOptionDto | undefined> => {
     const models = await lists.models(id);
+    // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
+    if (models.length === 0) return undefined;
     const preferred = CATALOG[id].defaultModel;
     const defaultModel = models.some((model) => model.id === preferred) ? preferred : (models[0]?.id ?? preferred);
     return { id, name: CATALOG[id].name, defaultModel, models };
   }));
+  const providers = listed.filter((provider): provider is ModelProviderOptionDto => provider !== undefined);
   const first = providers[0];
   if (!first) return undefined;
   return { providers, efforts: [...EFFORTS], default: { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT } };
@@ -156,6 +177,7 @@ export async function selectionProblem(
 ): Promise<string | undefined> {
   if (!enabledProviders(env).includes(selection.provider)) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
   const models = await lists.models(selection.provider);
+  if (models.length === 0) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
   if (!models.some((model) => model.id === selection.model)) {
     return `O modelo ${selection.model} não está na lista de ${CATALOG[selection.provider].name}.`;
   }

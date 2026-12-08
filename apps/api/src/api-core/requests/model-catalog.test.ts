@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { getServerEnv } from "../../config/env";
+import type { ClaudeCodeStatus } from "../../infrastructure/claude-code/claude-code-probe";
 import { CatalogModelLists, enabledProviders, modelModeEnabled, modelOptions, selectionProblem } from "./model-catalog";
 
 const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...keys });
@@ -86,5 +87,43 @@ describe("a lista do OpenRouter", () => {
     advance(61 * 1000);
     await lists.models("openrouter");
     expect(request).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("o Claude Code da assinatura (ADR 0037)", () => {
+  const dev = (keys: Record<string, string> = {}) => env({ NODE_ENV: "development", ...keys });
+  const claudeLists = (status: ClaudeCodeStatus) =>
+    new CatalogModelLists(ok as unknown as typeof fetch, () => 0, { status: async () => status });
+  const SUBSCRIBED: ClaudeCodeStatus = {
+    available: true,
+    subscription: "max",
+    models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "opus", name: "Opus" }],
+    commands: [],
+  };
+
+  test("em desenvolvimento entra por ultimo no seletor, com os modelos que o claude anuncia; sem chave, e o padrao", async () => {
+    const options = await modelOptions(dev({ ANTHROPIC_API_KEY: "sk" }), claudeLists(SUBSCRIBED));
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["anthropic", "claude_code"]);
+    expect(options?.providers[1]).toEqual({ id: "claude_code", name: "Claude (assinatura)", defaultModel: "default", models: SUBSCRIBED.models });
+    expect(options?.default.provider).toBe("anthropic");
+
+    const alone = await modelOptions(dev(), claudeLists(SUBSCRIBED));
+    expect(alone?.default).toEqual({ provider: "claude_code", model: "default", effort: "medium" });
+    expect(await selectionProblem({ provider: "claude_code", model: "opus", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toBeUndefined();
+    expect(await selectionProblem({ provider: "claude_code", model: "gpt", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toContain("não está na lista");
+  });
+
+  test("sem login na assinatura ele sai do seletor e a escolha dele nao vale", async () => {
+    const off = claudeLists({ available: false, reason: "sem login" });
+    const options = await modelOptions(dev({ ANTHROPIC_API_KEY: "sk" }), off);
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["anthropic"]);
+    expect(await modelOptions(dev(), off)).toBeUndefined();
+    expect(await selectionProblem({ provider: "claude_code", model: "default", effort: "high" }, dev(), off)).toContain("não está ligado");
+  });
+
+  test("fora de desenvolvimento nao existe, a nao ser que BRAID_CLAUDE_CODE o ligue", async () => {
+    expect(enabledProviders(env({ ANTHROPIC_API_KEY: "sk" }))).toEqual(["anthropic"]);
+    expect(enabledProviders(env({ BRAID_CLAUDE_CODE: "on" }))).toEqual(["claude_code"]);
+    expect(enabledProviders(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
   });
 });

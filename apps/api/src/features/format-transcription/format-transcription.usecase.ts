@@ -1,3 +1,4 @@
+import { artifactModelOf, type ArtifactModel } from "../../domain/artifacts/value-objects/artifact-model";
 import { Logger } from "../../common/logger";
 import type { ModelSelection, TranscriptionResult } from "@repo/contracts";
 import { z } from "zod";
@@ -61,7 +62,7 @@ export class FormatTranscriptionUseCase {
     await this.place(userId, pending, markdown, (tx, where) =>
       this.requests.finish(tx, {
         requestId, userId, status: "completed", at: this.clock(), where, ...(comments.failed ? { commentsSummaryFailed: true } : {}),
-      }), { provider: FORMAT_MODEL.provider, model: FORMAT_MODEL.model });
+      }), artifactModelOf(FORMAT_MODEL.provider, FORMAT_MODEL.model));
   }
 
   /** O job morreu (tentativas esgotadas): o pedido não fica em `running` para sempre. */
@@ -103,7 +104,7 @@ export class FormatTranscriptionUseCase {
     markdown: string,
     finish: (tx: unknown, where: TranscriptionPlace) => Promise<void>,
     /** A IA que montou o documento; ausente no aviso de falha, que ninguem escreveu. */
-    writer?: Pick<ModelSelection, "provider" | "model">,
+    writer?: ArtifactModel,
   ): Promise<void> {
     const { data, result } = pending;
     const article = composeRequestArticle(data, markdown, {

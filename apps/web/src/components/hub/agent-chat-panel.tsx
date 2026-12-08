@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   Square,
+  Terminal,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,10 +25,11 @@ import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
-import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
+import { isClaudeCode, modelFooter, modelName } from "@/lib/agent-chat/model-selection";
+import { useClaudeCommands } from "@/lib/agent-chat/claude-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
-import type { ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
+import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
 import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
@@ -42,7 +44,9 @@ import { OtherConversations } from "./other-conversations";
 import { openConversationInChat } from "./open-conversation";
 import { CHANGE_LABELS, EntityRows } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
-import { HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, parseCommand } from "./hub-commands";
+import {
+  HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, isWholeClaudeCommand, parseClaudeCommand, parseCommand,
+} from "./hub-commands";
 import styles from "@/components/shell/shell.module.css";
 
 /** O nome no topo do chat enquanto as mensagens vão a um agente de modo (`/hermes`, `/modelo`). */
@@ -149,6 +153,22 @@ const COMMAND_ICONS: Record<HubCommandId, typeof CalendarDays> = {
   settings: Settings,
 };
 
+/** Uma linha da lista da barra "/": um comando do app (criar, pesquisar...) ou um do Claude Code da assinatura. */
+type CommandItem =
+  | { kind: "hub"; key: string; command: HubCommand }
+  | { kind: "claude"; key: string; command: ClaudeCommandDto };
+
+/** Os do app primeiro, depois os do Claude Code; o que bate inteiro com o que foi digitado sobe para o topo. */
+function commandItems(prompt: string, hub: readonly HubCommand[], claude: readonly ClaudeCommandDto[]): CommandItem[] {
+  const items: CommandItem[] = [
+    ...hub.map((command): CommandItem => ({ kind: "hub", key: command.id, command })),
+    ...claude.map((command): CommandItem => ({ kind: "claude", key: `claude-${command.name}`, command })),
+  ];
+  const typed = prompt.trim().slice(1).toLocaleLowerCase("pt-BR");
+  const whole = (item: CommandItem) => (item.kind === "hub" ? item.command.slug === typed : isWholeClaudeCommand(prompt, item.command));
+  return [...items.filter(whole), ...items.filter((item) => !whole(item))];
+}
+
 /**
  * O "Chat com IA" do painel "Buscar e criar", ligado ao agente de verdade. Tem
  * duas vistas: o inicio (marca, pergunta e campo) e a conversa. Criar e pesquisar saem do proprio campo, pela barra "/".
@@ -226,9 +246,18 @@ export function AgentChatPanel({
   }, [lastMessageId, progressLabel]);
 
   const view = chat.messages.length > 0 ? "conversation" : "home";
+  // Com a assinatura do Claude na conversa, a barra "/" oferece tambem os comandos do Claude Code (ADR 0037): a
+  // mensagem com um deles vai ao `claude` como esta.
+  const claudeActive = chat.agentMode !== "hermes" && isClaudeCode(chat.conversationModel ?? picker.choice?.selection);
+  const claudeCommands = useClaudeCommands(claudeActive);
   const command = onCommand && !listening ? parseCommand(prompt) : null;
-  const commandMatches = command?.matches ?? [];
+  const commandMatches = listening ? [] : commandItems(prompt, command?.matches ?? [], claudeActive ? parseClaudeCommand(prompt, claudeCommands) : []);
   const highlighted = commandMatches[Math.min(activeCommand, commandMatches.length - 1)];
+  const highlightedKey = highlighted?.key;
+  // A lista do Claude Code e longa e rola: a linha marcada pelas setas fica sempre a vista.
+  useEffect(() => {
+    if (highlightedKey) document.getElementById(`${commandsId}-${highlightedKey}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [commandsId, highlightedKey]);
   // O que esta no campo: o texto digitado e, enquanto o microfone esta aberto, o que ja foi ouvido.
   const draft = (listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt).slice(0, 4000);
   const hasText = Boolean(draft.trim());
@@ -271,11 +300,25 @@ export function AgentChatPanel({
     updatePrompt("");
   }
 
-  function submit() {
-    if (highlighted) {
-      runCommand(highlighted);
-      return;
+  /** Completa o comando do Claude Code no campo (`/review `), para o argumento; quem envia e a pessoa. */
+  function completeClaudeCommand(target: ClaudeCommandDto) {
+    updatePrompt(`/${target.name} `);
+    inputRef.current?.focus();
+  }
+
+  /** Enter na lista: o comando do app roda; o do Claude Code se completa, ou, ja digitado inteiro, segue como mensagem. */
+  function chooseCommand(item: CommandItem): boolean {
+    if (item.kind === "hub") {
+      runCommand(item.command);
+      return true;
     }
+    if (isWholeClaudeCommand(draft, item.command)) return false;
+    completeClaudeCommand(item.command);
+    return true;
+  }
+
+  function submit() {
+    if (highlighted && chooseCommand(highlighted)) return;
     if (!hasText) return;
     // `/model` numa conversa que já começou: o modelo é o dela (o do primeiro turno), então o chat o diz, sem a folha.
     if (chat.conversationModel && isModelCommand(draft)) {
@@ -327,6 +370,11 @@ export function AgentChatPanel({
       return;
     }
     if (commandMatches.length === 0) return;
+    if (event.key === "Tab" && !event.shiftKey && highlighted?.kind === "claude") {
+      event.preventDefault();
+      completeClaudeCommand(highlighted.command);
+      return;
+    }
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
@@ -406,21 +454,42 @@ export function AgentChatPanel({
         {commandMatches.length > 0 ? (
           <ul className={styles.chatCommands} id={commandsId} aria-label="Comandos">
             {commandMatches.map((item) => {
-              const Icon = COMMAND_ICONS[item.id];
+              const current = item === highlighted ? "true" : undefined;
+              if (item.kind === "claude") {
+                return (
+                  <li key={item.key}>
+                    <button
+                      type="button"
+                      id={`${commandsId}-${item.key}`}
+                      aria-current={current}
+                      data-source="claude"
+                      onClick={() => completeClaudeCommand(item.command)}
+                    >
+                      <Terminal aria-hidden />
+                      <span>
+                        <strong>/{item.command.name}</strong>
+                        {item.command.description ? <small>{item.command.description}</small> : null}
+                      </span>
+                      {item.command.argumentHint ? <code>{item.command.argumentHint}</code> : null}
+                    </button>
+                  </li>
+                );
+              }
+              const Icon = COMMAND_ICONS[item.command.id];
               return (
-                <li key={item.id}>
+                <li key={item.key}>
                   <button
                     type="button"
-                    id={`${commandsId}-${item.id}`}
-                    aria-current={item === highlighted ? "true" : undefined}
-                    onClick={() => runCommand(item)}
+                    id={`${commandsId}-${item.key}`}
+                    aria-current={current}
+                    onClick={() => runCommand(item.command)}
                   >
                     <Icon aria-hidden />
                     <span>
-                      <strong>{item.label}</strong>
-                      <small>{item.hint}</small>
+                      <strong>{item.command.label}</strong>
+                      <small>{item.command.hint}</small>
                     </span>
-                    <code>/{item.slug}</code>
+                    <code>/{item.command.slug}</code>
                   </button>
                 </li>
               );
@@ -502,7 +571,7 @@ export function AgentChatPanel({
             rows={1}
             aria-label="Mensagem para a IA"
             aria-controls={commandMatches.length > 0 ? commandsId : undefined}
-            aria-activedescendant={highlighted ? `${commandsId}-${highlighted.id}` : undefined}
+            aria-activedescendant={highlighted ? `${commandsId}-${highlighted.key}` : undefined}
             value={draft}
             onChange={(event) => {
               // Quem digita assume o campo: a primeira tecla desliga o microfone

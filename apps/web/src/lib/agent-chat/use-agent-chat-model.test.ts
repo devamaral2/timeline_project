@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ModelOptionsDto, RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { MODEL_SELECTION_KEY } from "./model-selection";
 import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
@@ -430,4 +430,60 @@ test("showConversationModel diz qual modelo a conversa usa e que outro so numa c
 
   expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: expect.stringContaining("Sonnet 5.5") });
   expect(result.current.messages.at(-1)).toMatchObject({ text: expect.stringContaining("conversa nova") });
+});
+
+test("com a assinatura do Claude escolhida, a mensagem fora de modo vai ao Claude Code pela rota do modelo, com o comando /", async () => {
+  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
+    current: { provider: "claude_code", model: "default", effort: "medium" },
+    models: {},
+  }));
+  const { result } = setup();
+  await act(() => result.current.model.load());
+
+  const id = await ask(result, "/context");
+  expect(modelPosts()[0]?.body).toEqual({
+    userId: "owner",
+    text: "/context",
+    clientMessageId: expect.any(String),
+    model: { provider: "claude_code", model: "default", effort: "medium" },
+  });
+  expect(posts("/api/requests")).toHaveLength(0);
+  // Nao e um modo: so a escolha do seletor manda a mensagem ao Claude Code.
+  expect(result.current.agentMode).toBeNull();
+
+  advanceRequest(api, id, { status: "completed", message: "Contexto: 12%" });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  await ask(result, "e agora?");
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e agora?", sessionId: expect.any(String), model: { provider: "claude_code", model: "default" } });
+  expect(posts("/api/requests")).toHaveLength(0);
+});
+
+test("a conversa do assistente da agenda segue nele mesmo depois de trocar para a assinatura do Claude", async () => {
+  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  const { result } = setup();
+  await act(() => result.current.model.load());
+
+  const first = await ask(result, "o que tenho hoje?");
+  advanceRequest(api, first, { status: "completed", message: "Nada." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  act(() => { result.current.model.chooseProvider("claude_code"); });
+  await ask(result, "e amanhã?");
+
+  expect(posts("/api/requests")).toHaveLength(2);
+  expect(modelPosts()).toHaveLength(0);
+});
+
+test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as opcoes", async () => {
+  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
+    current: { provider: "claude_code", model: "haiku", effort: "low" },
+    models: {},
+  }));
+  const { result } = setup();
+
+  await ask(result, "/context");
+
+  expect(modelPosts()[0]?.body).toMatchObject({ text: "/context", model: { provider: "claude_code", model: "haiku", effort: "low" } });
+  expect(posts("/api/requests")).toHaveLength(0);
 });
