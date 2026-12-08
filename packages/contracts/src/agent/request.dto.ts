@@ -13,6 +13,13 @@ import type { ModelProvider, ModelSelection } from "./model.dto";
  */
 export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
 
+/**
+ * O perfil de agente que atendeu um turno ou um passo (spec #321, ADR 0038): o conjunto fixo de instrucoes, skills,
+ * ferramentas, modelo padrao e limites com que uma instancia do pi nasce. Ausente nos turnos que nenhum perfil atendeu
+ * (os do Hermes antigo, a acao sobre a propria conversa).
+ */
+export type AgentProfileName = "entidades" | "refeicoes" | "email" | "whatsapp" | "geral";
+
 /** Por que um pedido falhou. */
 export type RequestErrorCode =
   | "invalid_input"
@@ -39,7 +46,7 @@ export interface RequestQueryResult {
 /** Um passo do pedido; o `label` ja e o texto predefinido que a caixa mostra. */
 export interface RequestStepDto {
   id: string;
-  /** O agente interno que executa o passo. */
+  /** O agente interno que executa o passo; o nome de um perfil (`AgentProfileName`) quando o passo e de um agente pi. */
   agent: string;
   label: string;
   status: AgentTaskStatus;
@@ -85,6 +92,8 @@ export interface RequestTurnDto {
   finishedAt?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** O perfil de agente que atendeu o turno. */
+  agent?: AgentProfileName;
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   errorCode?: RequestErrorCode;
@@ -120,10 +129,12 @@ export interface RequestDto {
   text?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** O perfil de agente que atendeu o pedido; nos turnos de uma conversa, o do ultimo. */
+  agent?: AgentProfileName;
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   errorCode?: RequestErrorCode;
-  /** O que o agente esta fazendo agora; some quando o pedido termina. */
+  /** O que o agente esta fazendo agora; some quando o pedido termina.*/
   progress?: string;
   /** O rastro do pedido, para a aba "Processo". */
   trace?: AgentTraceDto;
