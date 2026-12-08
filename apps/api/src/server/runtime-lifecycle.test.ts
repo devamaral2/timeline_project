@@ -64,6 +64,29 @@ test("o shutdown para o trabalho, espera os jobs ativos e fecha tudo na ordem in
   ]);
 });
 
+test("a ponte do WhatsApp comeca depois de tudo, sem segurar o startup, e para antes de o banco fechar", async () => {
+  const calls: string[] = [];
+  const { resources } = setup();
+  const lifecycle = createRuntimeLifecycle({
+    ...resources,
+    registerHandlers: () => void calls.push("handlers"),
+    agentFiles: { start: async () => void calls.push("agent-files:start"), stop: () => void calls.push("agent-files:stop") },
+    fastify: { ready: async () => void calls.push("fastify:ready"), close: async () => void calls.push("fastify:close") },
+    jobs: { start: () => void calls.push("jobs:start"), shutdown: async () => void calls.push("jobs:shutdown") },
+    sweepers: [],
+    database: { close: async () => void calls.push("database:close") },
+    whatsappBridge: { start: () => void calls.push("whatsapp:start"), stop: async () => void calls.push("whatsapp:stop") },
+  });
+
+  await lifecycle.start();
+  await lifecycle.close();
+
+  expect(calls).toEqual([
+    "handlers", "agent-files:start", "fastify:ready", "jobs:start", "whatsapp:start",
+    "whatsapp:stop", "jobs:shutdown", "agent-files:stop", "fastify:close", "database:close",
+  ]);
+});
+
 test("fechar duas vezes nao repete o shutdown nem fecha o banco de novo", async () => {
   const { resources, lifecycle } = setup();
   await lifecycle.start();

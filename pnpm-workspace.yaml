@@ -10,6 +10,8 @@ allowBuilds:
   '@firebase/util': true
   "@openrouter/sdk": true
   '@scarf/scarf': false
+  # So confere a versao do Node (engine-requirements.js); nao compila nada.
+  '@whiskeysockets/baileys': true
   cpu-features: false
   esbuild: true
   msw: false
