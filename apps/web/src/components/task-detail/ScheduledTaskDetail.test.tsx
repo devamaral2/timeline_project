@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule, TaskDto } from "@repo/contracts";
+import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
+import { finishRun, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }) }));
@@ -57,6 +58,7 @@ function fact(label: string): string {
 }
 
 beforeEach(() => {
+  net.authedFetch.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // Segunda-feira, 7 de dezembro de 2026, 10:00 em São Paulo.
   vi.setSystemTime(new Date("2026-12-07T10:00:00-03:00"));
@@ -85,6 +87,58 @@ describe("o detalhe da tarefa agendada", () => {
     expect(within(history).getByRole("link")).toHaveAttribute("href", "/user-1/tarefas/execucao-1");
     expect(history).toHaveTextContent("Concluída40 s");
     expect(api.calls.filter((call) => call.method === "GET").map((call) => call.pathname)).toEqual(["/api/requests/scheduled/agendada-1"]);
+  });
+
+  it("Executar agora roda pela API, mostra a execução aberta e volta à espera quando ela termina", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+    expect(screen.queryByText(/simulad/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
+    expect(screen.getByRole("button", { name: "Executando…" })).toBeDisabled();
+    const history = screen.getByRole("list", { name: /^Execuções/ });
+    expect(within(history).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/user-1/tarefas/execucao-nova-1",
+      "/user-1/tarefas/execucao-1",
+    ]);
+
+    finishRun(api, "execucao-nova-1");
+    await act(() => vi.advanceTimersByTimeAsync(AGENT_REQUEST_POLL_MS));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Aguardando próxima execução"));
+    expect(screen.getByRole("button", { name: "Executar agora" })).toBeEnabled();
+  });
+
+  it("Executar agora com uma execução já aberta diz o motivo e mostra a que está rodando", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+    // Outra aba disparou depois desta leitura.
+    await api.authedFetch("/api/requests/scheduled/agendada-1/runs", { method: "POST", headers: { "Idempotency-Key": "outra-aba" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Já há uma execução em andamento.");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
+  });
+
+  it("a falha ao executar avisa, e a nova tentativa reusa a mesma chave", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+    api.failNext("POST", "/api/requests/scheduled/agendada-1/runs", 500);
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível executar agora.");
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
+
+    const keys = net.authedFetch.mock.calls
+      .filter(([path, init]) => String(path).endsWith("/runs") && (init as RequestInit)?.method === "POST")
+      .map(([, init]) => new Headers((init as RequestInit).headers).get("Idempotency-Key"));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("uma tarefa agendada sem agendamento avisa, sem inventar um", async () => {

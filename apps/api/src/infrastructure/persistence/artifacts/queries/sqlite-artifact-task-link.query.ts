@@ -1,4 +1,4 @@
-import { ACTORS, TASK_ARTIFACT_RELATIONS, TASK_KINDS } from "../../../../domain/sets";
+import { ACTORS, OFF_TASK_LIST_KINDS, TASK_ARTIFACT_RELATIONS, TASK_KINDS } from "../../../../domain/sets";
 import type { ArtifactTaskLink, ArtifactTaskLinkQuery } from "../../../../domain/ports";
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import type { Db } from "../../shared/tx";
@@ -27,7 +27,7 @@ export class SqliteArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
           e.actor AS "actor", e.kind AS "kind", e.started_at AS "startedAt", e.estimated_finish_at AS "estimatedFinishAt"
         FROM task_artifact_relation r
         JOIN tasks e ON e.id = r.task_id
-        WHERE r.artifact_id IN ${sql.in(artifactIds)} AND e.deleted_at IS NULL AND e.kind <> 'step'
+        WHERE r.artifact_id IN ${sql.in(artifactIds)} AND e.deleted_at IS NULL AND e.kind NOT IN ${sql.in(OFF_TASK_LIST_KINDS)}
         ORDER BY r.artifact_id, e.started_at NULLS LAST, e.id`,
       linkRow,
     );

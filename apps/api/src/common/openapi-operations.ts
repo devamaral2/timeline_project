@@ -80,6 +80,7 @@ export const documentedSchemas = {
   UpdateTaskInput: updateTaskInputSchema.omit({ taskId: true }),
   SetTaskSituationInput: setTaskSituationInputSchema,
   CreatedTask: z.object({ taskId: z.string() }),
+  StartedScheduledRun: z.object({ runId: z.string() }),
   CreateScheduledTaskInput: createScheduledTaskInputSchema,
   ScheduledTask: scheduledTaskSchema,
   DailyReadingInput: dailyReadingInputSchema,
@@ -598,6 +599,15 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "A tarefa agendada com o agendamento, o próximo instante devido e as 50 execuções mais recentes, numa resposta só. Só o dono enxerga.",
     success: { status: 200, description: "A tarefa agendada.", schema: "ScheduledTask" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada)." },
+  },
+  "POST /api/requests/scheduled/{taskId}/runs": {
+    tag: "Pedidos ao agente",
+    summary: "Executa agora uma tarefa agendada",
+    description:
+      "Cria uma execução agendada (subtarefa, no projeto da agendada) e roda a instrução pelo mesmo caminho de um pedido ao assistente. O `runId` é lido e cancelado como um pedido (`/api/requests/{runId}`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+    success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
+    errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
+    idempotent: true,
   },
   "PUT /api/requests/local/{sessionId}": {
     tag: "Pedidos ao agente",

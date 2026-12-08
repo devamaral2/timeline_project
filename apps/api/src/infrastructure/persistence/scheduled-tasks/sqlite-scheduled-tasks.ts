@@ -1,9 +1,10 @@
 import { c, rowDecoder, sql } from "@repo/sqlite";
-import type { ScheduledRun, ScheduledTasks } from "../../../api-core/scheduled-tasks/scheduled-tasks";
+import type { ScheduledRun, ScheduledTasks, StartRunResult } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { FINAL_AGENT_STATUSES, SUBTASK_RELATION, type Task } from "../../../domain";
 import { AGENT_STATUSES } from "../../../domain/sets";
 import type { Db } from "../shared/tx";
 import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
+import { startRunIn } from "./scheduled-run";
 
 const countRow = rowDecoder({ total: c.integer });
 const runRow = rowDecoder({
@@ -28,6 +29,11 @@ export class SqliteScheduledTasks implements ScheduledTasks {
       await insertTaskAggregate(tx, task);
       return true;
     });
+  }
+
+  startRun(taskId: string, userId: string): Promise<StartRunResult> {
+    // A transacao do escritor unico: dois disparos ao mesmo tempo nao abrem duas execucoes.
+    return this.db.transaction((tx) => startRunIn(tx, taskId, userId));
   }
 
   async runsOf(taskId: string, limit: number): Promise<ScheduledRun[]> {

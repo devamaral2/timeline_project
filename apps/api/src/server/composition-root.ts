@@ -28,6 +28,8 @@ import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-s
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
+import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
@@ -213,6 +215,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const scheduledTasks = new SqliteScheduledTasks(database);
     const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, requestClock);
     const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
+    const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -352,6 +355,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       // A tarefa agendada (ADR 0035): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       createScheduledTaskRoute(createScheduledTask),
       getScheduledTaskRoute(getScheduledTask),
+      runScheduledTaskRoute(runScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(requestOperations),

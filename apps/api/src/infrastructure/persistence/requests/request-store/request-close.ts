@@ -5,6 +5,7 @@ import { isChatKind } from "../../../../domain/agent-status";
 import { enqueueJobInTransaction } from "../../../jobs/job-context";
 import { taskEntries, tasks, taskTaskRelation } from "../../database/tables";
 import { type Db, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
+import { settleScheduledTask } from "../../scheduled-tasks/scheduled-run";
 import { before, onCloseSituation, OPEN_REQUEST, STOPPED_STATUS, STOPPED_STATUS_OF_STEP, IN_PROGRESS } from "../agent-status-sql";
 import { appendEntry } from "./request-entries";
 import { closedRow, idRow, inTransaction, kindRow } from "./request-sql";
@@ -40,6 +41,7 @@ export async function closeRequest(tx: Tx, requestId: string, status: "completed
     RETURNING id, data, status`, closedRow);
   const [now] = closed.rows;
   if (!now) return false;
+  await settleScheduledTask(tx, requestId);
 
   if (outcome.trace) {
     // O rastro do Hermes carrega texto (o que ele pensou, o que mandou as ferramentas): cada item e um
@@ -119,6 +121,7 @@ export async function cancelRequest(database: Db, requestId: string): Promise<st
       RETURNING id, data, status`, closedRow);
     const [now] = cancelled.rows;
     if (!now) return [];
+    await settleScheduledTask(tx, requestId);
     const ofTurn = turn ? sql`AND s.data->>'turnId' = ${turn.id}` : sql``;
     await tx.execute(sql`
       UPDATE tasks AS s SET status = ${STOPPED_STATUS_OF_STEP}, finished_at = ${NOW}, updated_at = ${NOW}

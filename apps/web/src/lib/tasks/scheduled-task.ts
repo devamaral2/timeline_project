@@ -1,4 +1,4 @@
-import type { AgentTaskStatus, TaskCardDto } from "@repo/contracts";
+import { isOpenAgentStatus, type AgentTaskStatus, type TaskCardDto } from "@repo/contracts";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
 
 /**
@@ -34,7 +34,7 @@ export function scheduledRunStatusName(status: AgentTaskStatus): string {
   return agentStatusNames[status];
 }
 
-/** A execução ainda não terminou. */
+/** A execução ainda não terminou: a mesma regra da API para recusar um segundo disparo. */
 export function isOpenRun(status: AgentTaskStatus): boolean {
-  return status === "preparing" || status === "queued" || status === "starting" || status === "running";
+  return isOpenAgentStatus(status);
 }

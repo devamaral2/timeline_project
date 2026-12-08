@@ -8,13 +8,8 @@ import { scheduledRunStatusName } from "@/lib/tasks/scheduled-task";
 import { momentLabel } from "@/lib/tasks/task-read-model";
 import relations from "./task-relations.module.css";
 
-export interface ScheduledRun extends ScheduledRunDto {
-  /** Criada pelo "Executar agora" da prévia: não existe na API, então não tem detalhe. */
-  simulated?: boolean;
-}
-
 /** A seção "Execuções": as subtarefas da agendada, da mais recente para a mais antiga. */
-export function ScheduledRunsSection({ userId, runs, loading }: { userId: string; runs: ScheduledRun[]; loading: boolean }) {
+export function ScheduledRunsSection({ userId, runs, loading }: { userId: string; runs: ScheduledRunDto[]; loading: boolean }) {
   const ordered = [...runs].sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
 
   return (
@@ -26,11 +21,7 @@ export function ScheduledRunsSection({ userId, runs, loading }: { userId: string
           {ordered.map((run) => (
             <li key={run.id} className={relations.taskRow}>
               <AgentStatusIcon status={run.status} size={20} label={scheduledRunStatusName(run.status)} />
-              {run.simulated ? (
-                <span className={relations.taskBody}><RunText run={run} /></span>
-              ) : (
-                <Link href={`/${userId}/tarefas/${run.id}`} className={relations.taskBody}><RunText run={run} /></Link>
-              )}
+              <Link href={`/${userId}/tarefas/${run.id}`} className={relations.taskBody}><RunText run={run} /></Link>
             </li>
           ))}
         </ul>
@@ -39,20 +30,19 @@ export function ScheduledRunsSection({ userId, runs, loading }: { userId: string
   );
 }
 
-function RunText({ run }: { run: ScheduledRun }) {
+function RunText({ run }: { run: ScheduledRunDto }) {
   return (
     <>
       <span className={relations.taskName}>{run.startedAt ? momentLabel(run.startedAt) : "Sem início"}</span>
       <span className={relations.taskMeta}>
         <span>{scheduledRunStatusName(run.status)}</span>
         {duration(run) ? <span>{duration(run)}</span> : null}
-        {run.simulated ? <span>simulada</span> : null}
       </span>
     </>
   );
 }
 
-function duration(run: ScheduledRun): string | null {
+function duration(run: ScheduledRunDto): string | null {
   if (!run.startedAt || !run.finishedAt) return null;
   const seconds = Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000);
   return seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;

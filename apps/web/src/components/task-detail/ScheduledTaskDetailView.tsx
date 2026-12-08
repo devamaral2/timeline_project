@@ -9,12 +9,13 @@ import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import controls from "@/components/ui/controls.module.css";
-import { ApiRequestError } from "@/lib/api/client-request";
-import { getScheduledTask } from "@/lib/api/scheduled-tasks";
+import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
+import { getScheduledTask, runScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { isOpenRun, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
-import { ScheduledRunsSection, type ScheduledRun } from "./ScheduledRunsSection";
+import { ScheduledRunsSection } from "./ScheduledRunsSection";
 import { ScheduleSection } from "./ScheduleSection";
 import detail from "./task-detail.module.css";
 import styles from "./scheduled-task.module.css";
@@ -27,24 +28,28 @@ interface ScheduledTaskDetailViewProps {
   notice?: string | null;
 }
 
-/** Os tempos da execução simulada: na fila, rodando, concluída. */
-const START_AFTER_MS = 1200;
-const FINISH_AFTER_MS = 6000;
-
 /**
  * O detalhe da tarefa agendada: o status, "Executar agora", o agendamento, o que ela pede à IA e as execuções (as
- * subtarefas). O agendamento e as execuções vêm da API; a execução manual ainda é simulada.
+ * subtarefas). Enquanto há uma execução aberta, a tela relê a tarefa agendada a cada intervalo.
  */
 export function ScheduledTaskDetailView({ userId, task, onPull, notice }: ScheduledTaskDetailViewProps) {
   const now = useNow();
   const { data, problem, reload } = useScheduledTask(task.id);
-  const manual = useSimulatedRuns();
 
   usePullRefresh(() => onPull(reload));
 
-  const runs = [...manual.runs, ...(data?.runs ?? [])];
-  const running = task.status === "running" || runs.some((run) => isOpenRun(run.status));
-  const status: AgentTaskStatus = running ? "running" : manual.runs.length > 0 ? "queued" : (task.status as AgentTaskStatus);
+  const runs = data?.runs ?? [];
+  // A leitura da tarefa agendada é mais nova que a tarefa que abriu a tela.
+  const status = (data?.status ?? task.status) as AgentTaskStatus;
+  const running = status === "running" || runs.some((run) => isOpenRun(run.status));
+  const manual = useRunNow(task.id, reload);
+
+  useEffect(() => {
+    if (!running) return;
+    // Falha numa releitura: a tela mantém o que já mostra e a próxima batida tenta de novo.
+    const timer = setInterval(() => void reload().catch(() => {}), AGENT_REQUEST_POLL_MS);
+    return () => clearInterval(timer);
+  }, [running, reload]);
 
   const lead = (
     <>
@@ -62,11 +67,11 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
         </p>
       </header>
       <div className={styles.run}>
-        <button type="button" className={`${controls.primaryButton} ${styles.runButton}`} disabled={running} onClick={manual.start}>
+        <button type="button" className={`${controls.primaryButton} ${styles.runButton}`} disabled={running || manual.starting} onClick={() => void manual.start()}>
           <Play aria-hidden />
-          {running ? "Executando…" : "Executar agora"}
+          {running || manual.starting ? "Executando…" : "Executar agora"}
         </button>
-        <p className={styles.preview}>Prévia: a execução é simulada. Nada é enviado à IA nem gravado.</p>
+        {manual.error ? <DetailMessage alert>{manual.error}</DetailMessage> : null}
       </div>
     </>
   );
@@ -126,25 +131,32 @@ function useScheduledTask(taskId: string): ScheduledTaskRead & { reload: () => P
   return { ...read, reload };
 }
 
-/** O "Executar agora" da prévia: uma execução que passa por aguardando, em execução e concluída, só na tela. */
-function useSimulatedRuns(): { runs: ScheduledRun[]; start: () => void } {
-  const [runs, setRuns] = useState<ScheduledRun[]>([]);
-  const timers = useRef<number[]>([]);
+/** O "Executar agora": pede a execução e relê. A chave só muda depois de uma resposta, para repetir sem duplicar. */
+function useRunNow(taskId: string, reload: () => Promise<void>) {
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef<string | null>(null);
 
-  useEffect(() => () => {
-    for (const timer of timers.current) window.clearTimeout(timer);
-  }, []);
-
-  function start() {
-    const startedAt = new Date().toISOString();
-    const id = `simulada-${startedAt}`;
-    const update = (patch: Partial<ScheduledRun>) => setRuns((current) => current.map((run) => (run.id === id ? { ...run, ...patch } : run)));
-    setRuns((current) => [{ id, status: "queued", startedAt, simulated: true }, ...current]);
-    timers.current.push(
-      window.setTimeout(() => update({ status: "running" }), START_AFTER_MS),
-      window.setTimeout(() => update({ status: "completed", finishedAt: new Date().toISOString() }), FINISH_AFTER_MS),
-    );
+  async function start() {
+    setStarting(true);
+    setError(null);
+    key.current ??= newIdempotencyKey();
+    try {
+      await runScheduledTask(taskId, { idempotencyKey: key.current });
+      key.current = null;
+    } catch (cause) {
+      if (!(cause instanceof ApiRequestError && cause.kind === "conflict")) {
+        setError("Não foi possível executar agora. Tente de novo.");
+        setStarting(false);
+        return;
+      }
+      key.current = null;
+      setError("Já há uma execução em andamento.");
+    }
+    // A execução já existe: se a releitura falhar, o puxão na tela a traz.
+    await reload().catch(() => {});
+    setStarting(false);
   }
 
-  return { runs, start };
+  return { start, starting, error };
 }
