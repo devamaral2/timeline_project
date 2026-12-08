@@ -1,4 +1,4 @@
-import { isChatKind, type Artifact, type ProjectRef, type Task, type Recurrence } from "../../domain";
+import { isChatKind, isScheduledRunKind,type Artifact, type ProjectRef, type Task, type Recurrence } from "../../domain";
 import type { TaskCard, TaskRequestLink } from "../../domain/ports";
 import type { ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
@@ -89,7 +89,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     ...(isHermesChat(task) ? { hermes: true as const } : {}),
     ...(isLocalChat(task) ? { local: true as const } : {}),
     ...(scheduled ? { schedule: scheduled.schedule } : {}),
-    ...(task.kind === "cron_run" ? { attempt: attemptOf(task.data) } : {}),
+    ...(isScheduledRunKind(task.kind) ? { attempt: attemptOf(task.data) } : {}),
   };
 }
 

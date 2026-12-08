@@ -1,6 +1,6 @@
 import { Logger } from "../../common/logger";
 import type { ModelSelection } from "@repo/contracts";
-import { isChatKind } from "../../domain";
+import { isChatKind, isScheduledRunKind } from "../../domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";
 import type { CandidateQuery } from "./request-candidates";
 import type { ConversationActions } from "./conversation-actions";
@@ -66,6 +66,14 @@ export class RequestDispatcher {
     if (request.forceFallback) {
       this.logger.log(`request=${requestId} fallback pedido pelo prefixo; JEV de entrada pulado, direto ao Hermes`);
       await this.store.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: "forced" });
+      return;
+    }
+
+    // Uma tentativa anterior do job ja criou a tarefa agendada deste turno e caiu antes de responder: so falta fechar,
+    // seja qual for o destino que o roteador escolheria agora.
+    const created = await this.options.schedule?.created(request);
+    if (created) {
+      await this.answerSchedule(request, { answers: {}, uncertain: [], route: "schedule" }, created);
       return;
     }
 
@@ -154,7 +162,7 @@ export class RequestDispatcher {
    */
   private routesOf(request: RequestRecord): readonly DispatchRoute[] {
     const onConversation = this.options.conversation !== undefined && isChatKind(request.kind);
-    const schedules = this.options.schedule !== undefined && request.kind !== "cron_run";
+    const schedules = this.options.schedule !== undefined && !isScheduledRunKind(request.kind);
     return DISPATCH_ROUTES.filter((name) => {
       if (name === "schedule") return schedules;
       return onConversation || !isConversationRoute(name);
@@ -172,15 +180,14 @@ export class RequestDispatcher {
   /** A resposta do agendamento encerra o turno em texto, como as acoes da conversa: sem passo, Hermes ou modelo. */
   private async answerSchedule(request: RequestRecord, record: DispatchRecord, reply: SchedulingReply): Promise<void> {
     this.logDispatch(request.id, record, reply.awaitsReply ? "agendamento: pergunta" : "agendamento");
-    await this.store.beginSteps(request, [], { ...record, ...(reply.awaitsReply ? { awaitsReply: true } : {}) });
-    await this.store.finish(request.id, "completed", { ...(request.turnId ? { turnId: request.turnId } : {}), message: reply.message });
+    await this.store.answer(request, { ...record, ...(reply.awaitsReply ? { awaitsReply: true } : {}) }, reply.message);
   }
 
   /**
    * O pedido e sobre a propria conversa: a API faz o que ele pede, chamando os casos de uso das ferramentas, e o turno
    * termina com a resposta em texto. Vem antes de gravar o despacho: se a acao falha, o job tenta de novo com o pedido
-   * ainda `preparing` (as duas sao idempotentes). O despacho entra sem passo nenhum e o turno fecha na hora; o fim do
-   * turno le "Pular revisao" ja desligada e deixa `to_review`.
+   * ainda `preparing` (as duas sao idempotentes). O despacho entra sem passo nenhum e o turno fecha na mesma gravacao;
+   * o fim do turno le "Pular revisao" ja desligada e deixa `to_review`.
    */
   private async actOnConversation(request: RequestRecord, record: DispatchRecord, route: ConversationRoute): Promise<void> {
     const actions = this.options.conversation;
@@ -189,8 +196,7 @@ export class RequestDispatcher {
       ? await actions.setProject(request.id, request.userId, request.prompt)
       : await actions.sendToReview(request.id, request.userId);
     this.logDispatch(request.id, record, `conversa: ${route}`);
-    await this.store.beginSteps(request, [], record);
-    await this.store.finish(request.id, "completed", { ...(request.turnId ? { turnId: request.turnId } : {}), message });
+    await this.store.answer(request, record, message);
   }
 
   /**

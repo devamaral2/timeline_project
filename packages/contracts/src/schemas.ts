@@ -343,9 +343,9 @@ export const scheduleSchema = z.object({
   date: z.string().max(10),
   time: z.string().max(5),
   frequency: z.enum(["hourly", "daily", "weekly", "monthly"]),
-  interval: z.number(),
+  interval: z.number().int(),
   weekdays: z.number().int(),
-  monthDay: z.number(),
+  monthDay: z.number().int(),
   expression: z.string().max(500),
   timeZone: z.string().max(100),
 }).strict();

@@ -1,6 +1,5 @@
-import {
-  MAX_ACTIVE_SCHEDULED_TASKS, parseScheduledTaskInput, scheduledLimitError,
-} from "../../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { MAX_ACTIVE_SCHEDULED_TASKS } from "@repo/contracts";
+import { parseScheduledTaskInput, scheduledLimitError } from "../../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import type { ScheduledTasks } from "../../api-core/scheduled-tasks/scheduled-tasks";
 import { TaskNotFoundError } from "../../domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";

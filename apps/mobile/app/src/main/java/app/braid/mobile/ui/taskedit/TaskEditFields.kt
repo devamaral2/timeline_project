@@ -230,7 +230,6 @@ private fun ChoiceChip(
 internal fun TitleField(
     value: String,
     error: String?,
-    placeholder: String = "Título da tarefa",
     onChange: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -238,7 +237,7 @@ internal fun TitleField(
             value = value,
             onChange = onChange,
             label = "Título",
-            placeholder = placeholder,
+            placeholder = "Título da tarefa",
             invalid = error != null,
             textStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Normal, lineHeight = 36.sp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),

@@ -1,6 +1,6 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
-import { hermesSessionId, HermesRunInterruptedError, type HermesChat } from "../../infrastructure/hermes/hermes.client";
+import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
+import { hermesSessionId, HermesRunInterruptedError, isNotDelivered, type HermesChat } from "../../infrastructure/hermes/hermes.client";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { conversationNote, SCHEDULED_RUN_NOTE } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
@@ -39,6 +39,11 @@ export class HermesTurnWorker {
     }
     const hermes = this.hermes;
     await this.store.markRunning(request);
+    // O que o Hermes grava pelo MCP nao fica ligado a execucao: ela e marcada antes de o turno sair, para valer mesmo
+    // que o processo caia no meio, e a marca so volta atras se ele comprovadamente nao chegou (ADR 0036).
+    const scheduledRun = isScheduledRunKind(request.kind);
+    const markedBefore = request.mayHaveActed === true;
+    if (scheduledRun) await this.store.setMayHaveActed(request.id, true);
 
     // Cada mudanca e uma escrita no banco: so uma por intervalo; o fim grava o rastro completo.
     let lastWrite = 0;
@@ -48,7 +53,7 @@ export class HermesTurnWorker {
       const reply = await hermes.chat({
         text: request.prompt,
         ...(isChatKind(request.kind) ? { context: conversationNote(request.id) } : {}),
-        ...(request.kind === "cron_run" ? { context: SCHEDULED_RUN_NOTE } : {}),
+        ...(scheduledRun ? { context: SCHEDULED_RUN_NOTE } : {}),
         sessionId: hermesSessionId(request.userId, isChatKind(request.kind) ? request.id : request.sessionId ?? request.id),
         signal: context.signal,
         onTrace: (trace) => {
@@ -63,6 +68,8 @@ export class HermesTurnWorker {
       await this.store.finish(request.id, "completed", { turnId: request.turnId, message: reply.text, trace: reply.trace });
     } catch (error) {
       await writes;
+      // A marca de uma tentativa anterior do job continua: so a desta, que nao chegou, sai.
+      if (scheduledRun && !markedBefore && isNotDelivered(error)) await this.store.setMayHaveActed(request.id, false);
       // Cancelado ou ainda com tentativa na fila: quem decide o fim do pedido nao e esta execucao.
       if (context.signal.aborted || isRetryableJobError(error)) throw error;
       // O Hermes devolveu a execucao como cancelada ou interrompida: o pedido nao falhou, foi interrompido.

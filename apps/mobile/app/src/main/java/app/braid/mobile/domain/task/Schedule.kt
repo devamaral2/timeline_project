@@ -27,7 +27,7 @@ data class Schedule(
     val mode: ScheduleMode,
     /** `YYYY-MM-DD`: o dia da execução única, ou desde quando a repetição conta. */
     val date: String,
-    /** `HH:MM`. Na repetição por hora, dá o minuto e a primeira hora do dia. */
+    /** `HH:MM`. Na repetição por hora, é com a data o ponto de onde as horas contam, atravessando os dias. */
     val time: String,
     val frequency: ScheduleFrequency,
     val interval: Int,

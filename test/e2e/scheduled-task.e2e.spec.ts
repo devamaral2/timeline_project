@@ -4,6 +4,26 @@ import { webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
+test("the example text of the name fits a 375px screen", { tag: "@mobile-only" }, async ({ page, owner }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(webUrl(`/${owner.id}/tarefas/nova`));
+  await page.getByRole("combobox", { name: "Tipo" }).click();
+  await page.getByRole("option", { name: "Agendada" }).click();
+  await expect(page.getByRole("textbox", { name: "Instrução" })).toBeVisible();
+
+  // Quanto o texto passa do espaço do campo: o campo corta o que sobra sem mudar de tamanho.
+  const overflow = await page.getByRole("textbox", { name: "Título" }).evaluate(async (input: HTMLInputElement) => {
+    await document.fonts.ready;
+    const style = getComputedStyle(input);
+    const context = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    context.letterSpacing = style.letterSpacing;
+    const room = input.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    return context.measureText(input.placeholder).width - room;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("a scheduled task is created on the form, run now, edited and deleted with its run", async ({ page, owner }) => {
   // Cinco telas diferentes do `next dev` e uma execução até o fim.
   test.slow();

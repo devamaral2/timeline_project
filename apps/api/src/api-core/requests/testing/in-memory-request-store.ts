@@ -271,6 +271,18 @@ export class InMemoryRequestStore implements RequestStore {
     this.finalized.push({ kind: entity.kind, id: entity.id, links: [...links] });
   }
 
+  async answer(ref: TurnRef, dispatch: DispatchRecord, message: string): Promise<void> {
+    await this.beginSteps(ref, [], dispatch);
+    await this.finish(ref.id, "completed", { ...(ref.turnId ? { turnId: ref.turnId } : {}), message });
+  }
+
+  async setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void> {
+    const request = this.requests.get(requestId);
+    if (!request) return;
+    if (mayHaveActed) request.mayHaveActed = true;
+    else delete request.mayHaveActed;
+  }
+
   async finish(requestId: string, status: "completed" | "failed" | "interrupted", outcome: RequestOutcome): Promise<void> {
     const request = this.requests.get(requestId);
     if (!request || !canTransitionAgentStatus(request.status, status)) return;

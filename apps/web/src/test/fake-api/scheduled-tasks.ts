@@ -1,4 +1,4 @@
-import { isOpenAgentStatus, SCHEDULED_LIMIT_CODE, type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
+import { isOpenAgentStatus, MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE,type AgentTaskStatus, type CreateScheduledTaskInput, type ScheduledTaskDto, type TaskDto } from "@repo/contracts";
 import { createScheduledTaskInputSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { z } from "zod";
@@ -11,12 +11,11 @@ import { taskFixture, toCard } from "./tasks";
  * tarefa mora na mesma coleção das outras (`tasks`), e as execuções são as `cron_run` subtarefas dela.
  */
 
-const MAX_ACTIVE = 20;
 const ENDED = ["completed", "interrupted", "failed", "cancelled", "rolled_back"];
 const LIMIT: FakeResult = { status: 409, code: SCHEDULED_LIMIT_CODE };
 
 const atLimit = (tasks: Map<string, TaskDto>) =>
-  [...tasks.values()].filter((task) => task.kind === "cron" && !ENDED.includes(task.status ?? "")).length >= MAX_ACTIVE;
+  [...tasks.values()].filter((task) => task.kind === "cron" && !ENDED.includes(task.status ?? "")).length >= MAX_ACTIVE_SCHEDULED_TASKS;
 
 /** Edita por inteiro: o agendamento diferente é validado e faz a encerrada voltar a aguardar. */
 function update(request: FakeRequest, store: FakeStore): FakeResult {
@@ -86,7 +85,8 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
       const run = tasks.get(id);
       return run?.kind === "cron_run" ? [run] : [];
     })
-    .sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt))
+    // A ordem da API: o início (ou a criação), e o id no empate.
+    .sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt) || b.id.localeCompare(a.id))
     .slice(0, 50)
     .map((run) => ({ id: run.id, status: run.status, attempt: run.attempt ?? 1, startedAt: run.startedAt, finishedAt: run.finishedAt }));
   const body = {

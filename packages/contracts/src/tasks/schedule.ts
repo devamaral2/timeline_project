@@ -14,7 +14,7 @@ export interface Schedule {
   mode: ScheduleMode;
   /** `YYYY-MM-DD`: o dia da execucao unica, ou desde quando a repeticao conta. */
   date: string;
-  /** `HH:MM`. Na repeticao por hora, da o minuto e a primeira hora do dia. */
+  /** `HH:MM`. Na repeticao por hora, e com a data o ponto de onde as horas contam, atravessando os dias. */
   time: string;
   frequency: ScheduleFrequency;
   interval: number;
@@ -26,6 +26,9 @@ export interface Schedule {
   /** Nome IANA do fuso em que a data, a hora e a expressao valem. */
   timeZone: string;
 }
+
+/** Quantas tarefas agendadas uma pessoa pode ter ativas (fora dos status finais). */
+export const MAX_ACTIVE_SCHEDULED_TASKS = 20;
 
 /**
  * O `code` do 409 de quem ja tem o maximo de tarefas agendadas ativas. Distingue essa recusa dos outros conflitos, como

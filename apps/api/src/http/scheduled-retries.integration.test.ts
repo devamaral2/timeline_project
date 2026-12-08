@@ -50,9 +50,10 @@ async function startAndDieAfterTheStep(iso: string): Promise<void> {
   await api.drain();
 }
 
-/** As proximas execucoes falham: fora dos agentes, o pedido vai ao Hermes, que responde com falha. */
+/** As proximas execucoes falham: fora dos agentes, o pedido vai ao Hermes, que recusa o turno sem recebe-lo. */
 const failFromNowOn = () => {
   api.ai.route = "none";
+  api.ai.hermes = "refused";
 };
 
 describe("quando a execução falha", () => {
@@ -179,15 +180,19 @@ describe("não há nova tentativa", () => {
     await expectNoRetry(userId, taskId);
   });
 
-  test("quando a anterior foi interrompida depois de entregue ao Hermes", async () => {
+  test.each([
+    ["a interrompeu", "interrupted", "interrupted"],
+    ["respondeu com falha", "failed", "failed"],
+    ["sumiu sem dizer como acabou", "lost", "failed"],
+  ] as const)("quando o Hermes recebeu a anterior e %s: ele pode ter agido", async (_what, hermes, status) => {
     const userId = newUser();
     const taskId = await api.created(userId);
     api.ai.route = "none";
-    api.ai.hermes = "interrupted";
+    api.ai.hermes = hermes;
 
     await fireAt("2099-03-02T10:00:00.000Z");
 
-    expect((await api.scheduled(userId, taskId)).runs).toMatchObject([{ status: "interrupted" }]);
+    expect((await api.scheduled(userId, taskId)).runs).toMatchObject([{ status }]);
     await expectNoRetry(userId, taskId);
   });
 
@@ -226,6 +231,25 @@ describe("a de uma única vez", () => {
     const done = await api.scheduled(userId, taskId);
     expect(done.status).toBe("failed");
     expect(done.runs).toHaveLength(4);
+  });
+
+  test.each([
+    ["com vaga no teto de 20, é tentada de novo e volta a aguardar", 19, "queued", 3],
+    ["com o teto de 20 cheio, não é tentada de novo e segue encerrada", 20, "failed", 2],
+  ] as const)("já encerrada, o \"Executar agora\" que falha, %s", async (_what, others, status, total) => {
+    const userId = newUser();
+    const taskId = await once(userId);
+    await fireAt("2099-03-02T10:00:00.000Z");
+    expect(await api.scheduled(userId, taskId)).toMatchObject({ status: "completed" });
+    for (let index = 0; index < others; index += 1) await api.created(userId);
+    failFromNowOn();
+
+    await api.started(userId, taskId);
+    await api.drain();
+
+    expect(await api.scheduled(userId, taskId)).toMatchObject({ status });
+    await fireAt("2099-03-02T10:05:00.000Z");
+    expect((await api.scheduled(userId, taskId)).runs).toHaveLength(total);
   });
 
   test("termina como concluída quando uma nova tentativa dá certo", async () => {

@@ -62,6 +62,25 @@ test("every N hours keeps the minute and repeats within the day", () => {
   expect(runs({ frequency: "hourly", interval: 6, time: "01:30" })).toEqual(["7/12 13:30", "7/12 19:30", "8/12 01:30"]);
 });
 
+test("every N hours counts continuously across days, from the date and time of the schedule", () => {
+  // De 5 em 5 horas a partir das 07:00 de hoje: depois das 22:00 vem as 03:00, e nao as 02:00.
+  expect(runs({ frequency: "hourly", interval: 5, time: "07:00" }, 5)).toEqual([
+    "7/12 12:00", "7/12 17:00", "7/12 22:00", "8/12 03:00", "8/12 08:00",
+  ]);
+  // De 23 em 23 horas ha um intervalo so de 23, nunca 00:00 e 23:00 no mesmo dia.
+  expect(runs({ frequency: "hourly", interval: 23, time: "00:00" })).toEqual(["7/12 23:00", "8/12 22:00", "9/12 21:00"]);
+  // A ancora fica no passado: a conta segue dela, e nao recomeca hoje. De 1/12 07:00 sao 150 horas ate hoje as 13:00.
+  expect(runs({ frequency: "hourly", interval: 5, time: "07:00", date: "2026-12-01" })).toEqual([
+    "7/12 13:00", "7/12 18:00", "7/12 23:00",
+  ]);
+});
+
+test("every N hours does not start before its anchor, like the other repetitions", () => {
+  expect(runs({ frequency: "hourly", interval: 5, time: "14:00", date: "2027-03-10" })).toEqual([
+    "10/3 14:00", "10/3 19:00", "11/3 00:00",
+  ]);
+});
+
 test("a weekly schedule follows the chosen days and skips weeks", () => {
   // Segunda e quinta, semana sim, semana nao.
   expect(runs({ frequency: "weekly", weekdays: 0b0010010, interval: 2 })).toEqual(["10/12 07:00", "21/12 07:00", "24/12 07:00"]);

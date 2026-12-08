@@ -53,6 +53,13 @@ describe("o detalhe de uma execução agendada", () => {
     expect(screen.queryByRole("button", { name: /Cancelar/ })).not.toBeInTheDocument();
   });
 
+  it("dá nome ao tipo no lugar do código", async () => {
+    show({ status: "completed" });
+
+    expect(await screen.findByText("execução da cron")).toBeInTheDocument();
+    expect(screen.queryByText("cron_run")).not.toBeInTheDocument();
+  });
+
   it("diz qual tentativa a execução é", async () => {
     show({ status: "failed" }, { ...run, attempt: 3 });
 

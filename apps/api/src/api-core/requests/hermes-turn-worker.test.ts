@@ -1,6 +1,6 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { expect, test, vi } from "vitest";
-import { HermesRequestError, HermesRunInterruptedError, type HermesChatInput } from "../../infrastructure/hermes/hermes.client";
+import { HermesRequestError, HermesRunInterruptedError, notDelivered, type HermesChatInput } from "../../infrastructure/hermes/hermes.client";
 import { RetryableJobError } from "../../infrastructure/jobs/jobs.service";
 import { HERMES_OFF_MESSAGE, HermesTurnWorker } from "./hermes-turn-worker";
 import { toRequestDto } from "./request-view";
@@ -117,6 +117,43 @@ test("a execucao que o Hermes devolve como interrompida deixa o pedido interromp
   const broken = setup(async () => { throw new HermesRequestError("Hermes run failed"); });
   await expect(broken.run()).rejects.toBeInstanceOf(HermesRequestError);
   expect(broken.store.require("01NEXT").status).toBe("failed");
+});
+
+test("a execucao agendada fica marcada como podendo ter agido antes de o turno sair, a menos que ele nao chegue", async () => {
+  // O Hermes age por fora do registro da execucao: e a marca que impede a nova tentativa (ADR 0036).
+  const asScheduledRun = (setupResult: ReturnType<typeof setup>) => {
+    setupResult.store.require("01NEXT").kind = "cron_run";
+    return setupResult;
+  };
+  const mark = (setupResult: ReturnType<typeof setup>) => setupResult.store.require("01NEXT").mayHaveActed ?? false;
+
+  let whileWorking: boolean | undefined;
+  const answered = asScheduledRun(setup(async () => {
+    whileWorking = mark(answered);
+    return { text: "ok", trace: trace("done") };
+  }));
+  await answered.run();
+  expect(whileWorking).toBe(true);
+  expect(mark(answered)).toBe(true);
+
+  const lost = asScheduledRun(setup(async () => { throw new HermesRequestError("Lost the connection to Hermes"); }));
+  await expect(lost.run()).rejects.toBeInstanceOf(HermesRequestError);
+  expect(mark(lost)).toBe(true);
+
+  const refused = asScheduledRun(setup(async () => { throw notDelivered(new HermesRequestError("Hermes responded 400")); }));
+  await expect(refused.run()).rejects.toBeInstanceOf(HermesRequestError);
+  expect(mark(refused)).toBe(false);
+
+  // Uma tentativa anterior do job pode ter entregue: a recusa desta nao apaga a marca dela.
+  const again = asScheduledRun(setup(async () => { throw notDelivered(new RetryableJobError("503")); }));
+  again.store.require("01NEXT").mayHaveActed = true;
+  await expect(again.run()).rejects.toBeInstanceOf(RetryableJobError);
+  expect(mark(again)).toBe(true);
+
+  // Fora de uma execucao agendada nada e marcado.
+  const chat = setup(async () => ({ text: "ok", trace: trace("done") }));
+  await chat.run();
+  expect(mark(chat)).toBe(false);
 });
 
 test("erro que a fila ainda vai tentar de novo nao encerra o pedido", async () => {

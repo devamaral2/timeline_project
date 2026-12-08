@@ -94,6 +94,19 @@ test("numa execucao agendada o modelo nao recebe a ferramenta de agendar; nos de
   expect(request?.withheldTools).toBeUndefined();
 });
 
+test("a execucao agendada em que o modelo vai agir fica marcada, e continua marcada se o turno falhar", async () => {
+  // O que o modelo grava pelo MCP nao fica ligado a execucao: e a marca que impede a nova tentativa (ADR 0036).
+  const { store, run } = setup(async (input) => {
+    await input.onActing?.();
+    throw new ModelRequestError("O modelo demorou demais para responder.");
+  });
+  store.require("01NEXT").kind = "cron_run";
+
+  await expect(run()).rejects.toBeInstanceOf(ModelRequestError);
+
+  expect(store.require("01NEXT")).toMatchObject({ status: "failed", mayHaveActed: true });
+});
+
 test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {
   const { store, run } = setup();
   await run();

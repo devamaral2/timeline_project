@@ -143,6 +143,8 @@ export interface RequestRecord {
   answerThought?: string;
   /** O rastro gravado quando o pedido terminou (rota do Hermes). */
   trace?: AgentTraceDto;
+  /** So na execucao agendada: ela pode ter agido por fora do registro dela (ADR 0036); ver `setMayHaveActed`. */
+  mayHaveActed?: boolean;
 }
 
 /** A entidade da tela de detalhe: o id e o retrato completo que o agente de edicao recebe. */
@@ -320,8 +322,19 @@ export interface RequestStore {
   markStarting(request: TurnRef): Promise<void>;
   /** O worker fez a primeira chamada ao executor: `queued` ou `starting` viram `running`. Quem ja esta `running` continua. */
   markRunning(request: TurnRef): Promise<void>;
+  /**
+   * Marca (ou desmarca) a execucao agendada que pode ter agido por fora do registro dela: o turno saiu para o Hermes,
+   * ou o modo modelo vai rodar uma ferramenta que grava. A marcada nao e tentada de novo (ADR 0036).
+   */
+  setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void>;
   /** Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running`. */
   beginSteps(request: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void>;
+  /**
+   * O servidor responde ele mesmo, sem passo: grava o despacho e encerra o turno como `completed` com a mensagem, numa
+   * transacao so. Uma queda antes dela deixa o pedido como estava, para o job tentar de novo; nunca em `running` sem
+   * ninguem para fecha-lo.
+   */
+  answer(request: TurnRef, dispatch: DispatchRecord, message: string): Promise<void>;
   markStepRunning(stepId: string): Promise<void>;
   /** Acrescenta ao passo o que o modelo pensou numa chamada. Vale assim que a chamada volta, com o passo em curso. */
   recordThought(stepId: string, thought: StepThought): Promise<void>;

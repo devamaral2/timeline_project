@@ -1,9 +1,9 @@
-import { SCHEDULED_LIMIT_CODE } from "@repo/contracts";
+import { MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE } from "@repo/contracts";
 import { ApiRequestError } from "@/lib/api/client-request";
 
 /** A frase de cada recusa da API ao gravar a tarefa agendada. */
 
-const LIMIT_MESSAGE = "Você já tem 20 tarefas agendadas ativas, o máximo permitido.";
+const LIMIT_MESSAGE = `Você já tem ${MAX_ACTIVE_SCHEDULED_TASKS} tarefas agendadas ativas, o máximo permitido.`;
 const PENDING_MESSAGE = "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes.";
 const REFUSED_MESSAGE = "A API recusou alguma entrada. Confira os campos e tente de novo.";
 const GONE_MESSAGE = "Esta tarefa já não existe. Ela foi apagada em outro lugar.";

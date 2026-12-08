@@ -19,7 +19,7 @@ import type {
 import type { ProjectRef, ReviewChoice, Situation } from "../../../domain";
 import type { Db } from "@repo/sqlite";
 import { cancelRequest, closeRequest, completeVoice } from "./request-store/request-close";
-import { beginSteps, handToHermes, handToModel, markRunning, markStarting } from "./request-store/request-dispatch";
+import { beginSteps, handToHermes, handToModel, markRunning, markStarting, setMayHaveActed } from "./request-store/request-dispatch";
 import { readEntities } from "./request-store/request-entities";
 import { findRequest, listRequests, priorTurnsOf, readSteps, sessionTurnsOf, turnsOfRequest } from "./request-store/request-reads";
 import { retitle, setProject, setReviewChoice } from "./request-store/request-settings";
@@ -101,8 +101,20 @@ export class SqliteRequestStore implements RequestStore {
     return markRunning(this.database, ref);
   }
 
+  setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void> {
+    return setMayHaveActed(this.database, requestId, mayHaveActed);
+  }
+
   beginSteps(ref: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void> {
     return beginSteps(this.database, ref, steps, dispatch);
+  }
+
+  async answer(ref: TurnRef, dispatch: DispatchRecord, message: string): Promise<void> {
+    await inTransaction(this.database, undefined, async (tx) => {
+      await beginSteps(this.database, ref, [], dispatch, tx);
+      const outcome = { ...(ref.turnId ? { turnId: ref.turnId } : {}), message };
+      await closeRequest(tx, ref.id, "completed", outcome, this.clock());
+    });
   }
 
   handToHermes(ref: TurnRef, dispatch: DispatchRecord): Promise<void> {

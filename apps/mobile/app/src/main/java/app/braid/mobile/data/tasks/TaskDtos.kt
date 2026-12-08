@@ -62,26 +62,25 @@ data class TaskCardDto(
     val schedule: ScheduleDto? = null,
 )
 
-/** `scheduleSchema`. [interval] e [monthDay] são `number` no contrato, por isso chegam como [Double]. */
+/** `scheduleSchema`, na leitura e no corpo da criação e da edição. */
 @Serializable
 data class ScheduleDto(
     val mode: String,
     val date: String,
     val time: String,
     val frequency: String,
-    val interval: Double,
+    val interval: Int,
     val weekdays: Int,
-    val monthDay: Double,
+    val monthDay: Int,
     val expression: String,
     val timeZone: String,
 )
 
-/** Um modo, uma frequência ou um número que este app não entende não derruba a leitura: a tarefa fica sem a regra. */
+/** Um modo ou uma frequência que este app não entende não derruba a leitura: a tarefa fica sem a regra. */
 fun ScheduleDto.toDomain(): Schedule? {
     val knownMode = ScheduleMode.entries.firstOrNull { it.code == mode } ?: return null
     val knownFrequency = ScheduleFrequency.entries.firstOrNull { it.code == frequency } ?: return null
-    if (interval % 1 != 0.0 || monthDay % 1 != 0.0) return null
-    return Schedule(knownMode, date, time, knownFrequency, interval.toInt(), weekdays, monthDay.toInt(), expression, timeZone)
+    return Schedule(knownMode, date, time, knownFrequency, interval, weekdays, monthDay, expression, timeZone)
 }
 
 @Serializable

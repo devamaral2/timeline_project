@@ -65,6 +65,8 @@ const MIGRATED = [
   "create-scheduled-task",
   "get-scheduled-task",
   "run-scheduled-task",
+  "update-scheduled-task",
+  "delete-scheduled-task",
 ];
 
 test("does not retain the old feature aggregators or artificial HTTP areas", () => {

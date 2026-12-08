@@ -13,13 +13,19 @@ import {
   taskCardSchema,
   taskSchema,
 } from "../../../packages/contracts/src/schemas";
-import { SCHEDULED_LIMIT_CODE, SCHEDULED_RUN_MAX_ATTEMPTS } from "../../../packages/contracts/src/tasks/schedule";
+import {
+  MAX_ACTIVE_SCHEDULED_TASKS,
+  SCHEDULED_LIMIT_CODE,
+  SCHEDULED_RUN_MAX_ATTEMPTS,
+} from "../../../packages/contracts/src/tasks/schedule";
 import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
 import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
+import { taskKindCode } from "../../../apps/web/src/lib/tasks/task-facets";
 import {
   editedSchedule,
+  runDurationLabel,
   scheduledRunAttemptLabel,
   scheduledRunStatusName,
   scheduledTaskStatusName,
@@ -64,6 +70,10 @@ const ruleCases = [
   ruleCase("a cada 3 dias", { interval: 3 }),
   ruleCase("a cada hora", { frequency: "hourly", time: "00:15" }),
   ruleCase("a cada 5 horas", { frequency: "hourly", interval: 5, time: "07:30" }),
+  // As horas contam sem parar a partir da data e da hora, atravessando os dias.
+  ruleCase("a cada 5 horas na virada do dia", { frequency: "hourly", interval: 5, time: "07:00" }, "2026-09-15T00:00:00.000Z"),
+  ruleCase("a cada 23 horas", { frequency: "hourly", interval: 23, time: "00:00" }),
+  ruleCase("a cada 5 horas, no dia da data", { frequency: "hourly", interval: 5, time: "14:00", date: "2027-03-10" }),
   ruleCase("dias úteis", { frequency: "weekly" }),
   ruleCase("fim de semana", { frequency: "weekly", weekdays: 0b1000001 }),
   ruleCase("a cada 2 semanas", { frequency: "weekly", weekdays: 0b0001010, interval: 2, date: "2026-09-09" }),
@@ -87,7 +97,6 @@ const ruleCases = [
   ruleCase("hora inválida", { time: "24:00" }),
   ruleCase("data que não existe", { date: "2026-02-30" }),
   ruleCase("intervalo zero", { interval: 0 }),
-  ruleCase("intervalo quebrado", { interval: 1.5 }),
   ruleCase("intervalo acima do teto", { frequency: "hourly", interval: 24 }),
   ruleCase("semana sem dia", { frequency: "weekly", weekdays: 0 }),
   ruleCase("dia do mês fora", { frequency: "monthly", monthDay: 32 }),
@@ -130,6 +139,18 @@ const attemptCases = Array.from({ length: SCHEDULED_RUN_MAX_ATTEMPTS }, (_, inde
   label: scheduledRunAttemptLabel(index + 1),
 }));
 
+/** Quanto uma execução durou, em torno das viradas de arredondamento, e a que não começou ou não terminou. */
+const durationCases = [
+  ...[0, 41_600, 59_499, 59_500, 60_000, 90_000, 190_000, 3_600_000]
+    .map((elapsed) => [NOW, new Date(Date.parse(NOW) + elapsed).toISOString()] as const),
+  [NOW, null] as const,
+  [null, NOW] as const,
+].map(([startedAt, finishedAt]) => ({
+  startedAt,
+  finishedAt,
+  label: runDurationLabel(startedAt ?? undefined, finishedAt ?? undefined),
+}));
+
 const refusal = (kind: ApiFailureKind, status: number, code?: string) =>
   new ApiRequestError(kind, status, "POST", "/api/requests/scheduled", code);
 
@@ -151,6 +172,9 @@ const failureCases = (
   create: scheduledTaskFailure(cause, "create"),
   edit: scheduledTaskFailure(cause, "edit"),
 }));
+
+/** O que o detalhe escreve como tipo da agendada e da execução. */
+const KIND_CODES = (["cron", "cron_run"] as const).map((kind) => ({ kind, code: taskKindCode(kind) }));
 
 const STATUS_NAMES = agentTaskStatusSchema.options.map((status) => ({
   status,
@@ -210,11 +234,18 @@ const scheduledRunTask = task({
   attempt: 2,
 });
 
-/** As execuções fora de ordem de propósito: a tela as mostra da mais recente para a mais antiga. */
+const FAILED_RUN = {
+  id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z",
+};
+
+/**
+ * Como a API as manda, da mais nova para a mais antiga; a que não tem começo entra pela criação. As telas não as
+ * reordenam.
+ */
 const runs = [
-  { id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z" },
   { id: "run-new", status: "completed", attempt: 2, startedAt: "2026-09-14T10:00:00.000Z", finishedAt: "2026-09-14T10:00:42.000Z" },
   { id: "run-nostart", status: "cancelled", attempt: 1 },
+  FAILED_RUN,
 ];
 
 const OPEN_RUN = { id: "run-open", status: "running", attempt: 1, startedAt: "2026-09-14T14:59:00.000Z" };
@@ -257,6 +288,7 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
   return {
     "schedule-rule": { cases: ruleCases },
     "schedule-status-names": { names: STATUS_NAMES },
+    "schedule-kind-codes": { cases: KIND_CODES },
     "schedule-cards": { now: NOW, cards, when: cards.map((item) => ({ id: item.id, when: cardWhenLabel(item, new Date(NOW)) })) },
     "task-detail-scheduled": scheduledTask,
     "task-detail-scheduled-run": scheduledRunTask,
@@ -266,11 +298,12 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     // A de uma única vez que já disparou: sem próximo horário.
     "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),
     // A de uma única vez que falhou e aguarda a nova tentativa: na fila e sem próximo horário.
-    "scheduled-task-retrying": scheduled({ status: "queued", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [runs[0]] }),
+    "scheduled-task-retrying": scheduled({ status: "queued", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [FAILED_RUN] }),
     "task-detail-scheduled-ended": task({ ...scheduledTask, status: "completed", schedule: { ...base, mode: "once" } }),
     "schedule-defaults": { cases: defaultCases },
     "schedule-edits": { cases: editCases },
     "schedule-attempts": { cases: attemptCases },
+    "schedule-durations": { cases: durationCases },
     "scheduled-failures": { cases: failureCases },
     // O corpo da criação e o da edição de uma tarefa agendada, como o contrato o aceita.
     "scheduled-task-create-body": createScheduledTaskInputSchema.parse({
@@ -286,7 +319,10 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     }),
     "scheduled-task-created": { taskId: "task-new" },
     // As recusas 409: o teto de tarefas ativas traz o `code`; o envio ainda em andamento, não.
-    "scheduled-limit-conflict": { error: "Você já tem 20 tarefas agendadas ativas, o máximo permitido.", code: SCHEDULED_LIMIT_CODE },
+    "scheduled-limit-conflict": {
+      error: `Você já tem ${MAX_ACTIVE_SCHEDULED_TASKS} tarefas agendadas ativas, o máximo permitido.`,
+      code: SCHEDULED_LIMIT_CODE,
+    },
     "scheduled-pending-conflict": { error: "Este envio ainda está em andamento." },
     "task-list-scheduled-waiting": [card({ id: "task-cron", name: "Resumo da manhã", status: "queued", schedule: base })],
     "task-list-scheduled-running": [card({ id: "task-cron", name: "Resumo da manhã", status: "running", schedule: base })],

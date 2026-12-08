@@ -98,8 +98,8 @@ sealed interface ScheduledTaskUiState {
         val editProblem: String?
             get() = edit?.draft?.takeIf { it != scheduled?.schedule }?.let { scheduleProblem(it, now) }
 
-        /** As execuções, da mais recente para a mais antiga; a que não começou fica no fim. */
-        val runs: List<ScheduledRun> get() = scheduled?.runs.orEmpty().sortedByDescending { it.startedAt ?: Instant.MIN }
+        /** As execuções na ordem da API, da mais nova para a mais antiga. */
+        val runs: List<ScheduledRun> get() = scheduled?.runs.orEmpty()
 
         val running: Boolean get() = status == TaskStatus.Running || runs.any { isOpenAgentStatus(it.status) }
 

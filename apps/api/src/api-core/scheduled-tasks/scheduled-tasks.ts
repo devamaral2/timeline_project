@@ -1,7 +1,7 @@
 import { SCHEDULED_RUN_MAX_ATTEMPTS, type CreateScheduledTaskInput, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
-import { isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
+import { isScheduledTaskKind, isSuccessAgentStatus } from "../../domain/agent-status";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { AgentTaskStatus, Task } from "../../domain";
 
@@ -15,7 +15,14 @@ export interface ScheduledTaskData {
   schedule: Schedule;
   /** Instante ISO 8601; ausente quando nao ha mais vez nenhuma. */
   nextRunAt?: string;
+  /** A nova tentativa que espera a vez dela. */
+  retry?: ScheduledRetry;
+  /** So na criada pelo chat: o turno que a pediu, para a nova tentativa do job nao a criar de novo. */
+  createdFrom?: string;
 }
+
+/** O que a resposta do chat diz da tarefa agendada que o turno criou. */
+export type CreatedFromChat = Pick<ScheduledTaskData, "schedule" | "nextRunAt"> & { name: string };
 
 export interface ScheduledRun {
   id: string;
@@ -40,20 +47,19 @@ export interface ScheduledRetry {
 export interface EndedRun {
   status: AgentTaskStatus;
   attempt: number;
-  /** `data.route` no fim: `hermes` quando o despacho a entregou ao Hermes. */
-  route: string | null;
-  /** Registrou criacao, alteracao ou exclusao. */
+  /**
+   * Pode ter agido: registrou criacao, alteracao ou exclusao, ou fez o que nao fica ligado a ela (o turno chegou ao
+   * Hermes, ou o modo modelo rodou uma ferramenta que grava).
+   */
   acted: boolean;
 }
 
 /**
  * A nova tentativa de uma execucao que terminou sozinha em `now` (quem a pessoa cancelou nem chega aqui). So quando ela
- * falhou ou foi interrompida, ha tentativa sobrando e repetir e seguro: nada do que ela pediu pode ter sido feito. O
- * Hermes age por fora do registro da execucao, entao a interrompida nas maos dele pode ter feito parte.
+ * falhou ou foi interrompida, ha tentativa sobrando e repetir e seguro: nada do que ela pediu pode ter sido feito.
  */
 export function retryAfter(run: EndedRun, now: Date): ScheduledRetry | undefined {
   if (isSuccessAgentStatus(run.status) || run.attempt >= SCHEDULED_RUN_MAX_ATTEMPTS || run.acted) return undefined;
-  if (isInterruptedAgentStatus(run.status) && run.route === "hermes") return undefined;
   return { at: new Date(now.getTime() + RETRY_DELAY_MS).toISOString(), attempt: run.attempt + 1 };
 }
 
@@ -124,18 +130,29 @@ export interface ScheduledTasks {
   startRun(taskId: string, userId: string): Promise<StartRunResult>;
   /**
    * Grava a tarefa agendada nova, se a pessoa tem menos de `maxActive` ativas (em um status que nao e final). Conta e
-   * grava na mesma transacao: dois pedidos ao mesmo tempo nao passam do teto. `false` quando o teto ja foi atingido.
+   * grava na mesma transacao: dois pedidos ao mesmo tempo nao passam do teto. Devolve o id dela, ou `undefined` quando o
+   * teto ja foi atingido. A que traz `data.createdFrom` e idempotente: se aquele turno ja criou a sua, vale o id dela e
+   * nada e gravado, nem o teto conta.
    */
-  create(task: Task, maxActive: number): Promise<boolean>;
+  create(task: Task, maxActive: number): Promise<string | undefined>;
+  /** A tarefa agendada que o turno `origin` criou, mesmo que ja excluida; `undefined` quando ele nao criou nenhuma. */
+  createdFrom(userId: string, origin: string): Promise<CreatedFromChat | undefined>;
   /** As execucoes mais recentes da tarefa agendada, da mais nova para a mais antiga. */
   runsOf(taskId: string, limit: number): Promise<ScheduledRun[]>;
 }
 
+const isRetry = (value: unknown): value is ScheduledRetry =>
+  typeof (value as ScheduledRetry | null | undefined)?.at === "string" && typeof (value as ScheduledRetry).attempt === "number";
+
 /** O agendamento gravado na tarefa agendada; `undefined` nas demais e quando o que esta gravado nao e um agendamento. */
 export function scheduleOf(task: Pick<Task, "kind" | "data">): ScheduledTaskData | undefined {
-  if (task.kind !== "cron") return undefined;
+  if (!isScheduledTaskKind(task.kind)) return undefined;
   const schedule = scheduleSchema.safeParse(task.data.schedule);
   if (!schedule.success) return undefined;
-  const nextRunAt = task.data.nextRunAt;
-  return { schedule: schedule.data, ...(typeof nextRunAt === "string" ? { nextRunAt } : {}) };
+  const { nextRunAt, retry } = task.data;
+  return {
+    schedule: schedule.data,
+    ...(typeof nextRunAt === "string" ? { nextRunAt } : {}),
+    ...(isRetry(retry) ? { retry } : {}),
+  };
 }

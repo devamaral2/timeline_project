@@ -8,7 +8,9 @@ import app.braid.mobile.domain.task.ScheduledSendPendingException
 
 // A frase de cada recusa da API ao gravar a tarefa agendada (port de `scheduled-task-failure.ts` do web).
 
-private const val LIMIT_MESSAGE = "Você já tem 20 tarefas agendadas ativas, o máximo permitido."
+/** O teto de tarefas agendadas ativas (`MAX_ACTIVE_SCHEDULED_TASKS` do contrato; as frases geradas do web o conferem). */
+private const val MAX_ACTIVE_SCHEDULED_TASKS = 20
+private const val LIMIT_MESSAGE = "Você já tem $MAX_ACTIVE_SCHEDULED_TASKS tarefas agendadas ativas, o máximo permitido."
 private const val PENDING_MESSAGE = "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes."
 private const val GONE_MESSAGE = "Esta tarefa já não existe. Ela foi apagada em outro lugar."
 

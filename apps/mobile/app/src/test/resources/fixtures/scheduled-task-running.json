@@ -41,13 +41,6 @@
       "startedAt": "2026-09-14T14:59:00.000Z"
     },
     {
-      "id": "run-failed",
-      "status": "failed",
-      "attempt": 1,
-      "startedAt": "2026-09-13T10:00:00.000Z",
-      "finishedAt": "2026-09-13T10:03:10.000Z"
-    },
-    {
       "id": "run-new",
       "status": "completed",
       "attempt": 2,
@@ -58,6 +51,13 @@
       "id": "run-nostart",
       "status": "cancelled",
       "attempt": 1
+    },
+    {
+      "id": "run-failed",
+      "status": "failed",
+      "attempt": 1,
+      "startedAt": "2026-09-13T10:00:00.000Z",
+      "finishedAt": "2026-09-13T10:03:10.000Z"
     }
   ]
 }

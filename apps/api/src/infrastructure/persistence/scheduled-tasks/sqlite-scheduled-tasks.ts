@@ -1,23 +1,23 @@
 import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
 import {
-  reschedule, scheduleOf, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks, type StartDueRunResult,
-  type StartRunResult, type UpdateScheduledTaskResult,
+  reschedule, scheduleOf, type CreatedFromChat, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks,
+  type StartDueRunResult, type StartRunResult, type UpdateScheduledTaskResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { isFinalAgentStatus } from "../../../domain/agent-status";
-import { FINAL_AGENT_STATUSES, SUBTASK_RELATION, type Task } from "../../../domain";
+import { SUBTASK_RELATION, type Task } from "../../../domain";
 import { AGENT_STATUSES } from "../../../domain/sets";
 import { tasks } from "../database/tables";
 import { resolveProjectId } from "../projects/resolve-project";
 import { OPEN_REQUEST } from "../requests/agent-status-sql";
 import { cancelRequest } from "../requests/request-store/request-close";
-import type { Db, Tx } from "../shared/tx";
+import type { Db } from "../shared/tx";
 import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
-import { isDue, startDueRunIn, startRunIn } from "./scheduled-run";
+import { activeCount, isDue, startDueRunIn, startRunIn } from "./scheduled-run";
 
-const countRow = rowDecoder({ total: c.integer });
 const idRow = rowDecoder({ id: c.text });
 const editedRow = rowDecoder({ status: c.oneOf(AGENT_STATUSES), data: tasks.columns.data });
 const dueRow = rowDecoder({ id: c.text, userId: c.text });
+const createdRow = rowDecoder({ name: c.text, data: tasks.columns.data });
 const runRow = rowDecoder({
   id: c.text,
   status: c.oneOf(AGENT_STATUSES),
@@ -26,26 +26,30 @@ const runRow = rowDecoder({
   finishedAt: c.timestamp.nullable(),
 });
 
-/** Quantas tarefas agendadas da pessoa estao ativas (em um status que nao e final). */
-async function activeCount(tx: Tx, userId: string): Promise<number> {
-  const [active] = await tx.all(
-    sql`SELECT count(*) AS "total" FROM tasks
-      WHERE user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
-        AND status NOT IN ${sql.in(FINAL_AGENT_STATUSES)}`,
-    countRow,
-  );
-  return active?.total ?? 0;
-}
+/** A tarefa agendada que o turno `origin` criou; a excluida tambem, para ela nao voltar. */
+const createdByTurn = (userId: string, origin: string) =>
+  sql`user_id = ${userId} AND kind = 'cron' AND data->>'createdFrom' = ${origin}`;
 
 export class SqliteScheduledTasks implements ScheduledTasks {
   constructor(private readonly db: Db) {}
 
-  async create(task: Task, maxActive: number): Promise<boolean> {
+  create(task: Task, maxActive: number): Promise<string | undefined> {
     return this.db.transaction(async (tx) => {
-      if ((await activeCount(tx, task.userId)) >= maxActive) return false;
+      const origin = task.data.createdFrom;
+      if (typeof origin === "string") {
+        const created = await tx.get(sql`SELECT id FROM tasks WHERE ${createdByTurn(task.userId, origin)}`, idRow);
+        if (created) return created.id;
+      }
+      if ((await activeCount(tx, task.userId)) >= maxActive) return undefined;
       await insertTaskAggregate(tx, task);
-      return true;
+      return task.id;
     });
+  }
+
+  async createdFrom(userId: string, origin: string): Promise<CreatedFromChat | undefined> {
+    const [found] = await this.db.all(sql`SELECT name, data FROM tasks WHERE ${createdByTurn(userId, origin)}`, createdRow);
+    const stored = found && scheduleOf({ kind: "cron", data: found.data as Record<string, unknown> });
+    return stored ? { name: found.name, schedule: stored.schedule, ...(stored.nextRunAt ? { nextRunAt: stored.nextRunAt } : {}) } : undefined;
   }
 
   update(taskId: string, userId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<UpdateScheduledTaskResult> {

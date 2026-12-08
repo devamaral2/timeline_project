@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
 import type { ModelChat, ModelHistoryMessage } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
@@ -58,10 +58,13 @@ export class ModelTurnWorker {
         context: [
           `Agora: ${formatNow(now)} (${isoNow(now)}, fuso ${TIME_ZONE}).`,
           ...(isChatKind(request.kind) ? [conversationNote(request.id)] : []),
-          ...(request.kind === "cron_run" ? [SCHEDULED_RUN_NOTE] : []),
+          ...(isScheduledRunKind(request.kind) ? [SCHEDULED_RUN_NOTE] : []),
         ].join("\n"),
-        // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao.
-        ...(request.kind === "cron_run" ? { withheldTools: [SCHEDULED_TASK_TOOL] } : {}),
+        // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao. E o que ela
+        // grava pelo MCP nao fica ligado a ela: marcada antes de agir, ela nao e tentada de novo.
+        ...(isScheduledRunKind(request.kind)
+          ? { withheldTools: [SCHEDULED_TASK_TOOL], onActing: () => this.store.setMayHaveActed(request.id, true) }
+          : {}),
         signal: context.signal,
         onTrace: (trace) => {
           latest = trace;

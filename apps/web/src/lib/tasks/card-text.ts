@@ -1,6 +1,6 @@
-import type { AgentTaskStatus, TaskCardDto, TaskRecurrenceDto } from "@repo/contracts";
+import { isOpenAgentStatus, type AgentTaskStatus, type TaskCardDto, type TaskRecurrenceDto } from "@repo/contracts";
 import { dayKeyOf, formatTime, relativeDayLabel, shiftDayKey, shortDate, zonedDayStart } from "@repo/timeline";
-import { isOpenRun, isScheduledTask, scheduledTaskStatusName } from "./scheduled-task";
+import { isScheduledTask, scheduledTaskStatusName } from "./scheduled-task";
 
 /**
  * Os textos que a linha das listas (agenda e lista de tarefas) calcula a partir
@@ -107,7 +107,7 @@ function weekdayList(mask: number): string {
 function agentWhenLabel(card: TaskCardDto, now: Date): string {
   // A agendada diz em que estado do agendamento está; terminada de vez (falhou, cancelada), segue a regra comum.
   const status = card.status as AgentTaskStatus;
-  if (isScheduledTask(card) && isOpenRun(status)) return scheduledTaskStatusName(status);
+  if (isScheduledTask(card) && isOpenAgentStatus(status)) return scheduledTaskStatusName(status);
   if (card.status === "waiting") return "aguarda sua resposta";
   if (card.status === "awaiting_transcription") return "aguarda a transcrição";
   if (card.status === "queued") {

@@ -155,6 +155,7 @@ function dayMatches(schedule: Schedule, cron: CronFields | null, dayKey: string)
   if (schedule.mode === "once") return dayKey === schedule.date;
   const elapsed = dayNumberOf(dayKey) - dayNumberOf(schedule.date);
   if (elapsed < 0) return false;
+  // Com intervalo de ate 23 horas, todo dia a partir da data tem ao menos uma vez (`timesOfDay`).
   if (schedule.frequency === "hourly") return true;
   if (schedule.frequency === "daily") return elapsed % schedule.interval === 0;
   if (schedule.frequency === "weekly") {
@@ -165,14 +166,25 @@ function dayMatches(schedule: Schedule, cron: CronFields | null, dayKey: string)
   return dayOfMonth === schedule.monthDay && (monthNumberOf(dayKey) - monthNumberOf(schedule.date)) % schedule.interval === 0;
 }
 
-/** As horas de relogio (`HH:MM`) de um dia que casa. */
-function timesOfDay(schedule: Schedule, cron: CronFields | null): string[] {
-  const clock = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-  if (cron) return cron.hours.flatMap((hour) => cron.minutes.map((minute) => clock(hour, minute)));
+const clock = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+/** As horas de relogio (`HH:MM`) da expressao, as mesmas em qualquer dia que casa. */
+function cronTimes(cron: CronFields): string[] {
+  return cron.hours.flatMap((hour) => cron.minutes.map((minute) => clock(hour, minute)));
+}
+
+/**
+ * As horas de relogio de um dia que casa, nos modos de campos. Na repeticao por hora elas contam sem parar a partir da
+ * data e da hora do agendamento, atravessando os dias: de 5 em 5 horas, depois das 22:00 vem as 03:00.
+ */
+function timesOfDay(schedule: Schedule, dayKey: string): string[] {
   if (schedule.mode !== "repeat" || schedule.frequency !== "hourly") return [schedule.time];
   const [hour = 0, minute = 0] = schedule.time.split(":").map(Number);
+  // Quantas horas de relogio ja se passaram da ancora a meia-noite deste dia; negativo so no dia da propria data.
+  const atMidnight = (dayNumberOf(dayKey) - dayNumberOf(schedule.date)) * 24 - hour;
+  const first = atMidnight <= 0 ? -atMidnight : (schedule.interval - (atMidnight % schedule.interval)) % schedule.interval;
   const times: string[] = [];
-  for (let next = hour % schedule.interval; next < 24; next += schedule.interval) times.push(clock(next, minute));
+  for (let next = first; next < 24; next += schedule.interval) times.push(clock(next, minute));
   return times;
 }
 
@@ -215,7 +227,7 @@ function instantsOfDay(dayKey: string, times: readonly string[], timeZone: strin
  * ha dois dias seguidos na regra (procurados em quatro anos, com um bissexto).
  */
 function runsTooClose(schedule: Schedule, cron: CronFields): boolean {
-  const minutes = timesOfDay(schedule, cron).map((time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3)));
+  const minutes = cronTimes(cron).map((time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3)));
   if (minutes.some((minute, index) => index > 0 && minute - (minutes[index - 1] as number) < MIN_GAP_MINUTES)) return true;
   const overnight = (minutes[0] as number) + 24 * 60 - (minutes[minutes.length - 1] as number);
   if (overnight >= MIN_GAP_MINUTES) return false;
@@ -253,7 +265,7 @@ export function scheduleProblem(schedule: Schedule, now: Date): string | null {
 export function nextRuns(schedule: Schedule, from: Date, count: number): Date[] {
   if (scheduleError(schedule)) return [];
   const cron = schedule.mode === "cron" ? parseCron(schedule.expression) : null;
-  const times = timesOfDay(schedule, cron);
+  const expressionTimes = cron && cronTimes(cron);
   // A vespera entra porque uma hora pulada no fim de um dia cai no seguinte.
   const eve = shiftDayKey(dayKeyOf(from, schedule.timeZone), -1);
   // A regra nao vale antes da data dela, e a execucao unica pode estar a anos daqui.
@@ -262,7 +274,7 @@ export function nextRuns(schedule: Schedule, from: Date, count: number): Date[] 
   for (let offset = 0; offset < SEARCH_DAYS && runs.length < count; offset += 1) {
     const dayKey = shiftDayKey(first, offset);
     if (!dayMatches(schedule, cron, dayKey)) continue;
-    for (const instant of instantsOfDay(dayKey, times, schedule.timeZone)) {
+    for (const instant of instantsOfDay(dayKey, expressionTimes ?? timesOfDay(schedule, dayKey), schedule.timeZone)) {
       if (instant > from.getTime() && runs.length < count) runs.push(new Date(instant));
     }
   }
