@@ -56,8 +56,10 @@ O plugin envolve um ponto interno do Hermes, e o Hermes se atualiza todo dia. Se
 
 1. No chat da worktree, peça só uma leitura: `/hermes liste os meus projetos`. A worktree nova está vazia: se vier
    projeto de produção, pare.
-2. Na VPS, o log precisa mostrar `braid-mcp: … -> http://100.…:<MCP_PORT>/mcp` com o IP e a porta desta worktree, numa
-   linha **escrita depois** do pedido do passo 1. O volume guarda logs antigos: uma linha de antes da atualização não
+2. A leitura do passo 1 precisa ter respondido, e o log da VPS precisa mostrar a chamada da ferramenta,
+   `braid-mcp: <ferramenta> -> http://100.…:<MCP_PORT>/mcp`, com o IP e a porta desta worktree, numa linha **escrita
+   depois** do pedido do passo 1. A linha `braid-mcp: sessão …` sozinha não basta: ela sai antes de qualquer
+   ferramenta. O volume guarda logs antigos: uma linha de antes da atualização não
    prova que o plugin carregou. Anote a hora (`date -u`) antes do passo 1 e compare:
 
    ```bash
@@ -77,9 +79,11 @@ Com esta mudança implantada, os pedidos de **produção** também levam a linha
 3. Ao trocar o `MCP_TOKEN` de produção, atualize o Secret `hermes-env` junto e reinicie a API também: ela assina a
    linha com o token que leu ao subir. Com os dois diferentes, o plugin recusa todas as ferramentas `braid`
    (`kubectl -n braid rollout restart deployment/hermes deployment/mcp deployment/api`).
-4. Se as ferramentas `braid` de produção falharem por causa da linha (plugin fora do ar, tokens diferentes), ponha
+4. Se as ferramentas `braid` de produção falharem por causa da linha (plugin fora do ar, ou o `MCP_TOKEN` da API
+   diferente do `hermes-env`), ponha
    `HERMES_MCP_URL=off` na API (o `set env` já recria o pod) e os pedidos voltam ao MCP do `config.yaml`, sem nova
-   imagem. Confira depois do próximo deploy, que reaplica o Deployment:
+   imagem. Isso não conserta um `hermes-env` com o token velho: o MCP do `config.yaml` usa esse token, e aí o caminho é
+   o passo 3. Confira depois do próximo deploy, que reaplica o Deployment:
 
    ```bash
    KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid set env deployment/api HERMES_MCP_URL=off
@@ -88,14 +92,15 @@ Com esta mudança implantada, os pedidos de **produção** também levam a linha
 ## Desfazer
 
 Na worktree, volte o alvo (`HERMES_TARGET=local` no `.env.local`, ou apague a linha) e reinicie os servidores de dev:
-sem isso a API continua chamando o túnel. Depois, no computador:
+sem isso a API continua chamando o túnel. O túnel é um só para todas as worktrees deste computador: desligue-o só
+quando nenhuma delas usar mais `HERMES_TARGET=producao`.
 
 ```bash
 systemctl --user disable --now hermes-api-tunnel.service
 ```
 
 Só isso desliga o Hermes de produção **neste** computador. Os passos abaixo valem para todos: rode-os só quando
-nenhum outro computador usar mais o Hermes de produção, porque eles tiram o port-forward e o Secret de que todos
+nenhuma worktree, em nenhum computador, usar mais o Hermes de produção, porque eles tiram o port-forward e o Secret de que todos
 dependem.
 
 Na VPS:

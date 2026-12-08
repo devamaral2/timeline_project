@@ -533,7 +533,7 @@ ferramenta, veja os logs do MCP (`kubectl -n braid logs deploy/mcp`).
 | Atualizar agora | `sudo systemctl start hermes-update.service` |
 | Pausar as atualizações | `sudo systemctl disable --now hermes-update.timer` |
 | Fixar numa versão | pare o timer e `kubectl -n braid set image deployment/hermes hermes=nousresearch/hermes-agent:<X.Y.Z>` |
-| Rotacionar `MCP_TOKEN` | troque no 1Password, repita 2.2, sem pedidos do Hermes em andamento (reiniciar a API repete o turno interrompido), `kubectl -n braid rollout restart deployment/hermes deployment/mcp deployment/api` (a API assina a linha do MCP com ele, ADR 0033) |
+| Rotacionar `MCP_TOKEN` | troque no 1Password, repita 2.2, sem pedidos do Hermes em andamento nem na fila (`AI_AUTOMATION=off` na API impede novos; reiniciar a API repete o turno interrompido; volte `on` no fim), `kubectl -n braid rollout restart deployment/hermes deployment/mcp deployment/api` (a API assina a linha do MCP com ele, ADR 0033) |
 | Rotacionar `HERMES_API_KEY` | troque no 1Password, repita 2.2 e `kubectl -n braid rollout restart deployment/hermes` (e a API, quando ela passar a usar a chave) |
 
 Uma atualização que falha deixa o `hermes-update.service` em estado `failed`
