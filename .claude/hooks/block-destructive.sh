@@ -109,11 +109,15 @@ RESTORE_WORKTREE="git restore$ARGS (-[a-zA-Z]*W[a-zA-Z]*|--worktree)$END"
 for pattern in "${PATTERNS[@]}"; do
   grep -qE -- "$pattern" <<<"$NORMALIZED" && block "$pattern"
 done
-if grep -qE -- "$RESTORE_ALL" <<<"$NORMALIZED" &&
-  { ! grep -qE -- "$RESTORE_INDEX_ONLY" <<<"$NORMALIZED" ||
-    grep -qE -- "$RESTORE_WORKTREE" <<<"$NORMALIZED"; }; then
-  block "$RESTORE_ALL"
-fi
+# A exceção do `--staged` vale por comando simples: `restore --staged . && restore -- .`
+# não pode passar.
+while IFS= read -r simple; do
+  if grep -qE -- "$RESTORE_ALL" <<<"$simple" &&
+    { ! grep -qE -- "$RESTORE_INDEX_ONLY" <<<"$simple" ||
+      grep -qE -- "$RESTORE_WORKTREE" <<<"$simple"; }; then
+    block "$RESTORE_ALL"
+  fi
+done < <(tr ';&|' '\n\n\n' <<<"$NORMALIZED")
 if grep -qE -- "$SQL_CLIENT" <<<"$NORMALIZED"; then
   for pattern in "${SQL_PATTERNS[@]}"; do
     grep -qiE -- "$pattern" <<<"$NORMALIZED" && block "$pattern"

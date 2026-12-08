@@ -12,7 +12,7 @@ for c in 'git push --force' 'git push -f origin x' 'git push -uf origin x' 'git 
  'sudo rm -rf /etc' 'rm -r -f ./*' 'rm .data/api.sqlite' 'cd x && rm -rf ../..' 'rm -rf /mnt/project-files/' \
  'sqlite3 .data/api.sqlite "DROP TABLE tasks"' 'sqlite3 db "delete from tasks;"' 'psql -c "truncate users"' \
  'dropdb braid' 'docker compose -f infra/x.yml down -v' 'docker volume rm postgres-data' 'docker system prune -af' \
- 'rm -rf .data/*' 'rm -rf .git/*' 'rm -rf /mnt/project-files/*' 'git restore -W .' 'git checkout -- .' 'rm -rf ./.git' 'rm -rf /tmp/repo/.git' 'git restore -- .' 'git restore --source=HEAD .' 'git restore --staged --worktree .' 'gh repo delete x' 'gh api -X DELETE repos/a/b/git/refs/heads/x' 'bash -c "git push --force"' 'git "push" -f'; do run block "$c"; done
+ 'rm -rf .data/*' 'rm -rf .git/*' 'rm -rf /mnt/project-files/*' 'git restore -W .' 'git checkout -- .' 'rm -rf ./.git' 'rm -rf /tmp/repo/.git' 'git restore -- .' 'git restore --source=HEAD .' 'git restore --staged --worktree .' 'git restore --staged . && git restore -- .' 'git restore --staged .; git restore .' 'gh repo delete x' 'gh api -X DELETE repos/a/b/git/refs/heads/x' 'bash -c "git push --force"' 'git "push" -f'; do run block "$c"; done
 # deve liberar
 for c in 'git push -u origin claude/project-thread-1yo5o9' 'git push --force-with-lease origin claude/x' \
  'git push origin claude/main-fix' 'git branch -d x' 'git status' 'git checkout -b feat' 'git restore src/a.ts' 'git restore --staged .' 'rm -rf apps/web/.gitkeep-dir' 'git restore .claude/settings.json' 'git checkout .github/workflows/ci.yml' 'git checkout -- .agents/hooks.json' \
