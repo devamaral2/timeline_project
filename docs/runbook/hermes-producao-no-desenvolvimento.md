@@ -116,7 +116,8 @@ systemctl --user disable --now hermes-api-forward.service
 KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid delete secret hermes-dev-route
 ```
 
-Antes de reiniciar o Hermes, espere os pedidos de produção em andamento e na fila terminarem (como na rotação do
+Antes de reiniciar o Hermes, pare de mandar pedidos a ele (web e Android) e espere a fila e os pedidos de produção
+em andamento esvaziarem (como na rotação do
 `MCP_TOKEN`, em [hermes.md](./hermes.md)): o restart interrompe a run, e a API não a repete.
 
 ```bash
