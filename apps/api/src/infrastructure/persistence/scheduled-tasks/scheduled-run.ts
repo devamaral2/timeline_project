@@ -1,7 +1,7 @@
 import { c, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { parseFallbackCommand, REQUEST_JOBS } from "../../../api-core/requests/request-steps";
 import {
-  nextRunAtAfter, retryAfter, scheduleOf, type ScheduledRetry, type StartDueRunResult, type StartRunResult,
+  nextRunAtAfter, retryAfter, scheduleOf, type StartDueRunResult, type StartRunResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { startStatusOf } from "../../../domain/agent-status";
 import { AGENT_STATUSES, SUBTASK_RELATION } from "../../../domain/sets";
@@ -83,12 +83,10 @@ export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt
 export async function startDueRunIn(tx: Tx, taskId: string, userId: string, now: Date): Promise<StartDueRunResult> {
   const due = await tx.get(sql`
     SELECT data FROM tasks WHERE id = ${taskId} AND user_id = ${userId} AND ${isDue(now)}`, dataRow);
-  const data = due?.data as Record<string, unknown> | undefined;
-  const scheduled = data && scheduleOf({ kind: "cron", data });
-  if (!data || !scheduled) return { outcome: "not_due" };
+  const scheduled = due && scheduleOf({ kind: "cron", data: due.data as Record<string, unknown> });
+  if (!scheduled) return { outcome: "not_due" };
   const onTime = scheduled.nextRunAt !== undefined && scheduled.nextRunAt <= now.toISOString();
-  const retry = data.retry as ScheduledRetry | null | undefined;
-  const result = await startRunIn(tx, taskId, userId, onTime ? 1 : retry?.attempt);
+  const result = await startRunIn(tx, taskId, userId, onTime ? 1 : scheduled.retry?.attempt);
   if (result.outcome !== "started" || !onTime) return result;
   // `null` apaga o instante: nao ha mais vez nenhuma.
   const next = jsonMerge(sql.raw("data"), { nextRunAt: nextRunAtAfter(scheduled.schedule, now) ?? null });

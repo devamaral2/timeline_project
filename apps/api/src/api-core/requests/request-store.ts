@@ -329,6 +329,12 @@ export interface RequestStore {
   setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void>;
   /** Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running`. */
   beginSteps(request: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void>;
+  /**
+   * O servidor responde ele mesmo, sem passo: grava o despacho e encerra o turno como `completed` com a mensagem, numa
+   * transacao so. Uma queda antes dela deixa o pedido como estava, para o job tentar de novo; nunca em `running` sem
+   * ninguem para fecha-lo.
+   */
+  answer(request: TurnRef, dispatch: DispatchRecord, message: string): Promise<void>;
   markStepRunning(stepId: string): Promise<void>;
   /** Acrescenta ao passo o que o modelo pensou numa chamada. Vale assim que a chamada volta, com o passo em curso. */
   recordThought(stepId: string, thought: StepThought): Promise<void>;

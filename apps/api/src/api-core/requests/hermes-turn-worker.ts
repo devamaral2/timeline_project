@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isChatKind, isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
 import { hermesSessionId, HermesRunInterruptedError, isNotDelivered, type HermesChat } from "../../infrastructure/hermes/hermes.client";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { conversationNote, SCHEDULED_RUN_NOTE } from "./conversation-note";
@@ -41,7 +41,7 @@ export class HermesTurnWorker {
     await this.store.markRunning(request);
     // O que o Hermes grava pelo MCP nao fica ligado a execucao: ela e marcada antes de o turno sair, para valer mesmo
     // que o processo caia no meio, e a marca so volta atras se ele comprovadamente nao chegou (ADR 0036).
-    const scheduledRun = request.kind === "cron_run";
+    const scheduledRun = isScheduledRunKind(request.kind);
     const markedBefore = request.mayHaveActed === true;
     if (scheduledRun) await this.store.setMayHaveActed(request.id, true);
 
@@ -53,7 +53,7 @@ export class HermesTurnWorker {
       const reply = await hermes.chat({
         text: request.prompt,
         ...(isChatKind(request.kind) ? { context: conversationNote(request.id) } : {}),
-        ...(request.kind === "cron_run" ? { context: SCHEDULED_RUN_NOTE } : {}),
+        ...(scheduledRun ? { context: SCHEDULED_RUN_NOTE } : {}),
         sessionId: hermesSessionId(request.userId, isChatKind(request.kind) ? request.id : request.sessionId ?? request.id),
         signal: context.signal,
         onTrace: (trace) => {

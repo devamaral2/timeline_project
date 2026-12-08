@@ -143,6 +143,16 @@ export function isChatKind(kind: string | undefined): kind is "chat" {
   return kind === "chat";
 }
 
+/** A tarefa agendada, que guarda o agendamento (ADR 0036). */
+export function isScheduledTaskKind(kind: string | undefined): kind is "cron" {
+  return kind === "cron";
+}
+
+/** Uma execucao da tarefa agendada, subtarefa dela (ADR 0036). */
+export function isScheduledRunKind(kind: string | undefined): kind is "cron_run" {
+  return kind === "cron_run";
+}
+
 /** A situacao que a conversa de chat guardada deixa em todo fim de turno (ADR 0026): guardada continua guardada. */
 export const REVIEW_SITUATION_WHEN_BOOKMARKED = "bookmarked" as const satisfies Situation;
 

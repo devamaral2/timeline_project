@@ -25,7 +25,9 @@ export class GetScheduledTaskUseCase {
     const runs = await this.scheduled.runsOf(taskId, RUNS_SHOWN);
     return {
       ...toTaskCardDto(card),
-      ...data,
+      // O resto de `data` (a tentativa que espera, o turno que criou) e da API, nao do cliente.
+      schedule: data.schedule,
+      ...(data.nextRunAt ? { nextRunAt: data.nextRunAt } : {}),
       runs: runs.map((run) => ({
         id: run.id,
         status: run.status,

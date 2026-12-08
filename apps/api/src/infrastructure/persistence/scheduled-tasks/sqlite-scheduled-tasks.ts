@@ -1,7 +1,7 @@
 import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
 import {
-  reschedule, scheduleOf, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks, type StartDueRunResult,
-  type StartRunResult, type UpdateScheduledTaskResult,
+  reschedule, scheduleOf, type CreatedFromChat, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks,
+  type StartDueRunResult, type StartRunResult, type UpdateScheduledTaskResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { isFinalAgentStatus } from "../../../domain/agent-status";
 import { FINAL_AGENT_STATUSES, SUBTASK_RELATION, type Task } from "../../../domain";
@@ -18,6 +18,7 @@ const countRow = rowDecoder({ total: c.integer });
 const idRow = rowDecoder({ id: c.text });
 const editedRow = rowDecoder({ status: c.oneOf(AGENT_STATUSES), data: tasks.columns.data });
 const dueRow = rowDecoder({ id: c.text, userId: c.text });
+const createdRow = rowDecoder({ name: c.text, data: tasks.columns.data });
 const runRow = rowDecoder({
   id: c.text,
   status: c.oneOf(AGENT_STATUSES),
@@ -25,6 +26,10 @@ const runRow = rowDecoder({
   startedAt: c.timestamp.nullable(),
   finishedAt: c.timestamp.nullable(),
 });
+
+/** A tarefa agendada que o turno `origin` criou; a excluida tambem, para ela nao voltar. */
+const createdByTurn = (userId: string, origin: string) =>
+  sql`user_id = ${userId} AND kind = 'cron' AND data->>'createdFrom' = ${origin}`;
 
 /** Quantas tarefas agendadas da pessoa estao ativas (em um status que nao e final). */
 async function activeCount(tx: Tx, userId: string): Promise<number> {
@@ -40,12 +45,23 @@ async function activeCount(tx: Tx, userId: string): Promise<number> {
 export class SqliteScheduledTasks implements ScheduledTasks {
   constructor(private readonly db: Db) {}
 
-  async create(task: Task, maxActive: number): Promise<boolean> {
+  create(task: Task, maxActive: number): Promise<string | undefined> {
     return this.db.transaction(async (tx) => {
-      if ((await activeCount(tx, task.userId)) >= maxActive) return false;
+      const origin = task.data.createdFrom;
+      if (typeof origin === "string") {
+        const created = await tx.get(sql`SELECT id FROM tasks WHERE ${createdByTurn(task.userId, origin)}`, idRow);
+        if (created) return created.id;
+      }
+      if ((await activeCount(tx, task.userId)) >= maxActive) return undefined;
       await insertTaskAggregate(tx, task);
-      return true;
+      return task.id;
     });
+  }
+
+  async createdFrom(userId: string, origin: string): Promise<CreatedFromChat | undefined> {
+    const [found] = await this.db.all(sql`SELECT name, data FROM tasks WHERE ${createdByTurn(userId, origin)}`, createdRow);
+    const stored = found && scheduleOf({ kind: "cron", data: found.data as Record<string, unknown> });
+    return stored ? { name: found.name, schedule: stored.schedule, ...(stored.nextRunAt ? { nextRunAt: stored.nextRunAt } : {}) } : undefined;
   }
 
   update(taskId: string, userId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<UpdateScheduledTaskResult> {

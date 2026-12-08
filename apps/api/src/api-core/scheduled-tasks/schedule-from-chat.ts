@@ -1,5 +1,5 @@
 import type { Schedule } from "@repo/contracts";
-import { defaultSchedule, nextRuns, scheduleLabel } from "@repo/timeline";
+import { defaultSchedule, scheduleLabel } from "@repo/timeline";
 import { z } from "zod";
 import { ConflictError } from "../../common/http-errors";
 import type { ProjectQuery } from "../../domain/ports";
@@ -9,6 +9,7 @@ import { describeProjects, describeRequest, type RequestAgentRunner } from "../r
 import { askedAt, type PriorTurn, type RequestRecord, type RequestStore } from "../requests/request-store";
 import { requestClock } from "../tasks/request-clock";
 import type { CreateScheduledTaskUseCase } from "./create-scheduled-task.usecase";
+import type { CreatedFromChat, ScheduledTasks } from "./scheduled-tasks";
 
 /** Quantas trocas anteriores da conversa o agente de agendamento le. */
 const HISTORY_TURNS = 5;
@@ -43,6 +44,11 @@ export interface SchedulingReply {
 
 /** O que a rota por passos faz com o pedido de que a IA aja num horario (ADR 0036). */
 export interface SchedulingActions {
+  /**
+   * A resposta do turno que ja criou a tarefa agendada e caiu antes de responder; `undefined` quando ele nao criou. E o
+   * que a nova tentativa do job pergunta antes de qualquer outra coisa.
+   */
+  created(request: RequestRecord): Promise<SchedulingReply | undefined>;
   /** Cria a tarefa agendada que a mensagem pede, ou pergunta o que falta. `undefined`: a mensagem nao pede isso. */
   reply(request: RequestRecord, signal?: AbortSignal): Promise<SchedulingReply | undefined>;
 }
@@ -89,6 +95,20 @@ function scheduleFrom(extracted: Extracted, now: Date): Schedule {
 
 const folded = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
+/** O turno que pede a tarefa agendada: numa conversa, a mensagem; fora dela, o pedido. */
+const originOf = (request: RequestRecord) => (request.turnId ? `${request.id}:${request.turnId}` : request.id);
+
+/** A frase do servidor sobre a tarefa criada, tirada do que foi gravado. */
+const confirmation = ({ name, schedule, nextRunAt }: CreatedFromChat): SchedulingReply => ({
+  message: [
+    `Criei a tarefa agendada “${name}”.`,
+    "",
+    `Regra: ${scheduleLabel(schedule)}`,
+    ...(nextRunAt ? [`Próxima execução: ${formatNow(new Date(nextRunAt))}`] : []),
+  ].join("\n"),
+  awaitsReply: false,
+});
+
 function describe(request: RequestRecord, history: readonly PriorTurn[], projects: readonly string[]): string {
   return [
     ...(history.length > 0
@@ -112,9 +132,15 @@ export class ScheduleFromChat implements SchedulingActions {
       store: Pick<RequestStore, "priorTurns">;
       projects: Pick<ProjectQuery, "list">;
       create: Pick<CreateScheduledTaskUseCase, "execute">;
+      scheduled: Pick<ScheduledTasks, "createdFrom">;
       clock?: () => Date;
     },
   ) {}
+
+  async created(request: RequestRecord): Promise<SchedulingReply | undefined> {
+    const task = await this.deps.scheduled.createdFrom(request.userId, originOf(request));
+    return task && confirmation(task);
+  }
 
   async reply(request: RequestRecord, signal?: AbortSignal): Promise<SchedulingReply | undefined> {
     const [history, catalog] = await Promise.all([
@@ -144,6 +170,7 @@ export class ScheduleFromChat implements SchedulingActions {
       await this.deps.create.execute(
         { name, description: instruction, ...(project ? { projectId: project.id } : {}), schedule },
         { userId: request.userId },
+        originOf(request),
       );
     } catch (error) {
       if (error instanceof InvalidInputError) return ask(`Não criei a tarefa agendada: ${error.message} Como devo agendar, então?`);
@@ -151,15 +178,8 @@ export class ScheduleFromChat implements SchedulingActions {
       if (error instanceof ConflictError) return { message: error.message, awaitsReply: false };
       throw error;
     }
-    const next = nextRuns(schedule, now, 1)[0];
-    return {
-      message: [
-        `Criei a tarefa agendada “${name}”.`,
-        "",
-        `Regra: ${scheduleLabel(schedule)}`,
-        ...(next ? [`Próxima execução: ${formatNow(next)}`] : []),
-      ].join("\n"),
-      awaitsReply: false,
-    };
+    const reply = await this.created(request);
+    if (!reply) throw new Error("A tarefa agendada criada pelo chat nao foi achada");
+    return reply;
   }
 }

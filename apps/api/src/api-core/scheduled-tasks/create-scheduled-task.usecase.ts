@@ -5,6 +5,7 @@ import { ConflictError } from "../../common/http-errors";
 import { Task } from "../../domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
+import { requestClock } from "../tasks/request-clock";
 import { nextRunAtAfter, type ScheduledTaskData, type ScheduledTasks } from "./scheduled-tasks";
 
 export const MAX_ACTIVE_SCHEDULED_TASKS = 20;
@@ -44,13 +45,14 @@ export class CreateScheduledTaskUseCase {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  async execute(input: unknown, actor: AuthenticatedUser): Promise<{ taskId: string }> {
+  /** `createdFrom` e o turno do chat que pediu a tarefa: repetido, devolve a que ele ja criou. */
+  async execute(input: unknown, actor: AuthenticatedUser, createdFrom?: string): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);
 
-    const data: ScheduledTaskData = { schedule, nextRunAt: nextRunAtAfter(schedule, now) };
+    const data: ScheduledTaskData = { schedule, nextRunAt: nextRunAtAfter(schedule, now), ...(createdFrom ? { createdFrom } : {}) };
     const task = Task.create({
       userId: actor.userId,
       actor: "agent",
@@ -61,9 +63,11 @@ export class CreateScheduledTaskUseCase {
       projectId,
       notifyOffsetsMinutes: [],
       data: { ...data },
-      now,
+      // A data do registro e a do envio; o relogio do agendamento (`clock`) so conta horarios.
+      now: requestClock(),
     });
-    if (!(await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS))) throw scheduledLimitError();
-    return { taskId: task.id };
+    const taskId = await this.scheduled.create(task, MAX_ACTIVE_SCHEDULED_TASKS);
+    if (!taskId) throw scheduledLimitError();
+    return { taskId };
   }
 }

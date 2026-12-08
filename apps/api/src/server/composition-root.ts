@@ -228,14 +228,14 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, taskRequestLinkQuery, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     const scheduledTasks = new SqliteScheduledTasks(database);
-    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, requestClock);
+    // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock);
     // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
     const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
     const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
     const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
     const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
-    // O instante da edicao e o do agendamento, o mesmo relogio de quem dispara.
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -325,7 +325,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
-      createScheduledTask,
+      scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e

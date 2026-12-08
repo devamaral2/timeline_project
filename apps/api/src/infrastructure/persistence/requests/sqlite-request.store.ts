@@ -109,6 +109,14 @@ export class SqliteRequestStore implements RequestStore {
     return beginSteps(this.database, ref, steps, dispatch);
   }
 
+  async answer(ref: TurnRef, dispatch: DispatchRecord, message: string): Promise<void> {
+    await inTransaction(this.database, undefined, async (tx) => {
+      await beginSteps(this.database, ref, [], dispatch, tx);
+      const outcome = { ...(ref.turnId ? { turnId: ref.turnId } : {}), message };
+      await closeRequest(tx, ref.id, "completed", outcome, this.clock());
+    });
+  }
+
   handToHermes(ref: TurnRef, dispatch: DispatchRecord): Promise<void> {
     return handToHermes(this.database, ref, dispatch);
   }
