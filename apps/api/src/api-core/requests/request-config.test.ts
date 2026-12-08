@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import {
   dispatchConfig, loadAgentDefinition, parseAgentMarkdown, renderAgentPrompt, stepLabel, uiConfig,
 } from "./request-config";
-import { DISPATCH_ROUTES, LEGACY_STEP_AGENTS, STEP_AGENTS } from "./request-steps";
+import { DISPATCH_ROUTES, LEGACY_STEP_AGENTS, PROFILE_STEP_AGENTS, STEP_AGENTS } from "./request-steps";
 
 const valid = `---
 name: demo
@@ -77,8 +77,8 @@ describe("parametros do JEV e textos predefinidos em .json", () => {
   });
 
   test("todo agente tem rotulo predefinido, e os que sairam tambem, para os pedidos antigos", () => {
-    for (const agent of [...STEP_AGENTS, ...LEGACY_STEP_AGENTS]) expect(uiConfig.steps[agent]).toBeTruthy();
+    for (const agent of [...STEP_AGENTS, ...PROFILE_STEP_AGENTS, ...LEGACY_STEP_AGENTS]) expect(uiConfig.steps[agent]).toBeTruthy();
     expect(stepLabel("entity")).toBe("Criando e atualizando registros");
-    expect(Object.keys(uiConfig.steps).sort()).toEqual([...STEP_AGENTS, ...LEGACY_STEP_AGENTS].sort());
+    expect(Object.keys(uiConfig.steps).sort()).toEqual([...STEP_AGENTS, ...PROFILE_STEP_AGENTS, ...LEGACY_STEP_AGENTS].sort());
   });
 });

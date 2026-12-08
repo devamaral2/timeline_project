@@ -57,8 +57,8 @@ aplicação.
    (`agent_model_calls`, `agent_timeout`, `agent_cost`) e a execução para; nunca cai para o agente `geral`. O teto de
    idas do `entidades` é **6, provisório**: ainda não foi medido com frases reais (precisa de chaves e do modelo de
    verdade). Os testes automáticos usam o provedor roteirizado do pi; o número se confirma na primeira rodada com o modelo.
-9. **`AGENT_RUNTIME=pi|hermes`** escolhe o caminho. Sem valor, `pi` fora da produção e `hermes` na produção, até a
-   virada. Com `hermes`, nada muda: os pedidos `query` e `write` seguem para os agentes `query` e `entity`.
+9. **`AGENT_RUNTIME=pi|hermes`** escolhe o caminho. Sem valor, `pi` só com `NODE_ENV=development` (o `pnpm dev` e as
+   worktrees) e `hermes` no resto (produção e testes), até a virada. Com `hermes`, nada muda: os pedidos `query` e `write` seguem para os agentes `query` e `entity`.
 
 ## Alternativas rejeitadas
 

@@ -49,7 +49,7 @@ const serverSchema = z.object({
   BRAID_CLAUDE_EXECUTABLE: z.string().min(1).default("claude"),
   BRAID_CLAUDE_CWD: z.string().min(1).optional(),
   // Quem atende os pedidos de chat (spec #321, ADR 0038): `pi` roda os agentes de perfil numa sessao do pi; `hermes` e o
-  // caminho de antes. Sem valor: `pi` no desenvolvimento e `hermes` em producao, ate a virada.
+  // caminho de antes. Sem valor: `pi` so com `NODE_ENV=development` (o `pnpm dev` e as worktrees) e `hermes` no resto (producao e testes), ate a virada.
   AGENT_RUNTIME: z.enum(["pi", "hermes"]).optional(),
   NODE_ENV: z.string().optional(),
 });
@@ -100,9 +100,9 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
   });
 }
 
-/** O runtime dos agentes neste ambiente: o escolhido, ou o padrao de cada ambiente (`pi` fora da producao). */
+/** O runtime dos agentes neste ambiente: o escolhido, ou o padrao de cada ambiente (`pi` so no desenvolvimento). */
 export function agentRuntimeOf(env: Pick<ServerEnv, "AGENT_RUNTIME" | "NODE_ENV">): "pi" | "hermes" {
-  return env.AGENT_RUNTIME ?? (env.NODE_ENV === "production" ? "hermes" : "pi");
+  return env.AGENT_RUNTIME ?? (env.NODE_ENV === "development" ? "pi" : "hermes");
 }
 
 /** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (`MCP_PORT`): a primeira da faixa 3900-3999. */

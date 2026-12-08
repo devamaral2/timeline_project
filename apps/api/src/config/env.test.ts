@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test, vi } from "vitest";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost } from "./env";
+import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost } from "./env";
 
 test("reads server env from process env by key", () => {
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
@@ -66,4 +66,13 @@ test("em produção, ou com um Hermes em outro endereço, o pedido não leva MCP
 
   expect(getServerEnv({ NODE_ENV: "production", HERMES_URL: "http://127.0.0.1:8642" }).HERMES_MCP_URL).toBeUndefined();
   expect(getServerEnv({ NODE_ENV: "test", HERMES_URL: "http://hermes.braid.svc.cluster.local:8642" }).HERMES_MCP_URL).toBeUndefined();
+});
+
+test("AGENT_RUNTIME: o escolhido vale; sem ele, pi so no desenvolvimento e hermes no resto", () => {
+  expect(agentRuntimeOf(getServerEnv({ AGENT_RUNTIME: "pi", NODE_ENV: "production" }))).toBe("pi");
+  expect(agentRuntimeOf(getServerEnv({ AGENT_RUNTIME: "hermes", NODE_ENV: "development" }))).toBe("hermes");
+  expect(agentRuntimeOf(getServerEnv({ NODE_ENV: "development" }))).toBe("pi");
+  expect(agentRuntimeOf(getServerEnv({ NODE_ENV: "production" }))).toBe("hermes");
+  expect(agentRuntimeOf(getServerEnv({ NODE_ENV: "test" }))).toBe("hermes");
+  expect(() => getServerEnv({ AGENT_RUNTIME: "outro" })).toThrow();
 });
