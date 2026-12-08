@@ -96,7 +96,8 @@ que a IA faça algo uma vez no futuro ou numa rotina, e depois ver o que cada ve
   esses itens. Em troca de não duplicar, uma instabilidade passageira depois de o Hermes receber o turno não ganha nova
   tentativa, mesmo que ele não tenha feito nada. A repetição que a própria fila faz de um job com erro passageiro (uma
   conexão derrubada depois do envio, por exemplo) continua reenviando o turno de um pedido comum. O da execução agendada
-  não: a que volta ao worker já marcada como podendo ter agido não é reenviada e termina interrompida.
+  não, no Hermes nem no modo modelo: a que volta ao worker já marcada como podendo ter agido não é reenviada e termina
+  interrompida.
 - As ferramentas MCP do Hermes agem na conta do `MCP_OWNER_USER_ID` (ADR 0019). Com essa variável definida, a execução
   agendada de outra pessoa que cairia no Hermes não é entregue: ela falha com uma mensagem que diz o motivo, sem nova
   tentativa. O pedido comum não mudou.

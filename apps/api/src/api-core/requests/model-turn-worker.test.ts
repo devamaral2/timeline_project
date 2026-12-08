@@ -108,6 +108,16 @@ test("a execucao agendada em que o modelo vai agir fica marcada, e continua marc
   expect(store.require("01NEXT")).toMatchObject({ status: "failed", mayHaveActed: true });
 });
 
+test("a execucao agendada marcada que volta ao worker termina interrompida, sem chegar ao modelo de novo", async () => {
+  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  Object.assign(store.require("01NEXT"), { kind: "cron_run", mayHaveActed: true });
+
+  await run();
+
+  expect(agent?.chat).not.toHaveBeenCalled();
+  expect(store.require("01NEXT")).toMatchObject({ status: "interrupted", errorCode: "unavailable" });
+});
+
 test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {
   const { store, run } = setup();
   await run();

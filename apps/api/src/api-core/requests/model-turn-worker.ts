@@ -57,6 +57,13 @@ export class ModelTurnWorker {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "internal", message: CLAUDE_CODE_INTERRUPTED_MESSAGE });
       return;
     }
+    // A execucao agendada ja marcada voltou ao worker (posse vencida): repetir o turno pode refazer o que ele ja
+    // gravou pelo MCP (ADR 0036). Termina interrompida, como no Hermes.
+    if (isScheduledRunKind(request.kind) && request.mayHaveActed) {
+      await this.store.markRunning(request);
+      await this.store.finish(request.id, "interrupted", { turnId: request.turnId, errorCode: "unavailable" });
+      return;
+    }
     await this.store.markStarting(request);
     const claudeCode = request.model?.provider === "claude_code" ? this.claudeCode : undefined;
     if (!request.model || (request.model.provider === "claude_code" ? !claudeCode : !this.agent)) {
