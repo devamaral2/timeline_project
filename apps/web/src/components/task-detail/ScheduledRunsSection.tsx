@@ -4,7 +4,7 @@ import type { ScheduledRunDto } from "@repo/contracts";
 import Link from "next/link";
 import { DetailMessage, DetailSection } from "@/components/detail/detail-parts";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
-import { scheduledRunStatusName } from "@/lib/tasks/scheduled-task";
+import { scheduledRunAttemptLabel, scheduledRunStatusName } from "@/lib/tasks/scheduled-task";
 import { momentLabel } from "@/lib/tasks/task-read-model";
 import relations from "./task-relations.module.css";
 
@@ -37,6 +37,7 @@ function RunText({ run }: { run: ScheduledRunDto }) {
       <span className={relations.taskMeta}>
         <span>{scheduledRunStatusName(run.status)}</span>
         {duration(run) ? <span>{duration(run)}</span> : null}
+        <span>{scheduledRunAttemptLabel(run.attempt)}</span>
       </span>
     </>
   );

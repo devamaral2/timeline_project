@@ -23,12 +23,12 @@ const run: TaskDto = taskFixture({
   id: "execucao-1", actor: "agent", kind: "cron_run", status: "completed", name: "Resumo da manhã", parentTaskId: parent.id,
 });
 
-function show(change: Partial<RequestDto>) {
-  const request = requestFixture({ id: run.id, kind: "cron_run", title: run.name, ...change });
-  const api = createFakeApi({ areas: [tasksArea, requestsArea()], seed: { tasks: [parent, run], requests: [request] } });
+function show(change: Partial<RequestDto>, task: TaskDto = run) {
+  const request = requestFixture({ id: task.id, kind: "cron_run", title: task.name, ...change });
+  const api = createFakeApi({ areas: [tasksArea, requestsArea()], seed: { tasks: [parent, task], requests: [request] } });
   net.authedFetch.mockImplementation(api.authedFetch);
   const onChanged = vi.fn(async () => {});
-  render(<AgentTaskDetailView userId="user-1" task={{ ...run, status: request.status }} onChanged={onChanged} onPull={async () => {}} />);
+  render(<AgentTaskDetailView userId="user-1" task={{ ...task, status: request.status }} onChanged={onChanged} onPull={async () => {}} />);
   return { api, onChanged };
 }
 
@@ -51,6 +51,12 @@ describe("o detalhe de uma execução agendada", () => {
     expect(screen.getByRole("link", { name: /Ligar para o banco/ })).toHaveAttribute("href", expect.stringContaining("tarefa-9"));
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cancelar/ })).not.toBeInTheDocument();
+  });
+
+  it("diz qual tentativa a execução é", async () => {
+    show({ status: "failed" }, { ...run, attempt: 3 });
+
+    expect(await screen.findByText("Tentativa 3 de 4")).toBeInTheDocument();
   });
 
   it("cancela a execução em andamento", async () => {

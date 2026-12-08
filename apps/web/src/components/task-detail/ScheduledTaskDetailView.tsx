@@ -13,7 +13,7 @@ import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { getScheduledTask, runScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
-import { isOpenRun, SCHEDULED_IDLE_POLL_MS, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
+import { isAwaitingSchedule, isOpenRun, SCHEDULED_IDLE_POLL_MS, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { ScheduledRunsSection } from "./ScheduledRunsSection";
@@ -31,7 +31,7 @@ interface ScheduledTaskDetailViewProps {
 
 /**
  * O detalhe da tarefa agendada: o status, "Executar agora", o agendamento, o que ela pede à IA e as execuções (as
- * subtarefas). A tela relê a tarefa agendada sozinha enquanto há uma execução aberta ou um horário marcado.
+ * subtarefas). A tela relê a tarefa agendada sozinha enquanto há uma execução aberta ou uma vez a esperar.
  */
 export function ScheduledTaskDetailView({ userId, task, onPull, notice }: ScheduledTaskDetailViewProps) {
   const now = useNow();
@@ -45,8 +45,10 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
   const running = status === "running" || runs.some((run) => isOpenRun(run.status));
   const manual = useRunNow(task.id, reload);
 
-  // Em execução, relê a cada intervalo curto; aguardando um horário marcado, sem pressa, para notar que ele disparou.
-  useOpenAgentRefresh(running || data?.nextRunAt !== undefined, reload, running ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
+  // Em execução, relê a cada intervalo curto; aguardando um horário marcado ou uma nova tentativa, sem pressa, para notar
+  // que a execução começou.
+  const awaiting = data !== null && isAwaitingSchedule(data);
+  useOpenAgentRefresh(running || awaiting, reload, running ? AGENT_REQUEST_POLL_MS : SCHEDULED_IDLE_POLL_MS);
 
   const lead = (
     <>

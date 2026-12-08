@@ -156,7 +156,8 @@ describe("criar e ler", () => {
 
     expect(runs).toHaveLength(50);
     expect(runs[0]).toEqual({
-      id: `${taskId}-run-50`, status: "completed", startedAt: "2026-01-01T00:50:00.000Z", finishedAt: "2026-01-01T00:50:30.000Z",
+      id: `${taskId}-run-50`, status: "completed", attempt: 1,
+      startedAt: "2026-01-01T00:50:00.000Z", finishedAt: "2026-01-01T00:50:30.000Z",
     });
     expect(runs.at(-1)?.id).toBe(`${taskId}-run-01`);
   });

@@ -24,6 +24,8 @@
 /* Tarefa de agente: a situação abre a linha na ponta esquerda; o status, solto e sem pílula, fecha na ponta
    direita. */
 .agentStatus { display: inline-flex; margin-left: auto; align-items: center; gap: 8px; min-height: var(--control-md); color: var(--ink); font-size: 14px; line-height: 20px; }
+/* A execução agendada não tem situação: a tentativa dela abre a mesma linha. */
+.attempt { padding: 0 4px; color: var(--muted); font-size: 14px; line-height: 20px; }
 .situationFailure { margin: 0; font-size: 13px; line-height: 18px; color: var(--destructive); }
 
 /* O ponto verde da tarefa persistente, no lugar do "Sim". */

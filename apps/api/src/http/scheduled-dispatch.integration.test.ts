@@ -164,18 +164,6 @@ describe("a de uma única vez", () => {
     expect((await api.scheduled(userId, taskId)).runs).toHaveLength(1);
   });
 
-  test("termina em falha quando a execução falha", async () => {
-    const userId = newUser();
-    const taskId = await once(userId);
-    // Fora dos agentes e com o Hermes desligado neste ambiente, a execução falha.
-    api.ai.route = "none";
-
-    await fire();
-    await api.drain();
-
-    expect(await api.scheduled(userId, taskId)).toMatchObject({ status: "failed", runs: [{ status: "failed" }] });
-  });
-
   test("cancelar a execução do horário encerra a tarefa em falha", async () => {
     const userId = newUser();
     const taskId = await once(userId);

@@ -51,7 +51,7 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
     })
     .sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt))
     .slice(0, 50)
-    .map((run) => ({ id: run.id, status: run.status, startedAt: run.startedAt, finishedAt: run.finishedAt }));
+    .map((run) => ({ id: run.id, status: run.status, attempt: run.attempt ?? 1, startedAt: run.startedAt, finishedAt: run.finishedAt }));
   const body = {
     ...toCard(task),
     schedule: task.schedule,
@@ -75,7 +75,7 @@ function run(request: FakeRequest, store: FakeStore): FakeResult {
   const id = store.nextId("execucao-nova");
   const now = new Date().toISOString();
   tasks.set(id, taskFixture({
-    id, actor: "agent", kind: "cron_run", status: "preparing", name: task.name,
+    id, actor: "agent", kind: "cron_run", status: "preparing", name: task.name, attempt: 1,
     parentTaskId: task.id, project: task.project, startedAt: now, createdAt: now, updatedAt: now,
   }));
   tasks.set(task.id, { ...task, status: "running", subtaskIds: [...task.subtaskIds, id] });

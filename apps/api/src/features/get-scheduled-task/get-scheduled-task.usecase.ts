@@ -29,6 +29,7 @@ export class GetScheduledTaskUseCase {
       runs: runs.map((run) => ({
         id: run.id,
         status: run.status,
+        attempt: run.attempt,
         startedAt: run.startedAt?.toISOString(),
         finishedAt: run.finishedAt?.toISOString(),
       })),
