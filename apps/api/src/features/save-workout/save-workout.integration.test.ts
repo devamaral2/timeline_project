@@ -152,6 +152,23 @@ describe("POST /api/tasks/workout", () => {
     expect(await read(user, `/api/tasks/${other}`)).toMatchObject(earlier);
   });
 
+  test("keeps the session's type: neither the artifact nor a task edit turns it into something else", async () => {
+    const user = newUser();
+    const first = (await save(user, free)).json as Saved;
+    const note = { type: "text", data: { body: "outra coisa" } };
+    const revisionOf = async (path: string) => (await read(user, path)).revision as number;
+    const artifactPath = `/api/artifacts/${first.artifactId}`;
+    const taskPath = `/api/tasks/${first.taskId}`;
+
+    const direct = await call("PATCH", artifactPath, { headers: session(user), body: { ...note, expectedRevision: await revisionOf(artifactPath) } });
+    const throughTask = await call("PATCH", taskPath, { headers: session(user), body: { artifacts: [{ id: first.artifactId, ...note }], expectedRevision: await revisionOf(taskPath) } });
+    const renamed = await call("PATCH", artifactPath, { headers: session(user), body: { name: "Treino da praça", expectedRevision: await revisionOf(artifactPath) } });
+
+    expect([direct.status, throughTask.status, renamed.status]).toEqual([400, 400, 204]);
+    expect(await read(user, artifactPath)).toMatchObject({ type: "free_training", name: "Treino da praça" });
+    expect((await save(user, free)).json).toEqual({ ...first, artifactCreated: false, taskCreated: false });
+  });
+
   test("uses the project the person already has, ignoring case and accents", async () => {
     const user = newUser();
     await call("POST", "/api/projects", { headers: session(user), body: { name: "saude" } });

@@ -17,7 +17,7 @@ esteira e treino livre, no projeto Saúde, e que o Hermes sempre registre assim 
    `training` continua sendo o treino montado na tarefa.
 2. **Uma ferramenta, `save_workout`**, com `type`, sobre `POST /api/tasks/workout`. A sessão é identificada por dono,
    tipo e início; regravar atualiza. A API cria a tarefa de treino de referência e acha ou cria o projeto Saúde.
-   Só essa gravação liga uma tarefa como criadora da sessão: outra pode usá-la, e a API recusa que a tome para si.
+   Só essa gravação liga uma tarefa como criadora da sessão: outra pode usá-la, e a API recusa que a tome para si. O artefato também não troca de tipo.
 3. **Só leitura no app.** Corrigir é o Hermes gravar a mesma sessão de novo.
 4. **A regra "sempre assim" mora na descrição das ferramentas** (que acompanha o deploy do MCP) e nas skills
    `wearable-workout-data` e `personal-tasks-and-timeline`. A conversão de unidades é do `fit_to_braid.py`, não do

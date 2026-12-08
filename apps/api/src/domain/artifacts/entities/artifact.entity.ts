@@ -1,3 +1,4 @@
+import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 import { ArtifactId } from "../value-objects/artifact-id";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import { ArtifactValidationError } from "../errors/artifact.errors";
@@ -229,6 +230,10 @@ export class Artifact {
     const typeChanged = changes.type !== undefined && changes.type !== this.type;
     if (typeChanged && changes.data === undefined) {
       throw new ArtifactValidationError("Changing the artifact type requires new data");
+    }
+    // A sessao do relogio e achada pelo tipo e pelo inicio (ADR 0035): trocado o tipo, o `save_workout` a duplicaria.
+    if (typeChanged && isWorkoutSessionArtifact(this)) {
+      throw new ArtifactValidationError("A watch workout keeps its type");
     }
     let data = changes.data !== undefined ? changes.data : this.data;
     if ((changes.type ?? this.type) === "food" && changes.data !== undefined) {
