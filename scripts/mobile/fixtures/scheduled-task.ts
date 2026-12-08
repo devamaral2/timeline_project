@@ -22,6 +22,7 @@ import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProble
 import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
+import { taskKindCode } from "../../../apps/web/src/lib/tasks/task-facets";
 import {
   editedSchedule,
   runDurationLabel,
@@ -172,6 +173,9 @@ const failureCases = (
   edit: scheduledTaskFailure(cause, "edit"),
 }));
 
+/** O que o detalhe escreve como tipo da agendada e da execução. */
+const KIND_CODES = (["cron", "cron_run"] as const).map((kind) => ({ kind, code: taskKindCode(kind) }));
+
 const STATUS_NAMES = agentTaskStatusSchema.options.map((status) => ({
   status,
   task: scheduledTaskStatusName(status),
@@ -284,6 +288,7 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
   return {
     "schedule-rule": { cases: ruleCases },
     "schedule-status-names": { names: STATUS_NAMES },
+    "schedule-kind-codes": { cases: KIND_CODES },
     "schedule-cards": { now: NOW, cards, when: cards.map((item) => ({ id: item.id, when: cardWhenLabel(item, new Date(NOW)) })) },
     "task-detail-scheduled": scheduledTask,
     "task-detail-scheduled-run": scheduledRunTask,

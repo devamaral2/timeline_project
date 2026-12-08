@@ -31,6 +31,7 @@ import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.agentStatusName
 import app.braid.mobile.domain.task.humanStatusName
+import app.braid.mobile.domain.task.taskKindCode
 import app.braid.mobile.domain.task.taskKindName
 
 /** O nome curto do status de agente, o de `agentStatusNames` do web ("Na fila"); o status desconhecido não tem. */
@@ -182,6 +183,6 @@ fun TaskKindMark(
         Spacer(Modifier.width(6.dp))
         // Na web só o desenho ganha o verde da marca; o código segue apagado.
         val codeColor = MaterialTheme.colorScheme.onSurfaceVariant
-        Text(text = kind.code, color = codeColor, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+        Text(text = taskKindCode(kind), color = codeColor, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
     }
 }

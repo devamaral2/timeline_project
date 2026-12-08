@@ -89,7 +89,6 @@ describe("TaskKindMark", () => {
     "inquiry_request",
     "review_request",
     "cron",
-    "cron_run",
     "deploy",
     "step",
   ];
@@ -98,6 +97,13 @@ describe("TaskKindMark", () => {
     const { container } = render(<TaskKindMark kind={kind} />);
 
     expect(screen.getByText(kind)).toBeInTheDocument();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("a execução leva o nome dela no lugar do código cron_run", () => {
+    const { container } = render(<TaskKindMark kind="cron_run" />);
+
+    expect(screen.getByText("execução da cron")).toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 

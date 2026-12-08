@@ -100,6 +100,17 @@ class ScheduledTaskTextTest {
     }
 
     @Test
+    fun `the kind written on the detail of a schedule and of a run is the web's`() {
+        val kinds = cases("schedule-kind-codes")
+
+        assertEquals(2, kinds.size)
+        for (case in kinds) {
+            val kind = TaskKind.entries.first { it.code == case.getValue("kind").jsonPrimitive.content }
+            assertEquals(case.getValue("code").jsonPrimitive.content, taskKindCode(kind))
+        }
+    }
+
+    @Test
     fun `how long a run lasted is the web's text`() {
         val durations = cases("schedule-durations")
 

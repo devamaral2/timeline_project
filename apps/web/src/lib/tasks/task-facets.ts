@@ -38,6 +38,11 @@ export function taskKindName(kind: TaskKind): string {
   return KIND_NAMES[kind] ?? kind;
 }
 
+/** O que o detalhe escreve ao lado do desenho: o código do contrato, salvo o da execução, que não diz nada a quem lê. */
+export function taskKindCode(kind: TaskKind): string {
+  return kind === "cron_run" ? "execução da cron" : kind;
+}
+
 /**
  * O status como a ficha o escreve. Pessoa e agente dividem a mesma ficha quando o nome é o mesmo ("Cancelado"), por
  * isso o valor da faceta é o nome, e não o código.
