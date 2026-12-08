@@ -97,6 +97,7 @@ describe("MCP over HTTP", () => {
       "list_tracked_tasks",
       "save_sleep_night",
       "save_whatsapp_summary",
+      "save_workout",
       "search_places",
       "send_conversation_to_review",
       "set_conversation_project",
@@ -497,6 +498,48 @@ describe("MCP over HTTP", () => {
     expect(JSON.stringify(result.content)).toContain("## Group");
     expect(fetchApi).not.toHaveBeenCalled();
     await client.close();
+  });
+
+  describe("save_workout", () => {
+    const session = {
+      type: "walking_running",
+      activity: "walking",
+      startedAt: "2027-03-02T07:00:00-03:00",
+      durationSeconds: 2400,
+      distanceMeters: 2500,
+      splits: [{ distanceMeters: 1000, durationSeconds: 900, heartRateBpm: 110 }],
+    };
+
+    test("posts the session to the workout route with the idempotency key, and returns the ids", async () => {
+      const saved = { taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true };
+      fetchApi.mockResolvedValue(new Response(JSON.stringify(saved), { status: 200 }));
+      const client = await connect();
+
+      const result = await client.callTool({ name: "save_workout", arguments: { ...session, idempotencyKey: "treino:20270302070000:0915" } });
+
+      expect(JSON.stringify(result.content)).toContain("a1");
+      const [url, init] = fetchApi.mock.calls[0] as [URL | string, RequestInit];
+      expect(String(url)).toContain("/api/tasks/workout");
+      expect(JSON.parse(String(init.body))).toEqual(session);
+      expect(new Headers(init.headers).get("idempotency-key")).toBe("treino:20270302070000:0915");
+    });
+
+    test("refuses a start without offset before calling the API", async () => {
+      const client = await connect();
+
+      const result = await client.callTool({ name: "save_workout", arguments: { ...session, startedAt: "2027-03-02T07:00:00", idempotencyKey: "treino:x" } });
+
+      expect(result.isError).toBe(true);
+      expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    test("is where the task and artifact tools send a workout", async () => {
+      const client = await connect();
+      const { tools } = await client.listTools();
+      for (const name of ["create_task", "create_artifact"]) {
+        expect(tools.find((tool) => tool.name === name)?.description).toContain("save_workout");
+      }
+    });
   });
 
   describe("save_sleep_night", () => {

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { hasTextBody, isFreeTextArtifact, isFreeTextArtifactType, isTextBodyArtifactType } from "./artifact-types";
 
-const ALL_TYPES = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router"] as const;
+const ALL_TYPES = ["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout", "walking_running", "treadmill", "free_training", "skill", "agent", "router"] as const;
 
 test("de texto livre: a nota, as notícias, o resumo de e-mail, o do WhatsApp e a transcrição", () => {
   expect(ALL_TYPES.filter(isFreeTextArtifactType)).toEqual(["text", "news", "email_summary", "whatsapp_summary", "youtube_transcript"]);

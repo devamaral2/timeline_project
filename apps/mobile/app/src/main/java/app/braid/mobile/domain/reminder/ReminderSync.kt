@@ -100,7 +100,7 @@ class ReminderSync(
     suspend fun rescheduleFromSaved() {
         val due =
             mutex.withLock {
-                if (!isSignedIn()) return
+                if (!canUseLocalReminders()) return
                 val now = clock.now()
                 val (ahead, past) = schedule.read().partition { it.triggerAt.isAfter(now) }
                 val exact = alarms.canScheduleExact()
@@ -115,7 +115,7 @@ class ReminderSync(
         val due =
             mutex.withLock {
                 // Um alarme que sobrou de uma conta que saiu não mostra nada: a notificação seria de outra pessoa.
-                val due = isSignedIn() && settleIfDue(reminder, clock.now())
+                val due = canUseLocalReminders() && settleIfDue(reminder, clock.now())
                 alarms.cancel(reminder.key)
                 due
             }
@@ -187,6 +187,16 @@ class ReminderSync(
     private suspend fun isSignedIn(): Boolean {
         if (session.state.value is SessionState.Unknown) session.restore()
         return session.state.value is SessionState.SignedIn
+    }
+
+    /**
+     * Para alarmes já gravados no aparelho: se o Keystore falhar temporariamente com a tela bloqueada
+     * ([SessionState.Unknown] e [SessionRepository.hasStoredSession]), ainda vale disparar e reagendar sem rede.
+     */
+    private suspend fun canUseLocalReminders(): Boolean {
+        if (session.state.value is SessionState.Unknown) session.restore()
+        return session.state.value is SessionState.SignedIn ||
+            (session.state.value is SessionState.Unknown && session.hasStoredSession())
     }
 
     /** Marca [reminder] como tratado e diz se é para mostrá-lo: ainda vale e nunca foi mostrado. */

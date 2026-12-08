@@ -9,7 +9,7 @@ metadata:
   hermes:
     tags: [tasks, todo, agenda, calendar, artifacts, notes, braid, mcp, personal]
     category: productivity
-    related_skills: [news-briefing, email-inbox-triage, youtube-content]
+    related_skills: [news-briefing, email-inbox-triage, youtube-content, wearable-workout-data]
     requires_toolsets: []
 ---
 
@@ -60,6 +60,7 @@ without `status`; a note is an artifact of type `text`. There is no delete tool.
 | Create / read artifacts | `create_artifact`, `get_artifact` (`id`), `list_artifacts` |
 | Rewrite an artifact | `update_artifact` (`artifactId`, `expectedRevision`; `body` replaces the whole text) |
 | Projects | `list_projects`, `create_project` (`name`) |
+| A workout that happened | `save_workout` (see below) |
 | Recurring series | `create_recurrence`, `get_recurrence` (`id`), `update_recurrence` (`recurrenceId`, `expectedRevision`), `list_recurrences` |
 | Something you do by yourself later or on a routine | `create_scheduled_task` (`name`, `instruction`, `mode` and its date, time and frequency) |
 
@@ -163,6 +164,14 @@ updates them, so a corrected night is safe to resend. Build the key from the dat
 and the time of this read (`sono:<date>:<HHMM>`) and reuse it only to retry the
 identical call within the same run: a later read of the same night needs a new
 key, and on a 422 (key already used with other data) call again with a new key.
+
+**A workout that happened** ("registre meu treino", "salve a esteira de hoje",
+or a watch export you just read) is always `save_workout`, never `create_task`
+alone and never `create_artifact`. Types: `walking_running` (outdoor, with
+`activity`), `treadmill`, `free_training` (heart rate only). From a `.fit` file,
+use `wearable-workout-data`, which builds the arguments for you. It creates the
+workout artifact and the training task in the "Saúde" project. A workout the
+user is only **planning** is still a task (`kind: "training"`).
 
 ## Procedure
 

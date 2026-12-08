@@ -4,7 +4,7 @@ import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "..
 import type { ArtifactDto } from "@repo/contracts";
 import { hasTextBody } from "@repo/contracts/artifact-types";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
-import { isSharedArtifactType, isSharedTask } from "../../api-core/shared-visibility";
+import { isSharedArtifactType, isSharedTask, withoutRoute } from "../../api-core/shared-visibility";
 
 export interface ListArtifactsFilter {
   type?: ArtifactType;
@@ -59,7 +59,8 @@ export class ListArtifactsUseCase {
     return filterArtifacts(
       artifacts.map((artifact) => {
         const all = links.get(artifact.id) ?? [];
-        return toArtifactDto(artifact, actor.shared ? all.filter(isSharedTask) : all, projects.get(artifact.projectId ?? ""));
+        const dto = toArtifactDto(artifact, actor.shared ? all.filter(isSharedTask) : all, projects.get(artifact.projectId ?? ""));
+        return actor.shared ? withoutRoute(dto) : dto;
       }),
       filter,
     );

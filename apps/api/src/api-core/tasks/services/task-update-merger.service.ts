@@ -9,6 +9,7 @@ import {
 } from "../../../domain/index";
 import type { ArtifactRepository, EntityBatch, TaskRepository, SubtaskChange } from "../../../domain/ports";
 import type { UpdateTaskArtifactInput, UpdateTaskInput } from "@repo/contracts";
+import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 import type { ArtifactBuilder, ArtifactContentInput } from "../../artifacts/services/artifact-builder.service";
 import { isHumanTaskKind, isHumanTaskStatus } from "../create-task.usecase";
 import { planSubtasks } from "./task-hierarchy";
@@ -167,9 +168,14 @@ async function mergeArtifacts(
     const revised = await reviseArtifact(artifact, entry, deps.artifactBuilder);
     if (revised) updated.push({ artifact: revised, expectedRevision: artifact.revision });
     const current = currentLinks.get(artifact.id);
+    const relation = entry.relation ?? current?.relation ?? "uses";
+    // A tarefa de um treino do relogio e a que o `save_workout` cria (ADR 0035): outra pode usa-lo, nunca toma-lo.
+    if (relation === "creates" && current?.relation !== "creates" && isWorkoutSessionArtifact(artifact)) {
+      throw new TaskValidationError("A watch workout can be used by a task, but not created by it");
+    }
     links.push({
       artifactId: artifact.id,
-      relation: entry.relation ?? current?.relation ?? "uses",
+      relation,
       // A relacao herdada da serie continua sendo da serie, mesmo se o artefato foi editado aqui.
       fromRecurrence: current?.fromRecurrence ?? false,
     });

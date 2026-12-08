@@ -61,6 +61,9 @@ const KIND_BY_ARTIFACT_TYPE: Readonly<Record<string, HumanTaskKind>> = {
   food: "meal",
   sleep: "sleep",
   training: "training",
+  walking_running: "training",
+  treadmill: "training",
+  free_training: "training",
 };
 
 export function toEntityBatch(prepared: PreparedTask): EntityBatch {

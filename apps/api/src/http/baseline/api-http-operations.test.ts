@@ -33,7 +33,7 @@ describe("matriz HTTP da API", () => {
       "PUT /api/deploy-report/runs/{runId}",
       "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
     ]);
-    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(52);
+    expect(API_HTTP_OPERATIONS.filter((operation) => operation.authentication === "gateway-session")).toHaveLength(53);
   });
 
   test("a documentação é pública e não entra na autenticação das operações", () => {

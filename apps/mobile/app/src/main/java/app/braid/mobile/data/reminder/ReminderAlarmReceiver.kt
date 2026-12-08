@@ -28,6 +28,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val reminder = intent.reminderOrNull() ?: return
+        val wakeLock = acquirePartialWakeLock(context, WAKE_TAG, WAKE_MILLIS)
         val deadline = SystemClock.elapsedRealtime() + RECEIVER_BUDGET_MS
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
@@ -41,6 +42,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 // cheia, que vive nele, cai junto. O que não coube espera a próxima releitura.
                 withTimeoutOrNull(deadline - SystemClock.elapsedRealtime()) { sync.refresh() }
             } finally {
+                releaseWakeLockSafely(wakeLock)
                 pending.finish()
             }
         }
@@ -49,6 +51,8 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     companion object {
         private const val ACTION = "app.braid.mobile.REMINDER"
         private const val RECEIVER_BUDGET_MS = 8_000L
+        private const val WAKE_TAG = "braid:alarm-receiver"
+        private const val WAKE_MILLIS = 30_000L
 
         /** Leva o lembrete inteiro: o alarme dispara com o app fechado e sem rede, então o que se mostra viaja no intent. */
         fun intentFor(

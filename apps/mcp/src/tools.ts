@@ -54,7 +54,7 @@ function assertCardBody(type: string, body: string): void {
   }
 }
 /** Os tipos de artefato que o dono cria e edita; os de configuracao do agente ficam de fora. */
-const ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training"] as const;
+const ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "walking_running", "treadmill", "free_training"] as const;
 
 const idempotencyKey = z
   .string()
@@ -163,6 +163,59 @@ const revision = z
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const EDIT = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+const measure = z.number().min(0).optional();
+const heartRate = z.number().positive().optional();
+const trainingEffect = z.number().min(0).max(5).optional();
+const range = z.object({ average: z.number().min(0), min: z.number().min(0), max: z.number().min(0) }).optional();
+
+/** Os campos de `save_workout`. Plano: o MCP pede um objeto, e a API recusa o campo que nao e do `type`. */
+const workoutShape = {
+  type: z
+    .enum(["walking_running", "treadmill", "free_training"])
+    .describe("walking_running: outdoor walk or run (FIT sport walking/running). treadmill: running or walking on a treadmill (sub_sport treadmill). free_training: heart rate only, no distance (sport generic, strength, indoor)."),
+  activity: z.enum(["walking", "running"]).optional().describe("Required for walking_running, refused for the other types."),
+  startedAt: instant.describe("Start of the session, ISO-8601 WITH offset, in the owner's local time, e.g. 2027-03-02T07:00:00-03:00. It identifies the session."),
+  finishedAt: instant.optional().describe("End of the session, ISO-8601 with offset. Omit when it is start plus duration."),
+  durationSeconds: z.number().positive().describe("Timer time in seconds, e.g. 40:00 = 2400."),
+  calories: measure,
+  avgHeartRateBpm: heartRate,
+  maxHeartRateBpm: heartRate,
+  minHeartRateBpm: heartRate,
+  hrZoneSeconds: z.array(z.number().min(0)).length(6).optional().describe("Seconds per heart rate range, exactly six values: below zone 1, then Z1..Z5, 0 for an empty one."),
+  aerobicTrainingEffect: trainingEffect,
+  anaerobicTrainingEffect: trainingEffect,
+  trainingLoad: measure,
+  sourceFile: z.string().min(1).max(200).optional().describe("Watch export file name, e.g. Zepp20270302070000.fit."),
+  distanceMeters: measure.describe("walking_running and treadmill only. Metres, e.g. 2,5 km = 2500."),
+  avgSpeedKmh: measure,
+  maxSpeedKmh: measure,
+  cadenceSpm: measure.describe("Average STEPS per minute (Zepp stores strides per leg: double it)."),
+  maxCadenceSpm: measure.describe("Maximum steps per minute."),
+  steps: z.number().int().min(0).optional().describe("Total steps."),
+  strideLengthMeters: measure.describe("Average step length in metres, e.g. 730 mm = 0.73."),
+  groundContactMs: range.describe("Ground contact time in ms."),
+  verticalOscillationCm: range.describe("Vertical oscillation in CENTIMETRES (62,7 mm = 6.27)."),
+  verticalRatioPercent: range.describe("Vertical ratio in percent."),
+  splits: z
+    .array(
+      z.object({
+        distanceMeters: z.number().positive(),
+        durationSeconds: z.number().positive(),
+        heartRateBpm: heartRate,
+        calories: measure,
+        cadenceSpm: measure,
+      }),
+    )
+    .max(1000)
+    .optional()
+    .describe("One entry per lap, in order, including the last partial one."),
+  route: z
+    .array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]))
+    .max(200)
+    .optional()
+    .describe("walking_running only: GPS track as [latitude, longitude] pairs in order, downsampled evenly to at most 200. Only from the file; omit without GPS."),
+};
+
 const CREATE_ONLY = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 function ok(value: unknown): CallToolResult {
@@ -278,7 +331,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "create_task",
     {
       description:
-        "Create a task for the owner. Without 'status' it is a plain agenda task; with 'status' it is something to be done (a to-do), tracked until it is finished.",
+        "Create a task for the owner. Without 'status' it is a plain agenda task; with 'status' it is something to be done (a to-do), tracked until it is finished. A workout that already happened is not a task you create here: use save_workout. If save_workout is not available, say so instead of improvising.",
       inputSchema: { ...taskShape, idempotencyKey },
       annotations: CREATE_ONLY,
     },
@@ -289,7 +342,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "create_artifact",
     {
       description:
-        "Create a free-text artifact: a markdown text the owner reads and edits like a note, optionally appearing in existing tasks (use list_agenda_tasks / list_tracked_tasks for ids). Pick the type that says what the text is. For the daily WhatsApp summary use save_whatsapp_summary instead: it belongs to the day's \"Leitura diária\".",
+        "Create a free-text artifact: a markdown text the owner reads and edits like a note, optionally appearing in existing tasks (use list_agenda_tasks / list_tracked_tasks for ids). Pick the type that says what the text is. For the daily WhatsApp summary use save_whatsapp_summary instead: it belongs to the day's \"Leitura diária\". Never write a workout or a night of sleep as a text artifact: use save_workout or save_sleep_night, and if the tool is not available, say so.",
       inputSchema: {
         name: z.string().min(1).optional(),
         type: z
@@ -359,6 +412,17 @@ export function registerTools(server: McpServer, api: ApiClient): void {
       annotations: CREATE_ONLY,
     },
     ({ idempotencyKey: key, ...night }) => guarded(() => api.post("/api/tasks/sleep-night", night, key)),
+  );
+
+  server.registerTool(
+    "save_workout",
+    {
+      description:
+        "Save one workout session that happened into Braid. ALWAYS use this when you register a workout for the owner (read from the watch export or told to you): never create_artifact, never a bare create_task, never a text note. It creates the workout artifact (\"Caminhada de DD/MM\", \"Corrida de DD/MM\", \"Esteira de DD/MM\" or \"Treino livre de DD/MM\") and its training task in the \"Saúde\" project, which the API picks. Send only what the watch or the owner gave you: never invent a number, a split or a route. Calling again with the same startedAt updates the same artifact and task, including when you correct the type. One call per session. Build idempotencyKey from the start and the time of this read, like 'treino:20270302070000:0915': reuse the same key only to retry the identical call; on a 422 (key already used with other data) call again with a new key.",
+      inputSchema: { ...workoutShape, idempotencyKey },
+      annotations: CREATE_ONLY,
+    },
+    ({ idempotencyKey: key, ...session }) => guarded(() => api.post("/api/tasks/workout", session, key)),
   );
 
   server.registerTool(
@@ -454,7 +518,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_artifacts",
     {
       description:
-        "List the owner's artifacts (notes, news, e-mail summaries, YouTube transcripts, food, sleep, training), all of them unless filtered. Filters combine with AND. Use taskId to find the artifacts of one task.",
+        "List the owner's artifacts (notes, news, e-mail summaries, YouTube transcripts, food, sleep, training, workout sessions), all of them unless filtered. Filters combine with AND. Use taskId to find the artifacts of one task.",
       inputSchema: {
         type: z.enum(ARTIFACT_TYPES).optional().describe("Only artifacts of this type. Omit for all."),
         tag: z.string().optional().describe("Exact tag, ignoring case."),

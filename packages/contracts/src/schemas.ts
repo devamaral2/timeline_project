@@ -21,7 +21,8 @@ const taskStatusSchema = z.enum([...humanTaskStatusSchema.options, ...agentTaskS
 const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
 const artifactTypeSchema = z.enum([
-  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout", "skill", "agent", "router",
+  "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
+  "walking_running", "treadmill", "free_training", "skill", "agent", "router",
 ]);
 /** Os tipos de texto livre que precisam ser ditos na criacao (sem `type`, o artefato nasce `text`). */
 const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
@@ -155,6 +156,63 @@ const trainingDataSchema = z.object({
   caloriesBurned: z.number(),
 }).strict();
 
+const workoutMeasure = z.number().finite().min(0);
+const heartRate = z.number().finite().positive();
+const trainingEffect = z.number().finite().min(0).max(5);
+const instantWithOffset = z.iso.datetime({ offset: true });
+const workoutRangeSchema = z.object({ average: workoutMeasure, min: workoutMeasure, max: workoutMeasure }).strict();
+const workoutSplitSchema = z.object({
+  distanceMeters: z.number().finite().positive(),
+  durationSeconds: z.number().finite().positive(),
+  heartRateBpm: heartRate.optional(),
+  calories: workoutMeasure.optional(),
+  cadenceSpm: workoutMeasure.optional(),
+}).strict();
+
+const freeTrainingShape = {
+  startedAt: instantWithOffset,
+  finishedAt: instantWithOffset.optional(),
+  durationSeconds: z.number().finite().positive(),
+  calories: workoutMeasure.optional(),
+  avgHeartRateBpm: heartRate.optional(),
+  maxHeartRateBpm: heartRate.optional(),
+  minHeartRateBpm: heartRate.optional(),
+  hrZoneSeconds: z.array(workoutMeasure).length(6).optional(),
+  aerobicTrainingEffect: trainingEffect.optional(),
+  anaerobicTrainingEffect: trainingEffect.optional(),
+  trainingLoad: workoutMeasure.optional(),
+  sourceFile: z.string().min(1).max(200).optional(),
+};
+const treadmillShape = {
+  ...freeTrainingShape,
+  distanceMeters: workoutMeasure.optional(),
+  avgSpeedKmh: workoutMeasure.optional(),
+  maxSpeedKmh: workoutMeasure.optional(),
+  cadenceSpm: workoutMeasure.optional(),
+  maxCadenceSpm: workoutMeasure.optional(),
+  steps: z.number().int().min(0).optional(),
+  strideLengthMeters: workoutMeasure.optional(),
+  groundContactMs: workoutRangeSchema.optional(),
+  verticalOscillationCm: workoutRangeSchema.optional(),
+  verticalRatioPercent: workoutRangeSchema.optional(),
+  splits: z.array(workoutSplitSchema).max(1000).optional(),
+};
+const walkingRunningShape = {
+  ...treadmillShape,
+  activity: z.enum(["walking", "running"]),
+  route: z.array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])).max(200).optional(),
+};
+
+export const walkingRunningDataSchema = z.object(walkingRunningShape).strict();
+export const treadmillDataSchema = z.object(treadmillShape).strict();
+export const freeTrainingDataSchema = z.object(freeTrainingShape).strict();
+/** O corpo de `POST /api/tasks/workout`: cada tipo recusa os campos que nao sao dele. */
+export const workoutSessionInputSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("walking_running"), ...walkingRunningShape }).strict(),
+  z.object({ type: z.literal("treadmill"), ...treadmillShape }).strict(),
+  z.object({ type: z.literal("free_training"), ...freeTrainingShape }).strict(),
+]);
+
 const recurrenceRuleShape = {
   frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
   interval: z.number().int(),
@@ -192,6 +250,9 @@ export const artifactSchema = z.discriminatedUnion("type", [
   z.object({ ...artifactBase, type: z.literal("sleep"), data: sleepDataSchema, previousNight: sleepPreviousNightSchema.nullable().optional() }).strict(),
   z.object({ ...artifactBase, type: z.literal("training"), data: trainingDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("workout"), data: workoutDataSchema }).strict(),
+  z.object({ ...artifactBase, type: z.literal("walking_running"), data: walkingRunningDataSchema }).strict(),
+  z.object({ ...artifactBase, type: z.literal("treadmill"), data: treadmillDataSchema }).strict(),
+  z.object({ ...artifactBase, type: z.literal("free_training"), data: freeTrainingDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("skill"), data: agentFileDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("agent"), data: agentFileDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("router"), data: textDataSchema }).strict(),
@@ -435,6 +496,10 @@ export const sleepNightInputSchema = z.object({
   date: sleepDateSchema,
   trackedSleepTime: sleepMinutesSchema,
   score: z.number().finite().min(0).max(100),
+}).strict();
+
+export const workoutSessionResultSchema = z.object({
+  artifactId: z.string(), taskId: z.string(), artifactCreated: z.boolean(), taskCreated: z.boolean(),
 }).strict();
 
 export const sleepNightResultSchema = z.object({

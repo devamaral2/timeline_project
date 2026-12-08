@@ -29,7 +29,15 @@ test("a migration do tipo cron_run mantem as tarefas e os indices, e a execucao 
   const run = (id: string, extra = "") =>
     db.exec(`INSERT INTO tasks (id, user_id, project_id, actor, kind, status, name${extra ? ", situation" : ""}) VALUES ('${id}', 'user-1', 'p1', 'agent', 'cron_run', 'completed', 'Execucao'${extra})`);
   expect(() => run("antes")).toThrow(/tasks_kind_matches_actor/);
+  // A 0017 reconstroi `artifacts` para os treinos do relogio (ADR 0035): fora de `tasks`, nada do esquema muda aqui.
+  db.exec(`INSERT INTO artifacts (id, user_id, type, name, project_id) VALUES ('a1', 'user-1', 'walking_running', 'Corrida', 'p1')`);
+  const outsideTasks = () => db.prepare("SELECT type, name, sql FROM sqlite_schema WHERE tbl_name <> 'tasks' ORDER BY type, name").all();
+  const before = outsideTasks();
 
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
+
+  expect(outsideTasks()).toEqual(before);
+  expect(db.prepare("SELECT id, type, project_id FROM artifacts WHERE id = 'a1'").all()).toEqual([{ id: "a1", type: "walking_running", project_id: "p1" }]);
   migrateDatabase(db, { migrations });
 
   expect(db.prepare("SELECT id, kind FROM tasks ORDER BY id").all()).toEqual([

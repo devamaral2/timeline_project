@@ -381,6 +381,7 @@ mcp_servers:
         - create_artifact
         - save_whatsapp_summary
         - save_sleep_night
+        - save_workout
         - create_recurrence
         - list_agenda_tasks
         - list_tracked_tasks

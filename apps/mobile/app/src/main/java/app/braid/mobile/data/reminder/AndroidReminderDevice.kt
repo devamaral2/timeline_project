@@ -3,6 +3,7 @@ package app.braid.mobile.data.reminder
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Context
@@ -103,7 +104,7 @@ class AndroidReminderDevice
 /** O canal ainda não criado vai nascer alertando. */
 private fun NotificationManager.channelAlerts(): Boolean {
     val channel = getNotificationChannel(REMINDER_CHANNEL_ID) ?: return true
-    return channel.importance >= NotificationManager.IMPORTANCE_HIGH
+    return channel.importance >= NotificationManager.IMPORTANCE_HIGH && channel.lockscreenVisibility != Notification.VISIBILITY_SECRET
 }
 
 /** O silêncio total cala tudo; o "só prioridade" e o "só alarmes" só calam alarmes quando o usuário os tirou da lista. */

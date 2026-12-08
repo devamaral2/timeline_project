@@ -128,12 +128,15 @@ class DocumentsViewModelTest {
                     ArtifactType.Food,
                     ArtifactType.Sleep,
                     ArtifactType.Training,
+                    ArtifactType.WalkingRunning,
+                    ArtifactType.Treadmill,
+                    ArtifactType.FreeTraining,
                     ArtifactType.Workout,
                 ),
                 viewModel.state.value.shown!!
                     .map { it.type },
             )
-            assertEquals("9 artefatos", viewModel.state.value.caption)
+            assertEquals("12 artefatos", viewModel.state.value.caption)
 
             chooseMode(viewModel, ViewMode.Agent)
             assertEquals(
@@ -306,7 +309,7 @@ class DocumentsViewModelTest {
             val state = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
-            assertEquals(9, state.owned!!.size)
+            assertEquals(12, state.owned!!.size)
             // Com "Você" escolhido, as fichas de tipo são só as dos tipos da pessoa.
             assertTrue(
                 state.facetRows

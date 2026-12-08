@@ -8,6 +8,7 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.FoodGeneration
 import app.braid.mobile.domain.artifact.UnknownData
+import app.braid.mobile.domain.artifact.WorkoutSessionData
 import app.braid.mobile.domain.artifact.artifactTypeLabel
 import app.braid.mobile.domain.artifact.markdownBodyOf
 import app.braid.mobile.domain.request.EditEntityType
@@ -116,6 +117,27 @@ class DocumentDetailViewModelTest {
             val news = (newViewModel("doc-news").settled() as DocumentDetailUiState.Ready).artifact
             assertEquals(listOf("leitura"), news.tags)
             assertEquals("- [Chuva no fim de semana](https://example.com/chuva)", markdownBodyOf(news))
+        }
+
+    @Test
+    fun `a session of the watch opens with its data and cannot be edited, by hand or by the AI`() =
+        runTest {
+            for (
+            (id, fixtureName, type, label) in
+            listOf(
+                NewTypeCase("doc-walk", "documents-detail-walking-running", ArtifactType.WalkingRunning, "Caminhada ou corrida"),
+                NewTypeCase("doc-free", "documents-detail-free-training", ArtifactType.FreeTraining, "Treino livre"),
+            )
+            ) {
+                backend.route("GET", "/api/artifacts/$id", fixture(fixtureName))
+                val ready = newViewModel(id).settled() as DocumentDetailUiState.Ready
+
+                assertEquals(type, ready.artifact.type)
+                assertEquals(label, artifactTypeLabel(ready.artifact.type))
+                assertTrue(ready.artifact.data is WorkoutSessionData)
+                assertFalse(ready.canEdit)
+                assertNull(ready.editType)
+            }
         }
 
     @Test

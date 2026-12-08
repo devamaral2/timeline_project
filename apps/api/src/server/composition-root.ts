@@ -94,6 +94,8 @@ import { reportDeployRunRoute } from "../features/report-deploy-run/report-deplo
 import { ReportDeployRunUseCase } from "../features/report-deploy-run/report-deploy-run.usecase";
 import { saveSleepNightRoute } from "../features/save-sleep-night/save-sleep-night.route";
 import { SaveSleepNightUseCase } from "../features/save-sleep-night/save-sleep-night.usecase";
+import { saveWorkoutRoute } from "../features/save-workout/save-workout.route";
+import { SaveWorkoutUseCase } from "../features/save-workout/save-workout.usecase";
 import { saveWhatsAppSummaryRoute } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { SaveWhatsAppSummaryUseCase } from "../features/save-whatsapp-summary/save-whatsapp-summary.usecase";
 import { searchPlacesRoute } from "../features/search-places/search-places.route";
@@ -286,6 +288,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, taskRelations, requestTranscription);
     const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, taskRelations);
     const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
+    const saveWorkout = new SaveWorkoutUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, entityBatchWriter, projectQuery, projectRepository);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
     const deployRuns = new SqliteDeployRuns(database);
@@ -335,6 +338,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       saveDailyReadingRoute(saveDailyReading),
       saveWhatsAppSummaryRoute(saveWhatsAppSummary),
       saveSleepNightRoute(saveSleepNight),
+      saveWorkoutRoute(saveWorkout),
       requestTranscriptionRoute(requestTranscription),
       reserveTranscriptionRoute(transcriptionWorker),
       renewTranscriptionLeaseRoute(transcriptionWorker),

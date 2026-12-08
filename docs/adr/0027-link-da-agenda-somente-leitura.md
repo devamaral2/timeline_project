@@ -29,6 +29,7 @@ visitante só vê e não usa o chat.
    artefatos e das tarefas com elas, os artefatos de configuração do agente (`router`, `skill`, `agent`) e o chat.
    Vê as tarefas de pessoa e os demais artefatos, **inclusive sono, refeições, treinos, notas, notícias, resumos de
    e-mail e transcrições** (escolha do dono). Projetos, tags e a série de uma tarefa chegam dentro desses dados.
+   Dos treinos do relógio não sai o trajeto do GPS ([ADR 0035](./0035-treino-do-relogio-e-um-artefato-por-sessao.md)).
 6. **A única gravação que uma leitura do visitante dispara é a das séries do dono**: como qualquer leitura da agenda,
    ela gera as ocorrências que faltam, a partir das regras do dono e com o teto de um ano. Sem isso, um dia que o dono
    ainda não abriu apareceria sem as tarefas recorrentes. O visitante não escolhe o que é criado.

@@ -86,6 +86,10 @@ _Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com
 O jeito como o detalhe mostra Notícias, Resumo de e-mail e Transcrição, quando o texto tem títulos: os números no topo e um cartão por item (o remetente, o prazo, as fontes e as ações de cada um), em vez do texto corrido. São uma leitura do markdown, que continua sendo o único dado; o formato está em `docs/summary-cards.md`.
 _Avoid_: cards, resumo estruturado (nada novo é guardado)
 
+**Treino do relógio**:
+Três tipos de artefato, um por sessão que o relógio registrou: Caminhada ou corrida (`walking_running`, na rua), Esteira (`treadmill`) e Treino livre (`free_training`, só frequência cardíaca). Quem escreve é o Hermes, pelo `save_workout`, junto de uma tarefa de treino no projeto Saúde; no app são só leitura. Não é o **Treino** (`training`), que é o treino montado na tarefa com os exercícios do catálogo (`workout`).
+_Avoid_: exercício (é o do catálogo), atividade
+
 **Seção de tipo**:
 Cada divisão da lista de Artefatos: uma por tipo presente, na ordem fixa dos tipos (o tipo que o app não conhece vai para o fim, uma seção cada). O cabeçalho é o nome do tipo em mono com a contagem e não abre nem fecha; seção vazia não é desenhada. Dentro dela fica a ordem da API, o mais recente primeiro. Substitui as gavetas que a lista de Artefatos tinha.
 _Avoid_: gaveta (na lista de Artefatos), grupo, categoria

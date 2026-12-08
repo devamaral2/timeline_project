@@ -1,3 +1,4 @@
+import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 import { ArtifactId } from "../value-objects/artifact-id";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import { ArtifactValidationError } from "../errors/artifact.errors";
@@ -229,6 +230,10 @@ export class Artifact {
     const typeChanged = changes.type !== undefined && changes.type !== this.type;
     if (typeChanged && changes.data === undefined) {
       throw new ArtifactValidationError("Changing the artifact type requires new data");
+    }
+    // O `save_workout` so procura entre os tipos de sessao do relogio (ADR 0035): fora deles, ele a duplicaria.
+    if (isWorkoutSessionArtifact(this) && !isWorkoutSessionArtifact({ type: changes.type ?? this.type })) {
+      throw new ArtifactValidationError("A watch workout cannot become another kind of artifact");
     }
     let data = changes.data !== undefined ? changes.data : this.data;
     if ((changes.type ?? this.type) === "food" && changes.data !== undefined) {

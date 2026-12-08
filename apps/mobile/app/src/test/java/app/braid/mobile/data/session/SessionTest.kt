@@ -12,16 +12,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.SerializationException
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.HttpException
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.KeyStoreException
+import java.security.UnrecoverableKeyException
 import java.util.concurrent.atomic.AtomicInteger
+import javax.crypto.AEADBadTagException
 
 class SessionTest {
     private lateinit var backend: TestBackend
@@ -199,4 +206,33 @@ class SessionTest {
             assertNull(backend.requestsTo("GET", "/api/probe").single().getHeader("Authorization"))
             assertEquals(0, backend.requestsTo("POST", "/auth/token/refresh").size)
         }
+
+    @Test
+    fun `an unavailable keystore keeps unknown state and still reports a stored session`() =
+        runBlocking {
+            val graph = TestGraph(backend, InMemorySessionStorage(readResultOverride = SessionReadResult.Unavailable))
+
+            graph.sessionRepository.restore()
+
+            assertEquals(SessionState.Unknown, graph.sessionRepository.state.value)
+            assertTrue(graph.sessionRepository.hasStoredSession())
+
+            val emptyGraph = TestGraph(backend, InMemorySessionStorage(readResultOverride = SessionReadResult.Absent))
+            emptyGraph.sessionRepository.restore()
+            assertFalse(emptyGraph.sessionRepository.hasStoredSession())
+        }
+
+    @Test
+    fun `permanent keystore failures are distinguished from transient device lock errors`() {
+        assertTrue(isPermanentSessionFailure(AEADBadTagException("bad tag")))
+        assertTrue(isPermanentSessionFailure(GeneralSecurityException("decryption failed")))
+        assertTrue(isPermanentSessionFailure(IllegalStateException("wrapped", AEADBadTagException("bad tag"))))
+        assertTrue(isPermanentSessionFailure(IllegalArgumentException("bad base64")))
+        assertTrue(isPermanentSessionFailure(SerializationException("corrupt json")))
+
+        assertFalse(isPermanentSessionFailure(KeyStoreException("locked")))
+        assertFalse(isPermanentSessionFailure(UnrecoverableKeyException("SYSTEM_ERROR")))
+        assertFalse(isPermanentSessionFailure(IOException("keystore busy")))
+        assertFalse(isPermanentSessionFailure(GeneralSecurityException("other transient error")))
+    }
 }

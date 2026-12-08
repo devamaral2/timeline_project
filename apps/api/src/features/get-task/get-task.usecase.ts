@@ -9,7 +9,7 @@ import type {
 } from "../../domain/ports";
 import type { TaskDto } from "@repo/contracts";
 import { toTaskDto } from "../../api-core/dto/task.dto";
-import { isSharedArtifactType, isSharedTask } from "../../api-core/shared-visibility";
+import { isSharedArtifactType, isSharedTask, withoutRoute } from "../../api-core/shared-visibility";
 
 export class GetTaskUseCase {
   constructor(
@@ -41,6 +41,7 @@ export class GetTaskUseCase {
     if (!actor.shared) return toTaskDto(task, project, artifacts, recurrence ?? undefined, requests);
     // Os pedidos ligados a tarefa trazem o texto das conversas: o visitante nao os ve.
     const visible = artifacts.filter((artifact) => isSharedArtifactType(artifact.type));
-    return toTaskDto(task, project, visible, recurrence ?? undefined, []);
+    const dto = toTaskDto(task, project, visible, recurrence ?? undefined, []);
+    return { ...dto, artifacts: dto.artifacts.map((link) => ({ ...link, artifact: withoutRoute(link.artifact) })) };
   }
 }
