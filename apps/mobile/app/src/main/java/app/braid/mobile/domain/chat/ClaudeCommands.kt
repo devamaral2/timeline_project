@@ -137,25 +137,31 @@ const val CLAUDE_COMMANDS_TTL_MS = 5 * 60 * 1000L
 
 /**
  * Os comandos `/` do Claude Code da assinatura (ADR 0037), lidos uma vez a cada [ttlMs] (`claude-commands.ts` do web). Quem
- * chega durante uma leitura espera por ela. Uma falha sobe ao chamador, que fica com a lista que já tinha.
+ * chega durante uma leitura espera por ela. Uma falha sobe ao chamador, que fica com a lista que já tinha. A lista é da
+ * conta que a leu: só o dono da máquina a vê, e outra conta no mesmo aparelho lê a dela.
  */
 class ClaudeCommandCatalog(
     private val repository: ChatRepository,
     private val clock: AppClock,
     private val ttlMs: Long = CLAUDE_COMMANDS_TTL_MS,
 ) {
-    private val reading = Mutex()
-    private var cached: List<ClaudeCommand>? = null
-    private var readAt: Instant? = null
+    private class Read(
+        val user: String,
+        val commands: List<ClaudeCommand>,
+        val at: Instant,
+    )
 
-    suspend fun load(): List<ClaudeCommand> =
+    private val reading = Mutex()
+    private var cached: Read? = null
+
+    suspend fun load(user: String): List<ClaudeCommand> =
         reading.withLock {
-            val at = readAt
             val known = cached
-            if (known != null && at != null && Duration.between(at, clock.now()).toMillis() < ttlMs) return@withLock known
+            if (known != null && known.user == user && Duration.between(known.at, clock.now()).toMillis() < ttlMs) {
+                return@withLock known.commands
+            }
             val commands = repository.claudeCommands()
-            cached = commands
-            readAt = clock.now()
+            cached = Read(user, commands, clock.now())
             commands
         }
 }

@@ -66,6 +66,8 @@ export function useAgentChat({
     /** Diz na conversa qual e o modelo dela (o `/model` de uma conversa que ja comecou). */
     showConversationModel,
     ready: Boolean(userId),
+    /** Quem esta no chat; `null` sem sessao. O que se le por conta (os comandos do Claude Code) usa este id. */
+    userId: userId ?? null,
     recover,
     /** O agente que recebe as mensagens (`/hermes`, ou o modelo com `/modelo`, `/claude`...), ou `null` no assistente da agenda (`/app`). */
     agentMode: session.agentMode,

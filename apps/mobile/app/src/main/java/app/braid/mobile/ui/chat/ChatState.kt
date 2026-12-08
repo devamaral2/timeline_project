@@ -203,7 +203,12 @@ data class ChatUiState(
      * Fora do modo Hermes, a barra "/" oferece também os comandos dele. No painel do assistente ([agendaAssistantOnly]), nunca.
      */
     val claudeCodeActive: Boolean
-        get() = !agendaAssistantOnly && agentMode != ChatAgent.Hermes && isClaudeCode(conversationModel ?: model.selection)
+        get() {
+            // O seletor só vale numa conversa nova: a que já existe usa o modelo que fixou (nenhum, no assistente sem escolha).
+            val exists = taskId != null || conversation != null
+            val selection = if (exists) conversationModel else model.selection
+            return !agendaAssistantOnly && agentMode != ChatAgent.Hermes && isClaudeCode(selection)
+        }
 
     /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */
     val claudeCommandsShown: List<ClaudeCommand> get() = if (claudeCodeActive) claudeCommands else emptyList()

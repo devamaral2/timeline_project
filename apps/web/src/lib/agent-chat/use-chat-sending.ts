@@ -43,7 +43,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
    * agentes dos passos rodam com ela. Sem o modo modelo neste ambiente, vai sem escolha.
    */
   const runRequest = useCallback(
-    async (id: string, text: string, startEpoch?: number): Promise<void> => {
+    async (id: string, text: string, startEpoch?: number, chosen?: { selection: ModelSelection | undefined }): Promise<void> => {
       if (!userId) return;
       // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
       const epoch = startEpoch ?? epochRef.current;
@@ -51,8 +51,9 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       let selection: ModelSelection | undefined;
       try {
         const fixed = fixedFor(null);
-        // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor.
-        selection = fixed ? fixed.model : await modelSelectionForRequest();
+        // Os turnos seguintes levam o modelo da conversa; so a primeira mensagem usa o seletor (ou a escolha ja
+        // resolvida por quem decidiu a rota, [chosen]).
+        selection = fixed ? fixed.model : chosen ? chosen.selection : await modelSelectionForRequest();
         requestId = await startRequest({
           userId,
           text,
@@ -228,14 +229,18 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
   /**
    * A mensagem fora de um modo: com a assinatura do Claude escolhida (ADR 0037) ela vai ao Claude Code pela rota do
    * modelo, porque o assistente da agenda não roda nele; senão, ao assistente. A conversa que já era do assistente segue
-   * nele. A escolha é lida depois das opções: a primeira mensagem pode sair antes de o campo as ter lido.
+   * nele. A escolha é lida depois das opções: a primeira mensagem pode sair antes de o campo as ter lido. Uma só escolha
+   * decide a rota e vai no pedido: a da conversa do modelo (deixada com `/app`) ou, numa nova, a do seletor.
    */
   const sendOutsideMode = useCallback(
     async (id: string, text: string, epoch: number): Promise<void> => {
-      let claude = false;
-      if (!fixedFor(null)) claude = isClaudeCode(fixedFor("model")?.model ?? (await modelSelectionForRequest()));
-      if (claude) await runAgent("model", id, text, epoch);
-      else await runRequest(id, text, epoch);
+      if (fixedFor(null)) {
+        await runRequest(id, text, epoch);
+        return;
+      }
+      const selection = fixedFor("model")?.model ?? (await modelSelectionForRequest());
+      if (isClaudeCode(selection)) await runAgent("model", id, text, epoch);
+      else await runRequest(id, text, epoch, { selection });
     },
     [fixedFor, runAgent, runRequest],
   );

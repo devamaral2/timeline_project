@@ -29,6 +29,11 @@ import app.braid.mobile.domain.transcription.TranscriptionText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** A escolha de modelo que quem decidiu a rota já resolveu: o pedido leva essa, sem ler o seletor de novo (nula: sem escolha). */
+internal class ChosenSelection(
+    val selection: ModelSelection?,
+)
+
 /**
  * Enviar uma mensagem: o comando (`/hermes`, `/app`, `/modelo`...) ou o link de vídeo que ela é, ou o pedido que ela abre na
  * API (rota por passos, Hermes ou modelo), e "Tentar de novo" para a que falhou.
@@ -110,38 +115,51 @@ internal class ChatSender(
      * A mensagem fora de um modo: com a assinatura do Claude escolhida (ADR 0037) ela vai ao Claude Code pela rota do modelo,
      * porque o assistente da agenda não roda nele; senão, ao assistente. A conversa que já era do assistente segue nele. A
      * escolha é lida depois das opções: a primeira mensagem pode sair antes de o chat as ter lido. Não liga o modo modelo. O
-     * painel do assistente do celular ([ChatUiState.agendaAssistantOnly]) fica sempre no assistente.
+     * painel do assistente do celular ([ChatUiState.agendaAssistantOnly]) fica sempre no assistente. Uma só escolha decide a
+     * rota e vai no pedido: a da conversa do modelo (deixada com `/app`) ou, numa nova, a do seletor.
      */
     fun sendOutsideMode(
         id: String,
         text: String,
         sentEpoch: Int = epoch,
     ) {
-        if (mutableState.value.agendaAssistantOnly) return runRequest(id, text, sentEpoch)
+        if (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null) return runRequest(id, text, sentEpoch)
+        // A conta que escreveu: a que entrar enquanto as opções são lidas não manda a mensagem da outra.
+        val user = userId ?: return
         scope.launch {
-            val claude =
-                store.fixedFor(null) == null &&
-                    isClaudeCode(store.fixedFor(ChatAgent.Model)?.model ?: models.selectionForRequest())
-            if (claude) runAgent(ChatAgent.Model, id, text, sentEpoch) else runRequest(id, text, sentEpoch)
+            val selection = store.fixedFor(ChatAgent.Model)?.model ?: models.selectionForRequest()
+            if (userId != user) return@launch
+            if (isClaudeCode(selection)) {
+                runAgent(ChatAgent.Model, id, text, sentEpoch)
+            } else {
+                runRequest(id, text, sentEpoch, ChosenSelection(selection))
+            }
         }
     }
 
     /**
      * Abre o pedido na API (o id da mensagem é o `clientMessageId`), com a escolha de modelo que o campo mostra, e o
      * acompanha até o fim. Um envio antes de as opções chegarem espera por elas; sem o modo modelo neste ambiente (ou sem
-     * rede) o pedido vai sem escolha. [sentEpoch] é a conversa em que a mensagem foi escrita.
+     * rede) o pedido vai sem escolha. [sentEpoch] é a conversa em que a mensagem foi escrita; [chosen], a escolha que
+     * quem decidiu a rota já resolveu.
      */
     fun runRequest(
         id: String,
         text: String,
         sentEpoch: Int = epoch,
+        chosen: ChosenSelection? = null,
     ) {
         val user = userId ?: return
         val sent = sentEpoch
         scope.launch {
             // Os turnos seguintes levam o modelo da conversa; só a primeira mensagem usa o seletor.
             val continued = store.fixedFor(null)
-            val selection = if (continued != null) continued.model else models.selectionForRequest()
+            val selection =
+                when {
+                    continued != null -> continued.model
+                    chosen != null -> chosen.selection
+                    else -> models.selectionForRequest()
+                }
             val requestId =
                 try {
                     repository.start(user, text, sessionId, id, selection)

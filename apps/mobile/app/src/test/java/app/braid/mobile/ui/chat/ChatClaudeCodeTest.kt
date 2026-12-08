@@ -334,6 +334,131 @@ class ChatClaudeCodeTest {
         }
 
     @Test
+    fun `a message is never sent as another account that signs in while the options load`() =
+        runTest {
+            val release = CountDownLatch(1)
+            backend.route("GET", optionsPath) {
+                release.await(5, TimeUnit.SECONDS)
+                fixture("chat-model-options-claude")
+            }
+            backend.route("POST", modelPath, fixture("chat-claude-accepted", 202))
+            backend.route("POST", requestsPath, fixture("chat-accepted", 202))
+            val chat = newViewModel()
+
+            chat.send("/context")
+            awaitRequests("GET", optionsPath, 1)
+            graph.storage.session = StoredSession("access-b", "refresh-b", "user-2", "bia@example.com", "Bia")
+            graph.sessionRepository.restore()
+            chat.until { it.messages.isEmpty() }
+            release.countDown()
+            withContext(Dispatchers.Default) { delay(300) }
+
+            // O texto de uma conta não sai com o token da outra.
+            assertEquals(0, backend.requestsTo("POST", modelPath).size)
+            assertEquals(0, backend.requestsTo("POST", requestsPath).size)
+        }
+
+    @Test
+    fun `the commands read by one account are not shown to another, which reads its own`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", commandsPath, fixture("chat-claude-commands"), status(404))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.claudeCommandsShown.isNotEmpty() }
+
+            graph.storage.session = StoredSession("access-b", "refresh-b", "user-2", "bia@example.com", "Bia")
+            graph.sessionRepository.restore()
+            val other = chat.until { it.ready && it.claudeCommands.isEmpty() }
+            assertEquals(emptyList<Any>(), other.claudeCommandsShown)
+            chat.close()
+            chat.open()
+            awaitRequests("GET", commandsPath, 2)
+            withContext(Dispatchers.Default) { delay(100) }
+            assertEquals(emptyList<Any>(), chat.state.value.claudeCommandsShown)
+        }
+
+    @Test
+    fun `opening the slash bar reads the commands again once the cache is old, and retries after a failure`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("GET", commandsPath, status(500), fixture("chat-claude-commands"))
+            val chat = newViewModel()
+            chat.open()
+            awaitRequests("GET", commandsPath, 1)
+            chat.until { it.picker != null }
+            assertEquals(emptyList<Any>(), chat.state.value.claudeCommandsShown)
+
+            chat.syncDraft("/")
+            chat.until { it.claudeCommandsShown.isNotEmpty() }
+            assertEquals(2, backend.requestsTo("GET", commandsPath).size)
+
+            // Ainda dentro do cache: abrir a barra de novo não lê.
+            chat.syncDraft("")
+            chat.syncDraft("/co")
+            withContext(Dispatchers.Default) { delay(100) }
+            assertEquals(2, backend.requestsTo("GET", commandsPath).size)
+
+            now = now.plus(Duration.ofMinutes(5))
+            chat.syncDraft("")
+            chat.syncDraft("/")
+            awaitRequests("GET", commandsPath, 3)
+        }
+
+    @Test
+    fun `an agenda conversation without a model keeps the Claude Code commands off after switching to the subscription`() =
+        runTest {
+            backend.route("GET", optionsPath, status(404), fixture("chat-model-options-claude"))
+            backend.route("GET", commandsPath, fixture("chat-claude-commands"))
+            backend.route("POST", requestsPath, fixture("chat-accepted", 202))
+            backend.route("GET", firstPath, fixture("chat-request-queued"), fixture("chat-request-done"))
+            val chat = newViewModel(storeWith(null))
+            chat.open()
+            awaitRequests("GET", optionsPath, 1)
+
+            chat.send("o que tenho hoje?")
+            chat.until { it.pending == null && it.messages.size == 2 }
+            assertNull(bodyOf(backend.requestsTo("POST", requestsPath).single())["model"])
+            chat.close()
+            chat.open()
+            chat.until { it.picker != null }
+            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            val switched = chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
+
+            // A conversa já existe: o seletor não vale para ela, e a mensagem com "/" segue no assistente.
+            assertFalse(switched.claudeCodeActive)
+            assertEquals(0, backend.requestsTo("GET", commandsPath).size)
+        }
+
+    @Test
+    fun `after leaving the model mode, the conversation's model picks the route and goes in the request`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options-claude"))
+            backend.route("POST", modelPath, fixture("chat-model-accepted", 202))
+            backend.route("GET", firstPath, fixture("chat-model-done"))
+            backend.route("POST", requestsPath, fixture("chat-accepted", 202))
+            val chat = newViewModel(storeWith(null))
+            chat.open()
+            chat.until { it.picker != null }
+
+            chat.send("/claude o que tenho hoje?")
+            chat.until { it.pending == null && it.messages.lastOrNull() is ChatMessage.Assistant }
+            chat.send("/app")
+            chat.until { it.agentMode == null && it.pending == null }
+            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
+
+            chat.send("e amanhã?")
+            awaitRequests("POST", requestsPath, 1)
+
+            // Uma só escolha: a do modelo da conversa (Anthropic), para a rota e para o pedido, não o Claude Code do seletor.
+            assertEquals(1, backend.requestsTo("POST", modelPath).size)
+            val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
+            assertEquals("e amanhã?", body.string("text"))
+            assertEquals("anthropic", body.selection().string("provider"))
+        }
+
+    @Test
     fun `a Claude Code turn is followed past the usual limit, up to its own`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options-claude"))

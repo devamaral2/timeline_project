@@ -90,10 +90,11 @@ class ChatViewModel
                 session.state.collect { current ->
                     val id = (current as? SessionState.SignedIn)?.user?.userId
                     if (id != store.userId) {
-                        // Outra conta (ou nenhuma) não herda a conversa da anterior.
+                        // Outra conta (ou nenhuma) não herda a conversa da anterior, nem a lista de comandos dela.
                         if (store.userId != null) {
                             conversations.reset()
                             follower.stopBackground()
+                            mutableState.update { it.copy(claudeCommands = emptyList()) }
                         }
                         store.userId = id
                         // A sessão que chega com o chat já aberto lê as opções que a abertura não pôde ler.
@@ -126,18 +127,25 @@ class ChatViewModel
             viewModelScope.launch { models.load() }
         }
 
-        /** Uma falha ao ler deixa a lista como estava: a mensagem com `/` continua indo ao Claude Code, só sem a lista. */
+        /**
+         * Uma falha ao ler deixa a lista como estava: a mensagem com `/` continua indo ao Claude Code, só sem a lista. A
+         * leitura que volta depois de a conta mudar não entra.
+         */
         private fun loadClaudeCommands() {
+            val user = store.userId ?: return
             viewModelScope.launch {
                 val commands =
                     try {
-                        claudeCommands.load()
+                        claudeCommands.load(user)
                     } catch (_: ChatRequestException) {
                         return@launch
                     }
-                mutableState.update { it.copy(claudeCommands = commands) }
+                if (store.userId == user) mutableState.update { it.copy(claudeCommands = commands) }
             }
         }
+
+        /** O campo começa com "/" (a barra de comandos aberta). */
+        private var askingCommands = false
 
         /**
          * O chat do painel do assistente do celular: a mensagem fora de um modo vai sempre ao assistente da agenda, nunca ao
@@ -273,7 +281,15 @@ class ChatViewModel
         // region Voz
 
         /** Sincroniza o campo: a tela diz o que está escrito para a fala ser somada a isso. Não mexe no microfone. */
-        fun syncDraft(text: String) = voice.syncDraft(text)
+        fun syncDraft(text: String) {
+            voice.syncDraft(text)
+            // A barra "/" que abre lê os comandos de novo: passado o tempo do cache uma skill nova aparece, e uma falha tenta
+            // de novo (a lista guardada torna isso barato).
+            val asking = text.trimStart().startsWith("/")
+            val active = mutableState.value.let { it.open && it.ready && it.claudeCodeActive }
+            if (asking && !askingCommands && active) loadClaudeCommands()
+            askingCommands = asking
+        }
 
         /** A pessoa digitou: a primeira tecla desliga o microfone, sem entregar a fala, e ele não liga mais sozinho. */
         fun typed(text: String) = voice.typed(text)

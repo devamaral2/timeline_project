@@ -54,7 +54,12 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
    `/clear`, `/login`...). Com a assinatura escolhida, a barra `/` do chat lista os do app primeiro e depois os do Claude
    Code; Enter ou Tab completam um nome pela metade, e o nome inteiro vai como mensagem. Com a assinatura escolhida, a
    mensagem fora de um modo vai ao Claude Code pela rota do modelo, não ao assistente da agenda (a escolha é lida depois
-   das opções, também na primeira mensagem); a conversa que já era do assistente segue nele.
+   das opções, também na primeira mensagem); a conversa que já era do assistente segue nele. Uma só escolha decide a rota
+   e vai no pedido: a do modelo da conversa (deixada com `/app`) ou, numa nova, a do seletor. Um pedido por passos
+   (`POST /api/requests` e a edição pelo detalhe) não guarda a escolha `claude_code`: os passos rodam no modelo do
+   servidor, o artefato sai assinado por ele, e o despacho nunca entrega um pedido de configuração ao Claude Code (nem
+   quando ele é o único provedor). A lista de comandos é da conta que a leu, e a barra `/` que abre a lê de novo depois
+   dos cinco minutos.
 8. **O Android vem num PR vinculado**, com a linha em `docs/mobile-parity.md`.
 
 ## Alternativas rejeitadas

@@ -248,8 +248,10 @@ export function AgentChatPanel({
   const view = chat.messages.length > 0 ? "conversation" : "home";
   // Com a assinatura do Claude na conversa, a barra "/" oferece tambem os comandos do Claude Code (ADR 0037): a
   // mensagem com um deles vai ao `claude` como esta.
-  const claudeActive = chat.agentMode !== "hermes" && isClaudeCode(chat.conversationModel ?? picker.choice?.selection);
-  const claudeCommands = useClaudeCommands(claudeActive);
+  // O seletor so vale numa conversa nova: a que ja existe usa o modelo que fixou (nenhum, no assistente sem escolha).
+  const conversationExists = chat.taskId !== null || chat.conversation !== null;
+  const claudeActive = chat.agentMode !== "hermes" && isClaudeCode(conversationExists ? chat.conversationModel : picker.choice?.selection);
+  const claudeCommands = useClaudeCommands(chat.userId, claudeActive, prompt.trimStart().startsWith("/"));
   const command = onCommand && !listening ? parseCommand(prompt) : null;
   const commandMatches = listening ? [] : commandItems(prompt, command?.matches ?? [], claudeActive ? parseClaudeCommand(prompt, claudeCommands) : []);
   const highlighted = commandMatches[Math.min(activeCommand, commandMatches.length - 1)];

@@ -474,6 +474,23 @@ test("a conversa do assistente da agenda segue nele mesmo depois de trocar para 
   expect(modelPosts()).toHaveLength(0);
 });
 
+test("deixado o modo com /app, a conversa do modelo decide a rota e vai no pedido, mesmo com a assinatura no seletor", async () => {
+  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  const { result } = setup();
+  await act(() => result.current.model.load());
+
+  const first = await ask(result, "/claude o que tenho hoje?");
+  advanceRequest(api, first, { status: "completed", message: "Nada." });
+  await waitFor(() => expect(result.current.pending).toBeNull());
+  await enter(result, "/app");
+  act(() => { result.current.model.chooseProvider("claude_code"); });
+  await ask(result, "e amanhã?");
+
+  // Uma so escolha: a do modelo da conversa, para a rota e para o pedido (nao o Claude Code do seletor).
+  expect(modelPosts()).toHaveLength(1);
+  expect(posts("/api/requests")[0]?.body).toMatchObject({ text: "e amanhã?", model: { provider: "anthropic" } });
+});
+
 test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as opcoes", async () => {
   serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
   window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({

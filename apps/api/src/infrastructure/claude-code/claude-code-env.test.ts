@@ -64,7 +64,7 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
 
   test("a pasta da conversa: a configurada, senao ~/Documents/projects quando existe, senao a pasta pessoal", () => {
     const home = mkdtempSync(join(tmpdir(), "claude-cwd-"));
-    const env = (values: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", ...values });
+    const env = (values: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CWD: "", ...values });
     expect(claudeCodeCwd(env({}), home)).toBe(home);
     mkdirSync(join(home, "Documents", "projects"), { recursive: true });
     expect(claudeCodeCwd(env({}), home)).toBe(join(home, "Documents", "projects"));

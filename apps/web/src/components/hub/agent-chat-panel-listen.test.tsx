@@ -31,6 +31,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     conversationModel: undefined,
     showConversationModel: () => {},
     ready: true,
+    userId: "user-1",
     recover: async () => {},
     agentMode: null,
     model: { options: null, selection: null, favorites: [], chooseProvider: () => {}, chooseModel: () => {}, chooseEffort: () => {}, toggleFavorite: () => {}, load: async () => {} },
