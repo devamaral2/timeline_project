@@ -1,12 +1,11 @@
 "use client";
 
-import { isSuccessAgentStatus, type RequestDto } from "@repo/contracts";
+import { isOpenAgentStatus, isSuccessAgentStatus, type RequestDto } from "@repo/contracts";
 import { useState } from "react";
 import { DetailMessage, DetailSection } from "@/components/detail/detail-parts";
 import { ChatAnswer } from "@/components/hub/chat-answer";
 import { QueryResult } from "@/components/hub/process-answer";
 import { cancelRequest } from "@/lib/api/requests";
-import { isOpenRun } from "@/lib/tasks/scheduled-task";
 import styles from "./agent-task-detail.module.css";
 
 /** O que só o detalhe de uma execução agendada tem: a resposta à instrução e o cancelamento. */
@@ -29,7 +28,7 @@ export function ScheduledRunAnswerSection({ request }: { request: RequestDto }) 
 export function ScheduledRunCancel({ request, onCancelled }: { request: RequestDto; onCancelled: (view: RequestDto) => void }) {
   const [cancelling, setCancelling] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!isOpenRun(request.status)) return null;
+  if (!isOpenAgentStatus(request.status)) return null;
 
   async function cancel() {
     setCancelling(true);

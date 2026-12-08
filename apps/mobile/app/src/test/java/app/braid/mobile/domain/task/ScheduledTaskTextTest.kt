@@ -8,12 +8,12 @@ import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -100,15 +100,17 @@ class ScheduledTaskTextTest {
     }
 
     @Test
-    fun `a run lasts in seconds under a minute and in rounded minutes after that`() {
-        val start = Instant.parse("2026-09-14T10:00:00.000Z")
+    fun `how long a run lasted is the web's text`() {
+        val durations = cases("schedule-durations")
 
-        assertEquals("0 s", runDurationLabel(start, start))
-        assertEquals("42 s", runDurationLabel(start, start.plusMillis(41_600)))
-        assertEquals("1 min", runDurationLabel(start, start.plusSeconds(60)))
-        assertEquals("3 min", runDurationLabel(start, start.plusSeconds(190)))
-        assertEquals("2 min", runDurationLabel(start, start.plusSeconds(90)))
-        assertNull(runDurationLabel(start, null))
-        assertNull(runDurationLabel(null, start))
+        assertTrue(durations.size > 5)
+        for (case in durations) {
+            val instant = { field: String -> case.getValue(field).jsonPrimitive.contentOrNull?.let(Instant::parse) }
+            assertEquals(
+                case.toString(),
+                case.getValue("label").jsonPrimitive.contentOrNull,
+                runDurationLabel(instant("startedAt"), instant("finishedAt")),
+            )
+        }
     }
 }

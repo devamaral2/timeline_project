@@ -20,6 +20,7 @@ import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
 import {
   editedSchedule,
+  runDurationLabel,
   scheduledRunAttemptLabel,
   scheduledRunStatusName,
   scheduledTaskStatusName,
@@ -134,6 +135,18 @@ const attemptCases = Array.from({ length: SCHEDULED_RUN_MAX_ATTEMPTS }, (_, inde
   label: scheduledRunAttemptLabel(index + 1),
 }));
 
+/** Quanto uma execução durou, em torno das viradas de arredondamento, e a que não começou ou não terminou. */
+const durationCases = [
+  ...[0, 41_600, 59_499, 59_500, 60_000, 90_000, 190_000, 3_600_000]
+    .map((elapsed) => [NOW, new Date(Date.parse(NOW) + elapsed).toISOString()] as const),
+  [NOW, null] as const,
+  [null, NOW] as const,
+].map(([startedAt, finishedAt]) => ({
+  startedAt,
+  finishedAt,
+  label: runDurationLabel(startedAt ?? undefined, finishedAt ?? undefined),
+}));
+
 const refusal = (kind: ApiFailureKind, status: number, code?: string) =>
   new ApiRequestError(kind, status, "POST", "/api/requests/scheduled", code);
 
@@ -214,11 +227,18 @@ const scheduledRunTask = task({
   attempt: 2,
 });
 
-/** As execuções fora de ordem de propósito: a tela as mostra da mais recente para a mais antiga. */
+const FAILED_RUN = {
+  id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z",
+};
+
+/**
+ * Como a API as manda, da mais nova para a mais antiga; a que não tem começo entra pela criação. As telas não as
+ * reordenam.
+ */
 const runs = [
-  { id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z" },
   { id: "run-new", status: "completed", attempt: 2, startedAt: "2026-09-14T10:00:00.000Z", finishedAt: "2026-09-14T10:00:42.000Z" },
   { id: "run-nostart", status: "cancelled", attempt: 1 },
+  FAILED_RUN,
 ];
 
 const OPEN_RUN = { id: "run-open", status: "running", attempt: 1, startedAt: "2026-09-14T14:59:00.000Z" };
@@ -270,11 +290,12 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     // A de uma única vez que já disparou: sem próximo horário.
     "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),
     // A de uma única vez que falhou e aguarda a nova tentativa: na fila e sem próximo horário.
-    "scheduled-task-retrying": scheduled({ status: "queued", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [runs[0]] }),
+    "scheduled-task-retrying": scheduled({ status: "queued", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [FAILED_RUN] }),
     "task-detail-scheduled-ended": task({ ...scheduledTask, status: "completed", schedule: { ...base, mode: "once" } }),
     "schedule-defaults": { cases: defaultCases },
     "schedule-edits": { cases: editCases },
     "schedule-attempts": { cases: attemptCases },
+    "schedule-durations": { cases: durationCases },
     "scheduled-failures": { cases: failureCases },
     // O corpo da criação e o da edição de uma tarefa agendada, como o contrato o aceita.
     "scheduled-task-create-body": createScheduledTaskInputSchema.parse({

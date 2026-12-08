@@ -107,7 +107,7 @@ class ScheduledTaskViewModelTest {
     private fun accepted() = fixture("scheduled-run-started", code = 202)
 
     @Test
-    fun `it shows the rule, the next three runs and the history, newest first`() =
+    fun `it shows the rule, the next three runs and the history in the order the API sends`() =
         runTest {
             serve()
 
@@ -120,7 +120,7 @@ class ScheduledTaskViewModelTest {
                 listOf("2026-09-15T10:00:00Z", "2026-09-16T10:00:00Z", "2026-09-17T10:00:00Z").map(Instant::parse),
                 content.nextRuns,
             )
-            assertEquals(listOf("run-new", "run-failed", "run-nostart"), content.runs.map { it.id })
+            assertEquals(listOf("run-new", "run-nostart", "run-failed"), content.runs.map { it.id })
             assertEquals(
                 listOf("Tentativa 2 de 4", "Tentativa 1 de 4", "Tentativa 1 de 4"),
                 content.runs.map { scheduledRunAttemptLabel(it.attempt) },
