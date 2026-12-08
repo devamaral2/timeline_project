@@ -18,6 +18,17 @@ export function isScheduledRun(card: ScheduledCard): boolean {
   return card.kind === "cron_run";
 }
 
+/**
+ * De quanto em quanto tempo uma tela se relê enquanto só espera o horário de uma tarefa agendada: sem pressa, o bastante
+ * para notar que uma execução começou.
+ */
+export const SCHEDULED_IDLE_POLL_MS = 30_000;
+
+/** A agendada que espera o horário (nunca rodou, ou entre uma vez e outra): nada dela está em andamento. */
+export function isAwaitingSchedule(card: Pick<TaskCardDto, "kind" | "status">): boolean {
+  return isScheduledTask(card) && (card.status === "preparing" || card.status === "queued");
+}
+
 /** Os três estados da tarefa agendada, sobre os status de agente que o banco já aceita. */
 export function scheduledTaskStatusName(status: AgentTaskStatus): string {
   if (status === "preparing") return "Aguardando execução";
