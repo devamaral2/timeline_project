@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { requestSchema } from "../../../packages/contracts/src/schemas";
-import { agentLabel } from "../../../apps/web/src/lib/agent-chat/agent-label";
+import { agentLabel, agentLabelsOf } from "../../../apps/web/src/lib/agent-chat/agent-label";
 import { agentFailureText } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
 import {
   entityKindLabel,
@@ -191,7 +191,27 @@ const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "
 const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
 const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
 
-const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
+/** Uma conversa atendida por perfis (spec 321): o turno antigo da rota hermes, dois perfis (um deles repetido) e um turno de modelo, sem agente. */
+const conversationProfiled = request({
+  id: "chat-profiled",
+  kind: "chat",
+  status: "completed",
+  situation: "reviewed",
+  title: "Almoço e treinos",
+  text: "e o treino de hoje?",
+  turnId: "p4",
+  agent: "email",
+  skipReview: true,
+  turns: [
+    { id: "p1", route: "hermes", status: "completed", text: "oi", createdAt: "2026-09-14T14:40:00.000Z", finishedAt: "2026-09-14T14:41:00.000Z", steps: [], entities: [], message: "Oi." },
+    { id: "p2", route: "steps", status: "completed", text: "almocei arroz", createdAt: "2026-09-14T14:48:00.000Z", finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], agent: "refeicoes", message: "Registrei." },
+    { id: "p3", route: "steps", status: "completed", text: "mais feijão", createdAt: "2026-09-14T14:50:00.000Z", finishedAt: "2026-09-14T14:51:00.000Z", steps: [], entities: [], agent: "refeicoes", message: "Somei." },
+    { id: "p4", route: "steps", status: "completed", text: "e o treino de hoje?", createdAt: "2026-09-14T14:52:00.000Z", finishedAt: "2026-09-14T14:53:00.000Z", steps: [], entities: [], agent: "email", message: "Corrida de 5 km." },
+    { id: "p5", route: "model", status: "completed", text: "valeu", createdAt: "2026-09-14T14:54:00.000Z", finishedAt: "2026-09-14T14:55:00.000Z", steps: [], entities: [], message: "De nada." },
+  ],
+});
+
+const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed, profiled: conversationProfiled };
 
 /** Agora, para o "hoje" e o "ontem" da hora da última mensagem. */
 const CHAT_NOW = "2026-09-14T18:00:00.000Z";
@@ -254,6 +274,8 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-chat-hermes": conversationHermes,
     /** As conversas que o chat abre pelo detalhe: por passos, do Hermes, do modelo, com um turno rodando e com um turno que falhou. */
     "chat-open-steps": openConversation({ turns: openSteps }),
+    /** A conversa atendida por perfis (spec 321): cada turno traz o perfil que o atendeu. */
+    "chat-open-profiled": openConversation({ agent: "email", turns: openSteps.map((turn, index) => ({ ...turn, agent: index === 0 ? "refeicoes" : "email" })) as typeof openSteps }),
     "chat-open-hermes": openConversation({ turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
     /** O chat local (ADR 0032): os turnos na rota `local`, respondidos pelo Claude da máquina de origem; o chat só os lê. */
     "chat-open-local": openConversation({
@@ -310,7 +332,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     /** O que o detalhe da conversa lê dos pedidos acima, pelas funções do web (`chatConversationOf`, `modelsOf`, `momentOfDay`). */
     "chat-conversation-text": {
       now: CHAT_NOW,
-      cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never), models: modelsOf(input as never) })),
+      cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never), models: modelsOf(input as never), agents: agentLabelsOf(input.turns ?? []) })),
       moments: CHAT_MOMENTS.map((instant) => ({ instant, label: momentOfDay(instant, new Date(CHAT_NOW)) })),
     },
     "task-detail-agent-linked": { ...agentTask, parentTaskId: "task-parent", subtaskIds: ["task-sub-1"] },

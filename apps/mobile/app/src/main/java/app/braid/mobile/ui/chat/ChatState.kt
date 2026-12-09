@@ -11,6 +11,7 @@ import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.agentLabel
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
@@ -70,7 +71,12 @@ data class ChatTurn(
     val route: RequestRoute,
     val running: Boolean,
     val trace: AgentTrace?,
-)
+    /** O perfil de agente que atendeu o pedido (spec #321), como texto; nulo enquanto o servidor não o disse. */
+    val agent: String? = null,
+) {
+    /** O rótulo do perfil, que a aba "Processo" escreve no lugar do nome da rota; nulo sem perfil. */
+    val agentName: String? get() = agentLabel(agent)
+}
 
 data class ChatPending(
     val id: String,

@@ -40,6 +40,13 @@ class TaskCardModelTest {
     }
 
     @Test
+    fun `a card attended by a profile carries it and the others carry none`() {
+        assertEquals("refeicoes", cards.getValue("chat-profiled").agent)
+        assertNull(cards.getValue("chat-hermes").agent)
+        assertNull(cards.getValue("model-none").agent)
+    }
+
+    @Test
     fun `a chat card of the local route carries the flag and no other card does`() {
         assertTrue(cards.getValue("chat-local").local)
         assertFalse(cards.getValue("chat-hermes").local)

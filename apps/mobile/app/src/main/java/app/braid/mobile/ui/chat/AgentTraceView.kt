@@ -141,7 +141,7 @@ private fun TraceTurn(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "${ChatAgent.of(turn.route)?.title ?: "Assistente"} · $stateText".uppercase(),
+                text = "${turn.agentName ?: ChatAgent.of(turn.route)?.title ?: "Assistente"} · $stateText".uppercase(),
                 color = if (failed) scheme.error else scheme.onSurfaceVariant,
                 fontFamily = BraidMonoFont,
                 fontSize = 12.sp,

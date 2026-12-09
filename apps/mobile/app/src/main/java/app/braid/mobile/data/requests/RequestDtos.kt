@@ -68,6 +68,8 @@ data class RequestDto(
     val skipReview: Boolean? = null,
     /** Só na conversa (`kind: "chat"`): "Guardada"; ausente vale desligada. */
     val bookmarked: Boolean? = null,
+    /** O perfil de agente que atendeu o pedido (spec #321); texto, não enum: um perfil novo não pode derrubar a leitura. */
+    val agent: String? = null,
 )
 
 /** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
@@ -111,6 +113,7 @@ data class RequestTurnDto(
     val progress: String? = null,
     val trace: RequestTraceDto? = null,
     val answeredBy: TurnResponderDto? = null,
+    val agent: String? = null,
 )
 
 @Serializable
@@ -312,6 +315,7 @@ fun RequestDto.toDomain(): AgentRequest =
         turns = turns.map { it.toDomain() },
         skipReview = skipReview != false,
         bookmarked = bookmarked == true,
+        agent = agent,
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
@@ -373,6 +377,7 @@ private fun RequestTurnDto.toDomain() =
         progress = progress,
         trace = trace?.toDomain(),
         answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model, by.hermes) } },
+        agent = agent,
     )
 
 private fun RequestEntityDto.toDomain() =

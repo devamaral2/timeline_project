@@ -3,6 +3,7 @@ package app.braid.mobile.ui.shell
 import app.braid.mobile.domain.execution.EXECUTION_PEEK
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
 import app.braid.mobile.domain.execution.shownRowCount
+import app.braid.mobile.domain.request.cardAgentLabel
 import app.braid.mobile.domain.task.TaskCard
 
 /** Em que grupo de entrada a linha está: a primeira fica sempre; a 2ª e a 3ª somem numa linha só; as demais só entram com tudo aberto. */
@@ -17,6 +18,8 @@ class ExecutionRowModel(
     val hidden: Boolean,
     /** "+4": só a primeira linha leva, e é a contagem das outras. */
     val count: String?,
+    /** O rótulo de quem trabalha (spec #321): o perfil, ou "Hermes" na conversa antiga; nulo sem agente. */
+    val agentName: String? = null,
 )
 
 /** O que a gaveta desenha e o que ela diz ao leitor de tela, para as execuções e a altura de agora. */
@@ -67,6 +70,7 @@ fun executionDrawerModel(
                 step = if (index == 0) null else stepOf(index),
                 hidden = index >= shown || (one && index == 0),
                 count = if (index == 0 && total > 1) "+${total - 1}" else null,
+                agentName = cardAgentLabel(card.agent, card.hermes),
             )
         }
     return ExecutionDrawerModel(mode, total, shown, rows)
