@@ -27,6 +27,8 @@ import { fetchPageTool, webSearchTool } from "../agents/tools/web.tool";
 import { agentFileTools } from "../agents/tools/agent-files.tools";
 import { agendaReadTools } from "../agents/tools/agenda-read.tools";
 import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
+import { whatsAppReadTools } from "../agents/tools/whatsapp.tools";
+import { InMemoryWhatsAppStore } from "../whatsapp/testing/whatsapp-test-kit";
 import { MaterializeRecurrencesUseCase } from "../recurrences/materialize-recurrences.usecase";
 import { CreateScheduledTaskUseCase } from "../scheduled-tasks/create-scheduled-task.usecase";
 import { ConversationActionsFromUseCases } from "./conversation-actions";
@@ -106,13 +108,14 @@ async function waitFor(done: () => boolean): Promise<void> {
   for (let attempt = 0; attempt < 200 && !done(); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   expect(done()).toBe(true);
 }
-const OWNER_ONLY = ["read_agent_file", "write_agent_file"];
-/** Exatamente as ferramentas do perfil geral (ficam de fora so as de e-mail e WhatsApp, que sao de outros tickets). */
+const WHATSAPP_TOOLS = ["list_whatsapp_chats", "read_whatsapp_chat", "save_whatsapp_summary"];
+const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...WHATSAPP_TOOLS];
+/** Exatamente as ferramentas do perfil geral (fica de fora so a de e-mail, que e de outro ticket). */
 const GERAL_TOOLS = [
   "apply_changes", "create_scheduled_task", "get_artifact", "get_recurrence", "get_task", "list_agenda_tasks", "list_artifacts",
   "fetch_page", "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
-  "save_whatsapp_summary", "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
-  "web_search", "write_agent_file",
+  "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
+  "web_search", "write_agent_file", ...WHATSAPP_TOOLS,
 ].sort();
 /** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
 const ownerOnlyProfiles = new Set<string>();
@@ -186,6 +189,7 @@ beforeAll(async () => {
     queryEntitiesTool(scoped), applyChangesTool(applier, store), webSearchTool(new ScriptedWebSearch()), fetchPageTool(new ScriptedWebSearch()),
     ...agentFileTools(files),
     ...agendaReadTools(agendaReaders(use)), ...agendaWriteTools({ writers: agendaWriters(use), conversation, store }),
+    ...whatsAppReadTools(new InMemoryWhatsAppStore()),
   ]);
   keys = { openrouter: "test-key" };
   const executor = new PiAgentExecutor({

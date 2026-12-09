@@ -343,6 +343,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
       ...(options.pi ? { pi: options.pi } : {}),
+      whatsAppReader: whatsApp.reader,
       agenda: {
         getTask, getArtifact, getRecurrence, listAgendaTasks, listTrackedTasks, listArtifacts, listRecurrences, listProjects,
         searchPlaces, saveWorkout, saveSleepNight, saveWhatsAppSummary, createScheduledTask,

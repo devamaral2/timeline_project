@@ -74,6 +74,8 @@ import { LlmUnavailableError } from "../api-core/agent/errors/agent.errors";
 import { agentFileTools } from "../api-core/agents/tools/agent-files.tools";
 import { agendaReadTools } from "../api-core/agents/tools/agenda-read.tools";
 import { agendaWriteTools } from "../api-core/agents/tools/agenda-writes.tools";
+import { whatsAppReadTools } from "../api-core/agents/tools/whatsapp.tools";
+import type { WhatsAppReader } from "../api-core/whatsapp/whatsapp-reader";
 import { agendaReaders, agendaWriters, type AgendaUseCases } from "./agenda-ports";
 import { FormatTranscriptionUseCase } from "../features/format-transcription/format-transcription.usecase";
 import type { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
@@ -171,6 +173,8 @@ function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
 export interface PiHooks {
   configureRuntime?: PiAgentExecutorDeps["configureRuntime"];
   profile?: (name: AgentProfileName) => AgentProfile;
+  /** A leitura falsa das conversas do WhatsApp, no lugar da que a ponte guardou (`InMemoryWhatsAppStore`). */
+  whatsAppReader?: WhatsAppReader;
 }
 
 export interface RequestOperationsDeps {
@@ -201,6 +205,8 @@ export interface RequestOperationsDeps {
   pi?: PiHooks;
   /** Os casos de uso que as ferramentas do agente geral (pi, ADR 0038) chamam: a leitura ampla e as escritas proprias. */
   agenda?: AgendaUseCases;
+  /** As conversas do WhatsApp que a ponte guardou (ADR 0038): as ferramentas do perfil `whatsapp` leem so por ela. */
+  whatsAppReader?: WhatsAppReader;
 }
 
 /**
@@ -283,12 +289,16 @@ function piRuntime(
   });
   // A busca na internet: `web_search` e `fetch_page` ficam no catalogo para os perfis que as listam.
   const web = new TavilyWebSearch(env.TAVILY_API_KEY);
+  // Sem a leitura (nenhum caso real, so um teste que monta a API a mao), o perfil `whatsapp` nao teria ferramenta nenhuma.
+  const whatsAppReader: WhatsAppReader = deps.pi?.whatsAppReader ?? deps.whatsAppReader ?? NO_WHATSAPP;
   const catalog = new ToolCatalog([
     queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web), ...agentFileTools(deps.files),
     ...(deps.agenda ? agendaReadTools(agendaReaders(deps.agenda)) : []),
     ...(deps.agenda && deps.conversation
       ? agendaWriteTools({ writers: agendaWriters(deps.agenda), conversation: deps.conversation, store })
       : []),
+    // O WhatsApp e so do dono (`ownerOnly`): le o que a ponte guardou (ou a leitura falsa dos testes) e nunca envia nada.
+    ...whatsAppReadTools(whatsAppReader),
   ]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
@@ -303,6 +313,9 @@ function piRuntime(
     foodParsing: new PiFoodParsingGateway({ executor, profile: () => profile("refeicoes") }),
   };
 }
+
+/** A leitura do WhatsApp de quem monta a API sem a ponte: nenhuma conversa guardada. */
+const NO_WHATSAPP: WhatsAppReader = { listChats: async () => [], readChat: async () => undefined };
 
 /** Sem chave da Anthropic neste ambiente, a formatacao falha e o pedido termina `failed`, em vez de ficar parado. */
 const NO_ANTHROPIC: StructuredCompletionGateway = {

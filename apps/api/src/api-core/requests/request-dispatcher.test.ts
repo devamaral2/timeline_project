@@ -87,7 +87,7 @@ describe("despacho pelo JEV de entrada", () => {
     const { store, jev, dispatcher } = setup(() => dispatchAnswers("write"));
     store.seed({ id: "r2", prompt: "rotina", status: "preparing", kind: "cron_run", profile: "entidades" });
     await expect(dispatcher.run("r2")).rejects.toThrow("não está ligado");
-    store.seed({ id: "r3", prompt: "rotina", status: "preparing", kind: "cron_run", profile: "email" });
+    store.seed({ id: "r3", prompt: "rotina", status: "preparing", kind: "cron_run", profile: "perfil-sem-arquivo" as never });
     const piOn = new RequestDispatcher(store, jev.client, { entityProfile: true });
     await expect(piOn.run("r3")).rejects.toThrow("não está ligado");
     expect(jev.ask).not.toHaveBeenCalled();
