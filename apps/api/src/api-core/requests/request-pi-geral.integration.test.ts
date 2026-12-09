@@ -55,6 +55,7 @@ let jobs: JobsService;
 let operations: RequestOperations;
 let keys: Partial<Record<"openrouter", string>>;
 let jev: () => JevResult | Error = () => dispatchAnswers();
+let jevAsked = 0;
 const provider = new ScriptedPiProvider();
 const gateway = new ScriptedStructuredGateway();
 const hermesCalls: string[] = [];
@@ -92,7 +93,7 @@ beforeAll(async () => {
 
   const deps = { store, runner, batchWriter, repositories, createTask };
   operations = new RequestOperations(jobs, store, {
-    dispatcher: new RequestDispatcher(store, scriptedJev(() => jev()).client, {
+    dispatcher: new RequestDispatcher(store, scriptedJev(() => { jevAsked += 1; return jev(); }).client, {
       candidates: new SqliteCandidateQuery(database), entityProfile: true, generalProfile: true,
     }),
     entity: new RequestEntityWorker({ ...deps, sql: scoped, projects }),
@@ -122,6 +123,7 @@ beforeEach(async () => {
   jev = () => dispatchAnswers();
   keys = { openrouter: "test-key" };
   hermesCalls.length = 0;
+  jevAsked = 0;
   provider.script();
 });
 
@@ -182,4 +184,22 @@ test("o agente geral grava pelo apply_changes e o turno mostra a previa do que e
   const view = await operations.view(requestId, actor);
   expect(view).toMatchObject({ status: "completed", agent: "geral" });
   expect(view.entities.map((entity) => [entity.kind, entity.name, entity.operation])).toEqual([["task", "Ligar para o dentista", "create"]]);
+});
+
+test("/hermes e apelido de /geral: o pedido vai direto ao agente geral, sem o JEV, e o turno seguinte continua a conversa", async () => {
+  provider.script(say("Oi, sou o geral."), say("Continuando."));
+
+  const first = await operations.startHermes({ userId: "user-1", text: "oi" }, actor);
+  await drain();
+  const second = await operations.startHermes({ userId: "user-1", text: "e agora?", sessionId: first.id }, actor);
+  await drain();
+
+  expect(second.id).toBe(first.id);
+  expect(await operations.view(first.id, actor)).toMatchObject({
+    status: "completed", route: "steps", agent: "geral", message: "Continuando.",
+  });
+  expect(jevAsked).toBe(0);
+  expect(hermesCalls).toEqual([]);
+  // A segunda ida do modelo ja traz a primeira no historico: uma conversa, uma sessao.
+  expect(provider.requests[1]?.messages.join("\n")).toContain("Oi, sou o geral.");
 });
