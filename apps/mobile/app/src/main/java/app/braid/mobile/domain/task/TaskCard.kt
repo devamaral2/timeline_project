@@ -174,4 +174,6 @@ data class TaskCard(
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036): a regra que a linha escreve e que diz se ela roda uma vez só. */
     val schedule: Schedule? = null,
+    /** Só na tarefa agendada que escolheu um perfil de agente (ADR 0038): o código do perfil (`entidades`, `email`…). */
+    val agent: String? = null,
 )

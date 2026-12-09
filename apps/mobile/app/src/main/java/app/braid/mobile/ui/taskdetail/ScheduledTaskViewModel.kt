@@ -91,6 +91,9 @@ sealed interface ScheduledTaskUiState {
         val name: String get() = scheduled?.name ?: task.card.name
         val description: String get() = scheduled?.description ?: task.description
         val project: Project get() = scheduled?.project ?: task.card.project
+
+        /** O perfil de agente que executa a tarefa direto (ADR 0038); `null` quando a execução passa pelo roteador. */
+        val agent: String? get() = scheduled?.agent ?: task.card.agent
         val updatedAt: Instant? get() = scheduled?.updatedAt ?: task.updatedAt
 
         /** O agendamento que a seção descreve: o do editor, enquanto aberto, ou o gravado. */

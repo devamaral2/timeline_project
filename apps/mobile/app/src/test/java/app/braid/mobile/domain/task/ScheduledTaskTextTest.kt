@@ -68,6 +68,19 @@ class ScheduledTaskTextTest {
         checkNotNull(BraidJson.decodeFromJsonElement(ScheduleDto.serializer(), element).toDomain())
 
     @Test
+    fun `the label of each agent profile is the web's`() {
+        val labels =
+            Fixtures
+                .json("agent-profile-labels")
+                .jsonObject
+                .getValue("labels")
+                .jsonObject
+
+        assertEquals(5, labels.size)
+        for ((name, label) in labels) assertEquals(name, label.jsonPrimitive.content, agentProfileLabel(name))
+    }
+
+    @Test
     fun `which attempt a run is, out of four, is the web's text`() {
         val attempts = cases("schedule-attempts")
 

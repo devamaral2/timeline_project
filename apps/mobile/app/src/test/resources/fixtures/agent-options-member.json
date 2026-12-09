@@ -1,0 +1,16 @@
+{
+  "agents": [
+    {
+      "name": "entidades",
+      "label": "Entidades"
+    },
+    {
+      "name": "refeicoes",
+      "label": "Refeições"
+    },
+    {
+      "name": "geral",
+      "label": "Geral"
+    }
+  ]
+}

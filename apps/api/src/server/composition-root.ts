@@ -10,6 +10,7 @@ import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { Logger, type LogSink } from "../common/logger";
 import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import { loadAgentProfile } from "../api-core/agents/agent-profile";
 import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
@@ -45,6 +46,7 @@ import { DeleteTaskUseCase } from "../features/delete-task/delete-task.usecase";
 import { deliverTranscriptionRoute } from "../features/deliver-transcription/deliver-transcription.route";
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
+import { listAgentOptionsRoute } from "../features/list-agent-options/list-agent-options.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
@@ -387,6 +389,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
+      listAgentOptionsRoute({ available: scheduledAgents, profile: (name) => loadAgentProfile(name), ownerUserId: serverEnv.AGENT_OWNER_USER_ID }),
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(requestOperations),

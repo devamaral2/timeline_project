@@ -96,6 +96,8 @@ data class ScheduledTask(
     val description: String,
     val project: Project,
     val updatedAt: Instant? = null,
+    /** O perfil de agente que a executa direto (ADR 0038), pelo código; `null` quando a execução passa pelo roteador. */
+    val agent: String? = null,
 )
 
 /** O que a criação e a edição gravam. A edição substitui tudo: sem [projectId] a tarefa vai para o `diario`. */
@@ -105,7 +107,30 @@ data class ScheduledTaskInput(
     val description: String,
     val projectId: String?,
     val schedule: Schedule,
+    /** O perfil de agente (ADR 0038), pelo código; `null` (Escolher pelo pedido) não vai no corpo, e a edição o apaga. */
+    val agent: String? = null,
 )
+
+/** Um perfil de agente que a pessoa pode escolher: o código (`email`) e o rótulo que a API manda ("E-mail e treinos"). */
+data class AgentOption(
+    val name: String,
+    val label: String,
+)
+
+/**
+ * Os perfis de agente como as telas os escrevem (`AGENT_PROFILE_LABELS` do web). A lista do que se pode escolher vem da
+ * API; este mapa só dá o nome ao perfil que uma tarefa já guarda, sem esperar essa resposta. Um código desconhecido
+ * aparece como veio.
+ */
+fun agentProfileLabel(name: String): String =
+    when (name) {
+        "entidades" -> "Entidades"
+        "refeicoes" -> "Refeições"
+        "email" -> "E-mail e treinos"
+        "whatsapp" -> "WhatsApp"
+        "geral" -> "Geral"
+        else -> name
+    }
 
 /** Quanto a execução durou: "42 s", "3 min". Sem o começo e o fim, nada. */
 fun runDurationLabel(
@@ -150,6 +175,9 @@ interface ScheduledTaskRepository {
         taskId: String,
         schedule: Schedule,
     )
+
+    /** Os perfis de agente que a pessoa pode escolher, na ordem das telas; vazia sem os agentes pi neste ambiente. */
+    suspend fun agentOptions(): List<AgentOption>
 
     /** Exclui a tarefa agendada com as execuções; a que está em andamento é cancelada. */
     suspend fun delete(taskId: String)

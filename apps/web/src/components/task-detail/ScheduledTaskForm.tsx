@@ -1,6 +1,6 @@
 "use client";
 
-import type { CreateScheduledTaskInput, ProjectDto, Schedule } from "@repo/contracts";
+import type { AgentProfileName, CreateScheduledTaskInput, ProjectDto, Schedule } from "@repo/contracts";
 import { sameSchedule, scheduleProblem } from "@repo/timeline";
 import { type ReactNode, useRef, useState } from "react";
 import { DetailFrame, DetailMessage, DetailSection } from "@/components/detail/detail-parts";
@@ -8,6 +8,7 @@ import { EditBar, EditFieldSection, EditFooter, editStyles as edit } from "@/com
 import { ProjectField } from "@/components/projects/ProjectField";
 import { editedSchedule } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
+import { ScheduledAgentField, useAgentOptions } from "./ScheduledAgentField";
 import { ScheduleFields } from "./ScheduleFields";
 import { ScheduleFacts } from "./ScheduleSection";
 import { browserTimeZone } from "./task-recurrence-draft";
@@ -24,6 +25,8 @@ interface ScheduledTaskFormProps {
   title: string;
   initial: NewTaskCarry;
   initialSchedule: Schedule;
+  /** Na edição, o perfil de agente gravado: sem tocar no seletor, ele continua o mesmo (a edição por inteiro o substitui). */
+  initialAgent?: AgentProfileName;
   /** Na edição, o agendamento gravado: enquanto não muda, não é validado de novo (o de uma vez pode já ter passado). */
   saved?: Schedule;
   /** O que fica acima do nome: o tipo da tarefa. `saving` é a gravação a caminho. */
@@ -35,9 +38,11 @@ interface ScheduledTaskFormProps {
 }
 
 /** O formulário da tarefa agendada: nome, instrução para a IA, projeto e agendamento, com a regra e as próximas execuções. */
-export function ScheduledTaskForm({ title, initial, initialSchedule, saved, kindControl, onSubmit, failureMessage, onLeave }: ScheduledTaskFormProps) {
+export function ScheduledTaskForm({ title, initial, initialSchedule, initialAgent, saved, kindControl, onSubmit, failureMessage, onLeave }: ScheduledTaskFormProps) {
   const [carry, setCarry] = useState(initial);
   const [schedule, setSchedule] = useState(initialSchedule);
+  const [agent, setAgent] = useState(initialAgent);
+  const agentOptions = useAgentOptions();
   const [errors, setErrors] = useState<{ name?: string; description?: string }>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -71,7 +76,7 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, saved, kind
     setSaving(true);
     setFailure(null);
     try {
-      await onSubmit({ name, description, ...(carry.project ? { projectId: carry.project.id } : {}), schedule });
+      await onSubmit({ name, description, ...(carry.project ? { projectId: carry.project.id } : {}), ...(agent ? { agent } : {}), schedule });
     } catch (cause) {
       busy.current = false;
       setSaving(false);
@@ -139,6 +144,7 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, saved, kind
         <DetailSection title="Informações" labelId="scheduled-info">
           <div className={edit.rows}>
             <ProjectField project={carry.project ?? undefined} onPick={(project) => change({ project })} />
+            <ScheduledAgentField options={agentOptions} value={agent} disabled={saving} onChange={(next) => { if (!busy.current) setAgent(next); }} />
           </div>
         </DetailSection>
         {failure ? <DetailMessage alert>{failure}</DetailMessage> : null}

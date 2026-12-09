@@ -89,6 +89,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     ...(isHermesChat(task) ? { hermes: true as const } : {}),
     ...(isLocalChat(task) ? { local: true as const } : {}),
     ...(scheduled ? { schedule: scheduled.schedule } : {}),
+    ...(scheduled?.agent ? { agent: scheduled.agent } : {}),
     ...(isScheduledRunKind(task.kind) ? { attempt: attemptOf(task.data) } : {}),
   };
 }

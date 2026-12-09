@@ -2,6 +2,7 @@ import type { ArtifactDto, ArtifactType } from "../artifacts/artifact.dto";
 import type { RecurrenceRule } from "../recurrences/recurrence-rule";
 import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSituation, TaskStatus } from "./task-types";
 import type { ModelSelection } from "../agent/model.dto";
+import type { AgentProfileName } from "../agent/request.dto";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 import type { Schedule } from "./schedule";
 
@@ -116,6 +117,8 @@ export interface TaskCardDto {
   local?: true;
   /** So na tarefa agendada (`cron`, ADR 0036): o agendamento, para a lista escrever a regra. Ausente nas demais. */
   schedule?: Schedule;
+  /** So na tarefa agendada que escolheu um perfil de agente (ADR 0038): o perfil que a executa direto. Ausente nas demais. */
+  agent?: AgentProfileName;
   /** So na execucao agendada (`cron_run`): qual tentativa ela e, a partir de 1. Ausente nas demais. */
   attempt?: number;
 }

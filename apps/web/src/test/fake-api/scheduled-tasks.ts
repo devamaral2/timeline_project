@@ -35,11 +35,15 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
         project: input.projectId === undefined ? FAKE_PERSONAL_PROJECT : fakeProjectById(store, input.projectId) ?? task.project,
       }
     : {};
+  // A edição por inteiro substitui tudo, o perfil também: sem `agent`, a tarefa volta ao despacho de sempre.
+  const { agent: _dropped, ...kept } = task;
+  const agent = "name" in input ? input.agent : task.agent;
   const revived = rescheduled && ENDED.includes(task.status ?? "");
   if (revived && atLimit(tasks)) return LIMIT;
   tasks.set(task.id, {
-    ...task,
+    ...kept,
     ...edited,
+    ...(agent ? { agent } : {}),
     schedule: input.schedule,
     ...(revived ? { status: "queued" as const, finishedAt: undefined } : {}),
     updatedAt: new Date().toISOString(),
@@ -77,6 +81,7 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
     description: input.description,
     project,
     schedule: input.schedule,
+    ...(input.agent ? { agent: input.agent } : {}),
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
   }));
