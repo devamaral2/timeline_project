@@ -22,6 +22,8 @@ import { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import { loadAgentProfile } from "../agents/agent-profile";
 import { ToolCatalog } from "../agents/agent-tool";
+import { ScriptedWebSearch } from "../agents/testing/scripted-web-search";
+import { fetchPageTool, webSearchTool } from "../agents/tools/web.tool";
 import { agentFileTools } from "../agents/tools/agent-files.tools";
 import { agendaReadTools } from "../agents/tools/agenda-read.tools";
 import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
@@ -105,13 +107,13 @@ async function waitFor(done: () => boolean): Promise<void> {
   expect(done()).toBe(true);
 }
 const OWNER_ONLY = ["read_agent_file", "write_agent_file"];
-/** Exatamente as ferramentas do perfil geral (ficam de fora so as de e-mail, WhatsApp e busca, que sao de outros tickets). */
+/** Exatamente as ferramentas do perfil geral (ficam de fora so as de e-mail e WhatsApp, que sao de outros tickets). */
 const GERAL_TOOLS = [
   "apply_changes", "create_scheduled_task", "get_artifact", "get_recurrence", "get_task", "list_agenda_tasks", "list_artifacts",
-  "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
+  "fetch_page", "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
   "save_whatsapp_summary", "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
-  "write_agent_file",
-];
+  "web_search", "write_agent_file",
+].sort();
 /** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
 const ownerOnlyProfiles = new Set<string>();
 
@@ -181,7 +183,8 @@ beforeAll(async () => {
     new SetConversationProjectUseCase(store, projects), new SetConversationSkipReviewUseCase(store), projects,
   );
   const catalog = new ToolCatalog([
-    queryEntitiesTool(scoped), applyChangesTool(applier, store), ...agentFileTools(files),
+    queryEntitiesTool(scoped), applyChangesTool(applier, store), webSearchTool(new ScriptedWebSearch()), fetchPageTool(new ScriptedWebSearch()),
+    ...agentFileTools(files),
     ...agendaReadTools(agendaReaders(use)), ...agendaWriteTools({ writers: agendaWriters(use), conversation, store }),
   ]);
   keys = { openrouter: "test-key" };

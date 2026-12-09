@@ -5,7 +5,7 @@
   "timeoutMs": 8000,
   "_minCertainty": "Certeza mínima de um `yes` (confiança e probabilidade da escolha). Numa pergunta de sim ou não a confiança é 2p - 1, então 0,7 pede probabilidade acima de 0,85. Medido no JEV em 115 frases, em duas execuções: nenhum destino errado foi aceito, e o `yes` errado mais forte ficou em 0,71 de probabilidade. Depois de ampliar a pergunta `write`, nova medição em 74 frases: nenhum destino errado aceito (ADR 0020). A pergunta `schedule` e o ajuste de `query` e `write` que veio com ela foram medidos à parte (ADR 0036).",
   "minCertainty": 0.7,
-  "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo, `schedule` ao agente que cria a tarefa agendada (nunca perguntada ao atender uma execução agendada) e, só numa conversa de chat, `conversation_project` e `conversation_review` agem sobre a própria conversa na API, sem passo, sem Hermes e sem modelo. Todas `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes.",
+  "_questions": "Um único `yes` certo, sem outro `yes`, escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo, `schedule` ao agente que cria a tarefa agendada (nunca perguntada ao atender uma execução agendada) e, só numa conversa de chat, `conversation_project` e `conversation_review` agem sobre a própria conversa na API, sem passo, sem Hermes e sem modelo. Todas `no`, um `yes` incerto ou mais de um `yes`: o pedido vai ao Hermes. Exceção, só com os perfis pi ligados: `meal` (registrar o que comeu ou perguntar calorias ou receita, ao perfil `refeicoes`) é perguntada à parte e, certa, vence um `yes` de `query` ou de `write`, porque as três respondem `yes` para 'comi 200g de macarrão'; a medição do limiar dela está na ADR 0038.",
   "questions": {
     "query": {
       "type": "choice",
@@ -37,6 +37,14 @@
       "criteria": {
         "yes": "Pede que a IA faça algo num horário futuro ou numa rotina.",
         "no": "Não pede que a IA faça algo depois por conta própria."
+      }
+    },
+    "meal": {
+      "type": "choice",
+      "instructions": "O usuário está falando do que COME ou BEBE: contando uma refeição (feita, em andamento ou planejada) ou perguntando quantas calorias, que nutrientes ou que receita tem um alimento ou prato? Responda 'yes' para relatos do que comeu, come ou vai comer ('comi 200g de macarrão', 'almocei arroz, feijão e frango', 'estou tomando um café com pão de queijo', 'jantei uma pizza ontem', 'vou comer uma coxinha às 16h', 'registra minha refeição: 2 ovos mexidos') e para perguntas sobre o alimento em si ('quantas calorias tem uma coxinha?', 'quantas calorias tem um pão de queijo?', 'quanta proteína tem um ovo?', 'como se faz uma lasanha?', 'me passa a receita de panqueca', 'quantas calorias eu comi hoje?'). Responda 'no' para o que não trata de comida ou bebida como refeição ou alimento ('corri 5km', 'dormi às 23h', 'reunião às 15h', 'preciso pagar o aluguel', 'vou ao mercado'), para um compromisso em que a comida é só o motivo ('almoço com a Ana às 12h30 no restaurante', 'jantar de aniversário sábado'), para pedir que o assistente pesquise, resuma ou faça algo depois ou numa rotina ('todo dia me manda uma receita'), para conversa geral e para a configuração do app.",
+      "criteria": {
+        "yes": "Conta o que comeu ou pergunta calorias, nutrientes ou receita de um alimento.",
+        "no": "Não trata de uma refeição nem de um alimento."
       }
     },
     "conversation_project": {

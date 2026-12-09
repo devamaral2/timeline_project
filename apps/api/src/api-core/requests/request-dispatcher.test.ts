@@ -74,6 +74,55 @@ describe("despacho pelo JEV de entrada", () => {
     expect(store.require("r1")).toMatchObject({ route: "steps", status: "running", dispatch: { route } });
   });
 
+  describe("pergunta meal (ADR 0038)", () => {
+    const profiles = { entityProfile: true, mealProfile: true } as const;
+
+    test("so e perguntada com o perfil refeicoes ligado: sem ele o JEV continua com as tres perguntas", async () => {
+      const off = setup(() => dispatchAnswers("write"), { entityProfile: true });
+      await off.dispatcher.run("r1");
+      expect(Object.keys(off.jev.ask.mock.calls[0]?.[2] as object)).toEqual(["query", "write", "config"]);
+
+      const on = setup(() => dispatchAnswers("meal"), profiles);
+      await on.dispatcher.run("r1");
+      expect(Object.keys(on.jev.ask.mock.calls[0]?.[2] as object)).toEqual(["query", "write", "config", "meal"]);
+    });
+
+    test("um meal certo vai ao perfil refeicoes, num passo so", async () => {
+      const { store, dispatcher } = setup(() => dispatchAnswers("meal"), profiles);
+      await dispatcher.run("r1");
+      expect(store.stepRecords.map((step) => step.agent)).toEqual(["refeicoes"]);
+      expect(store.require("r1")).toMatchObject({ route: "steps", status: "running", dispatch: { route: "meal", uncertain: [] } });
+    });
+
+    test.each(["query", "write"] as const)("meal e %s juntos (\"comi 200g de macarrao\") vao ao refeicoes, sem cair no Hermes", async (other) => {
+      const { store, dispatcher } = setup(() => dispatchAnswers("meal", { [other]: confident("yes") }), profiles);
+      await dispatcher.run("r1");
+      expect(store.stepRecords.map((step) => step.agent)).toEqual(["refeicoes"]);
+      expect(store.require("r1").dispatch).toMatchObject({ route: "meal", uncertain: [] });
+    });
+
+    test("meal com um yes de outro destino (config) continua em duvida e vai ao Hermes", async () => {
+      const { store, dispatcher } = setup(() => dispatchAnswers("meal", { config: confident("yes") }), { ...profiles, model: async () => MODEL });
+      await dispatcher.run("r1");
+      expect(store.stepRecords).toEqual([]);
+      expect(store.require("r1")).toMatchObject({ route: "hermes", dispatch: { uncertain: ["config", "meal"], fallbackReason: "uncertain" } });
+    });
+
+    test("meal incerto (abaixo do limiar) nao vai ao refeicoes; vai ao Hermes", async () => {
+      const { store, dispatcher } = setup(() => dispatchAnswers(undefined, { meal: confident("yes", 0.6) }), profiles);
+      await dispatcher.run("r1");
+      expect(store.stepRecords).toEqual([]);
+      expect(store.require("r1")).toMatchObject({ route: "hermes", dispatch: { uncertain: ["meal"] } });
+    });
+
+    test("meal incerto com write certo: o limiar do meal vale e o pedido nao e tratado como write", async () => {
+      const { store, dispatcher } = setup(() => dispatchAnswers("write", { meal: confident("yes", 0.6) }), profiles);
+      await dispatcher.run("r1");
+      expect(store.stepRecords).toEqual([]);
+      expect(store.require("r1")).toMatchObject({ route: "hermes", dispatch: { uncertain: ["write", "meal"] } });
+    });
+  });
+
   test("configuracao do app vai ao modo modelo: o pedido muda de rota e guarda o modelo que responde", async () => {
     const asked: string[] = [];
     const { store, dispatcher } = setup(() => dispatchAnswers("config"), {

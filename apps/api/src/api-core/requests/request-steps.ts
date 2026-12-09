@@ -16,7 +16,7 @@ export const STEP_AGENTS = [ENTITY_AGENT, ...ENTITY_EDIT_AGENTS, ...TARGET_EDIT_
  * de passo: as instrucoes moram no arquivo do perfil (`api-core/agents/profiles`). Os outros perfis entram aqui quando
  * rodam como passo.
  */
-export const PROFILE_STEP_AGENTS = ["entidades", "geral"] as const satisfies readonly AgentProfileName[];
+export const PROFILE_STEP_AGENTS = ["entidades", "geral", "refeicoes"] as const satisfies readonly AgentProfileName[];
 export type ProfileStepAgent = (typeof PROFILE_STEP_AGENTS)[number];
 export type StepAgent = (typeof STEP_AGENTS)[number] | ProfileStepAgent;
 /**
@@ -72,8 +72,12 @@ export type Expected = "one" | "many";
  * As duas ultimas valem so numa conversa (`chat`) e so a rota por passos as responde, sem o Hermes e sem MCP: pedir
  * "poe esta conversa no projeto X" (`conversation_project`) e "manda esta conversa para revisao"
  * (`conversation_review`) age sobre a propria conversa, chamando na propria API os casos de uso de sempre.
+ *
+ * `meal` (ADR 0038) so e perguntada com os perfis pi ligados: registrar o que comeu ou perguntar as calorias ou a receita
+ * de um alimento. Vai ao perfil `refeicoes` e, por ser mais especifica, vence um `yes` de `query` ou de `write` no
+ * mesmo pedido (as tres perguntas respondem `yes` para "comi 200g de macarrao").
  */
-export const DISPATCH_ROUTES = ["query", "write", "config", "schedule", "conversation_project", "conversation_review"] as const;
+export const DISPATCH_ROUTES = ["query", "write", "config", "schedule", "conversation_project", "conversation_review", "meal"] as const;
 export type DispatchRoute = (typeof DISPATCH_ROUTES)[number];
 
 /** Os destinos que agem sobre a propria conversa e respondem em texto, sem passo, sem Hermes e sem modelo. */

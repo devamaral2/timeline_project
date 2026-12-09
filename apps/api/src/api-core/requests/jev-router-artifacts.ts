@@ -34,7 +34,7 @@ export function jevRouterArtifacts(): RouterArtifactSpec[] {
       tags: ["jev", "despacho"],
       body: [
         "# JEV · Despacho",
-        "Parâmetros de `jev/dispatch.json`. Uma chamada com perguntas de sim ou não, respondidas em paralelo (quatro, e mais duas numa conversa de chat). Um único `yes` certo escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo, `schedule` ao agente que cria a tarefa agendada (não perguntada ao atender uma execução) e, só numa conversa, `conversation_project` e `conversation_review` agem sobre a própria conversa na API. Sem nenhum `yes`, com um `yes` incerto ou com mais de um, o pedido vai ao Hermes.",
+        "Parâmetros de `jev/dispatch.json`. Uma chamada com perguntas de sim ou não, respondidas em paralelo (quatro, e mais duas numa conversa de chat). Um único `yes` certo escolhe o destino: `query` vai ao agente de consulta ao banco, `write` ao agente de criação e atualização de entidades, `config` ao modo modelo, `schedule` ao agente que cria a tarefa agendada (não perguntada ao atender uma execução) e, só numa conversa, `conversation_project` e `conversation_review` agem sobre a própria conversa na API. Sem nenhum `yes`, com um `yes` incerto ou com mais de um, o pedido vai ao Hermes. Com os perfis pi ligados entra também `meal` (o que comeu, ou calorias e receita de um alimento), que leva ao perfil `refeicoes` e vence um `yes` de `query` ou de `write`.",
         commonParams(dispatchConfig),
         "## Perguntas",
         questions,

@@ -1,13 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
-import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { DEPLOY_SWEEP_INTERVAL_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
 import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
-import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { Logger, type LogSink } from "../common/logger";
@@ -317,7 +315,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const reportLocalChat = new ReportLocalChatUseCase(localChats);
     const localChatSweeper = new LifecycleSweeper(new SweepLocalChatsUseCase(localChats), options.logger ?? new Logger("LocalChatSweeper"), LOCAL_CHAT_SWEEP_INTERVAL_MS, "Local chat");
 
-    const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
     const setConversationProject = new SetConversationProjectUseCase(requestStore, projectQuery);
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestStore);
@@ -334,7 +331,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       projects: projectQuery,
       artifactBuilder,
       files: agentFiles,
-      food,
+      foods: artifactRepository,
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
