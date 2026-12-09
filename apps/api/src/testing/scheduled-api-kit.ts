@@ -51,6 +51,8 @@ export async function startScheduledApi(
     pi?: PiHooks;
     /** Os jobs da fila: a validade do lease, em ms (`AI_JOBS_LEASE_MS`). */
     leaseMs?: number;
+    /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail. Vazio por padrao. */
+    agentOwner?: string;
   } = {},
 ) {
   /**
@@ -109,6 +111,7 @@ export async function startScheduledApi(
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
     MCP_OWNER_USER_ID: options.mcpOwner ?? "",
+    AGENT_OWNER_USER_ID: options.agentOwner ?? "",
     // Explicito nos dois casos: outra API do mesmo processo de teste pode ter deixado o outro valor no ambiente.
     AGENT_RUNTIME: options.pi ? "pi" : "hermes",
     ...(options.leaseMs ? { AI_JOBS_LEASE_MS: String(options.leaseMs) } : {}),

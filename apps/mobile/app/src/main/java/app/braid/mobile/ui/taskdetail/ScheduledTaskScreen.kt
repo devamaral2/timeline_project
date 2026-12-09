@@ -42,6 +42,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduledRun
+import app.braid.mobile.domain.task.agentProfileLabel
 import app.braid.mobile.domain.task.momentLabel
 import app.braid.mobile.domain.task.runDurationLabel
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
@@ -206,6 +207,7 @@ private fun Body(
         Column {
             HorizontalDivider(color = hairlineColor())
             FactRow("Ação") { FactText("Chamada à IA") }
+            content.agent?.let { agent -> FactRow("Agente") { FactText(agentProfileLabel(agent)) } }
         }
         if (content.description.isNotEmpty()) ClampedText(content.description) else Message("Sem instrução.")
     }

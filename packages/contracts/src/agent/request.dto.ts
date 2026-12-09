@@ -20,6 +20,20 @@ export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "lo
  */
 export type AgentProfileName = "entidades" | "refeicoes" | "email" | "whatsapp" | "geral";
 
+/** Um perfil que a pessoa pode escolher: o nome e o rotulo que as telas mostram ("E-mail e treinos"). */
+export interface AgentOptionDto {
+  name: AgentProfileName;
+  label: string;
+}
+
+/**
+ * `GET /api/requests/agents`: os perfis de agente disponiveis para quem pede, na ordem em que as telas os listam. Os
+ * perfis so do dono (e-mail, WhatsApp) so vem para o dono, e sem os agentes pi neste ambiente a lista vem vazia.
+ */
+export interface AgentOptionsDto {
+  agents: AgentOptionDto[];
+}
+
 /** Por que um pedido falhou. */
 export type RequestErrorCode =
   | "invalid_input"

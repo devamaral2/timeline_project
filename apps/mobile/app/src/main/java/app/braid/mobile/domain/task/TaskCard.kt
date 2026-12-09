@@ -170,7 +170,7 @@ data class TaskCard(
     val model: ModelSelection? = null,
     /** Só na tarefa `chat` com o Hermes: a conversa roda pelo OpenRouter, e a linha e o detalhe desenham o robô ao lado da marca. */
     val hermes: Boolean = false,
-    /** O perfil de agente que atende a tarefa (spec #321), como texto; a linha e a gaveta de execução escrevem o rótulo dele. */
+    /** O perfil de agente que atende a tarefa (spec #321), como texto; a linha e a gaveta de execução escrevem o rótulo dele. Na tarefa agendada (ADR 0038) é o perfil escolhido. */
     val agent: String? = null,
     /** Só na tarefa `chat` de rota `local` (ADR 0032): a conversa com o Claude Code da máquina de origem, que o app só lê. */
     val local: Boolean = false,

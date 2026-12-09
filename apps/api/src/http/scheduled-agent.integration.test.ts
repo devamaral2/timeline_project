@@ -39,6 +39,9 @@ describe("o campo agent", () => {
 
     expect(await api.scheduled(userId, taskId)).toMatchObject({ agent: "entidades" });
 
+    // O formulário de edição lê a tarefa pelo detalhe comum: o cartão traz o perfil, para a edição não o apagar sem querer.
+    expect((await api.call("GET", `/api/tasks/${taskId}`, userId)).json).toMatchObject({ kind: "cron", agent: "entidades" });
+
     // O PUT por inteiro substitui tudo: sem `agent`, a tarefa volta ao despacho de sempre.
     const current = await api.scheduled(userId, taskId);
     const edited = await api.call("PUT", `/api/requests/scheduled/${taskId}`, userId, {
@@ -57,7 +60,7 @@ describe("o campo agent", () => {
 
   test("um perfil que não existe, ou que ainda não roda como passo, é recusado na criação", async () => {
     const userId = newUser();
-    for (const agent of ["inexistente", "email"]) {
+    for (const agent of ["inexistente", "whatsapp"]) {
       const response = await api.call("POST", "/api/requests/scheduled", userId, {
         name: "Rotina", description: "Faça algo.", agent, schedule: SCHEDULE,
       });

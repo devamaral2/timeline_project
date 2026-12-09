@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chooseValue, fieldValue, getField, pickTime, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { agentsArea, agentsFixture } from "@/test/fake-api/agents";
 import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 
@@ -243,5 +244,76 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     fireEvent.click(getField("Tipo"));
 
     expect(screen.getByRole("listbox", { name: "Tipo" }).querySelector('[data-value="cron"]')).toBeNull();
+  });
+});
+
+describe("o agente da tarefa agendada na criação", () => {
+  const agentNames = () => within(screen.getByRole("listbox", { name: "Agente" })).getAllByRole("option").map((option) => option.textContent);
+
+  /** Abre o formulário com os perfis que a API devolveria para quem está logado. */
+  async function openWith(who: "owner" | "member") {
+    api = createFakeApi({ areas: [tasksArea, scheduledTasksArea, agentsArea(agentsFixture(who))], seed: { tasks: [] } });
+    net.authedFetch.mockImplementation(api.authedFetch);
+    await openScheduled();
+    await screen.findByRole("combobox", { name: /^Agente/ });
+    setField("Título", "Resumo da manhã");
+    setField("Instrução", "Resuma o que está marcado para hoje.");
+  }
+
+  it("começa em \"Escolher pelo pedido\" e a criação sem escolher não manda o campo", async () => {
+    await openWith("owner");
+
+    expect(fieldValue("Agente")).toBe("auto");
+    expect(getField("Agente")).toHaveTextContent("Escolher pelo pedido");
+    save();
+
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(posts()[0]?.body).not.toHaveProperty("agent");
+  });
+
+  it("o agente escolhido vai no corpo da criação", async () => {
+    await openWith("owner");
+
+    chooseValue("Agente", "refeicoes");
+    save();
+
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(posts()[0]?.body).toMatchObject({ name: "Resumo da manhã", agent: "refeicoes" });
+  });
+
+  it("voltar a \"Escolher pelo pedido\" tira o agente do corpo", async () => {
+    await openWith("owner");
+
+    chooseValue("Agente", "refeicoes");
+    chooseValue("Agente", "auto");
+    save();
+
+    await waitFor(() => expect(back).toHaveBeenCalled());
+    expect(posts()[0]?.body).not.toHaveProperty("agent");
+  });
+
+  it("o dono escolhe entre todos os perfis que a API lista, com os rótulos dela", async () => {
+    await openWith("owner");
+
+    fireEvent.click(getField("Agente"));
+
+    expect(agentNames()).toEqual(["Escolher pelo pedido", "Entidades", "Refeições", "E-mail e treinos", "WhatsApp", "Geral"]);
+  });
+
+  it("quem não é o dono só vê os perfis que a API lista para ele", async () => {
+    await openWith("member");
+
+    fireEvent.click(getField("Agente"));
+
+    expect(agentNames()).toEqual(["Escolher pelo pedido", "Entidades", "Refeições", "Geral"]);
+  });
+
+  it("sem perfil nenhum neste ambiente o seletor não aparece", async () => {
+    api = createFakeApi({ areas: [tasksArea, scheduledTasksArea, agentsArea([])], seed: { tasks: [] } });
+    net.authedFetch.mockImplementation(api.authedFetch);
+    await openScheduled();
+    await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/agents")).toBe(true));
+
+    expect(screen.queryByRole("combobox", { name: /^Agente/ })).not.toBeInTheDocument();
   });
 });

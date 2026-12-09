@@ -43,6 +43,10 @@ interface ScheduledTasksApi {
         @Body body: ScheduleChangeDto,
     )
 
+    /** Os perfis de agente que a pessoa pode escolher (ADR 0038); os só do dono vêm só para o dono. */
+    @GET("api/requests/agents")
+    suspend fun agents(): AgentOptionsDto
+
     /** Exclui com as execuções; responde 204. */
     @DELETE("api/requests/scheduled/{taskId}")
     suspend fun delete(

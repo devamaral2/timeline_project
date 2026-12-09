@@ -357,3 +357,30 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 - O turno de modo modelo agora é `route: steps` com `agent: "geral"` (mesma forma do `/hermes` do #324): o web e o Android
   mostram o rótulo do agente, e não mais a marca do provedor.
 - O histórico da conversa é a sessão do pi, e não mais as últimas 20 trocas em texto; o teto do turno é o do perfil (150 s).
+
+## Perfil de e-mail e o resumo do dia (ticket #330)
+
+1. **Porta `Mailbox`** (`api-core/email/mailbox.ts`: `search`, `get`, `downloadAttachment`), só leitura. O adaptador é
+   `GmailMailbox` (`infrastructure/gmail`): `fetch` puro, só `GET`, escopo `gmail.readonly`, access token renovado do
+   refresh token do dono. Credenciais em `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` e `GMAIL_REFRESH_TOKEN` (1Password); sem
+   elas a caixa responde "não está ligada" e o agente segue. Os testes usam `InMemoryMailbox`
+   (`api-core/email/testing`), injetada por `PiHooks.mailbox`.
+2. **Ferramentas, todas `ownerOnly`** (`agents/tools/email.tools.ts`): `search_emails` (o servidor ordena por data, aplica
+   `newerThanHours` sobre a data de cada e-mail e devolve o link do Gmail), `get_email` (corpo em texto, anexos só pelos
+   dados), `download_attachment` (só nome, tipo, tamanho e `ref`; os bytes ficam em `AgentRunState.attachments`, nunca vão
+   ao modelo) e `save_email_summary`.
+3. **`save_email_summary` é do servidor, não do prompt.** `apply_changes` não escolhe o tipo do artefato nem uma chave do
+   dia, e a idempotência por chamada (#328) não separa duas execuções. `SaveEmailSummaryUseCase` acha a tarefa "Ler
+   e-mails do dia" da pessoa no dia (fuso das tarefas) e atualiza o resumo; sem ela, cria a tarefa (a fazer, média, 08:00
+   às 08:30, tags `email` e `resumo`) com o artefato `email_summary` ligado numa transação só. O texto sem títulos `##`
+   ("nenhum e-mail novo") nasce como `text`. O título "E-mail do dia D de mês de AAAA", as etiquetas e o horário são fixos:
+   o chat e a tarefa agendada gravam a mesma coisa.
+4. **Perfil `email`**: só do dono, `scheduledTimeoutMs: 1800000`, as ferramentas de e-mail, `apply_changes`, `query_entities`
+   e a leitura ampla da agenda. `PROFILE_STEP_AGENTS` inclui `email`: a tarefa agendada aceita `agent: "email"`. O `geral`
+   ganha as quatro ferramentas (só o dono as vê), e o JEV leva "resuma meus e-mails" ao `geral` (a pergunta `query` diz
+   que e-mail de outro serviço é `no`).
+5. **Interface para o #331**: `AgentRunState.attachments` e `parseAttachmentRef`/`attachmentRef` (`mailbox.ts`): `read_fit_file`
+   recebe a `ref` de `download_attachment` e lê os bytes de `state.attachments` (ou baixa de novo pela `Mailbox` depois de
+   uma retomada). O perfil `email` ganha `read_fit_file`, `save_workout` e `save_sleep_night` no #331.
+6. Runbook: `docs/runbook/agentes-pi.md`. O prompt de hoje (`ops/hermes/cron/email-do-dia.md`) fica até o job do Hermes
+   ser desligado.

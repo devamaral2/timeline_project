@@ -1,5 +1,6 @@
 import type { ModelProvider } from "@repo/contracts";
 import type { z } from "zod";
+import type { MailAttachment } from "../email/mailbox";
 import type { AgentOwner, AgentTask, TouchedEntity } from "./agent-executor";
 
 /**
@@ -16,6 +17,13 @@ export class AgentRunState {
   readonly touched: TouchedEntity[] = [];
   /** Os enderecos das paginas que o agente leu (`fetch_page`), na ordem: as fontes que a resposta precisa citar. */
   readonly sources: string[] = [];
+
+  /**
+   * Os anexos que `download_attachment` baixou nesta execucao, por referencia (`attachmentRef`). Os bytes ficam aqui, no
+   * servidor: o modelo recebe so a referencia, e a ferramenta que le o conteudo (um `.fit`, um texto) a resolve. Uma
+   * retomada perde o mapa; a referencia deixa baixar o anexo de novo.
+   */
+  readonly attachments = new Map<string, MailAttachment>();
 
   /** Registra uma pagina lida como fonte, uma vez so. */
   cite(url: string): void {
