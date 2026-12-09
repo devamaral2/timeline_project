@@ -85,6 +85,7 @@ private fun ColumnScope.FormBody(
     onLeave: () -> Unit,
     onHumanKind: ((TaskKind, NewTaskCarry) -> Unit)?,
 ) {
+    val agentOptions by viewModel.agentOptions.collectAsStateWithLifecycle()
     Column(
         Modifier
             .weight(1f)
@@ -122,6 +123,7 @@ private fun ColumnScope.FormBody(
             Column {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 ProjectRow(form.project, viewModel::openProjectPicker)
+                AgentRow(form.agent, agentOptions, viewModel::changeAgent, enabled = !form.saving)
             }
         }
         ProjectPickerHost(viewModel.projectPicker)

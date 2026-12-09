@@ -113,7 +113,8 @@ export interface TaskCardDto {
   /**
    * So na tarefa de agente que um perfil atendeu (spec #321, ADR 0038): o perfil do ultimo passo que o executou, gravado
    * quando o passo nasce, para a gaveta de execucao e a lista dizerem quem trabalha. Ausente nas demais, e nas conversas do
-   * Hermes antigo, que seguem lendo `hermes`.
+   * Hermes antigo, que seguem lendo `hermes`. Na tarefa agendada (`cron`, ADR 0036) que escolheu um perfil, e o perfil
+   * escolhido, que a executa direto (nao o do passo, que fica em `data.stepAgent`).
    */
   agent?: AgentProfileName;
   /**

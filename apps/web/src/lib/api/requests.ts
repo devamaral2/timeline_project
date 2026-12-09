@@ -1,4 +1,6 @@
 import type {
+  AgentOptionDto,
+  AgentOptionsDto,
   ClaudeCommandDto,
   ClaudeCommandsDto,
   ConversationSkipReviewDto,
@@ -20,6 +22,7 @@ export const requestsRoutes = {
   startEditRequest: "POST /api/requests/edit",
   sendHermesMessage: "POST /api/requests/hermes",
   sendModelMessage: "POST /api/requests/model",
+  getAgentOptions: "GET /api/requests/agents",
   getModelOptions: "GET /api/requests/model/options",
   getClaudeCommands: "GET /api/requests/model/claude-code/commands",
   startVoiceRequest: "POST /api/requests/voice",
@@ -105,6 +108,15 @@ export async function sendModelMessage(input: StartModelRequestInput): Promise<R
     if (error instanceof ApiRequestError && error.kind === "not_found") throw new ModelOffError();
     throw error;
   }
+}
+
+/**
+ * Os perfis de agente que a pessoa pode escolher (ADR 0038), com o rótulo de cada um, na ordem das telas. Os perfis só
+ * do dono vêm só para o dono; sem os agentes pi neste ambiente, a lista vem vazia.
+ */
+export async function getAgentOptions(): Promise<AgentOptionDto[]> {
+  const response = await apiRequest<AgentOptionsDto>("GET", "/api/requests/agents");
+  return response.agents;
 }
 
 /** Os provedores, os modelos e a escolha padrao deste ambiente. Sem provedor com chave, `ModelOffError`. */

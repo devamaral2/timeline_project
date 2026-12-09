@@ -38,6 +38,7 @@ import {
   recurrenceSchema,
   requestSchema,
   modelOptionsSchema,
+  agentOptionsSchema,
   claudeCommandsSchema,
   placeSuggestionSchema,
   tagSuggestionSchema,
@@ -132,6 +133,7 @@ export const documentedSchemas = {
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   ClaudeCommands: claudeCommandsSchema,
+  AgentOptions: agentOptionsSchema,
   StartVoiceRequestInput: startVoiceRequestBody,
   SetConversationProjectInput: setConversationProjectBody,
   ConversationProjectResult: conversationProjectResultSchema,
@@ -578,6 +580,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "StartHermesRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
     errors: { 400: invalid, 404: `${hermesOff} Ou \`sessionId\` não é um pedido deste usuário.` },
+  },
+  "GET /api/requests/agents": {
+    tag: "Pedidos ao agente",
+    summary: "Lista os perfis de agente que a pessoa pode escolher",
+    description: "Os perfis de agente (ADR 0038) que uma tarefa agendada pode executar direto, cada um com o rótulo que as telas mostram. Os perfis só do dono (`AGENT_OWNER_USER_ID`) vêm só para o dono; sem os agentes pi neste ambiente, a lista vem vazia.",
+    success: { status: 200, description: "Os perfis disponíveis.", schema: "AgentOptions" },
   },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
