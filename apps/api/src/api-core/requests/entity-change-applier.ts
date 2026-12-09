@@ -91,8 +91,6 @@ export class EntityChangeApplier {
     options: {
       requestId: string;
       afterWrite: (tx: unknown, written: { entities: NewEntity[]; links: LinkRecord[] }) => Promise<void>;
-      /** O lote nao encerra o job em curso: o agente com ferramentas grava varios por sessao. */
-      keepJob?: boolean;
     },
   ): Promise<void> {
     const { session, projects, entities, links } = prepared;
@@ -101,7 +99,6 @@ export class EntityChangeApplier {
       requestId: options.requestId,
       projects: projects.created,
       afterWrite: (tx) => options.afterWrite(tx, { entities, links }),
-      ...(options.keepJob ? { keepJob: true } : {}),
     });
   }
 

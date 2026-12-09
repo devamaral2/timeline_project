@@ -55,6 +55,7 @@ import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service
 import { TRANSCRIPTION_FORMAT_JOB, type TranscriptionRequests } from "../api-core/transcription/transcription-requests";
 import { agentRuntimeOf, hermesMcpTarget, type ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
+import { holdsCurrentJob } from "../infrastructure/jobs/job-context";
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
 import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
@@ -290,6 +291,8 @@ function piRuntime(
   const executor = new PiAgentExecutor({
     sessions: new SqliteAgentSessionStore(deps.database), ledger: new SqliteAgentToolLedger(deps.database), catalog,
     keys: providerKeys(env), ownerUserId: env.AGENT_OWNER_USER_ID,
+    // A ferramenta que escreve so age enquanto o job e deste worker (lease valido, nao cancelado).
+    holdsJob: () => deps.database.transaction((tx) => holdsCurrentJob(tx)),
     ...(deps.pi?.configureRuntime ? { configureRuntime: deps.pi.configureRuntime } : {}),
   });
   const profile = deps.pi?.profile ?? ((name: AgentProfileName) => loadAgentProfile(name));

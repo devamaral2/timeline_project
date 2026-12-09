@@ -9,8 +9,11 @@ import type { AgentSessionStore, SessionEntryData } from "../../api-core/agents/
 import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/agents/agent-tool";
 import { InMemoryAgentToolLedger, toolCallKey, type AgentToolLedger } from "../../api-core/agents/agent-tool-ledger";
 import { jobContext } from "../jobs/job-context";
+import { RetryableJobError } from "../jobs/jobs.service";
 import { PiModels, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
 import type { PiAgentSession, PiFileEntries, PiSdk, PiSessionEvent, PiToolDefinition } from "./pi-sdk";
+
+const LEASE_LOST_MESSAGE = "A posse do job venceu antes de agir";
 
 /** O diretorio de trabalho que o pi mostra no prompt: neutro, porque nenhum agente aqui toca em disco. */
 const AGENT_CWD = "/agent";
@@ -26,6 +29,12 @@ export interface PiAgentExecutorDeps {
   ownerUserId?: string;
   /** A chave de cada provedor. Sem a do provedor escolhido, a execucao falha como indisponivel. */
   keys: Partial<Record<ModelProvider, string>>;
+  /**
+   * O job em curso ainda e deste worker (lease valido, nao cancelado)? Conferido antes de cada ferramenta que escreve,
+   * porque nem todas gravam por um lote que confere a posse na propria transacao (`create_scheduled_task`,
+   * `set_conversation_project`...). Sem ele a conferencia nao existe; o composition root o liga sobre o banco da fila.
+   */
+  holdsJob?: () => Promise<boolean>;
   /** O texto de uma skill do perfil; padrao: o `SKILL.md` ao lado dos perfis. */
   skillText?: (skill: string) => string;
   loadSdk?: PiModelsDeps["loadSdk"];
@@ -99,8 +108,15 @@ export class PiAgentExecutor implements AgentExecutor {
     const sessionManager = sdk.SessionManager.inMemory(AGENT_CWD, undefined, stored.length > 0 ? (stored as unknown as PiFileEntries) : undefined);
     const persisted = new Set<string>(stored.flatMap((entry) => (typeof entry.id === "string" ? [entry.id] : [])));
 
+    // O job saiu das maos deste worker: a sessao para na hora e a execucao devolve o job a fila (outro worker o retoma).
+    let leaseLost = false;
+    let abortSession: () => void = () => {};
     const definitions = tools.map((tool) => this.toolDefinition(tool, {
       owner, task, state, model: { provider: selection.provider, model: selection.model }, signal: input.signal,
+      onLeaseLost: () => {
+        leaseLost = true;
+        abortSession();
+      },
     }));
     // Uma retomada: a chamada de ferramenta que o worker deixou sem resultado volta com a mesma chave, antes do prompt.
     if (input.resume) await this.settleOrphanCalls(sessionManager, stored, definitions);
@@ -119,6 +135,7 @@ export class PiAgentExecutor implements AgentExecutor {
       settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true, ...this.deps.compaction }, retry: { enabled: false } } as never),
     });
 
+    abortSession = () => void session.abort();
     let ceiling: { code: AgentFailureCode; message: string } | undefined;
     let cancelled = false;
     let modelCalls = 0;
@@ -188,6 +205,7 @@ export class PiAgentExecutor implements AgentExecutor {
     const response = cancelled || ceiling ? "" : lastAssistantText(session);
     session.dispose();
     if (writeError) throw writeError;
+    if (leaseLost) throw new RetryableJobError(LEASE_LOST_MESSAGE);
 
     const usage = usageOf(fresh);
     const result = { response, touched: state.touched, sources: state.sources, usage };
@@ -222,7 +240,7 @@ export class PiAgentExecutor implements AgentExecutor {
 
   /** A ferramenta do catalogo como ferramenta da sessao do pi: o pi coage os tipos, entao o servidor valida de novo. */
   private toolDefinition(
-    tool: AgentTool, context: { owner: AgentRunInput["owner"]; task: AgentRunInput["task"]; state: AgentRunState; model: { provider: ModelProvider; model: string }; signal?: AbortSignal },
+    tool: AgentTool, context: { owner: AgentRunInput["owner"]; task: AgentRunInput["task"]; state: AgentRunState; model: { provider: ModelProvider; model: string }; signal?: AbortSignal; onLeaseLost: () => void },
   ): PiToolDefinition {
     return {
       name: tool.name,
@@ -245,6 +263,11 @@ export class PiAgentExecutor implements AgentExecutor {
         }
         // Um lote gravado nao fecha o job: o agente grava varios por execucao e o job fecha quando o passo termina.
         const job = jobContext.getStore();
+        // So quem ainda detem o job escreve: um worker que ficou parado alem do lease nao age junto com o que o substituiu.
+        if (tool.writes && job && this.deps.holdsJob && !(await this.deps.holdsJob())) {
+          context.onLeaseLost();
+          throw new Error(LEASE_LOST_MESSAGE);
+        }
         const run = () => tool.execute(parsed.data, {
           ...context, toolCallId, signal: signal ?? context.signal,
           idempotency: {
