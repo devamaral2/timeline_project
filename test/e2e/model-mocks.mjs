@@ -117,9 +117,16 @@ export const modelMockHandlers = () => [
     if (stream) {
       const chunk = (delta, finish = null) =>
         `data: ${JSON.stringify({ id: "gen-e2e", object: "chat.completion.chunk", created: 1, model: "e2e/modelo", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
-      const body = [
+      const text = [
         chunk({ role: "assistant", content: "" }), chunk({ content }), chunk({}, "stop"), "data: [DONE]\n\n",
       ].join("");
+      // Em ReadableStream: o MSW nao entrega ao SDK do provedor um corpo SSE passado como texto.
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(text));
+          controller.close();
+        },
+      });
       return new HttpResponse(body, { headers: { "Content-Type": "text/event-stream" } });
     }
     return HttpResponse.json({ choices: [{ message: { content } }] });
