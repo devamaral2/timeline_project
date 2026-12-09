@@ -88,7 +88,7 @@ sendo artefato gerado, fora do Git.
 ## Consequências
 
 - `defaults` é o lugar onde uma decisão coletiva muda; uma exceção gravada sobrevive à mudança do
-  padrão e passa a significar o contrário — é o preço de ter os dois níveis, e o `doctor` (#342)
+  padrão e passa a significar o contrário — é o preço de ter os dois níveis, e o `doctor` (#343)
   mostra a origem de cada estado.
 - `enable` de uma skill que já está no padrão não grava entrada e diz que não gravou; não é bug, é a
   precedência em ação.
@@ -122,3 +122,11 @@ e fica registrado aqui para não se perder no código:
   `pnpm agents:validate` chama — as regras de skill vivem só no motor, o script bash não as repete —
   e que o pipeline local roda no primeiro grupo do gate, então drift entre a distribuição declarada e
   o disco falha antes do build. Nenhuma das checagens usa rede.
+
+## Por que 0038, e não 0032
+
+A issue #336 pediu "ADR 0032" quando foi escrita, e 0032 era o próximo número livre naquele
+momento. Entre o pedido e a redação, `0032-chat-local-do-claude-relatado-pelo-desktop.md` ocupou
+o número, e 0033 a 0037 vieram no mesmo intervalo: esta decisão entrou como a próxima ADR livre,
+**0038**. O número não muda a decisão — o vínculo com a issue #336 e com os tickets #337–#344 está
+no texto e no PR —, e renumerar uma ADR já mesclada quebraria as referências publicadas.
