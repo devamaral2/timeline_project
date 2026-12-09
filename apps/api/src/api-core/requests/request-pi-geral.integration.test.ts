@@ -30,6 +30,8 @@ import { emailTools } from "../agents/tools/email.tools";
 import { InMemoryMailbox } from "../email/testing/in-memory-mailbox";
 import { SaveEmailSummaryUseCase } from "../email/save-email-summary.usecase";
 import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
+import { whatsAppReadTools } from "../agents/tools/whatsapp.tools";
+import { InMemoryWhatsAppStore } from "../whatsapp/testing/whatsapp-test-kit";
 import { MaterializeRecurrencesUseCase } from "../recurrences/materialize-recurrences.usecase";
 import { CreateScheduledTaskUseCase } from "../scheduled-tasks/create-scheduled-task.usecase";
 import { ConversationActionsFromUseCases } from "./conversation-actions";
@@ -110,13 +112,14 @@ async function waitFor(done: () => boolean): Promise<void> {
   expect(done()).toBe(true);
 }
 const EMAIL_TOOLS = ["download_attachment", "get_email", "save_email_summary", "search_emails"];
-const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...EMAIL_TOOLS];
-/** Exatamente as ferramentas do perfil geral (fica de fora so a de WhatsApp, que e de outro ticket). */
+const WHATSAPP_TOOLS = ["list_whatsapp_chats", "read_whatsapp_chat", "save_whatsapp_summary"];
+const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...EMAIL_TOOLS, ...WHATSAPP_TOOLS];
+/** Exatamente as ferramentas do perfil geral. */
 const GERAL_TOOLS = [
   "apply_changes", "create_scheduled_task", "get_artifact", "get_recurrence", "get_task", "list_agenda_tasks", "list_artifacts",
   "fetch_page", "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
-  "save_whatsapp_summary", "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
-  "web_search", "write_agent_file", ...EMAIL_TOOLS,
+  "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
+  "web_search", "write_agent_file", ...EMAIL_TOOLS, ...WHATSAPP_TOOLS,
 ].sort();
 /** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
 const ownerOnlyProfiles = new Set<string>();
@@ -194,6 +197,7 @@ beforeAll(async () => {
       mailbox: new InMemoryMailbox(), store,
       saver: new SaveEmailSummaryUseCase(taskCardQuery, artifacts, artifactBuilder, createTask, batchWriter),
     }),
+    ...whatsAppReadTools(new InMemoryWhatsAppStore()),
   ]);
   keys = { openrouter: "test-key" };
   const executor = new PiAgentExecutor({

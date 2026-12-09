@@ -52,7 +52,7 @@ export async function startScheduledApi(
     pi?: PiHooks;
     /** Os jobs da fila: a validade do lease, em ms (`AI_JOBS_LEASE_MS`). */
     leaseMs?: number;
-    /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail. Vazio por padrao. */
+    /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail e de WhatsApp. Vazio por padrao. */
     agentOwner?: string;
   } = {},
 ) {

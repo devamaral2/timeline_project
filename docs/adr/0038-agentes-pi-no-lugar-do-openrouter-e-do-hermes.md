@@ -395,3 +395,20 @@ modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
    uma retomada). O perfil `email` ganha `read_fit_file`, `save_workout` e `save_sleep_night` no #331.
 6. Runbook: `docs/runbook/agentes-pi.md`. O prompt de hoje (`ops/hermes/cron/email-do-dia.md`) fica até o job do Hermes
    ser desligado.
+
+## Perfil de WhatsApp e o resumo do dia (ticket #333)
+
+1. **Ferramentas de leitura, todas `ownerOnly`** (`agents/tools/whatsapp.tools.ts`), só sobre a porta `WhatsAppReader`:
+   `list_whatsapp_chats` (conversas do período, da mais recente, com o `link` `wa.me` das diretas) e `read_whatsapp_chat`
+   (as mensagens, em ordem, com teto por mensagem). `sinceHours` conta a partir de `AgentTask.now`. Conversa que a ponte nunca
+   guardou volta como erro da ferramenta, e o agente segue. Nenhuma ferramenta envia, responde ou apaga.
+2. **`save_whatsapp_summary` passa a ser `ownerOnly`.** Ela já existia no `geral` (ADR acima); o resumo grava na Leitura
+   diária do dia pela porta `DailyReadingGate`, como artefato `whatsapp_summary`, e salvar de novo no mesmo dia atualiza o
+   mesmo resumo. Não precisou de caso de uso novo (diferente do e-mail, a Leitura diária já é uma por dia).
+3. **Perfil `whatsapp`**: só do dono, `scheduledTimeoutMs: 1800000`, as duas leituras, `save_whatsapp_summary` e a leitura
+   ampla da agenda; sem `apply_changes`. `PROFILE_STEP_AGENTS` inclui `whatsapp`: a tarefa agendada aceita `agent: "whatsapp"`.
+   Outra conta recebe `forbidden` sem tocar a ponte nem o modelo. O `geral` do dono ganha as duas leituras; para as outras
+   contas elas somem da sessão.
+4. **Injeção nos testes**: `PiHooks.whatsAppReader` (o `InMemoryWhatsAppStore`, com `reset()` e os contadores `lists` e
+   `reads`); em produção a leitura é a de `ApiRuntime.whatsAppReader`.
+5. Runbook: `docs/runbook/agentes-pi.md`, seção "WhatsApp do dia". O job do Hermes fica até ser desligado.

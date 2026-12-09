@@ -144,7 +144,7 @@ export function agendaWriteTools(deps: AgendaWriteDeps): AgentTool[] {
       },
     },
     {
-      name: "save_whatsapp_summary", writes: true,
+      name: "save_whatsapp_summary", writes: true, ownerOnly: true,
       description: [
         "Guarda o resumo do dia das conversas do WhatsApp na tarefa \"Leitura diária\" do dia, como artefato `whatsapp_summary`. Escreva o corpo em fichas: um parágrafo de abertura e depois um `## Grupo` por grupo, com um `### Título` por conversa.",
         "A API cria a leitura do dia às 18h se ela não existe. Chamar de novo no mesmo dia atualiza o mesmo resumo.",

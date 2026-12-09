@@ -146,6 +146,18 @@ export class InMemoryWhatsAppStore implements WhatsAppReader, WhatsAppMessageSto
   private readonly chats = new Map<string, { name: string }>();
   private readonly messages: (IncomingWhatsAppMessage & { id: string })[] = [];
   prunedBefore: Date[] = [];
+  /** Quantas vezes o agente listou as conversas e leu uma delas: o teste confere que a ponte nem foi consultada. */
+  lists = 0;
+  reads = 0;
+
+  /** Esquece tudo o que foi guardado e zera os contadores (um teste novo, a mesma instancia injetada na API). */
+  reset(): void {
+    this.chats.clear();
+    this.messages.length = 0;
+    this.prunedBefore = [];
+    this.lists = 0;
+    this.reads = 0;
+  }
 
   async saveMessages(batch: readonly IncomingWhatsAppMessage[]): Promise<void> {
     for (const message of batch) {
@@ -171,6 +183,7 @@ export class InMemoryWhatsAppStore implements WhatsAppReader, WhatsAppMessageSto
   }
 
   async listChats(input: ListWhatsAppChatsInput = {}): Promise<WhatsAppChat[]> {
+    this.lists++;
     const limit = clampLimit(input.limit, WHATSAPP_LIST_LIMIT);
     const result: WhatsAppChat[] = [];
     for (const id of this.chats.keys()) {
@@ -181,6 +194,7 @@ export class InMemoryWhatsAppStore implements WhatsAppReader, WhatsAppMessageSto
   }
 
   async readChat(input: ReadWhatsAppChatInput): Promise<{ chat: WhatsAppChat; messages: WhatsAppMessage[] } | undefined> {
+    this.reads++;
     const chat = this.chatOf(input.chatId, input.since);
     if (!chat) return undefined;
     const limit = clampLimit(input.limit, WHATSAPP_READ_LIMIT);

@@ -68,6 +68,8 @@ import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-
 import { agentFileTools } from "../api-core/agents/tools/agent-files.tools";
 import { agendaReadTools } from "../api-core/agents/tools/agenda-read.tools";
 import { agendaWriteTools } from "../api-core/agents/tools/agenda-writes.tools";
+import { whatsAppReadTools } from "../api-core/agents/tools/whatsapp.tools";
+import type { WhatsAppReader } from "../api-core/whatsapp/whatsapp-reader";
 import { agendaReaders, agendaWriters, type AgendaUseCases } from "./agenda-ports";
 import { emailTools, type EmailSummarySaver } from "../api-core/agents/tools/email.tools";
 import type { Mailbox } from "../api-core/email/mailbox";
@@ -166,6 +168,8 @@ export interface PiHooks {
   profile?: (name: AgentProfileName) => AgentProfile;
   /** A caixa de e-mail falsa dos testes, no lugar do Gmail (a de producao so le, com o token do dono). */
   mailbox?: Mailbox;
+  /** A leitura falsa das conversas do WhatsApp, no lugar da que a ponte guardou (`InMemoryWhatsAppStore`). */
+  whatsAppReader?: WhatsAppReader;
 }
 
 export interface RequestOperationsDeps {
@@ -198,6 +202,8 @@ export interface RequestOperationsDeps {
   agenda?: AgendaUseCases;
   /** Guardar o resumo dos e-mails do dia (`save_email_summary`, perfil `email`, ADR 0038). */
   emailSummary: EmailSummarySaver;
+  /** As conversas do WhatsApp que a ponte guardou (ADR 0038): as ferramentas do perfil `whatsapp` leem so por ela. */
+  whatsAppReader?: WhatsAppReader;
 }
 
 /**
@@ -281,6 +287,8 @@ function piRuntime(
   });
   // A busca na internet: `web_search` e `fetch_page` ficam no catalogo para os perfis que as listam.
   const web = new TavilyWebSearch(env.TAVILY_API_KEY);
+  // Sem a leitura (nenhum caso real, so um teste que monta a API a mao), o perfil `whatsapp` nao teria ferramenta nenhuma.
+  const whatsAppReader: WhatsAppReader = deps.pi?.whatsAppReader ?? deps.whatsAppReader ?? NO_WHATSAPP;
   const catalog = new ToolCatalog([
     queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web), ...agentFileTools(deps.files),
     ...(deps.agenda ? agendaReadTools(agendaReaders(deps.agenda)) : []),
@@ -294,6 +302,8 @@ function piRuntime(
       }),
       saver: deps.emailSummary, store,
     }),
+    // O WhatsApp e so do dono (`ownerOnly`): le o que a ponte guardou (ou a leitura falsa dos testes) e nunca envia nada.
+    ...whatsAppReadTools(whatsAppReader),
   ]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
@@ -308,6 +318,9 @@ function piRuntime(
     foodParsing: new PiFoodParsingGateway({ executor, profile: () => profile("refeicoes") }),
   };
 }
+
+/** A leitura do WhatsApp de quem monta a API sem a ponte: nenhuma conversa guardada. */
+const NO_WHATSAPP: WhatsAppReader = { listChats: async () => [], readChat: async () => undefined };
 
 /**
  * Registra o job interno `video-transcription-format` (spec #39, #46) no worker
