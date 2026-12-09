@@ -6,6 +6,18 @@
  */
 export { type CliContext, runCli, USAGE } from "./cli";
 export {
+  CONTEXT_EXCLUDED,
+  CONTEXT_INCLUDED,
+  type ContextReason,
+  type ContextReasonCode,
+  type ContextReport,
+  type ContextSkill,
+  CONTEXT_VERSION,
+  type ProviderContext,
+  readContext,
+  sortReasons,
+} from "./context";
+export {
   CONTRACT_COMMENT,
   type Decision,
   decide,
@@ -22,6 +34,17 @@ export {
   serializeDistribution,
   writeDistribution,
 } from "./distribution";
+export {
+  globToRegExp,
+  isEnabledByOverrides,
+  type OverrideVerdict,
+  type SkillPaths,
+} from "./patterns";
+export {
+  PI_PROJECT_SETTINGS,
+  type PiProjectSettings,
+  readPiProjectSettings,
+} from "./settings";
 export {
   METADATA_FILE,
   readInventory,
