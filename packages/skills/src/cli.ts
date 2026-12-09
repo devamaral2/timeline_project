@@ -20,7 +20,7 @@ import {
   writeDistribution,
 } from "./distribution";
 import { readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
-import { type SyncReport, linkTarget, syncClaudeSkills } from "./sync";
+import { type SyncReport, linkTarget, syncSkills } from "./sync";
 
 export interface CliContext {
   /** Diretório do checkout; tudo é lido daqui para baixo. */
@@ -255,7 +255,7 @@ interface SyncArguments {
   json: boolean;
 }
 
-/** Materializa `.claude/skills` a partir da distribuição declarada. */
+/** Materializa a distribuição declarada: `.claude/skills` e os padrões do Pi. */
 async function sync(argv: string[], context: CliContext): Promise<number> {
   const parsed = parseSyncArguments(argv);
   if (typeof parsed === "string") {
@@ -265,14 +265,14 @@ async function sync(argv: string[], context: CliContext): Promise<number> {
 
   let report: SyncReport;
   try {
-    report = syncClaudeSkills(context.cwd, { dryRun: parsed.dryRun });
+    report = syncSkills(context.cwd, { dryRun: parsed.dryRun });
   } catch (error) {
     context.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
   }
 
   context.stdout(parsed.json ? `${JSON.stringify(report, null, 2)}\n` : renderSync(report));
-  return report.conflicts.length > 0 ? 1 : 0;
+  return report.claude.conflicts.length + report.pi.conflicts.length > 0 ? 1 : 0;
 }
 
 function parseSyncArguments(argv: string[]): SyncArguments | string {
@@ -284,38 +284,89 @@ function parseSyncArguments(argv: string[]): SyncArguments | string {
 }
 
 function renderSync(report: SyncReport): string {
+  return [...renderClaudeBlock(report), ...renderPiBlock(report)].join("\n").concat("\n");
+}
+
+function renderClaudeBlock(report: SyncReport): string[] {
+  const claude = report.claude;
   const counts = [
-    plural(report.created.length, report.dryRun ? "criaria" : "criado", report.dryRun ? "criariam" : "criados"),
-    plural(report.removed.length, report.dryRun ? "removeria" : "removido", report.dryRun ? "removeriam" : "removidos"),
-    plural(report.unchanged.length, "inalterado", "inalterados"),
+    plural(claude.created.length, report.dryRun ? "criaria" : "criado", report.dryRun ? "criariam" : "criados"),
+    plural(claude.removed.length, report.dryRun ? "removeria" : "removido", report.dryRun ? "removeriam" : "removidos"),
+    plural(claude.unchanged.length, "inalterado", "inalterados"),
   ];
-  if (report.preserved.length > 0) {
-    counts.push(plural(report.preserved.length, "preservado", "preservados"));
+  if (claude.preserved.length > 0) {
+    counts.push(plural(claude.preserved.length, "preservado", "preservados"));
   }
-  if (report.conflicts.length > 0) {
-    counts.push(plural(report.conflicts.length, "conflito", "conflitos"));
+  if (claude.conflicts.length > 0) {
+    counts.push(plural(claude.conflicts.length, "conflito", "conflitos"));
   }
 
   const lines = [
-    `${report.directory}: ${counts.join(", ")}${report.dryRun ? " — simulação, nada foi escrito" : ""}`,
+    `${claude.directory}: ${counts.join(", ")}${simulation(report)}`,
   ];
   const action = (label: string, name: string, detail: string) => {
     lines.push(`  ${label.padEnd(10)}  ${name}  ${detail}`);
   };
-  for (const name of report.created) {
+  for (const name of claude.created) {
     action(report.dryRun ? "criaria" : "criado", name, `-> ${linkTarget(name)}`);
   }
-  for (const name of report.removed) {
+  for (const name of claude.removed) {
     action(report.dryRun ? "removeria" : "removido", name, "link criado pelo sync");
   }
-  for (const item of report.preserved) {
+  for (const item of claude.preserved) {
     action("preservado", item.name, item.detail);
   }
-  for (const item of report.conflicts) {
+  for (const item of claude.conflicts) {
     action("conflito", item.name, item.detail);
   }
+  return lines;
+}
 
-  return `${lines.join("\n")}\n`;
+/**
+ * O bloco do Pi: cabeçalho com as contagens e uma linha por padrão que mudou. Os padrões
+ * preservados aparecem um por linha quando são overrides (`!`, `+`, `-`, os que podem
+ * esconder ou reativar uma skill); caminhos simples ficam no `--json`, onde há espaço.
+ */
+function renderPiBlock(report: SyncReport): string[] {
+  const pi = report.pi;
+  const counts = [
+    plural(pi.added.length, report.dryRun ? "desligaria" : "desligada", report.dryRun ? "desligariam" : "desligadas"),
+    plural(pi.removed.length, report.dryRun ? "religaria" : "religada", report.dryRun ? "religariam" : "religadas"),
+    plural(pi.unchanged.length, "inalterada", "inalteradas"),
+  ];
+  if (pi.preserved.length > 0) {
+    counts.push(plural(pi.preserved.length, "preservado", "preservados"));
+  }
+  if (pi.conflicts.length > 0) {
+    counts.push(plural(pi.conflicts.length, "conflito", "conflitos"));
+  }
+
+  const lines = [`${pi.settings}: ${counts.join(", ")}${simulation(report)}`];
+  const action = (label: string, name: string, detail: string) => {
+    lines.push(`  ${label.padEnd(10)}  ${name}  ${detail}`);
+  };
+  for (const pattern of pi.added) {
+    action(report.dryRun ? "desligaria" : "desligada", pattern.slice(1), pattern);
+  }
+  for (const pattern of pi.removed) {
+    action(report.dryRun ? "religaria" : "religada", pattern.slice(1), pattern);
+  }
+  for (const pattern of pi.preserved) {
+    if (/^[!+-]/.test(pattern)) {
+      lines.push(`  ${"preservado".padEnd(10)}  ${pattern}`);
+    }
+  }
+  for (const item of pi.conflicts) {
+    action("conflito", item.name, item.detail);
+  }
+  for (const note of pi.notes) {
+    lines.push(`  nota: ${note}`);
+  }
+  return lines;
+}
+
+function simulation(report: SyncReport): string {
+  return report.dryRun ? " — simulação, nada foi escrito" : "";
 }
 
 function renderContext(report: ContextReport): string {

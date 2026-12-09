@@ -11,23 +11,42 @@ import {
 import type { Stats } from "node:fs";
 import { join } from "node:path";
 import { effective, readDistribution } from "./distribution";
-import { readInventory } from "./inventory";
+import { readInventory, SKILL_FILE, SKILLS_DIRECTORY } from "./inventory";
+import { isEnabledByOverrides } from "./patterns";
+import {
+  PI_PROJECT_SETTINGS,
+  type PiPatternsPlan,
+  planPiPatterns,
+  readPiSettingsText,
+} from "./settings";
 
 /**
- * A materialização do Claude: `.claude/skills/<nome>` vira um link relativo para
- * `.agents/skills/<nome>`, e o que a ferramenta criou fica registrado num manifesto no
- * próprio diretório gerado (ignorado pelo Git). O link só existe para o provider que
- * **precisa** dele: o Codex e o Pi leem o diretório canônico.
+ * A materialização da distribuição declarada, sem copiar diretório nenhum: cada provider
+ * recebe a declaração do jeito que ele entende.
  *
- * Duas regras de segurança mandam no resto do arquivo:
+ * **Claude** — `.claude/skills/<nome>` vira um link relativo para `.agents/skills/<nome>`,
+ * e o que a ferramenta criou fica registrado num manifesto no próprio diretório gerado
+ * (ignorado pelo Git). Duas regras de segurança mandam no resto do arquivo:
  * 1. o `sync` só remove o que ele mesmo criou e que ninguém trocou depois — o manifesto
  *    guarda o destino exato, e um link apontado para outro lugar deixa de ser dele;
  * 2. qualquer entrada desconhecida em `.claude/skills` é preservada e reportada, nunca
  *    apagada, mesmo que esteja no caminho de uma skill declarada (aí vira conflito).
+ *
+ * **Pi** — nada de arquivos: a skill desligada vira um padrão de override `!<nome>` na
+ * chave `skills` de `.pi/settings.json`, que o Pi aplica por cima do que ele descobre em
+ * `.agents/skills` (ver `settings.ts` e `patterns.ts`). O Codex lê o diretório canônico e
+ * não precisa de nada.
+ *
+ * O settings do Pi é planejado antes da primeira escrita: um arquivo quebrado falha a
+ * execução sem ter criado nem removido link nenhum do Claude.
  */
 export const SYNC_DIRECTORY = ".claude/skills";
 export const SYNC_PROVIDER = "claude";
 export const SYNC_VERSION = 1;
+/** O provider que recebe a distribuição como padrões de override, sem link nenhum. */
+export const PI_PROVIDER = "pi";
+/** A versão do relatório do `--json` (o manifesto do Claude tem versão própria). */
+export const SYNC_REPORT_VERSION = 2;
 export const SYNC_MANIFEST = ".skills-sync.json";
 export const SYNC_MANIFEST_FILE = `${SYNC_DIRECTORY}/${SYNC_MANIFEST}`;
 export const SYNC_LINK_PREFIX = "../../.agents/skills";
@@ -44,10 +63,15 @@ export interface SyncManifest {
 
 export interface SyncReport {
   version: number;
+  dryRun: boolean;
+  claude: ClaudeSyncReport;
+  pi: PiSyncReport;
+}
+
+export interface ClaudeSyncReport {
   provider: string;
   directory: string;
   manifest: string;
-  dryRun: boolean;
   /** Links criados nesta execução (ou que seriam criados, com `--dry-run`). */
   created: string[];
   /** Links criados pelo `sync` e removidos porque a skill saiu do conjunto declarado. */
@@ -59,6 +83,29 @@ export interface SyncReport {
   /** Entradas no caminho de uma skill declarada que o `sync` não toca: aí ele falha. */
   conflicts: SyncPreserved[];
   /** Se o conteúdo do manifesto mudou com esta execução. */
+  changed: boolean;
+}
+
+/**
+ * O que o `sync` fez no settings do Pi: os padrões `!<nome>` que passaram a existir, os
+ * que saíram porque a skill foi religada, e o que ele não toca.
+ */
+export interface PiSyncReport {
+  provider: string;
+  settings: string;
+  /** Padrões gravados nesta execução (ou que seriam gravados, com `--dry-run`). */
+  added: string[];
+  /** Padrões que saíram porque a skill voltou ao conjunto efetivo. */
+  removed: string[];
+  /** Padrões que já estavam no lugar certo. */
+  unchanged: string[];
+  /** Padrões que não são do `sync` (glob, caminho, `+`/`-`): preservados. */
+  preserved: string[];
+  /** Skills desligadas que um padrão mais forte do settings reativaria: aí ele falha. */
+  conflicts: SyncPreserved[];
+  /** Limitações e avisos deste provider (ex.: skill fora do repositório). */
+  notes: string[];
+  /** Se o arquivo de settings mudou com esta execução. */
   changed: boolean;
 }
 
@@ -156,7 +203,7 @@ function describeEntry(path: string): EntryState {
 export function syncClaudeSkills(
   cwd: string,
   options: { dryRun?: boolean } = {},
-): SyncReport {
+): ClaudeSyncReport {
   const dryRun = options.dryRun ?? false;
   // Antes de qualquer leitura no diretório gerado: se o caminho não é um diretório de
   // verdade, o `sync` não tem onde escrever e não é ele quem conserta isso.
@@ -241,11 +288,9 @@ export function syncClaudeSkills(
   }
 
   return {
-    version: SYNC_VERSION,
     provider: SYNC_PROVIDER,
     directory: SYNC_DIRECTORY,
     manifest: SYNC_MANIFEST_FILE,
-    dryRun,
     created,
     removed,
     unchanged,
@@ -253,6 +298,132 @@ export function syncClaudeSkills(
     conflicts,
     changed,
   };
+}
+
+interface PiPlan {
+  report: PiSyncReport;
+  /** O texto novo do settings; `null` quando o arquivo não existe e nada muda. */
+  text: string | null;
+}
+
+/**
+ * Planeja a materialização do Pi sem escrever nada: lê a distribuição, o inventário e o
+ * settings, e decide quais `!<nome>` faltam. Erro de leitura/validação do settings sai
+ * daqui — antes de o `sync` tocar em qualquer link do Claude.
+ */
+function planPiSync(cwd: string): PiPlan {
+  assertRealDirectory(join(cwd, ".pi"), ".pi");
+  assertRealSettingsFile(join(cwd, PI_PROJECT_SETTINGS));
+  const distribution = readDistribution(cwd);
+  const inventory = readInventory(cwd);
+  const managed = new Set(inventory.map((entry) => entry.name));
+  const disable = inventory
+    .map((entry) => entry.name)
+    .filter((name) => !effective(distribution, name, PI_PROVIDER));
+  const text = readPiSettingsText(cwd);
+  const plan: PiPatternsPlan = planPiPatterns(text, { disable, managed });
+
+  // Um `+path` do settings reativa a skill depois do `!` (a ordem do Pi é
+  // `!` -> `+` -> `-`), e o `sync` não apaga um padrão que não é dele: aí a declaração é
+  // inalcançável e ele diz isso em vez de fingir que sincronizou.
+  const conflicts: SyncPreserved[] = [];
+  for (const name of disable) {
+    const directory = join(cwd, SKILLS_DIRECTORY, name);
+    const verdict = isEnabledByOverrides(
+      { file: join(directory, SKILL_FILE), directory },
+      plan.patterns,
+      join(cwd, ".agents"),
+    );
+    if (verdict.enabled) {
+      conflicts.push({
+        name,
+        detail: `o padrão "${verdict.pattern ?? "?"}" de ${PI_PROJECT_SETTINGS} reativa esta skill; o sync não mexe nele`,
+      });
+    }
+  }
+
+  return {
+    text: plan.text,
+    report: {
+      provider: PI_PROVIDER,
+      settings: PI_PROJECT_SETTINGS,
+      added: plan.added,
+      removed: plan.removed,
+      unchanged: plan.unchanged,
+      preserved: plan.preserved,
+      conflicts,
+      notes: piNotes(distribution, managed, text, plan),
+      changed: plan.changed,
+    },
+  };
+}
+
+/**
+ * As limitações que só aparecem quando são relevantes: uma skill desligada na declaração
+ * que não está no repositório (padrão de projeto não alcança skill de usuário nem de
+ * pacote) e o caso em que o arquivo de settings nem chega a existir.
+ */
+function piNotes(
+  distribution: ReturnType<typeof readDistribution>,
+  managed: ReadonlySet<string>,
+  text: string | null,
+  plan: PiPatternsPlan,
+): string[] {
+  const notes: string[] = [];
+  for (const name of Object.keys(distribution.assignments).sort()) {
+    if (managed.has(name) || effective(distribution, name, PI_PROVIDER)) {
+      continue;
+    }
+    notes.push(
+      `${name} está desligada para o pi na distribuição, mas não existe em ${SKILLS_DIRECTORY}: padrão de projeto não alcança skill de usuário nem de pacote.`,
+    );
+  }
+  if (text === null && !plan.changed) {
+    notes.push(
+      `não há ${PI_PROJECT_SETTINGS} e nenhuma skill desligada para o pi: o arquivo não foi criado.`,
+    );
+  }
+  return notes;
+}
+
+/**
+ * Alinha os dois providers com a distribuição declarada: os links do Claude e os padrões
+ * de override do Pi. O settings é planejado primeiro, para um arquivo quebrado falhar a
+ * execução antes de qualquer escrita.
+ */
+export function syncSkills(cwd: string, options: { dryRun?: boolean } = {}): SyncReport {
+  const dryRun = options.dryRun ?? false;
+  const pi = planPiSync(cwd);
+  const claude = syncClaudeSkills(cwd, { dryRun });
+
+  if (pi.report.changed && !dryRun && pi.text !== null) {
+    try {
+      mkdirSync(join(cwd, ".pi"), { recursive: true });
+      writeFileSync(join(cwd, PI_PROJECT_SETTINGS), pi.text);
+    } catch (error) {
+      throw new Error(`Não consegui escrever ${PI_PROJECT_SETTINGS}: ${reason(error)}`);
+    }
+  }
+
+  return { version: SYNC_REPORT_VERSION, dryRun, claude, pi: pi.report };
+}
+
+/**
+ * O settings não pode ser um link: escrever nele mudaria um arquivo que está fora do
+ * repositório (ou pior, um arquivo versionado alheio).
+ */
+function assertRealSettingsFile(path: string): void {
+  const state = describeEntry(path);
+  if (state.kind === "link") {
+    throw new Error(
+      `${PI_PROJECT_SETTINGS} não é um arquivo de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`,
+    );
+  }
+  if (state.kind === "other" && state.detail !== "arquivo") {
+    throw new Error(
+      `${PI_PROJECT_SETTINGS} existe e não é um arquivo: é ${state.detail}; apague e rode o comando de novo`,
+    );
+  }
 }
 
 /**

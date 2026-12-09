@@ -386,17 +386,30 @@ describe("skills sync: simulação e contrato", () => {
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
-      version: 1,
-      provider: "claude",
-      directory: ".claude/skills",
-      manifest: ".claude/skills/.skills-sync.json",
+      version: 2,
       dryRun: false,
-      created: ["alfa", "beta"],
-      removed: [],
-      unchanged: [],
-      preserved: [],
-      conflicts: [],
-      changed: true,
+      claude: {
+        provider: "claude",
+        directory: ".claude/skills",
+        manifest: ".claude/skills/.skills-sync.json",
+        created: ["alfa", "beta"],
+        removed: [],
+        unchanged: [],
+        preserved: [],
+        conflicts: [],
+        changed: true,
+      },
+      pi: {
+        provider: "pi",
+        settings: ".pi/settings.json",
+        added: [],
+        removed: [],
+        unchanged: [],
+        preserved: [],
+        conflicts: [],
+        notes: ["não há .pi/settings.json e nenhuma skill desligada para o pi: o arquivo não foi criado."],
+        changed: false,
+      },
     });
   });
 
