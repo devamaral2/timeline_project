@@ -2,6 +2,7 @@ package app.braid.mobile.ui.tasks
 
 import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.request.cardAgentLabel
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
@@ -42,6 +43,8 @@ data class TaskRowLayout(
     val scheduleText: String?,
     /** A rota do chat local ("Claude (local)"), que abre a segunda linha antes das tags; nula nas demais tarefas. */
     val routeName: String?,
+    /** O rótulo de quem atende a conversa (spec #321): o perfil, ou o Hermes antigo; nulo sem agente. Vem depois da rota na segunda linha. */
+    val agentName: String?,
     /** As tags da segunda linha; vazia quando a tarefa não tem (sem linha). */
     val tags: List<String>,
     /** Quantas tags não couberam: o `+N`. */
@@ -68,6 +71,7 @@ fun taskRowLayout(
         scheduledStatus = if (scheduled) scheduledTaskStatusName(card.status) else null,
         scheduleText = card.schedule?.takeIf { scheduled }?.let(::scheduleLabel),
         routeName = LOCAL_ROUTE_NAME.takeIf { card.local },
+        agentName = cardAgentLabel(card.agent, card.hermes).takeIf { card.actor == TaskActor.Agent },
         tags = visible,
         hiddenTags = hidden,
     )

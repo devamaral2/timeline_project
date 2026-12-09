@@ -98,6 +98,21 @@ class ExecutionDrawerModelTest {
     }
 
     @Test
+    fun `a row says the label of the profile that works, the old Hermes as Hermes, and nothing without an agent`() {
+        val withAgents =
+            listOf(
+                runs[0].copy(agent = "refeicoes", hermes = false),
+                runs[1].copy(agent = null, hermes = true),
+                runs[2].copy(agent = "agente-novo", hermes = false),
+                runs[3].copy(agent = null, hermes = false),
+            )
+
+        val rows = checkNotNull(executionDrawerModel(withAgents, ExecutionDrawerMode.All)).rows
+
+        assertEquals(listOf("Refeições", "Hermes", "agente-novo", null), rows.map { it.agentName })
+    }
+
+    @Test
     fun `the drawer shows on the three tabs and nowhere else`() {
         for (tab in MainTab.entries) {
             assertTrue("$tab", executionDrawerShown(tab, hasRuns = true, chatOpen = false, menuOpen = false))

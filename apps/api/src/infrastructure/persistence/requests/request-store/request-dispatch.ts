@@ -1,6 +1,6 @@
-import type { ModelSelection } from "@repo/contracts";
+import type { AgentProfileName, ModelSelection } from "@repo/contracts";
 import { stepLabel } from "../../../../api-core/requests/request-config";
-import { REQUEST_JOBS } from "../../../../api-core/requests/request-steps";
+import { profileOf, REQUEST_JOBS } from "../../../../api-core/requests/request-steps";
 import type { DispatchRecord, NewStep, TurnRef } from "../../../../api-core/requests/request-store";
 import { agentStatusesBefore, OPEN_AGENT_STATUSES } from "../../../../domain/agent-status";
 import type { AgentTaskStatus } from "../../../../domain/sets";
@@ -52,7 +52,9 @@ export async function beginSteps(
     if (!userId || !(await isTurnOf(tx, requestId, turnId))) return;
     const turn = await currentTurnId(tx, requestId);
     await insertSteps(tx, requestId, userId, steps, turn);
-    await recordDispatch(tx, requestId, { status: "running" }, dispatch, steps.length, turn);
+    // O perfil do ultimo passo de perfil fica no pedido assim que o passo nasce: a gaveta de execucao so mostra o que roda.
+    const agent = steps.flatMap((step) => profileOf(step.agent) ?? []).at(-1);
+    await recordDispatch(tx, requestId, { status: "running", agent: agent ?? null }, dispatch, steps.length, turn);
   });
 }
 
@@ -92,7 +94,7 @@ async function enqueueHandOff(
 async function recordDispatch(
   tx: Tx,
   requestId: string,
-  patch: { status?: "queued" | "running"; route?: "hermes" | "model"; model?: ModelSelection },
+  patch: { status?: "queued" | "running"; route?: "hermes" | "model"; model?: ModelSelection; agent?: AgentProfileName | null },
   dispatch: DispatchRecord | undefined,
   steps: number,
   turn: string | undefined,
@@ -101,6 +103,7 @@ async function recordDispatch(
   const data = {
     ...(patch.route ? { route: patch.route } : {}),
     ...(patch.model ? { model: patch.model } : {}),
+    ...(patch.agent !== undefined ? { agent: patch.agent } : {}),
     ...(dispatch ? { dispatch: choices } : {}),
   };
   await tx.execute(sql`

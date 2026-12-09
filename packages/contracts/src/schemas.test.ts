@@ -152,6 +152,14 @@ test("a chat request carries its turns in order, and a card of kind chat passes"
   expect(taskCardSchema.safeParse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: false }).success).toBe(false);
 });
 
+test("a card of an agent task carries the profile that attended it, and only the five profiles are known", () => {
+  const running = { ...card, actor: "agent", kind: "chat", status: "running" };
+  for (const agent of ["entidades", "refeicoes", "email", "whatsapp", "geral"]) {
+    expect(taskCardSchema.parse({ ...running, agent }).agent).toBe(agent);
+  }
+  expect(taskCardSchema.safeParse({ ...running, agent: "hermes" }).success).toBe(false);
+});
+
 const agentCard = { ...card, actor: "agent", kind: "request", status: "completed" };
 
 test("a finished agent request carries its situation, and only the three values are known", () => {

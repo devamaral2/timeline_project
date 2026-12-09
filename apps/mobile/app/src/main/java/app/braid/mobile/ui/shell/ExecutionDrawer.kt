@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -337,6 +338,19 @@ private fun RunRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        // Quem trabalha (spec #321): o rótulo do perfil, no tom do web (mono, apagado).
+        row.agentName?.let { name ->
+            Text(
+                text = name,
+                modifier = Modifier.padding(start = 10.dp).widthIn(max = 120.dp),
+                color = scheme.onSurfaceVariant,
+                fontFamily = BraidMonoFont,
+                fontSize = 12.sp,
+                lineHeight = 20.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         // Na altura de uma linha, a primeira ganha a seta de abrir e a contagem das outras.
         AnimatedVisibility(
             visible = one && row.count != null,
