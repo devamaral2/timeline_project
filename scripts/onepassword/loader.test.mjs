@@ -230,6 +230,15 @@ test("the default scope loads the transcriber keys when present but does not req
   }
 });
 
+test("the default scope loads the pi agents' search and Gmail keys when present but does not require them", () => {
+  const scope = defaultScope();
+
+  for (const key of ["TAVILY_API_KEY", "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN"]) {
+    assert.ok(scope.optional.includes(key));
+    assert.ok(!scope.required.includes(key));
+  }
+});
+
 test("the pipeline scope carries the deploy report pair and requires nothing", () => {
   assert.deepEqual(scopeKeys("pipeline-runtime").required, []);
   for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {

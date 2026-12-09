@@ -31,6 +31,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   "TRANSCRIBER_API_URL", "TRANSCRIBER_DEVICE_KEY", "HF_TOKEN",
   // Pipeline local (scripts/pipeline): o relato do deploy so liga quando o par existe; nao e de `pnpm dev`.
   "DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY",
+  // Agentes pi (ADR 0038): sem a chave de busca ou o Gmail do dono, essas ferramentas dizem que nao estao ligadas.
+  "TAVILY_API_KEY", "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN",
   // API e auth em SQLite (ADR 0024 e 0025): o Postgres antigo so serve a copia unica dos dados do auth e ao teardown
   // de worktree do modelo antigo.
   "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "POSTGRES_HOST_PORT",
