@@ -1,6 +1,6 @@
 import { isChatKind, isScheduledRunKind,type Artifact, type ProjectRef, type Task, type Recurrence } from "../../domain";
 import type { TaskCard, TaskRequestLink } from "../../domain/ports";
-import type { ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
+import type { AgentProfileName, ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
 import { toProjectDto } from "./project.dto";
 import { attemptOf, scheduleOf } from "../scheduled-tasks/scheduled-tasks";
@@ -57,10 +57,20 @@ function modelChoiceOf(task: Task): ModelSelection | undefined {
   return { provider: provider as ModelSelection["provider"], model, effort: effort as ModelSelection["effort"] };
 }
 
+const AGENT_PROFILES: readonly string[] = ["entidades", "refeicoes", "email", "whatsapp", "geral"];
+
+/** O perfil de agente que o ultimo passo da tarefa executou, gravado em `data.stepAgent` quando o passo nasce. */
+function profileOf(task: Task): AgentProfileName | undefined {
+  if (task.actor !== "agent") return undefined;
+  const stored = task.data.stepAgent;
+  return typeof stored === "string" && AGENT_PROFILES.includes(stored) ? (stored as AgentProfileName) : undefined;
+}
+
 /** O cartao da agenda e da lista de tarefas: o dado como esta gravado, sem rotulos. */
 export function toTaskCardDto({ task, project, artifactTypes, recurrence }: TaskCard): TaskCardDto {
   const series = recurrenceOf(task, recurrence);
   const model = modelChoiceOf(task);
+  const agent = profileOf(task);
   const scheduled = scheduleOf(task);
   return {
     id: task.id,
@@ -87,6 +97,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     updatedAt: task.updatedAt.toISOString(),
     ...(model ? { model } : {}),
     ...(isHermesChat(task) ? { hermes: true as const } : {}),
+    ...(agent ? { agent } : {}),
     ...(isLocalChat(task) ? { local: true as const } : {}),
     ...(scheduled ? { schedule: scheduled.schedule } : {}),
     ...(isScheduledRunKind(task.kind) ? { attempt: attemptOf(task.data) } : {}),

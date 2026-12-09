@@ -2,6 +2,7 @@ import type { ArtifactDto, ArtifactType } from "../artifacts/artifact.dto";
 import type { RecurrenceRule } from "../recurrences/recurrence-rule";
 import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSituation, TaskStatus } from "./task-types";
 import type { ModelSelection } from "../agent/model.dto";
+import type { AgentProfileName } from "../agent/request.dto";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 import type { Schedule } from "./schedule";
 
@@ -109,6 +110,12 @@ export interface TaskCardDto {
    * provedor (o Hermes roda pelo OpenRouter, que e a marca). Ausente nas demais; nunca `false`.
    */
   hermes?: true;
+  /**
+   * So na tarefa de agente que um perfil atendeu (spec #321, ADR 0038): o perfil do ultimo passo que o executou, gravado
+   * quando o passo nasce, para a gaveta de execucao e a lista dizerem quem trabalha. Ausente nas demais, e nas conversas do
+   * Hermes antigo, que seguem lendo `hermes`.
+   */
+  agent?: AgentProfileName;
   /**
    * So na conversa (tarefa `chat`) com o Claude Code da maquina da pessoa (rota `local`, ADR 0032): a lista diz de onde veio
    * a conversa e o campo de mensagem fica desligado fora do computador de origem. Ausente nas demais; nunca `false`.

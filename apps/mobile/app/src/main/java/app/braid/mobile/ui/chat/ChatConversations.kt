@@ -151,6 +151,7 @@ internal class ChatConversations(
                             ChatAgent.of(turn.route)?.route ?: RequestRoute.Steps,
                             isOpenAgentStatus(turn.status),
                             turn.trace,
+                            turn.agent,
                         )
                     },
                 agentMode = shownMode,

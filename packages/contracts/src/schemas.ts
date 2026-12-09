@@ -379,6 +379,7 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   model: modelSelectionSchema.optional(),
   hermes: z.literal(true).optional(),
+  agent: agentProfileSchema.optional(),
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
   attempt: z.number().int().min(1).optional(),

@@ -143,6 +143,25 @@ test("a linha traz a marca do projeto com o nome dele, o título e o nome e o í
   expect(link).toHaveTextContent("Iniciando");
 });
 
+test("a linha diz o rótulo do perfil que trabalha, o Hermes antigo como Hermes e nada sem agente", async () => {
+  chooseThreeRows();
+  serve([
+    run("r1", "Sem agente", 10),
+    run("r2", "Triagem do e-mail", 20, { kind: "chat", agent: "email" }),
+    run("r3", "Conversa antiga", 30, { kind: "chat", hermes: true }),
+    run("r4", "Montar o almoço", 40, { kind: "chat", agent: "refeicoes" }),
+  ]);
+  mount();
+  const region = await drawerReady();
+
+  const row = (title: RegExp) => within(region).getByRole("link", { name: title });
+  expect(row(/Montar o almoço/)).toHaveTextContent("Refeições");
+  expect(row(/Conversa antiga/)).toHaveTextContent("Hermes");
+  expect(row(/Triagem do e-mail/)).toHaveTextContent("E-mail e treinos");
+  fireEvent.click(within(region).getByRole("button", { name: /Mostrar todas/ }));
+  expect(row(/Sem agente/)).not.toHaveTextContent(/Hermes|Refeições|Geral|Entidades/);
+});
+
 test("tocar no cabeçalho mostra as cinco e tocar de novo volta a três; as linhas escondidas não recebem foco nem são lidas", async () => {
   chooseThreeRows();
   serve(FIVE);

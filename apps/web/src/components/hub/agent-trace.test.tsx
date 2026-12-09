@@ -146,6 +146,21 @@ test("while the AI works the request says so; before the first step it waits", (
   expect(screen.getByRole("status")).toHaveTextContent("Sem detalhes deste pedido.");
 });
 
+test("a request attended by a profile names the profile in place of the route, and an unknown profile shows as it came", () => {
+  const { rerender } = render(<AgentTrace traces={[turn({ route: "steps", agent: "refeicoes" })]} />);
+  expect(screen.getByText("Refeições · concluído")).toBeInTheDocument();
+
+  rerender(<AgentTrace traces={[turn({ route: "steps", agent: "email" })]} />);
+  expect(screen.getByText("E-mail e treinos · concluído")).toBeInTheDocument();
+
+  rerender(<AgentTrace traces={[turn({ route: "steps", agent: "perfil-novo" })]} />);
+  expect(screen.getByText("perfil-novo · concluído")).toBeInTheDocument();
+
+  // Sem perfil, a rota segue dando o nome: o turno antigo do Hermes continua Hermes.
+  rerender(<AgentTrace traces={[turn({ route: "hermes" })]} />);
+  expect(screen.getByText("Hermes · concluído")).toBeInTheDocument();
+});
+
 test("the text of a step is shown as text, never as markup", () => {
   const trace: AgentTraceDto = {
     ...hermesTrace,

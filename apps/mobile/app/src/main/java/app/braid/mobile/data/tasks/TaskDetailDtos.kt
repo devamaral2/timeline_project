@@ -50,6 +50,8 @@ data class TaskDetailDto(
     val model: ModelSelectionDto? = null,
     /** `hermes: true` do contrato: a conversa com o Hermes; o detalhe desenha o robô ao lado da marca. */
     val hermes: Boolean = false,
+    /** O perfil de agente que atende a tarefa (spec #321), como texto. */
+    val agent: String? = null,
     /** `local: true` do contrato: a conversa com o Claude Code da máquina de origem (ADR 0032), só para leitura. */
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
@@ -97,6 +99,7 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 situation = TaskSituation.fromCode(situation),
                 model = model?.toDomain(),
                 hermes = hermes,
+                agent = agent,
                 local = local,
                 schedule = schedule?.toDomain(),
             ),

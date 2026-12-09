@@ -3,6 +3,7 @@ import { scheduleLabel } from "@repo/timeline";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
+import { agentLabel } from "@/lib/agent-chat/agent-label";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
@@ -56,6 +57,8 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
   // O contrato só traz a situação quando a tarefa a aceita (pedido de agente que terminou).
   const situation = isAgent && onSituationClick ? card.situation : undefined;
   const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(card.tags, 3);
+  // Quem atende a conversa: o perfil do pi, ou o Hermes antigo, que ainda nao tem perfil.
+  const agent = isAgent ? agentLabel(card.agent, card.hermes ? "hermes" : undefined) : undefined;
 
   return (
     <li className={styles.row} data-actor={card.actor} data-status={card.status ?? "reference"}>
@@ -100,11 +103,12 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
             <ProjectMark project={card.project} labelled />
           </span>
         </span>
-        {card.local || scheduledStatus || visibleTags.length > 0 ? (
+        {card.local || agent || scheduledStatus || visibleTags.length > 0 ? (
           <span className={styles.tags} data-row-tags>
             {scheduledStatus ? <span className={styles.route}>{scheduledStatus}</span> : null}
             {schedule ? <span>{scheduleLabel(schedule)}</span> : null}
             {card.local ? <span className={styles.route}>{LOCAL_ROUTE_NAME}</span> : null}
+            {agent ? <span className={styles.route}>{agent}</span> : null}
             {visibleTags.map((tag) => (
               <span key={tag} className={styles.tag}>
                 #{tag}
