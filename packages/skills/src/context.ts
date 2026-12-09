@@ -4,6 +4,7 @@ import { discoveredSkillNames, pointsTo, readInventory, type SkillEntry } from "
 import {
   type Distribution,
   DISTRIBUTION_FILE,
+  DISTRIBUTION_PROVIDERS,
   effective,
   type Provider,
   PROVIDERS,
@@ -291,7 +292,7 @@ function providerNotes(
   if (provider === "codex") {
     return [
       "o `codex` lê `.agents/skills` direto: não há materialização de arquivos.",
-      "a distribuição declarada não filtra o Codex nesta versão (só `claude` e `pi`); o conjunto efetivo é o das skills válidas.",
+      `a distribuição declarada não se aplica ao codex: ele carrega todas as skills canônicas, e por isso \`enable|disable --provider codex\` é recusado (a distribuição vale para ${DISTRIBUTION_PROVIDERS.join(" e ")}).`,
     ];
   }
   if (provider === "pi") {

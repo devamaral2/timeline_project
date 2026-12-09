@@ -8,9 +8,11 @@ import {
   type ProviderContext,
 } from "./context";
 import {
+  acceptsDistribution,
   type Distribution,
   decide,
   DISTRIBUTION_FILE,
+  DISTRIBUTION_PROVIDERS,
   DISTRIBUTION_VERSION,
   effective,
   isProvider,
@@ -34,8 +36,8 @@ export interface CliContext {
 
 export const USAGE = [
   "Uso: pnpm skills list [--json]",
-  "     pnpm skills enable <skill> --provider <provider> [--json]",
-  "     pnpm skills disable <skill> --provider <provider> [--json]",
+  "     pnpm skills enable <skill> --provider <claude|pi> [--json]",
+  "     pnpm skills disable <skill> --provider <claude|pi> [--json]",
   "     pnpm skills context [--provider <provider>] [--json]",
   "     pnpm skills sync [--dry-run] [--json]",
   "     pnpm skills doctor [--check] [--json]",
@@ -189,6 +191,9 @@ function parseSetArguments(argv: string[]): SetArguments | string {
   }
   if (!isProvider(provider)) {
     return `Provider desconhecido: ${provider} (conhecidos: ${PROVIDERS.join(", ")})`;
+  }
+  if (!acceptsDistribution(provider)) {
+    return `${provider} carrega todas as skills canônicas de ${SKILLS_DIRECTORY}: não há distribuição a declarar para ele (providers que aplicam a distribuição: ${DISTRIBUTION_PROVIDERS.join(", ")})`;
   }
   return { skill, provider, json };
 }

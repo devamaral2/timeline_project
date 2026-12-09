@@ -23,6 +23,14 @@ export const DISTRIBUTION_VERSION = 1;
 export const PROVIDERS = ["claude", "codex", "pi"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
+/**
+ * Os providers a que a distribuição declarada se aplica: só eles têm o que materializar
+ * ou filtrar — o `claude` em `.claude/skills`, o `pi` em `.pi/settings.json`. O Codex lê
+ * `.agents/skills` direto, sem materialização e sem filtro: carrega todas as skills
+ * canônicas, então não existe decisão por skill a declarar para ele.
+ */
+export const DISTRIBUTION_PROVIDERS: readonly Provider[] = ["claude", "pi"];
+
 /** O padrão documentado de cada provider, usado quando o arquivo não diz nada. */
 export const PROVIDER_DEFAULTS: Readonly<Record<Provider, boolean>> = {
   claude: true,
@@ -47,6 +55,11 @@ export interface Distribution {
 
 export function isProvider(value: string): value is Provider {
   return (PROVIDERS as readonly string[]).includes(value);
+}
+
+/** Se a distribuição declarada vale para este provider (ver `DISTRIBUTION_PROVIDERS`). */
+export function acceptsDistribution(provider: string): boolean {
+  return (DISTRIBUTION_PROVIDERS as readonly string[]).includes(provider);
 }
 
 export function emptyDistribution(): Distribution {

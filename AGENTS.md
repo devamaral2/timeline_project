@@ -38,7 +38,9 @@ Run development commands from the root, not from an individual app directory.
 - A distribuição declarada (quem carrega o quê) é `.agents/skills.distribution.json`
   (ADR 0038): `defaults` é o padrão de cada provider (`claude`, `codex`, `pi`) e
   `assignments` guarda só a exceção de uma skill num provider. Mude por
-  `pnpm skills enable|disable <skill> --provider <provider>`; o diff é a decisão.
+  `pnpm skills enable|disable <skill> --provider <provider>`; o diff é a decisão. A
+  distribuição vale para `claude` e `pi`: o `codex` lê `.agents/skills` direto e
+  carrega todas as skills canônicas, então `--provider codex` é recusado.
 - Artefatos gerados por `pnpm skills sync`: `.claude/skills/<nome>` são links para
   `.agents/skills/<nome>`, com o manifesto `.claude/skills/.skills-sync.json`, e o
   diretório inteiro é ignorado pelo Git (nunca versione); `.pi/settings.json` recebe

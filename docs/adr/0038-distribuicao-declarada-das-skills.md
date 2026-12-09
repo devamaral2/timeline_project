@@ -35,19 +35,23 @@ o `doctor` conferir, e que caiba numa revisão.
 
    `effective(skill, provider) = assignments[skill]?.[provider] ?? defaults[provider]`, sem outra
    regra: não há "skill ganha" nem "provider ganha", e nenhuma materialização inventa um terceiro
-   critério.
+   critério. A distribuição vale para `claude` e `pi`; `defaults.codex` fica no arquivo porque os
+   três providers são conhecidos, mas nenhuma exceção é aceita para ele (item 4).
 3. **Exceção, não booleano para todo par.** Um comando que devolve a skill ao padrão **apaga** a
    entrada (e a skill, quando sai a última). O diff de um PR mostra a decisão, não um `true`
    repetido para cada skill em cada provider.
 4. **Providers conhecidos hoje:** `claude`, `codex` e `pi`, todos com padrão `true` — que é o estado
-   do repositório sem o arquivo. Ligar uma skill num provider é desligá-la nos outros; desligar por
-   exceção é o que a série de issues pede (o Claude deixa de pagar contexto por skill que só o Pi
-   usa). Um provider novo entra no código (`PROVIDERS`/`PROVIDER_DEFAULTS` em
-   `packages/skills/src/distribution.ts`) e numa ADR nova.
+   do repositório sem o arquivo. A distribuição **só se aplica a `claude` e `pi`**, os dois que têm o
+   que materializar (`DISTRIBUTION_PROVIDERS` em `packages/skills/src/distribution.ts`): o `claude`
+   ganha links em `.claude/skills`, o `pi` ganha padrões `!<nome>` no settings. O `codex` lê
+   `.agents/skills` direto, sem materialização e sem filtro: ele carrega **todas** as skills
+   canônicas, então não há decisão por skill a declarar para ele. Um provider novo entra no código
+   (`PROVIDERS`/`PROVIDER_DEFAULTS` em `packages/skills/src/distribution.ts`) e numa ADR nova.
 5. **A escrita é só `pnpm skills enable|disable <skill> --provider <provider>`.** O comando cria o
    arquivo ausente com os padrões documentados, recusa skill que não existe em `.agents/skills`
-   (o inventário do #338) e provider desconhecido, com mensagem e saída diferente de zero; quando o
-   comando não muda nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
+   (o inventário do #338), provider desconhecido e `--provider codex` — que carrega tudo e não tem
+   distribuição a declarar — com mensagem e saída diferente de zero; quando o comando não muda
+   nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
    materializar é o `sync` (#341 para o Claude, #342 para o Pi), e diagnosticar é o `doctor` (#343).
 6. **Formatação estável.** JSON indentado com dois espaços, chaves de topo em ordem fixa (`version`,
    `$comment`, `defaults`, `assignments`, depois as chaves que não são nossas, em ordem alfabética),

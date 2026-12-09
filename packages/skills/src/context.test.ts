@@ -264,7 +264,7 @@ describe("skills context: distribuição declarada", () => {
     ]);
   });
 
-  it("does not let the distribution filter codex in this version, and says so in a note", async () => {
+  it("does not let the distribution filter codex, and explains that it does not apply", async () => {
     writeSkill("beta");
     contract({ beta: { codex: false } });
 
@@ -272,7 +272,8 @@ describe("skills context: distribuição declarada", () => {
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("codex: 1 visível, 0 ocultas");
-    expect(result.stdout).toContain("não filtra o Codex nesta versão");
+    expect(result.stdout).toContain("não se aplica ao codex");
+    expect(result.stdout).toContain("todas as skills canônicas");
   });
 });
 

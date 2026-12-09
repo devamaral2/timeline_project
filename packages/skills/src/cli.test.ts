@@ -307,14 +307,30 @@ describe("skills disable e enable: contrato de distribuição", () => {
   it("does not duplicate the entry when the same command runs twice", async () => {
     writeSkill("alfa");
 
-    await skills("disable", "alfa", "--provider", "codex");
+    await skills("disable", "alfa", "--provider", "pi");
     const afterFirst = distribution();
-    const second = await skills("disable", "alfa", "--provider", "codex");
+    const second = await skills("disable", "alfa", "--provider", "pi");
 
     expect(second.code).toBe(0);
     expect(second.stderr).toBe("");
     expect(distribution()).toBe(afterFirst);
-    expect(JSON.parse(distribution()).assignments).toEqual({ alfa: { codex: false } });
+    expect(JSON.parse(distribution()).assignments).toEqual({ alfa: { pi: false } });
+  });
+
+  it("refuses codex, which carries every canonical skill without a distribution", async () => {
+    writeSkill("alfa");
+
+    const disabled = await skills("disable", "alfa", "--provider", "codex");
+    const enabled = await skills("enable", "alfa", "--provider", "codex", "--json");
+
+    for (const result of [disabled, enabled]) {
+      expect(result.code).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("codex carrega todas as skills canônicas");
+      expect(result.stderr).toContain("não há distribuição a declarar");
+      expect(result.stderr).toContain("claude, pi");
+    }
+    expect(existsSync(join(repo, ".agents", "skills.distribution.json"))).toBe(false);
   });
 
   it("keeps the other entries and the formatting of a hand written contract", async () => {

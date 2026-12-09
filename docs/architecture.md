@@ -67,6 +67,12 @@ guarda **só a exceção** de uma skill num provider; a exceção vence o padrã
 O arquivo é versionado: mudar o conjunto é uma linha revisável num PR, não um
 estado escondido no disco.
 
+A distribuição vale para `claude` e `pi`, os providers que têm o que materializar. O
+`codex` descobre `.agents/skills` direto e carrega todas as skills canônicas: para ele
+não há decisão por skill a declarar, e `pnpm skills enable|disable --provider codex`
+é recusado — `pnpm skills context --provider codex` diz isso em vez de inventar um
+conjunto filtrado.
+
 O que materializa a declaração é `pnpm skills sync`, e só ele:
 
 - `.claude/skills/<nome>` — links relativos para `.agents/skills/<nome>` e o
