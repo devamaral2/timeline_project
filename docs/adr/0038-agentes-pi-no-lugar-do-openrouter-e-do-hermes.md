@@ -496,7 +496,7 @@ Registro do que a revisão da `feat/agentes-pi` corrigiu e do que ela deixou abe
    ordem: continua o primeiro ligado entre Anthropic, OpenAI, OpenRouter, OpenCode Go e, só quando é o único, o Claude Code.
    Mudar a ordem de exibição não troca o padrão de quem já usa o app (nem manda o pedido de configuração do JEV ao Claude Code).
 5. O modo modelo com `opencode_go` roda o perfil `geral` no pi, como os outros provedores do pi; a assinatura de artefato
-   (`artifactModelOf`) o aceita. Web e Android têm a marca própria (uma moldura com a seta de "ir", sem o logotipo de ninguém),
+   (`artifactModelOf`) o aceita. Web e Android usam a marca do OpenCode (o bloco, do Simple Icons, CC0),
    o aviso "O OpenCode Go não está ligado neste ambiente." e o rodapé "… · opencode go". Não há comando `/opencode`: o
    `claude_code` também não tem, e `/modelo` com o seletor cobre.
 
