@@ -14,6 +14,13 @@ export class AgentRunState {
   readonly knownIds = new Set<string>();
   /** O que as ferramentas de escrita gravaram, na ordem. */
   readonly touched: TouchedEntity[] = [];
+  /** Os enderecos das paginas que o agente leu (`fetch_page`), na ordem: as fontes que a resposta precisa citar. */
+  readonly sources: string[] = [];
+
+  /** Registra uma pagina lida como fonte, uma vez so. */
+  cite(url: string): void {
+    if (!this.sources.includes(url)) this.sources.push(url);
+  }
 
   constructor(known: readonly string[] = []) {
     for (const id of known) this.knownIds.add(id);
@@ -35,6 +42,12 @@ export interface AgentToolContext {
   task: AgentTask;
   /** O id da chamada da ferramenta, estavel dentro da sessao. */
   toolCallId: string;
+  /**
+   * A chave de idempotencia da chamada (`toolCallKey`: o passo e o id da chamada). A ferramenta de escrita grava o
+   * resultado dela na transacao da propria escrita (`record`); a repeticao da chamada, depois de uma queda, devolve esse
+   * resultado sem gravar de novo, e quem checa e o executor, antes de chamar a ferramenta.
+   */
+  idempotency: { key: string; record(tx: unknown, result: AgentToolResult): Promise<void> };
   state: AgentRunState;
   /** O provedor e o modelo que estao rodando a sessao: o que o agente escreve leva a assinatura dele. */
   model: { provider: ModelProvider; model: string };
@@ -53,6 +66,10 @@ export interface AgentToolResult {
    * na sessao: nos turnos seguintes da conversa o agente ainda pode alterar o que consultou antes.
    */
   ids?: string[];
+  /** O que a chamada gravou, para a repeticao dela devolver o mesmo (so as ferramentas de escrita). */
+  touched?: TouchedEntity[];
+  /** A ferramenta ja gravou o resultado no livro, na transacao da escrita (`context.idempotency.record`). */
+  recorded?: boolean;
 }
 
 export interface AgentTool<Input = unknown> {

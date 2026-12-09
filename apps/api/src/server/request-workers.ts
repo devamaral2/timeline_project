@@ -1,13 +1,18 @@
+import type { AgentProfileName } from "@repo/contracts";
 import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "../domain/ports";
-import type { ArtifactRepository } from "../domain/ports";
-import { loadAgentProfile } from "../api-core/agents/agent-profile";
+import type { ArtifactRepository, FoodGenerationRepository } from "../domain/ports";
+import { loadAgentProfile, type AgentProfile } from "../api-core/agents/agent-profile";
 import { ToolCatalog } from "../api-core/agents/agent-tool";
 import { applyChangesTool } from "../api-core/agents/tools/apply-changes.tool";
 import { queryEntitiesTool } from "../api-core/agents/tools/query-entities.tool";
 import { EntityChangeApplier } from "../api-core/requests/entity-change-applier";
 import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { RequestProfileWorker } from "../api-core/requests/request-profile-worker";
-import { PiAgentExecutor } from "../infrastructure/pi/pi-agent-executor";
+import { fetchPageTool, webSearchTool } from "../api-core/agents/tools/web.tool";
+import { PiAgentExecutor, type PiAgentExecutorDeps } from "../infrastructure/pi/pi-agent-executor";
+import { PiFoodParsingGateway } from "../infrastructure/pi/pi-food-parsing.gateway";
+import { TavilyWebSearch } from "../infrastructure/web-search/tavily-web-search";
+import { SqliteAgentToolLedger } from "../infrastructure/persistence/agent-sessions/sqlite-agent-tool-ledger";
 import { SqliteAgentSessionStore } from "../infrastructure/persistence/agent-sessions/sqlite-agent-session.store";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
@@ -158,6 +163,12 @@ function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
   return new ClaudeCodeAgent({ owner, system: modelSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}) });
 }
 
+/** Os ganchos do pi que so os testes usam: o provedor roteirizado e um perfil com os tetos que o teste precisa. */
+export interface PiHooks {
+  configureRuntime?: PiAgentExecutorDeps["configureRuntime"];
+  profile?: (name: AgentProfileName) => AgentProfile;
+}
+
 export interface RequestOperationsDeps {
   jobs: JobsService;
   store: RequestStore;
@@ -171,7 +182,8 @@ export interface RequestOperationsDeps {
   projects: Pick<ProjectQuery, "list">;
   artifactBuilder: ArtifactBuilder;
   files: AgentFilesService;
-  food: GenerateFoodUseCase;
+  /** Onde o alimento pendente espera os nutrientes; o gateway que os calcula depende do runtime (`openrouter` ou o perfil `refeicoes`). */
+  foods: FoodGenerationRepository;
   env: ServerEnv;
   /** Guardar um vídeo do YouTube pelo chat vira o pedido de transcrição (o mesmo da extensão). */
   transcribe?: Pick<RequestTranscriptionUseCase, "execute">;
@@ -182,6 +194,7 @@ export interface RequestOperationsDeps {
    * turno já criou.
    */
   scheduling?: { create: Pick<CreateScheduledTaskUseCase, "execute">; scheduled: Pick<ScheduledTasks, "createdFrom"> };
+  pi?: PiHooks;
 }
 
 /**
@@ -196,17 +209,20 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   const repositories = { tasks: deps.tasks, artifacts: deps.artifacts, recurrences: deps.recurrences };
   // O lugar que a IA tira do pedido passa pela mesma busca de mapas do formulario.
   const places = new PlaceResolver(new PhotonPlaceSearchGateway());
-  const foodParsing = new OpenRouterFoodParsingGateway();
   const commandParsing = new OpenRouterTaskCommandParsingGateway();
   const workers = { store, runner, batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, places };
 
   // Os agentes de perfil (pi, ADR 0038): so com `AGENT_RUNTIME=pi`. Com `hermes` nada muda.
-  const profiles = agentRuntimeOf(env) === "pi" ? profileWorker(deps, repositories, places) : undefined;
+  const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places) : undefined;
+  const profiles = pi?.profiles;
+  // A estimativa do alimento (geracao da refeicao e `food-edit`) passa pelo perfil `refeicoes` no pi (ADR 0038).
+  const foodParsing = pi?.foodParsing ?? new OpenRouterFoodParsingGateway();
+  const food = new GenerateFoodUseCase(deps.foods, foodParsing);
 
   return new RequestOperations(deps.jobs, store, {
     dispatcher: new RequestDispatcher(store, new JevClient(), {
       candidates: new SqliteCandidateQuery(deps.database), model: configModelFor,
-      ...(profiles ? { entityProfile: true } : {}),
+      ...(profiles ? { entityProfile: true, mealProfile: true } : {}),
       ...(deps.conversation ? { conversation: deps.conversation } : {}),
       ...(deps.scheduling ? { schedule: new ScheduleFromChat({ runner, store, projects: deps.projects, ...deps.scheduling }) } : {}),
     }),
@@ -241,7 +257,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     model: new ModelTurnWorker(store, modelAgent(env), undefined, claudeCodeAgent(env)),
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),
     title: new ChatTitleWorker({ store, runner }),
-    food: deps.food,
+    food,
     ...(profiles ? { profile: profiles } : {}),
   });
 }
@@ -250,22 +266,30 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
  * O executor do pi com o catalogo de ferramentas do servidor e o passo que o roda. As ferramentas chamam os mesmos
  * casos de uso dos agentes de passo: a consulta enxuta e o aplicador de lote.
  */
-function profileWorker(
+function piRuntime(
   deps: RequestOperationsDeps, repositories: { tasks: TaskRepository; artifacts: ArtifactRepository; recurrences: RecurrenceRepository },
   places: PlaceResolver,
-): RequestProfileWorker {
+): { profiles: RequestProfileWorker; foodParsing: PiFoodParsingGateway } {
   const { store, env } = deps;
   const applier = new EntityChangeApplier({
     batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, projects: deps.projects, places,
     ...(deps.transcribe ? { transcribe: transcribeWith(deps.transcribe) } : {}),
   });
-  const catalog = new ToolCatalog([queryEntitiesTool(deps.sql), applyChangesTool(applier, store)]);
+  // A busca na internet: `web_search` e `fetch_page` ficam no catalogo para os perfis que as listam.
+  const web = new TavilyWebSearch(env.TAVILY_API_KEY);
+  const catalog = new ToolCatalog([queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web)]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
-  const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env) });
-  return new RequestProfileWorker({
-    store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID,
+  const executor = new PiAgentExecutor({
+    sessions: new SqliteAgentSessionStore(deps.database), ledger: new SqliteAgentToolLedger(deps.database), catalog,
+    keys: providerKeys(env),
+    ...(deps.pi?.configureRuntime ? { configureRuntime: deps.pi.configureRuntime } : {}),
   });
+  const profile = deps.pi?.profile ?? ((name: AgentProfileName) => loadAgentProfile(name));
+  return {
+    profiles: new RequestProfileWorker({ store, executor, profile, projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID }),
+    foodParsing: new PiFoodParsingGateway({ executor, profile: () => profile("refeicoes") }),
+  };
 }
 
 /** Sem chave da Anthropic neste ambiente, a formatacao falha e o pedido termina `failed`, em vez de ficar parado. */

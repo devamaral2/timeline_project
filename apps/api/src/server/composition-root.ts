@@ -1,17 +1,16 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
-import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { DEPLOY_SWEEP_INTERVAL_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
 import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
-import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { Logger, type LogSink } from "../common/logger";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
 import { CreateArtifactUseCase } from "../features/create-artifact/create-artifact.usecase";
@@ -148,6 +147,7 @@ import {
   createAgentFiles,
   createDailyReading,
   createRequestOperations,
+  type PiHooks,
   registerFormatTranscriptionJob,
 } from "./request-workers";
 import { assertDeclaredOperations } from "./declared-operations";
@@ -195,6 +195,8 @@ export interface CreateApiRuntimeOptions {
   clock?: () => Date;
   /** O soquete da ponte do WhatsApp, controlado nos testes. Sem valor, o da Baileys (so com `WHATSAPP_BRIDGE=on`). */
   whatsappSocketFactory?: WhatsAppSocketFactory;
+  /** Os ganchos do pi para os testes (provedor roteirizado, perfil com teto pequeno). Sem valor, o pi de verdade. */
+  pi?: PiHooks;
 }
 
 /**
@@ -239,14 +241,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     const scheduledTasks = new SqliteScheduledTasks(database);
     // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
-    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock);
+    // Os perfis de agente que a tarefa agendada pode apontar: os que rodam como passo, e so com os agentes pi ligados.
+    const scheduledAgents = agentRuntimeOf(serverEnv) === "pi" ? PROFILE_STEP_AGENTS : [];
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock, scheduledAgents);
     // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
     const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
     const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
     const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
     const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
-    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
+    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock, scheduledAgents);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -317,7 +321,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const reportLocalChat = new ReportLocalChatUseCase(localChats);
     const localChatSweeper = new LifecycleSweeper(new SweepLocalChatsUseCase(localChats), options.logger ?? new Logger("LocalChatSweeper"), LOCAL_CHAT_SWEEP_INTERVAL_MS, "Local chat");
 
-    const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
     const setConversationProject = new SetConversationProjectUseCase(requestStore, projectQuery);
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestStore);
@@ -334,11 +337,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       projects: projectQuery,
       artifactBuilder,
       files: agentFiles,
-      food,
+      foods: artifactRepository,
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
+      ...(options.pi ? { pi: options.pi } : {}),
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e

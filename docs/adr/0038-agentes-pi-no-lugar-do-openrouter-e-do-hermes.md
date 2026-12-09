@@ -168,3 +168,123 @@ O leitor sempre existe (a ponte desligada só deixa o banco vazio). O teste do c
 - Android: a tela de pareamento é só do web (`docs/mobile-parity.md`). O celular não lê o QR dele mesmo; o aviso de queda
   chega ao Android como tarefa com lembrete. Um código de pareamento (`requestPairingCode`) é o seguimento possível.
 - Ligar em produção exige parear uma vez pelo app; nada disso foi feito com um WhatsApp real neste ticket.
+
+## Tarefas longas, retomada e perfil na tarefa agendada (ticket #328)
+
+Altera a [ADR 0036](./0036-tarefa-agendada-e-execucao-agendada.md) e a regra do Hermes "não repete depois de agir", só para a execução que roda
+num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
+
+### Decisão
+
+1. **A tarefa agendada aponta para um perfil** (campo opcional `agent`, em `data` da tarefa agendada). A criação e a edição por
+   inteiro o aceitam (a edição que não o manda o apaga; a de só o agendamento o mantém), o detalhe o devolve, e o MCP
+   `create_scheduled_task` o repassa. Só vale um perfil que o ambiente roda: um perfil que ainda não é passo
+   (`PROFILE_STEP_AGENTS`) ou o Hermes no lugar (`AGENT_RUNTIME=hermes`) recusam na criação (400). A execução leva o `agent` e
+   o id da tarefa agendada (`scheduledTaskId`) para o seu próprio `data`: o que muda na tarefa depois não muda a execução em
+   curso.
+2. **A execução com `agent` não consulta o JEV**: o despacho cria direto o passo do perfil (com a lista curta), antes até do
+   `fallback:` da instrução. Se o ambiente deixou de rodar o perfil depois da criação, a execução falha como `unavailable`; ela
+   nunca cai no despacho de sempre.
+3. **A sessão do pi mora na tarefa agendada** (entradas `session`, ADR 0038 acima): `task.id` do executor é a tarefa agendada
+   quando o pedido é uma execução (`scheduledTaskId`), a conversa nos demais casos. A execução de hoje vê o que a de ontem fez.
+4. **Lease.** O job do passo já renovava o lease (heartbeat da `JobsService`, a cada um terço dele). O que o impedia era o
+   lote de `apply_changes`: o `EntityBatchWriter` encerrava o job na mesma transação (`completeCurrentJob`), e o heartbeat
+   seguinte, sem job `running`, abortava a sessão. O lote da ferramenta agora não encerra o job (`EntityBatch.keepJob`); quem o
+   encerra é a `JobsService`, quando o worker termina o passo.
+5. **Tetos de tempo por perfil.** O frontmatter ganha `scheduledTimeoutMs` (opcional; sem ele vale o `timeoutMs`). O turno de
+   chat usa `timeoutMs` (150 s no `entidades`); a execução agendada, `scheduledTimeoutMs` (30 min nos perfis `email` e
+   `whatsapp`, que os tickets deles declaram). Passou do teto, a sessão é abortada e o passo falha com `agent_timeout`.
+6. **Retomada.** O job que volta da fila (o worker morreu e o lease venceu) acha o passo já `running`: o worker marca
+   `resume` e manda um prompt de continuação (o que já foi feito está na sessão; não repita; o pedido original vai junto, caso
+   a primeira mensagem não tenha chegado a ser guardada). O teto da retomada desconta o que a anterior gastou desde o início do
+   passo. Isto substitui "não repete depois de agir": para a execução num perfil, `acted` não bloqueia mais a nova tentativa da
+   tarefa agendada (`settleScheduledTask`), porque a sessão mostra ao agente o que já foi gravado.
+7. **Chave de idempotência.** Toda ferramenta de escrita (`writes: true`) tem uma chave derivada do **passo** e do id da chamada
+   do pi (`toolCallKey`: `<passoId>:<toolCallId>`). A sessão atravessa execuções e turnos, então a chave não é da sessão: o id
+   de uma chamada só vale dentro da execução em que o pi o deu. O resultado da chamada que gravou fica no livro
+   (`AgentToolLedger`, uma entrada `result` do passo com `type: "tool_call"`, sem migração), escrita **na mesma transação** da
+   escrita (`context.idempotency.record(tx, ...)` no `afterWrite`). O executor consulta o livro antes de chamar a ferramenta: a
+   repetição devolve o mesmo resultado e não grava. A ferramenta que não grava na mesma transação tem o resultado gravado a
+   parte pelo executor.
+8. **A chamada que ficou sem resultado na sessão.** Sem o resultado, o pi o trataria como "No result provided" e o modelo
+   poderia pedir a escrita de novo com outro id, que a chave não reconhece. Por isso, na retomada, o executor repete antes do
+   prompt a última chamada pendente da sessão com o id e os argumentos originais: a que já gravou volta do livro, a que não
+   chegou a gravar grava agora, e o resultado entra na sessão. É o que fecha o caso "o worker caiu entre gravar e guardar".
+
+### Consequências
+
+- Uma execução agendada que estoura o teto sem agir é tentada de novo (até 4 vezes, `SCHEDULED_RUN_MAX_ATTEMPTS`), cada vez
+  com o teto cheio e a mesma sessão. Se isso pesar com 30 min por tentativa, o `agent_timeout` pode sair das tentativas.
+- O modelo que repete uma escrita com outro id, sem ter visto o resultado, não é impedido pela chave. O prompt de continuação
+  manda conferir com `query_entities`, e o passo 8 evita o caso comum (a chamada interrompida).
+- A sessão da tarefa agendada só cresce; a compactação do pi (ligada) a segura. Excluir a tarefa agendada leva a sessão.
+- Android: o campo `agent` na criação e no detalhe da tarefa agendada não tem tela ainda (ticket de interface do web e do
+  Android); o campo é opcional e ignorado pelos clientes de hoje.
+
+## Agente de refeições e busca na internet (ticket #323)
+
+### Decisão
+
+1. **Perfil `refeicoes`** (`profiles/refeicoes.md`): exatamente quatro ferramentas, `query_entities`, `apply_changes`,
+   `web_search` e `fetch_page`, para todos os usuários. Roda como passo (`agent: refeicoes`), com a lista curta no
+   primeiro prompt, como o `entidades`. Tetos provisórios: 10 idas ao modelo (a busca pede mais que as 6 do `entidades`),
+   180 s, US$ 0,50; nenhum foi medido com o modelo de verdade.
+2. **JEV: pergunta `meal`** (registrar o que comeu, ou perguntar calorias, nutrientes ou receita de um alimento). Só é
+   perguntada com os perfis pi ligados (`mealProfile`, junto com `entityProfile`): com `AGENT_RUNTIME=hermes` o JEV segue
+   com as perguntas de antes. As três perguntas respondem `yes` para "comi 200g de macarrão" (`meal`, `write`, e `query`
+   para "quantas calorias comi hoje?"), e a regra de um `yes` só mandaria tudo ao Hermes. Por isso a regra é por código,
+   não por redação da pergunta: um `meal` certo (acima do limiar) vence um `yes` de `query` e de `write`, porque o
+   `refeicoes` tem as ferramentas das duas; qualquer outro `yes` junto com ele (`config`, `schedule`, conversa) deixa o
+   destino em dúvida e o pedido vai ao Hermes. Um `meal` abaixo do limiar nunca é o destino.
+3. **Limiar: continua 0,7, medição pendente.** O ticket pede medir a pergunta nova com frases reais antes de fixar o
+   limiar. Esta worktree não tem `JEV_API_KEY` (o `.env.local` vem do 1Password e a conta de serviço do agente não enxerga o
+   cofre), então nenhuma frase foi enviada ao JEV. O 0,7 é o de hoje, medido na ADR 0020 para as outras perguntas; **vale só
+   até alguém rodar o conjunto de frases com a chave** (≈30 frases: refeições, perguntas de calorias e receita, e frases
+   que não são de comida, como "almoço com a Ana às 12h30", "corri 5km", "todo dia me manda uma receita"), e anotar aqui o
+   `yes` errado mais forte e o `yes` certo mais fraco.
+4. **Porta `WebSearch`** (`api-core/agents/web/web-search.ts`): `search({ query, maxResults })` e `fetchPage({ url })`. O
+   catálogo tem `web_search` e `fetch_page` (`tools/web.tool.ts`), prontas para qualquer perfil que as liste (o `geral`, no
+   #324). `web_search` devolve até 5 resultados (título, endereço, trecho de até 600 caracteres). `fetch_page` devolve o
+   markdown cortado em 12 000 caracteres (com aviso de corte) e só aceita `http` e `https` de servidores públicos: recusa
+   credenciais no endereço, `localhost`, nomes sem ponto e sufixos internos (`.local`, `.internal`...), IPv4 loopback,
+   privado, link-local (inclusive `169.254.169.254`), CGNAT e reservado (as formas `127.1`, `0x7f.0.0.1` e um número só
+   chegam normalizadas pela `URL`), e IPv6 loopback, local único, link-local, multicast e IPv4 mapeado. Uma falha da busca ou
+   a falta da chave volta ao agente como resultado de erro legível, e ele responde "sem fonte, estimativa"; nada derruba a
+   subida do servidor.
+5. **Provedor de busca: Tavily** (`infrastructure/web-search/tavily-web-search.ts`; chave `TAVILY_API_KEY`, opcional em
+   `config/env.ts` e no `.env.example`). Escolhido pela simplicidade: uma chamada HTTP com a chave no cabeçalho
+   (`POST /search`, resultados com título, endereço e trecho) e `POST /extract` com `format: markdown`, que devolve a
+   página já em markdown. Isso evita uma dependência de HTML para markdown (um conflito de lockfile certo com os tickets
+   paralelos) e faz a leitura da página do lado do provedor, sem tocar a rede deste servidor (sem DNS para validar nem
+   redirecionamento para seguir: o SSRF contra a rede interna fica fora do alcance). A validação do endereço roda antes de
+   sair daqui, como defesa em profundidade. **Nenhuma chave existia nesta worktree: o adaptador foi escrito pela
+   documentação do Tavily e testado só com um `fetch` falso; ainda não falou com o serviço de verdade.**
+   Para ligar: criar o campo `TAVILY_API_KEY` no item `env.local` do cofre `lifecomposure` e só então acrescentar a linha
+   em `env.tmpl` (`op inject` falha numa referência que não existe).
+6. **Fontes na resposta.** Duas camadas: as instruções do perfil mandam fechar a resposta com `Fonte: título — endereço`
+   para cada página de onde saiu um número, e o servidor garante o piso: toda página lida por `fetch_page` (`state.cite`) e
+   que a resposta não cita é acrescentada ao fim como `Fonte: <endereço>` (`AgentRunResult.sources`, aplicado pelo
+   `RequestProfileWorker`). Um número tirado só do trecho de uma busca depende das instruções.
+7. **A refeição nasce no mesmo `apply_changes`**: tarefa `meal` com o alimento ligado (a regra de sempre do
+   `stageNewTasks`). O alimento nasce pendente e o job de geração o calcula; o texto `foods` que o agente escreveu leva a
+   quantidade e os números que ele achou. Isso quer dizer que **o perfil roda duas vezes** numa refeição do chat: o turno
+   (que busca e registra) e a geração do alimento (que estima os itens e a receita, e pode buscar de novo). É aceito porque
+   mantém o alimento do chat e o do formulário no mesmo caminho e os números do servidor continuam sendo calculados dos
+   itens, nunca escritos pelo modelo; a alternativa (o agente entregar os itens prontos ao `apply_changes`) é uma mudança
+   de contrato que fica para depois.
+8. **Geração do alimento e `food-edit` pelo perfil** (`infrastructure/pi/pi-food-parsing.gateway.ts`): com
+   `AGENT_RUNTIME=pi`, o `GenerateFoodUseCase` (refeição do chat e do formulário) e o `food-edit` usam um
+   `FoodParsingGateway` que roda o perfil `refeicoes` numa execução avulsa (`ephemeral`: sem passo, sem histórico, nada
+   gravado na sessão; o `apply_changes` é recusado por falta de passo) e valida o JSON da resposta com as regras de
+   sempre (`parseFoodItem`, `toFoodRecipe`). Uma resposta fora do formato falha a geração (o job tenta de novo e, esgotado,
+   o alimento vira `failed`), nunca grava números inventados. `parseFood` ganhou `userId` opcional (o dono da execução).
+   Com `hermes`, o gateway do OpenRouter segue como está.
+
+### Consequências
+
+- Uma refeição do chat custa dois usos do `refeicoes`; se o custo pesar, o caminho é o item 7.
+- `TAVILY_API_KEY` ausente: o chat de refeições e a geração do alimento seguem, sem fonte (a estimativa vem do que o
+  modelo sabe) e a resposta diz isso.
+- O `food-edit` continua usando o agente estruturado de edição (`food_edit`) para decidir o que muda; só a reestimativa passa
+  pelo perfil.
+- Fica pendente: a medição do `meal` (item 3) e a primeira chamada real ao Tavily (item 5).

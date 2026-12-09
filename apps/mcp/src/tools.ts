@@ -6,6 +6,9 @@ import { type ApiClient, ApiError } from "./api-client";
 /** O horario local `HH:MM` (a mesma regra de `sleepWallClockSchema` dos contratos, que o MCP nao importa). */
 const WALL_CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
+/** Os perfis de agente pi (`AgentProfileName` dos contratos): a API recusa o que o ambiente nao roda. */
+const AGENT_PROFILES = ["entidades", "refeicoes", "email", "whatsapp", "geral"] as const;
+
 const WEEKDAY_CODES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 // Os conjuntos fechados da API (packages/contracts/src/tasks/task-types.ts). O
@@ -258,6 +261,10 @@ const scheduledShape = {
   monthDay: z.number().int().min(1).max(31).optional().describe("Required for monthly."),
   expression: z.string().max(500).optional().describe("Five-field cron expression, only for 'cron'."),
   projectId: projectIdOnCreate,
+  agent: z
+    .enum(AGENT_PROFILES)
+    .optional()
+    .describe("The agent profile that carries the task out directly, skipping the router. Omit unless the owner asked for a specific agent."),
 };
 
 type ScheduledArguments = z.infer<z.ZodObject<typeof scheduledShape>>;
@@ -266,7 +273,7 @@ type ScheduledArguments = z.infer<z.ZodObject<typeof scheduledShape>>;
  * O corpo de `POST /api/requests/scheduled`. O que o dono nao disse nao e preenchido: a ferramenta manda perguntar. Sem
  * data, a repeticao conta desde o dia de `now`.
  */
-function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArguments, now: Date) {
+function scheduledBody({ name, instruction, projectId, agent, ...rule }: ScheduledArguments, now: Date) {
   const { mode, date, time, frequency, interval, weekdays, monthDay, expression } = rule;
   const need = (field: string, value: unknown) => {
     if (value === undefined || value === "") {
@@ -285,6 +292,7 @@ function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArgum
     name,
     description: instruction,
     ...(projectId ? { projectId } : {}),
+    ...(agent ? { agent } : {}),
     schedule: {
       mode,
       date: since,

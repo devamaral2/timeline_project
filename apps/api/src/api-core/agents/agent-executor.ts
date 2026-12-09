@@ -79,6 +79,16 @@ export interface AgentRunInput {
   selection?: ModelSelection;
   /** Os ids que o agente ja pode alterar sem consultar: a lista curta que foi no prompt. */
   knownIds?: readonly string[];
+  /**
+   * A execucao e a retomada de uma que o worker deixou no meio (a sessao ja tem o que ela fez). Uma chamada de ferramenta
+   * que ficou sem resultado na sessao e repetida com o id original antes do prompt, e a de escrita que ja gravou devolve o
+   * resultado de antes, sem gravar de novo.
+   */
+  resume?: boolean;
+  /** O teto de tempo desta execucao, em ms; sem ele vale o `timeoutMs` do perfil. O worker o escolhe (chat ou agendada) e desconta o que uma retomada ja gastou. */
+  timeoutMs?: number;
+  /** Execucao de uma chamada so (a estimativa de um alimento): sem historico e sem gravar a sessao. */
+  ephemeral?: boolean;
   signal?: AbortSignal;
   onTrace?: (event: AgentTraceEvent) => void;
 }
@@ -88,6 +98,8 @@ export interface AgentRunResult {
   /** A ultima resposta de texto do agente; vazia quando ele so chamou ferramentas ou nao terminou. */
   response: string;
   touched: TouchedEntity[];
+  /** As paginas que o agente leu nesta execucao (`fetch_page`): as fontes que a resposta cita. */
+  sources?: string[];
   usage: AgentUsage;
   failure?: { code: AgentFailureCode; message: string };
 }

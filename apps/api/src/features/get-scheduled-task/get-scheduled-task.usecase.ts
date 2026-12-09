@@ -27,6 +27,7 @@ export class GetScheduledTaskUseCase {
       ...toTaskCardDto(card),
       // O resto de `data` (a tentativa que espera, o turno que criou) e da API, nao do cliente.
       schedule: data.schedule,
+      ...(data.agent ? { agent: data.agent } : {}),
       ...(data.nextRunAt ? { nextRunAt: data.nextRunAt } : {}),
       runs: runs.map((run) => ({
         id: run.id,

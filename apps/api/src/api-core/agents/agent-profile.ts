@@ -24,8 +24,10 @@ export interface AgentProfile {
   model: ModelSelection;
   /** Teto de idas ao modelo numa execucao; passou, ela falha com o motivo. */
   maxModelCalls: number;
-  /** Teto de tempo de uma execucao, em ms. */
+  /** Teto de tempo de um turno de chat, em ms. */
   timeoutMs: number;
+  /** Teto de tempo de uma execucao agendada, em ms: maior que o do chat nos perfis de rotina (e-mail, WhatsApp). */
+  scheduledTimeoutMs: number;
   /** Teto de custo de uma execucao, em dolares. */
   maxCostUsd: number;
   /** Quem pode usar: todos, ou so o dono das integracoes (`AGENT_OWNER_USER_ID`). */
@@ -46,6 +48,7 @@ const frontmatterSchema = z.object({
   effort: z.enum(["low", "medium", "high", "max"]),
   maxModelCalls: z.coerce.number().int().min(1),
   timeoutMs: z.coerce.number().int().positive(),
+  scheduledTimeoutMs: z.coerce.number().int().positive().optional(),
   maxCostUsd: z.coerce.number().positive(),
   users: z.enum(["all", "owner"]),
 });
@@ -61,12 +64,13 @@ export function parseAgentProfile(source: string, file: string): AgentProfile {
   }
   const parsed = frontmatterSchema.safeParse(raw);
   if (!parsed.success) throw new Error(`${file}: frontmatter invalido (${z.prettifyError(parsed.error)})`);
-  const { name, label, tools, skills, provider, model, effort, maxModelCalls, timeoutMs, maxCostUsd, users } = parsed.data;
+  const { name, label, tools, skills, provider, model, effort, maxModelCalls, timeoutMs, scheduledTimeoutMs, maxCostUsd, users } = parsed.data;
   if (file !== `${name}.md`) throw new Error(`${file}: name "${name}" deve ser o nome do arquivo`);
   const instructions = (match[2] ?? "").trim();
   if (!instructions) throw new Error(`${file}: instrucoes vazias`);
   return {
-    name, label, tools, skills, maxModelCalls, timeoutMs, maxCostUsd, users, instructions,
+    name, label, tools, skills, maxModelCalls, timeoutMs, scheduledTimeoutMs: scheduledTimeoutMs ?? timeoutMs, maxCostUsd, users,
+    instructions,
     model: { provider, model, effort: effort as ModelEffort },
   };
 }

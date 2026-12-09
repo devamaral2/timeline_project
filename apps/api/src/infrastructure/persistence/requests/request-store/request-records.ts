@@ -1,5 +1,7 @@
 import type { TokenUsage } from "../../../../api-core/agent/gateways/structured-completion.gateway";
+import { agentProfileSchema } from "@repo/contracts/schemas";
 import type {
+  AgentProfileName,
   AgentRequestKind,
   AgentTraceDto,
   AgentTraceEntryDto,
@@ -85,6 +87,9 @@ type RequestData = {
   sessionId?: string;
   /** So na execucao agendada (ADR 0036). */
   mayHaveActed?: boolean;
+  /** So na execucao agendada (ADR 0038): a tarefa agendada dona da sessao do pi e o perfil que a executa direto. */
+  scheduledTaskId?: string;
+  agent?: AgentProfileName;
   /** So na conversa com o Claude Code da assinatura (ADR 0037): a sessao dele, que o turno seguinte retoma. */
   claudeSessionId?: string;
 };
@@ -173,6 +178,8 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     ...(data.target ? { target: data.target } : {}),
     ...(data.forceFallback ? { forceFallback: true } : {}),
     ...(data.mayHaveActed ? { mayHaveActed: true } : {}),
+    ...(typeof rowData.scheduledTaskId === "string" ? { scheduledTaskId: rowData.scheduledTaskId } : {}),
+    ...(agentProfileSchema.safeParse(rowData.agent).success ? { profile: rowData.agent as AgentProfileName } : {}),
     ...(row.sessionId ? { sessionId: row.sessionId } : {}),
     ...(data.model ? { model: data.model } : {}),
     createdAt: row.createdAt,

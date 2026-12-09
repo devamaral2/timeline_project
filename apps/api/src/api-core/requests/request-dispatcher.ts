@@ -1,5 +1,6 @@
 import { Logger } from "../../common/logger";
-import type { ModelSelection } from "@repo/contracts";
+import type { AgentProfileName, ModelSelection } from "@repo/contracts";
+import { LlmUnavailableError } from "../agent/errors/agent.errors";
 import { isChatKind, isScheduledRunKind } from "../../domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";
 import type { CandidateQuery } from "./request-candidates";
@@ -7,7 +8,10 @@ import type { ConversationActions } from "./conversation-actions";
 import { dispatchConfig, type ChoiceQuestion } from "./request-config";
 import { askedAt, type DispatchRecord, type NewStep, type RequestRecord, type RequestStore } from "./request-store";
 import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
-import { CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, type ConversationRoute, type DispatchRoute } from "./request-steps";
+import {
+  CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, profileOf, type ConversationRoute, type DispatchRoute,
+  type ProfileStepAgent,
+} from "./request-steps";
 import { formatNow } from "../agent/time";
 import { namesScheduledTask, type SchedulingActions, type SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
 
@@ -31,6 +35,11 @@ export interface RequestDispatcherOptions {
    * agentes de consulta e de escrita dos passos. Ligado so com `AGENT_RUNTIME=pi`; sem isto nada muda.
    */
   entityProfile?: boolean;
+  /**
+   * A pergunta `meal` entra no JEV e vai ao perfil `refeicoes` (pi, ADR 0038): registrar o que comeu ou perguntar calorias
+   * ou receita. Ligado junto com `entityProfile`; sem isto o JEV nem recebe a pergunta.
+   */
+  mealProfile?: boolean;
 }
 
 /**
@@ -69,6 +78,13 @@ export class RequestDispatcher {
     if (request?.status !== "preparing") return;
     // Numa conversa, a hora e a da mensagem do turno, nao a da conversa.
     const asked = askedAt(request);
+
+    // A execucao agendada que aponta para um perfil (ADR 0038) vai direto a ele: nenhuma pergunta ao JEV, nem a do
+    // agendamento, e o `fallback:` da instrucao nao a desvia.
+    if (request.profile) {
+      await this.beginScheduledProfile(request, request.profile);
+      return;
+    }
 
     // `fallback: <pedido>`: quem pediu ja escolheu o caminho; o JEV nem e consultado.
     if (request.forceFallback) {
@@ -143,14 +159,14 @@ export class RequestDispatcher {
       }
       case "query":
         if (this.options.entityProfile) {
-          await this.beginEntityProfile(request, record);
+          await this.beginProfile(request, record, "entidades");
           return;
         }
         await this.begin(request, record, { id: newOrderedId(), agent: "query", expected: "one" });
         return;
       case "write": {
         if (this.options.entityProfile) {
-          await this.beginEntityProfile(request, record);
+          await this.beginProfile(request, record, "entidades");
           return;
         }
         const step: NewStep = { id: newOrderedId(), agent: ENTITY_AGENT, expected: "many" };
@@ -158,6 +174,9 @@ export class RequestDispatcher {
         await this.begin(request, record, step);
         return;
       }
+      case "meal":
+        await this.beginProfile(request, record, "refeicoes");
+        return;
       case "config": {
         const standard = await this.options.model?.(request.userId);
         const model = standard && (request.model ?? standard);
@@ -182,6 +201,7 @@ export class RequestDispatcher {
     const schedules = this.options.schedule !== undefined && !isScheduledRunKind(request.kind);
     return DISPATCH_ROUTES.filter((name) => {
       if (name === "schedule") return schedules;
+      if (name === "meal") return this.options.mealProfile === true;
       return onConversation || !isConversationRoute(name);
     });
   }
@@ -219,6 +239,14 @@ export class RequestDispatcher {
    */
   private routeOf(result: JevResult, record: DispatchRecord, routes: readonly DispatchRoute[]): DispatchRoute | undefined {
     const yes = routes.filter((name) => result.answers[name]?.choice === "yes");
+    // `meal` e a mais especifica: "comi 200g de macarrao" tambem e `write`, e "quantas calorias comi hoje?" tambem e
+    // `query`. Certa, ela vence essas duas (o perfil `refeicoes` tem as ferramentas das duas); qualquer outro `yes`
+    // junto com ela deixa o destino em duvida.
+    if (yes.includes("meal") && isAccepted(result.answers.meal, dispatchConfig.minCertainty)) {
+      if (yes.every((name) => name === "meal" || name === "query" || name === "write")) return "meal";
+      record.uncertain.push(...yes);
+      return undefined;
+    }
     const [only] = yes;
     if (!only) return undefined;
     if (yes.length === 1 && isAccepted(result.answers[only], dispatchConfig.minCertainty)) return only;
@@ -243,11 +271,22 @@ export class RequestDispatcher {
     }
   }
 
-  /** Um passo do perfil `entidades`: consulta e escrita sao o mesmo agente, com a lista curta do que ja existe. */
-  private async beginEntityProfile(request: RequestRecord, record: DispatchRecord): Promise<void> {
-    const step: NewStep = { id: newOrderedId(), agent: "entidades", expected: "many" };
+  /** Um passo de um perfil pi: consulta e escrita sao o mesmo agente, com a lista curta do que ja existe. */
+  private async beginProfile(request: RequestRecord, record: DispatchRecord, profile: ProfileStepAgent): Promise<void> {
+    const step: NewStep = { id: newOrderedId(), agent: profile, expected: "many" };
     await this.attachCandidates(request, step, record);
     await this.begin(request, record, step);
+  }
+
+  /**
+   * O perfil escolhido na tarefa agendada executa o pedido, sem o JEV. Um perfil que este ambiente nao roda (os agentes pi
+   * desligados, ou um perfil que ainda nao e passo) falha a execucao com o aviso de indisponivel: ele nunca cai no
+   * despacho de sempre, que nao e o que a pessoa pediu.
+   */
+  private async beginScheduledProfile(request: RequestRecord, name: AgentProfileName): Promise<void> {
+    const agent = profileOf(name);
+    if (!agent || !this.options.entityProfile) throw new LlmUnavailableError(`O agente ${name} não está ligado neste ambiente.`);
+    await this.beginProfile(request, { answers: {}, uncertain: [] }, agent);
   }
 
   private async begin(request: RequestRecord, record: DispatchRecord, step: NewStep): Promise<void> {
@@ -268,7 +307,7 @@ export class RequestDispatcher {
    */
   private logDispatch(requestId: string, record: DispatchRecord, outcome: string): void {
     // As perguntas do agendamento e da conversa so aparecem quando foram feitas.
-    const asked = DISPATCH_ROUTES.filter((name) => (name !== "schedule" && !isConversationRoute(name)) || record.answers[name]);
+    const asked = DISPATCH_ROUTES.filter((name) => (name !== "schedule" && name !== "meal" && !isConversationRoute(name)) || record.answers[name]);
     const width = Math.max(...asked.map((name) => name.length));
     const rows = asked.map((name) => {
       const answer = record.answers[name];

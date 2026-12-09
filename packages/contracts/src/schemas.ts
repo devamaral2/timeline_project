@@ -350,11 +350,18 @@ export const scheduleSchema = z.object({
   timeZone: z.string().max(100),
 }).strict();
 
-/** `POST /api/requests/scheduled`. A instrucao tem o teto do texto de um pedido ao assistente. */
+/** Os perfis de agente (`AgentProfileName`). */
+export const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
+
+/**
+ * `POST /api/requests/scheduled`. A instrucao tem o teto do texto de um pedido ao assistente. `agent` e o perfil que
+ * executa a tarefa direto, sem o roteador (ADR 0038); ausente, vale o despacho de sempre.
+ */
 export const createScheduledTaskInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(4000),
   projectId: z.string().min(1).max(128).optional(),
+  agent: agentProfileSchema.optional(),
   schedule: scheduleSchema,
 }).strict();
 
@@ -442,6 +449,8 @@ export const taskSchema = z.object({
 export const scheduledTaskSchema = z.object({
   ...taskCardShape,
   schedule: scheduleSchema,
+  /** O perfil de agente que executa a tarefa direto; ausente, a execucao passa pelo roteador. */
+  agent: agentProfileSchema.optional(),
   nextRunAt: z.string().optional(),
   runs: z.array(z.object({
     id: z.string(), status: agentTaskStatusSchema, attempt: z.number().int().min(1),

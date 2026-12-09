@@ -11,6 +11,9 @@ const serverSchema = z.object({
   AUTH_INTERNAL_SERVICE_KEY: z.string().min(32).optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   JEV_API_KEY: z.string().min(1).optional(),
+  // Busca na internet dos agentes pi (`web_search`, `fetch_page`; ADR 0038): a chave do Tavily. Sem ela a busca fica
+  // indisponivel e o agente le o motivo; nada mais deixa de funcionar.
+  TAVILY_API_KEY: z.string().min(1).optional(),
   OPENROUTER_MODEL: z.string().min(1).optional(),
   // Modelo dos agentes de entidade (ADR 003), em chamadas estruturadas. Sem valor, cai no OPENROUTER_MODEL.
   OPENROUTER_PROCESS_MODEL: z.string().min(1).optional(),
@@ -82,6 +85,7 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     AUTH_INTERNAL_SERVICE_KEY: read("AUTH_INTERNAL_SERVICE_KEY"),
     OPENROUTER_API_KEY: read("OPENROUTER_API_KEY"),
     JEV_API_KEY: read("JEV_API_KEY"),
+    TAVILY_API_KEY: read("TAVILY_API_KEY"),
     OPENROUTER_MODEL: read("OPENROUTER_MODEL"),
     OPENROUTER_PROCESS_MODEL: read("OPENROUTER_PROCESS_MODEL"),
     OPENROUTER_PROCESS_REASONING: read("OPENROUTER_PROCESS_REASONING"),

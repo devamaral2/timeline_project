@@ -29,7 +29,7 @@ test("gera so a partir da descricao guardada no job, com totais calculados pelo 
   const { useCase, payload, gateway, repository } = setup();
   await expect(useCase.execute(payload)).resolves.toBe("completed");
   expect(gateway.parseFood).toHaveBeenCalledTimes(1);
-  expect(gateway.parseFood).toHaveBeenCalledWith({ text: "banana" });
+  expect(gateway.parseFood).toHaveBeenCalledWith({ text: "banana", userId: payload.userId });
   expect(repository.finishFoodGeneration).toHaveBeenCalledWith(payload, expect.objectContaining({
     description: "banana", generation: { status: "completed" }, nutritionSource: "model-estimate",
     totals: { totalCaloriesKcal: 89, totalProteinGrams: 1.1, totalCarbohydrateGrams: 22.8, totalFatGrams: 0.3, totalFiberGrams: 2.6 },
