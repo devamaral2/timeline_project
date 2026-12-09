@@ -324,6 +324,27 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
+  test("create_scheduled_task sends the agent profile only when it is given", async () => {
+    fetchApi.mockResolvedValue(reply({ taskId: "t1" }, 201));
+    const client = await connect();
+    const call = (extra: Record<string, unknown>, key: string) => client.callTool({
+      name: "create_scheduled_task",
+      arguments: {
+        name: "Rotina", instruction: "Faça algo.", mode: "once", date: "2099-03-02", time: "07:00", idempotencyKey: key, ...extra,
+      },
+    });
+
+    await call({ agent: "entidades" }, "agente:com");
+    await call({}, "agente:sem");
+
+    const bodies = fetchApi.mock.calls
+      .filter(([, init]) => (init as RequestInit).method === "POST")
+      .map(([, init]) => JSON.parse((init as RequestInit).body as string) as Record<string, unknown>);
+    expect(bodies[0]).toMatchObject({ agent: "entidades" });
+    expect(bodies[1]).not.toHaveProperty("agent");
+    await client.close();
+  });
+
   test("create_scheduled_task repeated after midnight without a date still replays the same creation", async () => {
     // Como a API: a primeira chamada de uma chave grava o corpo; outro corpo sob a mesma chave e 422.
     let stored: string | undefined;

@@ -61,6 +61,11 @@ export interface EntityBatch {
    * infraestrutura que a entrega sabe o tipo.
    */
   afterWrite?: (tx: unknown) => Promise<void>;
+  /**
+   * O lote nao encerra o job em curso (o padrao e encerra-lo na mesma transacao). E o do agente com ferramentas, que grava
+   * varios lotes numa sessao so: o job continua vivo, com o lease renovado, ate o worker terminar a sessao (ADR 0038).
+   */
+  keepJob?: boolean;
 }
 
 /** O que o escritor devolve ao confirmar o lote; hoje nada alem do sucesso. */

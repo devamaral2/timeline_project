@@ -1,6 +1,7 @@
+import type { AgentProfileName } from "@repo/contracts";
 import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "../domain/ports";
 import type { ArtifactRepository, FoodGenerationRepository } from "../domain/ports";
-import { loadAgentProfile } from "../api-core/agents/agent-profile";
+import { loadAgentProfile, type AgentProfile } from "../api-core/agents/agent-profile";
 import { ToolCatalog } from "../api-core/agents/agent-tool";
 import { applyChangesTool } from "../api-core/agents/tools/apply-changes.tool";
 import { queryEntitiesTool } from "../api-core/agents/tools/query-entities.tool";
@@ -8,9 +9,10 @@ import { EntityChangeApplier } from "../api-core/requests/entity-change-applier"
 import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { RequestProfileWorker } from "../api-core/requests/request-profile-worker";
 import { fetchPageTool, webSearchTool } from "../api-core/agents/tools/web.tool";
-import { PiAgentExecutor } from "../infrastructure/pi/pi-agent-executor";
+import { PiAgentExecutor, type PiAgentExecutorDeps } from "../infrastructure/pi/pi-agent-executor";
 import { PiFoodParsingGateway } from "../infrastructure/pi/pi-food-parsing.gateway";
 import { TavilyWebSearch } from "../infrastructure/web-search/tavily-web-search";
+import { SqliteAgentToolLedger } from "../infrastructure/persistence/agent-sessions/sqlite-agent-tool-ledger";
 import { SqliteAgentSessionStore } from "../infrastructure/persistence/agent-sessions/sqlite-agent-session.store";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
@@ -161,6 +163,12 @@ function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
   return new ClaudeCodeAgent({ owner, system: modelSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}) });
 }
 
+/** Os ganchos do pi que so os testes usam: o provedor roteirizado e um perfil com os tetos que o teste precisa. */
+export interface PiHooks {
+  configureRuntime?: PiAgentExecutorDeps["configureRuntime"];
+  profile?: (name: AgentProfileName) => AgentProfile;
+}
+
 export interface RequestOperationsDeps {
   jobs: JobsService;
   store: RequestStore;
@@ -186,6 +194,7 @@ export interface RequestOperationsDeps {
    * turno já criou.
    */
   scheduling?: { create: Pick<CreateScheduledTaskUseCase, "execute">; scheduled: Pick<ScheduledTasks, "createdFrom"> };
+  pi?: PiHooks;
 }
 
 /**
@@ -271,12 +280,15 @@ function piRuntime(
   const catalog = new ToolCatalog([queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web)]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
-  const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env) });
+  const executor = new PiAgentExecutor({
+    sessions: new SqliteAgentSessionStore(deps.database), ledger: new SqliteAgentToolLedger(deps.database), catalog,
+    keys: providerKeys(env),
+    ...(deps.pi?.configureRuntime ? { configureRuntime: deps.pi.configureRuntime } : {}),
+  });
+  const profile = deps.pi?.profile ?? ((name: AgentProfileName) => loadAgentProfile(name));
   return {
-    profiles: new RequestProfileWorker({
-      store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID,
-    }),
-    foodParsing: new PiFoodParsingGateway({ executor, profile: () => loadAgentProfile("refeicoes") }),
+    profiles: new RequestProfileWorker({ store, executor, profile, projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID }),
+    foodParsing: new PiFoodParsingGateway({ executor, profile: () => profile("refeicoes") }),
   };
 }
 

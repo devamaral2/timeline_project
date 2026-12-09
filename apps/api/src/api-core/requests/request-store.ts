@@ -1,4 +1,5 @@
 import type {
+  AgentProfileName,
   AgentRequestKind,
   ProjectDto,
   AgentTraceDto,
@@ -147,6 +148,10 @@ export interface RequestRecord {
   trace?: AgentTraceDto;
   /** So na execucao agendada: ela pode ter agido por fora do registro dela (ADR 0036); ver `setMayHaveActed`. */
   mayHaveActed?: boolean;
+  /** So na execucao agendada: a tarefa agendada de que ela e uma execucao, dona da sessao do pi (ADR 0038). */
+  scheduledTaskId?: string;
+  /** So na execucao agendada: o perfil de agente que a executa direto, sem o JEV (ADR 0038); ausente, o despacho de sempre. */
+  profile?: AgentProfileName;
 }
 
 /** A entidade da tela de detalhe: o id e o retrato completo que o agente de edicao recebe. */

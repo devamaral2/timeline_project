@@ -31,10 +31,17 @@ describe("perfil de agente", () => {
       model: { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" },
       maxModelCalls: 6,
       timeoutMs: 150000,
+      scheduledTimeoutMs: 150000,
       maxCostUsd: 0.5,
       users: "owner",
       instructions: "# Papel\nVocê registra o que a pessoa conta.",
     });
+  });
+
+  test("o teto da execucao agendada e proprio quando o perfil o diz, e o do chat quando nao diz", () => {
+    const long = VALID.replace("timeoutMs: 150000", "timeoutMs: 150000\nscheduledTimeoutMs: 1800000");
+    expect(parseAgentProfile(long, "entidades.md")).toMatchObject({ timeoutMs: 150000, scheduledTimeoutMs: 1800000 });
+    expect(parseAgentProfile(VALID, "entidades.md").scheduledTimeoutMs).toBe(150000);
   });
 
   test("sem skills no frontmatter a lista e vazia", () => {
