@@ -87,6 +87,12 @@ interface ProviderJson {
   notes: string[];
   visible: ContextSkillJson[];
   hidden: ContextSkillJson[];
+  materialization: {
+    directory: string;
+    exists: boolean;
+    declared: number;
+    materialized: number;
+  } | null;
 }
 
 interface ContextJson {
@@ -117,9 +123,12 @@ describe("skills context", () => {
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
-    for (const name of ["claude", "codex", "pi"]) {
+    for (const name of ["codex", "pi"]) {
       expect(result.stdout).toContain(`${name}: 2 visíveis, 0 ocultas`);
     }
+    // O claude não materializou nada neste checkout: o headline fala do disco, não do
+    // que ele carregaria se alguém rodasse o `sync`.
+    expect(result.stdout).toContain("claude: 0 materializadas de 2 declaradas, 0 ocultas");
     expect(result.stdout).toContain("alfa");
     expect(result.stdout).toContain(".agents/skills/alfa/SKILL.md");
     expect(result.stdout).toContain("Fora do relatório: ~/.agents/skills");
@@ -208,7 +217,7 @@ describe("skills context: validade e metadados", () => {
     const result = await skills("context", "--provider", "claude");
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("claude: 1 visível, 1 oculta");
+    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 1 oculta");
     expect(result.stdout).toContain("sem-metadados");
     expect(result.stdout).toContain("oculta");
     expect(result.stdout).toContain("metadado-ausente: falta agents/openai.yaml");
@@ -538,15 +547,48 @@ describe("skills context: .claude/skills no disco", () => {
     expect(claude.hidden[0].reasons[1].detail).toContain("fora do conjunto declarado");
   });
 
-  it("does not compare when .claude/skills does not exist, and says so", async () => {
+  it("keeps the disk divergence explicit when .claude/skills does not exist", async () => {
     writeSkill("alfa");
 
     const result = await skills("context", "--provider", "claude");
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("claude: 1 visível, 0 ocultas");
+    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 0 ocultas");
     expect(result.stdout).toContain(".claude/skills");
     expect(result.stdout).toContain("materializaria");
+  });
+
+  it("counts the materialized skills when the links are in place", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    linkCanonical("alfa");
+
+    const human = await skills("context", "--provider", "claude");
+    const json = await skills("context", "--provider", "claude", "--json");
+
+    expect(human.stdout).toContain("claude: 1 materializada de 2 declaradas, 1 oculta");
+    expect(provider(JSON.parse(json.stdout), "claude").materialization).toEqual({
+      directory: ".claude/skills",
+      exists: true,
+      declared: 2,
+      materialized: 1,
+    });
+  });
+
+  it("reports the divergence as data, for the providers that materialize files", async () => {
+    writeSkill("alfa");
+
+    const result = await skills("context", "--json");
+    const report = JSON.parse(result.stdout) as ContextJson;
+
+    expect(provider(report, "claude").materialization).toEqual({
+      directory: ".claude/skills",
+      exists: false,
+      declared: 1,
+      materialized: 0,
+    });
+    expect(provider(report, "codex").materialization).toBeNull();
+    expect(provider(report, "pi").materialization).toBeNull();
   });
 
   it("does not compare the disk for the other providers", async () => {
@@ -584,7 +626,7 @@ describe("skills context: contrato JSON e somente leitura", () => {
     });
     expect(report.providers.map((entry) => entry.provider)).toEqual(["claude", "codex", "pi"]);
     for (const entry of report.providers) {
-      expect(Object.keys(entry)).toEqual(["provider", "visible", "hidden", "notes"]);
+      expect(Object.keys(entry)).toEqual(["provider", "visible", "hidden", "materialization", "notes"]);
       expect(entry.visible[0]).toEqual({
         name: "alfa",
         origin: ".agents/skills/alfa/SKILL.md",

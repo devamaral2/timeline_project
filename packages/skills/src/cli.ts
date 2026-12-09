@@ -445,8 +445,18 @@ function renderContext(report: ContextReport): string {
   return `${lines.join("\n")}\n`;
 }
 
+/**
+ * O headline de cada provider. Para quem materializa arquivo, ele responde pelo **disco**:
+ * dizer "54 visíveis" num clone onde o Claude carrega 0 é uma resposta errada. Para os
+ * outros (que leem `.agents/skills` direto, sem materialização), o conjunto efetivo é o disco.
+ */
 function providerHeadline(entry: ProviderContext): string {
-  return `${entry.provider}: ${plural(entry.visible.length, "visível", "visíveis")}, ${plural(entry.hidden.length, "oculta", "ocultas")}`;
+  const hidden = plural(entry.hidden.length, "oculta", "ocultas");
+  if (entry.materialization === null) {
+    return `${entry.provider}: ${plural(entry.visible.length, "visível", "visíveis")}, ${hidden}`;
+  }
+  const { materialized, declared } = entry.materialization;
+  return `${entry.provider}: ${plural(materialized, "materializada", "materializadas")} de ${plural(declared, "declarada", "declaradas")}, ${hidden}`;
 }
 
 function renderDoctor(report: DoctorReport): string {

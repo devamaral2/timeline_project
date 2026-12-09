@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { discoveredSkillNames, pointsTo, readInventory, type SkillEntry } from "./inventory";
+import { discoveredSkillNames, pointsTo, readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
 import {
   type Distribution,
   DISTRIBUTION_FILE,
@@ -12,6 +12,7 @@ import {
 } from "./distribution";
 import { isEnabledByOverrides } from "./patterns";
 import { PI_PROJECT_SETTINGS, readPiProjectSettings, type PiProjectSettings } from "./settings";
+import { declaredSkills, SYNC_DIRECTORY } from "./sync";
 
 /**
  * O contexto efetivo das skills por provider: o que cada um carrega neste checkout,
@@ -74,8 +75,28 @@ export interface ProviderContext {
   visible: ContextSkill[];
   /** O que ficou de fora, com o motivo de cada uma. */
   hidden: ContextSkill[];
+  /**
+   * O que existe no disco do provider: o que a distribuição declara e o que está
+   * materializado agora. `null` para quem não materializa arquivo (`codex` e `pi`).
+   */
+  materialization: Materialization | null;
   /** Limitações e decisões de escopo deste provider (ex.: o que esta versão não faz). */
   notes: string[];
+}
+
+/**
+ * A metade do relatório que só existe para quem materializa arquivo: o `claude` escreve
+ * links em `.claude/skills`. É o que deixa a divergência explícita — `visible` diz o que
+ * o provider carregaria, `materialized` diz o que ele tem no disco neste checkout.
+ */
+export interface Materialization {
+  directory: string;
+  /** `false` quando o diretório não existe: nada foi materializado ainda. */
+  exists: boolean;
+  /** As skills que a distribuição declara a este provider (as que o `sync` escreveria). */
+  declared: number;
+  /** Quantas dessas estão no disco e apontam para a definição canônica. */
+  materialized: number;
 }
 
 export interface ContextReport {
@@ -118,7 +139,7 @@ function providerContext(
   // O Claude só lê `.claude/skills`; o declarado vem da canônica, então o disco é
   // comparado com ele (sem corrigir: corrigir é o `sync`).
   const claudeSkillsDir =
-    provider === "claude" ? existingDirectory(join(cwd, ".claude", "skills")) : null;
+    provider === "claude" ? existingDirectory(join(cwd, SYNC_DIRECTORY)) : null;
   const onDisk = claudeSkillsDir === null ? [] : discoveredSkillNames(claudeSkillsDir);
 
   for (const entry of inventory) {
@@ -165,6 +186,8 @@ function providerContext(
     provider,
     visible: [...visible].sort(byName),
     hidden: [...hidden].sort(byName),
+    materialization:
+      provider === "claude" ? materializationOf(cwd, distribution) : null,
     notes: providerNotes(
       provider,
       settings,
@@ -173,6 +196,19 @@ function providerContext(
       collisions,
       claudeSkillsDir !== null,
     ),
+  };
+}
+
+/** O declarado contra o disco do Claude: quantas skills o `sync` escreveria e quantas estão lá. */
+function materializationOf(cwd: string, distribution: Distribution): Materialization {
+  const declared = declaredSkills(cwd, distribution);
+  return {
+    directory: SYNC_DIRECTORY,
+    exists: existsSync(join(cwd, SYNC_DIRECTORY)),
+    declared: declared.length,
+    materialized: declared.filter((name) =>
+      pointsTo(join(cwd, SYNC_DIRECTORY, name), join(cwd, SKILLS_DIRECTORY, name)),
+    ).length,
   };
 }
 
