@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readInventory, type SkillEntry } from "./inventory";
+import { discoveredSkillNames, pointsTo, readInventory, type SkillEntry } from "./inventory";
 import {
   type Distribution,
   DISTRIBUTION_FILE,
@@ -221,14 +221,6 @@ function syncReasons(
   return [];
 }
 
-function pointsTo(candidate: string, canonical: string): boolean {
-  try {
-    return realpathSync(candidate) === realpathSync(canonical);
-  } catch {
-    return false;
-  }
-}
-
 /** O caminho quando ele é um diretório existente; `null` quando não existe. */
 function existingDirectory(path: string): string | null {
   return existsSync(path) ? path : null;
@@ -240,22 +232,6 @@ function push(buckets: { visible: ContextSkill[]; hidden: ContextSkill[] }, skil
 
 function byName(left: ContextSkill, right: ContextSkill): number {
   return left.name.localeCompare(right.name) || left.origin.localeCompare(right.origin);
-}
-
-/** Os nomes de skill descobertos num diretório (vazio quando o diretório não existe). */
-function discoveredSkillNames(directory: string): string[] {
-  try {
-    return readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
-      .map((entry) => entry.name)
-      .filter((name) => !name.startsWith("."))
-      .sort();
-  } catch (error) {
-    if ((error as { code?: string }).code === "ENOENT") {
-      return [];
-    }
-    throw error;
-  }
 }
 
 /** O que `.pi/settings.json` desligou, aplicado só sobre a fatia de projeto do Pi. */

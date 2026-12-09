@@ -125,8 +125,7 @@ export function linkTarget(name: string): string {
  * skill inválida faria o relatório acusar `fora-de-sincronia` no que o `sync` acabou de
  * criar.
  */
-export function declaredSkills(cwd: string): string[] {
-  const distribution = readDistribution(cwd);
+export function declaredSkills(cwd: string, distribution = readDistribution(cwd)): string[] {
   return readInventory(cwd)
     .filter((entry) => entry.problems.length === 0)
     .map((entry) => entry.name)
@@ -173,13 +172,13 @@ export function serializeSyncManifest(manifest: SyncManifest): string {
   )}\n`;
 }
 
-type EntryState =
+export type EntryState =
   | { kind: "absent" }
   | { kind: "link"; target: string }
   | { kind: "other"; detail: string };
 
 /** O que existe no caminho: nada, um link (com o destino literal) ou outra coisa. */
-function describeEntry(path: string): EntryState {
+export function describeEntry(path: string): EntryState {
   let stats: Stats;
   try {
     stats = lstatSync(path);
@@ -225,7 +224,7 @@ export function syncClaudeSkills(
   // tudo o que já está no disco: é assim que um link alheio entra no relatório mesmo sem
   // ser canônico nem estar registrado.
   const names = [
-    ...new Set([...declared, ...Object.keys(manifest.links), ...listDirectory(directory)]),
+    ...new Set([...declared, ...Object.keys(manifest.links), ...listGeneratedEntries(directory)]),
   ].sort();
   for (const name of names) {
     const target = linkTarget(name);
@@ -448,7 +447,7 @@ function assertRealDirectory(path: string, label: string): void {
 }
 
 /** Os nomes de entrada do diretório gerado; vazio quando ele ainda não existe. */
-function listDirectory(directory: string): string[] {
+export function listGeneratedEntries(directory: string): string[] {
   try {
     return readdirSync(directory).filter((name) => !name.startsWith("."));
   } catch (error) {
@@ -501,7 +500,7 @@ function existingManifestText(cwd: string): string {
   }
 }
 
-function kindOf(stats: Stats): string {
+export function kindOf(stats: Stats): string {
   if (stats.isDirectory()) {
     return "diretório";
   }
