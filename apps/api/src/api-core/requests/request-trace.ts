@@ -151,13 +151,14 @@ function routingEntry(request: RequestRecord, steps: readonly StepRecord[]): Age
   };
 }
 
-function usageFields(usage: { input: number; output: number } | undefined): AgentTraceField[] {
+function usageFields(usage: { input: number; output: number; costUsd?: number } | undefined): AgentTraceField[] {
   if (!usage || usage.input + usage.output === 0) return [];
   const count = (value: number) => value.toLocaleString("pt-BR");
   return [
     { label: "Tokens de entrada", value: count(usage.input) },
     { label: "Tokens de saída", value: count(usage.output) },
     { label: "Tokens no total", value: count(usage.input + usage.output) },
+    ...(usage.costUsd ? [{ label: "Custo (USD)", value: usage.costUsd.toLocaleString("pt-BR", { maximumFractionDigits: 4 }) }] : []),
   ];
 }
 
@@ -328,8 +329,11 @@ export function toRequestTrace(
   fields.push({ label: "Agentes", value: String(steps.length) });
   fields.push({ label: "Registros", value: String(entities.length) });
   fields.push(...usageFields(steps.reduce(
-    (sum, step) => ({ input: sum.input + (step.usage?.input ?? 0), output: sum.output + (step.usage?.output ?? 0) }),
-    { input: 0, output: 0 },
+    (sum, step) => ({
+      input: sum.input + (step.usage?.input ?? 0), output: sum.output + (step.usage?.output ?? 0),
+      costUsd: sum.costUsd + (step.usage?.costUsd ?? 0),
+    }),
+    { input: 0, output: 0, costUsd: 0 },
   )));
   return {
     route: "steps",
