@@ -11,6 +11,7 @@ import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcript
 import { Logger, type LogSink } from "../common/logger";
 import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
 import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
+import { SaveEmailSummaryUseCase } from "../api-core/email/save-email-summary.usecase";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
 import { CreateArtifactUseCase } from "../features/create-artifact/create-artifact.usecase";
@@ -343,6 +344,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
       ...(options.pi ? { pi: options.pi } : {}),
+      emailSummary: new SaveEmailSummaryUseCase(taskCardQuery, artifactRepository, artifactBuilder, createTask, entityBatchWriter),
       agenda: {
         getTask, getArtifact, getRecurrence, listAgendaTasks, listTrackedTasks, listArtifacts, listRecurrences, listProjects,
         searchPlaces, saveWorkout, saveSleepNight, saveWhatsAppSummary, createScheduledTask,

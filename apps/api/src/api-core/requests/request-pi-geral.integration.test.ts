@@ -26,6 +26,9 @@ import { ScriptedWebSearch } from "../agents/testing/scripted-web-search";
 import { fetchPageTool, webSearchTool } from "../agents/tools/web.tool";
 import { agentFileTools } from "../agents/tools/agent-files.tools";
 import { agendaReadTools } from "../agents/tools/agenda-read.tools";
+import { emailTools } from "../agents/tools/email.tools";
+import { InMemoryMailbox } from "../email/testing/in-memory-mailbox";
+import { SaveEmailSummaryUseCase } from "../email/save-email-summary.usecase";
 import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
 import { MaterializeRecurrencesUseCase } from "../recurrences/materialize-recurrences.usecase";
 import { CreateScheduledTaskUseCase } from "../scheduled-tasks/create-scheduled-task.usecase";
@@ -106,13 +109,14 @@ async function waitFor(done: () => boolean): Promise<void> {
   for (let attempt = 0; attempt < 200 && !done(); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   expect(done()).toBe(true);
 }
-const OWNER_ONLY = ["read_agent_file", "write_agent_file"];
-/** Exatamente as ferramentas do perfil geral (ficam de fora so as de e-mail e WhatsApp, que sao de outros tickets). */
+const EMAIL_TOOLS = ["download_attachment", "get_email", "save_email_summary", "search_emails"];
+const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...EMAIL_TOOLS];
+/** Exatamente as ferramentas do perfil geral (fica de fora so a de WhatsApp, que e de outro ticket). */
 const GERAL_TOOLS = [
   "apply_changes", "create_scheduled_task", "get_artifact", "get_recurrence", "get_task", "list_agenda_tasks", "list_artifacts",
   "fetch_page", "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
   "save_whatsapp_summary", "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
-  "web_search", "write_agent_file",
+  "web_search", "write_agent_file", ...EMAIL_TOOLS,
 ].sort();
 /** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
 const ownerOnlyProfiles = new Set<string>();
@@ -186,6 +190,10 @@ beforeAll(async () => {
     queryEntitiesTool(scoped), applyChangesTool(applier, store), webSearchTool(new ScriptedWebSearch()), fetchPageTool(new ScriptedWebSearch()),
     ...agentFileTools(files),
     ...agendaReadTools(agendaReaders(use)), ...agendaWriteTools({ writers: agendaWriters(use), conversation, store }),
+    ...emailTools({
+      mailbox: new InMemoryMailbox(), store,
+      saver: new SaveEmailSummaryUseCase(taskCardQuery, artifacts, artifactBuilder, createTask, batchWriter),
+    }),
   ]);
   keys = { openrouter: "test-key" };
   const executor = new PiAgentExecutor({
