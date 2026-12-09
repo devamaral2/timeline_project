@@ -2,7 +2,9 @@ import type { AgentProfileName } from "@repo/contracts";
 import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "../domain/ports";
 import type { ArtifactRepository, FoodGenerationRepository } from "../domain/ports";
 import { loadAgentProfile, type AgentProfile } from "../api-core/agents/agent-profile";
-import { ToolCatalog } from "../api-core/agents/agent-tool";
+import { ToolCatalog, type AgentTool } from "../api-core/agents/agent-tool";
+import { readFitFileTool } from "../api-core/agents/tools/fit.tool";
+import { ArtifactWorkoutImports } from "../api-core/fit/workout-imports";
 import { applyChangesTool } from "../api-core/agents/tools/apply-changes.tool";
 import { queryEntitiesTool } from "../api-core/agents/tools/query-entities.tool";
 import { EntityChangeApplier } from "../api-core/requests/entity-change-applier";
@@ -261,6 +263,9 @@ function piRuntime(
   });
   // A busca na internet: `web_search` e `fetch_page` ficam no catalogo para os perfis que as listam.
   const web = new TavilyWebSearch(env.TAVILY_API_KEY);
+  const mailbox = deps.pi?.mailbox ?? new GmailMailbox({
+    clientId: env.GMAIL_CLIENT_ID, clientSecret: env.GMAIL_CLIENT_SECRET, refreshToken: env.GMAIL_REFRESH_TOKEN,
+  });
   // Sem a leitura (nenhum caso real, so um teste que monta a API a mao), o perfil `whatsapp` nao teria ferramenta nenhuma.
   const whatsAppReader: WhatsAppReader = deps.pi?.whatsAppReader ?? deps.whatsAppReader ?? NO_WHATSAPP;
   const catalog = new ToolCatalog([
@@ -270,12 +275,9 @@ function piRuntime(
       ? agendaWriteTools({ writers: agendaWriters(deps.agenda), conversation: deps.conversation, store })
       : []),
     // O e-mail e so do dono (`ownerOnly`): o Gmail de producao so le; sem as credenciais a caixa diz que nao esta ligada.
-    ...emailTools({
-      mailbox: deps.pi?.mailbox ?? new GmailMailbox({
-        clientId: env.GMAIL_CLIENT_ID, clientSecret: env.GMAIL_CLIENT_SECRET, refreshToken: env.GMAIL_REFRESH_TOKEN,
-      }),
-      saver: deps.emailSummary, store,
-    }),
+    ...emailTools({ mailbox, saver: deps.emailSummary, store }),
+    // O `.fit` do relogio: le o anexo que `download_attachment` baixou e o devolve nos argumentos do `save_workout`.
+    readFitFileTool({ mailbox, imports: new ArtifactWorkoutImports(repositories.artifacts) }) as unknown as AgentTool,
     // O WhatsApp e so do dono (`ownerOnly`): le o que a ponte guardou (ou a leitura falsa dos testes) e nunca envia nada.
     ...whatsAppReadTools(whatsAppReader),
   ]);

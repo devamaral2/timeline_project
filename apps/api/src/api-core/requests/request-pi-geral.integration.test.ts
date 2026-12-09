@@ -21,12 +21,14 @@ import { ArtifactBuilder } from "../artifacts/services/artifact-builder.service"
 import { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import { loadAgentProfile } from "../agents/agent-profile";
-import { ToolCatalog } from "../agents/agent-tool";
+import { ToolCatalog, type AgentTool } from "../agents/agent-tool";
 import { ScriptedWebSearch } from "../agents/testing/scripted-web-search";
 import { fetchPageTool, webSearchTool } from "../agents/tools/web.tool";
 import { agentFileTools } from "../agents/tools/agent-files.tools";
 import { agendaReadTools } from "../agents/tools/agenda-read.tools";
 import { emailTools } from "../agents/tools/email.tools";
+import { readFitFileTool } from "../agents/tools/fit.tool";
+import { ArtifactWorkoutImports } from "../fit/workout-imports";
 import { InMemoryMailbox } from "../email/testing/in-memory-mailbox";
 import { SaveEmailSummaryUseCase } from "../email/save-email-summary.usecase";
 import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
@@ -111,7 +113,7 @@ async function waitFor(done: () => boolean): Promise<void> {
   for (let attempt = 0; attempt < 200 && !done(); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   expect(done()).toBe(true);
 }
-const EMAIL_TOOLS = ["download_attachment", "get_email", "save_email_summary", "search_emails"];
+const EMAIL_TOOLS = ["download_attachment", "get_email", "read_fit_file", "save_email_summary", "search_emails"];
 const WHATSAPP_TOOLS = ["list_whatsapp_chats", "read_whatsapp_chat", "save_whatsapp_summary"];
 const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...EMAIL_TOOLS, ...WHATSAPP_TOOLS];
 /** Exatamente as ferramentas do perfil geral. */
@@ -197,6 +199,7 @@ beforeAll(async () => {
       mailbox: new InMemoryMailbox(), store,
       saver: new SaveEmailSummaryUseCase(taskCardQuery, artifacts, artifactBuilder, createTask, batchWriter),
     }),
+    readFitFileTool({ mailbox: new InMemoryMailbox(), imports: new ArtifactWorkoutImports(artifacts) }) as unknown as AgentTool,
     ...whatsAppReadTools(new InMemoryWhatsAppStore()),
   ]);
   keys = { openrouter: "test-key", anthropic: "test-key", openai: "test-key" };

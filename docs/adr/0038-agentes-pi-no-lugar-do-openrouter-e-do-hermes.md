@@ -419,9 +419,18 @@ modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
    que e-mail de outro serviço é `no`).
 5. **Interface para o #331**: `AgentRunState.attachments` e `parseAttachmentRef`/`attachmentRef` (`mailbox.ts`): `read_fit_file`
    recebe a `ref` de `download_attachment` e lê os bytes de `state.attachments` (ou baixa de novo pela `Mailbox` depois de
-   uma retomada). O perfil `email` ganha `read_fit_file`, `save_workout` e `save_sleep_night` no #331.
+   uma retomada). O perfil `email` ganha `read_fit_file` e `save_workout` no #331 (a noite de sono fica só no `geral`).
 6. Runbook: `docs/runbook/agentes-pi.md`. O prompt de hoje (`ops/hermes/cron/email-do-dia.md`) fica até o job do Hermes
    ser desligado.
+
+## Treinos do relógio pelo `.fit` (ticket #331)
+
+1. **A leitura do `.fit` é TypeScript na API**, com `@garmin/fitsdk` (o SDK oficial da Garmin: decodifica e também codifica, o que permite gerar `.fit` de teste). A licença dele é própria da Garmin (FIT Protocol License), não MIT, e não foi revisada por inteiro: leia `LICENSE.txt` do pacote antes de redistribuir o código. `api-core/fit/fit-workout.ts` porta `fit_to_braid.py` e `fit_summary.py` com as mesmas correções: números do topo da mensagem da sessão (não a média dos registros), cadência por perna (`total_cycles / (tempo/60) / avg_cadence < 1,5` diz que o arquivo conta passadas, e os passos dobram), `time_in_hr_zone` com seis posições, distância zero é treino livre, fuso pela diferença entre a hora do nome do arquivo e o início em UTC. Arquivo com mais de uma sessão, mais de 1000 voltas ou corrompido é recusado com o motivo, nunca cortado. Os scripts Python saem da skill `wearable-workout-data`, que passa a apontar para `read_fit_file`.
+2. **`read_fit_file({ ref })`** lê os bytes de `AgentRunState.attachments` (ou baixa de novo pela `Mailbox` numa retomada) e devolve `workout` (os argumentos do `save_workout`, que o agente copia sem retocar) e `recordWindow`. O binário nunca volta ao modelo. É só do dono, como as ferramentas de e-mail.
+3. **Um `.fit` já importado não vira outro treino**: a chave é o nome do arquivo (`sourceFile` do treino). `read_fit_file` consulta os treinos da pessoa e, achando o arquivo, devolve `alreadyImported` e NÃO devolve `workout`: o agente não tem o que gravar. A chave do `save_workout` continua sendo o início da sessão (o mesmo treino num arquivo de outro nome atualiza o mesmo artefato).
+4. **Perfis**: `email` ganha `read_fit_file` e `save_workout`; o `geral` ganha `read_fit_file` (já tinha `download_attachment` e `save_workout`), para "importe meus treinos da semana" no chat. Ambos carregam a skill `treinos-do-relogio` (`profiles/skills/`).
+5. **`save_sleep_night` fica só no `geral`**: a noite de sono vem do Zepp pela sincronização do Hermes (spec #197), não por e-mail; o e-mail do relógio traz só atividades. Quando a leitura do sono sair do Hermes, a fonte nova define onde a ferramenta entra.
+6. **Fixture**: não há `.fit` real do relógio no repositório; `api-core/fit/testing/fit-fixture.ts` gera `.fit` SINTÉTICOS no formato do Zepp (passos em `total_cycles`, cadência por perna, seis zonas, hora local no nome). Nenhum arquivo real foi decodificado: campos de desenvolvedor, fabricante desconhecido e a expansão de `total_cycles` num `.fit` do Zepp de verdade ficam sem teste até haver um. Um arquivo real, quando houver, deve entrar nos testes ao lado deles.
 
 ## Perfil de WhatsApp e o resumo do dia (ticket #333)
 
