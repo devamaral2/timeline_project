@@ -53,10 +53,14 @@ o `doctor` conferir, e que caiba numa revisão.
    distribuição a declarar — com mensagem e saída diferente de zero; quando o comando não muda
    nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
    materializar é o `sync` (#341 para o Claude, #342 para o Pi), e diagnosticar é o `doctor` (#343).
-6. **Formatação estável.** JSON indentado com dois espaços, chaves de topo em ordem fixa (`version`,
-   `$comment`, `defaults`, `assignments`, depois as chaves que não são nossas, em ordem alfabética),
-   skills e providers em ordem alfabética e `\n` no fim do arquivo. Assim reexecutar um comando não
-   mexe no arquivo e uma decisão muda uma linha.
+6. **Formatação estável ao criar, preservada ao editar.** Um arquivo novo nasce com JSON indentado
+   de dois espaços, chaves de topo em ordem fixa (`version`, `$comment`, `defaults`, `assignments`,
+   depois as chaves que não são nossas, em ordem alfabética), skills e providers em ordem alfabética
+   e `\n` no fim. Num arquivo que já existe e é JSON válido, a ferramenta edita **no lugar**:
+   indentação, ordem das chaves, `$comment` e chaves extras ficam byte a byte como estavam, e só os
+   valores de `defaults` e `assignments` são reescritos. Assim o primeiro comando não reformata o
+   arquivo de quem o escreveu à mão, reexecutar um comando não mexe em nada, e uma decisão aparece
+   como diff na metade que ela mudou.
 7. **O contrato mora no próprio arquivo.** O `$comment` de topo diz o que são `defaults` e
    `assignments` e que a exceção vence o padrão, para quem abre o JSON sem passar por esta ADR. O
    porquê fica aqui.

@@ -272,23 +272,37 @@ describe("skills disable e enable: contrato de distribuição", () => {
     expect(existsSync(join(sandbox.root, ".agents", "skills.distribution.json"))).toBe(false);
   });
 
-  it("keeps the other entries and the formatting of a hand written contract", async () => {
+  it("preserves the formatting and the extra keys of a hand written contract", async () => {
     sandbox.writeSkill("alfa");
     sandbox.writeSkill("beta");
-    const handWritten = {
-      version: 1,
-      note: "contrato revisado à mão",
-      defaults: { claude: true, codex: true, omp: false, pi: true },
-      assignments: { alfa: { pi: false }, zeta: { claude: false } },
-    };
-    writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), `${JSON.stringify(handWritten, null, 4)}\n`);
+    const handWritten = [
+      "{",
+      '    "version": 1,',
+      '    "note": "contrato revisado à mão",',
+      '    "defaults": {',
+      '        "claude": true,',
+      '        "codex": true,',
+      '        "omp": false,',
+      '        "pi": true',
+      "    },",
+      '    "assignments": {',
+      '        "alfa": {',
+      '            "pi": false',
+      "        },",
+      '        "zeta": {',
+      '            "claude": false',
+      "        }",
+      "    }",
+      "}",
+      "",
+    ].join("\n");
+    writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), handWritten);
 
     const result = await sandbox.cli("disable", "beta", "--provider", "claude");
 
     expect(result.code).toBe(0);
     const text = distribution();
-    const contract = JSON.parse(text);
-    expect(contract).toMatchObject({
+    expect(JSON.parse(text)).toMatchObject({
       version: 1,
       note: "contrato revisado à mão",
       defaults: { claude: true, codex: true, omp: false, pi: true },
@@ -298,11 +312,25 @@ describe("skills disable e enable: contrato de distribuição", () => {
         zeta: { claude: false },
       },
     });
-    expect(Object.keys(contract)).toEqual(["version", "$comment", "defaults", "assignments", "note"]);
-    expect(Object.keys(contract.defaults)).toEqual(["claude", "codex", "omp", "pi"]);
-    expect(Object.keys(contract.assignments)).toEqual(["alfa", "beta", "zeta"]);
-    expect(text.startsWith(`{\n  "version": 1,\n`)).toBe(true);
-    expect(text.endsWith("}\n")).toBe(true);
+    // O arquivo inteiro não é reformatado: a indentação de 4 espaços, a ordem das chaves
+    // e a chave extra do topo ficam como estavam; só `defaults` e `assignments` mudam.
+    expect(Object.keys(JSON.parse(text))).toEqual(["version", "note", "defaults", "assignments"]);
+    expect(text.startsWith('{\n    "version": 1,\n    "note": "contrato revisado à mão",\n')).toBe(true);
+    expect(text).toContain('    "defaults": {\n        "claude": true,\n        "codex": true,');
+    expect(text).toContain(
+      '    "assignments": {\n        "alfa": {\n            "pi": false\n        },\n        "beta": {\n            "claude": false\n        },\n        "zeta": {\n            "claude": false\n        }\n    }\n}\n',
+    );
+  });
+
+  it("does not touch the file again when the decision is already there", async () => {
+    sandbox.writeSkill("alfa");
+    const handWritten = '{"version":1,"assignments":{"alfa":{"pi":false}}}\n';
+    writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), handWritten);
+
+    const result = await sandbox.cli("disable", "alfa", "--provider", "pi");
+
+    expect(result.code).toBe(0);
+    expect(distribution()).toBe(handWritten);
   });
 
   it("records an exception only when it differs from the provider default", async () => {
