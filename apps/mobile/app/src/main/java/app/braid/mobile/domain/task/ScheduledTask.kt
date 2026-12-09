@@ -185,6 +185,11 @@ class ScheduledSendPendingException(
     cause: Throwable? = null,
 ) : Exception("O envio anterior ainda está em andamento.", cause)
 
+/** A `Idempotency-Key` já foi gasta por outro corpo (422): o envio anterior pode ter criado a tarefa. */
+class ScheduledKeySpentException(
+    cause: Throwable? = null,
+) : Exception("A chave do envio já foi usada.", cause)
+
 class ScheduledForbiddenException(
     cause: Throwable? = null,
 ) : Exception("Sem permissão para a tarefa agendada.", cause)

@@ -45,7 +45,9 @@ const val SCHEDULE_OUTDATED_TEXT = "Não foi possível atualizar a tela. Tentand
 private const val NEXT_RUNS = 3
 
 /** O que a confirmação de exclusão diz que vai junto. */
-const val SCHEDULED_DELETE_WARNING = "As execuções vão junto, a que estiver em andamento é cancelada e nada mais roda."
+const val SCHEDULED_DELETE_WARNING =
+    "As execuções vão junto e nada mais é agendado. " +
+        "A que estiver em andamento é cancelada, mas o que ela já começou ainda pode terminar."
 
 /** Por que o agendamento não está na tela: a tarefa não tem um, ou a leitura falhou. */
 enum class ScheduleProblem { Missing, Failed }

@@ -234,8 +234,9 @@ O comando copia o plugin para o volume, liga-o, põe a `url` do `config.yaml` na
 **reinicia o `braid-hermes`**, interrompendo o que estiver rodando. Testes do plugin, sem o Hermes:
 `pnpm hermes:plugin:test`.
 
-- A API só manda a URL com o Hermes no loopback e fora de produção (`HERMES_MCP_URL` a troca, se precisar). Na VPS
-  nada muda.
+- A API manda a URL com o Hermes no loopback (fora de produção) e com o Hermes no cluster, onde vai o `MCP_URL` do
+  Deployment (`HERMES_MCP_URL` a troca, se precisar). Para apontar uma worktree ao Hermes de produção, veja
+  [hermes-producao-no-desenvolvimento.md](./hermes-producao-no-desenvolvimento.md).
 - Se o MCP da URL não responder, a ferramenta devolve erro: **nunca** cai no MCP do `config.yaml`. Um pedido sem URL
   (o Hermes usado por fora do app) segue para o `config.yaml`.
 - A **lista** de ferramentas e os esquemas delas continuam vindo do MCP do `config.yaml`: ele precisa estar no ar, e
@@ -537,7 +538,7 @@ ferramenta, veja os logs do MCP (`kubectl -n braid logs deploy/mcp`).
 | Atualizar agora | `sudo systemctl start hermes-update.service` |
 | Pausar as atualizações | `sudo systemctl disable --now hermes-update.timer` |
 | Fixar numa versão | pare o timer e `kubectl -n braid set image deployment/hermes hermes=nousresearch/hermes-agent:<X.Y.Z>` |
-| Rotacionar `MCP_TOKEN` | troque no 1Password, repita 2.2, `kubectl -n braid rollout restart deployment/hermes deployment/mcp` |
+| Rotacionar `MCP_TOKEN` | troque no 1Password e repita 2.2. Antes do restart, pare de mandar pedidos ao Hermes (web, Android e toda worktree com `HERMES_TARGET=producao`) e espere esvaziarem a fila de produção e a fila de cada worktree (pedidos enfileirados e turnos em andamento): o restart interrompe a run, e o pedido termina `interrupted`, sem nova tentativa. Não use `AI_AUTOMATION=off` para isso: com ele a API marca como falhos os pedidos que ainda estão na fila. Então `kubectl -n braid rollout restart deployment/hermes deployment/mcp deployment/api` (a API assina a linha do MCP com ele, ADR 0033) |
 | Rotacionar `HERMES_API_KEY` | troque no 1Password, repita 2.2 e `kubectl -n braid rollout restart deployment/hermes` (e a API, quando ela passar a usar a chave) |
 
 Uma atualização que falha deixa o `hermes-update.service` em estado `failed`

@@ -58,7 +58,10 @@ export function ScheduleSection({ schedule, now, onSave }: ScheduleSectionProps)
           <ScheduleFields
             value={draft}
             error={problem}
-            onChange={(patch) => setDraft((current) => current && editedSchedule(schedule, current, patch, browserTimeZone()))}
+            // Com a gravação a caminho não muda: o sucesso fecha o editor e a mudança se perderia.
+            onChange={(patch) => {
+              if (!saving) setDraft((current) => current && editedSchedule(schedule, current, patch, browserTimeZone()));
+            }}
           />
           {failure ? <DetailMessage alert>{failure}</DetailMessage> : null}
           <div className={fields.actions}>

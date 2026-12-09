@@ -138,6 +138,7 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     // A mesma `Idempotency-Key` ainda em andamento também responde 409.
     [409, undefined, "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes."],
     [403, undefined, "Você não tem permissão para criar tarefas agendadas."],
+    [422, undefined, "O envio anterior pode ter criado a tarefa. Confira a lista de tarefas antes de tentar de novo."],
     [500, undefined, "Não foi possível criar a tarefa agendada. Tente novamente."],
   ])("a recusa %i (%s) da API vira a mensagem, e o que foi digitado fica", async (status, code, message) => {
     api.failNext("POST", "/api/requests/scheduled", status, code);
@@ -175,6 +176,25 @@ describe("a tarefa agendada na tela de nova tarefa", () => {
     await act(async () => post.release());
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível criar a tarefa agendada.");
     expect(getField("Tipo")).toBeEnabled();
+  });
+
+  it("o mesmo envio repetido depois de uma falha vai de novo, com a mesma chave, mesmo com o horário já passado", async () => {
+    api.failNext("POST", "/api/requests/scheduled", 500);
+    await openScheduled();
+    setField("Título", "Resumo");
+    setField("Instrução", "Resuma.");
+    fireEvent.click(screen.getByRole("button", { name: "Uma vez" }));
+    pickTime("Hora", "10:30");
+    save();
+    await screen.findByText("Não foi possível criar a tarefa agendada. Tente novamente.");
+
+    vi.setSystemTime(new Date("2026-12-07T11:00:00-03:00"));
+    save();
+
+    // Quem decide é a API: se o primeiro envio criou a tarefa, a mesma chave devolve a resposta dele.
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    const [first, again] = posts().map((call) => call.idempotencyKey);
+    expect(again).toBe(first);
   });
 
   it("com a criação a caminho o que se mexe nos campos não entra", async () => {

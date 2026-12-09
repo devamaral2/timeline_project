@@ -199,3 +199,14 @@ test("pedido cancelado ou ja terminado nao chama o Hermes", async () => {
   await run();
   expect(hermes?.chat).not.toHaveBeenCalled();
 });
+
+test("o worker que perdeu a posse do job nao entrega a execucao ao Hermes, e o pedido segue aberto", async () => {
+  const { store, hermes, run } = setup(async () => ({ text: "ok", trace: trace("done") }));
+  store.require("01NEXT").kind = "cron_run";
+  vi.spyOn(store, "setMayHaveActed").mockRejectedValueOnce(new RetryableJobError("posse perdida"));
+
+  await expect(run()).rejects.toBeInstanceOf(RetryableJobError);
+
+  expect(hermes?.chat).not.toHaveBeenCalled();
+  expect(store.require("01NEXT").mayHaveActed).toBeUndefined();
+});

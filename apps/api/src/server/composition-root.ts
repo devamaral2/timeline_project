@@ -37,7 +37,7 @@ import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/dele
 import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
 import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { UpdateScheduledTaskUseCase } from "../features/update-scheduled-task/update-scheduled-task.usecase";
-import { isScheduledRunOnHermes } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
+import { hermesMayNotSchedule } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -406,7 +406,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
-      createScheduledTaskRoute(createScheduledTask, () => isScheduledRunOnHermes(database)),
+      createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
       getScheduledTaskRoute(getScheduledTask),
       updateScheduledTaskRoute(updateScheduledTask),
       deleteScheduledTaskRoute(deleteScheduledTask),

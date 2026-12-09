@@ -2,10 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vit
 import { sql, type SqliteDatabase } from "@repo/sqlite";
 import type { JobsEnv } from "../../config/env";
 import { SqliteTaskRepository } from "../persistence/tasks/repositories/sqlite-task.repository";
+import { Task } from "../../domain";
 import { SqliteJobStore, type Job } from "../persistence/jobs/sqlite-job.store";
+import { SqliteRequestStore } from "../persistence/requests/sqlite-request.store";
 import { OTHER_USER, USER, agentTask, countRows, selectRows } from "../persistence/testing/fixtures";
 import { createSqliteTestContext, type SqliteTestContext } from "../persistence/testing/sqlite-test-context";
-import { completeCurrentJob, getCurrentJob, type EnqueueJobInput } from "./job-context";
+import { completeCurrentJob, getCurrentJob, jobContext, type EnqueueJobInput } from "./job-context";
 import { JobsService, RetryableJobError, type JobHandlerContext } from "./jobs.service";
 
 const ENV: JobsEnv = { AI_JOBS_CONCURRENCY: 4, AI_JOBS_LEASE_MS: 3000, AI_JOBS_MAX_ATTEMPTS: 3, AI_JOBS_POLL_MS: 50 };
@@ -589,5 +591,25 @@ describe("fila de jobs", () => {
       await store.recover();
       expect(await statusOf(id)).toBe("queued");
     });
+  });
+
+  test("o worker que parou alem da posse nao marca a execucao agendada; o que a assumiu marca", async () => {
+    const run = Task.create({ userId: USER, name: "Resumo da manha", actor: "agent", kind: "cron_run", status: "running" });
+    await tasks.save(run);
+    const requests = new SqliteRequestStore(ctx.db);
+    const id = await enqueue({ taskId: run.id });
+    const [stalled] = await store.claim(["work"], 1);
+    await expireLease(id);
+    await store.recover();
+    await makeAvailable(id);
+    const [next] = await store.claim(["work"], 1);
+    const mark = (job: Job | undefined) =>
+      jobContext.run({ id, token: job?.leaseToken ?? "" }, () => requests.setMayHaveActed(run.id, true));
+
+    await expect(mark(stalled)).rejects.toBeInstanceOf(RetryableJobError);
+    expect((await requests.find(run.id))?.mayHaveActed).toBeUndefined();
+
+    await mark(next);
+    expect((await requests.find(run.id))?.mayHaveActed).toBe(true);
   });
 });

@@ -14,6 +14,7 @@ import app.braid.mobile.domain.task.RunAlreadyOpenException
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledForbiddenException
+import app.braid.mobile.domain.task.ScheduledKeySpentException
 import app.braid.mobile.domain.task.ScheduledLimitException
 import app.braid.mobile.domain.task.ScheduledRun
 import app.braid.mobile.domain.task.ScheduledSendPendingException
@@ -133,7 +134,8 @@ private fun refusal(failure: HttpException): Exception =
             if (codeOf(failure) == SCHEDULED_LIMIT_CODE) ScheduledLimitException(failure) else ScheduledSendPendingException(failure)
         HTTP_FORBIDDEN -> ScheduledForbiddenException(failure)
         HTTP_NOT_FOUND -> ScheduleNotFoundException(failure)
-        HTTP_BAD_REQUEST, HTTP_UNPROCESSABLE -> InvalidInputException(failure)
+        HTTP_BAD_REQUEST -> InvalidInputException(failure)
+        HTTP_UNPROCESSABLE -> ScheduledKeySpentException(failure)
         else -> failure
     }
 

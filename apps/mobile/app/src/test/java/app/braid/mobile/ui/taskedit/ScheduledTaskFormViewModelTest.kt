@@ -11,6 +11,7 @@ import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.AgentOption
 import app.braid.mobile.domain.task.ScheduleFrequency
+import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
 import app.braid.mobile.support.Fixtures
@@ -55,6 +56,7 @@ class ScheduledTaskFormViewModelTest {
     private val updatePath = "/api/requests/scheduled/task-cron"
     private val now = Instant.parse("2026-09-14T15:00:00.000Z")
     private val deviceZone: TimeZone = TimeZone.getDefault()
+    private var time = now
 
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
@@ -84,7 +86,7 @@ class ScheduledTaskFormViewModelTest {
             DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
-            AppClock { now },
+            AppClock { time },
         ).also(created::add)
     }
 
@@ -223,6 +225,21 @@ class ScheduledTaskFormViewModelTest {
             gate.open()
             viewModel.until { it.done }
             assertEquals(1, posts().size)
+        }
+
+    @Test
+    fun `the same creation goes again after its time has passed, with the same key`() =
+        runTest {
+            backend.route("POST", createPath, status(500), fixture("scheduled-task-created", code = 201))
+            val viewModel = filled()
+            viewModel.changeSchedule { it.copy(mode = ScheduleMode.Once, date = "2026-09-14", time = "13:00") }
+            viewModel.saveAndSettle()
+
+            time = now.plusSeconds(2 * 60 * 60)
+            viewModel.saveAndSettle().also { assertTrue(it.done) }
+
+            val (first, again) = posts().map { it.getHeader("Idempotency-Key") }
+            assertEquals(first, again)
         }
 
     @Test

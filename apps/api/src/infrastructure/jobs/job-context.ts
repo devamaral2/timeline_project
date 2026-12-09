@@ -68,6 +68,21 @@ export async function completeCurrentJob(tx: JobTransaction): Promise<void> {
 }
 
 /**
+ * O job em curso ainda e deste worker? Conferido na transacao que grava: a fila nao o tira dele antes do commit, e quem
+ * o pegar depois ja le o que foi gravado. Fora de um job, sim.
+ */
+export async function holdsCurrentJob(tx: JobTransaction): Promise<boolean> {
+  const context = jobContext.getStore();
+  if (!context) return true;
+  const result = await tx.execute(sql`
+    UPDATE jobs SET updated_at = ${NOW}
+    WHERE id = ${context.id} AND status = 'running' AND lease_token = ${context.token}
+      AND lease_until > ${new Date()}
+    RETURNING id`);
+  return result.rows.length === 1;
+}
+
+/**
  * Cancela os jobs vivos das tarefas e devolve os ids, para o worker abortar os que esta rodando (`JobsService.abort`);
  * o que roda em outro processo para no proximo heartbeat.
  */

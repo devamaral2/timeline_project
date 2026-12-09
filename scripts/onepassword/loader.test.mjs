@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope } from "./loader.mjs";
+import { readEnvKeys, readLocalOverrides, resolveEnvironmentWithClient, applyLocalOverrides, scopeKeys, defaultScope, missingRequired } from "./loader.mjs";
 
 test("uses the env example as the complete allowlist", () => {
   const keys = readEnvKeys();
@@ -252,6 +252,10 @@ test("the default scope loads the Hermes key when present but does not require i
   assert.ok(scope.optional.includes("HERMES_API_KEY"));
   assert.ok(!scope.required.includes("HERMES_API_KEY"));
   assert.ok(scope.required.includes("AUTH_KEY_ENCRYPTION_KEY"));
+});
+
+test("the Hermes target has a local default, so no Environment needs it", () => {
+  assert.deepEqual(missingRequired(["HERMES_TARGET"], new Map(), {}), []);
 });
 
 test("the default scope does not require anything from PostgreSQL", () => {

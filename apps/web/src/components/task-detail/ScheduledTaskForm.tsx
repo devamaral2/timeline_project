@@ -47,6 +47,7 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, initialAgen
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const busy = useRef(false);
+  const lastSent = useRef<string | null>(null);
   const now = useNow() ?? new Date();
   const problemAt = (moment: Date) => (saved && sameSchedule(schedule, saved) ? null : scheduleProblem(schedule, moment));
   const problem = problemAt(now);
@@ -69,14 +70,18 @@ export function ScheduledTaskForm({ title, initial, initialSchedule, initialAgen
       ...(description ? {} : { description: "Escreva a instrução para a IA." }),
     };
     setErrors(problems);
+    const input = { name, description, ...(carry.project ? { projectId: carry.project.id } : {}), ...(agent ? { agent } : {}), schedule };
+    // O corpo já enviado vai de novo mesmo com o horário passado: se a resposta se perdeu, a chave a devolve.
+    const repeated = lastSent.current === JSON.stringify(input);
     // O problema do agendamento já está na tela, sob os campos dele.
-    if (Object.keys(problems).length > 0 || problemAt(new Date())) return;
+    if (Object.keys(problems).length > 0 || (!repeated && problemAt(new Date()))) return;
+    lastSent.current = JSON.stringify(input);
 
     busy.current = true;
     setSaving(true);
     setFailure(null);
     try {
-      await onSubmit({ name, description, ...(carry.project ? { projectId: carry.project.id } : {}), ...(agent ? { agent } : {}), schedule });
+      await onSubmit(input);
     } catch (cause) {
       busy.current = false;
       setSaving(false);

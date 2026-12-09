@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { HERMES_OTHER_OWNER_MESSAGE } from "../api-core/requests/hermes-turn-worker";
-import { newUser, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
+import { newUser, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
 /**
  * A execucao agendada com o `MCP_OWNER_USER_ID` definido (ADR 0019 e 0036) pela API em HTTP: o que o Hermes faz pelas
@@ -29,6 +30,38 @@ async function ranOnHermes(userId: string) {
 }
 
 describe("o dono das ferramentas", () => {
+  const routine = { name: "Resumo", description: "Resuma meus e-mails.", schedule: SCHEDULE };
+
+  /** Um pedido comum ao Hermes, ainda na fila dele. */
+  async function askHermes(userId: string): Promise<string> {
+    const response = await api.call("POST", "/api/requests/hermes", userId, {
+      userId, text: "Leia meus e-mails.", clientMessageId: randomUUID(),
+    });
+    expect(response.status, JSON.stringify(response.json)).toBe(202);
+    return response.json.id as string;
+  }
+
+  const createViaMcp = async () =>
+    (await api.call("POST", "/api/requests/scheduled", OWNER, routine, { "x-braid-via": "mcp" })).status;
+
+  test("com o pedido de outra pessoa no Hermes, o MCP não cria tarefa agendada", async () => {
+    await askHermes(OWNER);
+    expect(await createViaMcp()).toBe(201);
+
+    const other = newUser();
+    const requestId = await askHermes(other);
+    expect(await createViaMcp()).toBe(409);
+
+    expect((await api.call("POST", `/api/requests/${requestId}/cancel`, other)).status).toBe(200);
+    expect(await createViaMcp()).toBe(201);
+
+    // Terminado pelo proprio Hermes (e nao cancelado), o pedido tambem deixa de segurar.
+    await askHermes(other);
+    expect(await createViaMcp()).toBe(409);
+    await api.drain();
+    expect(await createViaMcp()).toBe(201);
+  });
+
   test("a execução de outra pessoa falha com o aviso, sem nova tentativa", async () => {
     const { taskId, run } = await ranOnHermes(newUser());
 

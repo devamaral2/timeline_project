@@ -39,7 +39,7 @@
       "name": "chave reaproveitada",
       "status": 422,
       "code": null,
-      "create": "A API recusou alguma entrada. Confira os campos e tente de novo.",
+      "create": "O envio anterior pode ter criado a tarefa. Confira a lista de tarefas antes de tentar de novo.",
       "edit": "A API recusou alguma entrada. Confira os campos e tente de novo."
     },
     {
