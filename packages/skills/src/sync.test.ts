@@ -1,81 +1,29 @@
 import {
   lstatSync,
   mkdirSync,
-  mkdtempSync,
+  readdirSync,
   readFileSync,
   readlinkSync,
-  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runCli } from "./cli";
 import { describeEntry } from "./sync";
+import { createSandbox, type Sandbox } from "./testing/sandbox";
 
-let repo: string;
+let sandbox: Sandbox;
 
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "skills-sync-"));
+  sandbox = createSandbox("sync");
 });
 
 afterEach(() => {
-  rmSync(repo, { recursive: true, force: true });
+  sandbox.remove();
 });
 
-type Result = { code: number; stdout: string; stderr: string };
-
-async function skills(...argv: string[]): Promise<Result> {
-  const output: Result = { code: 0, stdout: "", stderr: "" };
-  output.code = await runCli(argv, {
-    cwd: repo,
-    stdout: (text) => {
-      output.stdout += text;
-    },
-    stderr: (text) => {
-      output.stderr += text;
-    },
-  });
-  return output;
-}
-
-function definition(name: string, description = `Descrição de ${name}.`): string {
-  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`;
-}
-
-function writeSkill(
-  name: string,
-  options: { skillMarkdown?: string; metadata?: boolean; directory?: string } = {},
-): void {
-  const directory = join(repo, options.directory ?? ".agents/skills", name);
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(join(directory, "SKILL.md"), options.skillMarkdown ?? definition(name));
-  if (options.metadata !== false) {
-    mkdirSync(join(directory, "agents"), { recursive: true });
-    writeFileSync(
-      join(directory, "agents", "openai.yaml"),
-      `interface:\n  display_name: "${name}"\n  short_description: "Skill ${name} do repositório"\n  default_prompt: "Use $${name} para a tarefa"\n`,
-    );
-  }
-}
-
-function writeJson(path: string, value: unknown): void {
-  mkdirSync(join(repo, path, ".."), { recursive: true });
-  writeFileSync(join(repo, path), `${JSON.stringify(value, null, 2)}\n`);
-}
-
-/** Desliga skills para o Claude sem passar pelo CLI: o contrato é só um arquivo. */
-function contract(assignments: Record<string, Record<string, boolean>>): void {
-  writeJson(".agents/skills.distribution.json", {
-    version: 1,
-    defaults: { claude: true, codex: true, pi: true },
-    assignments,
-  });
-}
-
-const claudeSkills = () => join(repo, ".claude", "skills");
+const claudeSkills = () => join(sandbox.root, ".claude", "skills");
 const entry = (name: string) => join(claudeSkills(), name);
 const manifestPath = () => join(claudeSkills(), ".skills-sync.json");
 
@@ -116,10 +64,10 @@ function onDisk(): Record<string, string> {
 
 describe("skills sync", () => {
   it("creates a relative link for each declared skill and records it in the manifest", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -142,13 +90,13 @@ describe("skills sync", () => {
   });
 
   it("does not change anything on a second run", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    await skills("sync");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    await sandbox.cli("sync");
     const diskBefore = onDisk();
     const manifestBefore = readFileSync(manifestPath(), "utf8");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -161,11 +109,11 @@ describe("skills sync", () => {
 
 describe("skills sync: o que a distribuição declara", () => {
   it("links only the skills the distribution enables for claude", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    contract({ beta: { claude: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { claude: false } });
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(onDisk()).toEqual({ alfa: "link -> ../../.agents/skills/alfa" });
@@ -173,12 +121,12 @@ describe("skills sync: o que a distribuição declara", () => {
   });
 
   it("removes the link it created when the skill leaves the declared set", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    await skills("sync");
-    contract({ beta: { claude: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    await sandbox.cli("sync");
+    sandbox.writeContract({ beta: { claude: false } });
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("1 removido");
@@ -187,13 +135,13 @@ describe("skills sync: o que a distribuição declara", () => {
   });
 
   it("forgets a recorded link that is already gone from the disk", async () => {
-    writeSkill("alfa");
-    await skills("sync");
+    sandbox.writeSkill("alfa");
+    await sandbox.cli("sync");
     rmSync(entry("alfa"));
-    await skills("sync");
+    await sandbox.cli("sync");
     const manifestBefore = readFileSync(manifestPath(), "utf8");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("0 removidos");
@@ -208,10 +156,10 @@ describe("skills sync: o que ele não criou", () => {
   }
 
   it("preserves and reports a link it did not create", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     linkSomewhere("fantasma", "../../.agents/skills/alfa");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("preservado");
@@ -219,7 +167,7 @@ describe("skills sync: o que ele não criou", () => {
     expect(readlinkSync(entry("fantasma"))).toBe("../../.agents/skills/alfa");
     expect(Object.keys(manifest().links)).toEqual(["alfa"]);
 
-    const second = await skills("sync");
+    const second = await sandbox.cli("sync");
 
     expect(second.code).toBe(0);
     expect(second.stdout).toContain("preservado");
@@ -227,12 +175,12 @@ describe("skills sync: o que ele não criou", () => {
   });
 
   it("preserves and reports an unknown directory and an unknown file", async () => {
-    writeSkill("alfa");
-    writeSkill("manual", { directory: ".claude/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("manual", { directory: ".claude/skills" });
     mkdirSync(claudeSkills(), { recursive: true });
     writeFileSync(entry("notas.txt"), "anotações de alguém\n");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("manual");
@@ -248,11 +196,11 @@ describe("skills sync: o que ele não criou", () => {
   });
 
   it("reports a conflict instead of replacing what occupies a declared skill", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    writeSkill("alfa", { directory: ".claude/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeSkill("alfa", { directory: ".claude/skills" });
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toContain("conflito");
@@ -263,13 +211,13 @@ describe("skills sync: o que ele não criou", () => {
   });
 
   it("reports a conflict when someone repointed a link it created", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    await skills("sync");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    await sandbox.cli("sync");
     rmSync(entry("alfa"));
     linkSomewhere("alfa", "../../.agents/skills/beta");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toContain("conflito");
@@ -279,13 +227,13 @@ describe("skills sync: o que ele não criou", () => {
   });
 
   it("preserves a repointed link when the skill is no longer declared", async () => {
-    writeSkill("alfa");
-    await skills("sync");
+    sandbox.writeSkill("alfa");
+    await sandbox.cli("sync");
     rmSync(entry("alfa"));
     linkSomewhere("alfa", "../../.agents/skills/beta");
-    contract({ alfa: { claude: false } });
+    sandbox.writeContract({ alfa: { claude: false } });
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("preservado");
@@ -296,25 +244,25 @@ describe("skills sync: o que ele não criou", () => {
 
 describe("skills sync: guardas", () => {
   it("refuses to work when .claude/skills is a symbolic link", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, "fora", "skills"), { recursive: true });
-    mkdirSync(join(repo, ".claude"), { recursive: true });
-    symlinkSync(join(repo, "fora", "skills"), claudeSkills(), "dir");
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, "fora", "skills"), { recursive: true });
+    mkdirSync(join(sandbox.root, ".claude"), { recursive: true });
+    symlinkSync(join(sandbox.root, "fora", "skills"), claudeSkills(), "dir");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(".claude/skills");
     expect(result.stderr).toContain("link");
-    expect(readdirSync(join(repo, "fora", "skills"))).toEqual([]);
+    expect(readdirSync(join(sandbox.root, "fora", "skills"))).toEqual([]);
   });
 
   it("refuses to work when .claude/skills is a file", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".claude"), { recursive: true });
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".claude"), { recursive: true });
     writeFileSync(claudeSkills(), "não sou um diretório\n");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("arquivo");
@@ -322,12 +270,12 @@ describe("skills sync: guardas", () => {
   });
 
   it("refuses a manifest it cannot parse, without removing anything", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    await skills("sync");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    await sandbox.cli("sync");
     writeFileSync(manifestPath(), "{ isso não é json\n");
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(".skills-sync.json");
@@ -337,11 +285,11 @@ describe("skills sync: guardas", () => {
   });
 
   it("refuses a manifest from another version", async () => {
-    writeSkill("alfa");
-    await skills("sync");
-    writeJson(".claude/skills/.skills-sync.json", { version: 2, links: {} });
+    sandbox.writeSkill("alfa");
+    await sandbox.cli("sync");
+    sandbox.writeJson(".claude/skills/.skills-sync.json", { version: 2, links: {} });
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("versão 2");
@@ -351,10 +299,10 @@ describe("skills sync: guardas", () => {
 
 describe("skills sync: simulação e contrato", () => {
   it("writes nothing with --dry-run and lists what it would do", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
 
-    const result = await skills("sync", "--dry-run");
+    const result = await sandbox.cli("sync", "--dry-run");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -366,12 +314,12 @@ describe("skills sync: simulação e contrato", () => {
   });
 
   it("previews removals with --dry-run without touching the links", async () => {
-    writeSkill("alfa");
-    await skills("sync");
+    sandbox.writeSkill("alfa");
+    await sandbox.cli("sync");
     const manifestBefore = readFileSync(manifestPath(), "utf8");
-    contract({ alfa: { claude: false } });
+    sandbox.writeContract({ alfa: { claude: false } });
 
-    const result = await skills("sync", "--dry-run");
+    const result = await sandbox.cli("sync", "--dry-run");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("1 removeria");
@@ -380,10 +328,10 @@ describe("skills sync: simulação e contrato", () => {
   });
 
   it("prints the run as JSON with the stable contract", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
 
-    const result = await skills("sync", "--json");
+    const result = await sandbox.cli("sync", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -415,9 +363,9 @@ describe("skills sync: simulação e contrato", () => {
   });
 
   it("rejects unknown arguments", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("sync", "--force");
+    const result = await sandbox.cli("sync", "--force");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("Argumento desconhecido: --force");
@@ -426,9 +374,9 @@ describe("skills sync: simulação e contrato", () => {
   });
 
   it("does nothing when no skill is declared", async () => {
-    mkdirSync(join(repo, ".agents", "skills"), { recursive: true });
+    mkdirSync(join(sandbox.root, ".agents", "skills"), { recursive: true });
 
-    const result = await skills("sync");
+    const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("0 criados");
@@ -436,13 +384,13 @@ describe("skills sync: simulação e contrato", () => {
   });
 
   it("leaves the claude context with nothing out of sync", async () => {
-    writeSkill("alfa");
-    writeSkill("beta", { metadata: false });
-    writeSkill("gama");
-    contract({ gama: { claude: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta", { metadata: false });
+    sandbox.writeSkill("gama");
+    sandbox.writeContract({ gama: { claude: false } });
 
-    const synced = await skills("sync");
-    const context = await skills("context", "--provider", "claude", "--json");
+    const synced = await sandbox.cli("sync");
+    const context = await sandbox.cli("context", "--provider", "claude", "--json");
 
     expect(synced.code).toBe(0);
     expect(context.code).toBe(0);
@@ -458,18 +406,18 @@ describe("skills sync: simulação e contrato", () => {
 
 describe("describeEntry", () => {
   it("diz o tipo da entrada, que é o que quem decide usa — nunca a mensagem localizada", () => {
-    mkdirSync(join(repo, "diretorio"), { recursive: true });
-    writeFileSync(join(repo, "arquivo"), "x\n");
-    symlinkSync("arquivo", join(repo, "link"));
+    mkdirSync(join(sandbox.root, "diretorio"), { recursive: true });
+    writeFileSync(join(sandbox.root, "arquivo"), "x\n");
+    symlinkSync("arquivo", join(sandbox.root, "link"));
 
-    expect(describeEntry(join(repo, "ausente"))).toEqual({ kind: "absent" });
-    expect(describeEntry(join(repo, "link"))).toEqual({ kind: "link", target: "arquivo" });
-    expect(describeEntry(join(repo, "diretorio"))).toEqual({
+    expect(describeEntry(join(sandbox.root, "ausente"))).toEqual({ kind: "absent" });
+    expect(describeEntry(join(sandbox.root, "link"))).toEqual({ kind: "link", target: "arquivo" });
+    expect(describeEntry(join(sandbox.root, "diretorio"))).toEqual({
       kind: "other",
       type: "directory",
       detail: "diretório",
     });
-    expect(describeEntry(join(repo, "arquivo"))).toEqual({
+    expect(describeEntry(join(sandbox.root, "arquivo"))).toEqual({
       kind: "other",
       type: "file",
       detail: "arquivo",

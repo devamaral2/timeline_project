@@ -1,5 +1,4 @@
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
-import type { Stats } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Finding } from "./doctor";
 import {
@@ -11,6 +10,7 @@ import {
   type SkillEntry,
   type SkillProblem,
 } from "./inventory";
+import { isText, lstatOrNull } from "./util";
 import { isYamlObject, parseYamlLite } from "./yaml-lite";
 
 /**
@@ -29,7 +29,7 @@ const SHORT_DESCRIPTION = { min: 25, max: 64 } as const;
 export function readSkillFindings(cwd: string): Finding[] {
   const skillsRoot = join(cwd, SKILLS_DIRECTORY);
   const findings: Finding[] = [];
-  const root = describe(skillsRoot);
+  const root = lstatOrNull(skillsRoot);
 
   if (root?.isSymbolicLink() === true) {
     findings.push({
@@ -105,7 +105,7 @@ function entryFindings(cwd: string, entry: SkillEntry): Finding[] {
     });
   }
 
-  const skillFile = describe(join(directory, SKILL_FILE));
+  const skillFile = lstatOrNull(join(directory, SKILL_FILE));
   if (skillFile?.isSymbolicLink() === true) {
     findings.push({
       scope: "skill",
@@ -118,7 +118,7 @@ function entryFindings(cwd: string, entry: SkillEntry): Finding[] {
   const metadata = join(directory, METADATA_FILE);
   if (entry.problems.includes("metadata-missing")) {
     // Já mapeado por `problemFinding`; nada a acrescentar.
-  } else if (describe(metadata) === null) {
+  } else if (lstatOrNull(metadata) === null) {
     // Sem `SKILL.md`, o inventário nem chega a olhar o metadado; a falta continua sendo um achado.
     findings.push(problemFinding(entry.name, "metadata-missing"));
   } else {
@@ -160,7 +160,7 @@ function metadataFindings(name: string, path: string): Finding[] {
     detail,
   });
 
-  const stats = describe(path);
+  const stats = lstatOrNull(path);
   if (stats === null || !stats.isFile()) {
     return [finding(`${METADATA_FILE} não é um arquivo`)];
   }
@@ -201,14 +201,3 @@ function metadataFindings(name: string, path: string): Finding[] {
   return findings;
 }
 
-function isText(value: unknown): boolean {
-  return typeof value === "string" && value.trim() !== "";
-}
-
-function describe(path: string): Stats | null {
-  try {
-    return lstatSync(path);
-  } catch {
-    return null;
-  }
-}

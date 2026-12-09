@@ -1,66 +1,23 @@
-import {
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  readlinkSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runCli } from "./cli";
+import type { DoctorReport } from "./doctor";
 import { declaredSkills } from "./sync";
+import { createSandbox, definition, type Result, type Sandbox } from "./testing/sandbox";
 
-let repo: string;
+let sandbox: Sandbox;
 
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "skills-doctor-"));
+  sandbox = createSandbox("doctor");
 });
 
 afterEach(() => {
-  rmSync(repo, { recursive: true, force: true });
+  sandbox.remove();
 });
 
-type Result = { code: number; stdout: string; stderr: string };
-
-async function cli(...argv: string[]): Promise<Result> {
-  const output: Result = { code: 0, stdout: "", stderr: "" };
-  output.code = await runCli(argv, {
-    cwd: repo,
-    stdout: (text) => {
-      output.stdout += text;
-    },
-    stderr: (text) => {
-      output.stderr += text;
-    },
-  });
-  return output;
-}
-
+/** O CLI com o comando `doctor`: o resto da suíte só conhece este atalho. */
 async function doctor(...argv: string[]): Promise<Result> {
-  return cli("doctor", ...argv);
-}
-
-const skills = cli;
-
-interface DoctorFinding {
-  code: string;
-  scope: string;
-  target: string;
-  detail: string;
-}
-
-interface DoctorReport {
-  version: number;
-  root: string;
-  check: boolean;
-  ok: boolean;
-  counts: Record<string, number>;
-  findings: DoctorFinding[];
+  return sandbox.cli("doctor", ...argv);
 }
 
 function report(result: Result): DoctorReport {
@@ -69,10 +26,6 @@ function report(result: Result): DoctorReport {
 
 function codes(result: Result): string[] {
   return report(result).findings.map((finding) => finding.code);
-}
-
-function definition(name: string, description = `Descrição de ${name}.`): string {
-  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`;
 }
 
 function metadataText(
@@ -103,36 +56,8 @@ function metadataText(
   return `${lines.join("\n")}\n`;
 }
 
-function writeSkill(
-  name: string,
-  options: {
-    skillMarkdown?: string;
-    metadata?: boolean | string;
-    directory?: string;
-  } = {},
-): void {
-  const root = join(repo, ".agents", "skills", options.directory ?? name);
-  mkdirSync(root, { recursive: true });
-  writeFileSync(join(root, "SKILL.md"), options.skillMarkdown ?? definition(name));
-  if (options.metadata !== false) {
-    mkdirSync(join(root, "agents"), { recursive: true });
-    writeFileSync(
-      join(root, "agents", "openai.yaml"),
-      typeof options.metadata === "string" ? options.metadata : metadataText(name),
-    );
-  }
-}
-
-function writeDistribution(assignments: Record<string, Record<string, boolean>>): void {
-  mkdirSync(join(repo, ".agents"), { recursive: true });
-  writeFileSync(
-    join(repo, ".agents", "skills.distribution.json"),
-    `${JSON.stringify({ version: 1, defaults: { claude: true, codex: true, pi: true }, assignments }, null, 2)}\n`,
-  );
-}
-
 function writeClaudeLink(name: string, target = `../../.agents/skills/${name}`): void {
-  const directory = join(repo, ".claude", "skills");
+  const directory = join(sandbox.root, ".claude", "skills");
   mkdirSync(directory, { recursive: true });
   symlinkSync(target, join(directory, name), "dir");
 }
@@ -144,13 +69,13 @@ function writeClaudeLink(name: string, target = `../../.agents/skills/${name}`):
  * corretamente. Os testes de drift escolhem o disco à mão e não chamam este helper.
  */
 function materializeClaude(): void {
-  for (const name of declaredSkills(repo)) {
+  for (const name of declaredSkills(sandbox.root)) {
     writeClaudeLink(name);
   }
 }
 
 function writeSyncManifest(links: Record<string, string>): void {
-  const directory = join(repo, ".claude", "skills");
+  const directory = join(sandbox.root, ".claude", "skills");
   mkdirSync(directory, { recursive: true });
   writeFileSync(
     join(directory, ".skills-sync.json"),
@@ -159,45 +84,26 @@ function writeSyncManifest(links: Record<string, string>): void {
 }
 
 function writePiSettings(value: unknown): void {
-  mkdirSync(join(repo, ".pi"), { recursive: true });
-  writeFileSync(join(repo, ".pi", "settings.json"), `${JSON.stringify(value, null, 2)}\n`);
+  mkdirSync(join(sandbox.root, ".pi"), { recursive: true });
+  writeFileSync(join(sandbox.root, ".pi", "settings.json"), `${JSON.stringify(value, null, 2)}\n`);
 }
 
 function writeMcpCatalog(file: string, text: string): void {
-  const path = join(repo, ".agents", "mcp", file);
+  const path = join(sandbox.root, ".agents", "mcp", file);
   mkdirSync(join(path, ".."), { recursive: true });
   writeFileSync(path, text);
 }
 
 function writePlugins(files: Record<string, string>): void {
-  mkdirSync(join(repo, ".agents", "plugins"), { recursive: true });
+  mkdirSync(join(sandbox.root, ".agents", "plugins"), { recursive: true });
   for (const [name, text] of Object.entries(files)) {
-    writeFileSync(join(repo, ".agents", "plugins", name), text);
+    writeFileSync(join(sandbox.root, ".agents", "plugins", name), text);
   }
-}
-
-/** O conteúdo do repositório de mentira: caminho, tipo e o que ele aponta/contém. */
-function snapshot(directory = repo): string[] {
-  const entries: string[] = [];
-  for (const name of readdirSync(directory).sort()) {
-    const path = join(directory, name);
-    const stats = lstatSync(path);
-    const label = relative(repo, path);
-    if (stats.isSymbolicLink()) {
-      entries.push(`${label} -> ${readlinkSync(path)}`);
-    } else if (stats.isDirectory()) {
-      entries.push(`${label}/`);
-      entries.push(...snapshot(path));
-    } else {
-      entries.push(`${label}: ${readFileSync(path, "utf8")}`);
-    }
-  }
-  return entries;
 }
 
 describe("doctor", () => {
   it("responde que está tudo coerente num repositório sem achados", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
     materializeClaude();
 
@@ -211,7 +117,7 @@ describe("doctor", () => {
   });
 
   it("recusa argumento desconhecido com o uso do comando", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
     const result = await doctor("--corrigir");
 
@@ -222,9 +128,9 @@ describe("doctor", () => {
   });
 
   it("relata skill sem SKILL.md, frontmatter quebrado e nome divergente", async () => {
-    mkdirSync(join(repo, ".agents", "skills", "vazia"), { recursive: true });
-    writeSkill("sem-frontmatter", { skillMarkdown: "# sem frontmatter\n" });
-    writeSkill("divergente", {
+    mkdirSync(join(sandbox.root, ".agents", "skills", "vazia"), { recursive: true });
+    sandbox.writeSkill("sem-frontmatter", { skillMarkdown: "# sem frontmatter\n" });
+    sandbox.writeSkill("divergente", {
       skillMarkdown: definition("outro-nome"),
     });
 
@@ -247,15 +153,15 @@ describe("doctor", () => {
   });
 
   it("relata o metadado do Codex ausente e cada campo fora do contrato", async () => {
-    writeSkill("sem-metadado", { metadata: false });
-    writeSkill("sem-display", { metadata: metadataText("sem-display", { display_name: null }) });
-    writeSkill("descr-curta", {
+    sandbox.writeSkill("sem-metadado", { metadata: false });
+    sandbox.writeSkill("sem-display", { metadata: metadataText("sem-display", { display_name: null }) });
+    sandbox.writeSkill("descr-curta", {
       metadata: metadataText("descr-curta", { short_description: "curta" }),
     });
-    writeSkill("sem-prompt", {
+    sandbox.writeSkill("sem-prompt", {
       metadata: metadataText("sem-prompt", { default_prompt: "Use a skill para a tarefa" }),
     });
-    writeSkill("yaml-quebrado", { metadata: "interface:\n  display_name: >\n    x\n" });
+    sandbox.writeSkill("yaml-quebrado", { metadata: "interface:\n  display_name: >\n    x\n" });
 
     materializeClaude();
 
@@ -280,8 +186,8 @@ describe("doctor", () => {
   });
 
   it("relata nome de diretório fora do padrão kebab-case minúsculo", async () => {
-    writeSkill("Alfa", { directory: "Alfa" });
-    writeSkill("com_underline", { directory: "com_underline" });
+    sandbox.writeSkill("Alfa");
+    sandbox.writeSkill("com_underline");
 
     materializeClaude();
 
@@ -295,19 +201,19 @@ describe("doctor", () => {
   });
 
   it("relata a raiz de skills e as skills que são links simbólicos", async () => {
-    mkdirSync(join(repo, "real", "alfa"), { recursive: true });
-    writeFileSync(join(repo, "real", "alfa", "SKILL.md"), definition("alfa"));
-    mkdirSync(join(repo, "real", "alfa", "agents"), { recursive: true });
-    writeFileSync(join(repo, "real", "alfa", "agents", "openai.yaml"), metadataText("alfa"));
-    mkdirSync(join(repo, ".agents", "skills"), { recursive: true });
-    symlinkSync(join("..", "..", "real", "alfa"), join(repo, ".agents", "skills", "alfa"), "dir");
-    writeSkill("beta");
-    writeFileSync(join(repo, "SKILL.real.md"), definition("gama"));
-    writeSkill("gama");
-    rmSync(join(repo, ".agents", "skills", "gama", "SKILL.md"));
+    mkdirSync(join(sandbox.root, "real", "alfa"), { recursive: true });
+    writeFileSync(join(sandbox.root, "real", "alfa", "SKILL.md"), definition("alfa"));
+    mkdirSync(join(sandbox.root, "real", "alfa", "agents"), { recursive: true });
+    writeFileSync(join(sandbox.root, "real", "alfa", "agents", "openai.yaml"), metadataText("alfa"));
+    mkdirSync(join(sandbox.root, ".agents", "skills"), { recursive: true });
+    symlinkSync(join("..", "..", "real", "alfa"), join(sandbox.root, ".agents", "skills", "alfa"), "dir");
+    sandbox.writeSkill("beta");
+    writeFileSync(join(sandbox.root, "SKILL.real.md"), definition("gama"));
+    sandbox.writeSkill("gama");
+    rmSync(join(sandbox.root, ".agents", "skills", "gama", "SKILL.md"));
     symlinkSync(
       join("..", "..", "..", "SKILL.real.md"),
-      join(repo, ".agents", "skills", "gama", "SKILL.md"),
+      join(sandbox.root, ".agents", "skills", "gama", "SKILL.md"),
     );
 
     materializeClaude();
@@ -331,9 +237,9 @@ describe("doctor", () => {
   });
 
   it("relata a raiz de skills não canônica e a ausência de skills", async () => {
-    mkdirSync(join(repo, "real"), { recursive: true });
-    mkdirSync(join(repo, ".agents"), { recursive: true });
-    symlinkSync(join("..", "real"), join(repo, ".agents", "skills"), "dir");
+    mkdirSync(join(sandbox.root, "real"), { recursive: true });
+    mkdirSync(join(sandbox.root, ".agents"), { recursive: true });
+    symlinkSync(join("..", "real"), join(sandbox.root, ".agents", "skills"), "dir");
 
     const symlinked = await doctor("--json");
 
@@ -342,8 +248,8 @@ describe("doctor", () => {
       ".agents/skills não é um diretório real: é um link simbólico",
     );
 
-    rmSync(join(repo, ".agents", "skills"));
-    mkdirSync(join(repo, ".agents", "skills"));
+    rmSync(join(sandbox.root, ".agents", "skills"));
+    mkdirSync(join(sandbox.root, ".agents", "skills"));
 
     const empty = await doctor("--json");
 
@@ -352,7 +258,7 @@ describe("doctor", () => {
   });
 
   it("só falha com --check: sem ele o relatório é informativo", async () => {
-    writeSkill("sem-metadado", { metadata: false });
+    sandbox.writeSkill("sem-metadado", { metadata: false });
 
     const reportOnly = await doctor();
     const checked = await doctor("--check");
@@ -376,9 +282,9 @@ describe("doctor", () => {
   });
 
   it("relata colisão de nome com uma skill de projeto do Pi", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".pi", "skills", "alfa"), { recursive: true });
-    writeFileSync(join(repo, ".pi", "skills", "alfa", "SKILL.md"), definition("alfa"));
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".pi", "skills", "alfa"), { recursive: true });
+    writeFileSync(join(sandbox.root, ".pi", "skills", "alfa", "SKILL.md"), definition("alfa"));
 
     materializeClaude();
 
@@ -396,8 +302,8 @@ describe("doctor", () => {
   });
 
   it("relata o contrato de distribuição inválido em vez de desistir do relatório", async () => {
-    writeSkill("alfa");
-    writeFileSync(join(repo, ".agents", "skills.distribution.json"), "{nao é json}\n");
+    sandbox.writeSkill("alfa");
+    writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), "{nao é json}\n");
 
     const result = await doctor("--json");
 
@@ -409,8 +315,8 @@ describe("doctor", () => {
 
 describe("doctor: drift da distribuição", () => {
   it("relata o .claude/skills ausente num clone que nunca rodou o sync", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
 
     const result = await doctor("--check", "--json");
 
@@ -427,8 +333,8 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("não relata o diretório ausente quando nada está declarado para o claude", async () => {
-    writeSkill("alfa");
-    writeDistribution({ alfa: { claude: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeContract({ alfa: { claude: false } });
 
     const result = await doctor("--json");
 
@@ -436,10 +342,10 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("para de reclamar depois que o sync materializa o diretório", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
     const before = await doctor("--check", "--json");
-    const synced = await skills("sync");
+    const synced = await sandbox.cli("sync");
     const after = await doctor("--check", "--json");
 
     expect(before.code).toBe(1);
@@ -449,8 +355,8 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata a skill declarada que não está materializada no .claude/skills", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     writeClaudeLink("beta");
 
     const result = await doctor("--json");
@@ -466,9 +372,9 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata o que está no disco e fora do conjunto declarado, com o motivo", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    writeDistribution({ beta: { claude: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { claude: false } });
     writeClaudeLink("alfa");
     writeClaudeLink("beta");
     writeClaudeLink("manual");
@@ -492,8 +398,8 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata o link que existe mas não aponta para a skill canônica", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     writeClaudeLink("alfa");
     writeClaudeLink("beta", "../../.agents/skills/alfa");
 
@@ -510,8 +416,8 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata o manifesto que registra um link que o disco não confirma", async () => {
-    writeSkill("alfa");
-    writeSkill("gama");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("gama");
     writeClaudeLink("alfa");
     writeClaudeLink("gama");
     writeSyncManifest({
@@ -540,18 +446,18 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata o manifesto ilegível e o .claude/skills que não é diretório", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeSyncManifest({});
-    writeFileSync(join(repo, ".claude", "skills", ".skills-sync.json"), "{quebrado}\n");
+    writeFileSync(join(sandbox.root, ".claude", "skills", ".skills-sync.json"), "{quebrado}\n");
 
     const broken = await doctor("--json");
 
     expect(codes(broken)).toEqual(["claude-drift-faltando", "claude-drift-manifesto"]);
     expect(report(broken).findings[1]?.detail).toContain(".skills-sync.json não é JSON válido");
 
-    rmSync(join(repo, ".claude", "skills"), { recursive: true, force: true });
-    mkdirSync(join(repo, ".claude"), { recursive: true });
-    writeFileSync(join(repo, ".claude", "skills"), "não é diretório\n");
+    rmSync(join(sandbox.root, ".claude", "skills"), { recursive: true, force: true });
+    mkdirSync(join(sandbox.root, ".claude"), { recursive: true });
+    writeFileSync(join(sandbox.root, ".claude", "skills"), "não é diretório\n");
 
     const file = await doctor("--json");
 
@@ -562,9 +468,9 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata a skill desligada para o pi que não virou padrão no settings", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    writeDistribution({ beta: { pi: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { pi: false } });
 
     materializeClaude();
 
@@ -581,8 +487,8 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("não reclama do padrão do pi que a distribuição pede", async () => {
-    writeSkill("beta");
-    writeDistribution({ beta: { pi: false } });
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { pi: false } });
     writePiSettings({ skills: ["!bug-*", "!beta"] });
 
     materializeClaude();
@@ -593,10 +499,10 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata o padrão do pi que sobra e o que reativa a skill desligada", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    writeSkill("gama");
-    writeDistribution({ beta: { pi: false }, gama: { pi: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeSkill("gama");
+    sandbox.writeContract({ beta: { pi: false }, gama: { pi: false } });
     writePiSettings({ skills: ["!alfa", "!beta", "!gama", "+skills/gama"] });
 
     materializeClaude();
@@ -621,10 +527,10 @@ describe("doctor: drift da distribuição", () => {
   });
 
   it("relata settings do pi ilegível ou que é um link", async () => {
-    writeSkill("beta");
-    writeDistribution({ beta: { pi: false } });
-    mkdirSync(join(repo, ".pi"), { recursive: true });
-    writeFileSync(join(repo, ".pi", "settings.json"), "{quebrado}\n");
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { pi: false } });
+    mkdirSync(join(sandbox.root, ".pi"), { recursive: true });
+    writeFileSync(join(sandbox.root, ".pi", "settings.json"), "{quebrado}\n");
 
     materializeClaude();
     const broken = await doctor("--json");
@@ -632,9 +538,9 @@ describe("doctor: drift da distribuição", () => {
     expect(codes(broken)).toEqual(["pi-settings-invalido"]);
     expect(report(broken).findings[0]?.detail).toContain(".pi/settings.json não é JSON válido");
 
-    rmSync(join(repo, ".pi", "settings.json"));
-    writeFileSync(join(repo, "settings.real.json"), "{}\n");
-    symlinkSync(join("..", "settings.real.json"), join(repo, ".pi", "settings.json"));
+    rmSync(join(sandbox.root, ".pi", "settings.json"));
+    writeFileSync(join(sandbox.root, "settings.real.json"), "{}\n");
+    symlinkSync(join("..", "settings.real.json"), join(sandbox.root, ".pi", "settings.json"));
 
     const link = await doctor("--json");
 
@@ -645,10 +551,10 @@ describe("doctor: drift da distribuição", () => {
 
 describe("doctor: somente leitura", () => {
   it("não escreve nada no disco, nem com achados de todas as áreas", async () => {
-    writeSkill("alfa");
-    writeSkill("sem-metadado", { metadata: false });
-    writeSkill("beta");
-    writeDistribution({ beta: { claude: false, pi: false } });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("sem-metadado", { metadata: false });
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { claude: false, pi: false } });
     writeClaudeLink("beta");
     writeMcpCatalog(
       "examples/server.example.yaml",
@@ -661,10 +567,10 @@ describe("doctor: somente leitura", () => {
         "name: linear\nauth:\n  source: external-connector\n  token: never-committed\npermissions: [issues:read-write]\n",
     });
 
-    const before = snapshot();
+    const before = sandbox.snapshot();
     const checked = await doctor("--check", "--json");
     const consulted = await doctor("--check", "--json");
-    const after = snapshot();
+    const after = sandbox.snapshot();
 
     expect(checked.code).toBe(1);
     expect(report(checked).findings.length).toBeGreaterThan(0);
@@ -673,8 +579,8 @@ describe("doctor: somente leitura", () => {
   });
 
   it("diz, em modo humano, que o doctor só diagnostica", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     writeClaudeLink("beta");
 
     const result = await doctor();
@@ -705,7 +611,7 @@ describe("doctor: catálogo de MCP", () => {
   ].join("\n");
 
   it("aceita um catálogo no formato documentado, com referências por ambiente", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeMcpCatalog("examples/server.example.yaml", catalog(validServers));
 
     materializeClaude();
@@ -717,7 +623,7 @@ describe("doctor: catálogo de MCP", () => {
 
   it("ignora catálogo de diretório local, onde mora credencial de verdade", async () => {
     const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeMcpCatalog("examples/server.example.yaml", catalog(validServers));
     writeMcpCatalog(
       "local/servers.yaml",
@@ -735,7 +641,7 @@ describe("doctor: catálogo de MCP", () => {
   });
 
   it("relata servidor sem transporte, sem endpoint e com transporte desconhecido", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeMcpCatalog(
       "servers.yaml",
       catalog(
@@ -787,7 +693,7 @@ describe("doctor: catálogo de MCP", () => {
 
   it("relata valor literal onde deveria haver referência, sem imprimir o valor", async () => {
     const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeMcpCatalog(
       "examples/server.example.yaml",
       catalog(
@@ -833,7 +739,7 @@ describe("doctor: catálogo de MCP", () => {
   });
 
   it("relata catálogo que não é YAML, que não é objeto e que fala outra versão", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeMcpCatalog("quebrado.yaml", "servers: [\n");
     writeMcpCatalog("lista.yaml", "- a\n- b\n");
     writeMcpCatalog("versao.yaml", "schemaVersion: 2\nservers: {}\n");
@@ -867,7 +773,7 @@ describe("doctor: manifesto de plugins", () => {
   ].join("\n");
 
   it("aceita o manifesto e o exemplo sanitizado do plugin", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writePlugins({
       "manifest.yaml": manifest(
         [
@@ -889,7 +795,7 @@ describe("doctor: manifesto de plugins", () => {
   });
 
   it("relata exemplo ausente, exemplo órfão e divergências do exemplo", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writePlugins({
       "manifest.yaml": manifest(
         [
@@ -960,7 +866,7 @@ describe("doctor: manifesto de plugins", () => {
 
   it("relata credencial literal no exemplo sem imprimir o valor", async () => {
     const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writePlugins({
       "manifest.yaml": manifest(
         [
@@ -993,7 +899,7 @@ describe("doctor: manifesto de plugins", () => {
   });
 
   it("relata o exemplo referenciado que não é YAML de objeto", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writePlugins({
       "manifest.yaml": manifest(
         [
@@ -1017,7 +923,7 @@ describe("doctor: manifesto de plugins", () => {
   });
 
   it("relata manifesto que não é YAML, sem schemaVersion e com plugin incompleto", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writePlugins({
       "manifest.yaml": manifest(
         [
@@ -1038,14 +944,14 @@ describe("doctor: manifesto de plugins", () => {
       "incompleto: permissions precisa ser uma lista de textos",
     ]);
 
-    writeFileSync(join(repo, ".agents", "plugins", "manifest.yaml"), "schemaVersion: 1\nplugins: [\n");
+    writeFileSync(join(sandbox.root, ".agents", "plugins", "manifest.yaml"), "schemaVersion: 1\nplugins: [\n");
 
     const broken = await doctor("--json");
 
     expect(codes(broken)).toEqual(["plugin-manifesto-invalido"]);
 
     writeFileSync(
-      join(repo, ".agents", "plugins", "manifest.yaml"),
+      join(sandbox.root, ".agents", "plugins", "manifest.yaml"),
       "schemaVersion: 2\nplugins: {}\n",
     );
 

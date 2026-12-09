@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { isMissingFile } from "./util";
 
 /** O diretório canônico das skills do repositório (ver AGENTS.md, seção "Skills"). */
 export const SKILLS_DIRECTORY = ".agents/skills";
@@ -112,14 +113,6 @@ export function pointsTo(candidate: string, canonical: string): boolean {
   } catch {
     return false;
   }
-}
-
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: string }).code === "ENOENT"
-  );
 }
 
 /**

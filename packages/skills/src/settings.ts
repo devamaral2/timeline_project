@@ -8,6 +8,7 @@ import {
   memberOf,
   parseJsonText,
 } from "./json-text";
+import { isMissingFile, reason } from "./util";
 
 /**
  * O settings de projeto do Pi: `.pi/settings.json`. Duas coisas moram aqui.
@@ -255,14 +256,4 @@ function memberIndentOf(text: string, root: JsonObjectText): string {
 
 function unique(values: readonly string[]): string[] {
   return [...new Set(values)];
-}
-
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && (error as { code?: string }).code === "ENOENT"
-  );
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

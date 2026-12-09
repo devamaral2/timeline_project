@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isMissingFile, reason } from "./util";
 
 /**
  * A distribuição declarada das skills: `.agents/skills.distribution.json`, versão 1.
@@ -231,14 +232,4 @@ function sortNested(
     sorted[key] = sortKeys(record[key]);
   }
   return sorted;
-}
-
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && (error as { code?: string }).code === "ENOENT"
-  );
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

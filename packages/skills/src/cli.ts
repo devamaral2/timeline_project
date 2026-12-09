@@ -4,26 +4,26 @@ import {
   type ContextReason,
   type ContextReport,
   type ContextSkill,
-  readContext,
   type ProviderContext,
+  readContext,
 } from "./context";
 import {
   acceptsDistribution,
-  type Distribution,
-  decide,
   DISTRIBUTION_FILE,
   DISTRIBUTION_PROVIDERS,
   DISTRIBUTION_VERSION,
+  type Distribution,
+  decide,
   effective,
   isProvider,
-  type Provider,
   PROVIDERS,
+  type Provider,
   readDistribution,
   writeDistribution,
 } from "./distribution";
 import { type DoctorReport, FINDING_SCOPES, readDoctorReport } from "./doctor";
 import { readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
-import { type SyncReport, linkTarget, syncSkills } from "./sync";
+import { linkTarget, type SyncReport, syncSkills } from "./sync";
 
 export interface CliContext {
   /** Diretório do checkout; tudo é lido daqui para baixo. */

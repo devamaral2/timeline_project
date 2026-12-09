@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import {
   lstatSync,
   mkdirSync,
@@ -8,7 +9,6 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import type { Stats } from "node:fs";
 import { join } from "node:path";
 import { effective, readDistribution } from "./distribution";
 import { readInventory, SKILL_FILE, SKILLS_DIRECTORY } from "./inventory";
@@ -19,6 +19,7 @@ import {
   planPiPatterns,
   readPiSettingsText,
 } from "./settings";
+import { isMissingFile, reason } from "./util";
 
 /**
  * A materialização da distribuição declarada, sem copiar diretório nenhum: cada provider
@@ -554,16 +555,4 @@ function parseManifest(raw: unknown): SyncManifest {
       typeof document.provider === "string" ? document.provider : SYNC_PROVIDER,
     links,
   };
-}
-
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: string }).code === "ENOENT"
-  );
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -1,17 +1,17 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { discoveredSkillNames, pointsTo, readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
 import {
-  type Distribution,
   DISTRIBUTION_FILE,
   DISTRIBUTION_PROVIDERS,
+  type Distribution,
   effective,
-  type Provider,
   PROVIDERS,
+  type Provider,
   readDistribution,
 } from "./distribution";
+import { discoveredSkillNames, pointsTo, readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
 import { isEnabledByOverrides } from "./patterns";
-import { PI_PROJECT_SETTINGS, readPiProjectSettings, type PiProjectSettings } from "./settings";
+import { PI_PROJECT_SETTINGS, type PiProjectSettings, readPiProjectSettings } from "./settings";
 import { declaredSkills, SYNC_DIRECTORY } from "./sync";
 
 /**

@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, readdirSync, readFileSync, type Stats } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { Finding } from "./doctor";
+import { isText, lstatOrNull, posix, reason } from "./util";
 import { isYamlObject, parseYamlLite, type YamlObject, type YamlValue } from "./yaml-lite";
 
 /**
@@ -74,7 +75,7 @@ export function readCatalogFindings(cwd: string): Finding[] {
 function mcpFindings(cwd: string): Finding[] {
   const findings: Finding[] = [];
   for (const file of yamlFiles(cwd, MCP_DIRECTORY)) {
-    const label = toPosix(relative(cwd, join(cwd, MCP_DIRECTORY, file)));
+    const label = posix(relative(cwd, join(cwd, MCP_DIRECTORY, file)));
     const parsed = readYamlFile(join(cwd, MCP_DIRECTORY, file));
     if (!parsed.ok) {
       findings.push({ scope: "mcp", code: "mcp-catalogo-invalido", target: label, detail: parsed.detail });
@@ -177,7 +178,7 @@ function serverFindings(target: string, server: YamlObject): Finding[] {
 
 function pluginFindings(cwd: string): Finding[] {
   const manifestPath = join(cwd, PLUGINS_MANIFEST);
-  if (describe(manifestPath) === null) {
+  if (lstatOrNull(manifestPath) === null) {
     return [];
   }
   const parsed = readYamlFile(manifestPath);
@@ -275,7 +276,7 @@ function exampleFindings(
   manifest: { auth: string; permissions: string[] },
 ): Finding[] {
   const path = join(cwd, PLUGINS_DIRECTORY, file);
-  if (describe(path) === null) {
+  if (lstatOrNull(path) === null) {
     return [
       {
         scope: "plugins",
@@ -428,7 +429,7 @@ function yamlFiles(cwd: string, directory: string, prefix = ""): string[] {
     if (isIgnored(cwd, join(directory, path))) {
       continue;
     }
-    const stats = describe(join(cwd, directory, path));
+    const stats = lstatOrNull(join(cwd, directory, path));
     if (stats?.isDirectory() === true) {
       files.push(...yamlFiles(cwd, directory, path));
       continue;
@@ -458,7 +459,7 @@ function isIgnored(cwd: string, path: string): boolean {
   if (result.status === 1) {
     return false;
   }
-  return toPosix(path).split("/").slice(0, -1).some((segment) => LOCAL_SEGMENTS.has(segment));
+  return posix(path).split("/").slice(0, -1).some((segment) => LOCAL_SEGMENTS.has(segment));
 }
 
 /** Os `*.example.yaml` versionados do diretório de plugins (o que o manifesto deveria referenciar). */
@@ -473,26 +474,8 @@ function exampleFiles(cwd: string): string[] {
   }
 }
 
-function describe(path: string): Stats | null {
-  try {
-    return lstatSync(path);
-  } catch {
-    return null;
-  }
-}
 
 function isBlank(value: YamlValue | undefined): boolean {
   return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
 
-function isText(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
-}
-
-function toPosix(path: string): string {
-  return path.split(sep).join("/");
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

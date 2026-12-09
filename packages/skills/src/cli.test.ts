@@ -1,90 +1,29 @@
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runCli } from "./cli";
+import { createSandbox, definition, type Sandbox } from "./testing/sandbox";
 
-let repo: string;
+let sandbox: Sandbox;
 
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "skills-cli-"));
+  sandbox = createSandbox("cli");
 });
 
 afterEach(() => {
-  rmSync(repo, { recursive: true, force: true });
+  sandbox.remove();
 });
-
-type Result = { code: number; stdout: string; stderr: string };
-
-async function skills(...argv: string[]): Promise<Result> {
-  const output: Result = { code: 0, stdout: "", stderr: "" };
-  output.code = await runCli(argv, {
-    cwd: repo,
-    stdout: (text) => {
-      output.stdout += text;
-    },
-    stderr: (text) => {
-      output.stderr += text;
-    },
-  });
-  return output;
-}
-
-function definition(name: string, description = `Descrição de ${name}.`): string {
-  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`;
-}
-
-function writeSkill(
-  name: string,
-  options: { skillMarkdown?: string; metadata?: boolean } = {},
-): void {
-  const directory = join(repo, ".agents", "skills", name);
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(
-    join(directory, "SKILL.md"),
-    options.skillMarkdown ?? definition(name),
-  );
-  if (options.metadata !== false) {
-    mkdirSync(join(directory, "agents"), { recursive: true });
-    writeFileSync(
-      join(directory, "agents", "openai.yaml"),
-      `interface:\n  display_name: "${name}"\n  short_description: "Skill ${name} do repositório"\n  default_prompt: "Use $${name} para a tarefa"\n`,
-    );
-  }
-}
 
 function sha256(content: string): string {
   return `sha256:${createHash("sha256").update(content).digest("hex")}`;
 }
 
-/** Nome e conteúdo de cada arquivo do diretório, para provar que nada mudou. */
-function snapshot(directory: string): Record<string, string> {
-  const files: Record<string, string> = {};
-  for (const entry of readdirSync(directory, { withFileTypes: true, recursive: true })) {
-    if (!entry.isFile()) {
-      continue;
-    }
-    const path = join(entry.parentPath, entry.name);
-    files[relative(directory, path)] = readFileSync(path, "utf8");
-  }
-  return files;
-}
-
 describe("skills list", () => {
   it("lists a canonical skill with its name, origin and content hash", async () => {
     const skillMarkdown = definition("abrir-app", "Abre a app da worktree já logada.");
-    writeSkill("abrir-app", { skillMarkdown });
+    sandbox.writeSkill("abrir-app", { skillMarkdown });
 
-    const result = await skills("list");
+    const result = await sandbox.cli("list");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -96,10 +35,10 @@ describe("skills list", () => {
   it("prints the whole inventory as JSON, ordered by name", async () => {
     const beta = definition("beta");
     const alfa = definition("alfa");
-    writeSkill("beta", { skillMarkdown: beta });
-    writeSkill("alfa", { skillMarkdown: alfa });
+    sandbox.writeSkill("beta", { skillMarkdown: beta });
+    sandbox.writeSkill("alfa", { skillMarkdown: alfa });
 
-    const result = await skills("list", "--json");
+    const result = await sandbox.cli("list", "--json");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -125,9 +64,9 @@ describe("skills list", () => {
   });
 
   it("reports a skill without agents/openai.yaml instead of dropping it", async () => {
-    writeSkill("sem-metadados", { metadata: false });
+    sandbox.writeSkill("sem-metadados", { metadata: false });
 
-    const result = await skills("list", "--json");
+    const result = await sandbox.cli("list", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout).skills).toEqual([
@@ -142,9 +81,9 @@ describe("skills list", () => {
   });
 
   it("flags a skill whose frontmatter name diverges from its directory", async () => {
-    writeSkill("abraao", { skillMarkdown: definition("abrir-app") });
+    sandbox.writeSkill("abraao", { skillMarkdown: definition("abrir-app") });
 
-    const result = await skills("list", "--json");
+    const result = await sandbox.cli("list", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout).skills[0]).toMatchObject({
@@ -154,9 +93,9 @@ describe("skills list", () => {
   });
 
   it("flags a SKILL.md without frontmatter", async () => {
-    writeSkill("sem-frontmatter", { skillMarkdown: "# Só markdown, sem frontmatter\n" });
+    sandbox.writeSkill("sem-frontmatter", { skillMarkdown: "# Só markdown, sem frontmatter\n" });
 
-    const result = await skills("list", "--json");
+    const result = await sandbox.cli("list", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout).skills[0]).toMatchObject({
@@ -166,10 +105,10 @@ describe("skills list", () => {
   });
 
   it("flags a frontmatter that never closes or misses required keys", async () => {
-    writeSkill("aberta", { skillMarkdown: "---\nname: aberta\ndescription: Sem fim\n" });
-    writeSkill("sem-descricao", { skillMarkdown: "---\nname: sem-descricao\n---\n" });
+    sandbox.writeSkill("aberta", { skillMarkdown: "---\nname: aberta\ndescription: Sem fim\n" });
+    sandbox.writeSkill("sem-descricao", { skillMarkdown: "---\nname: sem-descricao\n---\n" });
 
-    const result = await skills("list", "--json");
+    const result = await sandbox.cli("list", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout).skills).toMatchObject([
@@ -179,10 +118,10 @@ describe("skills list", () => {
   });
 
   it("lists a skill directory without SKILL.md as invalid, without a hash", async () => {
-    writeSkill("orfa");
-    rmSync(join(repo, ".agents/skills/orfa/SKILL.md"));
+    sandbox.writeSkill("orfa");
+    rmSync(join(sandbox.root, ".agents/skills/orfa/SKILL.md"));
 
-    const result = await skills("list", "--json");
+    const result = await sandbox.cli("list", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout).skills).toEqual([
@@ -197,12 +136,12 @@ describe("skills list", () => {
   });
 
   it("shows every reason of a broken skill in the human output", async () => {
-    writeSkill("quebrada", {
+    sandbox.writeSkill("quebrada", {
       skillMarkdown: "---\nname: outra\ndescription: Descrição\n---\n",
       metadata: false,
     });
 
-    const result = await skills("list");
+    const result = await sandbox.cli("list");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -214,9 +153,9 @@ describe("skills list", () => {
 
 describe("skills list: argumentos e erros de leitura", () => {
   it("rejects an unknown flag without printing the inventory", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("list", "--nada");
+    const result = await sandbox.cli("list", "--nada");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
@@ -225,7 +164,7 @@ describe("skills list: argumentos e erros de leitura", () => {
   });
 
   it("rejects an unknown command", async () => {
-    const result = await skills("publicar");
+    const result = await sandbox.cli("publicar");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
@@ -233,26 +172,26 @@ describe("skills list: argumentos e erros de leitura", () => {
   });
 
   it("asks for a command when called with no arguments", async () => {
-    const result = await skills();
+    const result = await sandbox.cli();
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("Uso:");
   });
 
   it("fails with a readable message when .agents/skills does not exist", async () => {
-    const result = await skills("list");
+    const result = await sandbox.cli("list");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("Não encontrei .agents/skills");
-    expect(result.stderr).toContain(repo);
+    expect(result.stderr).toContain(sandbox.root);
   });
 
   it("lists an empty inventory without failing", async () => {
-    mkdirSync(join(repo, ".agents/skills"), { recursive: true });
+    mkdirSync(join(sandbox.root, ".agents/skills"), { recursive: true });
 
-    const human = await skills("list");
-    const json = await skills("list", "--json");
+    const human = await sandbox.cli("list");
+    const json = await sandbox.cli("list", "--json");
 
     expect(human.code).toBe(0);
     expect(human.stdout).toBe("Nenhuma skill em .agents/skills\n");
@@ -261,26 +200,26 @@ describe("skills list: argumentos e erros de leitura", () => {
   });
 
   it("never writes to the checked out repository", async () => {
-    writeSkill("alfa");
-    writeSkill("quebrada", { skillMarkdown: "# sem frontmatter\n", metadata: false });
-    const before = snapshot(repo);
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("quebrada", { skillMarkdown: "# sem frontmatter\n", metadata: false });
+    const before = sandbox.snapshot();
 
-    await skills("list");
-    await skills("list", "--json");
+    await sandbox.cli("list");
+    await sandbox.cli("list", "--json");
 
-    expect(snapshot(repo)).toEqual(before);
+    expect(sandbox.snapshot()).toEqual(before);
   });
 });
 
 describe("skills disable e enable: contrato de distribuição", () => {
   function distribution(): string {
-    return readFileSync(join(repo, ".agents", "skills.distribution.json"), "utf8");
+    return readFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), "utf8");
   }
 
   it("creates the contract with the documented defaults when it does not exist", async () => {
-    writeSkill("abrir-app");
+    sandbox.writeSkill("abrir-app");
 
-    const result = await skills("disable", "abrir-app", "--provider", "claude");
+    const result = await sandbox.cli("disable", "abrir-app", "--provider", "claude");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -293,10 +232,10 @@ describe("skills disable e enable: contrato de distribuição", () => {
   });
 
   it("gives the skill back to the provider default when enable undoes the exception", async () => {
-    writeSkill("abrir-app");
-    await skills("disable", "abrir-app", "--provider", "pi");
+    sandbox.writeSkill("abrir-app");
+    await sandbox.cli("disable", "abrir-app", "--provider", "pi");
 
-    const result = await skills("enable", "abrir-app", "--provider", "pi");
+    const result = await sandbox.cli("enable", "abrir-app", "--provider", "pi");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -305,11 +244,11 @@ describe("skills disable e enable: contrato de distribuição", () => {
   });
 
   it("does not duplicate the entry when the same command runs twice", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    await skills("disable", "alfa", "--provider", "pi");
+    await sandbox.cli("disable", "alfa", "--provider", "pi");
     const afterFirst = distribution();
-    const second = await skills("disable", "alfa", "--provider", "pi");
+    const second = await sandbox.cli("disable", "alfa", "--provider", "pi");
 
     expect(second.code).toBe(0);
     expect(second.stderr).toBe("");
@@ -318,10 +257,10 @@ describe("skills disable e enable: contrato de distribuição", () => {
   });
 
   it("refuses codex, which carries every canonical skill without a distribution", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const disabled = await skills("disable", "alfa", "--provider", "codex");
-    const enabled = await skills("enable", "alfa", "--provider", "codex", "--json");
+    const disabled = await sandbox.cli("disable", "alfa", "--provider", "codex");
+    const enabled = await sandbox.cli("enable", "alfa", "--provider", "codex", "--json");
 
     for (const result of [disabled, enabled]) {
       expect(result.code).toBe(1);
@@ -330,21 +269,21 @@ describe("skills disable e enable: contrato de distribuição", () => {
       expect(result.stderr).toContain("não há distribuição a declarar");
       expect(result.stderr).toContain("claude, pi");
     }
-    expect(existsSync(join(repo, ".agents", "skills.distribution.json"))).toBe(false);
+    expect(existsSync(join(sandbox.root, ".agents", "skills.distribution.json"))).toBe(false);
   });
 
   it("keeps the other entries and the formatting of a hand written contract", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     const handWritten = {
       version: 1,
       note: "contrato revisado à mão",
       defaults: { claude: true, codex: true, omp: false, pi: true },
       assignments: { alfa: { pi: false }, zeta: { claude: false } },
     };
-    writeFileSync(join(repo, ".agents", "skills.distribution.json"), `${JSON.stringify(handWritten, null, 4)}\n`);
+    writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), `${JSON.stringify(handWritten, null, 4)}\n`);
 
-    const result = await skills("disable", "beta", "--provider", "claude");
+    const result = await sandbox.cli("disable", "beta", "--provider", "claude");
 
     expect(result.code).toBe(0);
     const text = distribution();
@@ -367,60 +306,60 @@ describe("skills disable e enable: contrato de distribuição", () => {
   });
 
   it("records an exception only when it differs from the provider default", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     writeFileSync(
-      join(repo, ".agents", "skills.distribution.json"),
+      join(sandbox.root, ".agents", "skills.distribution.json"),
       `${JSON.stringify({ version: 1, defaults: { claude: false, codex: true, pi: true }, assignments: {} }, null, 2)}\n`,
     );
     const before = distribution();
 
-    const redundant = await skills("disable", "alfa", "--provider", "claude");
+    const redundant = await sandbox.cli("disable", "alfa", "--provider", "claude");
     expect(redundant.code).toBe(0);
     expect(distribution()).toBe(before);
 
-    const exception = await skills("enable", "alfa", "--provider", "claude");
+    const exception = await sandbox.cli("enable", "alfa", "--provider", "claude");
     expect(exception.code).toBe(0);
     expect(JSON.parse(distribution()).assignments).toEqual({ alfa: { claude: true } });
   });
 
   it("refuses a skill that does not exist and writes nothing", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("disable", "nao-existe", "--provider", "pi");
+    const result = await sandbox.cli("disable", "nao-existe", "--provider", "pi");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("Skill desconhecida: nao-existe");
-    expect(existsSync(join(repo, ".agents", "skills.distribution.json"))).toBe(false);
+    expect(existsSync(join(sandbox.root, ".agents", "skills.distribution.json"))).toBe(false);
   });
 
   it("refuses an unknown provider and names the known ones", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("enable", "alfa", "--provider", "omp");
+    const result = await sandbox.cli("enable", "alfa", "--provider", "omp");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("Provider desconhecido: omp");
     expect(result.stderr).toContain("claude, codex, pi");
-    expect(existsSync(join(repo, ".agents", "skills.distribution.json"))).toBe(false);
+    expect(existsSync(join(sandbox.root, ".agents", "skills.distribution.json"))).toBe(false);
   });
 });
 
 describe("skills enable e disable: argumentos e contrato inválido", () => {
   function distributionPath(): string {
-    return join(repo, ".agents", "skills.distribution.json");
+    return join(sandbox.root, ".agents", "skills.distribution.json");
   }
 
   it("asks for the skill, the provider and rejects what it does not know", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
 
-    const withoutSkill = await skills("disable", "--provider", "pi");
-    const withoutProvider = await skills("disable", "alfa");
-    const withoutProviderValue = await skills("disable", "alfa", "--provider");
-    const extraArgument = await skills("disable", "alfa", "beta", "--provider", "pi");
-    const unknownFlag = await skills("enable", "alfa", "--provider", "pi", "--nada");
+    const withoutSkill = await sandbox.cli("disable", "--provider", "pi");
+    const withoutProvider = await sandbox.cli("disable", "alfa");
+    const withoutProviderValue = await sandbox.cli("disable", "alfa", "--provider");
+    const extraArgument = await sandbox.cli("disable", "alfa", "beta", "--provider", "pi");
+    const unknownFlag = await sandbox.cli("enable", "alfa", "--provider", "pi", "--nada");
 
     expect(withoutSkill.code).toBe(1);
     expect(withoutSkill.stderr).toContain("Falta a skill");
@@ -438,11 +377,11 @@ describe("skills enable e disable: argumentos e contrato inválido", () => {
   });
 
   it("fails with a readable message when the contract is not valid JSON, without rewriting it", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".agents"), { recursive: true });
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".agents"), { recursive: true });
     writeFileSync(distributionPath(), '{"version": 1,');
 
-    const result = await skills("disable", "alfa", "--provider", "pi");
+    const result = await sandbox.cli("disable", "alfa", "--provider", "pi");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
@@ -451,12 +390,12 @@ describe("skills enable e disable: argumentos e contrato inválido", () => {
   });
 
   it("fails when the contract speaks another version, without rewriting it", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".agents"), { recursive: true });
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".agents"), { recursive: true });
     const otherVersion = `${JSON.stringify({ version: 2, defaults: {}, assignments: {} }, null, 2)}\n`;
     writeFileSync(distributionPath(), otherVersion);
 
-    const result = await skills("disable", "alfa", "--provider", "pi");
+    const result = await sandbox.cli("disable", "alfa", "--provider", "pi");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("versão 2");
@@ -465,16 +404,16 @@ describe("skills enable e disable: argumentos e contrato inválido", () => {
   });
 
   it("refuses to run outside the repository root", async () => {
-    const result = await skills("disable", "alfa", "--provider", "pi");
+    const result = await sandbox.cli("disable", "alfa", "--provider", "pi");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("Não encontrei .agents/skills");
   });
 
   it("reports the decision as JSON when asked", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("disable", "alfa", "--provider", "pi", "--json");
+    const result = await sandbox.cli("disable", "alfa", "--provider", "pi", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
