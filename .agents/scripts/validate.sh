@@ -60,18 +60,10 @@ if command -v docker >/dev/null 2>&1; then
 fi
 
 # Regra do Git, não da skill: `.claude/skills` é artefato gerado por `pnpm skills sync`
-# (ADR 0038) e não pode entrar versionado. O conteúdo dele (links e manifesto) é o motor
-# que confere, acima.
-if [[ -d .claude/skills ]]; then
-  if [[ -n "$(git ls-files -- .claude/skills)" ]]; then
-    echo ".claude/skills é gerado por pnpm skills sync: não versione esse diretório" >&2
-    exit 1
-  fi
-  git check-ignore -q .claude/skills/ || {
-    echo ".claude/skills precisa continuar ignorado pelo Git (ver .gitignore)" >&2
-    exit 1
-  }
-fi
+# (ADR 0038) e não pode entrar versionado — diretório, arquivo ou link simbólico. A regra
+# mora em `check-claude-skills.sh` para ser testável; o conteúdo do caminho (links e
+# manifesto) é o motor que confere, acima.
+bash .agents/scripts/check-claude-skills.sh
 
 git diff --check
 echo "IA infrastructure validation passed"
