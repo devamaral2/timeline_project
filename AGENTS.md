@@ -28,6 +28,14 @@ Remova com `pnpm worktree:teardown <caminho>`. Pré-requisitos únicos por máqu
 Caddy; o alias sai em HTTPS porque o navegador só libera geolocalização em origem segura).
 Run development commands from the root, not from an individual app directory.
 
+## Skills
+
+- A única fonte de skills do repositório é `.agents/skills/<nome>/`; cada skill
+  contém `SKILL.md` e `agents/openai.yaml`.
+- Não crie skills, cópias ou links em `.claude/skills`. O diretório `.claude/`
+  guarda somente a configuração do Claude Code.
+- Ao criar ou alterar skills, rode `pnpm agents:validate`.
+
 ## Abrir o app logado
 
 1. Na pasta da worktree (`cd <caminho>`, mesmo que a sessão esteja na principal), siga
