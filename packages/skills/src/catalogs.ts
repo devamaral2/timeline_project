@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { lstatSync, readdirSync, readFileSync, type Stats } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { Finding } from "./doctor";
@@ -13,6 +14,11 @@ import { isYamlObject, parseYamlLite, type YamlObject, type YamlValue } from "./
  * 2. nenhum valor lido aparece no achado. O `target` é caminho e chave, o `detail` é a
  *    regra quebrada — quando o problema é uma credencial literal, o valor não é citado,
  *    justamente porque o relatório vai para log de CI.
+ *
+ * O que o `doctor` lê é só o que está versionado. Diretório que o `.gitignore` reserva
+ * para estado local (`.agents/mcp/local/`, `.agents/plugins/local/`) pode guardar
+ * credencial de verdade e nunca entra no relatório: o gate não pode depender do disco de
+ * uma máquina, e a regra "todos os checkouts respondem igual" vale aqui também.
  */
 export const MCP_DIRECTORY = ".agents/mcp";
 export const PLUGINS_DIRECTORY = ".agents/plugins";
@@ -67,7 +73,7 @@ export function readCatalogFindings(cwd: string): Finding[] {
 
 function mcpFindings(cwd: string): Finding[] {
   const findings: Finding[] = [];
-  for (const file of yamlFiles(join(cwd, MCP_DIRECTORY))) {
+  for (const file of yamlFiles(cwd, MCP_DIRECTORY)) {
     const label = toPosix(relative(cwd, join(cwd, MCP_DIRECTORY, file)));
     const parsed = readYamlFile(join(cwd, MCP_DIRECTORY, file));
     if (!parsed.ok) {
@@ -248,7 +254,7 @@ function pluginFindings(cwd: string): Finding[] {
     }
   }
 
-  for (const file of exampleFiles(join(cwd, PLUGINS_DIRECTORY))) {
+  for (const file of exampleFiles(cwd)) {
     if (referenced.has(file)) {
       continue;
     }
@@ -405,20 +411,26 @@ function readYamlFile(path: string): Parsed {
   }
 }
 
-/** Todo `*.yaml`/`*.yml` abaixo do diretório, em ordem estável e relativo a ele. */
-function yamlFiles(directory: string, prefix = ""): string[] {
+/**
+ * Todo `*.yaml`/`*.yml` **versionado** abaixo do diretório, em ordem estável e relativo a
+ * ele. O que o Git ignora fica de fora (ver `isIgnored`).
+ */
+function yamlFiles(cwd: string, directory: string, prefix = ""): string[] {
   let entries: string[];
   try {
-    entries = readdirSync(join(directory, prefix)).sort();
+    entries = readdirSync(join(cwd, directory, prefix)).sort();
   } catch {
     return [];
   }
   const files: string[] = [];
   for (const entry of entries) {
     const path = prefix === "" ? entry : `${prefix}/${entry}`;
-    const stats = describe(join(directory, path));
+    if (isIgnored(cwd, join(directory, path))) {
+      continue;
+    }
+    const stats = describe(join(cwd, directory, path));
     if (stats?.isDirectory() === true) {
-      files.push(...yamlFiles(directory, path));
+      files.push(...yamlFiles(cwd, directory, path));
       continue;
     }
     if (stats?.isFile() === true && /\.ya?ml$/.test(entry)) {
@@ -428,11 +440,33 @@ function yamlFiles(directory: string, prefix = ""): string[] {
   return files;
 }
 
-/** Os `*.example.yaml` do diretório de plugins (o que o manifesto deveria referenciar). */
-function exampleFiles(directory: string): string[] {
+/**
+ * Os diretórios que o `.gitignore` reserva para estado local. Só valem quando o Git não
+ * pode responder (fora de um repositório): dentro dele quem decide é o `check-ignore`.
+ */
+const LOCAL_SEGMENTS = new Set(["local", "runtime", "secrets", "state", "instances"]);
+
+/** O caminho (relativo à raiz) está fora do que é versionado? */
+function isIgnored(cwd: string, path: string): boolean {
+  const result = spawnSync("git", ["check-ignore", "-q", "--", path], {
+    cwd,
+    stdio: "ignore",
+  });
+  if (result.status === 0) {
+    return true;
+  }
+  if (result.status === 1) {
+    return false;
+  }
+  return toPosix(path).split("/").slice(0, -1).some((segment) => LOCAL_SEGMENTS.has(segment));
+}
+
+/** Os `*.example.yaml` versionados do diretório de plugins (o que o manifesto deveria referenciar). */
+function exampleFiles(cwd: string): string[] {
   try {
-    return readdirSync(directory)
+    return readdirSync(join(cwd, PLUGINS_DIRECTORY))
       .filter((name) => /\.example\.ya?ml$/.test(name))
+      .filter((name) => !isIgnored(cwd, join(PLUGINS_DIRECTORY, name)))
       .sort();
   } catch {
     return [];

@@ -715,6 +715,25 @@ describe("doctor: catálogo de MCP", () => {
     expect(report(result).findings).toEqual([]);
   });
 
+  it("ignora catálogo de diretório local, onde mora credencial de verdade", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    writeSkill("alfa");
+    writeMcpCatalog("examples/server.example.yaml", catalog(validServers));
+    writeMcpCatalog(
+      "local/servers.yaml",
+      catalog(["  privado:", "    transport: http", `    token: ${token}`, ""].join("\n")),
+    );
+
+    materializeClaude();
+
+    const checked = await doctor("--check", "--json");
+
+    expect(report(checked).findings).toEqual([]);
+    expect(checked.code).toBe(0);
+    expect(checked.stdout).not.toContain("local");
+    expect(checked.stdout).not.toContain("ghp_");
+  });
+
   it("relata servidor sem transporte, sem endpoint e com transporte desconhecido", async () => {
     writeSkill("alfa");
     writeMcpCatalog(
