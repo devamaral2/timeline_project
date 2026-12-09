@@ -5,7 +5,9 @@ import type { ReactNode, SVGProps } from "react";
  * As marcas dos provedores do modo modelo, numa cor só (a do texto), para os quadrados da folha da escolha. Os
  * desenhos são os oficiais: Anthropic e OpenAI vêm do SVG Logos (gilbarbara/logos, CC0) e o OpenRouter do Simple
  * Icons (CC0). As marcas são dos seus donos; aqui só nomeiam quem atende o pedido. O Claude Code da assinatura (ADR
- * 0036) não usa marca: é o prompt de terminal, um desenho genérico, para não repetir o "A" da Anthropic ao lado.
+ * 0036) não usa marca: é o prompt de terminal, um desenho genérico, para não repetir o "A" da Anthropic ao lado. O
+ * OpenCode Go (ADR 0038) também não usa o logotipo de ninguém: o desenho é nosso, uma moldura de código com a seta de
+ * "ir" dentro.
  */
 
 interface Mark {
@@ -55,6 +57,17 @@ const MARKS: Record<ModelProvider, Mark> = {
       </>
     ),
   },
+  opencode_go: {
+    viewBox: "0 0 24 24",
+    width: 24,
+    height: 24,
+    paths: (
+      <>
+        <path fillRule="evenodd" d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm0 2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z" />
+        <path d="M10 8.4v7.2a.6.6 0 0 0 .92.5l5.7-3.6a.6.6 0 0 0 0-1l-5.7-3.6a.6.6 0 0 0-.92.5Z" />
+      </>
+    ),
+  },
 };
 
 /** O nome de cada provedor, para o nome acessível da marca fora do seletor. */
@@ -63,6 +76,7 @@ export const providerNames: Record<ModelProvider, string> = {
   openai: "OpenAI",
   openrouter: "OpenRouter",
   claude_code: "Claude (assinatura)",
+  opencode_go: "OpenCode Go",
 };
 
 /** A marca de um provedor, na cor do texto de quem a contém. Quem a usa dá o nome acessível (o botão). */

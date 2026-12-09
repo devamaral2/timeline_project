@@ -28,7 +28,7 @@ export interface ModelRow {
   selected: boolean;
 }
 
-const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter"];
+const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter", "opencode_go"];
 
 export function isFavorite(favorites: readonly ModelFavorite[], provider: ModelProvider, model: string): boolean {
   return favorites.some((entry) => entry.provider === provider && entry.model === model);

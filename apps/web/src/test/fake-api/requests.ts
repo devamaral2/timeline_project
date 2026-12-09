@@ -104,6 +104,17 @@ export const CLAUDE_CODE_PROVIDER: ModelOptionsDto["providers"][number] = {
   defaultModel: "default",
 };
 
+/** O provedor OpenCode Go (ADR 0038), como a API o oferece com `OPENCODE_GO_API_KEY`. */
+export const OPENCODE_GO_PROVIDER: ModelOptionsDto["providers"][number] = {
+  id: "opencode_go",
+  name: "OpenCode Go",
+  models: [
+    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+    { id: "glm-5.4", name: "GLM 5.4" },
+  ],
+  defaultModel: "deepseek-v4.1-flash",
+};
+
 /** As opções do modo modelo para semear a API falsa: três provedores, o padrão no Anthropic. */
 export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): ModelOptionsDto {
   return {

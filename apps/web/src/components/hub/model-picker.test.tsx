@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { MODEL_FAVORITES_KEY } from "@/lib/agent-chat/model-favorites";
 import { MODEL_SELECTION_KEY } from "@/lib/agent-chat/model-selection";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { advanceRequest, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
+import { OPENCODE_GO_PROVIDER, advanceRequest, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, useAgendaChat } from "./agent-chat-panel";
 
 const { net, session } = vi.hoisted(() => ({
@@ -295,6 +295,30 @@ test("a message goes with the picked model and its answer carries the footer", a
   const log = screen.getByRole("log");
   await waitFor(() => expect(within(log).getByText("Amanhã você tem dentista.")).toBeInTheDocument());
   expect(within(log).getByText("gpt 6.2 sol · alto · openai")).toBeInTheDocument();
+});
+
+test("OpenCode Go is a provider tab with its own mark, and its pick goes in the request and in the footer", async () => {
+  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions: modelOptionsFixture({ providers: [...modelOptionsFixture().providers, OPENCODE_GO_PROVIDER] }) })] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  await enterModelMode();
+  openPanel();
+
+  expect(tabs()).toEqual(["Favoritos", "Anthropic", "OpenAI", "OpenRouter", "OpenCode Go"]);
+  expect(tab("OpenCode Go").querySelector("svg")).not.toBeNull();
+  fireEvent.click(tab("OpenCode Go"));
+  expect(models()).toEqual(["DeepSeek V4.1 Flash", "GLM 5.4"]);
+  fireEvent.click(screen.getByRole("button", { name: "GLM 5.4" }));
+  closeSheet();
+
+  ask("resuma meu dia");
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "opencode_go", model: "glm-5.4", effort: "medium" } });
+
+  const id = [...api.store.table<RequestDto>("requests").keys()][0] as string;
+  advanceRequest(api, id, { status: "completed", message: "Seu dia está livre." });
+  const log = screen.getByRole("log");
+  await waitFor(() => expect(within(log).getByText("Seu dia está livre.")).toBeInTheDocument());
+  expect(within(log).getByText("glm 5.4 · médio · opencode go")).toBeInTheDocument();
 });
 
 test("only the providers with a key are offered, and a saved choice outside the options is corrected", async () => {

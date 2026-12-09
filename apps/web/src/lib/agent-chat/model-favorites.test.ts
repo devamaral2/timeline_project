@@ -95,3 +95,9 @@ test("the favorites are kept on the device; broken or unknown data reads as none
   ]));
   expect(readStoredFavorites()).toEqual([{ provider: "openai", model: "gpt-6.2-sol" }]);
 });
+
+test("a favorite of OpenCode Go survives the round trip through the device storage", () => {
+  const favorites: ModelFavorite[] = [{ provider: "opencode_go", model: "deepseek-v4.1-flash" }, { provider: "anthropic", model: "claude-opus-5-5" }];
+  writeStoredFavorites(favorites);
+  expect(readStoredFavorites()).toEqual(favorites);
+});

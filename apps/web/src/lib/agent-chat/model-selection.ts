@@ -11,12 +11,13 @@ export interface StoredModelSelection {
   models: Partial<Record<ModelProvider, string>>;
 }
 
-const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code"];
+const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code", "opencode_go"];
 const EFFORTS: readonly ModelEffort[] = ["low", "medium", "high", "max"];
 
 /** "A OpenAI não está ligada neste ambiente.": o aviso de um comando de provedor sem chave. */
 export function providerOffText(provider: ModelProvider): string {
   if (provider === "claude_code") return "O Claude Code da assinatura não está ligado neste ambiente.";
+  if (provider === "opencode_go") return "O OpenCode Go não está ligado neste ambiente.";
   return provider === "openrouter"
     ? "O OpenRouter não está ligado neste ambiente."
     : `A ${provider === "openai" ? "OpenAI" : "Anthropic"} não está ligada neste ambiente.`;
@@ -37,9 +38,12 @@ export function providerName(options: ModelOptionsDto | null, id: ModelProvider)
   return (options && providerOf(options, id)?.name) || id;
 }
 
-/** O rodape de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
+/** O nome do provedor no rodape: o id do contrato, menos os de duas palavras (`claude_code`, `opencode_go`), escritos por extenso. */
+const FOOTER_PROVIDERS: Partial<Record<ModelProvider, string>> = { claude_code: "claude code", opencode_go: "opencode go" };
+
+/** O rodape de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code"; no OpenCode Go, "… · opencode go". */
 export function modelFooter(options: ModelOptionsDto | null, selection: ModelSelection): string {
-  const provider = selection.provider === "claude_code" ? "claude code" : selection.provider;
+  const provider = FOOTER_PROVIDERS[selection.provider] ?? selection.provider;
   return `${modelName(options, selection)} · ${EFFORT_LABELS[selection.effort]} · ${provider}`.toLowerCase();
 }
 
