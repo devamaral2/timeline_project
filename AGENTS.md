@@ -55,9 +55,8 @@ Run development commands from the root, not from an individual app directory.
   (o que está fora de lugar). O `--check` sai `1` em qualquer achado e é o que o
   pipeline roda no primeiro grupo do gate: desvio entre declaração e disco derruba o
   pipeline.
-- Ao criar ou alterar skills, distribuição ou `.pi/settings.json`, rode
-  `pnpm skills sync` e `pnpm agents:validate` (delega as regras de skill ao motor em
-  `packages/skills`).
+- Ao criar ou alterar skills ou a distribuição, rode `pnpm skills sync` e
+  `pnpm agents:validate` (delega as regras de skill ao motor em `packages/skills`).
 
 ## Abrir o app logado
 
