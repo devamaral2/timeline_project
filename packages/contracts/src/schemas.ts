@@ -232,7 +232,7 @@ export const artifactTaskLinkSchema = z.object({
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
 }).strict();
 
-const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
+const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code", "opencode_go"]);
 const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
 
 const artifactBase = {
