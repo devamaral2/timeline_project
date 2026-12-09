@@ -18,6 +18,7 @@ import type {
   RequestTarget,
   StepInput,
   StepRecord,
+  StepEvent,
   StepThought,
 } from "../../../../api-core/requests/request-store";
 import { isChatKind } from "../../../../domain/agent-status";
@@ -196,6 +197,13 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
   const thoughts = entries.filter((entry) => entry.kind === "thought").map((entry): StepThought => ({
     text: entry.content ?? "", at: String(entry.data.at ?? ""), ...(entry.data.model ? { model: String(entry.data.model) } : {}),
   }));
+  const events = entries.flatMap((entry): StepEvent[] => {
+    if (entry.kind !== "trace") return [];
+    const at = String(entry.data.at ?? "");
+    if (entry.data.stage === "tool") return [{ type: "tool", tool: String(entry.data.tool ?? ""), failed: entry.data.failed === true, at }];
+    if (entry.data.stage === "compaction") return [{ type: "compaction", at }];
+    return [];
+  });
   const usages = entries.filter((entry) => entry.kind === "trace" && entry.data.stage === "usage");
   const usage: TokenUsage | undefined = usages.length > 0
     ? { input: usages.reduce((sum, entry) => sum + Number(entry.data.input ?? 0), 0), output: usages.reduce((sum, entry) => sum + Number(entry.data.output ?? 0), 0) }
@@ -219,6 +227,7 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
     ...(row.finishedAt ? { finishedAt: row.finishedAt } : {}),
     ...(timings ? { timings } : {}),
     ...(thoughts.length > 0 ? { thoughts } : {}),
+    ...(events.length > 0 ? { events } : {}),
     ...(usage ? { usage } : {}),
     ...(answer ? { answer } : {}),
   };

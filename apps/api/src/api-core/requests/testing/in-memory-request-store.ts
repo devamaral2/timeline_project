@@ -10,7 +10,7 @@ import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
 import type {
   DispatchRecord, EntitySummary, LinkRecord, NewEntity, NewRequest, NewStep, RequestEntityRecord,
-  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, PriorTurn, TurnRef,
+  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepEvent, StepRecord, StepThought, PriorTurn, TurnRef,
 } from "../request-store";
 
 /**
@@ -230,6 +230,11 @@ export class InMemoryRequestStore implements RequestStore {
   async recordThought(stepId: string, thought: StepThought): Promise<void> {
     const step = this.stepRecords.find((candidate) => candidate.id === stepId);
     if (step) step.thoughts = [...(step.thoughts ?? []), thought];
+  }
+
+  async recordStepEvent(stepId: string, event: StepEvent): Promise<void> {
+    const step = this.stepRecords.find((candidate) => candidate.id === stepId);
+    if (step) step.events = [...(step.events ?? []), event];
   }
 
   async recordStepAnswer(stepId: string, text: string): Promise<void> {

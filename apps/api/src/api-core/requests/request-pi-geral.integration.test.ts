@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { sql } from "@repo/sqlite";
+import { Artifact } from "../../domain";
 import { getJobsEnv } from "../../config/env";
 import { JobsService } from "../../infrastructure/jobs/jobs.service";
 import { PiAgentExecutor } from "../../infrastructure/pi/pi-agent-executor";
@@ -93,6 +94,15 @@ const OWNER = "user-1";
 const SKILL = "hermes/skills/agenda/SKILL.md";
 const SKILL_TEXT = "---\nname: agenda\ndescription: regras da agenda\n---\n# Agenda\nSeja breve.";
 const files = new FakeAgentFiles();
+const transcriptions: [string, string][] = [];
+/** A leitura de projetos espera este portao: o teste de cancelamento segura o agente dentro da ferramenta. */
+let readersGate: Promise<void> = Promise.resolve();
+let listProjectsCalls = 0;
+
+async function waitFor(done: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 200 && !done(); attempt += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(done()).toBe(true);
+}
 const OWNER_ONLY = ["read_agent_file", "write_agent_file"];
 /** Exatamente as ferramentas do perfil geral (ficam de fora so as de e-mail, WhatsApp e busca, que sao de outros tickets). */
 const GERAL_TOOLS = [
@@ -127,7 +137,16 @@ beforeAll(async () => {
   const foodParsing = new ScriptedFoodParsing();
   const sessions = new SqliteAgentSessionStore(database);
 
-  const applier = new EntityChangeApplier({ batchWriter, repositories, createTask, projects });
+  // O pedido de transcricao do YouTube: sem rede nem servico local, o falso so registra o pedido e guarda o artefato.
+  const applier = new EntityChangeApplier({
+    batchWriter, repositories, createTask, projects,
+    transcribe: async (url, userId) => {
+      transcriptions.push([url, userId]);
+      const doc = Artifact.create({ userId, name: "Vídeo do YouTube", data: { body: "Transcrição na fila" } });
+      await artifacts.save(doc);
+      return doc.id;
+    },
+  });
   // Os mesmos casos de uso da composicao, sobre o SQLite de verdade; so a busca de lugares e falsa (nao ha rede).
   const taskCardQuery = new SqliteTaskCardQuery(database);
   const linkQuery = new SqliteArtifactTaskLinkQuery(database);
@@ -144,7 +163,13 @@ beforeAll(async () => {
     listTrackedTasks: new ListTrackedTasksUseCase(taskCardQuery, materialize),
     listArtifacts,
     listRecurrences: new ListRecurrencesUseCase(recurrencesRepository),
-    listProjects: new ListProjectsUseCase(projects),
+    listProjects: {
+      execute: async (...args: Parameters<ListProjectsUseCase["execute"]>) => {
+        listProjectsCalls += 1;
+        await readersGate;
+        return new ListProjectsUseCase(projects).execute(...args);
+      },
+    },
     searchPlaces: { execute: async () => [] },
     saveWorkout: new SaveWorkoutUseCase(artifacts, linkQuery, tasks, batchWriter, projects, new SqliteProjectRepository(database)),
     saveSleepNight: new SaveSleepNightUseCase(artifacts, linkQuery, tasks, createTask, batchWriter),
@@ -198,6 +223,9 @@ beforeEach(async () => {
   jev = () => dispatchAnswers();
   keys = { openrouter: "test-key" };
   hermesCalls.length = 0;
+  transcriptions.length = 0;
+  readersGate = Promise.resolve();
+  listProjectsCalls = 0;
   jevAsked = 0;
   ownerOnlyProfiles.clear();
   files.texts.clear();
@@ -489,4 +517,56 @@ test("as ferramentas da conversa agem sobre esta conversa: projeto e revisao", a
   expect(seen).toContain("Não encontrei o projeto");
   expect(seen).toContain("para revisão");
   expect(await operations.view(requestId, actor)).toMatchObject({ status: "completed", message: "Feito." });
+});
+
+test("o rastro do turno mostra cada ferramenta que o geral usou, com o rotulo e o resultado, e o fim", async () => {
+  provider.script(
+    callTool("list_projects", {}),
+    callTool("query_entities", { sql: "DELETE FROM tasks" }),
+    say("Vi os projetos."),
+  );
+  const requestId = await operations.start({ userId: "user-1", text: "quais são meus projetos?" }, actor);
+  await drain();
+
+  const view = await operations.view(requestId, actor);
+  const tools = (view.trace?.entries ?? []).filter((entry) => entry.kind === "tool");
+  expect(tools.map((entry) => [entry.source, entry.label, entry.status])).toEqual([
+    ["list_projects", "Listou os projetos", "done"],
+    ["query_entities", "Consultou a agenda", "failed"],
+  ]);
+  expect(view.trace?.entries.at(-1)).toMatchObject({ kind: "answer", status: "done" });
+  expect(view.trace).toMatchObject({ route: "steps", status: "done" });
+});
+
+test("um link do YouTube vira o pedido de transcricao pelo apply_changes, nao uma nota com o link", async () => {
+  const note = { name: "Vídeo", content: "Ver depois: https://youtu.be/dQw4w9WgXcQ", taskIndex: null, taskId: null };
+  provider.script(callTool("apply_changes", changes({ artifacts: [note] })), say("Pedi a transcrição."));
+  const requestId = await operations.start({ userId: "user-1", text: "guarda esse vídeo https://youtu.be/dQw4w9WgXcQ" }, actor);
+  await drain();
+
+  expect(transcriptions).toEqual([["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "user-1"]]);
+  expect(await operations.view(requestId, actor)).toMatchObject({
+    status: "completed", agent: "geral", message: "Pedi a transcrição.", entities: [{ kind: "artifact", operation: "create" }],
+  });
+  // So o artefato do pedido de transcricao: nenhuma nota com o link.
+  expect((await rows("SELECT name FROM artifacts WHERE type = 'text'")).map((row) => row.name)).toEqual(["Vídeo do YouTube"]);
+});
+
+test("cancelar o pedido aborta o agente que esta no meio de uma ferramenta e nada mais e gravado", async () => {
+  let release: () => void = () => {};
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  readersGate = blocked;
+  provider.script(callTool("list_projects", {}), callTool("apply_changes", changes({ tasks: [newTask("Nunca", 9)] })), say("Pronto."));
+  const requestId = await operations.start({ userId: "user-1", text: "faça algo demorado" }, actor);
+  const running = drain();
+  // O agente esta parado dentro da ferramenta: cancelar aborta o passo.
+  await waitFor(() => listProjectsCalls > 0);
+  await operations.cancel(requestId, actor);
+  release();
+  await running;
+  await drain();
+
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "interrupted" });
+  expect((await rows("SELECT name FROM tasks WHERE name = 'Nunca'")).length).toBe(0);
+  expect(provider.requests).toHaveLength(1);
 });

@@ -62,8 +62,10 @@ export class RequestProfileWorker {
         knownIds: candidates.map((candidate) => candidate.id),
         signal,
         onTrace: (event) => {
-          if (event.type !== "thinking") return;
-          void store.recordThought(step.id, { text: event.text, at: new Date().toISOString() }).catch(() => {});
+          const at = new Date().toISOString();
+          if (event.type === "thinking") void store.recordThought(step.id, { text: event.text, at }).catch(() => {});
+          else if (event.type === "tool_end") void store.recordStepEvent(step.id, { type: "tool", tool: event.tool, failed: event.failed, at }).catch(() => {});
+          else if (event.type === "compaction") void store.recordStepEvent(step.id, { type: "compaction", at }).catch(() => {});
         },
       });
       timings.total = Math.round(performance.now() - started);
