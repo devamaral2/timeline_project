@@ -116,13 +116,15 @@ function entryFindings(cwd: string, entry: SkillEntry): Finding[] {
   }
 
   const metadata = join(directory, METADATA_FILE);
-  if (entry.problems.includes("metadata-missing")) {
-    // Já mapeado por `problemFinding`; nada a acrescentar.
-  } else if (lstatOrNull(metadata) === null) {
-    // Sem `SKILL.md`, o inventário nem chega a olhar o metadado; a falta continua sendo um achado.
-    findings.push(problemFinding(entry.name, "metadata-missing"));
-  } else {
-    findings.push(...metadataFindings(entry.name, metadata));
+  // O metadado ausente já vem de `problemFinding` quando o inventário o viu (o caso sem
+  // `SKILL.md` não passa por lá: o inventário nem chega a olhar o metadado, e a falta
+  // continua sendo um achado).
+  if (!entry.problems.includes("metadata-missing")) {
+    if (lstatOrNull(metadata) === null) {
+      findings.push(problemFinding(entry.name, "metadata-missing"));
+    } else {
+      findings.push(...metadataFindings(entry.name, metadata));
+    }
   }
   return findings;
 }
