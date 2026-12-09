@@ -37,6 +37,7 @@ afterEach(() => vi.unstubAllEnvs());
 test("POST /api/requests/model e 404 sem nenhuma chave de provedor, antes mesmo de ler o corpo", async () => {
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("OPENCODE_GO_API_KEY", "");
   vi.stubEnv("OPENROUTER_API_KEY", "");
   const { app, startModel } = setup();
 
@@ -89,6 +90,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
   const noKeys = () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENCODE_GO_API_KEY", "");
     vi.stubEnv("OPENROUTER_API_KEY", "");
     vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   };

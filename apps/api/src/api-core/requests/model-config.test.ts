@@ -12,7 +12,7 @@ vi.mock("../../infrastructure/claude-code/claude-code-probe", async (importOrigi
 const CLAUDE = { provider: "claude_code", model: "default", effort: "medium" } as const;
 
 function only(keys: Record<string, string>) {
-  for (const key of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "MCP_URL", "MCP_TOKEN"]) vi.stubEnv(key, "");
+  for (const key of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "OPENCODE_GO_API_KEY", "MCP_URL", "MCP_TOKEN"]) vi.stubEnv(key, "");
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   vi.stubEnv("MCP_OWNER_USER_ID", "dono");
   for (const [key, value] of Object.entries(keys)) vi.stubEnv(key, value);

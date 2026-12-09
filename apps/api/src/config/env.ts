@@ -36,6 +36,8 @@ const serverSchema = z.object({
   // usa a `OPENROUTER_API_KEY` de cima); sem nenhuma, as rotas do modo respondem 404.
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   OPENAI_API_KEY: z.string().min(1).optional(),
+  // OpenCode Go (ADR 0038): liga o provedor `opencode_go`; no pi o provedor se chama `opencode-go`.
+  OPENCODE_GO_API_KEY: z.string().min(1).optional(),
   // O MCP da agenda (apps/mcp), pelo qual o modelo le, cria e edita as entidades do dono. Sem o token, o modelo so
   // conversa. Sem a URL, vale a porta local do MCP (`MCP_PORT`).
   MCP_URL: z.string().url().optional(),
@@ -114,6 +116,7 @@ export function getServerEnv(
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
+    OPENCODE_GO_API_KEY: read("OPENCODE_GO_API_KEY"),
     MCP_URL: read("MCP_URL") ?? localMcpUrl(mcpPort),
     // `off` desliga a linha do MCP (o pedido volta ao MCP do `config.yaml` do Hermes) sem novo deploy.
     HERMES_MCP_URL: explicitHermesMcpUrl === HERMES_MCP_OFF ? undefined : explicitHermesMcpUrl ?? (productionHermes

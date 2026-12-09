@@ -22,6 +22,7 @@
     "OPENROUTER_*",
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
+    "OPENCODE_GO_API_KEY",
     "MCP_URL",
     "MCP_PORT",
     "MCP_TOKEN",

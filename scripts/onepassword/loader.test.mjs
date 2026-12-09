@@ -239,6 +239,15 @@ test("the default scope loads the pi agents' search and Gmail keys when present 
   }
 });
 
+test("the default scope and api-runtime load the OpenCode Go key when present but do not require it", () => {
+  const scope = defaultScope();
+
+  assert.ok(scope.optional.includes("OPENCODE_GO_API_KEY"));
+  assert.ok(!scope.required.includes("OPENCODE_GO_API_KEY"));
+  assert.ok(scopeKeys("api-runtime").optional.includes("OPENCODE_GO_API_KEY"));
+  assert.ok(!scopeKeys("api-runtime").required.includes("OPENCODE_GO_API_KEY"));
+});
+
 test("the pipeline scope carries the deploy report pair and requires nothing", () => {
   assert.deepEqual(scopeKeys("pipeline-runtime").required, []);
   for (const key of ["DEPLOY_REPORT_API_URL", "DEPLOY_REPORT_DEVICE_KEY"]) {

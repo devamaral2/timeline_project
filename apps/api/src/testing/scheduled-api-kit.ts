@@ -114,6 +114,7 @@ export async function startScheduledApi(
     OPENROUTER_MODEL: "simulado/modelo",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
+    OPENCODE_GO_API_KEY: "",
     MCP_OWNER_USER_ID: options.mcpOwner ?? "",
     AGENT_OWNER_USER_ID: options.agentOwner ?? "",
     // Explicito nos dois casos: outra API do mesmo processo de teste pode ter deixado o outro valor no ambiente.

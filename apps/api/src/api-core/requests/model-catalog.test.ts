@@ -3,7 +3,7 @@ import { getServerEnv } from "../../config/env";
 import type { ClaudeCodeStatus } from "../../infrastructure/claude-code/claude-code-probe";
 import { CatalogModelLists, enabledProviders, modelModeEnabled, modelOptions, selectionProblem } from "./model-catalog";
 
-const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...keys });
+const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", OPENCODE_GO_API_KEY: "", ...keys });
 
 const ROUTER_MODELS = {
   data: [
