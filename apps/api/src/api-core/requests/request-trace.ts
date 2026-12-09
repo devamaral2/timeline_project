@@ -1,6 +1,7 @@
 import type { AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus } from "@repo/contracts";
 import { isCancelledAgentStatus, isFinalAgentStatus, isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
 import { agendaToolLabel } from "../../infrastructure/hermes/hermes-tool-labels";
+import { piToolLabel } from "../agents/tool-labels";
 import { dispatchConfig, stepLabel } from "./request-config";
 import { ENTITY_AGENT } from "./request-steps";
 import { askedAt, type DispatchRecord, type RequestEntityRecord, type RequestRecord, type StepRecord } from "./request-store";
@@ -266,7 +267,7 @@ function eventEntries(step: StepRecord): AgentTraceEntryDto[] {
       } satisfies AgentTraceEntryDto;
     }
     return {
-      id, kind: "tool", label: agendaToolLabel(event.tool), source: event.tool, status: event.failed ? "failed" : "done",
+      id, kind: "tool", label: piToolLabel(event.tool) ?? agendaToolLabel(event.tool), source: event.tool, status: event.failed ? "failed" : "done",
       startedAt: event.at,
       raw: { stepId: step.id, tool: event.tool, failed: event.failed, at: event.at },
     } satisfies AgentTraceEntryDto;
