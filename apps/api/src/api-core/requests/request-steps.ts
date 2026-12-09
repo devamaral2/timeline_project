@@ -1,4 +1,4 @@
-import type { AgentProfileName, RequestEditEntityType } from "@repo/contracts";
+import { AGENT_PROFILE_NAMES, type RequestEditEntityType } from "@repo/contracts";
 
 /**
  * Os agentes que a fila de passos executa. O Hermes e o modo modelo nao sao passos: o pedido muda de rota
@@ -16,7 +16,7 @@ export const STEP_AGENTS = [ENTITY_AGENT, ...ENTITY_EDIT_AGENTS, ...TARGET_EDIT_
  * de passo: as instrucoes moram no arquivo do perfil (`api-core/agents/profiles`). Os outros perfis entram aqui quando
  * rodam como passo.
  */
-export const PROFILE_STEP_AGENTS = ["entidades", "geral", "refeicoes", "email", "whatsapp"] as const satisfies readonly AgentProfileName[];
+export const PROFILE_STEP_AGENTS = AGENT_PROFILE_NAMES;
 export type ProfileStepAgent = (typeof PROFILE_STEP_AGENTS)[number];
 export type StepAgent = (typeof STEP_AGENTS)[number] | ProfileStepAgent;
 /**

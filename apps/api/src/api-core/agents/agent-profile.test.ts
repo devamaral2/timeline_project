@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { AGENT_PROFILE_NAMES, loadAgentProfile, parseAgentProfile, profileAllows } from "./agent-profile";
+import { AGENT_PROFILE_NAMES } from "@repo/contracts";
+import { loadAgentProfile, parseAgentProfile, profileAllows } from "./agent-profile";
 import { ToolCatalog, UnknownToolError, type AgentTool } from "./agent-tool";
 import { z } from "zod";
 

@@ -1,6 +1,7 @@
 import type { ArtifactType } from "../artifacts/artifact.dto";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { AgentTaskStatus, AgentRequestKind, TaskSituation } from "../tasks/task-types";
+import type { AgentProfileName } from "./agent-profile-names";
 import type { AgentTraceDto } from "./agent-trace.dto";
 import type { ModelProvider, ModelSelection } from "./model.dto";
 
@@ -12,13 +13,6 @@ import type { ModelProvider, ModelSelection } from "./model.dto";
  * maquina da pessoa (ADR 0032): a API nao a executa, so a registra pelo relato do desktop.
  */
 export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
-
-/**
- * O perfil de agente que atendeu um turno ou um passo (spec #321, ADR 0038): o conjunto fixo de instrucoes, skills,
- * ferramentas, modelo padrao e limites com que uma instancia do pi nasce. Ausente nos turnos que nenhum perfil atendeu
- * (os do Hermes antigo, a acao sobre a propria conversa).
- */
-export type AgentProfileName = "entidades" | "refeicoes" | "email" | "whatsapp" | "geral";
 
 /** Um perfil que a pessoa pode escolher: o nome e o rotulo que as telas mostram ("E-mail e treinos"). */
 export interface AgentOptionDto {

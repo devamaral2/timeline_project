@@ -2,7 +2,7 @@ import type { ArtifactDto, ArtifactType } from "../artifacts/artifact.dto";
 import type { RecurrenceRule } from "../recurrences/recurrence-rule";
 import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSituation, TaskStatus } from "./task-types";
 import type { ModelSelection } from "../agent/model.dto";
-import type { AgentProfileName } from "../agent/request.dto";
+import type { AgentProfileName } from "../agent/agent-profile-names";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
 import type { Schedule } from "./schedule";
 
