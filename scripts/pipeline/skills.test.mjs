@@ -1,0 +1,133 @@
+// O passo `skills` do gate local roda `pnpm skills doctor --check` no clone do commit: é o motor de
+// `packages/skills` que confere as regras de skill, a distribuição declarada e o que ela materializou.
+// Aqui o executável de verdade roda num checkout de mentira, para provar as duas metades do contrato:
+// sem desvio entre declaração e disco o passo passa; com desvio ele falha e diz o que fazer.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { gateGroups } from "./plan.mjs";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const TSX = join(ROOT, "node_modules", ".bin", "tsx");
+const CLI = join(ROOT, "packages", "skills", "src", "bin.ts");
+
+/** Roda o motor com o mesmo modo do passo, num checkout de mentira. */
+function doctorIn(root) {
+  const result = spawnSync(TSX, [CLI, "doctor", "--check"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.error, undefined, `não consegui rodar ${TSX}: ${result.error}`);
+  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+function checkout() {
+  const root = mkdtempSync(join(tmpdir(), "braid-pipeline-skills-"));
+  writeSkill(root, "alfa");
+  writeSkill(root, "beta");
+  return root;
+}
+
+function writeSkill(root, name) {
+  const directory = join(root, ".agents", "skills", name);
+  mkdirSync(join(directory, "agents"), { recursive: true });
+  writeFileSync(
+    join(directory, "SKILL.md"),
+    `---\nname: ${name}\ndescription: Descrição de ${name}.\n---\n\n# ${name}\n`,
+  );
+  writeFileSync(
+    join(directory, "agents", "openai.yaml"),
+    `interface:\n  display_name: "${name}"\n  short_description: "Skill ${name} do repositório"\n  default_prompt: "Use $${name} para a tarefa"\n`,
+  );
+}
+
+/** A distribuição declarada: só a exceção de cada skill num provider. */
+function declare(root, assignments) {
+  writeFileSync(
+    join(root, ".agents", "skills.distribution.json"),
+    `${JSON.stringify({ version: 1, defaults: { claude: true, codex: true, pi: true }, assignments }, null, 2)}\n`,
+  );
+}
+
+test("o gate roda o doctor em modo de checagem no primeiro grupo, junto do que é barato", () => {
+  const groups = gateGroups({ mobileTests: false }, { workers: 3, scriptsDir: "/s" });
+  const step = groups[0].find((candidate) => candidate.name === "skills");
+
+  assert.ok(step, "o primeiro grupo do gate precisa do passo skills");
+  assert.equal(step.command, "pnpm");
+  assert.deepEqual(step.args, ["run", "--silent", "skills", "doctor", "--check"]);
+});
+
+test("o passo passa quando o disco concorda com a distribuição", () => {
+  const root = checkout();
+  try {
+    const result = doctorIn(root);
+
+    assert.equal(result.stderr, "");
+    assert.equal(result.code, 0, result.stdout);
+    assert.match(result.stdout, /Nenhum achado/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o passo falha quando a distribuição desliga uma skill no pi e o settings não tem o padrão", () => {
+  const root = checkout();
+  try {
+    declare(root, { beta: { pi: false } });
+
+    const result = doctorIn(root);
+
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /pi-drift-faltando\s+beta\s/);
+    assert.match(result.stdout, /"!beta" em \.pi\/settings\.json/);
+    assert.match(result.stdout, /pnpm skills sync/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o passo falha quando .claude/skills ainda tem a skill que a distribuição desligou", () => {
+  const root = checkout();
+  try {
+    declare(root, { beta: { claude: false } });
+    mkdirSync(join(root, ".claude", "skills"), { recursive: true });
+    symlinkSync(
+      join("..", "..", ".agents", "skills", "beta"),
+      join(root, ".claude", "skills", "beta"),
+      "dir",
+    );
+
+    const result = doctorIn(root);
+
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /claude-drift-sobrando\s+beta\s/);
+    assert.match(result.stdout, /fora do conjunto declarado/);
+    assert.match(result.stdout, /pnpm skills sync/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o passo falha quando uma skill quebra o contrato, sem depender do Git", () => {
+  const root = checkout();
+  try {
+    rmSync(join(root, ".agents", "skills", "beta", "agents"), { recursive: true, force: true });
+
+    const result = doctorIn(root);
+
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /skill-metadado-ausente\s+beta\s+falta agents\/openai\.yaml/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o executável do passo existe: sem tsx instalado o gate não roda", () => {
+  assert.ok(existsSync(TSX), `falta ${TSX}: rode pnpm install`);
+  assert.ok(existsSync(CLI), `falta ${CLI}`);
+});

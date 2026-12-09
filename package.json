@@ -65,7 +65,7 @@
     "pipeline": "bash scripts/pipeline/run.sh",
     "pipeline:install": "bash scripts/pipeline/install.sh",
     "pipeline:bootstrap": "bash scripts/pipeline/vps-bootstrap.sh",
-    "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
+    "pipeline:test": "node --test scripts/pipeline/run.test.mjs scripts/pipeline/skills.test.mjs scripts/pipeline/authorize-key.test.mjs scripts/pipeline/viewer.test.mjs scripts/pipeline/viewer.page.test.mjs scripts/pipeline/mobile-summary.test.mjs scripts/pipeline/e2e-trace.test.mjs scripts/pipeline/report.test.mjs scripts/pipeline/report-cli.test.mjs scripts/pipeline/report-log.test.mjs scripts/pipeline/run-report.test.mjs"
   },
   "dependencies": {
     "@1password/sdk": "^0.5.0",
