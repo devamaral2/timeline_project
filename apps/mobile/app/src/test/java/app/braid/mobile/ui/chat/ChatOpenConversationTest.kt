@@ -142,6 +142,31 @@ class ChatOpenConversationTest {
         }
 
     @Test
+    fun `each turn of a conversation attended by profiles keeps the profile, for the label on the process tab`() =
+        runTest {
+            serve("chat-open-profiled")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(listOf("refeicoes", "email"), open.turns.map { it.agent })
+            assertEquals(listOf("Refeições", "E-mail e treinos"), open.turns.map { it.agentName })
+        }
+
+    @Test
+    fun `a turn without profile keeps the name of its route`() =
+        runTest {
+            serve("chat-open-steps")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertTrue(open.turns.all { it.agent == null && it.agentName == null })
+        }
+
+    @Test
     fun `the next message is a turn of the same task, sent with the conversation as the session`() =
         runTest {
             serve("chat-open-steps")

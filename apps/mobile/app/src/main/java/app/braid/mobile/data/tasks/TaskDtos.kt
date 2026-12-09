@@ -56,6 +56,8 @@ data class TaskCardDto(
     val model: ModelSelectionDto? = null,
     /** `hermes: true` do contrato: só a conversa com o Hermes (tarefa `chat`) o traz. */
     val hermes: Boolean = false,
+    /** O perfil de agente que atende a tarefa (spec #321); texto, não enum: um perfil novo não pode derrubar a lista. */
+    val agent: String? = null,
     /** `local: true` do contrato: só a conversa com o Claude Code da máquina de origem (tarefa `chat`, ADR 0032) o traz. */
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
@@ -137,6 +139,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         situation = TaskSituation.fromCode(situation),
         model = model?.toDomain(),
         hermes = hermes,
+        agent = agent,
         local = local,
         schedule = schedule?.toDomain(),
     )

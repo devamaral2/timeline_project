@@ -53,7 +53,10 @@
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": null
       },
-      "models": []
+      "models": [],
+      "agents": [
+        "Hermes"
+      ]
     },
     {
       "name": "running",
@@ -109,7 +112,10 @@
         "lastAt": null,
         "progress": "Editando a tarefa de quinta"
       },
-      "models": []
+      "models": [],
+      "agents": [
+        "Hermes"
+      ]
     },
     {
       "name": "done",
@@ -178,6 +184,9 @@
           "model": "claude-sonnet-5-5",
           "hermes": false
         }
+      ],
+      "agents": [
+        "Hermes"
       ]
     },
     {
@@ -224,7 +233,10 @@
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": "2026-09-14T14:49:00.000Z"
       },
-      "models": []
+      "models": [],
+      "agents": [
+        "Hermes"
+      ]
     },
     {
       "name": "bare",
@@ -255,7 +267,8 @@
         "firstAt": "2026-09-14T14:48:00.000Z",
         "lastAt": "2026-09-14T14:52:00.000Z"
       },
-      "models": []
+      "models": [],
+      "agents": []
     },
     {
       "name": "bareOpen",
@@ -286,7 +299,8 @@
         "lastAt": null,
         "progress": "Lendo a agenda"
       },
-      "models": []
+      "models": [],
+      "agents": []
     },
     {
       "name": "mixed",
@@ -465,6 +479,106 @@
           "model": "deepseek/deepseek-v4.1-flash",
           "hermes": true
         }
+      ],
+      "agents": []
+    },
+    {
+      "name": "profiled",
+      "request": {
+        "id": "chat-profiled",
+        "kind": "chat",
+        "route": "steps",
+        "status": "completed",
+        "title": "Almoço e treinos",
+        "project": {
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+          "glyph": "wave",
+          "hue": null,
+          "glyphChosen": false
+        },
+        "situation": "reviewed",
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "updatedAt": "2026-09-14T14:52:00.000Z",
+        "text": "e o treino de hoje?",
+        "steps": [],
+        "entities": [],
+        "agent": "email",
+        "turnId": "p4",
+        "skipReview": true,
+        "turns": [
+          {
+            "id": "p1",
+            "route": "hermes",
+            "status": "completed",
+            "text": "oi",
+            "createdAt": "2026-09-14T14:40:00.000Z",
+            "finishedAt": "2026-09-14T14:41:00.000Z",
+            "steps": [],
+            "entities": [],
+            "message": "Oi."
+          },
+          {
+            "id": "p2",
+            "route": "steps",
+            "status": "completed",
+            "text": "almocei arroz",
+            "createdAt": "2026-09-14T14:48:00.000Z",
+            "finishedAt": "2026-09-14T14:49:00.000Z",
+            "steps": [],
+            "entities": [],
+            "agent": "refeicoes",
+            "message": "Registrei."
+          },
+          {
+            "id": "p3",
+            "route": "steps",
+            "status": "completed",
+            "text": "mais feijão",
+            "createdAt": "2026-09-14T14:50:00.000Z",
+            "finishedAt": "2026-09-14T14:51:00.000Z",
+            "steps": [],
+            "entities": [],
+            "agent": "refeicoes",
+            "message": "Somei."
+          },
+          {
+            "id": "p4",
+            "route": "steps",
+            "status": "completed",
+            "text": "e o treino de hoje?",
+            "createdAt": "2026-09-14T14:52:00.000Z",
+            "finishedAt": "2026-09-14T14:53:00.000Z",
+            "steps": [],
+            "entities": [],
+            "agent": "email",
+            "message": "Corrida de 5 km."
+          },
+          {
+            "id": "p5",
+            "route": "model",
+            "status": "completed",
+            "text": "valeu",
+            "createdAt": "2026-09-14T14:54:00.000Z",
+            "finishedAt": "2026-09-14T14:55:00.000Z",
+            "steps": [],
+            "entities": [],
+            "message": "De nada."
+          }
+        ]
+      },
+      "view": {
+        "turnCount": 5,
+        "firstText": "oi",
+        "firstAt": "2026-09-14T14:40:00.000Z",
+        "lastAt": "2026-09-14T14:55:00.000Z"
+      },
+      "models": [],
+      "agents": [
+        "Hermes",
+        "Refeições",
+        "E-mail e treinos"
       ]
     }
   ],

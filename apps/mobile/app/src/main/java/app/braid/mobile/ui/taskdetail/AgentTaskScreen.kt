@@ -62,6 +62,7 @@ import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestStep
 import app.braid.mobile.domain.request.TraceEntry
+import app.braid.mobile.domain.request.agentLabel
 import app.braid.mobile.domain.request.entityKindLabel
 import app.braid.mobile.domain.request.entityOperationLabel
 import app.braid.mobile.domain.request.entryText
@@ -452,7 +453,7 @@ private fun StepRow(step: RequestStep) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(step.label, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(step.agent, color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(agentLabel(step.agent) ?: step.agent, color = muted, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 18.sp)
                 Text(taskStatusName(TaskActor.Agent, step.status), color = muted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }

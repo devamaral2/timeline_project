@@ -12,6 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
+import { agentLabel } from "@/lib/agent-chat/agent-label";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import type { AgentChatTrace, AgentTraceView } from "@/lib/agent-chat/use-agent-chat";
 import type { AgentTraceEntryDto, AgentTraceKind, AgentTraceStatus } from "@repo/contracts";
@@ -175,7 +176,7 @@ function TraceTurn({ ref, turn, openEntry, onToggle }: TraceTurnProps) {
     <article ref={ref} className={styles.turn} data-status={status} aria-label={`Pedido: ${turn.request}`}>
       <header className={styles.turnHeader}>
         <p className={styles.eyebrow}>
-          {ROUTE_NAMES[turn.route]} · {stateText}
+          {agentLabel(turn.agent) ?? ROUTE_NAMES[turn.route]} · {stateText}
         </p>
         <h3 className={styles.request}>{turn.request}</h3>
         {trace ? (

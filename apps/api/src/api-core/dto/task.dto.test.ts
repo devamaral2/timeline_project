@@ -120,6 +120,13 @@ describe("toTaskCardDto", () => {
       expect(assistant.model).toEqual(choice);
     });
 
+    test("carries the profile a step of the conversation was dispatched to, and ignores a value that is not a profile", () => {
+      const profiled = toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "refeicoes" }), project, artifactTypes: [] });
+      expect(profiled.agent).toBe("refeicoes");
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "hermes" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+    });
+
     test("a model conversation keeps the choice of its first turn", () => {
       const card = toTaskCardDto({ task: chatOf({ mode: "model", route: "model", model: choice }), project, artifactTypes: [] });
       expect(card.model).toEqual(choice);

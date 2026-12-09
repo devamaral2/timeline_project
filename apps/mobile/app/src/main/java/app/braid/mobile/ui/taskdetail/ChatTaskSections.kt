@@ -44,6 +44,7 @@ import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
 import app.braid.mobile.domain.request.ConversationModel
 import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.agentLabelsOf
 import app.braid.mobile.domain.request.chatConversationOf
 import app.braid.mobile.domain.request.modelsOf
 import app.braid.mobile.domain.request.momentOfDay
@@ -175,12 +176,22 @@ internal fun ChatInfoSection(
     onOpenProject: (String) -> Unit,
 ) {
     val models = modelsOf(request)
+    val agents = agentLabelsOf(request.turns)
     Section("Informações") {
         Column {
             HorizontalDivider(color = hairlineColor())
             if (task.card.local) {
                 FactRow("Rota") {
                     Text(LOCAL_ROUTE_NAME, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
+                }
+            }
+            if (agents.isNotEmpty()) {
+                FactRow("Agentes") {
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        agents.forEach {
+                            Text(it, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
+                        }
+                    }
                 }
             }
             if (models.isNotEmpty()) {

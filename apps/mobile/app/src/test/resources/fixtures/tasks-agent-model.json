@@ -168,6 +168,32 @@
       "local": true
     },
     {
+      "id": "chat-profiled",
+      "actor": "agent",
+      "kind": "chat",
+      "status": "running",
+      "priority": "medium",
+      "name": "Almoço de hoje",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "hue": null,
+        "glyphChosen": false
+      },
+      "startedAt": "2026-09-14T14:50:00.000Z",
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "agent": "refeicoes"
+    },
+    {
       "id": "chat-model",
       "actor": "agent",
       "kind": "chat",

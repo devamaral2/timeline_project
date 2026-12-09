@@ -3,6 +3,7 @@
 import type { RequestDto } from "@repo/contracts";
 import { DetailSection } from "@/components/detail/detail-parts";
 import { TaskStatusGlyph, taskStatusName } from "@/components/tasks/task-status-glyph";
+import { agentLabel } from "@/lib/agent-chat/agent-label";
 import { stepProgress } from "@/lib/tasks/agent-request-model";
 import styles from "./agent-task-detail.module.css";
 
@@ -22,7 +23,7 @@ export function AgentStepsSection({ steps }: { steps: RequestDto["steps"] }) {
           <li key={step.id} className={styles.step}>
             <span aria-hidden className={styles.glyph}><TaskStatusGlyph actor="agent" status={step.status} size={16} /></span>
             <span className={styles.stepLabel}>{step.label}</span>
-            <span className={styles.stepAgent}>{step.agent}</span>
+            <span className={styles.stepAgent}>{agentLabel(step.agent) ?? step.agent}</span>
             <span className={styles.stepStatus}>{taskStatusName("agent", step.status)}</span>
           </li>
         ))}

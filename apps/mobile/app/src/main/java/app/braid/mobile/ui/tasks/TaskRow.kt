@@ -116,13 +116,15 @@ fun TaskRow(
                 }
             }
             // As tags: uma fileira neutra na coluna do título, sem cor; as cores de tag são dos filtros e da edição.
-            if (layout.scheduledStatus != null || layout.routeName != null || layout.tags.isNotEmpty()) {
+            if (layout.scheduledStatus != null || layout.routeName != null || layout.agentName != null || layout.tags.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().clipToBounds(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Na tarefa agendada, o status por extenso e a regra.
                     layout.scheduledStatus?.let { status -> MonoMeta(status, muted) }
                     layout.scheduleText?.let { rule -> MonoMeta(rule, faint) }
                     // A rota do chat local ("Claude (local)") abre a fileira: de onde veio a conversa.
                     layout.routeName?.let { name -> MonoMeta(name, muted) }
+                    // Quem atende a conversa (spec #321): o rótulo do perfil, ou "Hermes" na conversa antiga.
+                    layout.agentName?.let { name -> MonoMeta(name, muted) }
                     layout.tags.forEach { tag -> MonoMeta("#$tag", faint) }
                     if (layout.hiddenTags > 0) MonoMeta("+${layout.hiddenTags}", faint)
                 }
