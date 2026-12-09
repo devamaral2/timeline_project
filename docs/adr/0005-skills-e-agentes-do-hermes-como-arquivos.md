@@ -1,10 +1,14 @@
 ---
-status: accepted
+status: superseded by 0038
 date: 2026-11-08
 supersedes: [0001, 0002, 0003]
 ---
 
 # Skills e agentes do Hermes como arquivos numa pasta compartilhada
+
+> Substituída pela [ADR 0038](./0038-agentes-pi-no-lugar-do-openrouter-e-do-hermes.md): os perfis e as skills do pi
+> moram no servidor. A sincronização com o Hermes só sai na virada (`AGENT_RUNTIME=pi` em produção); até lá o que está
+> abaixo segue valendo para o Hermes.
 
 ## Contexto
 

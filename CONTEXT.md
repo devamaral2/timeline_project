@@ -49,8 +49,24 @@ Agente que lê entidades da agenda para responder ao usuário, sem criar nem edi
 _Avoid_: leitor, query
 
 **Perfil de agente**:
-O conjunto fixo, num arquivo `.md` do servidor, com que uma sessão do pi nasce: nome, rótulo, ferramentas, skills, modelo e esforço padrão, tetos (idas ao modelo, tempo, custo), quem pode usá-lo e as instruções. Quem decide o perfil de um turno é o roteador (`entidades` para consultar e escrever; os demais perfis entram com os tickets seguintes); a conversa é uma só e cada turno cria uma sessão nova com as ferramentas do perfil e o histórico inteiro. O turno e o passo dizem o perfil em `agent` (ADR 0038).
+O conjunto fixo, num arquivo `.md` do servidor, com que uma execução do agente pi nasce: nome, rótulo, ferramentas, skills, modelo e esforço padrão, tetos (idas ao modelo, tempo, custo), quem pode usá-lo (todos ou só o dono das integrações) e as instruções. São cinco: `entidades` (consultar e escrever na agenda), `refeicoes`, `email`, `whatsapp` e `geral` (o destino de tudo o que não cai nos outros e do modo modelo). Quem decide o perfil de um turno é o roteador, ou a tarefa agendada que o escolhe; a conversa é uma só e cada turno cria uma execução nova com as ferramentas do perfil e o **Histórico do agente** inteiro. O turno e o passo dizem o perfil em `agent` (ADR 0038).
 _Avoid_: agente fixo, persona, modo
+
+**Histórico do agente**:
+O que o agente pi guardou de uma conversa: as mensagens, as chamadas de ferramenta e os resultados, em entradas `session` da tarefa dona dela (a tarefa de chat, ou a tarefa agendada, que o atravessa de uma execução agendada para a seguinte). Cada execução do agente o lê inteiro e acrescenta o que fez; uma execução que morreu no meio o retoma de onde parou (ADR 0038). Não é a **Sessão** (a conversa de pedidos do chat antigo) nem a **Sessão do Claude Code**; o nome técnico `session` fica só no código e nas entradas.
+_Avoid_: sessão do pi, sessão do agente
+
+**Catálogo de ferramentas**:
+A lista, no servidor, de todas as ferramentas que um agente pi pode ter, cada uma definida uma vez, com o esquema dos argumentos e o que ela faz chamando direto os casos de uso da API em nome de quem pediu (sem HTTP nem MCP). Um perfil escolhe dali, pelo nome, as suas; a ferramenta marcada só do dono some do agente das outras pessoas. Não é o MCP, que continua sendo como o Hermes enxerga a API (ADR 0038).
+_Avoid_: lista de ferramentas, tools, plugins
+
+**Livro de chamadas**:
+O registro das chamadas de ferramenta de escrita de um passo: cada uma que gravou deixa ali o resultado, na mesma transação da escrita. Se o worker morre depois de gravar e antes de o histórico guardar o resultado, a execução que o retoma repete a chamada com o mesmo id e recebe o resultado de antes, sem gravar de novo (ADR 0038).
+_Avoid_: log de chamadas, idempotência (que é a propriedade, não o registro)
+
+**Ponte do WhatsApp**:
+A conexão da API com o WhatsApp do dono (a Baileys, ligada por `WHATSAPP_BRIDGE=on`), que **só lê**: guarda o texto das conversas por alguns dias (`WHATSAPP_RETENTION_DAYS`, padrão 7) para o agente de WhatsApp lê-las pela porta `WhatsAppReader`, e nunca envia, responde, marca como lida nem muda presença. Pareia uma vez pelo QR do cartão nas Configurações (só o dono o vê); se o celular a desliga, o dono recebe uma tarefa com lembrete para parear de novo. Não é o Hermes, que tem a conexão dele (ADR 0038).
+_Avoid_: bot do WhatsApp, integração do WhatsApp
 
 ### Agenda
 

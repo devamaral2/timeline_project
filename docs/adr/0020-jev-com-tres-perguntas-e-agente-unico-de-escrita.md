@@ -5,6 +5,10 @@ date: 2026-11-22
 
 # O JEV responde três perguntas e a escrita do chat é de um agente só
 
+> Alterada pela [ADR 0038](./0038-agentes-pi-no-lugar-do-openrouter-e-do-hermes.md): o item do Hermes como destino e a
+> forma dos agentes `entity` e `query` (JSON estruturado) dão lugar ao perfil `entidades` do pi, com `AGENT_RUNTIME=pi`.
+> As três perguntas do JEV, a lista curta e as decisões do lote único continuam valendo.
+
 Substitui, na ADR 003 (`.agents/docs/ai-dialog/adr-003-rota-por-processo.md`), o JEV de entrada com uma pergunta por
 operação × entidade, o JEV de candidatos, o JEV de vínculo da finalização e os agentes de criação e de edição por tipo.
 Muda o item 1 da [ADR 0018](./0018-hermes-como-fallback-do-pedido-por-passos.md): o Hermes deixa de ser só o fallback e
