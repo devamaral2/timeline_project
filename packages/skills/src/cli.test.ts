@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -268,5 +269,206 @@ describe("skills list: argumentos e erros de leitura", () => {
     await skills("list", "--json");
 
     expect(snapshot(repo)).toEqual(before);
+  });
+});
+
+describe("skills disable e enable: contrato de distribuição", () => {
+  function distribution(): string {
+    return readFileSync(join(repo, ".agents", "skills.distribution.json"), "utf8");
+  }
+
+  it("creates the contract with the documented defaults when it does not exist", async () => {
+    writeSkill("abrir-app");
+
+    const result = await skills("disable", "abrir-app", "--provider", "claude");
+
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("abrir-app");
+    expect(JSON.parse(distribution())).toMatchObject({
+      version: 1,
+      defaults: { claude: true, codex: true, pi: true },
+      assignments: { "abrir-app": { claude: false } },
+    });
+  });
+
+  it("gives the skill back to the provider default when enable undoes the exception", async () => {
+    writeSkill("abrir-app");
+    await skills("disable", "abrir-app", "--provider", "pi");
+
+    const result = await skills("enable", "abrir-app", "--provider", "pi");
+
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("ligada em pi (padrão)");
+    expect(JSON.parse(distribution())).toMatchObject({ assignments: {} });
+  });
+
+  it("does not duplicate the entry when the same command runs twice", async () => {
+    writeSkill("alfa");
+
+    await skills("disable", "alfa", "--provider", "codex");
+    const afterFirst = distribution();
+    const second = await skills("disable", "alfa", "--provider", "codex");
+
+    expect(second.code).toBe(0);
+    expect(second.stderr).toBe("");
+    expect(distribution()).toBe(afterFirst);
+    expect(JSON.parse(distribution()).assignments).toEqual({ alfa: { codex: false } });
+  });
+
+  it("keeps the other entries and the formatting of a hand written contract", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    const handWritten = {
+      version: 1,
+      note: "contrato revisado à mão",
+      defaults: { claude: true, codex: true, omp: false, pi: true },
+      assignments: { alfa: { pi: false }, zeta: { claude: false } },
+    };
+    writeFileSync(join(repo, ".agents", "skills.distribution.json"), `${JSON.stringify(handWritten, null, 4)}\n`);
+
+    const result = await skills("disable", "beta", "--provider", "claude");
+
+    expect(result.code).toBe(0);
+    const text = distribution();
+    const contract = JSON.parse(text);
+    expect(contract).toMatchObject({
+      version: 1,
+      note: "contrato revisado à mão",
+      defaults: { claude: true, codex: true, omp: false, pi: true },
+      assignments: {
+        alfa: { pi: false },
+        beta: { claude: false },
+        zeta: { claude: false },
+      },
+    });
+    expect(Object.keys(contract)).toEqual(["version", "$comment", "defaults", "assignments", "note"]);
+    expect(Object.keys(contract.defaults)).toEqual(["claude", "codex", "omp", "pi"]);
+    expect(Object.keys(contract.assignments)).toEqual(["alfa", "beta", "zeta"]);
+    expect(text.startsWith(`{\n  "version": 1,\n`)).toBe(true);
+    expect(text.endsWith("}\n")).toBe(true);
+  });
+
+  it("records an exception only when it differs from the provider default", async () => {
+    writeSkill("alfa");
+    writeFileSync(
+      join(repo, ".agents", "skills.distribution.json"),
+      `${JSON.stringify({ version: 1, defaults: { claude: false, codex: true, pi: true }, assignments: {} }, null, 2)}\n`,
+    );
+    const before = distribution();
+
+    const redundant = await skills("disable", "alfa", "--provider", "claude");
+    expect(redundant.code).toBe(0);
+    expect(distribution()).toBe(before);
+
+    const exception = await skills("enable", "alfa", "--provider", "claude");
+    expect(exception.code).toBe(0);
+    expect(JSON.parse(distribution()).assignments).toEqual({ alfa: { claude: true } });
+  });
+
+  it("refuses a skill that does not exist and writes nothing", async () => {
+    writeSkill("alfa");
+
+    const result = await skills("disable", "nao-existe", "--provider", "pi");
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("Skill desconhecida: nao-existe");
+    expect(existsSync(join(repo, ".agents", "skills.distribution.json"))).toBe(false);
+  });
+
+  it("refuses an unknown provider and names the known ones", async () => {
+    writeSkill("alfa");
+
+    const result = await skills("enable", "alfa", "--provider", "omp");
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("Provider desconhecido: omp");
+    expect(result.stderr).toContain("claude, codex, pi");
+    expect(existsSync(join(repo, ".agents", "skills.distribution.json"))).toBe(false);
+  });
+});
+
+describe("skills enable e disable: argumentos e contrato inválido", () => {
+  function distributionPath(): string {
+    return join(repo, ".agents", "skills.distribution.json");
+  }
+
+  it("asks for the skill, the provider and rejects what it does not know", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+
+    const withoutSkill = await skills("disable", "--provider", "pi");
+    const withoutProvider = await skills("disable", "alfa");
+    const withoutProviderValue = await skills("disable", "alfa", "--provider");
+    const extraArgument = await skills("disable", "alfa", "beta", "--provider", "pi");
+    const unknownFlag = await skills("enable", "alfa", "--provider", "pi", "--nada");
+
+    expect(withoutSkill.code).toBe(1);
+    expect(withoutSkill.stderr).toContain("Falta a skill");
+    expect(withoutSkill.stderr).toContain("Uso:");
+    expect(withoutProvider.code).toBe(1);
+    expect(withoutProvider.stderr).toContain("Falta --provider");
+    expect(withoutProvider.stderr).toContain("claude, codex, pi");
+    expect(withoutProviderValue.code).toBe(1);
+    expect(withoutProviderValue.stderr).toContain("Falta --provider");
+    expect(extraArgument.code).toBe(1);
+    expect(extraArgument.stderr).toContain("Argumento desconhecido: beta");
+    expect(unknownFlag.code).toBe(1);
+    expect(unknownFlag.stderr).toContain("Argumento desconhecido: --nada");
+    expect(existsSync(distributionPath())).toBe(false);
+  });
+
+  it("fails with a readable message when the contract is not valid JSON, without rewriting it", async () => {
+    writeSkill("alfa");
+    mkdirSync(join(repo, ".agents"), { recursive: true });
+    writeFileSync(distributionPath(), '{"version": 1,');
+
+    const result = await skills("disable", "alfa", "--provider", "pi");
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("não é JSON válido");
+    expect(readFileSync(distributionPath(), "utf8")).toBe('{"version": 1,');
+  });
+
+  it("fails when the contract speaks another version, without rewriting it", async () => {
+    writeSkill("alfa");
+    mkdirSync(join(repo, ".agents"), { recursive: true });
+    const otherVersion = `${JSON.stringify({ version: 2, defaults: {}, assignments: {} }, null, 2)}\n`;
+    writeFileSync(distributionPath(), otherVersion);
+
+    const result = await skills("disable", "alfa", "--provider", "pi");
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("versão 2");
+    expect(result.stderr).toContain("versão 1");
+    expect(readFileSync(distributionPath(), "utf8")).toBe(otherVersion);
+  });
+
+  it("refuses to run outside the repository root", async () => {
+    const result = await skills("disable", "alfa", "--provider", "pi");
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("Não encontrei .agents/skills");
+  });
+
+  it("reports the decision as JSON when asked", async () => {
+    writeSkill("alfa");
+
+    const result = await skills("disable", "alfa", "--provider", "pi", "--json");
+
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      version: 1,
+      file: ".agents/skills.distribution.json",
+      skill: "alfa",
+      provider: "pi",
+      enabled: false,
+      source: "exceção",
+      changed: true,
+    });
   });
 });
