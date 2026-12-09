@@ -60,7 +60,7 @@ describe("o campo agent", () => {
 
   test("um perfil que não existe, ou que ainda não roda como passo, é recusado na criação", async () => {
     const userId = newUser();
-    for (const agent of ["inexistente", "email"]) {
+    for (const agent of ["inexistente", "whatsapp"]) {
       const response = await api.call("POST", "/api/requests/scheduled", userId, {
         name: "Rotina", description: "Faça algo.", agent, schedule: SCHEDULE,
       });

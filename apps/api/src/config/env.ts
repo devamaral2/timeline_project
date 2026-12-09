@@ -56,6 +56,11 @@ const serverSchema = z.object({
   AGENT_RUNTIME: z.enum(["pi", "hermes"]).optional(),
   // O dono das integracoes (e-mail, WhatsApp): so ele ve e pareia a ponte do WhatsApp e recebe o aviso da queda (ADR 0038).
   AGENT_OWNER_USER_ID: z.string().min(1).optional(),
+  // O Gmail do dono, so de leitura (escopo `gmail.readonly`), para o perfil `email` (ADR 0038): o cliente OAuth e o token
+  // de longa duracao vem do 1Password. Sem os tres, as ferramentas de e-mail dizem que a caixa nao esta ligada.
+  GMAIL_CLIENT_ID: z.string().min(1).optional(),
+  GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
+  GMAIL_REFRESH_TOKEN: z.string().min(1).optional(),
   // A ponte do WhatsApp (ADR 0038): uma conexao Baileys so de leitura, dentro da API, uma por ambiente. Desligada por
   // padrao. Cada banco pareado e outro aparelho conectado ao WhatsApp do dono: ligue so no ambiente que precisa.
   // Sem diferenciar maiusculas; um valor que nao e nenhum dos dois desliga, em vez de impedir a API de subir.
@@ -109,6 +114,9 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
     AGENT_RUNTIME: read("AGENT_RUNTIME"),
     AGENT_OWNER_USER_ID: read("AGENT_OWNER_USER_ID"),
+    GMAIL_CLIENT_ID: read("GMAIL_CLIENT_ID"),
+    GMAIL_CLIENT_SECRET: read("GMAIL_CLIENT_SECRET"),
+    GMAIL_REFRESH_TOKEN: read("GMAIL_REFRESH_TOKEN"),
     WHATSAPP_BRIDGE: read("WHATSAPP_BRIDGE"),
     WHATSAPP_RETENTION_DAYS: read("WHATSAPP_RETENTION_DAYS"),
     NODE_ENV: read("NODE_ENV"),

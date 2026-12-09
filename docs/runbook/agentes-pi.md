@@ -1,0 +1,53 @@
+---
+status: draft
+date: 2026-12-08
+---
+
+# Runbook: Agentes pi (perfis e tarefas agendadas)
+
+Os agentes do app são instâncias do SDK do pi dentro da API, uma por perfil (`apps/api/src/api-core/agents/profiles/*.md`, ADR 0038). Este runbook cobre o que o dono faz à mão. Os runbooks do Hermes ([hermes](hermes.md), [hermes-vps](hermes-vps.md)) continuam valendo enquanto houver rotina nele.
+
+## Quando usar
+
+- Ligar o Gmail do dono, ou renovar o token dele.
+- Criar a tarefa agendada "E-mail do dia", que substitui o job do Hermes (`ops/hermes/cron/email-do-dia.md`).
+- O resumo do dia não apareceu, ou apareceu duplicado.
+
+## Pré-requisitos
+
+- `AGENT_OWNER_USER_ID` com o id da sua conta: só ela usa os perfis `email` e `whatsapp` e as ferramentas de e-mail do `geral`. Outra conta recebe `forbidden`.
+- `AGENT_RUNTIME=pi` (padrão só em desenvolvimento; em produção, até a virada, ligue de propósito).
+- No 1Password, o cliente OAuth do Google (tipo "aplicativo da web" ou "desktop") com a API do Gmail ligada e o escopo `https://www.googleapis.com/auth/gmail.readonly`, e o refresh token do dono. Eles entram como `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` e `GMAIL_REFRESH_TOKEN`. Nunca escreva esses valores em `.env.local`: vêm do 1Password.
+
+## Verificar a saúde
+
+1. A API sobe sem erro de perfil: um perfil com ferramenta fora do catálogo derruba a subida.
+2. No chat da sua conta, peça "resuma meus e-mails de hoje". Resultado esperado: o passo `geral` mostra as ferramentas `search_emails` e `get_email` na aba "Processo" e a resposta cita o resumo.
+3. Sem as três variáveis do Gmail, as ferramentas respondem "A caixa de e-mail não está ligada neste ambiente." e o agente segue sem elas.
+4. Um token revogado ou vencido responde "O Google recusou as credenciais do Gmail": gere outro refresh token e atualize o 1Password.
+
+## Procedimento
+
+### Criar a tarefa agendada "E-mail do dia"
+
+A regra do resumo mora no perfil `email` (últimas 24 horas, ordem por data, a partir do corpo, link do Gmail por ficha, tipo `email_summary`). A instrução da tarefa agendada só pede a execução.
+
+1. Abra a tela de tarefas agendadas e crie uma nova.
+2. Nome: `E-mail do dia`.
+3. Agente: `email`.
+4. Instrução: `Resuma os e-mails das últimas 24 horas e grave o resumo do dia.`
+5. Repetição: todo dia às 08:00 (fuso America/Sao_Paulo).
+6. Salve e use "Executar agora" uma vez. Resultado esperado: a execução termina `completed`, e a tarefa "Ler e-mails do dia" (a fazer, 08:00 às 08:30) aparece com o artefato "E-mail do dia D de mês de AAAA" do tipo Resumo de e-mail.
+7. Execute de novo no mesmo dia. Resultado esperado: continua uma tarefa e um artefato; o texto do resumo foi atualizado.
+
+Pelo chat, "todo dia às 8h resuma meus e-mails" cria a mesma tarefa (o `geral` pergunta o horário se você não disser). Pelo MCP, `create_scheduled_task` aceita `agent: "email"`.
+
+O teto de uma execução desse perfil é de 30 minutos (`scheduledTimeoutMs`). Passou disso, a execução termina `failed` com `agent_timeout` e ganha nova tentativa.
+
+### Desligar o job do Hermes
+
+Só depois de a tarefa agendada rodar sozinha uma manhã inteira: desligue o job `email-do-dia` do Hermes (VPS) para o resumo não nascer duas vezes. O arquivo `ops/hermes/cron/email-do-dia.md` sai do repositório junto com o resto do Hermes (ticket de remoção).
+
+## Rollback
+
+Pause a tarefa agendada "E-mail do dia" na própria tela e religue o job do Hermes. O resumo gravado fica; apague-o pela tarefa se for preciso.

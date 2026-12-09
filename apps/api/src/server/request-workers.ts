@@ -75,6 +75,9 @@ import { agentFileTools } from "../api-core/agents/tools/agent-files.tools";
 import { agendaReadTools } from "../api-core/agents/tools/agenda-read.tools";
 import { agendaWriteTools } from "../api-core/agents/tools/agenda-writes.tools";
 import { agendaReaders, agendaWriters, type AgendaUseCases } from "./agenda-ports";
+import { emailTools, type EmailSummarySaver } from "../api-core/agents/tools/email.tools";
+import type { Mailbox } from "../api-core/email/mailbox";
+import { GmailMailbox } from "../infrastructure/gmail/gmail-mailbox";
 import { FormatTranscriptionUseCase } from "../features/format-transcription/format-transcription.usecase";
 import type { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
 
@@ -171,6 +174,8 @@ function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
 export interface PiHooks {
   configureRuntime?: PiAgentExecutorDeps["configureRuntime"];
   profile?: (name: AgentProfileName) => AgentProfile;
+  /** A caixa de e-mail falsa dos testes, no lugar do Gmail (a de producao so le, com o token do dono). */
+  mailbox?: Mailbox;
 }
 
 export interface RequestOperationsDeps {
@@ -201,6 +206,8 @@ export interface RequestOperationsDeps {
   pi?: PiHooks;
   /** Os casos de uso que as ferramentas do agente geral (pi, ADR 0038) chamam: a leitura ampla e as escritas proprias. */
   agenda?: AgendaUseCases;
+  /** Guardar o resumo dos e-mails do dia (`save_email_summary`, perfil `email`, ADR 0038). */
+  emailSummary: EmailSummarySaver;
 }
 
 /**
@@ -289,6 +296,13 @@ function piRuntime(
     ...(deps.agenda && deps.conversation
       ? agendaWriteTools({ writers: agendaWriters(deps.agenda), conversation: deps.conversation, store })
       : []),
+    // O e-mail e so do dono (`ownerOnly`): o Gmail de producao so le; sem as credenciais a caixa diz que nao esta ligada.
+    ...emailTools({
+      mailbox: deps.pi?.mailbox ?? new GmailMailbox({
+        clientId: env.GMAIL_CLIENT_ID, clientSecret: env.GMAIL_CLIENT_SECRET, refreshToken: env.GMAIL_REFRESH_TOKEN,
+      }),
+      saver: deps.emailSummary, store,
+    }),
   ]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
