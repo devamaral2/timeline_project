@@ -19,6 +19,7 @@ const packageAliases = {
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  "@repo/skills": resolve("./packages/skills/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -123,11 +124,21 @@ export default defineWorkspace([
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },
-  },  {
+  },
+  {
     resolve: { alias: packageAliases },
     test: {
       name: "sqlite",
       root: "./packages/sqlite",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "skills",
+      root: "./packages/skills",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
     },
