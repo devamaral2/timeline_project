@@ -3,7 +3,6 @@ import { isScheduledRunKind } from "../../domain/agent-status";
 import type { ProjectQuery } from "../../domain/ports";
 import type { AgentExecutor, AgentRunResult } from "../agents/agent-executor";
 import { profileAllows, type AgentProfile } from "../agents/agent-profile";
-import { isScheduledRunKind } from "../../domain/agent-status";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import { formatNow, isoNow } from "../agent/time";
 import { describeEntityRequest } from "./request-agent-runner";

@@ -22,6 +22,7 @@ const context = (over: Partial<AgentToolContext["task"]> = {}): AgentToolContext
   owner: { userId: "user-1" },
   task: { id: "t1", requestId: "r1", stepId: "s1", now: new Date("2026-12-08T12:00:00Z"), ...over },
   toolCallId: "call-1",
+  idempotency: { key: "s1:call-1", record: async () => {} },
   state: new AgentRunState(),
   model: { provider: "openrouter", model: "google/gemini-4-neon" },
 });
