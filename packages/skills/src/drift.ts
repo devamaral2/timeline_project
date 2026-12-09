@@ -19,8 +19,9 @@ import {
  * dois sentidos: o declarado que não chegou lá e o que está lá sem ter sido declarado.
  *
  * O `claude` materializa links em `.claude/skills` (artefato por checkout, ignorado pelo
- * Git), então a comparação só existe quando o diretório existe: num clone que nunca
- * rodou o `sync` não há o que divergir. O `pi` materializa padrões `!<nome>` em
+ * Git), então num clone que nunca rodou o `sync` o diretório não existe e **nada** do que
+ * está declarado foi materializado: isso é drift, e é o que faz o gate falhar antes do
+ * primeiro `pnpm skills sync`. O `pi` materializa padrões `!<nome>` em
  * `.pi/settings.json`, que é um arquivo do repositório — aí o padrão que falta já é
  * divergência, mesmo sem o arquivo existir.
  *
@@ -35,7 +36,20 @@ function claudeFindings(cwd: string, distribution: Distribution | null): Finding
   const state = describeEntry(directory);
 
   if (state.kind === "absent") {
-    return [];
+    // Sem o diretório, nenhum link foi criado. O achado é um só (o diretório), com a
+    // contagem do que ficou de fora: listar 50 skills ausentes afogaria o gate.
+    const declared = distribution === null ? [] : declaredSkills(cwd, distribution);
+    if (declared.length === 0) {
+      return [];
+    }
+    return [
+      {
+        scope: "claude",
+        code: "claude-drift-ausente",
+        target: SYNC_DIRECTORY,
+        detail: `${SYNC_DIRECTORY} não existe: ${plural(declared.length, "skill declarada", "skills declaradas")} para o claude ${declared.length === 1 ? "não foi materializada" : "não foram materializadas"}; rode \`pnpm skills sync\``,
+      },
+    ];
   }
   if (state.kind === "link") {
     return [
@@ -257,4 +271,8 @@ function isDirectory(state: EntryState): boolean {
 
 function isFile(state: EntryState): boolean {
   return state.kind === "other" && state.detail === "arquivo";
+}
+
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
 }

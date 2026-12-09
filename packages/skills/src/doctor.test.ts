@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCli } from "./cli";
+import { declaredSkills } from "./sync";
 
 let repo: string;
 
@@ -26,9 +27,9 @@ afterEach(() => {
 
 type Result = { code: number; stdout: string; stderr: string };
 
-async function doctor(...argv: string[]): Promise<Result> {
+async function cli(...argv: string[]): Promise<Result> {
   const output: Result = { code: 0, stdout: "", stderr: "" };
-  output.code = await runCli(["doctor", ...argv], {
+  output.code = await runCli(argv, {
     cwd: repo,
     stdout: (text) => {
       output.stdout += text;
@@ -39,6 +40,12 @@ async function doctor(...argv: string[]): Promise<Result> {
   });
   return output;
 }
+
+async function doctor(...argv: string[]): Promise<Result> {
+  return cli("doctor", ...argv);
+}
+
+const skills = cli;
 
 interface DoctorFinding {
   code: string;
@@ -130,6 +137,18 @@ function writeClaudeLink(name: string, target = `../../.agents/skills/${name}`):
   symlinkSync(target, join(directory, name), "dir");
 }
 
+/**
+ * Deixa o repositório de mentira como um `pnpm skills sync` deixaria: um link em
+ * `.claude/skills` para cada skill que a distribuição declara ao Claude. Sem isso, todo
+ * repositório de mentira é um clone que nunca rodou o sync — e o `doctor` acusa o drift,
+ * corretamente. Os testes de drift escolhem o disco à mão e não chamam este helper.
+ */
+function materializeClaude(): void {
+  for (const name of declaredSkills(repo)) {
+    writeClaudeLink(name);
+  }
+}
+
 function writeSyncManifest(links: Record<string, string>): void {
   const directory = join(repo, ".claude", "skills");
   mkdirSync(directory, { recursive: true });
@@ -179,6 +198,8 @@ function snapshot(directory = repo): string[] {
 describe("doctor", () => {
   it("responde que está tudo coerente num repositório sem achados", async () => {
     writeSkill("alfa");
+
+    materializeClaude();
 
     const result = await doctor();
 
@@ -236,6 +257,8 @@ describe("doctor", () => {
     });
     writeSkill("yaml-quebrado", { metadata: "interface:\n  display_name: >\n    x\n" });
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(codes(result)).toEqual([
@@ -259,6 +282,8 @@ describe("doctor", () => {
   it("relata nome de diretório fora do padrão kebab-case minúsculo", async () => {
     writeSkill("Alfa", { directory: "Alfa" });
     writeSkill("com_underline", { directory: "com_underline" });
+
+    materializeClaude();
 
     const result = await doctor("--json");
 
@@ -284,6 +309,8 @@ describe("doctor", () => {
       join("..", "..", "..", "SKILL.real.md"),
       join(repo, ".agents", "skills", "gama", "SKILL.md"),
     );
+
+    materializeClaude();
 
     const result = await doctor("--json");
 
@@ -353,6 +380,8 @@ describe("doctor", () => {
     mkdirSync(join(repo, ".pi", "skills", "alfa"), { recursive: true });
     writeFileSync(join(repo, ".pi", "skills", "alfa", "SKILL.md"), definition("alfa"));
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings).toEqual([
@@ -379,13 +408,44 @@ describe("doctor", () => {
 });
 
 describe("doctor: drift da distribuição", () => {
-  it("não reclama de .claude/skills ausente: o artefato é por checkout", async () => {
+  it("relata o .claude/skills ausente num clone que nunca rodou o sync", async () => {
     writeSkill("alfa");
     writeSkill("beta");
+
+    const result = await doctor("--check", "--json");
+
+    expect(result.code).toBe(1);
+    expect(report(result).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-ausente",
+        target: ".claude/skills",
+        detail:
+          ".claude/skills não existe: 2 skills declaradas para o claude não foram materializadas; rode `pnpm skills sync`",
+      },
+    ]);
+  });
+
+  it("não relata o diretório ausente quando nada está declarado para o claude", async () => {
+    writeSkill("alfa");
+    writeDistribution({ alfa: { claude: false } });
 
     const result = await doctor("--json");
 
     expect(report(result).findings).toEqual([]);
+  });
+
+  it("para de reclamar depois que o sync materializa o diretório", async () => {
+    writeSkill("alfa");
+
+    const before = await doctor("--check", "--json");
+    const synced = await skills("sync");
+    const after = await doctor("--check", "--json");
+
+    expect(before.code).toBe(1);
+    expect(synced.code).toBe(0);
+    expect(after.code).toBe(0);
+    expect(report(after).findings).toEqual([]);
   });
 
   it("relata a skill declarada que não está materializada no .claude/skills", async () => {
@@ -506,6 +566,8 @@ describe("doctor: drift da distribuição", () => {
     writeSkill("beta");
     writeDistribution({ beta: { pi: false } });
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings).toEqual([
@@ -523,6 +585,8 @@ describe("doctor: drift da distribuição", () => {
     writeDistribution({ beta: { pi: false } });
     writePiSettings({ skills: ["!bug-*", "!beta"] });
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings).toEqual([]);
@@ -534,6 +598,8 @@ describe("doctor: drift da distribuição", () => {
     writeSkill("gama");
     writeDistribution({ beta: { pi: false }, gama: { pi: false } });
     writePiSettings({ skills: ["!alfa", "!beta", "!gama", "+skills/gama"] });
+
+    materializeClaude();
 
     const result = await doctor("--json");
 
@@ -560,6 +626,7 @@ describe("doctor: drift da distribuição", () => {
     mkdirSync(join(repo, ".pi"), { recursive: true });
     writeFileSync(join(repo, ".pi", "settings.json"), "{quebrado}\n");
 
+    materializeClaude();
     const broken = await doctor("--json");
 
     expect(codes(broken)).toEqual(["pi-settings-invalido"]);
@@ -641,6 +708,8 @@ describe("doctor: catálogo de MCP", () => {
     writeSkill("alfa");
     writeMcpCatalog("examples/server.example.yaml", catalog(validServers));
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings).toEqual([]);
@@ -664,6 +733,8 @@ describe("doctor: catálogo de MCP", () => {
         ].join("\n"),
       ),
     );
+
+    materializeClaude();
 
     const result = await doctor("--json");
 
@@ -717,6 +788,8 @@ describe("doctor: catálogo de MCP", () => {
       ),
     );
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings.map((finding) => [finding.code, finding.target, finding.detail])).toEqual([
@@ -746,6 +819,8 @@ describe("doctor: catálogo de MCP", () => {
     writeMcpCatalog("lista.yaml", "- a\n- b\n");
     writeMcpCatalog("versao.yaml", "schemaVersion: 2\nservers: {}\n");
     writeMcpCatalog("sem-servidores.yaml", "schemaVersion: 1\n");
+
+    materializeClaude();
 
     const result = await doctor("--json");
 
@@ -787,6 +862,8 @@ describe("doctor: manifesto de plugins", () => {
       "linear.example.yaml": linearExample,
     });
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings).toEqual([]);
@@ -824,6 +901,8 @@ describe("doctor: manifesto de plugins", () => {
       ].join("\n"),
       "sobrando.example.yaml": "name: sobrando\n",
     });
+
+    materializeClaude();
 
     const result = await doctor("--json");
 
@@ -883,6 +962,8 @@ describe("doctor: manifesto de plugins", () => {
       ].join("\n"),
     });
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings.map((finding) => [finding.code, finding.target])).toEqual([
@@ -907,6 +988,8 @@ describe("doctor: manifesto de plugins", () => {
       "linear.example.yaml": "- só uma lista\n",
     });
 
+    materializeClaude();
+
     const result = await doctor("--json");
 
     expect(report(result).findings.map((finding) => [finding.code, finding.detail])).toEqual([
@@ -926,6 +1009,8 @@ describe("doctor: manifesto de plugins", () => {
         ].join("\n"),
       ),
     });
+
+    materializeClaude();
 
     const incomplete = await doctor("--json");
 
