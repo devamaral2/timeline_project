@@ -42,8 +42,15 @@ export {
 } from "./patterns";
 export {
   PI_PROJECT_SETTINGS,
+  PI_SKILLS_KEY,
+  type PiPatternsPlan,
+  type PiPatternsPlanOptions,
   type PiProjectSettings,
+  type PiSettingsDocument,
+  parsePiSettings,
+  planPiPatterns,
   readPiProjectSettings,
+  readPiSettingsText,
 } from "./settings";
 export {
   METADATA_FILE,
@@ -54,8 +61,11 @@ export {
   type SkillProblem,
 } from "./inventory";
 export {
+  type ClaudeSyncReport,
   declaredSkills,
   linkTarget,
+  PI_PROVIDER,
+  type PiSyncReport,
   readSyncManifest,
   serializeSyncManifest,
   SYNC_DIRECTORY,
@@ -64,8 +74,10 @@ export {
   SYNC_MANIFEST_COMMENT,
   SYNC_MANIFEST_FILE,
   SYNC_PROVIDER,
+  SYNC_REPORT_VERSION,
   SYNC_VERSION,
   syncClaudeSkills,
+  syncSkills,
   type SyncManifest,
   type SyncPreserved,
   type SyncReport,
