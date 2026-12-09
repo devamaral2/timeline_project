@@ -45,6 +45,22 @@ const CATALOG: Record<ModelProvider, Omit<ModelProviderOptionDto, "id">> = {
       { id: "z-ai/glm-5.3", name: "GLM 5.3" },
     ],
   },
+  // A lista e curta e fechada, como a da Anthropic e da OpenAI: o catalogo do pi mistura APIs (chat completions,
+  // Anthropic, Responses, Google) e entradas de contribuidor e classificador que o seletor nao deve oferecer. Todo id
+  // daqui existe no catalogo `opencode-go` do pi (`pi-model-runtime.opencode-go.test.ts` confere), e e por isso que o
+  // pi sabe a URL e o formato de cada um.
+  opencode_go: {
+    name: "OpenCode Go",
+    defaultModel: "deepseek-v4.1-flash",
+    models: [
+      { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+      { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
+      { id: "glm-5.4", name: "GLM 5.4" },
+      { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+      { id: "qwen4-max", name: "Qwen4 Max" },
+      { id: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash" },
+    ],
+  },
   // Os modelos sao os que o proprio `claude` anuncia (ADR 0037); sem ele com login, o provedor nao aparece.
   claude_code: {
     name: "Claude (assinatura)",
@@ -53,16 +69,23 @@ const CATALOG: Record<ModelProvider, Omit<ModelProviderOptionDto, "id">> = {
   },
 };
 
-const PROVIDER_ORDER: ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code"];
+/** A ordem em que o seletor mostra os provedores. */
+const PROVIDER_ORDER: ModelProvider[] = ["anthropic", "claude_code", "openrouter", "opencode_go", "openai"];
+/**
+ * A ordem em que o padrao do ambiente e escolhido: o primeiro provedor ligado desta lista. E a de antes do OpenCode Go
+ * (a ordem de exibicao mudou, o padrao nao): o Claude Code da assinatura so e o padrao quando e o unico provedor.
+ */
+const DEFAULT_ORDER: ModelProvider[] = ["anthropic", "openai", "openrouter", "opencode_go", "claude_code"];
 const EFFORTS: ModelEffort[] = ["low", "medium", "high", "max"];
 const DEFAULT_EFFORT: ModelEffort = "medium";
 
-/** A chave de cada provedor. O OpenRouter usa a mesma chave da rota por passos. */
+/** A chave de cada provedor, sob o id do contrato (o `opencode_go` vira `opencode-go` so no pi). O OpenRouter usa a mesma chave da rota por passos. */
 export function providerKeys(env: ServerEnv = getServerEnv()): Partial<Record<ModelProvider, string>> {
   return {
     ...(env.ANTHROPIC_API_KEY ? { anthropic: env.ANTHROPIC_API_KEY } : {}),
     ...(env.OPENAI_API_KEY ? { openai: env.OPENAI_API_KEY } : {}),
     ...(env.OPENROUTER_API_KEY ? { openrouter: env.OPENROUTER_API_KEY } : {}),
+    ...(env.OPENCODE_GO_API_KEY ? { opencode_go: env.OPENCODE_GO_API_KEY } : {}),
   };
 }
 
@@ -164,7 +187,7 @@ export async function modelOptions(
     return { id, name: CATALOG[id].name, defaultModel, models };
   }));
   const providers = listed.filter((provider): provider is ModelProviderOptionDto => provider !== undefined);
-  const first = providers[0];
+  const first = DEFAULT_ORDER.map((id) => providers.find((provider) => provider.id === id)).find((provider) => provider !== undefined);
   if (!first) return undefined;
   return { providers, efforts: [...EFFORTS], default: { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT } };
 }

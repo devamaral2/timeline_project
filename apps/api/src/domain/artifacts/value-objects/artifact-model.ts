@@ -1,4 +1,4 @@
-const PROVIDERS = ["anthropic", "openai", "openrouter"] as const;
+const PROVIDERS = ["anthropic", "openai", "openrouter", "opencode_go"] as const;
 const MAX_MODEL_LENGTH = 200;
 
 /** A IA que escreveu o conteudo de um artefato. */

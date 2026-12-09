@@ -10,7 +10,7 @@ import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/
 import { InMemoryAgentToolLedger, toolCallKey, type AgentToolLedger } from "../../api-core/agents/agent-tool-ledger";
 import { jobContext } from "../jobs/job-context";
 import { RetryableJobError } from "../jobs/jobs.service";
-import { PiModels, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
+import { PiModels, piProviderOf, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
 import type { PiAgentSession, PiFileEntries, PiSdk, PiSessionEvent, PiToolDefinition } from "./pi-sdk";
 
 const LEASE_LOST_MESSAGE = "A posse do job venceu antes de agir";
@@ -96,7 +96,7 @@ export class PiAgentExecutor implements AgentExecutor {
     if (!apiKey) return failed("unavailable", `O provedor ${selection.provider} não está ligado neste ambiente.`);
 
     const { sdk, runtime } = await this.models.get();
-    await runtime.setRuntimeApiKey(selection.provider, apiKey);
+    await runtime.setRuntimeApiKey(piProviderOf(selection.provider), apiKey);
     const model = resolveModel(runtime, selection);
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
 

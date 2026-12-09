@@ -61,6 +61,18 @@ test("aceita a mensagem com o modelo escolhido e responde 202", async () => {
   await app.close();
 });
 
+test("aceita a escolha do OpenCode Go com OPENCODE_GO_API_KEY e recusa um modelo de fora da lista dele", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
+  vi.stubEnv("OPENCODE_GO_API_KEY", "go-test");
+  const { app, startModel } = setup();
+  const go = { ...body, model: { provider: "opencode_go", model: "deepseek-v4.1-flash", effort: "medium" } };
+
+  expect((await post(app, go)).status).toBe(202);
+  expect(startModel).toHaveBeenCalledWith(expect.objectContaining(go), { userId: "owner-1" }, undefined);
+  expect((await post(app, { ...go, model: { ...go.model, model: "gpt-6-luna" } })).status).toBe(400);
+  await app.close();
+});
+
 test("com as ferramentas da agenda ligadas, o dono do MCP e passado adiante", async () => {
   vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
   vi.stubEnv("MCP_TOKEN", "mcp-token-with-at-least-32-characters");

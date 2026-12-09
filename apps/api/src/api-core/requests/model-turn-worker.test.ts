@@ -18,7 +18,7 @@ const SIGNAL = new AbortController().signal;
 const progress = vi.fn(async () => {});
 
 // Os provedores do pi: o turno vira um passo do agente geral; o resto do modo modelo e o agente geral que faz (ver os testes de API).
-for (const provider of ["anthropic", "openai", "openrouter"] as const) {
+for (const provider of ["anthropic", "openai", "openrouter", "opencode_go"] as const) {
   test(`com ${provider} o turno passa a um passo do agente geral, na rota por passos`, async () => {
     const store = new InMemoryRequestStore();
     store.seed({ id: "01CHAT", prompt: "oi", kind: "chat", route: "model", status: "queued", model: { provider, model: "m", effort: "high" }, turnId: "t1" });

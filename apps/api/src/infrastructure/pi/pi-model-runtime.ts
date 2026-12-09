@@ -41,13 +41,23 @@ export class PiModels {
 }
 
 /**
+ * O id do provedor no pi. No contrato ele e o nosso (`opencode_go`, snake_case como o `claude_code`); o pi chama o
+ * OpenCode Go de `opencode-go`. E o unico lugar da traducao: quem fala com o runtime do pi (catalogo, chave de execucao)
+ * passa por aqui, e o resto do sistema so conhece o id do contrato.
+ */
+export function piProviderOf(provider: ModelSelection["provider"]): string {
+  return provider === "opencode_go" ? "opencode-go" : provider;
+}
+
+/**
  * O modelo do catalogo do pi; um id que o catalogo ainda nao conhece (um modelo novo, o do e2e) usa o formato de um
  * modelo do mesmo provedor. No OpenRouter esse formato e o de chat completions, o de quase todo o catalogo.
  */
 export function resolveModel(runtime: PiModelRuntime, selection: Pick<ModelSelection, "provider" | "model">): PiModel | undefined {
-  const known = runtime.getModel(selection.provider, selection.model);
+  const provider = piProviderOf(selection.provider);
+  const known = runtime.getModel(provider, selection.model);
   if (known) return capped(known);
-  const models = runtime.getModels(selection.provider);
+  const models = runtime.getModels(provider);
   const template = models.find((model) => model.api === "openai-completions") ?? models[0];
   return template ? capped({ ...template, id: selection.model, name: selection.model } as PiModel) : undefined;
 }

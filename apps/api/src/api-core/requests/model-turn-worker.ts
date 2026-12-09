@@ -30,7 +30,7 @@ const CLAUDE_CODE_IDENTITY = (model: string) =>
   `Você é o Claude Code da máquina do dono, pela assinatura do Claude, com o modelo ${model === "default" ? "padrão do Claude Code" : model}.`;
 
 /**
- * O modo modelo (ADR 0019): o turno vai ao modelo que a pessoa escolheu. Com `anthropic`, `openai` ou `openrouter` ele e
+ * O modo modelo (ADR 0019): o turno vai ao modelo que a pessoa escolheu. Com `anthropic`, `openai`, `openrouter` ou `opencode_go` ele e
  * o agente geral (pi, ADR 0038) no provedor, no modelo e no esforco da conversa: o worker so entrega o turno a um passo
  * `geral`, que a conversa acompanha como qualquer outro passo (a previa do que gravou, o rastro, a sessao do pi). O
  * Claude Code da assinatura (ADR 0037) continua por aqui, pelo SDK dele: enquanto ele trabalha, o rastro vai para o

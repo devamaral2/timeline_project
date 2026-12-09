@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { getServerEnv } from "../../config/env";
 import type { ClaudeCodeStatus } from "../../infrastructure/claude-code/claude-code-probe";
-import { CatalogModelLists, enabledProviders, modelModeEnabled, modelOptions, selectionProblem } from "./model-catalog";
+import { CatalogModelLists, enabledProviders, modelModeEnabled, modelOptions, providerKeys, selectionProblem } from "./model-catalog";
 
 const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", OPENCODE_GO_API_KEY: "", ...keys });
 
@@ -24,11 +24,11 @@ function routerLists(reply: () => Promise<Response>) {
 const ok = () => Promise.resolve(new Response(JSON.stringify(ROUTER_MODELS)));
 
 describe("o catalogo do modo modelo", () => {
-  test("so os provedores com chave entram, na ordem do seletor; o padrao e o primeiro deles", async () => {
+  test("so os provedores com chave entram, na ordem do seletor; o padrao e o de sempre (Anthropic, OpenAI, OpenRouter)", async () => {
     const only = env({ OPENROUTER_API_KEY: "or", OPENAI_API_KEY: "oa" });
-    expect(enabledProviders(only)).toEqual(["openai", "openrouter"]);
+    expect(enabledProviders(only)).toEqual(["openrouter", "openai"]);
     const options = await modelOptions(only, routerLists(ok).lists);
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["openrouter", "openai"]);
     expect(options?.efforts).toEqual(["low", "medium", "high", "max"]);
     expect(options?.default).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "medium" });
     for (const provider of options?.providers ?? []) {
@@ -54,6 +54,49 @@ describe("o catalogo do modo modelo", () => {
     expect(await selectionProblem({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" }, both, lists)).toBeUndefined();
     expect(await selectionProblem({ provider: "openai", model: "gpt-6.2-sol", effort: "high" }, both, lists)).toContain("não está ligado");
     expect(await selectionProblem({ provider: "anthropic", model: "claude-opus-1", effort: "high" }, both, lists)).toContain("não está na lista");
+  });
+});
+
+describe("o OpenCode Go (ADR 0038)", () => {
+  const goKeys = { OPENCODE_GO_API_KEY: "go-test" };
+
+  test("a chave liga o provedor opencode_go, e a chave vai sob o id do contrato", () => {
+    expect(providerKeys(env(goKeys))).toEqual({ opencode_go: "go-test" });
+    expect(enabledProviders(env(goKeys))).toEqual(["opencode_go"]);
+    expect(enabledProviders(env({}))).toEqual([]);
+  });
+
+  test("o seletor mostra a ordem Anthropic, Claude, OpenRouter, OpenCode Go e OpenAI; o padrao nao muda de lugar", async () => {
+    const all = env({
+      ...goKeys, ANTHROPIC_API_KEY: "sk", OPENAI_API_KEY: "oa", OPENROUTER_API_KEY: "or",
+      NODE_ENV: "development", MCP_OWNER_USER_ID: "dono",
+    });
+    const claude = new CatalogModelLists(ok as unknown as typeof fetch, () => 0, {
+      status: async () => ({ available: true, subscription: "max", models: [{ id: "default", name: "Padrão" }], commands: [] }),
+    });
+    const options = await modelOptions(all, claude);
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["anthropic", "claude_code", "openrouter", "opencode_go", "openai"]);
+    expect(options?.default.provider).toBe("anthropic");
+
+    // Sem a Anthropic, o Claude Code da assinatura (segundo no seletor) continua fora do padrao.
+    const noAnthropic = env({ ...goKeys, OPENROUTER_API_KEY: "or", NODE_ENV: "development", MCP_OWNER_USER_ID: "dono" });
+    const second = await modelOptions(noAnthropic, claude);
+    expect(second?.providers.map((provider) => provider.id)).toEqual(["claude_code", "openrouter", "opencode_go"]);
+    expect(second?.default.provider).toBe("openrouter");
+    expect((await modelOptions(env({ ...goKeys, OPENAI_API_KEY: "oa" }), routerLists(ok).lists))?.default.provider).toBe("openai");
+  });
+
+  test("a lista e curta e fechada, com DeepSeek V4.1 Flash como padrao", async () => {
+    const options = await modelOptions(env(goKeys), routerLists(ok).lists);
+    const provider = options?.providers[0];
+    expect(provider).toMatchObject({ id: "opencode_go", name: "OpenCode Go", defaultModel: "deepseek-v4.1-flash" });
+    expect(provider?.models.map((model) => model.id)).toEqual([
+      "deepseek-v4.1-flash", "deepseek-v4-pro", "glm-5.4", "kimi-k3.1-pro", "qwen4-max", "minimax-m3.1-flash",
+    ]);
+    expect(options?.default).toEqual({ provider: "opencode_go", model: "deepseek-v4.1-flash", effort: "medium" });
+    expect(await selectionProblem({ provider: "opencode_go", model: "glm-5.4", effort: "low" }, env(goKeys), routerLists(ok).lists)).toBeUndefined();
+    expect(await selectionProblem({ provider: "opencode_go", model: "gpt-6-luna", effort: "low" }, env(goKeys), routerLists(ok).lists)).toContain("não está na lista de OpenCode Go");
+    expect(await selectionProblem({ provider: "opencode_go", model: "glm-5.4", effort: "low" }, env({}), routerLists(ok).lists)).toContain("não está ligado");
   });
 });
 

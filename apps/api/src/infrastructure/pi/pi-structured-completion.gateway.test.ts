@@ -194,6 +194,20 @@ describe("o modelo que a pessoa escolheu para o pedido", () => {
     expect(body.response_format).toMatchObject({ type: "json_schema" });
   });
 
+  it("a escolha do OpenCode Go (opencode_go) vai ao opencode-go do pi, com a chave dela e o formato por escrito", async () => {
+    const request = vi.fn(async () => json({ ok: true }));
+    const gateway = gatewayWith(request as unknown as Fetch, { keys: { opencode_go: "chave-go" }, fixed: undefined });
+
+    const result = await gateway.complete({ ...input, model: { provider: "opencode_go", model: "deepseek-v4.1-flash", effort: "low" } });
+
+    expect(result).toMatchObject({ value: { ok: true }, modelName: "deepseek-v4.1-flash" });
+    const { url, headers, body } = sent(request);
+    expect(url).toBe("https://opencode.ai/inference/go/openai/v1/chat/completions");
+    expect(headers.get("Authorization")).toBe("Bearer chave-go");
+    expect(body).toMatchObject({ model: "deepseek-v4.1-flash" });
+    expect(body.messages[0].content).toBe(withSchemaInstruction("sys", { type: "object" }));
+  });
+
   it("a escolha no OpenRouter dispensa o modelo fixo do servidor", async () => {
     const request = vi.fn(async () => json({ ok: true }));
     const gateway = gatewayWith(request as unknown as Fetch, { fixed: undefined });
