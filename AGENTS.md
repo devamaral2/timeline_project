@@ -44,10 +44,10 @@ Run development commands from the root, not from an individual app directory.
 - Artefatos gerados por `pnpm skills sync`: `.claude/skills/<nome>` são links para
   `.agents/skills/<nome>`, com o manifesto `.claude/skills/.skills-sync.json`, e o
   diretório inteiro é ignorado pelo Git (nunca versione); `.pi/settings.json` recebe
-  os padrões `!<nome>` das skills desligadas no Pi e é versionado, para a
-  distribuição do Pi aparecer no PR. O `sync` só mexe no que ele mesmo criou: entrada
-  desconhecida é preservada e reportada, nunca apagada. `.claude/` guarda a
-  configuração do Claude Code.
+  os padrões `!<nome>` das skills desligadas no Pi e também é gerado e ignorado pelo
+  Git — o que fica versionado é `.agents/skills.distribution.json`, não o artefato. O
+  `sync` só mexe no que ele mesmo criou: entrada desconhecida é preservada e reportada,
+  nunca apagada. `.claude/` guarda a configuração do Claude Code.
 - Os comandos: `pnpm skills list` (inventário), `pnpm skills context --provider
   <provider>` (o conjunto efetivo e o motivo de cada skill oculta),
   `pnpm skills enable|disable <skill> --provider <provider>` (muda a distribuição),

@@ -16,7 +16,7 @@ contrato local sem copiar credenciais, estado ou regras.
 | Contrato compartilhado | `.agents/` no repositório | Sim | skills, hooks, manifestos MCP, plugins e scripts |
 | Descoberta do Codex | `.agents/skills/` | Sim | `SKILL.md` e `agents/openai.yaml` por skill |
 | Distribuição declarada | `.agents/skills.distribution.json` | Sim | padrão por provider e exceção por skill |
-| Artefato gerado | `.claude/skills/` | Não | links criados por `pnpm skills sync` |
+| Artefato gerado | `.claude/skills/` e `.pi/settings.json` | Não | links e padrões `!<nome>` criados por `pnpm skills sync` |
 | Runtime local | diretórios ignorados do checkout | Não | caches, sessões, worktrees ativas, logs, perfis e artefatos |
 | Segredo | ambiente/gerenciador externo | Não | tokens, cookies, chaves, senhas e URLs privadas |
 
@@ -79,8 +79,9 @@ O que materializa a declaração é `pnpm skills sync`, e só ele:
   manifesto `.claude/skills/.skills-sync.json`; o diretório é ignorado pelo Git e
   nunca versionado.
 - `.pi/settings.json` — os padrões `!<nome>` das skills desligadas no Pi, mantendo
-  o resto do arquivo (outras chaves e padrões escritos à mão) intacto. Esse arquivo
-  é versionado: é o que o Pi do checkout lê.
+  o resto do arquivo (outras chaves e padrões escritos à mão) intacto. Também é
+  artefato gerado e também nunca versionado: o que vale é a declaração versionada,
+  e um settings por checkout não pode ser fonte de verdade para os outros.
 
 Quem diagnostica é `pnpm skills doctor` (relatório, sem corrigir) e
 `pnpm skills doctor --check` (sai `1` em qualquer achado, com a linha acionável).

@@ -63,6 +63,16 @@ describe("validador do repositório", () => {
     expect(text(VALIDATOR)).not.toContain('[[ -d .claude/skills ]]');
   });
 
+  it("mantém .pi/settings.json fora do Git, como .claude/skills: os dois são artefatos", () => {
+    const ignored = spawnSync("git", ["check-ignore", "-q", ".pi/settings.json"], {
+      cwd: repositoryRoot(),
+      encoding: "utf8",
+    });
+
+    expect(ignored.status).toBe(0);
+    expect(text(".gitignore")).toContain(".pi/settings.json");
+  });
+
   it("continua exposto pelo comando que os agentes conhecem", () => {
     const manifest = JSON.parse(text(PACKAGE_JSON)) as {
       scripts: Record<string, string>;

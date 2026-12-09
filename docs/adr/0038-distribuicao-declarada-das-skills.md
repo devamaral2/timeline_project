@@ -68,7 +68,8 @@ tem uma resposta só se a resposta estiver num arquivo que todo clone e toda wor
 Versionar dá três coisas que a alternativa não dá: a mudança é revisável num PR (com o `$comment` e
 a ordem estável, o diff é a decisão), todos os checkouts respondem igual sem `pnpm install` nem
 estado local, e o `sync` deixa de ser um ritual por máquina para ser uma função do arquivo. Estado
-local (`~/.pi/agent/settings.json`, `.claude/skills/`) continua sendo artefato gerado, fora do Git.
+local (`~/.pi/agent/settings.json`, `.claude/skills/` e o `.pi/settings.json` do checkout) continua
+sendo artefato gerado, fora do Git.
 
 ## Alternativas rejeitadas
 
@@ -106,11 +107,13 @@ e fica registrado aqui para não se perder no código:
   gerado por checkout: ignorado pelo Git, nunca versionado. O `sync` só remove o que ele mesmo criou
   (o link ainda aponta para o destino registrado); entrada desconhecida é preservada e reportada, e
   um link repontado no caminho de uma skill declarada falha a execução em vez de ser destruído.
-- **Pi:** não há arquivo gerado. Cada skill desligada para o `pi` vira um padrão `!<nome>` na chave
-  `skills` de `.pi/settings.json`, editado no lugar (o resto do arquivo fica byte a byte como estava)
-  e **versionado**, porque é o que o Pi do checkout lê. O universo que o `sync` gerencia é só o dos
-  padrões `!<nome>` de skill canônica: glob, caminho e padrão de skill que não está no inventário são
-  preservados. Um `+path` que reative uma skill desligada é conflito reportado, com saída `1`.
+- **Pi:** cada skill desligada para o `pi` vira um padrão `!<nome>` na chave `skills` de
+  `.pi/settings.json`, editado no lugar (o resto do arquivo fica byte a byte como estava). O arquivo
+  é **artefato gerado e não versionado**, como `.claude/skills`: a fonte é a distribuição declarada,
+  e ignorá-lo no Git é o que evita dois lugares dizendo quem carrega o quê. O universo que o `sync`
+  gerencia é só o dos padrões `!<nome>` de skill canônica: glob, caminho e padrão de skill que não
+  está no inventário são preservados. Um `+path` que reative uma skill desligada é conflito
+  reportado, com saída `1`.
 - **Uma fonte canônica:** nenhum dos dois é fonte. `.agents/skills` continua sendo o único lugar
   onde skill se define; os artefatos derivam dele e da declaração, e podem ser refeitos a qualquer
   momento com `pnpm skills sync`.
