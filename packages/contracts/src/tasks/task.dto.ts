@@ -123,6 +123,8 @@ export interface TaskCardDto {
   local?: true;
   /** So na tarefa agendada (`cron`, ADR 0036): o agendamento, para a lista escrever a regra. Ausente nas demais. */
   schedule?: Schedule;
+  /** So na tarefa agendada que escolheu um perfil de agente (ADR 0038): o perfil que a executa direto. Ausente nas demais. */
+  agent?: AgentProfileName;
   /** So na execucao agendada (`cron_run`): qual tentativa ela e, a partir de 1. Ausente nas demais. */
   attempt?: number;
 }

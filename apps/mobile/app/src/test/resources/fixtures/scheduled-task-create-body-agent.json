@@ -1,0 +1,16 @@
+{
+  "name": "Revisão da sexta",
+  "description": "Revise o que ficou aberto na semana.",
+  "agent": "refeicoes",
+  "schedule": {
+    "mode": "repeat",
+    "date": "2026-09-14",
+    "time": "07:00",
+    "frequency": "daily",
+    "interval": 1,
+    "weekdays": 62,
+    "monthDay": 14,
+    "expression": "0 7 * * 1-5",
+    "timeZone": "America/Sao_Paulo"
+  }
+}

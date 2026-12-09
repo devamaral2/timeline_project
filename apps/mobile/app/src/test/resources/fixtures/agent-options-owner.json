@@ -1,0 +1,24 @@
+{
+  "agents": [
+    {
+      "name": "entidades",
+      "label": "Entidades"
+    },
+    {
+      "name": "refeicoes",
+      "label": "Refeições"
+    },
+    {
+      "name": "email",
+      "label": "E-mail e treinos"
+    },
+    {
+      "name": "whatsapp",
+      "label": "WhatsApp"
+    },
+    {
+      "name": "geral",
+      "label": "Geral"
+    }
+  ]
+}

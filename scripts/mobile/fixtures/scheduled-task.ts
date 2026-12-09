@@ -5,6 +5,7 @@
  * tarefa agendada e o da execução leem e o corpo que a criação e a edição mandam, validados pelos schemas do contrato.
  */
 import {
+  agentOptionsSchema,
   agentTaskStatusSchema,
   createScheduledTaskInputSchema,
   requestSchema,
@@ -21,6 +22,7 @@ import {
 import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
 import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
+import { AGENT_PROFILE_LABELS } from "../../../apps/web/src/lib/tasks/agent-profile";
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
 import { taskKindCode } from "../../../apps/web/src/lib/tasks/task-facets";
 import {
@@ -341,6 +343,40 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
       projectId: AGENT_SKILLS_PROJECT.id,
       schedule: base,
     }),
+    // Com um perfil de agente escolhido (ADR 0038): a criação o manda, a edição o mantém e a leitura o devolve.
+    "scheduled-task-create-body-agent": createScheduledTaskInputSchema.parse({
+      name: "Revisão da sexta",
+      description: "Revise o que ficou aberto na semana.",
+      agent: "refeicoes",
+      schedule: defaultSchedule(new Date(NOW), "America/Sao_Paulo"),
+    }),
+    "scheduled-task-update-body-agent": createScheduledTaskInputSchema.parse({
+      name: "Resumo da tarde",
+      description: INSTRUCTION,
+      projectId: AGENT_SKILLS_PROJECT.id,
+      agent: "email",
+      schedule: base,
+    }),
+    "task-detail-scheduled-agent": task({ ...scheduledTask, agent: "email" }),
+    "scheduled-task-agent": scheduled({ agent: "email" }),
+    // Os perfis que a API lista: o dono recebe também os só dele (e-mail, WhatsApp), e ela os manda na ordem das telas.
+    "agent-options-owner": agentOptionsSchema.parse({
+      agents: [
+        { name: "entidades", label: "Entidades" },
+        { name: "refeicoes", label: "Refeições" },
+        { name: "email", label: "E-mail e treinos" },
+        { name: "whatsapp", label: "WhatsApp" },
+        { name: "geral", label: "Geral" },
+      ],
+    }),
+    "agent-options-member": agentOptionsSchema.parse({
+      agents: [
+        { name: "entidades", label: "Entidades" },
+        { name: "refeicoes", label: "Refeições" },
+        { name: "geral", label: "Geral" },
+      ],
+    }),
+    "agent-profile-labels": { labels: AGENT_PROFILE_LABELS },
     "scheduled-task-created": { taskId: "task-new" },
     // As recusas 409: o teto de tarefas ativas traz o `code`; o envio ainda em andamento, não.
     "scheduled-limit-conflict": {

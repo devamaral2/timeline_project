@@ -62,6 +62,8 @@ data class TaskCardDto(
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
     val schedule: ScheduleDto? = null,
+    /** Só na tarefa agendada que escolheu um perfil de agente (ADR 0038). */
+    val agent: String? = null,
 )
 
 /** `scheduleSchema`, na leitura e no corpo da criação e da edição. */
@@ -142,6 +144,7 @@ fun TaskCardDto.toDomain(): TaskCard =
         agent = agent,
         local = local,
         schedule = schedule?.toDomain(),
+        agent = agent,
     )
 
 fun TaskRecurrenceDto.toDomain() =

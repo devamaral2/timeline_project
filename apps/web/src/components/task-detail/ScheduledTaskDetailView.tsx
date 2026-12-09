@@ -15,6 +15,7 @@ import controls from "@/components/ui/controls.module.css";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { deleteScheduledTask, getScheduledTask, runScheduledTask, updateScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { agentProfileLabel } from "@/lib/tasks/agent-profile";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { isAwaitingSchedule, SCHEDULED_IDLE_POLL_MS, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
@@ -49,7 +50,7 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
 
   const runs = data?.runs ?? [];
   // A leitura da tarefa agendada é mais nova que a tarefa que abriu a tela.
-  const { name, description, project } = data ?? task;
+  const { name, description, project, agent } = data ?? task;
   const status = (data?.status ?? task.status) as AgentTaskStatus;
   const running = status === "running" || runs.some((run) => isOpenAgentStatus(run.status));
   const manual = useRunNow(task.id, reloadAfterWrite);
@@ -109,6 +110,7 @@ export function ScheduledTaskDetailView({ userId, task, onPull, notice }: Schedu
       <DetailSection title="O que executa" labelId="scheduled-action">
         <DetailFacts label="O que executa">
           <DetailFact label="Ação">Chamada à IA</DetailFact>
+          {agent ? <DetailFact label="Agente">{agentProfileLabel(agent)}</DetailFact> : null}
         </DetailFacts>
         {description ? <Prose clamp>{description}</Prose> : <DetailMessage>Sem instrução.</DetailMessage>}
       </DetailSection>

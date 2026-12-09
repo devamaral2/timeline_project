@@ -353,6 +353,11 @@ export const scheduleSchema = z.object({
 /** Os perfis de agente (`AgentProfileName`). */
 export const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
 
+/** `GET /api/requests/agents` (`AgentOptionsDto`). */
+export const agentOptionsSchema = z.object({
+  agents: z.array(z.object({ name: agentProfileSchema, label: z.string().min(1) }).strict()),
+}).strict();
+
 /**
  * `POST /api/requests/scheduled`. A instrucao tem o teto do texto de um pedido ao assistente. `agent` e o perfil que
  * executa a tarefa direto, sem o roteador (ADR 0038); ausente, vale o despacho de sempre.
@@ -382,6 +387,7 @@ const taskCardShape = {
   agent: agentProfileSchema.optional(),
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
+  agent: agentProfileSchema.optional(),
   attempt: z.number().int().min(1).optional(),
 };
 
@@ -796,6 +802,7 @@ export const requestSchema = z.object({
 
 export const contractSchemas = {
   modelOptions: modelOptionsSchema,
+  agentOptions: agentOptionsSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,
   projectInfo: projectInfoSchema,

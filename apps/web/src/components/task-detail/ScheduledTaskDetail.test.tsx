@@ -154,6 +154,24 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.getByRole("button", { name: "Salvar agendamento" })).toBeEnabled();
   });
 
+  it("mostra o agente escolhido em \"O que executa\"", async () => {
+    const withAgent: TaskDto = { ...parent, agent: "email" };
+    show(withAgent, [withAgent, run]);
+
+    await screen.findByText("Dias úteis · 07:00");
+
+    expect(fact("Agente")).toBe("E-mail e treinos");
+  });
+
+  it("sem agente escolhido o detalhe não tem a linha do agente", async () => {
+    show();
+
+    await screen.findByText("Dias úteis · 07:00");
+
+    expect(screen.queryByText("Agente", { selector: "dt" })).not.toBeInTheDocument();
+    expect(fact("Ação")).toBe("Chamada à IA");
+  });
+
   it("Mais ações leva à edição da tarefa agendada", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");

@@ -39,6 +39,9 @@ describe("o campo agent", () => {
 
     expect(await api.scheduled(userId, taskId)).toMatchObject({ agent: "entidades" });
 
+    // O formulário de edição lê a tarefa pelo detalhe comum: o cartão traz o perfil, para a edição não o apagar sem querer.
+    expect((await api.call("GET", `/api/tasks/${taskId}`, userId)).json).toMatchObject({ kind: "cron", agent: "entidades" });
+
     // O PUT por inteiro substitui tudo: sem `agent`, a tarefa volta ao despacho de sempre.
     const current = await api.scheduled(userId, taskId);
     const edited = await api.call("PUT", `/api/requests/scheduled/${taskId}`, userId, {

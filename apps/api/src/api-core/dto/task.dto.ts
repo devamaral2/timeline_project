@@ -100,6 +100,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     ...(agent ? { agent } : {}),
     ...(isLocalChat(task) ? { local: true as const } : {}),
     ...(scheduled ? { schedule: scheduled.schedule } : {}),
+    ...(scheduled?.agent ? { agent: scheduled.agent } : {}),
     ...(isScheduledRunKind(task.kind) ? { attempt: attemptOf(task.data) } : {}),
   };
 }
