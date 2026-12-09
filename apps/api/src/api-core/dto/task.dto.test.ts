@@ -121,9 +121,9 @@ describe("toTaskCardDto", () => {
     });
 
     test("carries the profile a step of the conversation was dispatched to, and ignores a value that is not a profile", () => {
-      const profiled = toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", agent: "refeicoes" }), project, artifactTypes: [] });
+      const profiled = toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "refeicoes" }), project, artifactTypes: [] });
       expect(profiled.agent).toBe("refeicoes");
-      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", agent: "hermes" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "hermes" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
       expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
     });
 

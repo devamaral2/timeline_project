@@ -89,14 +89,14 @@ describe("SqliteRequestStore", () => {
     const dataOf = async () => (await rows<{ data: Record<string, unknown> }>("SELECT data FROM tasks WHERE id = $1", [requestId]))[0]?.data;
 
     await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "many" }]);
-    expect((await dataOf())?.agent ?? null).toBeNull();
+    expect((await dataOf())?.stepAgent ?? null).toBeNull();
 
     await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "entidades", expected: "many" }]);
-    expect(await dataOf()).toMatchObject({ agent: "entidades" });
+    expect(await dataOf()).toMatchObject({ stepAgent: "entidades" });
 
     // O proximo turno sem perfil limpa o perfil do anterior.
     await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "many" }]);
-    expect((await dataOf())?.agent ?? null).toBeNull();
+    expect((await dataOf())?.stepAgent ?? null).toBeNull();
   });
 
   test("os passos sao tarefas `step` ligados ao pedido por `step`, com o insumo numa entrada e um job por passo", async () => {

@@ -59,10 +59,10 @@ function modelChoiceOf(task: Task): ModelSelection | undefined {
 
 const AGENT_PROFILES: readonly string[] = ["entidades", "refeicoes", "email", "whatsapp", "geral"];
 
-/** O perfil de agente que o ultimo passo da tarefa executou, gravado em `data.agent` quando o passo nasce. */
+/** O perfil de agente que o ultimo passo da tarefa executou, gravado em `data.stepAgent` quando o passo nasce. */
 function profileOf(task: Task): AgentProfileName | undefined {
   if (task.actor !== "agent") return undefined;
-  const stored = task.data.agent;
+  const stored = task.data.stepAgent;
   return typeof stored === "string" && AGENT_PROFILES.includes(stored) ? (stored as AgentProfileName) : undefined;
 }
 
