@@ -106,7 +106,7 @@ export class RequestTargetEditWorker {
       const description = edit.description?.trim();
       let data: FoodData | undefined;
       if (description && description !== current.description) {
-        const parsed = await this.deps.foodParsing.parseFood({ text: description });
+        const parsed = await this.deps.foodParsing.parseFood({ text: description, userId: session.userId });
         if (!parsed.recipe) throw new StepFailure("rejected");
         const items = this.totals.toFoodItems(parsed.items);
         data = {
