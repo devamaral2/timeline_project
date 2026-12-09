@@ -227,6 +227,7 @@ beforeAll(async () => {
     voice: new VoiceTaskWorker({ store, parsing: { parseCommand: async () => { throw new Error("sem voz"); } }, createTask, batchWriter }),
     title: new ChatTitleWorker({ store, runner }),
     food: new GenerateFoodUseCase(artifacts, foodParsing),
+    hermesViaGeneral: true,
     profile: new RequestProfileWorker({
       store, executor, projects, ownerUserId: OWNER,
       profile: (name) => (ownerOnlyProfiles.has(name) ? { ...loadAgentProfile(name), users: "owner" as const } : loadAgentProfile(name)),

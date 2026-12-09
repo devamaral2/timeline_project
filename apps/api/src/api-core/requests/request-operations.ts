@@ -49,8 +49,16 @@ export interface RequestWorkers {
   /** O titulo da conversa, depois do primeiro turno. */
   title: ChatTitleWorker;
   food: GenerateFoodUseCase;
-  /** Os agentes de perfil (pi, ADR 0038); so existe com `AGENT_RUNTIME=pi`. */
+  /**
+   * Os agentes de perfil (pi, ADR 0038). O perfil `geral` serve o modo modelo em qualquer runtime; os demais so viram
+   * destino com `AGENT_RUNTIME=pi`.
+   */
   profile?: ProfileStepWorker;
+  /**
+   * `/hermes` vai ao perfil `geral` como passo, no lugar da rota do Hermes. Ligado so com `AGENT_RUNTIME=pi`: com o
+   * `hermes` o worker de perfil existe (o modo modelo o usa), mas o Hermes segue como esta.
+   */
+  hermesViaGeneral?: boolean;
 }
 
 /** O passo de um agente de perfil: quem o executa e o executor, nao um `.md` de passo. */
@@ -218,7 +226,7 @@ export class RequestOperations {
     await this.assertSession(input.sessionId, actor);
     // Com os agentes de perfil (pi) o Hermes nao existe: o pedido e um `fallback:` e vai direto ao agente geral, como
     // passo, na mesma conversa dos outros agentes. Num pedido antigo continua a rota do Hermes.
-    const toGeneral = this.workers.profile !== undefined;
+    const toGeneral = this.workers.profile !== undefined && this.workers.hermesViaGeneral === true;
     const { requestId } = await this.store.start({
       kind: "chat", userId: input.userId, route: toGeneral ? "steps" : "hermes", text: input.text, sessionId: input.sessionId,
       clientMessageId: input.clientMessageId, job: toGeneral ? REQUEST_JOBS.dispatch : REQUEST_JOBS.hermes,
