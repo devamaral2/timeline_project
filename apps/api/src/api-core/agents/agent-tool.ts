@@ -14,6 +14,13 @@ export class AgentRunState {
   readonly knownIds = new Set<string>();
   /** O que as ferramentas de escrita gravaram, na ordem. */
   readonly touched: TouchedEntity[] = [];
+  /** Os enderecos das paginas que o agente leu (`fetch_page`), na ordem: as fontes que a resposta precisa citar. */
+  readonly sources: string[] = [];
+
+  /** Registra uma pagina lida como fonte, uma vez so. */
+  cite(url: string): void {
+    if (!this.sources.includes(url)) this.sources.push(url);
+  }
 
   constructor(known: readonly string[] = []) {
     for (const id of known) this.knownIds.add(id);

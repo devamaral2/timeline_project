@@ -31,6 +31,8 @@ export function applyChangesTool(
     ].join("\n"),
     input: applyChangesInput,
     async execute(changes, { owner, task, state, model, idempotency }) {
+      // Uma execucao sem passo (a estimativa de um alimento) nao grava na agenda: nao ha a que ligar o que nascesse.
+      if (!task.stepId) return { failed: true, text: "Nada foi gravado: esta execução só estima, não grava na agenda. Responda com o que foi pedido." };
       const allowed = allowedOf([]);
       allowEverywhere(allowed, state.knownIds);
       const unknown = [...changes.taskEdits, ...changes.artifactEdits, ...changes.seriesEdits]

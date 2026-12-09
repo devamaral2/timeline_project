@@ -220,3 +220,71 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 - A sessão da tarefa agendada só cresce; a compactação do pi (ligada) a segura. Excluir a tarefa agendada leva a sessão.
 - Android: o campo `agent` na criação e no detalhe da tarefa agendada não tem tela ainda (ticket de interface do web e do
   Android); o campo é opcional e ignorado pelos clientes de hoje.
+
+## Agente de refeições e busca na internet (ticket #323)
+
+### Decisão
+
+1. **Perfil `refeicoes`** (`profiles/refeicoes.md`): exatamente quatro ferramentas, `query_entities`, `apply_changes`,
+   `web_search` e `fetch_page`, para todos os usuários. Roda como passo (`agent: refeicoes`), com a lista curta no
+   primeiro prompt, como o `entidades`. Tetos provisórios: 10 idas ao modelo (a busca pede mais que as 6 do `entidades`),
+   180 s, US$ 0,50; nenhum foi medido com o modelo de verdade.
+2. **JEV: pergunta `meal`** (registrar o que comeu, ou perguntar calorias, nutrientes ou receita de um alimento). Só é
+   perguntada com os perfis pi ligados (`mealProfile`, junto com `entityProfile`): com `AGENT_RUNTIME=hermes` o JEV segue
+   com as perguntas de antes. As três perguntas respondem `yes` para "comi 200g de macarrão" (`meal`, `write`, e `query`
+   para "quantas calorias comi hoje?"), e a regra de um `yes` só mandaria tudo ao Hermes. Por isso a regra é por código,
+   não por redação da pergunta: um `meal` certo (acima do limiar) vence um `yes` de `query` e de `write`, porque o
+   `refeicoes` tem as ferramentas das duas; qualquer outro `yes` junto com ele (`config`, `schedule`, conversa) deixa o
+   destino em dúvida e o pedido vai ao Hermes. Um `meal` abaixo do limiar nunca é o destino.
+3. **Limiar: continua 0,7, medição pendente.** O ticket pede medir a pergunta nova com frases reais antes de fixar o
+   limiar. Esta worktree não tem `JEV_API_KEY` (o `.env.local` vem do 1Password e a conta de serviço do agente não enxerga o
+   cofre), então nenhuma frase foi enviada ao JEV. O 0,7 é o de hoje, medido na ADR 0020 para as outras perguntas; **vale só
+   até alguém rodar o conjunto de frases com a chave** (≈30 frases: refeições, perguntas de calorias e receita, e frases
+   que não são de comida, como "almoço com a Ana às 12h30", "corri 5km", "todo dia me manda uma receita"), e anotar aqui o
+   `yes` errado mais forte e o `yes` certo mais fraco.
+4. **Porta `WebSearch`** (`api-core/agents/web/web-search.ts`): `search({ query, maxResults })` e `fetchPage({ url })`. O
+   catálogo tem `web_search` e `fetch_page` (`tools/web.tool.ts`), prontas para qualquer perfil que as liste (o `geral`, no
+   #324). `web_search` devolve até 5 resultados (título, endereço, trecho de até 600 caracteres). `fetch_page` devolve o
+   markdown cortado em 12 000 caracteres (com aviso de corte) e só aceita `http` e `https` de servidores públicos: recusa
+   credenciais no endereço, `localhost`, nomes sem ponto e sufixos internos (`.local`, `.internal`...), IPv4 loopback,
+   privado, link-local (inclusive `169.254.169.254`), CGNAT e reservado (as formas `127.1`, `0x7f.0.0.1` e um número só
+   chegam normalizadas pela `URL`), e IPv6 loopback, local único, link-local, multicast e IPv4 mapeado. Uma falha da busca ou
+   a falta da chave volta ao agente como resultado de erro legível, e ele responde "sem fonte, estimativa"; nada derruba a
+   subida do servidor.
+5. **Provedor de busca: Tavily** (`infrastructure/web-search/tavily-web-search.ts`; chave `TAVILY_API_KEY`, opcional em
+   `config/env.ts` e no `.env.example`). Escolhido pela simplicidade: uma chamada HTTP com a chave no cabeçalho
+   (`POST /search`, resultados com título, endereço e trecho) e `POST /extract` com `format: markdown`, que devolve a
+   página já em markdown. Isso evita uma dependência de HTML para markdown (um conflito de lockfile certo com os tickets
+   paralelos) e faz a leitura da página do lado do provedor, sem tocar a rede deste servidor (sem DNS para validar nem
+   redirecionamento para seguir: o SSRF contra a rede interna fica fora do alcance). A validação do endereço roda antes de
+   sair daqui, como defesa em profundidade. **Nenhuma chave existia nesta worktree: o adaptador foi escrito pela
+   documentação do Tavily e testado só com um `fetch` falso; ainda não falou com o serviço de verdade.**
+   Para ligar: criar o campo `TAVILY_API_KEY` no item `env.local` do cofre `lifecomposure` e só então acrescentar a linha
+   em `env.tmpl` (`op inject` falha numa referência que não existe).
+6. **Fontes na resposta.** Duas camadas: as instruções do perfil mandam fechar a resposta com `Fonte: título — endereço`
+   para cada página de onde saiu um número, e o servidor garante o piso: toda página lida por `fetch_page` (`state.cite`) e
+   que a resposta não cita é acrescentada ao fim como `Fonte: <endereço>` (`AgentRunResult.sources`, aplicado pelo
+   `RequestProfileWorker`). Um número tirado só do trecho de uma busca depende das instruções.
+7. **A refeição nasce no mesmo `apply_changes`**: tarefa `meal` com o alimento ligado (a regra de sempre do
+   `stageNewTasks`). O alimento nasce pendente e o job de geração o calcula; o texto `foods` que o agente escreveu leva a
+   quantidade e os números que ele achou. Isso quer dizer que **o perfil roda duas vezes** numa refeição do chat: o turno
+   (que busca e registra) e a geração do alimento (que estima os itens e a receita, e pode buscar de novo). É aceito porque
+   mantém o alimento do chat e o do formulário no mesmo caminho e os números do servidor continuam sendo calculados dos
+   itens, nunca escritos pelo modelo; a alternativa (o agente entregar os itens prontos ao `apply_changes`) é uma mudança
+   de contrato que fica para depois.
+8. **Geração do alimento e `food-edit` pelo perfil** (`infrastructure/pi/pi-food-parsing.gateway.ts`): com
+   `AGENT_RUNTIME=pi`, o `GenerateFoodUseCase` (refeição do chat e do formulário) e o `food-edit` usam um
+   `FoodParsingGateway` que roda o perfil `refeicoes` numa execução avulsa (`ephemeral`: sem passo, sem histórico, nada
+   gravado na sessão; o `apply_changes` é recusado por falta de passo) e valida o JSON da resposta com as regras de
+   sempre (`parseFoodItem`, `toFoodRecipe`). Uma resposta fora do formato falha a geração (o job tenta de novo e, esgotado,
+   o alimento vira `failed`), nunca grava números inventados. `parseFood` ganhou `userId` opcional (o dono da execução).
+   Com `hermes`, o gateway do OpenRouter segue como está.
+
+### Consequências
+
+- Uma refeição do chat custa dois usos do `refeicoes`; se o custo pesar, o caminho é o item 7.
+- `TAVILY_API_KEY` ausente: o chat de refeições e a geração do alimento seguem, sem fonte (a estimativa vem do que o
+  modelo sabe) e a resposta diz isso.
+- O `food-edit` continua usando o agente estruturado de edição (`food_edit`) para decidir o que muda; só a reestimativa passa
+  pelo perfil.
+- Fica pendente: a medição do `meal` (item 3) e a primeira chamada real ao Tavily (item 5).

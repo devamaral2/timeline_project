@@ -11,6 +11,12 @@ import { runStep, StepFailure, type StepPayload } from "./request-step-common";
 import { profileOf } from "./request-steps";
 import { askedAt, type RequestStore } from "./request-store";
 
+/** As paginas que o agente leu e a resposta nao cita ficam ao pe dela: a fonte de um numero nunca some. */
+function withSources(response: string, sources: readonly string[]): string {
+  const missing = sources.filter((url) => !response.includes(url));
+  return missing.length === 0 ? response : [response, "", ...missing.map((url) => `Fonte: ${url}`)].join("\n");
+}
+
 /**
  * O prompt de uma retomada (ADR 0038): o agente le o que ja fez na sessao e segue dali. Repete o pedido original, para o
  * caso de a primeira mensagem nao ter chegado a ser guardada antes de o worker morrer.
@@ -97,7 +103,7 @@ export class RequestProfileWorker {
 
       // Nada gravado nem respondido: o agente nao fez nada do que o pedido pedia.
       if (result.touched.length === 0 && !result.response) throw new StepFailure("empty");
-      if (result.response) await store.recordStepAnswer(step.id, result.response);
+      if (result.response) await store.recordStepAnswer(step.id, withSources(result.response, result.sources ?? []));
       await store.recordStepSuccess(undefined, { requestId: request.id, stepId: step.id, entities: [], timings });
     });
   }

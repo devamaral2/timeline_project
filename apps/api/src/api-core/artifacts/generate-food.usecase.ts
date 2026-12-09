@@ -25,7 +25,7 @@ export class GenerateFoodUseCase {
       return "skipped";
     }
 
-    const parsed = await this.gateway.parseFood({ text: payload.description });
+    const parsed = await this.gateway.parseFood({ text: payload.description, userId: payload.userId });
     if (!parsed.recipe) throw new Error("Food generation requires a recipe");
     const items = this.totals.toFoodItems(parsed.items);
     const generated = parseFoodData({
