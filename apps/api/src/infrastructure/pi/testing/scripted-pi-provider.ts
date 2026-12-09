@@ -84,6 +84,15 @@ export class ScriptedPiProvider {
   private apply(): void {
     if (!this.faux || !this.sdk) return;
     const { fauxAssistantMessage, fauxToolCall } = this.sdk.ai;
+    const answer = (reply: ScriptedReply, index: number): ReturnType<typeof fauxAssistantMessage> => {
+      if ("after" in reply) return answer(reply.reply, index);
+      if ("text" in reply) return fauxAssistantMessage(reply.text);
+      if ("error" in reply) return fauxAssistantMessage([], { stopReason: "error", errorMessage: reply.error });
+      return fauxAssistantMessage(
+        reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${++callSequence}-${index}-${position}` })),
+        { stopReason: "toolUse" },
+      );
+    };
     if (this.responder) {
       const responder = this.responder;
       const dynamic = async (
@@ -102,23 +111,11 @@ export class ScriptedPiProvider {
         this.requests.push(request);
         // A fila do faux acaba a cada ida: o mesmo respondedor volta para a proxima.
         this.faux?.appendResponses?.([dynamic]);
-        const reply = responder(request);
-        return "text" in reply ? fauxAssistantMessage(reply.text)
-          : "error" in reply ? fauxAssistantMessage([], { stopReason: "error", errorMessage: reply.error })
-            : fauxAssistantMessage(reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${position}` })), { stopReason: "toolUse" });
+        return answer(responder(request), 0);
       };
       this.faux.setResponses([dynamic]);
       return;
     }
-    const answer = (reply: ScriptedReply, index: number): ReturnType<typeof fauxAssistantMessage> => {
-      if ("after" in reply) return answer(reply.reply, index);
-      if ("text" in reply) return fauxAssistantMessage(reply.text);
-      if ("error" in reply) return fauxAssistantMessage([], { stopReason: "error", errorMessage: reply.error });
-      return fauxAssistantMessage(
-        reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${++callSequence}-${index}-${position}` })),
-        { stopReason: "toolUse" },
-      );
-    };
     this.faux.setResponses(this.pending.map((reply, index) => async (
       context: { messages: SystemOrOther[] }, options?: { reasoning?: string }, _state?: unknown, model?: { id: string },
     ) => {
