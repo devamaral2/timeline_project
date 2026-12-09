@@ -1,0 +1,464 @@
+import { lstatSync, readdirSync, readFileSync, type Stats } from "node:fs";
+import { join, relative, sep } from "node:path";
+import type { Finding } from "./doctor";
+import { isYamlObject, parseYamlLite, type YamlObject, type YamlValue } from "./yaml-lite";
+
+/**
+ * Os catálogos compartilhados de infraestrutura, lidos **só** para conferir o contrato:
+ * `.agents/mcp/**\/*.yaml` (servidores e como a credencial entra) e
+ * `.agents/plugins/manifest.yaml` com os `.example.yaml` que ele referencia.
+ *
+ * Duas regras mandam no relatório:
+ * 1. nada aqui escreve (o `doctor` não corrige catálogo);
+ * 2. nenhum valor lido aparece no achado. O `target` é caminho e chave, o `detail` é a
+ *    regra quebrada — quando o problema é uma credencial literal, o valor não é citado,
+ *    justamente porque o relatório vai para log de CI.
+ */
+export const MCP_DIRECTORY = ".agents/mcp";
+export const PLUGINS_DIRECTORY = ".agents/plugins";
+export const PLUGINS_MANIFEST = `${PLUGINS_DIRECTORY}/manifest.yaml`;
+
+/** Os transportes que o contrato de MCP reconhece. */
+const TRANSPORTS = ["http", "sse", "stdio"] as const;
+
+/** Nome de variável de ambiente: é assim que uma credencial entra no contrato. */
+const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
+
+/**
+ * Valores que documentam "aqui vai uma credencial, nunca uma de verdade" — os exemplos
+ * do repositório usam `never-committed`, e um placeholder não é vazamento.
+ */
+const PLACEHOLDERS = new Set(["", "never-committed", "never", "none", "null", "redacted", "placeholder"]);
+
+/**
+ * Valores de política: uma chave pode falar de credencial sem guardar uma (`privacy.sanitize-secrets: required`).
+ * Só o que não é placeholder nem política é tratado como valor literal.
+ */
+const POLICY_VALUES = new Set([
+  "",
+  "required",
+  "optional",
+  "forbidden",
+  "prohibited",
+  "enabled",
+  "disabled",
+  "true",
+  "false",
+]);
+
+/** Chaves cujo conteúdo é credencial (e por isso nunca entra no relatório). */
+const CREDENTIAL_KEY = /token|secret|password|passwd|api[-_]?key|credential|cookie|authorization|bearer|auth/i;
+
+/** Formas de credencial que não podem aparecer num arquivo versionado. */
+const SECRET_VALUE = [
+  /^(gh[pousr]_|github_pat_)/,
+  /^xox[baprs]-/,
+  /^sk-[A-Za-z0-9]/,
+  /^AKIA[0-9A-Z]{16}$/,
+  /^eyJ[A-Za-z0-9_-]+\./,
+  /bearer\s+[A-Za-z0-9._-]{8,}/i,
+  /^[a-z][a-z0-9+.-]*:\/\/[^/@\s]+@/i,
+  /[?&](access_token|token|api[-_]?key|apikey|secret|password|sig|signature)=/i,
+];
+
+export function readCatalogFindings(cwd: string): Finding[] {
+  return [...mcpFindings(cwd), ...pluginFindings(cwd)];
+}
+
+function mcpFindings(cwd: string): Finding[] {
+  const findings: Finding[] = [];
+  for (const file of yamlFiles(join(cwd, MCP_DIRECTORY))) {
+    const label = toPosix(relative(cwd, join(cwd, MCP_DIRECTORY, file)));
+    const parsed = readYamlFile(join(cwd, MCP_DIRECTORY, file));
+    if (!parsed.ok) {
+      findings.push({ scope: "mcp", code: "mcp-catalogo-invalido", target: label, detail: parsed.detail });
+      continue;
+    }
+    const catalog = parsed.value;
+    if (!isYamlObject(catalog)) {
+      findings.push({
+        scope: "mcp",
+        code: "mcp-catalogo-invalido",
+        target: label,
+        detail: "o catálogo precisa ser um objeto YAML",
+      });
+      continue;
+    }
+    if (catalog.schemaVersion !== 1) {
+      findings.push({
+        scope: "mcp",
+        code: "mcp-catalogo-invalido",
+        target: label,
+        detail: "schemaVersion precisa ser 1",
+      });
+      continue;
+    }
+    if (!isYamlObject(catalog.servers)) {
+      findings.push({
+        scope: "mcp",
+        code: "mcp-catalogo-invalido",
+        target: label,
+        detail: "falta servers no catálogo",
+      });
+      continue;
+    }
+    for (const name of Object.keys(catalog.servers).sort()) {
+      const server = catalog.servers[name];
+      const target = `${label}#${name}`;
+      if (!isYamlObject(server)) {
+        findings.push({
+          scope: "mcp",
+          code: "mcp-servidor-invalido",
+          target,
+          detail: "o servidor precisa ser um objeto YAML",
+        });
+        continue;
+      }
+      findings.push(...serverFindings(target, server));
+    }
+  }
+  return findings;
+}
+
+function serverFindings(target: string, server: YamlObject): Finding[] {
+  const findings: Finding[] = [];
+  const transport = server.transport;
+
+  if (transport === undefined || transport === null) {
+    findings.push({
+      scope: "mcp",
+      code: "mcp-servidor-invalido",
+      target,
+      detail: `falta transport (${TRANSPORTS.slice(0, -1).join(", ")} ou ${TRANSPORTS.at(-1)})`,
+    });
+  } else if (typeof transport !== "string" || !(TRANSPORTS as readonly string[]).includes(transport)) {
+    findings.push({
+      scope: "mcp",
+      code: "mcp-servidor-invalido",
+      target,
+      detail: `transport não é ${TRANSPORTS.slice(0, -1).join(", ")} nem ${TRANSPORTS.at(-1)}`,
+    });
+  } else if (transport === "stdio") {
+    if (isBlank(server.command) && isBlank(server.commandFromEnv)) {
+      findings.push({
+        scope: "mcp",
+        code: "mcp-servidor-invalido",
+        target,
+        detail: "falta command ou commandFromEnv para transport stdio",
+      });
+    }
+  } else if (isBlank(server.url) && isBlank(server.urlFromEnv)) {
+    findings.push({
+      scope: "mcp",
+      code: "mcp-servidor-invalido",
+      target,
+      detail: `falta url ou urlFromEnv para transport ${transport}`,
+    });
+  }
+
+  for (const secret of credentials(server)) {
+    findings.push({
+      scope: "mcp",
+      code: secret.reference ? "mcp-referencia-invalida" : "mcp-credencial-literal",
+      target: `${target}.${secret.path}`,
+      detail: secret.reference
+        ? `${secret.key} precisa nomear uma variável de ambiente, não um valor`
+        : `${secret.key} tem valor literal; credencial entra por referência de ambiente (*FromEnv)`,
+    });
+  }
+  return findings;
+}
+
+function pluginFindings(cwd: string): Finding[] {
+  const manifestPath = join(cwd, PLUGINS_MANIFEST);
+  if (describe(manifestPath) === null) {
+    return [];
+  }
+  const parsed = readYamlFile(manifestPath);
+  if (!parsed.ok) {
+    return [
+      { scope: "plugins", code: "plugin-manifesto-invalido", target: PLUGINS_MANIFEST, detail: parsed.detail },
+    ];
+  }
+  const manifest = parsed.value;
+  if (!isYamlObject(manifest)) {
+    return [
+      {
+        scope: "plugins",
+        code: "plugin-manifesto-invalido",
+        target: PLUGINS_MANIFEST,
+        detail: "o manifesto precisa ser um objeto YAML",
+      },
+    ];
+  }
+  if (manifest.schemaVersion !== 1) {
+    return [
+      {
+        scope: "plugins",
+        code: "plugin-manifesto-invalido",
+        target: PLUGINS_MANIFEST,
+        detail: "schemaVersion precisa ser 1",
+      },
+    ];
+  }
+  if (!isYamlObject(manifest.plugins) || Object.keys(manifest.plugins).length === 0) {
+    return [
+      {
+        scope: "plugins",
+        code: "plugin-manifesto-invalido",
+        target: PLUGINS_MANIFEST,
+        detail: "falta plugins no manifesto",
+      },
+    ];
+  }
+
+  const findings: Finding[] = [];
+  const referenced = new Set<string>();
+  for (const name of Object.keys(manifest.plugins).sort()) {
+    const entry = manifest.plugins[name];
+    if (!isYamlObject(entry)) {
+      findings.push(invalidPlugin(name, "precisa ser um objeto"));
+      continue;
+    }
+    const example = typeof entry.example === "string" ? entry.example.trim() : "";
+    const auth = typeof entry.auth === "string" ? entry.auth.trim() : "";
+    const permissions = entry.permissions;
+
+    if (example === "") {
+      findings.push(invalidPlugin(name, "falta example"));
+    }
+    if (auth === "") {
+      findings.push(invalidPlugin(name, "falta auth"));
+    }
+    if (
+      !Array.isArray(permissions) ||
+      permissions.length === 0 ||
+      permissions.some((item) => !isText(item))
+    ) {
+      findings.push(invalidPlugin(name, "permissions precisa ser uma lista de textos"));
+    }
+    if (example !== "") {
+      referenced.add(example);
+      findings.push(
+        ...exampleFindings(cwd, name, example, {
+          auth,
+          permissions: Array.isArray(permissions) ? permissions.filter(isText) : [],
+        }),
+      );
+    }
+  }
+
+  for (const file of exampleFiles(join(cwd, PLUGINS_DIRECTORY))) {
+    if (referenced.has(file)) {
+      continue;
+    }
+    findings.push({
+      scope: "plugins",
+      code: "plugin-exemplo-orfao",
+      target: file,
+      detail: `o exemplo não é referenciado por ${PLUGINS_MANIFEST}`,
+    });
+  }
+  return findings;
+}
+
+function exampleFindings(
+  cwd: string,
+  name: string,
+  file: string,
+  manifest: { auth: string; permissions: string[] },
+): Finding[] {
+  const path = join(cwd, PLUGINS_DIRECTORY, file);
+  if (describe(path) === null) {
+    return [
+      {
+        scope: "plugins",
+        code: "plugin-exemplo-ausente",
+        target: name,
+        detail: `falta ${file} em ${PLUGINS_DIRECTORY}`,
+      },
+    ];
+  }
+
+  const parsed = readYamlFile(path);
+  if (!parsed.ok || !isYamlObject(parsed.value)) {
+    return [
+      {
+        scope: "plugins",
+        code: "plugin-exemplo-invalido",
+        target: name,
+        detail: parsed.ok ? `${file} precisa ser um objeto YAML` : `${file}: ${parsed.detail}`,
+      },
+    ];
+  }
+
+  const example = parsed.value;
+  const findings: Finding[] = [];
+  const divergent = (detail: string): Finding => ({
+    scope: "plugins",
+    code: "plugin-exemplo-divergente",
+    target: name,
+    detail,
+  });
+
+  if (example.name !== name) {
+    findings.push(divergent(`o name do exemplo não é ${name}`));
+  }
+  const source = isYamlObject(example.auth) ? example.auth.source : undefined;
+  if (manifest.auth !== "" && typeof source === "string" && source !== manifest.auth) {
+    findings.push(divergent(`o auth.source do exemplo não é ${manifest.auth}`));
+  }
+  if (Array.isArray(example.permissions)) {
+    for (const permission of example.permissions.filter(isText)) {
+      if (!manifest.permissions.includes(permission)) {
+        findings.push({
+          scope: "plugins",
+          code: "plugin-permissao-desconhecida",
+          target: name,
+          detail: `a permissão "${permission}" do exemplo não está declarada no manifesto`,
+        });
+      }
+    }
+  }
+
+  for (const secret of credentials(example)) {
+    findings.push({
+      scope: "plugins",
+      code: "plugin-credencial-literal",
+      target: `${name}.${secret.path}`,
+      detail: `${secret.key} tem valor literal; credencial nunca entra no repositório`,
+    });
+  }
+  return findings;
+}
+
+function invalidPlugin(name: string, detail: string): Finding {
+  return {
+    scope: "plugins",
+    code: "plugin-manifesto-invalido",
+    target: `${PLUGINS_MANIFEST}#${name}`,
+    detail: `${name}: ${detail}`,
+  };
+}
+
+interface Credential {
+  /** O caminho da chave dentro do objeto (ex.: `auth.token`). */
+  path: string;
+  /** A última chave, que nomeia a regra quebrada. */
+  key: string;
+  /** `true` para `*FromEnv` com valor que não é nome de variável de ambiente. */
+  reference: boolean;
+}
+
+/**
+ * As chaves de credencial do objeto: valor literal onde cabia referência (`*FromEnv`
+ * com valor que não é nome de env) ou valor com forma de segredo em qualquer chave.
+ * Nunca devolve o valor lido — só onde ele está.
+ */
+function credentials(value: YamlValue, path: string[] = []): Credential[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => credentials(item, [...path, String(index)]));
+  }
+  if (!isYamlObject(value)) {
+    return [];
+  }
+
+  const found: Credential[] = [];
+  for (const [key, child] of Object.entries(value)) {
+    const here = [...path, key];
+    if (key.endsWith("FromEnv")) {
+      if (typeof child === "string" && !ENV_NAME.test(child)) {
+        found.push({ path: here.join("."), key, reference: true });
+      }
+      continue;
+    }
+    if (CREDENTIAL_KEY.test(key) && (typeof child === "string" || typeof child === "number")) {
+      const text = String(child).trim();
+      const normalized = text.toLowerCase();
+      if (!PLACEHOLDERS.has(normalized) && !POLICY_VALUES.has(normalized) && !ENV_NAME.test(text)) {
+        found.push({ path: here.join("."), key, reference: false });
+      }
+      continue;
+    }
+    if (typeof child === "string" && SECRET_VALUE.some((pattern) => pattern.test(child))) {
+      found.push({ path: here.join("."), key, reference: false });
+      continue;
+    }
+    found.push(...credentials(child, here));
+  }
+  return found;
+}
+
+type Parsed = { ok: true; value: YamlValue } | { ok: false; detail: string };
+
+function readYamlFile(path: string): Parsed {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    return { ok: false, detail: `não consegui ler o arquivo: ${reason(error)}` };
+  }
+  try {
+    return { ok: true, value: parseYamlLite(text) };
+  } catch (error) {
+    return { ok: false, detail: reason(error) };
+  }
+}
+
+/** Todo `*.yaml`/`*.yml` abaixo do diretório, em ordem estável e relativo a ele. */
+function yamlFiles(directory: string, prefix = ""): string[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(join(directory, prefix)).sort();
+  } catch {
+    return [];
+  }
+  const files: string[] = [];
+  for (const entry of entries) {
+    const path = prefix === "" ? entry : `${prefix}/${entry}`;
+    const stats = describe(join(directory, path));
+    if (stats?.isDirectory() === true) {
+      files.push(...yamlFiles(directory, path));
+      continue;
+    }
+    if (stats?.isFile() === true && /\.ya?ml$/.test(entry)) {
+      files.push(path);
+    }
+  }
+  return files;
+}
+
+/** Os `*.example.yaml` do diretório de plugins (o que o manifesto deveria referenciar). */
+function exampleFiles(directory: string): string[] {
+  try {
+    return readdirSync(directory)
+      .filter((name) => /\.example\.ya?ml$/.test(name))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function describe(path: string): Stats | null {
+  try {
+    return lstatSync(path);
+  } catch {
+    return null;
+  }
+}
+
+function isBlank(value: YamlValue | undefined): boolean {
+  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function toPosix(path: string): string {
+  return path.split(sep).join("/");
+}
+
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

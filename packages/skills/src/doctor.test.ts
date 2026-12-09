@@ -1,0 +1,955 @@
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { runCli } from "./cli";
+
+let repo: string;
+
+beforeEach(() => {
+  repo = mkdtempSync(join(tmpdir(), "skills-doctor-"));
+});
+
+afterEach(() => {
+  rmSync(repo, { recursive: true, force: true });
+});
+
+type Result = { code: number; stdout: string; stderr: string };
+
+async function doctor(...argv: string[]): Promise<Result> {
+  const output: Result = { code: 0, stdout: "", stderr: "" };
+  output.code = await runCli(["doctor", ...argv], {
+    cwd: repo,
+    stdout: (text) => {
+      output.stdout += text;
+    },
+    stderr: (text) => {
+      output.stderr += text;
+    },
+  });
+  return output;
+}
+
+interface DoctorFinding {
+  code: string;
+  scope: string;
+  target: string;
+  detail: string;
+}
+
+interface DoctorReport {
+  version: number;
+  root: string;
+  check: boolean;
+  ok: boolean;
+  counts: Record<string, number>;
+  findings: DoctorFinding[];
+}
+
+function report(result: Result): DoctorReport {
+  return JSON.parse(result.stdout) as DoctorReport;
+}
+
+function codes(result: Result): string[] {
+  return report(result).findings.map((finding) => finding.code);
+}
+
+function definition(name: string, description = `Descrição de ${name}.`): string {
+  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`;
+}
+
+function metadataText(
+  name: string,
+  overrides: {
+    display_name?: string | null;
+    short_description?: string | null;
+    default_prompt?: string | null;
+  } = {},
+): string {
+  const displayName = "display_name" in overrides ? overrides.display_name : name;
+  const shortDescription =
+    "short_description" in overrides
+      ? overrides.short_description
+      : `Skill ${name} do repositório`;
+  const defaultPrompt =
+    "default_prompt" in overrides ? overrides.default_prompt : `Use $${name} para a tarefa`;
+  const lines: string[] = ["interface:"];
+  if (displayName !== null) {
+    lines.push(`  display_name: "${displayName}"`);
+  }
+  if (shortDescription !== null) {
+    lines.push(`  short_description: "${shortDescription}"`);
+  }
+  if (defaultPrompt !== null) {
+    lines.push(`  default_prompt: "${defaultPrompt}"`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function writeSkill(
+  name: string,
+  options: {
+    skillMarkdown?: string;
+    metadata?: boolean | string;
+    directory?: string;
+  } = {},
+): void {
+  const root = join(repo, ".agents", "skills", options.directory ?? name);
+  mkdirSync(root, { recursive: true });
+  writeFileSync(join(root, "SKILL.md"), options.skillMarkdown ?? definition(name));
+  if (options.metadata !== false) {
+    mkdirSync(join(root, "agents"), { recursive: true });
+    writeFileSync(
+      join(root, "agents", "openai.yaml"),
+      typeof options.metadata === "string" ? options.metadata : metadataText(name),
+    );
+  }
+}
+
+function writeDistribution(assignments: Record<string, Record<string, boolean>>): void {
+  mkdirSync(join(repo, ".agents"), { recursive: true });
+  writeFileSync(
+    join(repo, ".agents", "skills.distribution.json"),
+    `${JSON.stringify({ version: 1, defaults: { claude: true, codex: true, pi: true }, assignments }, null, 2)}\n`,
+  );
+}
+
+function writeClaudeLink(name: string, target = `../../.agents/skills/${name}`): void {
+  const directory = join(repo, ".claude", "skills");
+  mkdirSync(directory, { recursive: true });
+  symlinkSync(target, join(directory, name), "dir");
+}
+
+function writeSyncManifest(links: Record<string, string>): void {
+  const directory = join(repo, ".claude", "skills");
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(
+    join(directory, ".skills-sync.json"),
+    `${JSON.stringify({ version: 1, provider: "claude", links }, null, 2)}\n`,
+  );
+}
+
+function writePiSettings(value: unknown): void {
+  mkdirSync(join(repo, ".pi"), { recursive: true });
+  writeFileSync(join(repo, ".pi", "settings.json"), `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function writeMcpCatalog(file: string, text: string): void {
+  const path = join(repo, ".agents", "mcp", file);
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, text);
+}
+
+function writePlugins(files: Record<string, string>): void {
+  mkdirSync(join(repo, ".agents", "plugins"), { recursive: true });
+  for (const [name, text] of Object.entries(files)) {
+    writeFileSync(join(repo, ".agents", "plugins", name), text);
+  }
+}
+
+/** O conteúdo do repositório de mentira: caminho, tipo e o que ele aponta/contém. */
+function snapshot(directory = repo): string[] {
+  const entries: string[] = [];
+  for (const name of readdirSync(directory).sort()) {
+    const path = join(directory, name);
+    const stats = lstatSync(path);
+    const label = relative(repo, path);
+    if (stats.isSymbolicLink()) {
+      entries.push(`${label} -> ${readlinkSync(path)}`);
+    } else if (stats.isDirectory()) {
+      entries.push(`${label}/`);
+      entries.push(...snapshot(path));
+    } else {
+      entries.push(`${label}: ${readFileSync(path, "utf8")}`);
+    }
+  }
+  return entries;
+}
+
+describe("doctor", () => {
+  it("responde que está tudo coerente num repositório sem achados", async () => {
+    writeSkill("alfa");
+
+    const result = await doctor();
+
+    expect(result.code).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toBe(
+      "Nenhum achado: skills, distribuição (claude, pi) e catálogos (mcp, plugins) coerentes\n",
+    );
+  });
+
+  it("recusa argumento desconhecido com o uso do comando", async () => {
+    writeSkill("alfa");
+
+    const result = await doctor("--corrigir");
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("Argumento desconhecido: --corrigir");
+    expect(result.stderr).toContain("pnpm skills doctor [--check] [--json]");
+    expect(result.stdout).toBe("");
+  });
+
+  it("relata skill sem SKILL.md, frontmatter quebrado e nome divergente", async () => {
+    mkdirSync(join(repo, ".agents", "skills", "vazia"), { recursive: true });
+    writeSkill("sem-frontmatter", { skillMarkdown: "# sem frontmatter\n" });
+    writeSkill("divergente", {
+      skillMarkdown: definition("outro-nome"),
+    });
+
+    const result = await doctor("--json");
+
+    expect(result.code).toBe(0);
+    expect(codes(result)).toEqual([
+      "skill-frontmatter-ausente",
+      "skill-md-ausente",
+      "skill-metadado-ausente",
+      "skill-nome-divergente",
+    ]);
+    expect(report(result).findings.map((finding) => finding.target)).toEqual([
+      "sem-frontmatter",
+      "vazia",
+      "vazia",
+      "divergente",
+    ]);
+    expect(report(result).ok).toBe(false);
+  });
+
+  it("relata o metadado do Codex ausente e cada campo fora do contrato", async () => {
+    writeSkill("sem-metadado", { metadata: false });
+    writeSkill("sem-display", { metadata: metadataText("sem-display", { display_name: null }) });
+    writeSkill("descr-curta", {
+      metadata: metadataText("descr-curta", { short_description: "curta" }),
+    });
+    writeSkill("sem-prompt", {
+      metadata: metadataText("sem-prompt", { default_prompt: "Use a skill para a tarefa" }),
+    });
+    writeSkill("yaml-quebrado", { metadata: "interface:\n  display_name: >\n    x\n" });
+
+    const result = await doctor("--json");
+
+    expect(codes(result)).toEqual([
+      "skill-metadado-ausente",
+      "skill-metadado-invalido",
+      "skill-metadado-invalido",
+      "skill-metadado-invalido",
+      "skill-metadado-invalido",
+    ]);
+    const details = report(result).findings.map((finding) => finding.detail);
+    expect(details).toContain("falta interface.display_name em agents/openai.yaml");
+    expect(details).toContain(
+      "interface.short_description precisa ter de 25 a 64 caracteres em agents/openai.yaml (tem 5)",
+    );
+    expect(details).toContain(
+      "interface.default_prompt precisa citar $sem-prompt em agents/openai.yaml",
+    );
+    expect(details).toContain("agents/openai.yaml não é YAML válido");
+  });
+
+  it("relata nome de diretório fora do padrão kebab-case minúsculo", async () => {
+    writeSkill("Alfa", { directory: "Alfa" });
+    writeSkill("com_underline", { directory: "com_underline" });
+
+    const result = await doctor("--json");
+
+    expect(codes(result)).toEqual(["skill-nome-invalido", "skill-nome-invalido"]);
+    expect(report(result).findings.map((finding) => finding.target)).toEqual([
+      "Alfa",
+      "com_underline",
+    ]);
+  });
+
+  it("relata a raiz de skills e as skills que são links simbólicos", async () => {
+    mkdirSync(join(repo, "real", "alfa"), { recursive: true });
+    writeFileSync(join(repo, "real", "alfa", "SKILL.md"), definition("alfa"));
+    mkdirSync(join(repo, "real", "alfa", "agents"), { recursive: true });
+    writeFileSync(join(repo, "real", "alfa", "agents", "openai.yaml"), metadataText("alfa"));
+    mkdirSync(join(repo, ".agents", "skills"), { recursive: true });
+    symlinkSync(join("..", "..", "real", "alfa"), join(repo, ".agents", "skills", "alfa"), "dir");
+    writeSkill("beta");
+    writeFileSync(join(repo, "SKILL.real.md"), definition("gama"));
+    writeSkill("gama");
+    rmSync(join(repo, ".agents", "skills", "gama", "SKILL.md"));
+    symlinkSync(
+      join("..", "..", "..", "SKILL.real.md"),
+      join(repo, ".agents", "skills", "gama", "SKILL.md"),
+    );
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "skill",
+        code: "skill-symlink",
+        target: "alfa",
+        detail: "o diretório da skill é um link simbólico",
+      },
+      {
+        scope: "skill",
+        code: "skill-symlink",
+        target: "gama",
+        detail: "SKILL.md é um link simbólico",
+      },
+    ]);
+  });
+
+  it("relata a raiz de skills não canônica e a ausência de skills", async () => {
+    mkdirSync(join(repo, "real"), { recursive: true });
+    mkdirSync(join(repo, ".agents"), { recursive: true });
+    symlinkSync(join("..", "real"), join(repo, ".agents", "skills"), "dir");
+
+    const symlinked = await doctor("--json");
+
+    expect(codes(symlinked)).toEqual(["skill-raiz-nao-canonica", "skill-vazio"]);
+    expect(report(symlinked).findings[0]?.detail).toBe(
+      ".agents/skills não é um diretório real: é um link simbólico",
+    );
+
+    rmSync(join(repo, ".agents", "skills"));
+    mkdirSync(join(repo, ".agents", "skills"));
+
+    const empty = await doctor("--json");
+
+    expect(codes(empty)).toEqual(["skill-vazio"]);
+    expect(report(empty).findings[0]?.detail).toBe("nenhuma skill em .agents/skills");
+  });
+
+  it("só falha com --check: sem ele o relatório é informativo", async () => {
+    writeSkill("sem-metadado", { metadata: false });
+
+    const reportOnly = await doctor();
+    const checked = await doctor("--check");
+    const checkedJson = await doctor("--check", "--json");
+
+    expect(reportOnly.code).toBe(0);
+    expect(reportOnly.stdout).toBe(
+      "1 achado (1 skill)\n  skill-metadado-ausente  sem-metadado  falta agents/openai.yaml\n",
+    );
+    expect(checked.code).toBe(1);
+    expect(checked.stdout).toBe(reportOnly.stdout);
+    expect(checkedJson.code).toBe(1);
+    expect(report(checkedJson)).toMatchObject({ version: 1, check: true, ok: false });
+    expect(report(checkedJson).counts).toEqual({
+      skill: 1,
+      claude: 0,
+      pi: 0,
+      mcp: 0,
+      plugins: 0,
+    });
+  });
+
+  it("relata colisão de nome com uma skill de projeto do Pi", async () => {
+    writeSkill("alfa");
+    mkdirSync(join(repo, ".pi", "skills", "alfa"), { recursive: true });
+    writeFileSync(join(repo, ".pi", "skills", "alfa", "SKILL.md"), definition("alfa"));
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "skill",
+        code: "skill-colisao",
+        target: "alfa",
+        detail:
+          "o nome também existe em .pi/skills/alfa, que o Pi descobre antes de .agents/skills",
+      },
+    ]);
+  });
+
+  it("relata o contrato de distribuição inválido em vez de desistir do relatório", async () => {
+    writeSkill("alfa");
+    writeFileSync(join(repo, ".agents", "skills.distribution.json"), "{nao é json}\n");
+
+    const result = await doctor("--json");
+
+    expect(codes(result)).toEqual(["distribuicao-invalida"]);
+    expect(report(result).findings[0]?.target).toBe(".agents/skills.distribution.json");
+    expect(report(result).findings[0]?.detail).toContain("não é JSON válido");
+  });
+});
+
+describe("doctor: drift da distribuição", () => {
+  it("não reclama de .claude/skills ausente: o artefato é por checkout", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([]);
+  });
+
+  it("relata a skill declarada que não está materializada no .claude/skills", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    writeClaudeLink("beta");
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-faltando",
+        target: "alfa",
+        detail: "declarada para o claude, mas ausente de .claude/skills",
+      },
+    ]);
+  });
+
+  it("relata o que está no disco e fora do conjunto declarado, com o motivo", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    writeDistribution({ beta: { claude: false } });
+    writeClaudeLink("alfa");
+    writeClaudeLink("beta");
+    writeClaudeLink("manual");
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-sobrando",
+        target: "beta",
+        detail: "em .claude/skills, mas fora do conjunto declarado (desligada ou inválida)",
+      },
+      {
+        scope: "claude",
+        code: "claude-drift-sobrando",
+        target: "manual",
+        detail: "em .claude/skills, mas não é uma skill canônica de .agents/skills",
+      },
+    ]);
+  });
+
+  it("relata o link que existe mas não aponta para a skill canônica", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    writeClaudeLink("alfa");
+    writeClaudeLink("beta", "../../.agents/skills/alfa");
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-alvo",
+        target: "beta",
+        detail: "em .claude/skills, mas não aponta para .agents/skills/beta",
+      },
+    ]);
+  });
+
+  it("relata o manifesto que registra um link que o disco não confirma", async () => {
+    writeSkill("alfa");
+    writeSkill("gama");
+    writeClaudeLink("alfa");
+    writeClaudeLink("gama");
+    writeSyncManifest({
+      alfa: "../../.agents/skills/alfa",
+      gama: "../../.agents/skills/alfa",
+      fantasma: "../../.agents/skills/fantasma",
+    });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-manifesto",
+        target: "fantasma",
+        detail: "o manifesto registra um link, mas ele não está no disco",
+      },
+      {
+        scope: "claude",
+        code: "claude-drift-manifesto",
+        target: "gama",
+        detail:
+          "o manifesto registra ../../.agents/skills/alfa, mas o link não aponta para lá",
+      },
+    ]);
+  });
+
+  it("relata o manifesto ilegível e o .claude/skills que não é diretório", async () => {
+    writeSkill("alfa");
+    writeSyncManifest({});
+    writeFileSync(join(repo, ".claude", "skills", ".skills-sync.json"), "{quebrado}\n");
+
+    const broken = await doctor("--json");
+
+    expect(codes(broken)).toEqual(["claude-drift-faltando", "claude-drift-manifesto"]);
+    expect(report(broken).findings[1]?.detail).toContain(".skills-sync.json não é JSON válido");
+
+    rmSync(join(repo, ".claude", "skills"), { recursive: true, force: true });
+    mkdirSync(join(repo, ".claude"), { recursive: true });
+    writeFileSync(join(repo, ".claude", "skills"), "não é diretório\n");
+
+    const file = await doctor("--json");
+
+    expect(codes(file)).toEqual(["claude-invalido"]);
+    expect(report(file).findings[0]?.detail).toBe(
+      ".claude/skills existe e não é um diretório: é arquivo",
+    );
+  });
+
+  it("relata a skill desligada para o pi que não virou padrão no settings", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    writeDistribution({ beta: { pi: false } });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "pi",
+        code: "pi-drift-faltando",
+        target: "beta",
+        detail: 'a distribuição desliga esta skill para o pi, mas não há "!beta" em .pi/settings.json',
+      },
+    ]);
+  });
+
+  it("não reclama do padrão do pi que a distribuição pede", async () => {
+    writeSkill("beta");
+    writeDistribution({ beta: { pi: false } });
+    writePiSettings({ skills: ["!bug-*", "!beta"] });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([]);
+  });
+
+  it("relata o padrão do pi que sobra e o que reativa a skill desligada", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    writeSkill("gama");
+    writeDistribution({ beta: { pi: false }, gama: { pi: false } });
+    writePiSettings({ skills: ["!alfa", "!beta", "!gama", "+skills/gama"] });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "pi",
+        code: "pi-drift-reativada",
+        target: "gama",
+        detail:
+          'o padrão "+skills/gama" de .pi/settings.json reativa esta skill que a distribuição desliga',
+      },
+      {
+        scope: "pi",
+        code: "pi-drift-sobrando",
+        target: "alfa",
+        detail: 'há "!alfa" em .pi/settings.json, mas a distribuição não desliga esta skill para o pi',
+      },
+    ]);
+  });
+
+  it("relata settings do pi ilegível ou que é um link", async () => {
+    writeSkill("beta");
+    writeDistribution({ beta: { pi: false } });
+    mkdirSync(join(repo, ".pi"), { recursive: true });
+    writeFileSync(join(repo, ".pi", "settings.json"), "{quebrado}\n");
+
+    const broken = await doctor("--json");
+
+    expect(codes(broken)).toEqual(["pi-settings-invalido"]);
+    expect(report(broken).findings[0]?.detail).toContain(".pi/settings.json não é JSON válido");
+
+    rmSync(join(repo, ".pi", "settings.json"));
+    writeFileSync(join(repo, "settings.real.json"), "{}\n");
+    symlinkSync(join("..", "settings.real.json"), join(repo, ".pi", "settings.json"));
+
+    const link = await doctor("--json");
+
+    expect(codes(link)).toEqual(["pi-settings-invalido"]);
+    expect(report(link).findings[0]?.detail).toContain("é um link para");
+  });
+});
+
+describe("doctor: somente leitura", () => {
+  it("não escreve nada no disco, nem com achados de todas as áreas", async () => {
+    writeSkill("alfa");
+    writeSkill("sem-metadado", { metadata: false });
+    writeSkill("beta");
+    writeDistribution({ beta: { claude: false, pi: false } });
+    writeClaudeLink("beta");
+    writeMcpCatalog(
+      "examples/server.example.yaml",
+      "schemaVersion: 1\nservers:\n  solto:\n    transport: http\n    url: https://x.example/mcp\n",
+    );
+    writePlugins({
+      "manifest.yaml":
+        "schemaVersion: 1\nplugins:\n  linear:\n    example: linear.example.yaml\n    auth: external-connector\n    permissions: [issues:read-write]\n",
+      "linear.example.yaml":
+        "name: linear\nauth:\n  source: external-connector\n  token: never-committed\npermissions: [issues:read-write]\n",
+    });
+
+    const before = snapshot();
+    const checked = await doctor("--check", "--json");
+    const consulted = await doctor("--check", "--json");
+    const after = snapshot();
+
+    expect(checked.code).toBe(1);
+    expect(report(checked).findings.length).toBeGreaterThan(0);
+    expect(consulted.stdout).toBe(checked.stdout);
+    expect(after).toEqual(before);
+  });
+
+  it("diz, em modo humano, que o doctor só diagnostica", async () => {
+    writeSkill("alfa");
+    writeSkill("beta");
+    writeClaudeLink("beta");
+
+    const result = await doctor();
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(
+      "nota: o doctor só diagnostica; `pnpm skills sync` corrige o que está declarado e não materializado.",
+    );
+  });
+});
+
+describe("doctor: catálogo de MCP", () => {
+  const catalog = (servers: string): string =>
+    `# Exemplo ilustrativo. Não contém credenciais.\nschemaVersion: 1\nservers:\n${servers}`;
+
+  const validServers = [
+    "  ai-memory:",
+    "    transport: http",
+    "    urlFromEnv: AI_MEMORY_MCP_URL",
+    "    authFromEnv: AI_MEMORY_MCP_TOKEN",
+    "    requiredScopes:",
+    "      - project-memory",
+    "  custom-command:",
+    "    transport: stdio",
+    "    commandFromEnv: EXAMPLE_MCP_COMMAND",
+    "    args: []",
+    "",
+  ].join("\n");
+
+  it("aceita um catálogo no formato documentado, com referências por ambiente", async () => {
+    writeSkill("alfa");
+    writeMcpCatalog("examples/server.example.yaml", catalog(validServers));
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([]);
+  });
+
+  it("relata servidor sem transporte, sem endpoint e com transporte desconhecido", async () => {
+    writeSkill("alfa");
+    writeMcpCatalog(
+      "servers.yaml",
+      catalog(
+        [
+          "  sem-transporte:",
+          "    urlFromEnv: A_URL",
+          "  http-sem-endpoint:",
+          "    transport: http",
+          "  stdio-sem-comando:",
+          "    transport: stdio",
+          "  transporte-estranho:",
+          "    transport: carrier-pigeon",
+          "",
+        ].join("\n"),
+      ),
+    );
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "mcp",
+        code: "mcp-servidor-invalido",
+        target: ".agents/mcp/servers.yaml#http-sem-endpoint",
+        detail: "falta url ou urlFromEnv para transport http",
+      },
+      {
+        scope: "mcp",
+        code: "mcp-servidor-invalido",
+        target: ".agents/mcp/servers.yaml#sem-transporte",
+        detail: "falta transport (http, sse ou stdio)",
+      },
+      {
+        scope: "mcp",
+        code: "mcp-servidor-invalido",
+        target: ".agents/mcp/servers.yaml#stdio-sem-comando",
+        detail: "falta command ou commandFromEnv para transport stdio",
+      },
+      {
+        scope: "mcp",
+        code: "mcp-servidor-invalido",
+        target: ".agents/mcp/servers.yaml#transporte-estranho",
+        detail: "transport não é http, sse nem stdio",
+      },
+    ]);
+  });
+
+  it("relata valor literal onde deveria haver referência, sem imprimir o valor", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    writeSkill("alfa");
+    writeMcpCatalog(
+      "examples/server.example.yaml",
+      catalog(
+        [
+          "  literal-na-referencia:",
+          "    transport: http",
+          `    urlFromEnv: ${token}`,
+          "  credencial-solta:",
+          "    transport: http",
+          "    url: https://memory.example/mcp",
+          `    token: ${token}`,
+          "  url-com-segredo:",
+          "    transport: http",
+          `    url: "https://user:${token}@memory.example/mcp"`,
+          "",
+        ].join("\n"),
+      ),
+    );
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.code, finding.target, finding.detail])).toEqual([
+      [
+        "mcp-credencial-literal",
+        ".agents/mcp/examples/server.example.yaml#credencial-solta.token",
+        "token tem valor literal; credencial entra por referência de ambiente (*FromEnv)",
+      ],
+      [
+        "mcp-credencial-literal",
+        ".agents/mcp/examples/server.example.yaml#url-com-segredo.url",
+        "url tem valor literal; credencial entra por referência de ambiente (*FromEnv)",
+      ],
+      [
+        "mcp-referencia-invalida",
+        ".agents/mcp/examples/server.example.yaml#literal-na-referencia.urlFromEnv",
+        "urlFromEnv precisa nomear uma variável de ambiente, não um valor",
+      ],
+    ]);
+    expect(result.stdout).not.toContain("ghp_");
+    expect(result.stdout).not.toContain("abcdefghijklmnop");
+  });
+
+  it("relata catálogo que não é YAML, que não é objeto e que fala outra versão", async () => {
+    writeSkill("alfa");
+    writeMcpCatalog("quebrado.yaml", "servers: [\n");
+    writeMcpCatalog("lista.yaml", "- a\n- b\n");
+    writeMcpCatalog("versao.yaml", "schemaVersion: 2\nservers: {}\n");
+    writeMcpCatalog("sem-servidores.yaml", "schemaVersion: 1\n");
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.target, finding.detail])).toEqual([
+      [".agents/mcp/lista.yaml", "o catálogo precisa ser um objeto YAML"],
+      [".agents/mcp/quebrado.yaml", "linha 1: lista em linha sem \"]\""],
+      [".agents/mcp/sem-servidores.yaml", "falta servers no catálogo"],
+      [".agents/mcp/versao.yaml", "schemaVersion precisa ser 1"],
+    ]);
+  });
+});
+
+describe("doctor: manifesto de plugins", () => {
+  const manifest = (plugins: string): string => `schemaVersion: 1\nplugins:\n${plugins}`;
+
+  const linearExample = [
+    "name: linear",
+    "purpose: gestão do plano",
+    "auth:",
+    "  source: external-connector",
+    "  token: never-committed",
+    "permissions:",
+    "  - issues:read-write",
+    "",
+  ].join("\n");
+
+  it("aceita o manifesto e o exemplo sanitizado do plugin", async () => {
+    writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  linear:",
+          "    example: linear.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "",
+        ].join("\n"),
+      ),
+      "linear.example.yaml": linearExample,
+    });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([]);
+  });
+
+  it("relata exemplo ausente, exemplo órfão e divergências do exemplo", async () => {
+    writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  linear:",
+          "    example: linear.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "  gmail:",
+          "    example: gmail.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [mail:read]",
+          "  calendario:",
+          "    example: calendario.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [calendar:read]",
+          "",
+        ].join("\n"),
+      ),
+      "linear.example.yaml": linearExample,
+      "gmail.example.yaml": [
+        "name: outro-nome",
+        "auth:",
+        "  source: user-session",
+        "permissions:",
+        "  - mail:read",
+        "  - mail:send",
+        "",
+      ].join("\n"),
+      "sobrando.example.yaml": "name: sobrando\n",
+    });
+
+    const result = await doctor("--json");
+
+    expect(Object.keys(report(result).findings[0] ?? {})).toEqual([
+      "scope",
+      "code",
+      "target",
+      "detail",
+    ]);
+    expect(
+      report(result).findings.map((finding) => [finding.code, finding.target, finding.detail]),
+    ).toEqual([
+      [
+        "plugin-exemplo-ausente",
+        "calendario",
+        "falta calendario.example.yaml em .agents/plugins",
+      ],
+      ["plugin-exemplo-divergente", "gmail", "o name do exemplo não é gmail"],
+      [
+        "plugin-exemplo-divergente",
+        "gmail",
+        "o auth.source do exemplo não é external-connector",
+      ],
+      [
+        "plugin-exemplo-orfao",
+        "sobrando.example.yaml",
+        "o exemplo não é referenciado por .agents/plugins/manifest.yaml",
+      ],
+      [
+        "plugin-permissao-desconhecida",
+        "gmail",
+        'a permissão "mail:send" do exemplo não está declarada no manifesto',
+      ],
+    ]);
+  });
+
+  it("relata credencial literal no exemplo sem imprimir o valor", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  linear:",
+          "    example: linear.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "",
+        ].join("\n"),
+      ),
+      "linear.example.yaml": [
+        "name: linear",
+        "auth:",
+        "  source: external-connector",
+        `  token: ${token}`,
+        "permissions: [issues:read-write]",
+        "",
+      ].join("\n"),
+    });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.code, finding.target])).toEqual([
+      ["plugin-credencial-literal", "linear.auth.token"],
+    ]);
+    expect(result.stdout).not.toContain("ghp_");
+    expect(result.stdout).not.toContain("abcdefghijklmnop");
+  });
+
+  it("relata o exemplo referenciado que não é YAML de objeto", async () => {
+    writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  linear:",
+          "    example: linear.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "",
+        ].join("\n"),
+      ),
+      "linear.example.yaml": "- só uma lista\n",
+    });
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.code, finding.detail])).toEqual([
+      ["plugin-exemplo-invalido", "linear.example.yaml precisa ser um objeto YAML"],
+    ]);
+  });
+
+  it("relata manifesto que não é YAML, sem schemaVersion e com plugin incompleto", async () => {
+    writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  incompleto:",
+          "    auth: external-connector",
+          "    permissions: []",
+          "",
+        ].join("\n"),
+      ),
+    });
+
+    const incomplete = await doctor("--json");
+
+    expect(report(incomplete).findings.map((finding) => finding.detail)).toEqual([
+      "incompleto: falta example",
+      "incompleto: permissions precisa ser uma lista de textos",
+    ]);
+
+    writeFileSync(join(repo, ".agents", "plugins", "manifest.yaml"), "schemaVersion: 1\nplugins: [\n");
+
+    const broken = await doctor("--json");
+
+    expect(codes(broken)).toEqual(["plugin-manifesto-invalido"]);
+
+    writeFileSync(
+      join(repo, ".agents", "plugins", "manifest.yaml"),
+      "schemaVersion: 2\nplugins: {}\n",
+    );
+
+    const version = await doctor("--json");
+
+    expect(report(version).findings.map((finding) => finding.detail)).toEqual([
+      "schemaVersion precisa ser 1",
+    ]);
+  });
+});
+
