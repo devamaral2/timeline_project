@@ -27,6 +27,8 @@ export interface PiAgentExecutorDeps {
   keys: Partial<Record<ModelProvider, string>>;
   /** O texto de uma skill do perfil; padrao: o `SKILL.md` ao lado dos perfis. */
   skillText?: (skill: string) => string;
+  /** Quando o pi resume o comeco da conversa (tokens); padrao do pi. Os testes baixam para ver a compactacao. */
+  compaction?: { reserveTokens: number; keepRecentTokens: number };
   loadSdk?: () => Promise<PiSdk>;
   /** Registra provedores a mais no runtime de modelos antes da primeira execucao: e por onde os testes entram. */
   configureRuntime?: (runtime: PiModelRuntime, sdk: PiSdk) => void | Promise<void>;
@@ -105,7 +107,7 @@ export class PiAgentExecutor implements AgentExecutor {
         owner, task, state, model: { provider: selection.provider, model: selection.model }, signal: input.signal,
       })),
       sessionManager,
-      settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true }, retry: { enabled: false } } as never),
+      settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true, ...this.deps.compaction }, retry: { enabled: false } } as never),
     });
 
     let ceiling: { code: AgentFailureCode; message: string } | undefined;

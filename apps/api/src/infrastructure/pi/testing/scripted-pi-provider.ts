@@ -46,6 +46,11 @@ export class ScriptedPiProvider {
     this.apply();
   };
 
+  /** Uma janela de contexto pequena faz o pi compactar o historico logo (o resumo gasta uma resposta do roteiro). */
+  setContextWindow(tokens: number): void {
+    for (const model of (this.faux as unknown as { models: { contextWindow: number }[] } | undefined)?.models ?? []) model.contextWindow = tokens;
+  }
+
   /** As respostas das proximas idas ao modelo, na ordem. Uma ida alem do combinado faz o pi falhar, o que o teste ve. */
   script(...replies: ScriptedReply[]): void {
     this.requests.length = 0;

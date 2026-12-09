@@ -95,6 +95,7 @@ const SKILL = "hermes/skills/agenda/SKILL.md";
 const SKILL_TEXT = "---\nname: agenda\ndescription: regras da agenda\n---\n# Agenda\nSeja breve.";
 const files = new FakeAgentFiles();
 const transcriptions: [string, string][] = [];
+let compaction: { reserveTokens: number; keepRecentTokens: number } | undefined;
 /** A leitura de projetos espera este portao: o teste de cancelamento segura o agente dentro da ferramenta. */
 let readersGate: Promise<void> = Promise.resolve();
 let listProjectsCalls = 0;
@@ -186,6 +187,7 @@ beforeAll(async () => {
   keys = { openrouter: "test-key" };
   const executor = new PiAgentExecutor({
     sessions, catalog, get keys() { return keys; }, configureRuntime: provider.configureRuntime, ownerUserId: OWNER,
+    get compaction() { return compaction; },
   });
 
   const deps = { store, runner, batchWriter, repositories, createTask };
@@ -224,6 +226,7 @@ beforeEach(async () => {
   keys = { openrouter: "test-key" };
   hermesCalls.length = 0;
   transcriptions.length = 0;
+  compaction = undefined;
   readersGate = Promise.resolve();
   listProjectsCalls = 0;
   jevAsked = 0;
@@ -569,4 +572,30 @@ test("cancelar o pedido aborta o agente que esta no meio de uma ferramenta e nad
   expect(await operations.view(requestId, actor)).toMatchObject({ status: "interrupted" });
   expect((await rows("SELECT name FROM tasks WHERE name = 'Nunca'")).length).toBe(0);
   expect(provider.requests).toHaveLength(1);
+});
+
+test("com a janela do modelo cheia o pi resume o comeco da conversa, o rastro mostra o resumo e o turno seguinte segue", async () => {
+  provider.script(say("Aquecendo."));
+  await operations.start({ userId: "user-1", text: "oi" }, actor);
+  await drain();
+  provider.setContextWindow(2000);
+  compaction = { reserveTokens: 500, keepRecentTokens: 300 };
+
+  // A resposta longa estoura a janela: o pi gasta uma ida ao modelo para resumir.
+  const long = "palavra ".repeat(4000);
+  provider.script(say(long), say("Resumo do que houve."));
+  const first = await operations.start({ userId: "user-1", text: long }, actor);
+  await drain();
+  const view = await operations.view(first, actor);
+  expect(view).toMatchObject({ status: "completed", agent: "geral" });
+  expect((view.trace?.entries ?? []).filter((entry) => entry.kind === "tool").map((entry) => [entry.source, entry.label])).toEqual([
+    ["compaction", "Resumiu o histórico"],
+  ]);
+
+  provider.script(say("Seguindo daqui."));
+  const second = await operations.start({ userId: "user-1", text: "continua", sessionId: first }, actor);
+  await drain();
+  expect(await operations.view(second, actor)).toMatchObject({ status: "completed", message: "Seguindo daqui." });
+  // O modelo ainda ve o que veio antes, agora como o resumo.
+  expect(provider.requests[0]?.messages.join("\n")).toContain("Resumo do que houve.");
 });
