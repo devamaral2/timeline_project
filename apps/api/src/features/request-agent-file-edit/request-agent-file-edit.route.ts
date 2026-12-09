@@ -4,7 +4,7 @@ import type { RequestOperations } from "../../api-core/requests/request-operatio
 import { clientMessageIdSchema } from "../../api-core/agent/agent-input.schemas";
 import { assertConfigOwner, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
 import type { AgentFilesService } from "../../api-core/agent/config/agent-files.service";
-import { getServerEnv } from "../../config/env";
+import { agentRuntimeOf, getServerEnv } from "../../config/env";
 import { NotFoundError } from "../../common/http-errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 
@@ -28,6 +28,20 @@ export function agentFileEditPrompt(path: string, request: string): string {
   ].join("\n");
 }
 
+/** O mesmo pedido para o agente geral (pi): ele le e grava so os arquivos de perfil e de skill, pelas duas ferramentas. */
+export function generalAgentFileEditPrompt(path: string, request: string): string {
+  return [
+    `O dono pediu uma alteração no arquivo \`${path}\` (uma skill ou um agente da agenda).`,
+    "",
+    "Pedido:",
+    request,
+    "",
+    "Leia o arquivo com `read_agent_file` e grave o texto novo com `write_agent_file`: elas só acessam arquivos de perfil e de skill, nenhum outro caminho.",
+    "Antes de editar, avalie o impacto: se a mudança comprometer o fluxo dos pedidos (por exemplo, remover uma regra que outras skills ou agentes usam), NÃO edite e explique o risco.",
+    "Se for seguro, grave o arquivo inteiro com o restante do texto preservado (inclusive o cabeçalho `---`) e responda em poucas linhas o que mudou.",
+  ].join("\n");
+}
+
 export const requestAgentFileEditOperation = {
   method: "POST",
   path: "/api/ai/config/edit-request",
@@ -48,11 +62,15 @@ export function requestAgentFileEditRoute(
     ...requestAgentFileEditOperation,
     handler: async ({ body, actor }): Promise<RequestDto> => {
       assertConfigOwner(actor);
-      if (getServerEnv().AI_AUTOMATION !== "on") throw new NotFoundError();
+      const env = getServerEnv();
+      // Com os agentes pi o pedido vai ao agente geral e nao precisa do Hermes ligado.
+      const general = agentRuntimeOf(env) === "pi";
+      if (!general && env.AI_AUTOMATION !== "on") throw new NotFoundError();
       const input = parseConfigInput(editRequestBody, body);
       await configAsNotFound(() => files.read(input.path));
+      const text = general ? generalAgentFileEditPrompt(input.path, input.request) : agentFileEditPrompt(input.path, input.request);
       return requests.startHermes(
-        { userId: actor.userId, text: agentFileEditPrompt(input.path, input.request), clientMessageId: input.clientMessageId },
+        { userId: actor.userId, text, clientMessageId: input.clientMessageId },
         actor,
       );
     },

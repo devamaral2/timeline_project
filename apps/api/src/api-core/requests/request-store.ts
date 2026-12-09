@@ -176,6 +176,11 @@ export interface StepThought {
   model?: string;
 }
 
+/** O que o agente de perfil (pi) fez no passo alem de pensar: uma ferramenta que terminou, ou o historico resumido. */
+export type StepEvent =
+  | { type: "tool"; tool: string; failed: boolean; at: string }
+  | { type: "compaction"; at: string };
+
 import type { TokenUsage } from "../agent/gateways/structured-completion.gateway";
 
 export interface StepRecord {
@@ -195,6 +200,8 @@ export interface StepRecord {
   timings?: Record<string, number>;
   /** Um por chamada ao modelo que trouxe raciocinio, na ordem em que voltaram. */
   thoughts?: StepThought[];
+  /** As ferramentas que o agente de perfil usou e as compactacoes do historico, na ordem em que aconteceram. */
+  events?: StepEvent[];
   /** A soma dos tokens de todas as chamadas ao modelo do passo. */
   usage?: TokenUsage;
   /** A resposta em texto do agente de perfil (pi): vira a mensagem do turno quando o pedido fecha. */
@@ -352,6 +359,8 @@ export interface RequestStore {
   markStepRunning(stepId: string): Promise<void>;
   /** Acrescenta ao passo o que o modelo pensou numa chamada. Vale assim que a chamada volta, com o passo em curso. */
   recordThought(stepId: string, thought: StepThought): Promise<void>;
+  /** Uma ferramenta que o agente de perfil terminou de usar, ou uma compactacao do historico, para a aba "Processo". */
+  recordStepEvent(stepId: string, event: StepEvent): Promise<void>;
   /** Soma ao passo os tokens de uma chamada ao modelo. */
   recordUsage(stepId: string, usage: TokenUsage): Promise<void>;
   /** A resposta em texto de um agente de perfil, para o turno mostrar quando o pedido fechar. */

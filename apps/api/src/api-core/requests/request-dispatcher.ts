@@ -36,6 +36,11 @@ export interface RequestDispatcherOptions {
    */
   entityProfile?: boolean;
   /**
+   * Tudo o que iria ao Hermes (nenhum `yes`, `yes` incerto, mais de um `yes`, JEV fora do ar e `fallback:`) vai ao perfil
+   * `geral` (pi, ADR 0038), como um passo do turno. Ligado so com `AGENT_RUNTIME=pi`; sem isto nada muda.
+   */
+  generalProfile?: boolean;
+  /**
    * A pergunta `meal` entra no JEV e vai ao perfil `refeicoes` (pi, ADR 0038): registrar o que comeu ou perguntar calorias
    * ou receita. Ligado junto com `entityProfile`; sem isto o JEV nem recebe a pergunta.
    */
@@ -89,7 +94,7 @@ export class RequestDispatcher {
     // `fallback: <pedido>`: quem pediu ja escolheu o caminho; o JEV nem e consultado.
     if (request.forceFallback) {
       this.logger.log(`request=${requestId} fallback pedido pelo prefixo; JEV de entrada pulado, direto ao Hermes`);
-      await this.store.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: "forced" });
+      await this.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: "forced" });
       return;
     }
 
@@ -126,7 +131,7 @@ export class RequestDispatcher {
       if (signal?.aborted) throw error;
       const reason = error instanceof JevUnavailableError ? `jev_${error.reason}` : "jev_error";
       this.logger.warn(`request=${requestId} JEV de entrada falhou (${reason}); indo ao Hermes`);
-      await this.store.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: reason });
+      await this.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: reason });
       return;
     }
 
@@ -298,7 +303,18 @@ export class RequestDispatcher {
   private async toHermes(request: RequestRecord, record: DispatchRecord, reason?: string): Promise<void> {
     if (reason) record.fallbackReason = reason;
     this.logDispatch(request.id, record, reason ? `hermes (fallback: ${reason})` : "hermes: tarefa de agente");
-    await this.store.handToHermes(request, record);
+    await this.handToHermes(request, record);
+  }
+
+  /** O destino de tudo o que iria ao Hermes: o perfil `geral`, como um passo, ou, sem ele, a rota do Hermes. */
+  private async handToHermes(request: RequestRecord, record: DispatchRecord): Promise<void> {
+    if (!this.options.generalProfile) {
+      await this.store.handToHermes(request, record);
+      return;
+    }
+    const step: NewStep = { id: newOrderedId(), agent: "geral", expected: "many" };
+    await this.attachCandidates(request, step, record);
+    await this.begin(request, record, step);
   }
 
   /**

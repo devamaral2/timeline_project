@@ -216,9 +216,13 @@ export class RequestOperations {
   async startHermes(input: StartHermesRequestInput, actor: AuthenticatedUser): Promise<RequestDto> {
     if (input.userId !== actor.userId) throw new ForbiddenError();
     await this.assertSession(input.sessionId, actor);
+    // Com os agentes de perfil (pi) o Hermes nao existe: o pedido e um `fallback:` e vai direto ao agente geral, como
+    // passo, na mesma conversa dos outros agentes. Num pedido antigo continua a rota do Hermes.
+    const toGeneral = this.workers.profile !== undefined;
     const { requestId } = await this.store.start({
-      kind: "chat", userId: input.userId, route: "hermes", text: input.text, sessionId: input.sessionId,
-      clientMessageId: input.clientMessageId, job: REQUEST_JOBS.hermes,
+      kind: "chat", userId: input.userId, route: toGeneral ? "steps" : "hermes", text: input.text, sessionId: input.sessionId,
+      clientMessageId: input.clientMessageId, job: toGeneral ? REQUEST_JOBS.dispatch : REQUEST_JOBS.hermes,
+      ...(toGeneral ? { forceFallback: true } : {}),
       ...(input.projectId ? { projectId: input.projectId } : {}),
     });
     return this.view(requestId, actor);
