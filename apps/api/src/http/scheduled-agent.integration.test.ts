@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { loadAgentProfile, type AgentProfile } from "../api-core/agents/agent-profile";
-import { after, callTool, fail, ScriptedPiProvider, say } from "../infrastructure/pi/testing/scripted-pi-provider";
+import { afterMs, callTool, fail, ScriptedPiProvider, say } from "../infrastructure/pi/testing/scripted-pi-provider";
 import { newUser, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
 /**
@@ -125,7 +125,7 @@ describe("o teto de tempo do perfil", () => {
     const taskId = await api.created(userId, { agent: "entidades" });
     // O teto da execução agendada é maior que o do turno de chat; aqui só ele é apertado.
     tweak = { scheduledTimeoutMs: 200, timeoutMs: 60_000 };
-    provider.script(after(1500, say("Cheguei tarde.")));
+    provider.script(afterMs(1500, say("Cheguei tarde.")));
 
     const runId = await api.started(userId, taskId);
     await api.drain();
@@ -140,7 +140,7 @@ describe("o teto de tempo do perfil", () => {
     const userId = newUser();
     tweak = { timeoutMs: 200, scheduledTimeoutMs: 60_000 };
     api.ai.route = "write";
-    provider.script(after(1500, say("Cheguei tarde.")));
+    provider.script(afterMs(1500, say("Cheguei tarde.")));
 
     const started = await api.call("POST", "/api/requests", userId, { userId, text: "anota uma reunião às 15h" });
     expect(started.status, JSON.stringify(started.json)).toBeLessThan(300);
@@ -171,7 +171,7 @@ describe("a execução longa que morre no meio e volta", () => {
    */
   async function workerDiesAfterWriting(userId: string, crashWindow: boolean): Promise<{ runId: string; taskId: string }> {
     const taskId = await api.created(userId, { agent: "entidades" });
-    provider.script(callTool("apply_changes", REUNIAO), after(1500, say("Registrei a reunião.")));
+    provider.script(callTool("apply_changes", REUNIAO), afterMs(1500, say("Registrei a reunião.")));
     const runId = await api.started(userId, taskId);
     await api.pass();
     await api.jobs.tick();
@@ -248,7 +248,7 @@ describe("o lease do job do agente", () => {
     try {
       const userId = newUser();
       const taskId = await slow.created(userId, { agent: "entidades" });
-      provider.script(callTool("apply_changes", REUNIAO), after(4500, say("Registrei a reunião.")));
+      provider.script(callTool("apply_changes", REUNIAO), afterMs(4500, say("Registrei a reunião.")));
       const runId = await slow.started(userId, taskId);
 
       const finished = slow.drain();
@@ -302,7 +302,7 @@ describe("o worker que perdeu o job antes de agir", () => {
 
   for (const [name, loss] of Object.entries(LOSSES)) {
     test(`apply_changes nao grava quando ${name}`, async () => {
-      await losesJobBeforeActing(newUser(), loss, [after(800, callTool("apply_changes", REUNIAO)), say("Registrei.")]);
+      await losesJobBeforeActing(newUser(), loss, [afterMs(800, callTool("apply_changes", REUNIAO)), say("Registrei.")]);
 
       expect(provider.requests.length).toBeGreaterThan(0);
       expect(await meetings()).toBe(0);
@@ -310,7 +310,7 @@ describe("o worker que perdeu o job antes de agir", () => {
 
     test(`create_scheduled_task nao cria a tarefa agendada quando ${name}`, async () => {
       const rule = { name: "Resumo", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "daily", time: "07:00" };
-      await losesJobBeforeActing(newUser(), loss, [after(800, callTool("create_scheduled_task", rule)), say("Criei.")]);
+      await losesJobBeforeActing(newUser(), loss, [afterMs(800, callTool("create_scheduled_task", rule)), say("Criei.")]);
 
       expect(provider.requests.length).toBeGreaterThan(0);
       expect(await scheduledTasks()).toBe(0);

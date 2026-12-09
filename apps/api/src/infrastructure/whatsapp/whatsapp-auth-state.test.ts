@@ -47,9 +47,9 @@ describe("estado de autenticacao da Baileys no banco", () => {
     expect(Buffer.from(second.state.creds.noiseKey.public).equals(noiseKey)).toBe(true);
     const preKeys = await second.state.keys.get("pre-key", ["7", "8"]);
     expect(Object.keys(preKeys)).toEqual(["7"]);
-    expect(Buffer.from(preKeys["7"]!.private).toString()).toBe("priv");
+    expect(Buffer.from(preKeys["7"]?.private ?? []).toString()).toBe("priv");
     const sessions = await second.state.keys.get("session", ["5511888880000.0"]);
-    expect(Buffer.from(sessions["5511888880000.0"]!)).toEqual(Buffer.from([1, 2, 3, 250]));
+    expect(Buffer.from(sessions["5511888880000.0"] ?? [])).toEqual(Buffer.from([1, 2, 3, 250]));
   });
 
   test("gravar uma chave com null a apaga", async () => {

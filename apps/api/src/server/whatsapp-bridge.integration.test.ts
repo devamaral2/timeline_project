@@ -75,7 +75,7 @@ describe("ponte do WhatsApp no runtime", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     const chats = await app.whatsAppReader.listChats();
     expect(chats).toMatchObject([{ id: "5511999990000@s.whatsapp.net", name: "Ana", messageCount: 1, link: "https://wa.me/5511999990000" }]);
-    expect((await app.whatsAppReader.readChat({ chatId: chats[0]!.id }))?.messages.map((m) => m.text)).toEqual(["reuniao as 15h?"]);
+    expect((await app.whatsAppReader.readChat({ chatId: chats[0]?.id }))?.messages.map((m) => m.text)).toEqual(["reuniao as 15h?"]);
   });
 
   test("so o dono ve a ponte; outra pessoa recebe 403 e nunca o QR", async () => {
@@ -101,10 +101,10 @@ describe("ponte do WhatsApp no runtime", () => {
     const tasks = (await ctx.query<{ name: string; user_id: string; notify_offsets_minutes: string }>("SELECT name, user_id, notify_offsets_minutes FROM tasks WHERE name LIKE 'WhatsApp%'")).rows;
     expect(tasks).toHaveLength(1);
     expect(tasks[0]).toMatchObject({ name: "WhatsApp desconectado: pareie de novo", user_id: OWNER });
-    expect(JSON.parse(tasks[0]!.notify_offsets_minutes)).toEqual([1]);
+    expect(JSON.parse(String(tasks[0]?.notify_offsets_minutes))).toEqual([1]);
     expect(await bridgeState(app)).toMatchObject({ status: "disconnected", reason: "logged_out" });
     // A API que reinicia no meio da queda encontra o aviso ja dado.
-    expect((await ctx.query<{ alert_open: number }>("SELECT alert_open FROM whatsapp_bridge")).rows[0]!.alert_open).toBe(1);
+    expect((await ctx.query<{ alert_open: number }>("SELECT alert_open FROM whatsapp_bridge")).rows[0]?.alert_open).toBe(1);
   });
 
   test("parear de novo apaga a sessao e abre outra conexao, que pede QR", async () => {

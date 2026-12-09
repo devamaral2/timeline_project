@@ -80,18 +80,18 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
     await factory.open(events);
 
     expect(configs[0]).toMatchObject({ markOnlineOnConnect: false, syncFullHistory: false });
-    expect(configs[0]!.version).toBeUndefined();
+    expect(configs[0]?.version).toBeUndefined();
   });
 
   test("o QR, a abertura e a queda chegam a ponte", async () => {
     const { factory, sockets, log, events } = await setup();
     await factory.open(events);
 
-    sockets[0]!.ev.emit("connection.update", { qr: "qr-1" });
-    sockets[0]!.ev.emit("connection.update", { connection: "open" });
-    sockets[0]!.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 408 } } } });
+    sockets[0]?.ev.emit("connection.update", { qr: "qr-1" });
+    sockets[0]?.ev.emit("connection.update", { connection: "open" });
+    sockets[0]?.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 408 } } } });
     // Um segundo "close" do mesmo soquete nao conta de novo.
-    sockets[0]!.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 408 } } } });
+    sockets[0]?.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 408 } } } });
 
     expect(log).toEqual(["qr:qr-1", "open", "close:lost:408"]);
   });
@@ -100,7 +100,7 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
     const { factory, sockets, log, events } = await setup();
     await factory.open(events);
 
-    sockets[0]!.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 401 } } } });
+    sockets[0]?.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 401 } } } });
 
     expect(log).toEqual(["close:logged_out:401"]);
   });
@@ -108,12 +108,12 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
   test("um 405 nao e logout: a proxima conexao busca a versao atual do Web", async () => {
     const { factory, sockets, configs, events, fetchLatest } = await setup();
     await factory.open(events);
-    sockets[0]!.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 405 } } } });
+    sockets[0]?.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 405 } } } });
 
     await factory.open(events);
 
     expect(fetchLatest).toHaveBeenCalledTimes(1);
-    expect(configs[1]!.version).toEqual([2, 3000, 1]);
+    expect(configs[1]?.version).toEqual([2, 3000, 1]);
     await factory.open(events);
     expect(fetchLatest).toHaveBeenCalledTimes(1);
   });
@@ -122,7 +122,7 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
     const { factory, sockets, messages, events } = await setup();
     await factory.open(events);
 
-    sockets[0]!.ev.emit("messages.upsert", {
+    sockets[0]?.ev.emit("messages.upsert", {
       type: "notify",
       messages: [
         textMessage("1", "5511999990000@s.whatsapp.net", "oi"),
@@ -139,11 +139,11 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
     await factory.open(events);
     const grupo = "120363000000000001@g.us";
 
-    sockets[0]!.ev.emit("messages.upsert", { type: "notify", messages: [textMessage("1", grupo, "a"), textMessage("2", grupo, "b")] });
-    sockets[0]!.ev.emit("messages.upsert", { type: "notify", messages: [textMessage("3", grupo, "c")] });
+    sockets[0]?.ev.emit("messages.upsert", { type: "notify", messages: [textMessage("1", grupo, "a"), textMessage("2", grupo, "b")] });
+    sockets[0]?.ev.emit("messages.upsert", { type: "notify", messages: [textMessage("3", grupo, "c")] });
     await new Promise((resolve) => setImmediate(resolve));
 
-    expect(sockets[0]!.groupMetadata).toHaveBeenCalledTimes(1);
+    expect(sockets[0]?.groupMetadata).toHaveBeenCalledTimes(1);
     expect(log).toEqual([`name:${grupo}:Familia`]);
   });
 
@@ -151,7 +151,7 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
     const { factory, sockets, auth, events } = await setup();
     await factory.open(events);
 
-    sockets[0]!.ev.emit("creds.update", {});
+    sockets[0]?.ev.emit("creds.update", {});
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(auth.rows.has("creds")).toBe(true);
@@ -162,11 +162,11 @@ describe("o soquete da Baileys traduzido para a ponte", () => {
     const handle = await factory.open(events);
 
     handle.close();
-    sockets[0]!.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 428 } } } });
-    sockets[0]!.ev.emit("connection.update", { connection: "open" });
-    sockets[0]!.ev.emit("messages.upsert", { type: "notify", messages: [textMessage("1", "5511999990000@s.whatsapp.net", "oi")] });
+    sockets[0]?.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: 428 } } } });
+    sockets[0]?.ev.emit("connection.update", { connection: "open" });
+    sockets[0]?.ev.emit("messages.upsert", { type: "notify", messages: [textMessage("1", "5511999990000@s.whatsapp.net", "oi")] });
 
-    expect(sockets[0]!.ended).toBe(true);
+    expect(sockets[0]?.ended).toBe(true);
     expect(log).toEqual([]);
     expect(messages).toEqual([]);
   });

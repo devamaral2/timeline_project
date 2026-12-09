@@ -18,7 +18,7 @@ const gatewayWith = (request: Fetch, over: Partial<PiStructuredCompletionDeps> =
 /** O corpo e os cabecalhos da chamada `n` (a partir de 0) que o pi mandou. */
 const sent = (request: ReturnType<typeof vi.fn>, n = 0) => {
   const [url, init] = request.mock.calls[n] as unknown as [string, RequestInit];
-  return { url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) as Record<string, any> };
+  return { url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) as Record<string, unknown> };
 };
 /** Uma chamada que nao responde ate a vez dela ser abortada. */
 const hang = (_url: unknown, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
