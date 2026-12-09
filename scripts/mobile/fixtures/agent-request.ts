@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { requestSchema } from "../../../packages/contracts/src/schemas";
+import { agentLabel } from "../../../apps/web/src/lib/agent-chat/agent-label";
 import { agentFailureText } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
 import {
   entityKindLabel,
@@ -20,6 +21,20 @@ import { taskDetailFixtures } from "./task-detail";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
 type RequestInput = Record<string, unknown> & { id: string };
+
+/** Cada perfil, o turno antigo da rota hermes (com e sem perfil), um perfil desconhecido, o agente interno de um passo e nenhum. */
+const AGENT_LABEL_CASES: { agent?: string; route?: "steps" | "hermes" | "model" }[] = [
+  { agent: "entidades", route: "steps" },
+  { agent: "refeicoes", route: "steps" },
+  { agent: "email", route: "steps" },
+  { agent: "whatsapp", route: "steps" },
+  { agent: "geral", route: "hermes" },
+  { route: "hermes" },
+  { agent: "agente-novo" },
+  { agent: "task-create" },
+  { route: "model" },
+  {},
+];
 
 function request(input: RequestInput) {
   return requestSchema.parse({
@@ -314,6 +329,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
       ].map((entity) => ({ entity, label: entityKindLabel(entity as never) })),
       failures: FAILURE_CODES.map((code) => ({ code, text: agentFailureText(code) })),
       kinds: kindNames(),
+      agentLabels: AGENT_LABEL_CASES.map(({ agent, route }) => ({ agent: agent ?? null, route: route ?? null, label: agentLabel(agent, route) ?? null })),
     },
   };
 }

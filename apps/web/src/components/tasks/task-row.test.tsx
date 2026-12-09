@@ -177,6 +177,36 @@ describe("TaskRow", () => {
     });
   });
 
+  describe("rótulo do agente (spec 321)", () => {
+    const attended = (overrides: Partial<TaskCardDto> = {}) =>
+      cardOf({ id: "ch-2", actor: "agent", kind: "chat", status: "running", name: "Almoço", ...overrides });
+
+    it("a linha da conversa diz o rótulo do perfil que a atende", () => {
+      render(<TaskRow card={attended({ agent: "refeicoes" })} userId="user-1" now={NOW} />);
+
+      expect(screen.getByText("Refeições")).toBeInTheDocument();
+    });
+
+    it("a conversa do Hermes antigo, sem perfil, segue se lendo como Hermes", () => {
+      render(<TaskRow card={attended({ hermes: true })} userId="user-1" now={NOW} />);
+
+      expect(screen.getByText("Hermes")).toBeInTheDocument();
+    });
+
+    it("sem perfil nem Hermes, a linha não diz agente nenhum", () => {
+      render(<TaskRow card={attended()} userId="user-1" now={NOW} />);
+
+      expect(screen.queryByText("Hermes")).not.toBeInTheDocument();
+      expect(screen.queryByText("Geral")).not.toBeInTheDocument();
+    });
+
+    it("um perfil desconhecido aparece como veio, sem quebrar a linha", () => {
+      render(<TaskRow card={attended({ agent: "agente-novo" as never })} userId="user-1" now={NOW} />);
+
+      expect(screen.getByText("agente-novo")).toBeInTheDocument();
+    });
+  });
+
   describe("situação da tarefa de agente", () => {
     const finished = (overrides: Partial<TaskCardDto> = {}) =>
       cardOf({
