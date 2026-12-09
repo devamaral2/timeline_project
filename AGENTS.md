@@ -32,8 +32,11 @@ Run development commands from the root, not from an individual app directory.
 
 - A única fonte de skills do repositório é `.agents/skills/<nome>/`; cada skill
   contém `SKILL.md` e `agents/openai.yaml`.
-- Não crie skills, cópias ou links em `.claude/skills`. O diretório `.claude/`
-  guarda somente a configuração do Claude Code.
+- `.claude/skills/` é gerado, nunca versionado: `pnpm skills sync` cria ali os links
+  para `.agents/skills/<nome>` que a distribuição habilita no Claude, com o manifesto
+  `.claude/skills/.skills-sync.json` (ignorado pelo Git). Não crie skill nem cópia ali à
+  mão: o que o `sync` não criou é preservado e reportado, nunca apagado. `.claude/` guarda
+  a configuração do Claude Code.
 - Ao criar ou alterar skills, rode `pnpm agents:validate`.
 
 ## Abrir o app logado
