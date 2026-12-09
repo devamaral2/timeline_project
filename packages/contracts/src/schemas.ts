@@ -387,7 +387,6 @@ const taskCardShape = {
   agent: agentProfileSchema.optional(),
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
-  agent: agentProfileSchema.optional(),
   attempt: z.number().int().min(1).optional(),
 };
 
