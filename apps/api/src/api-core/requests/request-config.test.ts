@@ -67,8 +67,8 @@ describe("agentes em .md", () => {
 });
 
 describe("parametros do JEV e textos predefinidos em .json", () => {
-  test("o despacho tem so perguntas de sim ou nao, uma por destino: quatro e as duas da propria conversa", () => {
-    expect(Object.keys(dispatchConfig.questions)).toEqual(["query", "write", "config", "schedule", "conversation_project", "conversation_review"]);
+  test("o despacho tem so perguntas de sim ou nao, uma por destino: quatro, a das refeicoes e as duas da propria conversa", () => {
+    expect(Object.keys(dispatchConfig.questions)).toEqual(["query", "write", "config", "schedule", "meal", "conversation_project", "conversation_review"]);
     expect(Object.keys(dispatchConfig.questions).sort()).toEqual([...DISPATCH_ROUTES].sort());
     for (const [name, question] of Object.entries(dispatchConfig.questions)) {
       expect(Object.keys(question.criteria), name).toEqual(["yes", "no"]);

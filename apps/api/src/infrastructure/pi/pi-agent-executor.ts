@@ -82,7 +82,7 @@ export class PiAgentExecutor implements AgentExecutor {
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
 
     const tools = this.deps.catalog.select(profile.tools);
-    const stored = await this.deps.sessions.load(task.id);
+    const stored = input.ephemeral ? [] : await this.deps.sessions.load(task.id);
     // Uma sessao por conversa: o que uma consulta de um turno anterior mostrou ainda vale como alvo neste.
     const state = new AgentRunState([...(input.knownIds ?? []), ...idsSeenIn(stored)]);
     const sessionManager = sdk.SessionManager.inMemory(AGENT_CWD, undefined, stored.length > 0 ? (stored as unknown as PiFileEntries) : undefined);
@@ -129,7 +129,7 @@ export class PiAgentExecutor implements AgentExecutor {
         const id = typeof entry.id === "string" ? entry.id : undefined;
         if (!id || persisted.has(id)) continue;
         persisted.add(id);
-        await this.deps.sessions.append(task.id, entry);
+        if (!input.ephemeral) await this.deps.sessions.append(task.id, entry);
       }
     };
     const scheduleFlush = () => {
@@ -174,7 +174,7 @@ export class PiAgentExecutor implements AgentExecutor {
     if (writeError) throw writeError;
 
     const usage = usageOf(fresh);
-    const result = { response, touched: state.touched, usage };
+    const result = { response, touched: state.touched, sources: state.sources, usage };
     if (cancelled) return { ...result, status: "cancelled" };
     if (ceiling) return { ...result, response: "", status: "failed", failure: ceiling };
     const lastError = lastAssistantError(fresh);
