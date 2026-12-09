@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bug Investigator"
+  short_description: "Investigate bugs with evidence before editing"
+  default_prompt: "Use $bug-investigator to delegate a read-only investigation and report the likely cause with evidence."

@@ -40,6 +40,9 @@ assert set(manifest['components']) == {
 
 skills_root = root / '.agents/skills'
 assert not skills_root.is_symlink(), 'skills root must be a real canonical directory'
+claude_skills = root / '.claude/skills'
+assert not claude_skills.exists() and not claude_skills.is_symlink(), \
+    'skills must live only in .agents/skills'
 skills = sorted(skills_root.glob('*/SKILL.md'))
 assert skills, 'no canonical skills found'
 

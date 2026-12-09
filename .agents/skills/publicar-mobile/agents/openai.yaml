@@ -1,0 +1,4 @@
+interface:
+  display_name: "Publicar Mobile"
+  short_description: "Publish the signed Android release to Drive"
+  default_prompt: "Use $publicar-mobile to bump the Android version, build the signed release, and publish it to Google Drive."
