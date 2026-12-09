@@ -15,11 +15,14 @@ contrato local sem copiar credenciais, estado ou regras.
 | --- | --- | --- | --- |
 | Contrato compartilhado | `.agents/` no repositório | Sim | skills, hooks, manifestos MCP, plugins e scripts |
 | Descoberta do Codex | `.agents/skills/` | Sim | `SKILL.md` e `agents/openai.yaml` por skill |
+| Distribuição declarada | `.agents/skills.distribution.json` | Sim | padrão por provider e exceção por skill |
+| Artefato gerado | `.claude/skills/` | Não | links criados por `pnpm skills sync` |
 | Runtime local | diretórios ignorados do checkout | Não | caches, sessões, worktrees ativas, logs, perfis e artefatos |
 | Segredo | ambiente/gerenciador externo | Não | tokens, cookies, chaves, senhas e URLs privadas |
 
 `.agents/skills` é a implementação canônica. Não há link, cópia ou diretório
-paralelo para skills.
+paralelo **versionado** para skills: os links de `.claude/skills` são artefato
+local, apontam para `.agents/skills` e são recriados pelo `sync`.
 
 ## Estrutura canônica
 
@@ -49,10 +52,34 @@ inclusive a desta camada, vive em `docs/` na raiz, com os runbooks em
 3. Configuração local pode fornecer somente caminhos, permissões e valores de
    ambiente; não pode substituir silenciosamente skills ou hooks canônicos.
 4. Segredos e estado nunca são resolvidos de arquivos versionados.
-5. `check`, `apply` e `remove` são idempotentes e recusam sobrescrever uma
-   instalação que não seja um link conhecido.
+5. `pnpm skills sync` é idempotente e recusa sobrescrever uma instalação que não
+   seja um link conhecido: ele só remove o que ele mesmo criou (o destino de cada
+   link fica no manifesto) e preserva e reporta qualquer entrada desconhecida.
 
 Conflito entre uma definição local e a canônica é erro explícito.
+
+## Distribuição de skills e artefatos gerados
+
+`.agents/skills.distribution.json` (versão 1, ADR 0038) declara quem carrega o quê:
+`defaults` é o padrão de cada provider (`claude`, `codex`, `pi`) e `assignments`
+guarda **só a exceção** de uma skill num provider; a exceção vence o padrão
+(`effective(skill, provider) = assignments[skill]?.[provider] ?? defaults[provider]`).
+O arquivo é versionado: mudar o conjunto é uma linha revisável num PR, não um
+estado escondido no disco.
+
+O que materializa a declaração é `pnpm skills sync`, e só ele:
+
+- `.claude/skills/<nome>` — links relativos para `.agents/skills/<nome>` e o
+  manifesto `.claude/skills/.skills-sync.json`; o diretório é ignorado pelo Git e
+  nunca versionado.
+- `.pi/settings.json` — os padrões `!<nome>` das skills desligadas no Pi, mantendo
+  o resto do arquivo (outras chaves e padrões escritos à mão) intacto. Esse arquivo
+  é versionado: é o que o Pi do checkout lê.
+
+Quem diagnostica é `pnpm skills doctor` (relatório, sem corrigir) e
+`pnpm skills doctor --check` (sai `1` em qualquer achado, com a linha acionável).
+`pnpm skills context --provider <provider>` mostra o conjunto efetivo e por que
+cada skill oculta está oculta; `pnpm skills list` inventaria o diretório canônico.
 
 ## Limites
 
@@ -78,4 +105,9 @@ pertencem ao ambiente que executa a integração.
   indisponível.
 - O runner Playwright cria contexto novo a cada execução e não mantém perfil.
 - O ambiente local efêmero usa portas/volumes próprios e tem teardown explícito.
-- Toda alteração da fonte canônica é validada por `.agents/scripts/validate.sh`.
+- Toda alteração da fonte canônica é validada por `.agents/scripts/validate.sh`
+  (`pnpm agents:validate`): o script confere os arquivos e manifestos do contrato e
+  delega ao motor (`packages/skills`, `pnpm skills doctor --check`) todas as regras
+  de skill, a distribuição e os artefatos gerados. O mesmo modo roda no pipeline
+  local, no grupo das verificações, então drift entre declaração e disco derruba o
+  gate antes do build.
