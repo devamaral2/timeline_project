@@ -125,6 +125,9 @@ describe("toTaskCardDto", () => {
       expect(profiled.agent).toBe("refeicoes");
       expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "hermes" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
       expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+      // O despacho grava `stepAgent: null` quando o passo nao e de perfil (e sempre sob `AGENT_RUNTIME=hermes`): o cartao
+      // nunca leva `null`, entao o web e o Android que so conhecem `agent?` seguem iguais.
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: null }), project, artifactTypes: [] })).not.toHaveProperty("agent");
     });
 
     test("a model conversation keeps the choice of its first turn", () => {

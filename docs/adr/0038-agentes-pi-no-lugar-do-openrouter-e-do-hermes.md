@@ -181,10 +181,11 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
    nunca cai no despacho de sempre.
 3. **A sessão do pi mora na tarefa agendada** (entradas `session`, ADR 0038 acima): `task.id` do executor é a tarefa agendada
    quando o pedido é uma execução (`scheduledTaskId`), a conversa nos demais casos. A execução de hoje vê o que a de ontem fez.
-4. **Lease.** O job do passo já renovava o lease (heartbeat da `JobsService`, a cada um terço dele). O que o impedia era o
-   lote de `apply_changes`: o `EntityBatchWriter` encerrava o job na mesma transação (`completeCurrentJob`), e o heartbeat
-   seguinte, sem job `running`, abortava a sessão. O lote da ferramenta agora não encerra o job (`EntityBatch.keepJob`); quem o
-   encerra é a `JobsService`, quando o worker termina o passo.
+4. **Lease e dono do job.** O job do passo renova o lease (heartbeat da `JobsService`, a cada um terço dele). O lote de
+   `apply_changes` encerra o job na mesma transação (`completeCurrentJob`), como sempre; o que muda é quem checa: as
+   ferramentas de escrita só gravam enquanto o job ainda é do worker (`holdsCurrentJob`), e o executor, depois da sessão,
+   confere o mesmo. Perdido o lease (outro worker pegou o job), a sessão é abortada, nada mais é gravado e o executor lança
+   `RetryableJobError`: o job volta à fila e a retomada (item 6) segue dali, sem passo vermelho nem resposta duplicada.
 5. **Tetos de tempo por perfil.** O frontmatter ganha `scheduledTimeoutMs` (opcional; sem ele vale o `timeoutMs`). O turno de
    chat usa `timeoutMs` (150 s no `entidades`); a execução agendada, `scheduledTimeoutMs` (30 min nos perfis `email` e
    `whatsapp`, que os tickets deles declaram). Passou do teto, a sessão é abortada e o passo falha com `agent_timeout`.
@@ -443,3 +444,31 @@ modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
 4. **Injeção nos testes**: `PiHooks.whatsAppReader` (o `InMemoryWhatsAppStore`, com `reset()` e os contadores `lists` e
    `reads`); em produção a leitura é a de `ApiRuntime.whatsAppReader`.
 5. Runbook: `docs/runbook/agentes-pi.md`, seção "WhatsApp do dia". O job do Hermes fica até ser desligado.
+
+## Correções da revisão da integração (spec #321)
+
+Registro do que a revisão da `feat/agentes-pi` corrigiu e do que ela deixou aberto.
+
+1. **Com `AGENT_RUNTIME=hermes`, nada do que funcionava na `main` quebra.** O runtime do pi é sempre montado (a execução
+   agendada de perfil e o modo modelo dependem dele), mas o despacho, o parser de refeições e o roteamento do agente geral só
+   mudam para o pi com `AGENT_RUNTIME=pi`; com `hermes`, o pedido segue para o Hermes e o modo modelo para o `ModelTurnWorker`
+   de antes (`hermesViaGeneral`). A skill do Hermes de treinos do relógio (`wearable-workout-data`) volta a ser a da `main`
+   até a virada (#334), porque `ops/production/sync-hermes-skills.sh` a manda ao Hermes.
+2. **Textos do JEV mudaram, e a medição precisa ser refeita.** As perguntas `query`, `write` e a nova `meal` de
+   `jev/dispatch.json` foram reescritas nesta spec. As 115 frases da ADR 0020 não estão no repositório e não foram repetidas:
+   o limiar de 0,85 e o de 0,7 do `meal` valem **até alguém rodar de novo o conjunto de frases com a `JEV_API_KEY`**, nas três
+   perguntas, e anotar aqui o `yes` errado mais forte e o `yes` certo mais fraco de cada uma.
+3. **A tarefa agendada recusa no servidor o perfil só do dono para outra conta** (403, na criação e na edição): antes só a
+   tela escondia a escolha, e a execução falhava depois, sem aviso.
+4. **`query_entities` só ensina ids das colunas chamadas `id`.** Antes, qualquer texto devolvido (um nome, uma descrição)
+   entrava em `knownIds` e valia como alvo do `apply_changes`. Um id de outra tabela segue exigindo uma coluna `id` no
+   `SELECT`.
+5. **Custo do turno.** O pi informa o custo de cada resposta do provedor; o passo do perfil passa a gravá-lo (`costUsd` no uso
+   do passo, somado na tarefa) e o rastro mostra "Custo (USD)". Provedor que não informa custo deixa o passo sem o campo, e
+   não com zero. O teto `maxCostUsd` do perfil continua checado pelo executor, como antes.
+6. **`stepAgent: null`** (o despacho grava `null` quando o passo não é de perfil, e sempre sob `AGENT_RUNTIME=hermes`) nunca
+   chega ao cartão: `toTaskCardDto` só põe `agent` quando o valor é um perfil, e o web e o Android seguem lendo `agent?`.
+7. **Quem edita os perfis (história 51), não feito.** Deixar o dono editar o arquivo de um perfil pelo app pede decidir onde
+   o arquivo mora em produção (a imagem é só leitura), como validar o frontmatter antes de gravar e o que acontece com a sessão
+   de uma conversa em curso quando o perfil muda. Isso é desenho próprio, não correção; fica para um ticket, e os perfis
+   continuam editáveis pelo repositório.

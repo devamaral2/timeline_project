@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 
 /**
@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
  * `ops/production/sync-hermes-skills.sh` a manda ao Hermes, que le o `.fit` pelos scripts dela. A do pi mora em
  * `agents/profiles/skills/treinos-do-relogio`; a troca so acontece na virada.
  */
-const skill = (path: string) => fileURLToPath(new URL(`../../../../../ops/hermes/skills/productivity/wearable-workout-data/${path}`, import.meta.url));
+const skill = (path: string) => join(__dirname, "../../../../../ops/hermes/skills/productivity/wearable-workout-data", path);
 
 test("a skill do Hermes de treinos do relogio mantem os scripts do .fit", () => {
   expect(existsSync(skill("scripts/fit_summary.py"))).toBe(true);
