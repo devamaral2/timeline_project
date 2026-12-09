@@ -60,9 +60,10 @@ export function gateGroups(plan, { workers, scriptsDir }) {
   // Os testes dos scripts de deploy (reuso de imagens) rodavam so no CI do GitHub; sem o CI, rodam aqui.
   const ops = pnpm("ops", "run", "--silent", "ops:test");
   // As regras de skill e o drift entre a distribuicao declarada e o que esta materializado no disco
-  // vivem no motor (`packages/skills`); `doctor --check` sai 1 com a linha acionavel de cada achado.
-  // Barato e sem rede: nao sobe servidor nem depende do build.
-  const skills = pnpm("skills", "run", "--silent", "skills", "doctor", "--check");
+  // vivem no motor (`packages/skills`). Os artefatos gerados (`.claude/skills`, `.pi/settings.json`)
+  // ficam fora do Git, entao o passo materializa com `sync` e so entao confere com `doctor --check`,
+  // que sai 1 com a linha acionavel de cada achado. Barato e sem rede: nao sobe servidor nem builda.
+  const skills = { name: "skills", command: "bash", args: [`${scriptsDir}/skills.sh`] };
   const mobile = plan.mobileTests
     ? [{ name: "mobile", command: "bash", args: [`${scriptsDir}/mobile.sh`] }]
     : [];
