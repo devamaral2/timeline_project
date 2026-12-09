@@ -4,7 +4,7 @@ import {
   jsonReply, withSchemaInstruction, type StructuredCompletionGateway, type StructuredCompletionInput,
   type StructuredCompletionResult, type TokenUsage,
 } from "../../api-core/agent/gateways/structured-completion.gateway";
-import { PiModels, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
+import { MAX_OUTPUT_TOKENS, PiModels, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
 
 export interface PiStructuredCompletionDeps extends PiModelsDeps {
   /** A chave de cada provedor. Sem a do provedor da chamada, ela falha como indisponivel. */
@@ -20,8 +20,6 @@ export interface PiStructuredCompletionDeps extends PiModelsDeps {
 /** Parte do orcamento da etapa dada a primeira tentativa; o resto fica para a segunda. */
 const FIRST_ATTEMPT_SHARE = 0.6;
 const MIN_RETRY_MS = 500;
-/** Teto de saida de uma chamada: o catalogo do pi reserva centenas de milhares de tokens por padrao. */
-const MAX_OUTPUT_TOKENS = 16_000;
 
 type Attempt =
   | { ok: true; result: StructuredCompletionResult }

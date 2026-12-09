@@ -1,6 +1,13 @@
 import type { ModelSelection } from "@repo/contracts";
 import { loadPiSdk, type PiModel, type PiModelRuntime, type PiSdk } from "./pi-sdk";
 
+/**
+ * Teto de saida de toda chamada ao modelo (agentes e chamadas estruturadas). O catalogo do pi da a alguns modelos um
+ * maximo quase do tamanho do contexto (~1M no Gemini), e o pi o manda como `max_tokens`; o OpenRouter recusa com 402 o
+ * pedido que o saldo de creditos nao cobriria nesse pior caso, mesmo quando a resposta e curta.
+ */
+export const MAX_OUTPUT_TOKENS = 16_000;
+
 export interface PiModelsDeps {
   loadSdk?: () => Promise<PiSdk>;
   /** Registra provedores a mais no runtime de modelos antes do primeiro uso: e por onde os testes entram. */
@@ -39,8 +46,13 @@ export class PiModels {
  */
 export function resolveModel(runtime: PiModelRuntime, selection: Pick<ModelSelection, "provider" | "model">): PiModel | undefined {
   const known = runtime.getModel(selection.provider, selection.model);
-  if (known) return known;
+  if (known) return capped(known);
   const models = runtime.getModels(selection.provider);
   const template = models.find((model) => model.api === "openai-completions") ?? models[0];
-  return template ? ({ ...template, id: selection.model, name: selection.model } as PiModel) : undefined;
+  return template ? capped({ ...template, id: selection.model, name: selection.model } as PiModel) : undefined;
+}
+
+/** O modelo com o maximo de saida no teto (`MAX_OUTPUT_TOKENS`): e dele que o pi tira o `max_tokens` do pedido. */
+function capped(model: PiModel): PiModel {
+  return model.maxTokens > 0 && model.maxTokens <= MAX_OUTPUT_TOKENS ? model : { ...model, maxTokens: MAX_OUTPUT_TOKENS };
 }
