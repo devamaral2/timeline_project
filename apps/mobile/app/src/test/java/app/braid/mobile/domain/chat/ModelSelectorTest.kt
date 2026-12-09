@@ -89,6 +89,19 @@ class ModelSelectorTest {
         }
 
     @Test
+    fun `OpenCode Go is offered as a provider and choosing it takes its default model`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options-opencode-go"))
+
+            val picker = selector.picker()
+
+            assertEquals(listOf("anthropic", "openrouter", "opencode_go"), picker.options.providers.map { it.id.code })
+            selector.chooseProvider(ModelProvider.OpenCodeGo)
+            assertEquals(ModelSelection(ModelProvider.OpenCodeGo, "deepseek-v4.1-flash", ModelEffort.Medium), selector.selectionForRequest())
+            assertEquals("OpenCode Go", ModelProvider.OpenCodeGo.label)
+        }
+
+    @Test
     fun `without a provider key asking for the picker says the mode is off`() =
         runBlocking {
             backend.route("GET", optionsPath, status(404))

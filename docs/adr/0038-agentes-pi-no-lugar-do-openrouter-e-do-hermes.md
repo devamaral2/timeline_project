@@ -472,3 +472,35 @@ Registro do que a revisão da `feat/agentes-pi` corrigiu e do que ela deixou abe
    o arquivo mora em produção (a imagem é só leitura), como validar o frontmatter antes de gravar e o que acontece com a sessão
    de uma conversa em curso quando o perfil muda. Isso é desenho próprio, não correção; fica para um ticket, e os perfis
    continuam editáveis pelo repositório.
+
+## Provedor OpenCode Go
+
+### Decisão
+
+1. **Mais um provedor na escolha de provedor, modelo e esforço: `opencode_go`.** No contrato (`modelProviderSchema`,
+   `ModelProvider`) o id é `opencode_go`, em snake_case como o `claude_code`; no pi o provedor se chama `opencode-go` (catálogo
+   em `pi-ai/dist/providers/data/opencode-go.json`). A tradução está num lugar só, `piProviderOf`
+   (`infrastructure/pi/pi-model-runtime.ts`): o `resolveModel` (catálogo, também do gateway estruturado) e o
+   `setRuntimeApiKey` do executor passam por ela. O resto do sistema só conhece o id do contrato, inclusive a chave
+   (`keys.opencode_go`, de `providerKeys`).
+2. **A chave é `OPENCODE_GO_API_KEY`**, passada ao pi por `setRuntimeApiKey`, e não a `OPENCODE_API_KEY` que o pi procuraria
+   sozinho no ambiente (o teste de ponta a ponta confere com uma chave isca nessa variável). Opcional no escopo padrão do
+   carregador do 1Password e no `api-runtime`: sem ela o provedor só não aparece no seletor.
+3. **A lista do seletor é curta e fechada**, como a da Anthropic e a da OpenAI, e não lida do catálogo do pi: o catálogo
+   mistura APIs (chat completions, Anthropic, Responses, Google), entradas de contribuidor e de classificador que o seletor
+   não deve oferecer, e `selectionProblem` precisa de uma lista determinística. Ids: `deepseek-v4.1-flash` (padrão),
+   `deepseek-v4-pro`, `glm-5.4`, `kimi-k3.1-pro`, `qwen4-max` e `minimax-m3.1-flash`. Um teste confere que cada id existe no
+   catálogo do pi: um id que o pi não conhece cairia no molde `openai-completions` de outro modelo e iria ao endpoint errado
+   sem aviso (o `qwen4-max`, por exemplo, é da API Anthropic do provedor).
+4. **Ordem do seletor:** Anthropic, Claude (assinatura), OpenRouter, OpenCode Go e OpenAI. O padrão do ambiente não segue essa
+   ordem: continua o primeiro ligado entre Anthropic, OpenAI, OpenRouter, OpenCode Go e, só quando é o único, o Claude Code.
+   Mudar a ordem de exibição não troca o padrão de quem já usa o app (nem manda o pedido de configuração do JEV ao Claude Code).
+5. O modo modelo com `opencode_go` roda o perfil `geral` no pi, como os outros provedores do pi; a assinatura de artefato
+   (`artifactModelOf`) o aceita. Web e Android têm a marca própria (uma moldura com a seta de "ir", sem o logotipo de ninguém),
+   o aviso "O OpenCode Go não está ligado neste ambiente." e o rodapé "… · opencode go". Não há comando `/opencode`: o
+   `claude_code` também não tem, e `/modelo` com o seletor cobre.
+
+### Consequências
+
+- A chave do provedor mora no 1Password, no item da API, como `OPENCODE_GO_API_KEY` (ver o runbook dos agentes pi).
+- Um modelo do catálogo do pi que a lista não traz não é oferecido; para acrescentar um, ponha o id na lista e rode o teste.

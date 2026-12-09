@@ -2952,6 +2952,76 @@
         }
       ],
       "result": "padrão do claude code · médio · claude code"
+    },
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "google/gemini-4-neon",
+                  "name": "Gemini 4 Neon"
+                },
+                {
+                  "id": "meta/llama-5",
+                  "name": "Llama 5"
+                }
+              ],
+              "defaultModel": "meta/llama-5"
+            },
+            {
+              "id": "opencode_go",
+              "name": "OpenCode Go",
+              "models": [
+                {
+                  "id": "deepseek-v4.1-flash",
+                  "name": "DeepSeek V4.1 Flash"
+                },
+                {
+                  "id": "glm-5.4",
+                  "name": "GLM 5.4"
+                }
+              ],
+              "defaultModel": "deepseek-v4.1-flash"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        },
+        {
+          "provider": "opencode_go",
+          "model": "deepseek-v4.1-flash",
+          "effort": "medium"
+        }
+      ],
+      "result": "deepseek v4.1 flash · médio · opencode go"
     }
   ],
   "modelName": [
@@ -3100,6 +3170,12 @@
         "claude_code"
       ],
       "result": "O Claude Code da assinatura não está ligado neste ambiente."
+    },
+    {
+      "args": [
+        "opencode_go"
+      ],
+      "result": "O OpenCode Go não está ligado neste ambiente."
     }
   ],
   "parseClaudeCommand": [

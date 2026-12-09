@@ -1,8 +1,8 @@
 package app.braid.mobile.domain.request
 
 /**
- * Quem atende o modo modelo (ADR 0019): a API da Anthropic, a da OpenAI, o OpenRouter ou o Claude Code da máquina da API com
- * a assinatura do Claude (ADR 0037, só em desenvolvimento); [code] é o id do contrato.
+ * Quem atende o modo modelo (ADR 0019): a API da Anthropic, a da OpenAI, o OpenRouter, o OpenCode Go (ADR 0038) ou o Claude
+ * Code da máquina da API com a assinatura do Claude (ADR 0037, só em desenvolvimento); [code] é o id do contrato.
  */
 enum class ModelProvider(
     val code: String,
@@ -13,6 +13,7 @@ enum class ModelProvider(
     OpenAi("openai", "OpenAI"),
     OpenRouter("openrouter", "OpenRouter"),
     ClaudeCode("claude_code", "Claude (assinatura)"),
+    OpenCodeGo("opencode_go", "OpenCode Go"),
     ;
 
     companion object {

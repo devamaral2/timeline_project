@@ -14,6 +14,7 @@ Os agentes do app são instâncias do SDK do pi dentro da API, uma por perfil (`
 - O resumo do dia não apareceu, ou apareceu duplicado.
 - Criar a tarefa agendada "WhatsApp do dia", que substitui o job do Hermes.
 - O resumo do WhatsApp não apareceu, ou apareceu vazio.
+- Ligar o provedor OpenCode Go (a chave `OPENCODE_GO_API_KEY`).
 
 ## Pré-requisitos
 
@@ -76,6 +77,14 @@ Pelo chat, "todo dia às 18h resuma meu WhatsApp" cria a mesma tarefa (o `geral`
 O teto de uma execução desse perfil é de 30 minutos (`scheduledTimeoutMs`). Passou disso, a execução termina `failed` com `agent_timeout` e ganha nova tentativa.
 
 Se a ponte nunca guardou nenhuma mensagem do período, o resumo diz "nenhuma conversa nova" e nasce na Leitura diária como Resumo de WhatsApp sem fichas (só o texto).
+
+### Ligar o OpenCode Go
+
+O OpenCode Go entra no seletor de provedor e modelo (chat e campos de edição) e na escolha de cada pedido do pi, ao lado de Anthropic, Claude (assinatura), OpenRouter e OpenAI (ADR 0038, seção "Provedor OpenCode Go").
+
+1. No 1Password, ponha a chave da conta OpenCode Go no item que alimenta o escopo `api-runtime` (e o padrão do `pnpm dev`) com o nome `OPENCODE_GO_API_KEY`. Nunca a escreva em `.env.local` nem em outro arquivo: o carregador a lê de lá, e ela é opcional (sem ela o provedor só não aparece).
+2. Reinicie a API. No chat, `/model` abre a folha de modelos, que deve ter a aba "OpenCode Go" com DeepSeek V4.1 Flash (padrão), DeepSeek V4 Pro, GLM 5.4, Kimi K3.1 Pro, Qwen4 Max e MiniMax M3.1 Flash.
+3. Escolha um deles e mande uma mensagem. O passo `geral` roda no pi com o provedor `opencode-go`, e o rodapé da resposta termina em "opencode go". Se o passo falhar como `unavailable` ("O provedor opencode_go não está ligado"), a API subiu sem a chave.
 
 ### Desligar o job do Hermes
 

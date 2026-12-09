@@ -37,6 +37,7 @@ fun providerOffText(provider: ModelProvider): String =
         ModelProvider.OpenAi -> "A OpenAI não está ligada neste ambiente."
         ModelProvider.Anthropic -> "A Anthropic não está ligada neste ambiente."
         ModelProvider.ClaudeCode -> "O Claude Code da assinatura não está ligado neste ambiente."
+        ModelProvider.OpenCodeGo -> "O OpenCode Go não está ligado neste ambiente."
     }
 
 const val MODEL_OFF_TEXT = "O modo modelo está desligado neste ambiente."
@@ -77,12 +78,17 @@ fun conversationModelText(
         "esforço ${selection.effort.label.lowercase(Locale.ROOT)}, o modelo do primeiro turno. " +
         "Para escolher outro, comece uma conversa nova com o +."
 
-/** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
+/** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code"; no OpenCode Go, "… · opencode go". */
 fun modelFooter(
     options: ModelOptions?,
     selection: ModelSelection,
 ): String {
-    val provider = if (selection.provider == ModelProvider.ClaudeCode) "claude code" else selection.provider.code
+    val provider =
+        when (selection.provider) {
+            ModelProvider.ClaudeCode -> "claude code"
+            ModelProvider.OpenCodeGo -> "opencode go"
+            else -> selection.provider.code
+        }
     return "${modelName(options, selection)} · ${selection.effort.label} · $provider".lowercase(Locale.ROOT)
 }
 
