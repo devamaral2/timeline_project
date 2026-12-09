@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import { loadAgentProfile } from "../api-core/agents/agent-profile";
 import { incoming, InMemoryWhatsAppStore } from "../api-core/whatsapp/testing/whatsapp-test-kit";
 import { callTool, ScriptedPiProvider, say } from "../infrastructure/pi/testing/scripted-pi-provider";
-import { newUser, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
+import { newUser, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
 /**
  * O perfil `whatsapp` (spec #321, ticket #333, ADR 0038) pela API em HTTP: a tarefa agendada "WhatsApp do dia" roda o
@@ -118,16 +118,27 @@ describe("a execução agendada do perfil whatsapp", () => {
     expect(String(artifacts.rows[0]?.data)).toContain("e chegou mais uma");
   });
 
-  test("outro usuário recebe forbidden: a ponte nem é consultada e o modelo nem é chamado", async () => {
-    const other = newUser();
-    const taskId = await daily(other);
+  test("outra conta não cria a tarefa agendada do perfil: o servidor recusa e nada roda", async () => {
+    const response = await api.call("POST", "/api/requests/scheduled", newUser(), {
+      name: "WhatsApp do dia", description: "Resuma as conversas importantes de hoje.", schedule: SCHEDULE, agent: "whatsapp",
+    });
 
-    const run = await runDaily(other, taskId, say("Não devia chegar aqui."));
-
-    expect(run.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["whatsapp", "failed", "forbidden"]]);
+    expect(response.status, JSON.stringify(response.json)).toBe(403);
+    expect(await countOf("tasks", "kind = 'cron'")).toBe(0);
     expect(provider.requests).toHaveLength(0);
     expect(store.reads).toBe(0);
-    expect(await countOf("artifacts", "type = 'whatsapp_summary'")).toBe(0);
+  });
+
+  test("a edição não passa o perfil do dono para outra conta", async () => {
+    const other = newUser();
+    const taskId = await api.created(other, { name: "Rotina", description: "Faça algo." });
+
+    const response = await api.call("PUT", `/api/requests/scheduled/${taskId}`, other, {
+      name: "Rotina", description: "Faça algo.", schedule: SCHEDULE, agent: "whatsapp",
+    });
+
+    expect(response.status, JSON.stringify(response.json)).toBe(403);
+    expect((await api.scheduled(other, taskId)).agent).toBeUndefined();
   });
 
   test("o perfil tem 30 minutos de teto para a execução agendada", async () => {

@@ -4,7 +4,7 @@ import {
 } from "@repo/contracts";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { scheduleProblem } from "@repo/timeline";
-import { ConflictError } from "../../common/http-errors";
+import { ConflictError, ForbiddenError } from "../../common/http-errors";
 import { Task } from "../../domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
@@ -40,12 +40,25 @@ export function parseScheduledTaskUpdate(input: unknown): UpdateScheduledTaskInp
   return parsed.data;
 }
 
+/** Os perfis de agente que uma tarefa agendada pode apontar neste ambiente e para quem. */
+export interface ScheduledAgents {
+  /** Os perfis que rodam como passo, e so com os agentes pi ligados (com o Hermes no lugar, nenhum). */
+  available: readonly AgentProfileName[];
+  /** O perfil e desta pessoa? Os perfis do dono das integracoes (e-mail, WhatsApp) recusam as outras contas. */
+  allows(agent: AgentProfileName, userId: string): boolean;
+}
+
+/** Sem agentes pi: nenhum perfil. */
+export const NO_SCHEDULED_AGENTS: ScheduledAgents = { available: [], allows: () => true };
+
 /**
- * O perfil escolhido tem de rodar neste ambiente: os perfis que rodam como passo, e so com os agentes pi ligados (com o
- * Hermes no lugar, nenhum). Uma tarefa agendada com um perfil que nao roda falharia a cada vez.
+ * O perfil escolhido tem de rodar neste ambiente e ser da pessoa que o escolhe: uma tarefa agendada com um perfil que nao
+ * roda falharia a cada vez, e o de outra pessoa nem chega a rodar (`forbidden`), entao o servidor recusa ja na criacao.
  */
-export function assertAgentAvailable(agent: AgentProfileName | undefined, available: readonly AgentProfileName[]): void {
-  if (agent && !available.includes(agent)) throw new InvalidInputError(`O agente "${agent}" não está disponível neste ambiente.`);
+export function assertAgentAvailable(agent: AgentProfileName | undefined, agents: ScheduledAgents, userId: string): void {
+  if (!agent) return;
+  if (!agents.available.includes(agent)) throw new InvalidInputError(`O agente "${agent}" não está disponível neste ambiente.`);
+  if (!agents.allows(agent, userId)) throw new ForbiddenError(`O agente "${agent}" é só do dono das integrações.`);
 }
 
 /** A recusa de quem passaria do teto de tarefas agendadas ativas. */
@@ -64,14 +77,14 @@ export class CreateScheduledTaskUseCase {
   constructor(
     private readonly scheduled: Pick<ScheduledTasks, "create">,
     private readonly clock: () => Date = () => new Date(),
-    /** Os perfis de agente que uma tarefa agendada pode apontar neste ambiente. */
-    private readonly agents: readonly AgentProfileName[] = [],
+    /** Os perfis de agente que uma tarefa agendada pode apontar neste ambiente e para quem. */
+    private readonly agents: ScheduledAgents = NO_SCHEDULED_AGENTS,
   ) {}
 
   /** `turn` e o turno do chat que pediu a tarefa: repetido, devolve a que ele ja criou; cancelado, nao cria. */
   async execute(input: unknown, actor: AuthenticatedUser, turn?: TurnRef): Promise<{ taskId: string }> {
     const { name, description, projectId, schedule, agent } = parseScheduledTaskInput(input);
-    assertAgentAvailable(agent, this.agents);
+    assertAgentAvailable(agent, this.agents, actor.userId);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);

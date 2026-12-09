@@ -241,31 +241,7 @@ describe("a nova tentativa depois de agir", () => {
   });
 });
 
-describe("o lease do job do agente", () => {
-  test("é renovado enquanto a sessão roda, mesmo depois de um lote gravado: a execução longa não é pega por outro worker", async () => {
-    // O lease mínimo é de 3 s e o job o renova a cada terço dele; a execução dura bem mais que um lease, depois de gravar.
-    const slow = await startScheduledApi({ pi: { configureRuntime: provider.configureRuntime }, leaseMs: 3000 });
-    try {
-      const userId = newUser();
-      const taskId = await slow.created(userId, { agent: "entidades" });
-      provider.script(callTool("apply_changes", REUNIAO), afterMs(4500, say("Registrei a reunião.")));
-      const runId = await slow.started(userId, taskId);
-
-      const finished = slow.drain();
-      // Uma recuperação a cada 0,5 s, como a do laço da fila: só devolve à fila o job cujo lease venceu.
-      const sweeping = setInterval(() => void slow.jobs.store.recover(), 500);
-      await finished;
-      clearInterval(sweeping);
-
-      const attempts = await slow.query<{ attempts: number }>("SELECT attempts FROM jobs WHERE kind = 'request-step'");
-      expect(attempts.rows.map((row) => Number(row.attempts))).toEqual([1]);
-      expect(await slow.request(userId, runId)).toMatchObject({ status: "completed", message: "Registrei a reunião." });
-    } finally {
-      await slow.close();
-    }
-  }, 30_000);
-});
-
+// Antes do teste do lease, que sobe uma segunda API: o `close` dela desfaz o `fetch` simulado desta.
 describe("o worker que perdeu o job antes de agir", () => {
   const meetings = async () =>
     Number((await api.query<{ total: number }>("SELECT count(*) AS total FROM tasks WHERE name = 'Reunião' AND actor = 'human'")).rows[0]?.total);
@@ -316,6 +292,31 @@ describe("o worker que perdeu o job antes de agir", () => {
       expect(await scheduledTasks()).toBe(0);
     });
   }
+});
+
+describe("o lease do job do agente", () => {
+  test("é renovado enquanto a sessão roda, mesmo depois de um lote gravado: a execução longa não é pega por outro worker", async () => {
+    // O lease mínimo é de 3 s e o job o renova a cada terço dele; a execução dura bem mais que um lease, depois de gravar.
+    const slow = await startScheduledApi({ pi: { configureRuntime: provider.configureRuntime }, leaseMs: 3000 });
+    try {
+      const userId = newUser();
+      const taskId = await slow.created(userId, { agent: "entidades" });
+      provider.script(callTool("apply_changes", REUNIAO), afterMs(4500, say("Registrei a reunião.")));
+      const runId = await slow.started(userId, taskId);
+
+      const finished = slow.drain();
+      // Uma recuperação a cada 0,5 s, como a do laço da fila: só devolve à fila o job cujo lease venceu.
+      const sweeping = setInterval(() => void slow.jobs.store.recover(), 500);
+      await finished;
+      clearInterval(sweeping);
+
+      const attempts = await slow.query<{ attempts: number }>("SELECT attempts FROM jobs WHERE kind = 'request-step'");
+      expect(attempts.rows.map((row) => Number(row.attempts))).toEqual([1]);
+      expect(await slow.request(userId, runId)).toMatchObject({ status: "completed", message: "Registrei a reunião." });
+    } finally {
+      await slow.close();
+    }
+  }, 30_000);
 });
 
 describe("com os agentes pi desligados", () => {
