@@ -28,7 +28,8 @@ export interface ScriptedRequest {
   tools: string[];
   /** O historico enviado, uma linha por mensagem: `papel: texto`. */
   messages: string[];
-  /** O id do modelo e o nivel de raciocinio (`thinkingLevel`) com que a sessao pediu a ida. */
+  /** O provedor, o id do modelo e o nivel de raciocinio (`thinkingLevel`) com que a sessao pediu a ida. */
+  provider: string;
   model: string;
   reasoning: string | undefined;
 }
@@ -37,24 +38,36 @@ export interface ScriptedRequest {
 export const SCRIPTED_PROVIDER = "openrouter";
 export const SCRIPTED_MODEL = "google/gemini-4-neon";
 
+type Faux = { models: { contextWindow: number }[]; setResponses(responses: unknown[]): void };
+
 export class ScriptedPiProvider {
   /** Cada ida ao modelo, na ordem. */
   readonly requests: ScriptedRequest[] = [];
   private sdk: PiSdk | undefined;
-  private faux: { setResponses(responses: unknown[]): void; getPendingResponseCount?(): number } | undefined;
+  private fauxes: Faux[] = [];
+
+  /**
+   * Por padrao so o `openrouter`, que o perfil usa. `providers` acrescenta outros nomes de provedor (cada um com o mesmo
+   * modelo roteirizado e a mesma fila de respostas), para o teste da escolha de provedor por conversa.
+   */
+  constructor(private readonly options: { providers?: readonly string[] } = {}) {}
 
   /** Passa para `PiAgentExecutor({ configureRuntime })`. */
   readonly configureRuntime = (runtime: PiModelRuntime, sdk: PiSdk): void => {
     this.sdk = sdk;
-    const faux = sdk.ai.fauxProvider({ provider: SCRIPTED_PROVIDER, models: [{ id: SCRIPTED_MODEL, reasoning: true }] });
-    runtime.registerNativeProvider(faux.provider);
-    this.faux = faux as never;
+    this.fauxes = [];
+    for (const name of new Set([SCRIPTED_PROVIDER, ...(this.options.providers ?? [])])) {
+      // Cada um com o proprio `api`: com o padrao, o ultimo registrado levaria o fluxo dos outros.
+      const faux = sdk.ai.fauxProvider({ api: `faux-${name}`, provider: name, models: [{ id: SCRIPTED_MODEL, reasoning: true }] });
+      runtime.registerNativeProvider(faux.provider);
+      this.fauxes.push(faux as never);
+    }
     this.apply();
   };
 
   /** Uma janela de contexto pequena faz o pi compactar o historico logo (o resumo gasta uma resposta do roteiro). */
   setContextWindow(tokens: number): void {
-    for (const model of (this.faux as unknown as { models: { contextWindow: number }[] } | undefined)?.models ?? []) model.contextWindow = tokens;
+    for (const faux of this.fauxes) for (const model of faux.models) model.contextWindow = tokens;
   }
 
   /** As respostas das proximas idas ao modelo, na ordem. Uma ida alem do combinado faz o pi falhar, o que o teste ve. */
@@ -68,7 +81,7 @@ export class ScriptedPiProvider {
 
   /** O pi carrega o SDK na primeira execucao: um roteiro combinado antes disso espera o provedor existir. */
   private apply(): void {
-    if (!this.faux || !this.sdk) return;
+    if (this.fauxes.length === 0 || !this.sdk) return;
     const { fauxAssistantMessage, fauxToolCall } = this.sdk.ai;
     const answer = (reply: ScriptedReply, index: number): ReturnType<typeof fauxAssistantMessage> => {
       if ("after" in reply) return answer(reply.reply, index);
@@ -79,13 +92,15 @@ export class ScriptedPiProvider {
         { stopReason: "toolUse" },
       );
     };
-    this.faux.setResponses(this.pending.map((reply, index) => async (
-      context: { messages: SystemOrOther[] }, options?: { reasoning?: string }, _state?: unknown, model?: { id: string },
+    const responses = this.pending.map((reply, index) => async (
+      context: { messages: SystemOrOther[] }, options?: { reasoning?: string }, _state?: unknown, model?: { id: string; provider?: string },
     ) => {
-      this.requests.push({ ...requestOf(context.messages), model: model?.id ?? "", reasoning: options?.reasoning });
+      this.requests.push({ ...requestOf(context.messages), provider: model?.provider ?? "", model: model?.id ?? "", reasoning: options?.reasoning });
       if ("after" in reply) await new Promise((resolve) => setTimeout(resolve, reply.after));
       return answer(reply, index);
-    }));
+    });
+    // Todos os provedores roteirizados leem a mesma fila: o teste usa um por conversa.
+    for (const faux of this.fauxes) faux.setResponses(responses);
   }
 }
 
@@ -95,7 +110,7 @@ const textOf = (content: unknown): string =>
   typeof content === "string" ? content : (content as { text?: string }[] | undefined)?.map((block) => block.text ?? "").join("") ?? "";
 
 /** O transcript do pi leva as instrucoes e as ferramentas em mensagens `system`: refazer a ordem dá o que o modelo viu. */
-function requestOf(messages: readonly SystemOrOther[]): Omit<ScriptedRequest, "model" | "reasoning"> {
+function requestOf(messages: readonly SystemOrOther[]): Omit<ScriptedRequest, "provider" | "model" | "reasoning"> {
   const tools = new Set<string>();
   const prompts: string[] = [];
   for (const message of messages) {

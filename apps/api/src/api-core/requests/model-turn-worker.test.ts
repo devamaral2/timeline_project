@@ -1,162 +1,66 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { expect, test, vi } from "vitest";
 import type { ClaudeCodeChat, ClaudeCodeTurnInput } from "../../infrastructure/claude-code/claude-code-agent";
-import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
 import { RetryableJobError } from "../../infrastructure/jobs/jobs.service";
+import { ModelRequestError } from "../../infrastructure/model-agent/model-agent";
 import { CLAUDE_CODE_INTERRUPTED_MESSAGE, CLAUDE_CODE_OWNER_ONLY_MESSAGE, MODEL_OFF_MESSAGE, ModelTurnWorker } from "./model-turn-worker";
-import { toRequestDto } from "./request-view";
 import { InMemoryRequestStore } from "./testing/in-memory-request-store";
 
-const trace = (status: AgentTraceDto["status"], toolStatus: "running" | "done" | "failed" = "done"): AgentTraceDto => ({
+const trace = (status: AgentTraceDto["status"]): AgentTraceDto => ({
   route: "model", status, fields: [{ label: "Modelo", value: "claude-opus-5-5" }],
-  entries: [
-    { id: "request", kind: "request", label: "Pedido", status: "done" },
-    { id: "toolu_1", kind: "tool", label: "Criou uma tarefa", source: "create_task", status: toolStatus },
-  ],
+  entries: [{ id: "request", kind: "request", label: "Pedido", status: "done" }],
 });
-
-const SELECTION = { provider: "openai", model: "gpt-6.2-sol", effort: "high" } as const;
 
 // 2026-11-18 14:30 em Sao Paulo.
 const NOW = new Date("2026-11-18T17:30:00.000Z");
+const CLAUDE = { provider: "claude_code", model: "default", effort: "medium" } as const;
+const SIGNAL = new AbortController().signal;
+const progress = vi.fn(async () => {});
 
-function setup(chat?: (input: ModelChatInput) => Promise<{ text: string; trace: AgentTraceDto }>) {
-  const store = new InMemoryRequestStore();
-  const first = store.seed({ id: "01FIRST", prompt: "oi", route: "steps", status: "completed", answer: "Olá! Em que posso ajudar?" });
-  store.seed({ id: "01LOST", prompt: "isso falhou", route: "model", status: "failed", sessionId: first.id });
-  const request = store.seed({ id: "01NEXT", prompt: "crie uma tarefa", route: "model", status: "queued", sessionId: first.id, model: SELECTION });
-  // Outro usuario na mesma sessao nao entra na conversa.
-  store.seed({ id: "01ALIEN", prompt: "segredo", route: "model", status: "completed", answer: "x", userId: "outro", sessionId: first.id });
-  const agent = chat ? { chat: vi.fn(chat) } : undefined;
-  const progress = vi.fn(async () => {});
-  const signal = new AbortController().signal;
-  return {
-    store, request, agent, progress,
-    run: (id = request.id) => new ModelTurnWorker(store, agent, () => NOW).run(id, { signal, progress }),
-  };
+// Os provedores do pi: o turno vira um passo do agente geral; o resto do modo modelo e o agente geral que faz (ver os testes de API).
+for (const provider of ["anthropic", "openai", "openrouter"] as const) {
+  test(`com ${provider} o turno passa a um passo do agente geral, na rota por passos`, async () => {
+    const store = new InMemoryRequestStore();
+    store.seed({ id: "01CHAT", prompt: "oi", kind: "chat", route: "model", status: "queued", model: { provider, model: "m", effort: "high" }, turnId: "t1" });
+
+    await new ModelTurnWorker(store, { general: true }).run("01CHAT", { signal: SIGNAL, progress });
+
+    expect(store.require("01CHAT")).toMatchObject({ route: "steps", status: "running" });
+    expect((await store.steps({ id: "01CHAT" })).map((step) => [step.agent, step.status])).toEqual([["geral", "queued"]]);
+  });
 }
 
-test("as trocas anteriores da sessao vao junto, so as respondidas; a resposta e o rastro ficam no pedido", async () => {
-  const { store, agent, progress, run } = setup(async (input) => {
-    input.onTrace?.(trace("running", "running"));
-    return { text: "Feito.", trace: trace("done") };
-  });
+test("sem os agentes pi neste ambiente a escolha de um provedor termina com o aviso, sem passo", async () => {
+  const store = new InMemoryRequestStore();
+  store.seed({ id: "01CHAT", prompt: "oi", kind: "chat", route: "model", status: "queued", model: { provider: "openai", model: "m", effort: "high" }, turnId: "t1" });
 
-  await run();
+  await new ModelTurnWorker(store).run("01CHAT", { signal: SIGNAL, progress });
 
-  expect(agent?.chat).toHaveBeenCalledWith(expect.objectContaining({
-    selection: SELECTION,
-    text: "crie uma tarefa",
-    history: [{ role: "user", text: "oi" }, { role: "assistant", text: "Olá! Em que posso ajudar?" }],
-    context: expect.stringContaining("2026-11-18T14:30:00-03:00"),
-  }));
-  expect(progress).toHaveBeenCalledWith({ trace: trace("running", "running") });
-  expect(store.require("01NEXT")).toMatchObject({ status: "completed", answer: "Feito.", trace: trace("done") });
-  // Sem passos gravados: a lista do chat sai do rastro.
-  expect(toRequestDto(store.require("01NEXT"), [], []).steps).toEqual([
-    { id: "toolu_1", agent: "create_task", label: "Criou uma tarefa", status: "completed" },
-  ]);
+  expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "unavailable", answer: MODEL_OFF_MESSAGE });
+  expect(await store.steps({ id: "01CHAT" })).toEqual([]);
 });
 
-test("o primeiro pedido de uma sessao vai sem historico", async () => {
-  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
-  store.require("01FIRST").route = "model";
-  store.require("01FIRST").status = "queued";
-  store.require("01FIRST").model = SELECTION;
-  await run("01FIRST");
-  expect(agent?.chat).toHaveBeenCalledWith(expect.objectContaining({ text: "oi", history: [] }));
+test("pedido de outra rota ou ja terminado nao e entregue a ninguem", async () => {
+  const store = new InMemoryRequestStore();
+  store.seed({ id: "01HERMES", prompt: "oi", route: "hermes", status: "queued", model: { provider: "openai", model: "m", effort: "high" } });
+  store.seed({ id: "01DONE", prompt: "oi", route: "model", status: "completed", answer: "x", model: { provider: "openai", model: "m", effort: "high" } });
+
+  const worker = new ModelTurnWorker(store, { general: true });
+  await worker.run("01HERMES", { signal: SIGNAL, progress });
+  await worker.run("01DONE", { signal: SIGNAL, progress });
+
+  expect(await store.steps({ id: "01HERMES" })).toEqual([]);
+  expect(await store.steps({ id: "01DONE" })).toEqual([]);
 });
-
-test("numa conversa o modelo recebe o id dela, para pedir a troca de projeto; num pedido antigo, nao", async () => {
-  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
-  store.seed({ id: "01CHAT", prompt: "coloque no projeto Casa", kind: "chat", route: "model", status: "queued", model: SELECTION, turnId: "t1" });
-
-  await run("01CHAT");
-  await run();
-
-  const [chat, request] = (agent?.chat.mock.calls ?? []).map(([input]) => input.context);
-  expect(chat).toContain("01CHAT");
-  expect(chat).toContain("set_conversation_project");
-  expect(chat).toContain("send_conversation_to_review");
-  expect(request).not.toContain("set_conversation_project");
-  expect(request).not.toContain("send_conversation_to_review");
-});
-
-test("numa execucao agendada o modelo nao recebe a ferramenta de agendar; nos demais pedidos, recebe", async () => {
-  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
-  store.seed({ id: "01RUN", prompt: "resuma", kind: "cron_run", route: "model", status: "queued", model: SELECTION });
-
-  await run("01RUN");
-  await run();
-
-  const [execution, request] = (agent?.chat.mock.calls ?? []).map(([input]) => input);
-  expect(execution?.withheldTools).toEqual(["create_scheduled_task"]);
-  expect(execution?.context).toContain("execução de uma tarefa agendada");
-  expect(request?.withheldTools).toBeUndefined();
-});
-
-test("a execucao agendada em que o modelo vai agir fica marcada, e continua marcada se o turno falhar", async () => {
-  // O que o modelo grava pelo MCP nao fica ligado a execucao: e a marca que impede a nova tentativa (ADR 0036).
-  const { store, run } = setup(async (input) => {
-    await input.onActing?.();
-    throw new ModelRequestError("O modelo demorou demais para responder.");
-  });
-  store.require("01NEXT").kind = "cron_run";
-
-  await expect(run()).rejects.toBeInstanceOf(ModelRequestError);
-
-  expect(store.require("01NEXT")).toMatchObject({ status: "failed", mayHaveActed: true });
-});
-
-test("a execucao agendada marcada que volta ao worker termina interrompida, sem chegar ao modelo de novo", async () => {
-  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
-  Object.assign(store.require("01NEXT"), { kind: "cron_run", mayHaveActed: true });
-
-  await run();
-
-  expect(agent?.chat).not.toHaveBeenCalled();
-  expect(store.require("01NEXT")).toMatchObject({ status: "interrupted", errorCode: "unavailable" });
-});
-
-test("sem nenhuma chave de provedor o pedido termina com o aviso, sem tentar de novo", async () => {
-  const { store, run } = setup();
-  await run();
-  expect(store.require("01NEXT")).toMatchObject({ status: "failed", errorCode: "unavailable", answer: MODEL_OFF_MESSAGE });
-});
-
-test("pedido de outra rota ou ja terminado nao chega ao modelo", async () => {
-  const { agent, run, store } = setup(async () => ({ text: "ok", trace: trace("done") }));
-  store.require("01NEXT").route = "hermes";
-  await run();
-  await run("01FIRST");
-  expect(agent?.chat).not.toHaveBeenCalled();
-});
-
-test("falha definitiva termina o pedido com o ultimo rastro; a que a fila repete deixa o pedido aberto", async () => {
-  const definitive = setup(async (input) => {
-    input.onTrace?.(trace("failed", "failed"));
-    throw new ModelRequestError("recusou");
-  });
-  await expect(definitive.run()).rejects.toBeInstanceOf(ModelRequestError);
-  expect(definitive.store.require("01NEXT")).toMatchObject({ status: "failed", errorCode: "unavailable", trace: trace("failed", "failed") });
-
-  const retried = setup(async () => { throw new RetryableJobError("429"); });
-  await expect(retried.run()).rejects.toBeInstanceOf(RetryableJobError);
-  expect(retried.store.require("01NEXT").status).toBe("running");
-});
-
-const CLAUDE = { provider: "claude_code", model: "default", effort: "medium" } as const;
 
 function claudeSetup(claudeCode?: ClaudeCodeChat) {
   const store = new InMemoryRequestStore();
   store.seed({ id: "01CHAT", prompt: "/context", kind: "chat", route: "model", status: "queued", model: CLAUDE, turnId: "t1" });
-  const agent = { chat: vi.fn(async () => ({ text: "nao devia", trace: trace("done") })) };
-  const progress = vi.fn(async () => {});
-  const worker = new ModelTurnWorker(store, agent, () => NOW, claudeCode);
-  return { store, agent, run: () => worker.run("01CHAT", { signal: new AbortController().signal, progress }) };
+  const worker = new ModelTurnWorker(store, { general: true, clock: () => NOW, ...(claudeCode ? { claudeCode } : {}) });
+  return { store, run: () => worker.run("01CHAT", { signal: SIGNAL, progress }) };
 }
 
-test("com a assinatura do Claude o turno vai ao Claude Code, sem historico; a sessao dele fica na conversa e o turno seguinte a retoma", async () => {
+test("com a assinatura do Claude o turno vai ao Claude Code, nao ao agente geral; a sessao dele fica na conversa e o turno seguinte a retoma", async () => {
   const claudeCode = {
     owner: "user-1",
     chat: vi.fn(async (input: ClaudeCodeTurnInput) => {
@@ -164,38 +68,67 @@ test("com a assinatura do Claude o turno vai ao Claude Code, sem historico; a se
       return { text: "Contexto: 12%", trace: trace("done") };
     }),
   };
-  const { store, agent, run } = claudeSetup(claudeCode);
+  const { store, run } = claudeSetup(claudeCode);
 
   await run();
 
-  expect(agent.chat).not.toHaveBeenCalled();
   const first = claudeCode.chat.mock.calls[0]?.[0];
   expect(first).toMatchObject({ selection: CLAUDE, text: "/context", context: expect.stringContaining("2026-11-18T14:30:00-03:00") });
   expect(first?.context).toContain("Claude Code");
   expect(first).not.toHaveProperty("resume");
-  expect(store.require("01CHAT")).toMatchObject({ status: "completed", answer: "Contexto: 12%", claudeSessionId: "sess-1" });
+  expect(store.require("01CHAT")).toMatchObject({ route: "model", status: "completed", answer: "Contexto: 12%", claudeSessionId: "sess-1" });
+  expect(await store.steps({ id: "01CHAT" })).toEqual([]);
 
   Object.assign(store.require("01CHAT"), { status: "queued", prompt: "e agora?", turnId: "t2" });
   await run();
   expect(claudeCode.chat.mock.calls[1]?.[0]).toMatchObject({ text: "e agora?", resume: "sess-1" });
 });
 
-test("sem o Claude Code neste ambiente a escolha dele termina com o aviso, sem cair no outro provedor", async () => {
-  const { store, agent, run } = claudeSetup();
+test("numa conversa o Claude Code recebe o id dela, para pedir a troca de projeto; numa execucao agendada, a nota da execucao", async () => {
+  const claudeCode = { owner: "user-1", chat: vi.fn(async (_input: ClaudeCodeTurnInput) => ({ text: "ok", trace: trace("done") })) };
+  const { store, run } = claudeSetup(claudeCode);
   await run();
-  expect(agent.chat).not.toHaveBeenCalled();
+  store.seed({ id: "01RUN", prompt: "resuma", kind: "cron_run", route: "model", status: "queued", model: CLAUDE });
+  await new ModelTurnWorker(store, { claudeCode }).run("01RUN", { signal: SIGNAL, progress });
+
+  const [chat, execution] = claudeCode.chat.mock.calls.map(([input]) => input.context);
+  expect(chat).toContain("01CHAT");
+  expect(chat).toContain("set_conversation_project");
+  expect(execution).toContain("execução de uma tarefa agendada");
+  expect(execution).not.toContain("set_conversation_project");
+});
+
+test("sem o Claude Code neste ambiente a escolha dele termina com o aviso, sem cair no agente geral", async () => {
+  const { store, run } = claudeSetup();
+  await run();
   expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "unavailable", answer: MODEL_OFF_MESSAGE });
+  expect(await store.steps({ id: "01CHAT" })).toEqual([]);
 });
 
 test("o turno do Claude Code de outra pessoa (nao o dono desta maquina) falha sem chegar ao claude", async () => {
   const claudeCode = { owner: "dono", chat: vi.fn(async () => ({ text: "nao devia", trace: trace("done") })) };
-  const { store, agent, run } = claudeSetup(claudeCode);
+  const { store, run } = claudeSetup(claudeCode);
 
   await run();
 
   expect(claudeCode.chat).not.toHaveBeenCalled();
-  expect(agent.chat).not.toHaveBeenCalled();
   expect(store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "forbidden", answer: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
+});
+
+test("falha definitiva do Claude Code termina o pedido com o ultimo rastro; a que a fila repete deixa o pedido aberto", async () => {
+  const definitive = claudeSetup({
+    owner: "user-1",
+    chat: async (input) => {
+      input.onTrace?.(trace("failed"));
+      throw new ModelRequestError("recusou");
+    },
+  });
+  await expect(definitive.run()).rejects.toBeInstanceOf(ModelRequestError);
+  expect(definitive.store.require("01CHAT")).toMatchObject({ status: "failed", errorCode: "unavailable", trace: trace("failed") });
+
+  const retried = claudeSetup({ owner: "user-1", chat: async () => { throw new RetryableJobError("429"); } });
+  await expect(retried.run()).rejects.toBeInstanceOf(RetryableJobError);
+  expect(retried.store.require("01CHAT").status).toBe("running");
 });
 
 test("o turno do Claude Code que volta da fila ja rodando (a API reiniciou) termina sem repetir; o que nem comecou roda", async () => {

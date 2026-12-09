@@ -330,3 +330,30 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 
 - Um rodízio `save_*` repetido (retry do job) grava de novo: a idempotência por chamada é do #328.
 - Fora do dono, o `geral` não edita perfis nem skills; o pedido de alteração de skill de outra pessoa responde que não pode.
+
+## Modo modelo pelo agente geral (ticket #325)
+
+### Decisão
+
+1. **O modo modelo com `anthropic`, `openai` ou `openrouter` é o `geral` com a escolha da conversa.** `/modelo`, `/claude`,
+   `/openai` e `/openrouter` continuam abrindo uma conversa de modo `model` (fixada no primeiro turno, como o provedor, o
+   modelo e o esforço da ADR 0019). O `ModelTurnWorker` não fala mais com provedor nenhum: ele entrega o turno a um passo
+   `geral` (`store.beginSteps`), que passa o turno para a rota `steps`; dali em diante é o `RequestProfileWorker` de sempre,
+   com `request.model` como `selection`. O turno ganha a prévia do que gravou, o rastro do passo e a sessão do pi da conversa.
+   O modo da conversa continua `model`: uma mensagem do assistente não continua uma conversa do modo modelo.
+2. **O JEV `config` não muda de caminho.** Continua em `handToModel` com a escolha padrão do ambiente; o worker o entrega ao
+   `geral` do mesmo jeito. O custo é um salto de job a mais, no caso raro.
+3. **`claude_code` não muda** (ADR 0037): o worker o atende pelo SDK do Claude Code, com a mesma sessão, o mesmo dono e as
+   mesmas recusas.
+4. **Saem** o laço do `ModelAgent`, os clientes de provedor do modo modelo e o cliente do MCP da agenda dele. Ficam só os
+   tipos que o Claude Code usa (`ModelReply`, `ModelRequestError`) e, até o #327, as constantes de esforço dos gateways
+   estruturados. A regra de quem usa o modo modelo (`modelOwnerFor`, `modelAgendaOwner`, `configModelFor`, `modelModeEnabled`)
+   fica como estava.
+
+### Consequências
+
+- Com `AGENT_RUNTIME=hermes` (o padrão de produção até o #334) não há `geral`: o modo modelo dos três provedores termina
+  com o aviso "O modo modelo está desligado neste ambiente." Só o `claude_code` continua. A virada do #334 devolve o modo.
+- O turno de modo modelo agora é `route: steps` com `agent: "geral"` (mesma forma do `/hermes` do #324): o web e o Android
+  mostram o rótulo do agente, e não mais a marca do provedor.
+- O histórico da conversa é a sessão do pi, e não mais as últimas 20 trocas em texto; o teto do turno é o do perfil (150 s).

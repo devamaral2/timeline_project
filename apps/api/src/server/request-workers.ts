@@ -58,15 +58,10 @@ import { agentRuntimeOf, type ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
-import { ModelAgent, type ModelProviderClient } from "../infrastructure/model-agent/model-agent";
 import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
 import { claudeCodeEnabled, claudeCodeOwner } from "../infrastructure/claude-code/claude-code-env";
-import { AnthropicProvider } from "../infrastructure/model-agent/anthropic-provider";
 import { AnthropicStructuredCompletionGateway } from "../infrastructure/model-agent/anthropic-structured.gateway";
-import { OpenAIProvider } from "../infrastructure/model-agent/openai-provider";
 import { OpenAIStructuredCompletionGateway } from "../infrastructure/model-agent/openai-structured.gateway";
-import { OpenRouterProvider } from "../infrastructure/model-agent/openrouter-provider";
-import { McpAgendaTools } from "../infrastructure/model-agent/agenda-tools";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteCandidateQuery } from "../infrastructure/persistence/requests/sqlite-candidate.query";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
@@ -127,29 +122,6 @@ function stepGateway(env: ServerEnv): StructuredCompletionGateway {
     ...(keys.openai ? { openai: new OpenAIStructuredCompletionGateway(keys.openai) } : {}),
     // O mesmo gateway do modelo fixo: com a escolha do usuario, ele chama o modelo dela.
     ...(keys.openrouter ? { openrouter: fixed } : {}),
-  });
-}
-
-/**
- * O agente do modo modelo (ADR 0019), com um cliente por provedor que tem
- * chave. Com o token do MCP e o dono configurados, usa as ferramentas da agenda;
- * sem eles, so conversa.
- */
-function modelAgent(env: ServerEnv): ModelAgent | undefined {
-  const keys = providerKeys(env);
-  const providers: Partial<Record<"anthropic" | "openai" | "openrouter", ModelProviderClient>> = {
-    ...(keys.anthropic ? { anthropic: new AnthropicProvider(keys.anthropic) } : {}),
-    ...(keys.openai ? { openai: new OpenAIProvider(keys.openai) } : {}),
-    ...(keys.openrouter ? { openrouter: new OpenRouterProvider(keys.openrouter) } : {}),
-  };
-  if (Object.keys(providers).length === 0) return undefined;
-  const agenda = modelAgendaOwner() !== undefined && env.MCP_URL && env.MCP_TOKEN
-    ? new McpAgendaTools({ url: env.MCP_URL, token: env.MCP_TOKEN })
-    : undefined;
-  return new ModelAgent({
-    providers,
-    system: modelSystemPrompt({ agenda: agenda !== undefined }),
-    ...(agenda ? { tools: agenda } : {}),
   });
 }
 
@@ -221,6 +193,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   // Os agentes de perfil (pi, ADR 0038): so com `AGENT_RUNTIME=pi`. Com `hermes` nada muda.
   const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places) : undefined;
   const profiles = pi?.profiles;
+  const claudeCode = claudeCodeAgent(env);
   // A estimativa do alimento (geracao da refeicao e `food-edit`) passa pelo perfil `refeicoes` no pi (ADR 0038).
   const foodParsing = pi?.foodParsing ?? new OpenRouterFoodParsingGateway();
   const food = new GenerateFoodUseCase(deps.foods, foodParsing);
@@ -259,8 +232,9 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
         : undefined,
       env.MCP_OWNER_USER_ID,
     ),
-    // Sem nenhuma chave de provedor nao ha agente: a rota responde 404 e um pedido antigo termina com o aviso.
-    model: new ModelTurnWorker(store, modelAgent(env), undefined, claudeCodeAgent(env)),
+    // O modo modelo dos provedores com chave e o agente geral (pi); sem o pi o pedido termina com o aviso. O Claude Code
+    // da assinatura segue pelo SDK dele.
+    model: new ModelTurnWorker(store, { ...(profiles ? { general: true } : {}), ...(claudeCode ? { claudeCode } : {}) }),
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),
     title: new ChatTitleWorker({ store, runner }),
     food,
