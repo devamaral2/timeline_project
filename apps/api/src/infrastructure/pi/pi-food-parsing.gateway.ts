@@ -2,7 +2,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { AgentExecutor } from "../../api-core/agents/agent-executor";
 import type { AgentProfile } from "../../api-core/agents/agent-profile";
-import { toFoodRecipe } from "../../api-core/tasks/gateways/openrouter-food-parsing.gateway";
+import { toFoodRecipe } from "../../api-core/tasks/gateways/structured-food-parsing.gateway";
 import type { FoodParsingGateway, ParsedFoodItem } from "../../api-core/tasks/gateways/food-parsing.gateway";
 import { formatNow } from "../../api-core/agent/time";
 import { parseFoodItem } from "../../domain/index";

@@ -31,6 +31,8 @@ export interface ScriptedRequest {
   /** O id do modelo e o nivel de raciocinio (`thinkingLevel`) com que a sessao pediu a ida. */
   model: string;
   reasoning: string | undefined;
+  /** O nome do schema que uma chamada estruturada (`PiStructuredCompletionGateway`) pediu; ausente nas idas de um agente. */
+  schemaName?: string;
 }
 
 /** Os dados que o provedor roteirizado fala: o que o perfil usa por padrao (`provider: openrouter`). */
@@ -41,7 +43,7 @@ export class ScriptedPiProvider {
   /** Cada ida ao modelo, na ordem. */
   readonly requests: ScriptedRequest[] = [];
   private sdk: PiSdk | undefined;
-  private faux: { setResponses(responses: unknown[]): void; getPendingResponseCount?(): number } | undefined;
+  private faux: { setResponses(responses: unknown[]): void; appendResponses?(responses: unknown[]): void; getPendingResponseCount?(): number } | undefined;
 
   /** Passa para `PiAgentExecutor({ configureRuntime })`. */
   readonly configureRuntime = (runtime: PiModelRuntime, sdk: PiSdk): void => {
@@ -61,10 +63,22 @@ export class ScriptedPiProvider {
   script(...replies: ScriptedReply[]): void {
     this.requests.length = 0;
     this.pending = replies;
+    this.responder = undefined;
+    this.apply();
+  }
+
+  /**
+   * Responde cada ida ao modelo pelo que ela pediu, sem fila: para as chamadas estruturadas, em que a ordem das idas
+   * nao e o que o teste combina e sim o schema de cada uma (`request.schemaName`).
+   */
+  respond(answer: (request: ScriptedRequest) => ScriptedReply): void {
+    this.requests.length = 0;
+    this.responder = answer;
     this.apply();
   }
 
   private pending: ScriptedReply[] = [];
+  private responder: ((request: ScriptedRequest) => ScriptedReply) | undefined;
 
   /** O pi carrega o SDK na primeira execucao: um roteiro combinado antes disso espera o provedor existir. */
   private apply(): void {
@@ -79,6 +93,29 @@ export class ScriptedPiProvider {
         { stopReason: "toolUse" },
       );
     };
+    if (this.responder) {
+      const responder = this.responder;
+      const dynamic = async (
+        context: { messages: SystemOrOther[] },
+        options?: { reasoning?: string; onPayload?: (payload: unknown, model: unknown) => unknown },
+        _state?: unknown,
+        model?: { id: string },
+      ) => {
+        // O corpo que o provedor de verdade receberia: o `onPayload` da chamada estruturada o enriquece com o schema pedido.
+        const body = await options?.onPayload?.({ messages: [] }, { api: "openai-completions", provider: SCRIPTED_PROVIDER }) as
+          { response_format?: { json_schema?: { name?: string } } } | undefined;
+        const request: ScriptedRequest = {
+          ...requestOf(context.messages), model: model?.id ?? "", reasoning: options?.reasoning,
+          ...(body?.response_format?.json_schema?.name ? { schemaName: body.response_format.json_schema.name } : {}),
+        };
+        this.requests.push(request);
+        // A fila do faux acaba a cada ida: o mesmo respondedor volta para a proxima.
+        this.faux?.appendResponses?.([dynamic]);
+        return answer(responder(request), 0);
+      };
+      this.faux.setResponses([dynamic]);
+      return;
+    }
     this.faux.setResponses(this.pending.map((reply, index) => async (
       context: { messages: SystemOrOther[] }, options?: { reasoning?: string }, _state?: unknown, model?: { id: string },
     ) => {

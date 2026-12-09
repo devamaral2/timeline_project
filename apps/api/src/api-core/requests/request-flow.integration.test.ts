@@ -42,7 +42,7 @@ import { RequestOperations } from "./request-operations";
 import { RequestQueryWorker } from "./request-query-worker";
 import { RequestTargetEditWorker } from "./request-target-edit-worker";
 import {
-  dispatchAnswers, entityAnswer, FakeAgentFiles, ScriptedFoodParsing, scriptedJev, ScriptedStructuredGateway,
+  dispatchAnswers, entityAnswer, FakeAgentFiles, ScriptedFoodParsing, scriptedJev, PiScriptedStructuredGateway,
 } from "./testing/request-test-kit";
 import { VoiceTaskWorker } from "./voice-task-worker";
 
@@ -76,7 +76,7 @@ let configModel: ModelSelection | undefined;
 let hermesReply: (input: HermesChatInput) => Promise<{ text: string; trace: AgentTraceDto }>;
 let modelReply: (input: ModelChatInput) => Promise<{ text: string; trace: AgentTraceDto }>;
 let command: ParsedTaskCommand;
-const gateway = new ScriptedStructuredGateway();
+const gateway = new PiScriptedStructuredGateway();
 const foodParsing = new ScriptedFoodParsing();
 const actor = { userId: "user-1" };
 /** As chamadas ao modelo dos agentes do pedido: o titulo da conversa e outra chamada, depois do primeiro turno. */
@@ -453,7 +453,7 @@ test("tarefa de agente e `fallback:` vao ao Hermes, na sessao da conversa", asyn
 });
 
 test("o passo de escrita que falha fecha o pedido com a explicacao, sem gravar nada", async () => {
-  // Sem saida combinada para o agente de escrita, o passo dele falha.
+  // Sem saida combinada para o agente de escrita, o provedor roteirizado responde com erro e o passo dele falha.
   gateway.outputs.set("failure_explainer", { message: "Não consegui registrar o almoço." });
 
   const requestId = await operations.start({ userId: "user-1", text: "almocei arroz" }, actor);
@@ -461,7 +461,7 @@ test("o passo de escrita que falha fecha o pedido com a explicacao, sem gravar n
 
   const view = await operations.view(requestId, actor);
   expect(view).toMatchObject({ status: "failed", message: "Não consegui registrar o almoço.", entities: [] });
-  expect(view.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["entity", "failed", "internal"]]);
+  expect(view.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["entity", "failed", "agent_provider"]]);
   expect((await query("SELECT 1 FROM tasks WHERE actor = 'human'")).rows).toHaveLength(0);
 });
 

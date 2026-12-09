@@ -2,7 +2,11 @@ import { InMemoryProjectQuery } from "../../projects/testing/in-memory-project.q
 import { vi } from "vitest";
 import type { ScopedSqlOutcome } from "../../../domain/ports";
 import { AgentFileNotFoundError } from "../../agent/config/agent-files.service";
-import type { StructuredCompletionGateway, StructuredCompletionInput } from "../../agent/gateways/structured-completion.gateway";
+import type {
+  StructuredCompletionGateway, StructuredCompletionInput, StructuredCompletionResult,
+} from "../../agent/gateways/structured-completion.gateway";
+import { PiStructuredCompletionGateway } from "../../../infrastructure/pi/pi-structured-completion.gateway";
+import { fail, SCRIPTED_MODEL, SCRIPTED_PROVIDER, say, ScriptedPiProvider } from "../../../infrastructure/pi/testing/scripted-pi-provider";
 import { StubScopedSqlQuery } from "../../agent/testing/stub-scoped-sql-query";
 import type { FoodParsingGateway } from "../../tasks/gateways/food-parsing.gateway";
 import { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
@@ -36,13 +40,41 @@ export class ScriptedStructuredGateway implements StructuredCompletionGateway {
   readonly reasonings = new Map<string, string>();
   failure?: Error;
 
-  async complete(input: StructuredCompletionInput) {
+  async complete(input: StructuredCompletionInput): Promise<StructuredCompletionResult> {
     this.calls.push(input);
     if (this.failure) throw this.failure;
     const output = this.outputs.get(input.schemaName);
     if (output === undefined) throw new Error(`sem saida combinada para ${input.schemaName}`);
     const reasoning = this.reasonings.get(input.schemaName);
     return { value: output, modelName: "stub", ...(reasoning ? { reasoning } : {}) };
+  }
+}
+
+/**
+ * O mesmo modelo falso, mas a chamada passa pelo gateway de verdade (`PiStructuredCompletionGateway`, spec #321 #327) e
+ * por um provedor roteirizado dentro do pi: o que o teste combina em `outputs` e o que o pi manda ao "modelo" e le de
+ * volta, em JSON, como em producao. `failure` segue lancado na porta, porque so a porta carrega o erro tipado que o
+ * passo traduz em codigo (`FastStageError("timeout")`).
+ */
+export class PiScriptedStructuredGateway extends ScriptedStructuredGateway {
+  private readonly provider = new ScriptedPiProvider();
+  private readonly pi = new PiStructuredCompletionGateway({
+    keys: { [SCRIPTED_PROVIDER]: "test-key" }, fixed: { provider: SCRIPTED_PROVIDER, model: SCRIPTED_MODEL },
+    configureRuntime: this.provider.configureRuntime,
+  });
+
+  constructor() {
+    super();
+    this.provider.respond((request) => {
+      const output = request.schemaName === undefined ? undefined : this.outputs.get(request.schemaName);
+      return output === undefined ? fail(`sem saida combinada para ${request.schemaName}`) : say(JSON.stringify(output));
+    });
+  }
+
+  override async complete(input: StructuredCompletionInput): Promise<StructuredCompletionResult> {
+    this.calls.push(input);
+    if (this.failure) throw this.failure;
+    return this.pi.complete(input);
   }
 }
 

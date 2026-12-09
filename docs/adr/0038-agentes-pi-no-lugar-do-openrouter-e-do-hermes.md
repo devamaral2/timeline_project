@@ -289,6 +289,44 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
   pelo perfil.
 - Fica pendente: a medição do `meal` (item 3) e a primeira chamada real ao Tavily (item 5).
 
+## Chamadas estruturadas pela camada de provedores do pi (ticket #327)
+
+### Decisão
+
+As chamadas de uma resposta só (título da conversa, explicação de falha, comando de voz, `task-edit`, `artifact-edit`,
+`sleep-edit`, `training-edit`, `food-edit`/geração do alimento e a formatação da transcrição) deixam o `fetch` e os
+clientes de cada provedor e passam pelo `pi-ai`. A porta `StructuredCompletionGateway` não mudou; quem a atende agora é
+um só, o `PiStructuredCompletionGateway` (`infrastructure/pi/`), em cima da mesma camada (`PiModels`, o runtime de
+modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
+
+- **Mesmo contrato.** Schema, modelo fixo do servidor (`OPENROUTER_PROCESS_MODEL ?? OPENROUTER_MODEL`) ou a escolha da
+  pessoa, esforço e orçamento de tempo valem como antes: a primeira tentativa leva 60% do orçamento (ou `attemptMs`) e,
+  se travar, a segunda leva o que sobrou; falha do provedor não é refeita aqui, e o status (429/5xx) segue na
+  `FastStageError` para a fila. `maxRetries: 0` no pi, para ele não refazer sozinho.
+- **O que o pi não tem como parâmetro entra pelo `onPayload`:** `response_format` (`json_schema`, sem o modo estrito) no
+  chat completions do OpenRouter, `provider.sort: latency`, `text.format` na Responses da OpenAI e, com `strictSchema`,
+  `output_config.format` na Anthropic. Onde o provedor não prende o formato (modelo escolhido no OpenRouter, Anthropic
+  sem `strictSchema`), o schema vai por escrito no prompt (`withSchemaInstruction`) e a resposta é lida com `jsonReply`.
+- **Modelo fora do catálogo do pi** (um modelo novo, o do e2e) usa o formato de chat completions de outro modelo do
+  OpenRouter (`resolveModel`). O primeiro modelo do catálogo do OpenRouter fala a API da Anthropic, não essa.
+- **Saem** `OpenRouterStructuredCompletionGateway`, `SelectedModelCompletionGateway`, os gateways estruturados da
+  Anthropic e da OpenAI, `OpenRouterFoodParsingGateway` e `OpenRouterTaskCommandParsingGateway`. A estimativa do
+  alimento no runtime `hermes` e o comando de voz são `StructuredFoodParsingGateway` e
+  `StructuredTaskCommandParsingGateway`, chamadas estruturadas com o mesmo prompt e as mesmas validações. Ninguém mais
+  chama o OpenRouter direto, a não ser o catálogo de modelos (`model-catalog.ts`) e, até o ticket #325, o modo modelo.
+- **Testes.** `PiScriptedStructuredGateway` (kit de pedidos) passa pelo gateway de verdade e por um provedor roteirizado
+  dentro do pi (`ScriptedPiProvider.respond`, que responde pelo schema pedido). Os testes unitários dos workers seguem com
+  o `ScriptedStructuredGateway` na porta, que também injeta o erro tipado do passo. O e2e e o kit de integração da tarefa
+  agendada respondem ao OpenRouter em stream (SSE), que é como o pi o chama.
+
+### Consequências
+
+- O comando de voz e a estimativa de alimento do runtime `hermes` passam a usar o modelo fixo dos passos
+  (`OPENROUTER_PROCESS_MODEL`) quando ele existe, e têm orçamento de tempo (45 s e 60 s); antes não tinham.
+- A formatação da transcrição continua pedindo o Haiku da Anthropic, agora pelo pi; sem `ANTHROPIC_API_KEY` o pedido
+  termina `failed`, como antes. O modo estendido de fallback do servidor da Anthropic (beta) deixou de ser pedido nas
+  chamadas estruturadas.
+
 ## Agente geral no lugar do Hermes (ticket #324)
 
 ### Decisão
