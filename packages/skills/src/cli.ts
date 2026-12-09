@@ -1,12 +1,20 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type ContextReason,
+  type ContextReport,
+  type ContextSkill,
+  readContext,
+  type ProviderContext,
+} from "./context";
+import {
   type Distribution,
   decide,
   DISTRIBUTION_FILE,
   DISTRIBUTION_VERSION,
   effective,
   isProvider,
+  type Provider,
   PROVIDERS,
   readDistribution,
   writeDistribution,
@@ -26,6 +34,7 @@ export const USAGE = [
   "Uso: pnpm skills list [--json]",
   "     pnpm skills enable <skill> --provider <provider> [--json]",
   "     pnpm skills disable <skill> --provider <provider> [--json]",
+  "     pnpm skills context [--provider <provider>] [--json]",
 ].join("\n");
 
 /**
@@ -41,6 +50,10 @@ export async function runCli(argv: string[], context: CliContext): Promise<numbe
 
   if (command === "enable" || command === "disable") {
     return setSkill(command === "enable", rest, context);
+  }
+
+  if (command === "context") {
+    return showContext(rest, context);
   }
 
   context.stderr(`${command ? `Comando desconhecido: ${command}` : "Falta o comando"}\n${USAGE}\n`);
@@ -166,6 +179,105 @@ function parseSetArguments(argv: string[]): SetArguments | string {
     return `Provider desconhecido: ${provider} (conhecidos: ${PROVIDERS.join(", ")})`;
   }
   return { skill, provider, json };
+}
+
+interface ContextArguments {
+  providers: Provider[];
+  json: boolean;
+}
+
+/** Mostra o conjunto efetivo de cada provider; não escreve nada no disco. */
+async function showContext(argv: string[], context: CliContext): Promise<number> {
+  const parsed = parseContextArguments(argv);
+  if (typeof parsed === "string") {
+    context.stderr(`${parsed}\n${USAGE}\n`);
+    return 1;
+  }
+
+  let report: ContextReport;
+  try {
+    report = readContext(context.cwd, parsed.providers);
+  } catch (error) {
+    context.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  context.stdout(
+    parsed.json ? `${JSON.stringify(report, null, 2)}\n` : renderContext(report),
+  );
+  return 0;
+}
+
+function parseContextArguments(argv: string[]): ContextArguments | string {
+  const unknown: string[] = [];
+  const requested: string[] = [];
+  let json = false;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === "--json") {
+      json = true;
+    } else if (argument === "--provider") {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith("-")) {
+        return `Falta o valor de --provider (conhecidos: ${PROVIDERS.join(", ")})`;
+      }
+      requested.push(value);
+      index += 1;
+    } else {
+      unknown.push(argument);
+    }
+  }
+
+  if (unknown.length > 0) {
+    return `Argumento desconhecido: ${unknown.join(" ")}`;
+  }
+  for (const name of requested) {
+    if (!isProvider(name)) {
+      return `Provider desconhecido: ${name} (conhecidos: ${PROVIDERS.join(", ")})`;
+    }
+  }
+  const providers =
+    requested.length === 0
+      ? [...PROVIDERS]
+      : PROVIDERS.filter((provider) => requested.includes(provider));
+  return { providers, json };
+}
+
+function renderContext(report: ContextReport): string {
+  const lines = [
+    `Escopo: este repositório (${report.root})`,
+    `Inclui: ${report.scope.included.join(", ")}`,
+    `Fora do relatório: ${report.scope.excluded.join(", ")}`,
+  ];
+
+  for (const entry of report.providers) {
+    lines.push("", providerHeadline(entry));
+    const skills: ContextSkill[] = [...entry.visible, ...entry.hidden];
+    const width = Math.max(0, ...skills.map((skill) => skill.name.length));
+    for (const skill of skills) {
+      const status = skill.reasons.length === 0 ? "visível" : "oculta ";
+      const reasons = skill.reasons
+        .map((reason: ContextReason) => `${reason.code}: ${reason.detail}`)
+        .join("; ");
+      lines.push(
+        `  ${skill.name.padEnd(width)}  ${status}  ${reasons ? `${reasons}  ` : ""}${skill.origin}`,
+      );
+    }
+    for (const note of entry.notes) {
+      lines.push(`  nota: ${note}`);
+    }
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+function providerHeadline(entry: ProviderContext): string {
+  return `${entry.provider}: ${plural(entry.visible.length, "visível", "visíveis")}, ${plural(entry.hidden.length, "oculta", "ocultas")}`;
+}
+
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
 function readSkills(context: CliContext): SkillEntry[] | null {
