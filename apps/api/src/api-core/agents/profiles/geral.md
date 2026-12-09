@@ -1,7 +1,7 @@
 ---
 name: geral
 label: Geral
-tools: query_entities, apply_changes
+tools: query_entities, apply_changes, read_agent_file, write_agent_file
 skills: registro-na-agenda
 provider: openrouter
 model: google/gemini-4-neon

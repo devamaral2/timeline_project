@@ -4,7 +4,7 @@ import {
   type AgentExecutor, type AgentFailureCode, type AgentRunInput, type AgentRunResult, type AgentTraceEvent, type AgentUsage,
   emptyUsage,
 } from "../../api-core/agents/agent-executor";
-import { loadAgentSkill, type AgentProfile } from "../../api-core/agents/agent-profile";
+import { loadAgentSkill, profileAllows, type AgentProfile } from "../../api-core/agents/agent-profile";
 import type { AgentSessionStore, SessionEntryData } from "../../api-core/agents/agent-session-store";
 import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/agents/agent-tool";
 import {
@@ -20,6 +20,8 @@ export interface PiAgentExecutorDeps {
   sessions: AgentSessionStore;
   /** As ferramentas que o servidor conhece; o perfil escolhe dai. */
   catalog: ToolCatalog;
+  /** `AGENT_OWNER_USER_ID`: so o dono tem as ferramentas `ownerOnly`; as outras pessoas nascem sem elas. */
+  ownerUserId?: string;
   /** A chave de cada provedor. Sem a do provedor escolhido, a execucao falha como indisponivel. */
   keys: Partial<Record<ModelProvider, string>>;
   /** O texto de uma skill do perfil; padrao: o `SKILL.md` ao lado dos perfis. */
@@ -81,7 +83,8 @@ export class PiAgentExecutor implements AgentExecutor {
     const model = resolveModel(runtime, selection);
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
 
-    const tools = this.deps.catalog.select(profile.tools);
+    const isOwner = profileAllows({ users: "owner" }, owner.userId, this.deps.ownerUserId);
+    const tools = this.deps.catalog.select(profile.tools).filter((tool) => !tool.ownerOnly || isOwner);
     const stored = await this.deps.sessions.load(task.id);
     // Uma sessao por conversa: o que uma consulta de um turno anterior mostrou ainda vale como alvo neste.
     const state = new AgentRunState([...(input.knownIds ?? []), ...idsSeenIn(stored)]);

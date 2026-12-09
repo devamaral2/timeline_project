@@ -63,6 +63,11 @@ export interface AgentTool<Input = unknown> {
   input: z.ZodType<Input>;
   /** A ferramenta grava na agenda: os perfis so de leitura a recusam na carga. */
   writes: boolean;
+  /**
+   * So o dono das integracoes (`AGENT_OWNER_USER_ID`) a tem: o perfil de outra pessoa nasce sem ela, mesmo que a liste
+   * (e-mail, WhatsApp, arquivos de perfil e de skill).
+   */
+  ownerOnly?: boolean;
   execute(input: Input, context: AgentToolContext): Promise<AgentToolResult>;
 }
 

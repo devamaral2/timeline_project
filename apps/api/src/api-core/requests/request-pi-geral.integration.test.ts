@@ -21,6 +21,7 @@ import { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import { loadAgentProfile } from "../agents/agent-profile";
 import { ToolCatalog } from "../agents/agent-tool";
+import { agentFileTools } from "../agents/tools/agent-files.tools";
 import { applyChangesTool } from "../agents/tools/apply-changes.tool";
 import { queryEntitiesTool } from "../agents/tools/query-entities.tool";
 import { ChatTitleWorker } from "./chat-title-worker";
@@ -60,6 +61,14 @@ const provider = new ScriptedPiProvider();
 const gateway = new ScriptedStructuredGateway();
 const hermesCalls: string[] = [];
 const actor = { userId: "user-1" };
+const other = { userId: "user-2" };
+/** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele tem as ferramentas de arquivo e os perfis do dono. */
+const OWNER = "user-1";
+const SKILL = "hermes/skills/agenda/SKILL.md";
+const SKILL_TEXT = "---\nname: agenda\ndescription: regras da agenda\n---\n# Agenda\nSeja breve.";
+const files = new FakeAgentFiles();
+/** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
+const ownerOnlyProfiles = new Set<string>();
 
 async function rows<T extends Record<string, unknown> = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   const { rows: found } = await ctx.db.execute<Record<string, unknown>>(sql.unsafe(text, params));
@@ -85,10 +94,10 @@ beforeAll(async () => {
   const sessions = new SqliteAgentSessionStore(database);
 
   const applier = new EntityChangeApplier({ batchWriter, repositories, createTask, projects });
-  const catalog = new ToolCatalog([queryEntitiesTool(scoped), applyChangesTool(applier, store)]);
+  const catalog = new ToolCatalog([queryEntitiesTool(scoped), applyChangesTool(applier, store), ...agentFileTools(files)]);
   keys = { openrouter: "test-key" };
   const executor = new PiAgentExecutor({
-    sessions, catalog, get keys() { return keys; }, configureRuntime: provider.configureRuntime,
+    sessions, catalog, get keys() { return keys; }, configureRuntime: provider.configureRuntime, ownerUserId: OWNER,
   });
 
   const deps = { store, runner, batchWriter, repositories, createTask };
@@ -109,7 +118,10 @@ beforeAll(async () => {
     voice: new VoiceTaskWorker({ store, parsing: { parseCommand: async () => { throw new Error("sem voz"); } }, createTask, batchWriter }),
     title: new ChatTitleWorker({ store, runner }),
     food: new GenerateFoodUseCase(artifacts, foodParsing),
-    profile: new RequestProfileWorker({ store, executor, profile: (name) => loadAgentProfile(name), projects }),
+    profile: new RequestProfileWorker({
+      store, executor, projects, ownerUserId: OWNER,
+      profile: (name) => (ownerOnlyProfiles.has(name) ? { ...loadAgentProfile(name), users: "owner" as const } : loadAgentProfile(name)),
+    }),
   });
   operations.startHandlers();
 }, 120000);
@@ -124,6 +136,12 @@ beforeEach(async () => {
   keys = { openrouter: "test-key" };
   hermesCalls.length = 0;
   jevAsked = 0;
+  ownerOnlyProfiles.clear();
+  files.texts.clear();
+  files.written.length = 0;
+  files.texts.set(SKILL, SKILL_TEXT);
+  // Um arquivo fora de perfis e skills: se uma ferramenta o alcancasse, o teste veria o segredo.
+  files.texts.set("apps/api/.env", "SEGREDO=1");
   provider.script();
 });
 
@@ -202,4 +220,96 @@ test("/hermes e apelido de /geral: o pedido vai direto ao agente geral, sem o JE
   expect(hermesCalls).toEqual([]);
   // A segunda ida do modelo ja traz a primeira no historico: uma conversa, uma sessao.
   expect(provider.requests[1]?.messages.join("\n")).toContain("Oi, sou o geral.");
+});
+
+test("a pessoa dona tem as ferramentas de arquivo; outra pessoa nao tem, e o geral dela segue funcionando", async () => {
+  provider.script(say("Dono."));
+  await operations.start({ userId: "user-1", text: "oi" }, actor);
+  await drain();
+  const ownerTools = [...(provider.requests[0]?.tools ?? [])].sort();
+  provider.script(say("Outra pessoa."));
+  const requestId = await operations.start({ userId: "user-2", text: "oi" }, other);
+  await drain();
+
+  expect(ownerTools).toEqual(["apply_changes", "query_entities", "read_agent_file", "write_agent_file"]);
+  expect([...(provider.requests[0]?.tools ?? [])].sort()).toEqual(["apply_changes", "query_entities"]);
+  expect(await operations.view(requestId, other)).toMatchObject({ status: "completed", agent: "geral", message: "Outra pessoa." });
+});
+
+test("um perfil so do dono devolve forbidden para as outras contas e nem chama o modelo", async () => {
+  ownerOnlyProfiles.add("geral");
+  const requestId = await operations.start({ userId: "user-2", text: "oi" }, other);
+  await drain();
+
+  const view = await operations.view(requestId, other);
+  expect(view.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["geral", "failed", "forbidden"]]);
+  expect(provider.requests).toHaveLength(0);
+});
+
+test("o pedido de alteracao de skill: o geral le o arquivo, grava o texto novo e preserva o cabecalho", async () => {
+  const edited = SKILL_TEXT.replace("Seja breve.", "Seja breve e educado.");
+  provider.script(
+    callTool("read_agent_file", { path: SKILL }),
+    callTool("write_agent_file", { path: SKILL, text: edited }),
+    say("Acrescentei a educação."),
+  );
+
+  const view = await operations.startHermes({ userId: "user-1", text: `Altere ${SKILL}: seja educado` }, actor);
+  await drain();
+
+  expect(await operations.view(view.id, actor)).toMatchObject({ status: "completed", agent: "geral", message: "Acrescentei a educação." });
+  expect(provider.requests[1]?.messages.join("\n")).toContain("Seja breve.");
+  expect(files.written).toEqual([{ path: SKILL, text: edited }]);
+});
+
+test("as ferramentas de arquivo so alcancam arquivos de perfil e de skill, nunca outro caminho", async () => {
+  provider.script(
+    callTool("read_agent_file", { path: "apps/api/.env" }),
+    callTool("read_agent_file", { path: "hermes/skills/../../apps/api/.env" }),
+    callTool("write_agent_file", { path: "apps/api/.env", text: "SEGREDO=2" }),
+    callTool("write_agent_file", { path: SKILL, text: "sem cabecalho" }),
+    say("Não deu."),
+  );
+
+  const view = await operations.startHermes({ userId: "user-1", text: "mexe no .env" }, actor);
+  await drain();
+
+  const seen = provider.requests.at(-1)?.messages.join("\n") ?? "";
+  expect(seen).not.toContain("SEGREDO=1");
+  expect(seen).toContain("Caminho recusado");
+  expect(seen).toContain("cabeçalho");
+  expect(files.written).toEqual([]);
+  expect(files.texts.get("apps/api/.env")).toBe("SEGREDO=1");
+  expect(await operations.view(view.id, actor)).toMatchObject({ status: "completed", message: "Não deu." });
+});
+
+const TODAY = new Date().toISOString().slice(0, 10);
+const newTask = (name: string, hour: number) => ({
+  name, kind: "common", status: null, priority: null, longRunning: false, startedAt: `${TODAY}T${String(hour).padStart(2, "0")}:00:00-03:00`,
+  estimatedFinishAt: null, description: null, location: null, tags: [], project: null, subtaskOf: null, foods: null, foodName: null,
+});
+const changes = (over: Record<string, unknown> = {}) => ({ tasks: [], artifacts: [], series: [], taskEdits: [], artifactEdits: [], seriesEdits: [], ...over });
+
+test("o historico e um so por conversa: o turno do geral ve o que o do entidades fez e pode altera-lo", async () => {
+  jev = () => dispatchAnswers("write");
+  provider.script(callTool("apply_changes", changes({ tasks: [newTask("Reunião", 15)] })), say("Registrei a reunião."));
+  const first = await operations.start({ userId: "user-1", text: "reunião às 15h" }, actor);
+  await drain();
+  const [meeting] = (await operations.view(first, actor)).entities;
+  // Fora da lista curta do turno seguinte: so o historico da sessao mostra o id ao agente.
+  await rows("UPDATE tasks SET started_at = '2999-01-01T10:00:00.000Z', estimated_finish_at = '2999-01-01T11:00:00.000Z' WHERE id = $1", [meeting?.id]);
+
+  jev = () => dispatchAnswers();
+  const edit = { id: meeting?.id, name: "Reunião de planejamento", kind: null, status: null, priority: null, startedAt: null, estimatedFinishAt: null, finishedAt: null, description: null, location: null, tags: null, project: null, subtasks: [] };
+  provider.script(callTool("apply_changes", changes({ taskEdits: [edit] })), say("Renomeei."));
+  const second = await operations.start({ userId: "user-1", text: "renomeia aquela reunião para planejamento", sessionId: first }, actor);
+  await drain();
+
+  expect(second).toBe(first);
+  const view = await operations.view(first, actor);
+  expect(view).toMatchObject({ status: "completed", agent: "geral", message: "Renomeei." });
+  expect(view.entities.map((entity) => [entity.name, entity.operation])).toEqual([["Reunião de planejamento", "update"]]);
+  // O geral recebeu o turno do entidades no historico.
+  expect(provider.requests[0]?.messages.join("\n")).toContain("Registrei a reunião.");
+  expect((await rows("SELECT name FROM tasks WHERE actor = 'human'")).map((row) => row.name)).toEqual(["Reunião de planejamento"]);
 });
