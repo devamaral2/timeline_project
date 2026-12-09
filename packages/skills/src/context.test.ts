@@ -1,80 +1,17 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runCli } from "./cli";
+import { createSandbox, definition, type Sandbox } from "./testing/sandbox";
 
-let repo: string;
+let sandbox: Sandbox;
 
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "skills-context-"));
+  sandbox = createSandbox("context");
 });
 
 afterEach(() => {
-  rmSync(repo, { recursive: true, force: true });
+  sandbox.remove();
 });
-
-type Result = { code: number; stdout: string; stderr: string };
-
-async function skills(...argv: string[]): Promise<Result> {
-  const output: Result = { code: 0, stdout: "", stderr: "" };
-  output.code = await runCli(argv, {
-    cwd: repo,
-    stdout: (text) => {
-      output.stdout += text;
-    },
-    stderr: (text) => {
-      output.stderr += text;
-    },
-  });
-  return output;
-}
-
-function definition(name: string, description = `Descrição de ${name}.`): string {
-  return `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`;
-}
-
-function writeSkill(
-  name: string,
-  options: { skillMarkdown?: string; metadata?: boolean; directory?: string } = {},
-): void {
-  const directory = join(repo, options.directory ?? ".agents/skills", name);
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(join(directory, "SKILL.md"), options.skillMarkdown ?? definition(name));
-  if (options.metadata !== false) {
-    mkdirSync(join(directory, "agents"), { recursive: true });
-    writeFileSync(
-      join(directory, "agents", "openai.yaml"),
-      `interface:\n  display_name: "${name}"\n  short_description: "Skill ${name} do repositório"\n  default_prompt: "Use $${name} para a tarefa"\n`,
-    );
-  }
-}
-
-function writeJson(path: string, value: unknown): void {
-  mkdirSync(join(repo, path, ".."), { recursive: true });
-  writeFileSync(join(repo, path), `${JSON.stringify(value, null, 2)}\n`);
-}
-
-/** Nome e conteúdo de cada arquivo do diretório, para provar que nada mudou. */
-function snapshot(directory: string): Record<string, string> {
-  const files: Record<string, string> = {};
-  for (const entry of readdirSync(directory, { withFileTypes: true, recursive: true })) {
-    if (!entry.isFile()) {
-      continue;
-    }
-    const path = join(entry.parentPath, entry.name);
-    files[relative(directory, path)] = readFileSync(path, "utf8");
-  }
-  return files;
-}
 
 interface ContextSkillJson {
   name: string;
@@ -87,6 +24,12 @@ interface ProviderJson {
   notes: string[];
   visible: ContextSkillJson[];
   hidden: ContextSkillJson[];
+  materialization: {
+    directory: string;
+    exists: boolean;
+    declared: number;
+    materialized: number;
+  } | null;
 }
 
 interface ContextJson {
@@ -110,25 +53,28 @@ function names(skills: ContextSkillJson[]): string[] {
 
 describe("skills context", () => {
   it("shows the canonical skills as visible for the three providers", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
 
-    const result = await skills("context");
+    const result = await sandbox.cli("context");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
-    for (const name of ["claude", "codex", "pi"]) {
+    for (const name of ["codex", "pi"]) {
       expect(result.stdout).toContain(`${name}: 2 visíveis, 0 ocultas`);
     }
+    // O claude não materializou nada neste checkout: o headline fala do disco, não do
+    // que ele carregaria se alguém rodasse o `sync`.
+    expect(result.stdout).toContain("claude: 0 materializadas de 2 declaradas, 0 ocultas");
     expect(result.stdout).toContain("alfa");
     expect(result.stdout).toContain(".agents/skills/alfa/SKILL.md");
     expect(result.stdout).toContain("Fora do relatório: ~/.agents/skills");
   });
 
   it("keeps only the provider asked for", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("context", "--provider", "pi");
+    const result = await sandbox.cli("context", "--provider", "pi");
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe("");
@@ -138,23 +84,23 @@ describe("skills context", () => {
   });
 
   it("refuses a provider it does not know and writes nothing", async () => {
-    writeSkill("alfa");
-    const before = snapshot(repo);
+    sandbox.writeSkill("alfa");
+    const before = sandbox.snapshot();
 
-    const result = await skills("context", "--provider", "omp");
+    const result = await sandbox.cli("context", "--provider", "omp");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("Provider desconhecido: omp");
     expect(result.stderr).toContain("claude, codex, pi");
     expect(result.stderr).toContain("Uso:");
-    expect(snapshot(repo)).toEqual(before);
+    expect(sandbox.snapshot()).toEqual(before);
   });
 
   it("rejects an argument it does not know", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("context", "--json", "--nada");
+    const result = await sandbox.cli("context", "--json", "--nada");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
@@ -164,9 +110,9 @@ describe("skills context", () => {
 
 describe("skills context: validade e metadados", () => {
   it("hides a skill with a broken frontmatter, naming the problem", async () => {
-    writeSkill("quebrada", { skillMarkdown: "# sem frontmatter\n" });
+    sandbox.writeSkill("quebrada", { skillMarkdown: "# sem frontmatter\n" });
 
-    const result = await skills("context", "--provider", "codex", "--json");
+    const result = await sandbox.cli("context", "--provider", "codex", "--json");
 
     expect(result.code).toBe(0);
     expect(JSON.parse(result.stdout).providers[0].hidden).toEqual([
@@ -180,13 +126,13 @@ describe("skills context: validade e metadados", () => {
   });
 
   it("gives a missing agents/openai.yaml its own reason", async () => {
-    writeSkill("sem-metadados", { metadata: false });
-    writeSkill("quebrada-e-sem-metadados", {
+    sandbox.writeSkill("sem-metadados", { metadata: false });
+    sandbox.writeSkill("quebrada-e-sem-metadados", {
       skillMarkdown: definition("outro-nome"),
       metadata: false,
     });
 
-    const result = await skills("context", "--provider", "pi", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
     const hidden = provider(JSON.parse(result.stdout), "pi").hidden;
 
     expect(hidden).toMatchObject([
@@ -202,13 +148,13 @@ describe("skills context: validade e metadados", () => {
   });
 
   it("shows hidden skills and their reasons in the human output", async () => {
-    writeSkill("alfa");
-    writeSkill("sem-metadados", { metadata: false });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("sem-metadados", { metadata: false });
 
-    const result = await skills("context", "--provider", "claude");
+    const result = await sandbox.cli("context", "--provider", "claude");
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("claude: 1 visível, 1 oculta");
+    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 1 oculta");
     expect(result.stdout).toContain("sem-metadados");
     expect(result.stdout).toContain("oculta");
     expect(result.stdout).toContain("metadado-ausente: falta agents/openai.yaml");
@@ -218,7 +164,7 @@ describe("skills context: validade e metadados", () => {
 
 describe("skills context: distribuição declarada", () => {
   function contract(assignments: Record<string, Record<string, boolean>>): void {
-    writeJson(".agents/skills.distribution.json", {
+    sandbox.writeJson(".agents/skills.distribution.json", {
       version: 1,
       defaults: { claude: true, codex: true, pi: true },
       assignments,
@@ -226,11 +172,11 @@ describe("skills context: distribuição declarada", () => {
   }
 
   it("hides in pi and in claude what the distribution turned off, naming the file", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     contract({ beta: { claude: false, pi: false } });
 
-    const result = await skills("context", "--json");
+    const result = await sandbox.cli("context", "--json");
     const report = JSON.parse(result.stdout) as ContextJson;
     const reason = {
       code: "desligada",
@@ -248,14 +194,14 @@ describe("skills context: distribuição declarada", () => {
   });
 
   it("hides everything when the provider default is off, without inventing a per skill reason", async () => {
-    writeSkill("alfa");
-    writeJson(".agents/skills.distribution.json", {
+    sandbox.writeSkill("alfa");
+    sandbox.writeJson(".agents/skills.distribution.json", {
       version: 1,
       defaults: { claude: false, codex: true, pi: true },
       assignments: {},
     });
 
-    const result = await skills("context", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
     const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(claude.visible).toEqual([]);
@@ -264,29 +210,30 @@ describe("skills context: distribuição declarada", () => {
     ]);
   });
 
-  it("does not let the distribution filter codex in this version, and says so in a note", async () => {
-    writeSkill("beta");
+  it("does not let the distribution filter codex, and explains that it does not apply", async () => {
+    sandbox.writeSkill("beta");
     contract({ beta: { codex: false } });
 
-    const result = await skills("context", "--provider", "codex");
+    const result = await sandbox.cli("context", "--provider", "codex");
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain("codex: 1 visível, 0 ocultas");
-    expect(result.stdout).toContain("não filtra o Codex nesta versão");
+    expect(result.stdout).toContain("não se aplica ao codex");
+    expect(result.stdout).toContain("todas as skills canônicas");
   });
 });
 
 describe("skills context: padrões de .pi/settings.json", () => {
   function settings(skills: string[]): void {
-    writeJson(".pi/settings.json", { skills });
+    sandbox.writeJson(".pi/settings.json", { skills });
   }
 
   it("hides what an exclusion pattern names, quoting the pattern that did it", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     settings(["!beta"]);
 
-    const result = await skills("context", "--provider", "pi", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
     const pi = provider(JSON.parse(result.stdout), "pi");
 
     expect(result.code).toBe(0);
@@ -303,11 +250,11 @@ describe("skills context: padrões de .pi/settings.json", () => {
   });
 
   it("only filters the pi slice, never the other providers", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
     settings(["!beta"]);
 
-    const result = await skills("context", "--json");
+    const result = await sandbox.cli("context", "--json");
     const report = JSON.parse(result.stdout) as ContextJson;
 
     expect(names(provider(report, "pi").visible)).toEqual(["alfa"]);
@@ -316,12 +263,12 @@ describe("skills context: padrões de .pi/settings.json", () => {
   });
 
   it("applies the exact exclusion by path and the glob exclusion by directory name", async () => {
-    writeSkill("alfa");
-    writeSkill("beta");
-    writeSkill("gama");
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeSkill("gama");
     settings(["-beta", "-skills/gama", "!alf*"]);
 
-    const result = await skills("context", "--provider", "pi", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
     const pi = provider(JSON.parse(result.stdout), "pi");
 
     expect(names(pi.visible)).toEqual(["beta"]);
@@ -332,44 +279,44 @@ describe("skills context: padrões de .pi/settings.json", () => {
   });
 
   it("lets an exact include win over an exclusion, as the Pi precedence does", async () => {
-    writeSkill("beta");
+    sandbox.writeSkill("beta");
     settings(["!beta", "+skills/beta"]);
 
-    const result = await skills("context", "--provider", "pi", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
 
     expect(names(provider(JSON.parse(result.stdout), "pi").visible)).toEqual(["beta"]);
   });
 
   it("warns that the project settings only count with trust", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     settings(["!beta"]);
 
-    const result = await skills("context", "--provider", "pi");
+    const result = await sandbox.cli("context", "--provider", "pi");
 
     expect(result.stdout).toContain("trust");
   });
 
   it("fails when .pi/settings.json is not valid JSON, without writing anything", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".pi"), { recursive: true });
-    writeFileSync(join(repo, ".pi", "settings.json"), "{nope");
-    const before = snapshot(repo);
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".pi"), { recursive: true });
+    writeFileSync(join(sandbox.root, ".pi", "settings.json"), "{nope");
+    const before = sandbox.snapshot();
 
-    const result = await skills("context", "--provider", "pi");
+    const result = await sandbox.cli("context", "--provider", "pi");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain(".pi/settings.json");
-    expect(snapshot(repo)).toEqual(before);
+    expect(sandbox.snapshot()).toEqual(before);
   });
 });
 
 describe("skills context: colisão de nome", () => {
   it("names the winner and marks the canonical copy as ignored", async () => {
-    writeSkill("alfa");
-    writeSkill("alfa", { directory: ".pi/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".pi/skills" });
 
-    const result = await skills("context", "--provider", "pi", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
     const pi = provider(JSON.parse(result.stdout), "pi");
 
     expect(result.code).toBe(0);
@@ -388,10 +335,10 @@ describe("skills context: colisão de nome", () => {
   });
 
   it("does not collide where the provider does not read .pi/skills", async () => {
-    writeSkill("alfa");
-    writeSkill("alfa", { directory: ".pi/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".pi/skills" });
 
-    const result = await skills("context", "--json");
+    const result = await sandbox.cli("context", "--json");
     const report = JSON.parse(result.stdout) as ContextJson;
 
     expect(provider(report, "claude").visible).toEqual([
@@ -403,11 +350,11 @@ describe("skills context: colisão de nome", () => {
   });
 
   it("keeps both copies hidden when the settings exclusion also silences the winner", async () => {
-    writeSkill("alfa");
-    writeSkill("alfa", { directory: ".pi/skills" });
-    writeJson(".pi/settings.json", { skills: ["!alfa"] });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".pi/skills" });
+    sandbox.writeJson(".pi/settings.json", { skills: ["!alfa"] });
 
-    const result = await skills("context", "--provider", "pi", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
     const pi = provider(JSON.parse(result.stdout), "pi");
 
     expect(pi.visible).toEqual([]);
@@ -419,10 +366,10 @@ describe("skills context: colisão de nome", () => {
   });
 
   it("explains the collision and the discovery order in the human output", async () => {
-    writeSkill("alfa");
-    writeSkill("alfa", { directory: ".pi/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".pi/skills" });
 
-    const result = await skills("context", "--provider", "pi");
+    const result = await sandbox.cli("context", "--provider", "pi");
 
     expect(result.stdout).toContain("colisao: colisão de nome: vence .pi/skills/alfa/SKILL.md");
     expect(result.stdout).toContain(".agents/skills/alfa/SKILL.md");
@@ -433,19 +380,19 @@ describe("skills context: colisão de nome", () => {
 
 describe("skills context: .claude/skills no disco", () => {
   function linkCanonical(name: string): void {
-    mkdirSync(join(repo, ".claude", "skills"), { recursive: true });
+    mkdirSync(join(sandbox.root, ".claude", "skills"), { recursive: true });
     symlinkSync(
-      join(repo, ".agents", "skills", name),
-      join(repo, ".claude", "skills", name),
+      join(sandbox.root, ".agents", "skills", name),
+      join(sandbox.root, ".claude", "skills", name),
       "dir",
     );
   }
 
   it("accepts a link that points at the canonical definition", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     linkCanonical("alfa");
 
-    const result = await skills("context", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
     const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(claude.visible).toEqual([
@@ -455,10 +402,10 @@ describe("skills context: .claude/skills no disco", () => {
   });
 
   it("flags a declared skill that never reached .claude/skills", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".claude", "skills"), { recursive: true });
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".claude", "skills"), { recursive: true });
 
-    const result = await skills("context", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
     const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(claude.visible).toEqual([]);
@@ -477,10 +424,10 @@ describe("skills context: .claude/skills no disco", () => {
   });
 
   it("flags a copy on disk that does not point at the canonical definition", async () => {
-    writeSkill("alfa");
-    writeSkill("alfa", { directory: ".claude/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".claude/skills" });
 
-    const result = await skills("context", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
     const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(claude.hidden).toEqual([
@@ -498,11 +445,11 @@ describe("skills context: .claude/skills no disco", () => {
   });
 
   it("flags what is on disk but is not canonical at all", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
     linkCanonical("alfa");
-    writeSkill("fantasma", { directory: ".claude/skills" });
+    sandbox.writeSkill("fantasma", { directory: ".claude/skills" });
 
-    const result = await skills("context", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
     const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(names(claude.visible)).toEqual(["alfa"]);
@@ -518,15 +465,15 @@ describe("skills context: .claude/skills no disco", () => {
   });
 
   it("flags a skill that is off in the distribution but still on disk", async () => {
-    writeSkill("beta");
+    sandbox.writeSkill("beta");
     linkCanonical("beta");
-    writeJson(".agents/skills.distribution.json", {
+    sandbox.writeJson(".agents/skills.distribution.json", {
       version: 1,
       defaults: { claude: true, codex: true, pi: true },
       assignments: { beta: { claude: false } },
     });
 
-    const result = await skills("context", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
     const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(claude.visible).toEqual([]);
@@ -537,22 +484,55 @@ describe("skills context: .claude/skills no disco", () => {
     expect(claude.hidden[0].reasons[1].detail).toContain("fora do conjunto declarado");
   });
 
-  it("does not compare when .claude/skills does not exist, and says so", async () => {
-    writeSkill("alfa");
+  it("keeps the disk divergence explicit when .claude/skills does not exist", async () => {
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("context", "--provider", "claude");
+    const result = await sandbox.cli("context", "--provider", "claude");
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("claude: 1 visível, 0 ocultas");
+    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 0 ocultas");
     expect(result.stdout).toContain(".claude/skills");
     expect(result.stdout).toContain("materializaria");
   });
 
-  it("does not compare the disk for the other providers", async () => {
-    writeSkill("alfa");
-    writeSkill("alfa", { directory: ".claude/skills" });
+  it("counts the materialized skills when the links are in place", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    linkCanonical("alfa");
 
-    const result = await skills("context", "--json");
+    const human = await sandbox.cli("context", "--provider", "claude");
+    const json = await sandbox.cli("context", "--provider", "claude", "--json");
+
+    expect(human.stdout).toContain("claude: 1 materializada de 2 declaradas, 1 oculta");
+    expect(provider(JSON.parse(json.stdout), "claude").materialization).toEqual({
+      directory: ".claude/skills",
+      exists: true,
+      declared: 2,
+      materialized: 1,
+    });
+  });
+
+  it("reports the divergence as data, for the providers that materialize files", async () => {
+    sandbox.writeSkill("alfa");
+
+    const result = await sandbox.cli("context", "--json");
+    const report = JSON.parse(result.stdout) as ContextJson;
+
+    expect(provider(report, "claude").materialization).toEqual({
+      directory: ".claude/skills",
+      exists: false,
+      declared: 1,
+      materialized: 0,
+    });
+    expect(provider(report, "codex").materialization).toBeNull();
+    expect(provider(report, "pi").materialization).toBeNull();
+  });
+
+  it("does not compare the disk for the other providers", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".claude/skills" });
+
+    const result = await sandbox.cli("context", "--json");
     const report = JSON.parse(result.stdout) as ContextJson;
 
     expect(provider(report, "pi").hidden).toEqual([]);
@@ -562,15 +542,15 @@ describe("skills context: .claude/skills no disco", () => {
 
 describe("skills context: contrato JSON e somente leitura", () => {
   it("returns a stable structure, with the scope spelled out", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("context", "--json");
+    const result = await sandbox.cli("context", "--json");
     const report = JSON.parse(result.stdout) as ContextJson;
 
     expect(result.code).toBe(0);
     expect(Object.keys(report)).toEqual(["version", "root", "scope", "providers"]);
     expect(report.version).toBe(1);
-    expect(report.root).toBe(repo);
+    expect(report.root).toBe(sandbox.root);
     expect(report.scope).toEqual({
       included: [
         ".agents/skills",
@@ -583,7 +563,7 @@ describe("skills context: contrato JSON e somente leitura", () => {
     });
     expect(report.providers.map((entry) => entry.provider)).toEqual(["claude", "codex", "pi"]);
     for (const entry of report.providers) {
-      expect(Object.keys(entry)).toEqual(["provider", "visible", "hidden", "notes"]);
+      expect(Object.keys(entry)).toEqual(["provider", "visible", "hidden", "materialization", "notes"]);
       expect(entry.visible[0]).toEqual({
         name: "alfa",
         origin: ".agents/skills/alfa/SKILL.md",
@@ -594,9 +574,9 @@ describe("skills context: contrato JSON e somente leitura", () => {
   });
 
   it("keeps the providers in the canonical order regardless of the order asked for", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("context", "--provider", "pi", "--provider", "claude", "--json");
+    const result = await sandbox.cli("context", "--provider", "pi", "--provider", "claude", "--json");
 
     expect(JSON.parse(result.stdout).providers.map((entry: ProviderJson) => entry.provider)).toEqual([
       "claude",
@@ -605,27 +585,27 @@ describe("skills context: contrato JSON e somente leitura", () => {
   });
 
   it("never writes to the checked out repository", async () => {
-    writeSkill("alfa");
-    writeSkill("quebrada", { skillMarkdown: "# sem frontmatter\n", metadata: false });
-    writeSkill("alfa", { directory: ".pi/skills" });
-    writeSkill("fantasma", { directory: ".claude/skills" });
-    writeJson(".agents/skills.distribution.json", {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("quebrada", { skillMarkdown: "# sem frontmatter\n", metadata: false });
+    sandbox.writeSkill("alfa", { directory: ".pi/skills" });
+    sandbox.writeSkill("fantasma", { directory: ".claude/skills" });
+    sandbox.writeJson(".agents/skills.distribution.json", {
       version: 1,
       defaults: { claude: true, codex: true, pi: true },
       assignments: { quebrada: { pi: false } },
     });
-    writeJson(".pi/settings.json", { skills: ["!quebrada"] });
-    const before = snapshot(repo);
+    sandbox.writeJson(".pi/settings.json", { skills: ["!quebrada"] });
+    const before = sandbox.snapshot();
 
-    await skills("context");
-    await skills("context", "--json");
-    await skills("context", "--provider", "pi", "--json");
+    await sandbox.cli("context");
+    await sandbox.cli("context", "--json");
+    await sandbox.cli("context", "--provider", "pi", "--json");
 
-    expect(snapshot(repo)).toEqual(before);
+    expect(sandbox.snapshot()).toEqual(before);
   });
 
   it("fails with a readable message outside the repository root", async () => {
-    const result = await skills("context");
+    const result = await sandbox.cli("context");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
@@ -633,23 +613,23 @@ describe("skills context: contrato JSON e somente leitura", () => {
   });
 
   it("fails when the distribution contract is broken, without rewriting it", async () => {
-    writeSkill("alfa");
-    mkdirSync(join(repo, ".agents"), { recursive: true });
-    writeFileSync(join(repo, ".agents", "skills.distribution.json"), '{"version": 9}');
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".agents"), { recursive: true });
+    writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), '{"version": 9}');
 
-    const result = await skills("context", "--provider", "pi");
+    const result = await sandbox.cli("context", "--provider", "pi");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("versão 9");
-    expect(readFileSync(join(repo, ".agents", "skills.distribution.json"), "utf8")).toBe(
+    expect(readFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), "utf8")).toBe(
       '{"version": 9}',
     );
   });
 
   it("asks for the value of --provider", async () => {
-    writeSkill("alfa");
+    sandbox.writeSkill("alfa");
 
-    const result = await skills("context", "--provider");
+    const result = await sandbox.cli("context", "--provider");
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain("Falta o valor de --provider");

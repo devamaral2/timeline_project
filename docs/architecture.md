@@ -16,7 +16,7 @@ contrato local sem copiar credenciais, estado ou regras.
 | Contrato compartilhado | `.agents/` no repositório | Sim | skills, hooks, manifestos MCP, plugins e scripts |
 | Descoberta do Codex | `.agents/skills/` | Sim | `SKILL.md` e `agents/openai.yaml` por skill |
 | Distribuição declarada | `.agents/skills.distribution.json` | Sim | padrão por provider e exceção por skill |
-| Artefato gerado | `.claude/skills/` | Não | links criados por `pnpm skills sync` |
+| Artefato gerado | `.claude/skills/` e `.pi/settings.json` | Não | links e padrões `!<nome>` criados por `pnpm skills sync` |
 | Runtime local | diretórios ignorados do checkout | Não | caches, sessões, worktrees ativas, logs, perfis e artefatos |
 | Segredo | ambiente/gerenciador externo | Não | tokens, cookies, chaves, senhas e URLs privadas |
 
@@ -67,14 +67,21 @@ guarda **só a exceção** de uma skill num provider; a exceção vence o padrã
 O arquivo é versionado: mudar o conjunto é uma linha revisável num PR, não um
 estado escondido no disco.
 
+A distribuição vale para `claude` e `pi`, os providers que têm o que materializar. O
+`codex` descobre `.agents/skills` direto e carrega todas as skills canônicas: para ele
+não há decisão por skill a declarar, e `pnpm skills enable|disable --provider codex`
+é recusado — `pnpm skills context --provider codex` diz isso em vez de inventar um
+conjunto filtrado.
+
 O que materializa a declaração é `pnpm skills sync`, e só ele:
 
 - `.claude/skills/<nome>` — links relativos para `.agents/skills/<nome>` e o
   manifesto `.claude/skills/.skills-sync.json`; o diretório é ignorado pelo Git e
   nunca versionado.
 - `.pi/settings.json` — os padrões `!<nome>` das skills desligadas no Pi, mantendo
-  o resto do arquivo (outras chaves e padrões escritos à mão) intacto. Esse arquivo
-  é versionado: é o que o Pi do checkout lê.
+  o resto do arquivo (outras chaves e padrões escritos à mão) intacto. Também é
+  artefato gerado e também nunca versionado: o que vale é a declaração versionada,
+  e um settings por checkout não pode ser fonte de verdade para os outros.
 
 Quem diagnostica é `pnpm skills doctor` (relatório, sem corrigir) e
 `pnpm skills doctor --check` (sai `1` em qualquer achado, com a linha acionável).

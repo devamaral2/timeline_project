@@ -4,24 +4,26 @@ import {
   type ContextReason,
   type ContextReport,
   type ContextSkill,
-  readContext,
   type ProviderContext,
+  readContext,
 } from "./context";
 import {
+  acceptsDistribution,
+  DISTRIBUTION_FILE,
+  DISTRIBUTION_PROVIDERS,
+  DISTRIBUTION_VERSION,
   type Distribution,
   decide,
-  DISTRIBUTION_FILE,
-  DISTRIBUTION_VERSION,
   effective,
   isProvider,
-  type Provider,
   PROVIDERS,
+  type Provider,
   readDistribution,
   writeDistribution,
 } from "./distribution";
 import { type DoctorReport, FINDING_SCOPES, readDoctorReport } from "./doctor";
 import { readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
-import { type SyncReport, linkTarget, syncSkills } from "./sync";
+import { linkTarget, type SyncReport, syncSkills } from "./sync";
 
 export interface CliContext {
   /** Diretório do checkout; tudo é lido daqui para baixo. */
@@ -34,8 +36,8 @@ export interface CliContext {
 
 export const USAGE = [
   "Uso: pnpm skills list [--json]",
-  "     pnpm skills enable <skill> --provider <provider> [--json]",
-  "     pnpm skills disable <skill> --provider <provider> [--json]",
+  "     pnpm skills enable <skill> --provider <claude|pi> [--json]",
+  "     pnpm skills disable <skill> --provider <claude|pi> [--json]",
   "     pnpm skills context [--provider <provider>] [--json]",
   "     pnpm skills sync [--dry-run] [--json]",
   "     pnpm skills doctor [--check] [--json]",
@@ -189,6 +191,9 @@ function parseSetArguments(argv: string[]): SetArguments | string {
   }
   if (!isProvider(provider)) {
     return `Provider desconhecido: ${provider} (conhecidos: ${PROVIDERS.join(", ")})`;
+  }
+  if (!acceptsDistribution(provider)) {
+    return `${provider} carrega todas as skills canônicas de ${SKILLS_DIRECTORY}: não há distribuição a declarar para ele (providers que aplicam a distribuição: ${DISTRIBUTION_PROVIDERS.join(", ")})`;
   }
   return { skill, provider, json };
 }
@@ -440,8 +445,18 @@ function renderContext(report: ContextReport): string {
   return `${lines.join("\n")}\n`;
 }
 
+/**
+ * O headline de cada provider. Para quem materializa arquivo, ele responde pelo **disco**:
+ * dizer "54 visíveis" num clone onde o Claude carrega 0 é uma resposta errada. Para os
+ * outros (que leem `.agents/skills` direto, sem materialização), o conjunto efetivo é o disco.
+ */
 function providerHeadline(entry: ProviderContext): string {
-  return `${entry.provider}: ${plural(entry.visible.length, "visível", "visíveis")}, ${plural(entry.hidden.length, "oculta", "ocultas")}`;
+  const hidden = plural(entry.hidden.length, "oculta", "ocultas");
+  if (entry.materialization === null) {
+    return `${entry.provider}: ${plural(entry.visible.length, "visível", "visíveis")}, ${hidden}`;
+  }
+  const { materialized, declared } = entry.materialization;
+  return `${entry.provider}: ${plural(materialized, "materializada", "materializadas")} de ${plural(declared, "declarada", "declaradas")}, ${hidden}`;
 }
 
 function renderDoctor(report: DoctorReport): string {

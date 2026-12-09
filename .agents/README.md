@@ -47,10 +47,15 @@ pnpm skills sync                                    # materializa: .claude/skill
 pnpm skills doctor [--check]                        # diagnostica; --check sai 1 em qualquer achado
 ```
 
+`<p>` em `enable|disable` é `claude` ou `pi`: são eles que têm o que materializar. O
+`codex` lê `.agents/skills` direto e carrega todas as skills canônicas, então o comando
+recusa `--provider codex` em vez de gravar uma exceção que ninguém consome.
+
 - `.claude/skills/` é gerado e ignorado pelo Git; não crie skill nem cópia ali à
   mão, e nunca versione o diretório.
-- `.pi/settings.json` é gerado pelo `sync` e **versionado**: guarda os padrões
-  `!<nome>` do Pi e é o que o Pi do checkout lê.
+- `.pi/settings.json` é gerado pelo `sync` e **não é versionado**, como `.claude/skills/`:
+  guarda os padrões `!<nome>` do Pi e é recriado a partir da distribuição declarada a
+  qualquer momento. Não versione o arquivo.
 - Nenhuma checagem usa rede.
 
 ## Convenções

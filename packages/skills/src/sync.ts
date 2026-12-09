@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import {
   lstatSync,
   mkdirSync,
@@ -8,7 +9,6 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import type { Stats } from "node:fs";
 import { join } from "node:path";
 import { effective, readDistribution } from "./distribution";
 import { readInventory, SKILL_FILE, SKILLS_DIRECTORY } from "./inventory";
@@ -19,6 +19,7 @@ import {
   planPiPatterns,
   readPiSettingsText,
 } from "./settings";
+import { isMissingFile, reason } from "./util";
 
 /**
  * A materialização da distribuição declarada, sem copiar diretório nenhum: cada provider
@@ -172,10 +173,19 @@ export function serializeSyncManifest(manifest: SyncManifest): string {
   )}\n`;
 }
 
+export type EntryType = "directory" | "file" | "special";
+
+/** A mensagem legível de cada tipo (o `type` é quem decide, nunca esta mensagem). */
+const ENTRY_LABEL: Record<EntryType, string> = {
+  directory: "diretório",
+  file: "arquivo",
+  special: "entrada especial",
+};
+
 export type EntryState =
   | { kind: "absent" }
   | { kind: "link"; target: string }
-  | { kind: "other"; detail: string };
+  | { kind: "other"; type: EntryType; detail: string };
 
 /** O que existe no caminho: nada, um link (com o destino literal) ou outra coisa. */
 export function describeEntry(path: string): EntryState {
@@ -191,7 +201,8 @@ export function describeEntry(path: string): EntryState {
   if (stats.isSymbolicLink()) {
     return { kind: "link", target: readlinkSync(path) };
   }
-  return { kind: "other", detail: kindOf(stats) };
+  const type = entryType(stats);
+  return { kind: "other", type, detail: ENTRY_LABEL[type] };
 }
 
 /**
@@ -418,7 +429,7 @@ function assertRealSettingsFile(path: string): void {
       `${PI_PROJECT_SETTINGS} não é um arquivo de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`,
     );
   }
-  if (state.kind === "other" && state.detail !== "arquivo") {
+  if (state.kind === "other" && state.type !== "file") {
     throw new Error(
       `${PI_PROJECT_SETTINGS} existe e não é um arquivo: é ${state.detail}; apague e rode o comando de novo`,
     );
@@ -439,9 +450,9 @@ function assertRealDirectory(path: string, label: string): void {
       `${label} não é um diretório de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`,
     );
   }
-  if (state.detail !== "diretório") {
+  if (state.kind !== "other" || state.type !== "directory") {
     throw new Error(
-      `${label} existe e não é um diretório: é ${state.detail}; apague e rode o comando de novo`,
+      `${label} existe e não é um diretório: é ${state.kind === "other" ? state.detail : "link"}; apague e rode o comando de novo`,
     );
   }
 }
@@ -500,14 +511,15 @@ function existingManifestText(cwd: string): string {
   }
 }
 
-export function kindOf(stats: Stats): string {
+/** O tipo da entrada: é por ele que quem decide, nunca pela mensagem localizada. */
+function entryType(stats: Stats): EntryType {
   if (stats.isDirectory()) {
-    return "diretório";
+    return "directory";
   }
   if (stats.isFile()) {
-    return "arquivo";
+    return "file";
   }
-  return "entrada especial";
+  return "special";
 }
 
 function parseManifest(raw: unknown): SyncManifest {
@@ -539,16 +551,4 @@ function parseManifest(raw: unknown): SyncManifest {
       typeof document.provider === "string" ? document.provider : SYNC_PROVIDER,
     links,
   };
-}
-
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: string }).code === "ENOENT"
-  );
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

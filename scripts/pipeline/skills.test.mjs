@@ -53,6 +53,18 @@ function declare(root, assignments) {
   );
 }
 
+/** Materializa em `.claude/skills` o que a distribuição declara ao claude, como o sync faz. */
+function syncClaude(root, names) {
+  mkdirSync(join(root, ".claude", "skills"), { recursive: true });
+  for (const name of names) {
+    symlinkSync(
+      join("..", "..", ".agents", "skills", name),
+      join(root, ".claude", "skills", name),
+      "dir",
+    );
+  }
+}
+
 test("o gate roda o doctor em modo de checagem no primeiro grupo, junto do que é barato", () => {
   const groups = gateGroups({ mobileTests: false }, { workers: 3, scriptsDir: "/s" });
   const step = groups[0].find((candidate) => candidate.name === "skills");
@@ -65,11 +77,27 @@ test("o gate roda o doctor em modo de checagem no primeiro grupo, junto do que �
 test("o passo passa quando o disco concorda com a distribuição", () => {
   const root = checkout();
   try {
+    syncClaude(root, ["alfa", "beta"]);
+
     const result = doctorIn(root);
 
     assert.equal(result.stderr, "");
     assert.equal(result.code, 0, result.stdout);
     assert.match(result.stdout, /Nenhum achado/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("o passo falha num clone limpo, sem .claude/skills, e pede o sync", () => {
+  const root = checkout();
+  try {
+    const result = doctorIn(root);
+
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /claude-drift-ausente\s+\.claude\/skills\s/);
+    assert.match(result.stdout, /2 skills declaradas para o claude não foram materializadas/);
+    assert.match(result.stdout, /pnpm skills sync/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

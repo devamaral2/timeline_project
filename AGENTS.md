@@ -38,14 +38,16 @@ Run development commands from the root, not from an individual app directory.
 - A distribuição declarada (quem carrega o quê) é `.agents/skills.distribution.json`
   (ADR 0038): `defaults` é o padrão de cada provider (`claude`, `codex`, `pi`) e
   `assignments` guarda só a exceção de uma skill num provider. Mude por
-  `pnpm skills enable|disable <skill> --provider <provider>`; o diff é a decisão.
+  `pnpm skills enable|disable <skill> --provider <provider>`; o diff é a decisão. A
+  distribuição vale para `claude` e `pi`: o `codex` lê `.agents/skills` direto e
+  carrega todas as skills canônicas, então `--provider codex` é recusado.
 - Artefatos gerados por `pnpm skills sync`: `.claude/skills/<nome>` são links para
   `.agents/skills/<nome>`, com o manifesto `.claude/skills/.skills-sync.json`, e o
   diretório inteiro é ignorado pelo Git (nunca versione); `.pi/settings.json` recebe
-  os padrões `!<nome>` das skills desligadas no Pi e é versionado, para a
-  distribuição do Pi aparecer no PR. O `sync` só mexe no que ele mesmo criou: entrada
-  desconhecida é preservada e reportada, nunca apagada. `.claude/` guarda a
-  configuração do Claude Code.
+  os padrões `!<nome>` das skills desligadas no Pi e também é gerado e ignorado pelo
+  Git — o que fica versionado é `.agents/skills.distribution.json`, não o artefato. O
+  `sync` só mexe no que ele mesmo criou: entrada desconhecida é preservada e reportada,
+  nunca apagada. `.claude/` guarda a configuração do Claude Code.
 - Os comandos: `pnpm skills list` (inventário), `pnpm skills context --provider
   <provider>` (o conjunto efetivo e o motivo de cada skill oculta),
   `pnpm skills enable|disable <skill> --provider <provider>` (muda a distribuição),
@@ -53,9 +55,8 @@ Run development commands from the root, not from an individual app directory.
   (o que está fora de lugar). O `--check` sai `1` em qualquer achado e é o que o
   pipeline roda no primeiro grupo do gate: desvio entre declaração e disco derruba o
   pipeline.
-- Ao criar ou alterar skills, distribuição ou `.pi/settings.json`, rode
-  `pnpm skills sync` e `pnpm agents:validate` (delega as regras de skill ao motor em
-  `packages/skills`).
+- Ao criar ou alterar skills ou a distribuição, rode `pnpm skills sync` e
+  `pnpm agents:validate` (delega as regras de skill ao motor em `packages/skills`).
 
 ## Abrir o app logado
 

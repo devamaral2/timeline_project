@@ -1,5 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  type JsonMemberText,
+  type JsonObjectText,
+  lineIndent,
+  memberOf,
+  parseJsonText,
+} from "./json-text";
+import { isMissingFile, reason } from "./util";
 
 /**
  * A distribuição declarada das skills: `.agents/skills.distribution.json`, versão 1.
@@ -22,6 +30,14 @@ export const DISTRIBUTION_VERSION = 1;
 /** Os providers que este repositório atende hoje, em ordem estável. */
 export const PROVIDERS = ["claude", "codex", "pi"] as const;
 export type Provider = (typeof PROVIDERS)[number];
+
+/**
+ * Os providers a que a distribuição declarada se aplica: só eles têm o que materializar
+ * ou filtrar — o `claude` em `.claude/skills`, o `pi` em `.pi/settings.json`. O Codex lê
+ * `.agents/skills` direto, sem materialização e sem filtro: carrega todas as skills
+ * canônicas, então não existe decisão por skill a declarar para ele.
+ */
+export const DISTRIBUTION_PROVIDERS: readonly Provider[] = ["claude", "pi"];
 
 /** O padrão documentado de cada provider, usado quando o arquivo não diz nada. */
 export const PROVIDER_DEFAULTS: Readonly<Record<Provider, boolean>> = {
@@ -47,6 +63,11 @@ export interface Distribution {
 
 export function isProvider(value: string): value is Provider {
   return (PROVIDERS as readonly string[]).includes(value);
+}
+
+/** Se a distribuição declarada vale para este provider (ver `DISTRIBUTION_PROVIDERS`). */
+export function acceptsDistribution(provider: string): boolean {
+  return (DISTRIBUTION_PROVIDERS as readonly string[]).includes(provider);
 }
 
 export function emptyDistribution(): Distribution {
@@ -125,9 +146,19 @@ export function decide(
   return { distribution: next, changed: JSON.stringify(assignments) !== before };
 }
 
-/** Escreve o contrato com a formatação estável: 2 espaços, chaves ordenadas, `\n` no fim. */
+/**
+ * Escreve o contrato. Arquivo ausente nasce no formato documentado (dois espaços, ordem
+ * fixa de chaves, `\n` no fim); arquivo que já existe e é JSON válido é editado **no
+ * lugar**: só os valores de `defaults` e `assignments` são trocados, e indentação, ordem
+ * das chaves, `$comment` e chaves extras ficam byte a byte como estavam.
+ */
 export function writeDistribution(cwd: string, distribution: Distribution): void {
-  writeFileSync(join(cwd, DISTRIBUTION_FILE), serializeDistribution(distribution));
+  const path = join(cwd, DISTRIBUTION_FILE);
+  const existing = readTextOrNull(path);
+  writeFileSync(
+    path,
+    existing === null ? serializeDistribution(distribution) : rewriteDistribution(existing, distribution),
+  );
 }
 
 export function serializeDistribution(distribution: Distribution): string {
@@ -141,6 +172,91 @@ export function serializeDistribution(distribution: Distribution): string {
     document[key] = distribution.extra[key];
   }
   return `${JSON.stringify(document, null, 2)}\n`;
+}
+
+function readTextOrNull(path: string): string | null {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    if (isMissingFile(error)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * O arquivo existente com as duas metades reescritas. Cada metade é recortada da posição
+ * que o `json-text` encontrou, uma de cada vez (a troca anterior desloca os offsets da
+ * seguinte); a indentação do arquivo é a mesma, deduzida do primeiro membro.
+ */
+function rewriteDistribution(text: string, distribution: Distribution): string {
+  const values: Record<string, Record<string, unknown>> = {
+    defaults: sortKeys(distribution.defaults),
+    assignments: sortNested(distribution.assignments),
+  };
+
+  let next = text;
+  for (const [key, value] of Object.entries(values)) {
+    const root = parseJsonText(next);
+    if (root.kind !== "object") {
+      return serializeDistribution(distribution);
+    }
+    next = withMember(next, root, key, value);
+  }
+  return next;
+}
+
+/** O texto com o membro `key` trocado no lugar, ou acrescentado depois do último. */
+function withMember(
+  text: string,
+  root: JsonObjectText,
+  key: string,
+  value: Record<string, unknown>,
+): string {
+  const memberIndent = memberIndentOf(text, root);
+  const unit = memberIndent === "" ? "  " : memberIndent;
+  const rendered = renderValue(value, memberIndent, unit);
+  const member: JsonMemberText | null = memberOf(root, key);
+
+  if (member !== null) {
+    return `${text.slice(0, member.value.start)}${rendered}${text.slice(member.value.end)}`;
+  }
+
+  const last = root.members[root.members.length - 1];
+  if (last === undefined) {
+    const closingIndent = lineIndent(text, root.end - 1);
+    return `${text.slice(0, root.start + 1)}\n${memberIndent}${JSON.stringify(key)}: ${rendered}\n${closingIndent}${text.slice(root.end - 1)}`;
+  }
+  return `${text.slice(0, last.value.end)},\n${memberIndent}${JSON.stringify(key)}: ${rendered}${text.slice(last.value.end)}`;
+}
+
+/** A indentação dos membros do objeto: a do primeiro, ou dois espaços num arquivo de uma linha. */
+function memberIndentOf(text: string, root: JsonObjectText): string {
+  const first = root.members[0];
+  if (first === undefined) {
+    return "  ";
+  }
+  return lineIndent(text, first.keyStart) || "  ";
+}
+
+/** Um valor JSON com a indentação do arquivo, para ocupar o lugar do valor antigo. */
+function renderValue(value: unknown, indent: string, unit: string): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => renderValue(item, `${indent}${unit}`, unit)).join(", ")}]`;
+  }
+  if (typeof value !== "object" || value === null) {
+    return JSON.stringify(value) ?? "null";
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) {
+    return "{}";
+  }
+  const inner = `${indent}${unit}`;
+  const members = entries.map(
+    ([key, child]) => `${inner}${JSON.stringify(key)}: ${renderValue(child, inner, unit)}`,
+  );
+  return `{\n${members.join(",\n")}\n${indent}}`;
 }
 
 function parseDistribution(raw: unknown): Distribution {
@@ -218,14 +334,4 @@ function sortNested(
     sorted[key] = sortKeys(record[key]);
   }
   return sorted;
-}
-
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && (error as { code?: string }).code === "ENOENT"
-  );
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

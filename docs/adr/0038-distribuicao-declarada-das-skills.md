@@ -35,24 +35,32 @@ o `doctor` conferir, e que caiba numa revisão.
 
    `effective(skill, provider) = assignments[skill]?.[provider] ?? defaults[provider]`, sem outra
    regra: não há "skill ganha" nem "provider ganha", e nenhuma materialização inventa um terceiro
-   critério.
+   critério. A distribuição vale para `claude` e `pi`; `defaults.codex` fica no arquivo porque os
+   três providers são conhecidos, mas nenhuma exceção é aceita para ele (item 4).
 3. **Exceção, não booleano para todo par.** Um comando que devolve a skill ao padrão **apaga** a
    entrada (e a skill, quando sai a última). O diff de um PR mostra a decisão, não um `true`
    repetido para cada skill em cada provider.
 4. **Providers conhecidos hoje:** `claude`, `codex` e `pi`, todos com padrão `true` — que é o estado
-   do repositório sem o arquivo. Ligar uma skill num provider é desligá-la nos outros; desligar por
-   exceção é o que a série de issues pede (o Claude deixa de pagar contexto por skill que só o Pi
-   usa). Um provider novo entra no código (`PROVIDERS`/`PROVIDER_DEFAULTS` em
-   `packages/skills/src/distribution.ts`) e numa ADR nova.
+   do repositório sem o arquivo. A distribuição **só se aplica a `claude` e `pi`**, os dois que têm o
+   que materializar (`DISTRIBUTION_PROVIDERS` em `packages/skills/src/distribution.ts`): o `claude`
+   ganha links em `.claude/skills`, o `pi` ganha padrões `!<nome>` no settings. O `codex` lê
+   `.agents/skills` direto, sem materialização e sem filtro: ele carrega **todas** as skills
+   canônicas, então não há decisão por skill a declarar para ele. Um provider novo entra no código
+   (`PROVIDERS`/`PROVIDER_DEFAULTS` em `packages/skills/src/distribution.ts`) e numa ADR nova.
 5. **A escrita é só `pnpm skills enable|disable <skill> --provider <provider>`.** O comando cria o
    arquivo ausente com os padrões documentados, recusa skill que não existe em `.agents/skills`
-   (o inventário do #338) e provider desconhecido, com mensagem e saída diferente de zero; quando o
-   comando não muda nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
+   (o inventário do #338), provider desconhecido e `--provider codex` — que carrega tudo e não tem
+   distribuição a declarar — com mensagem e saída diferente de zero; quando o comando não muda
+   nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
    materializar é o `sync` (#341 para o Claude, #342 para o Pi), e diagnosticar é o `doctor` (#343).
-6. **Formatação estável.** JSON indentado com dois espaços, chaves de topo em ordem fixa (`version`,
-   `$comment`, `defaults`, `assignments`, depois as chaves que não são nossas, em ordem alfabética),
-   skills e providers em ordem alfabética e `\n` no fim do arquivo. Assim reexecutar um comando não
-   mexe no arquivo e uma decisão muda uma linha.
+6. **Formatação estável ao criar, preservada ao editar.** Um arquivo novo nasce com JSON indentado
+   de dois espaços, chaves de topo em ordem fixa (`version`, `$comment`, `defaults`, `assignments`,
+   depois as chaves que não são nossas, em ordem alfabética), skills e providers em ordem alfabética
+   e `\n` no fim. Num arquivo que já existe e é JSON válido, a ferramenta edita **no lugar**:
+   indentação, ordem das chaves, `$comment` e chaves extras ficam byte a byte como estavam, e só os
+   valores de `defaults` e `assignments` são reescritos. Assim o primeiro comando não reformata o
+   arquivo de quem o escreveu à mão, reexecutar um comando não mexe em nada, e uma decisão aparece
+   como diff na metade que ela mudou.
 7. **O contrato mora no próprio arquivo.** O `$comment` de topo diz o que são `defaults` e
    `assignments` e que a exceção vence o padrão, para quem abre o JSON sem passar por esta ADR. O
    porquê fica aqui.
@@ -64,7 +72,8 @@ tem uma resposta só se a resposta estiver num arquivo que todo clone e toda wor
 Versionar dá três coisas que a alternativa não dá: a mudança é revisável num PR (com o `$comment` e
 a ordem estável, o diff é a decisão), todos os checkouts respondem igual sem `pnpm install` nem
 estado local, e o `sync` deixa de ser um ritual por máquina para ser uma função do arquivo. Estado
-local (`~/.pi/agent/settings.json`, `.claude/skills/`) continua sendo artefato gerado, fora do Git.
+local (`~/.pi/agent/settings.json`, `.claude/skills/` e o `.pi/settings.json` do checkout) continua
+sendo artefato gerado, fora do Git.
 
 ## Alternativas rejeitadas
 
@@ -83,7 +92,7 @@ local (`~/.pi/agent/settings.json`, `.claude/skills/`) continua sendo artefato g
 ## Consequências
 
 - `defaults` é o lugar onde uma decisão coletiva muda; uma exceção gravada sobrevive à mudança do
-  padrão e passa a significar o contrário — é o preço de ter os dois níveis, e o `doctor` (#342)
+  padrão e passa a significar o contrário — é o preço de ter os dois níveis, e o `doctor` (#343)
   mostra a origem de cada estado.
 - `enable` de uma skill que já está no padrão não grava entrada e diz que não gravou; não é bug, é a
   precedência em ação.
@@ -102,11 +111,13 @@ e fica registrado aqui para não se perder no código:
   gerado por checkout: ignorado pelo Git, nunca versionado. O `sync` só remove o que ele mesmo criou
   (o link ainda aponta para o destino registrado); entrada desconhecida é preservada e reportada, e
   um link repontado no caminho de uma skill declarada falha a execução em vez de ser destruído.
-- **Pi:** não há arquivo gerado. Cada skill desligada para o `pi` vira um padrão `!<nome>` na chave
-  `skills` de `.pi/settings.json`, editado no lugar (o resto do arquivo fica byte a byte como estava)
-  e **versionado**, porque é o que o Pi do checkout lê. O universo que o `sync` gerencia é só o dos
-  padrões `!<nome>` de skill canônica: glob, caminho e padrão de skill que não está no inventário são
-  preservados. Um `+path` que reative uma skill desligada é conflito reportado, com saída `1`.
+- **Pi:** cada skill desligada para o `pi` vira um padrão `!<nome>` na chave `skills` de
+  `.pi/settings.json`, editado no lugar (o resto do arquivo fica byte a byte como estava). O arquivo
+  é **artefato gerado e não versionado**, como `.claude/skills`: a fonte é a distribuição declarada,
+  e ignorá-lo no Git é o que evita dois lugares dizendo quem carrega o quê. O universo que o `sync`
+  gerencia é só o dos padrões `!<nome>` de skill canônica: glob, caminho e padrão de skill que não
+  está no inventário são preservados. Um `+path` que reative uma skill desligada é conflito
+  reportado, com saída `1`.
 - **Uma fonte canônica:** nenhum dos dois é fonte. `.agents/skills` continua sendo o único lugar
   onde skill se define; os artefatos derivam dele e da declaração, e podem ser refeitos a qualquer
   momento com `pnpm skills sync`.
@@ -115,3 +126,11 @@ e fica registrado aqui para não se perder no código:
   `pnpm agents:validate` chama — as regras de skill vivem só no motor, o script bash não as repete —
   e que o pipeline local roda no primeiro grupo do gate, então drift entre a distribuição declarada e
   o disco falha antes do build. Nenhuma das checagens usa rede.
+
+## Por que 0038, e não 0032
+
+A issue #336 pediu "ADR 0032" quando foi escrita, e 0032 era o próximo número livre naquele
+momento. Entre o pedido e a redação, `0032-chat-local-do-claude-relatado-pelo-desktop.md` ocupou
+o número, e 0033 a 0037 vieram no mesmo intervalo: esta decisão entrou como a próxima ADR livre,
+**0038**. O número não muda a decisão — o vínculo com a issue #336 e com os tickets #337–#344 está
+no texto e no PR —, e renumerar uma ADR já mesclada quebraria as referências publicadas.

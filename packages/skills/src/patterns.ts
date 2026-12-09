@@ -1,4 +1,5 @@
-import { basename, normalize, relative, sep } from "node:path";
+import { basename, normalize, relative } from "node:path";
+import { posix } from "./util";
 
 /**
  * Os padrões de `skills` de um settings do Pi, aplicados com a mesma semântica do
@@ -90,10 +91,6 @@ function matchesAnyExactPattern(paths: SkillPaths, pattern: string, baseDir: str
 function normalizeExact(pattern: string): string {
   const withoutDotSlash = pattern.startsWith("./") ? pattern.slice(2) : pattern;
   return posix(normalize(withoutDotSlash));
-}
-
-function posix(path: string): string {
-  return path.split(sep).join("/");
 }
 
 /**
