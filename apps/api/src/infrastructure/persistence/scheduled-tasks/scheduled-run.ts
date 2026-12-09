@@ -1,6 +1,6 @@
 import { MAX_ACTIVE_SCHEDULED_TASKS } from "@repo/contracts";
 import { c, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
-import { parseFallbackCommand, REQUEST_JOBS } from "../../../api-core/requests/request-steps";
+import { parseFallbackCommand, PROFILE_STEP_AGENTS, REQUEST_JOBS } from "../../../api-core/requests/request-steps";
 import {
   nextRunAtAfter, retryAfter, scheduleOf, type StartDueRunResult, type StartRunResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
@@ -18,7 +18,9 @@ import { appendEntry } from "../requests/request-store/request-entries";
  * que o status da tarefa agendada anda com as execucoes dela, fora da tabela de transicoes.
  */
 
-const parentRow = rowDecoder({ name: c.text, description: c.text, projectId: c.text, status: c.oneOf(AGENT_STATUSES) });
+const parentRow = rowDecoder({
+  name: c.text, description: c.text, projectId: c.text, status: c.oneOf(AGENT_STATUSES), data: tasks.columns.data,
+});
 const idRow = rowDecoder({ id: c.text });
 const countRow = rowDecoder({ total: c.integer });
 const dataRow = rowDecoder({ data: tasks.columns.data });
@@ -63,13 +65,16 @@ export const hasOpenRun = (parentId: ReturnType<typeof sql>, extra: ReturnType<t
  */
 export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt = 1): Promise<StartRunResult> {
   const parent = await tx.get(sql`
-    SELECT name, description, project_id AS "projectId", status FROM tasks
+    SELECT name, description, project_id AS "projectId", status, data FROM tasks
     WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL`, parentRow);
   if (!parent) return { outcome: "not_found" };
   const open = await tx.get(sql`SELECT ${taskId} AS id WHERE ${hasOpenRun(sql`${taskId}`)}`, idRow);
   if (open) return { outcome: "open" };
 
   const runId = newOrderedId();
+  // O perfil da tarefa agendada vale para a execucao (ela o leva consigo, mesmo que a tarefa mude depois), e a sessao do pi
+  // mora na tarefa agendada: a execucao diz de quem.
+  const agent = scheduleOf({ kind: "cron", data: parent.data as Record<string, unknown> })?.agent;
   const forced = parseFallbackCommand(parent.description);
   const overLimit = isFinalAgentStatus(parent.status) && (await activeCount(tx, userId)) >= MAX_ACTIVE_SCHEDULED_TASKS;
   await insertAgentTask(tx, {
@@ -78,7 +83,10 @@ export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt
     kind: "cron_run",
     status: startStatusOf("steps"),
     name: parent.name,
-    data: { route: "steps", attempt, ...(forced ? { forceFallback: true } : {}), ...(overLimit ? { overLimit } : {}) },
+    data: {
+      route: "steps", attempt, scheduledTaskId: taskId, ...(agent ? { agent } : {}),
+      ...(forced ? { forceFallback: true } : {}), ...(overLimit ? { overLimit } : {}),
+    },
     project: { projectId: parent.projectId },
   });
   await appendEntry(tx, runId, { kind: "message", role: "user", content: forced ?? parent.description });
@@ -131,6 +139,14 @@ const recordedWrite = (runId: string) => sql`EXISTS (
       WHERE w.task_id = s.id AND w.relation IN ('creates', 'updates', 'deletes')))`;
 
 /**
+ * A execucao `runId` rodou num agente de perfil (pi, ADR 0038): a sessao dele mora na tarefa agendada e mostra o que ele
+ * ja fez, entao uma nova tentativa continua dali em vez de repetir. E o que troca a regra "nao repete depois de agir".
+ */
+const onSession = (runId: string) => sql`EXISTS (
+  SELECT 1 FROM task_task_relation r JOIN tasks s ON s.id = r.to_task_id
+  WHERE r.from_task_id = ${runId} AND r.relation = 'step' AND s.data->>'agent' IN ${sql.in(PROFILE_STEP_AGENTS)})`;
+
+/**
  * Uma execucao terminou (por qualquer caminho, cancelamento incluido): a tarefa agendada volta a aguardar a proxima vez.
  * Com `endedAt`, ela terminou sozinha e pode ganhar uma nova tentativa contada dali; sem ele, a pessoa a cancelou e nao
  * ha nova tentativa. Tambem nao ganha a que passou do teto (`overLimit`), a que comecou antes de o agendamento mudar
@@ -142,7 +158,7 @@ const recordedWrite = (runId: string) => sql`EXISTS (
 export async function settleScheduledTask(tx: Tx, runId: string, endedAt?: Date): Promise<void> {
   const ended = await tx.get(sql`
     SELECT parent.id AS "parentId", ended.status AS "status", coalesce(ended.data->>'attempt', 1) AS "attempt",
-      (coalesce(ended.data->>'mayHaveActed', 0) OR ${recordedWrite(runId)}) AS "acted",
+      ((coalesce(ended.data->>'mayHaveActed', 0) OR ${recordedWrite(runId)}) AND NOT ${onSession(runId)}) AS "acted",
       (coalesce(ended.data->>'overLimit', 0) OR coalesce(ended.data->>'rescheduled', 0)
         OR ended.data->>'errorCode' IS 'forbidden') AS "noRetry"
     FROM task_task_relation r JOIN tasks parent ON parent.id = r.from_task_id JOIN tasks ended ON ended.id = r.to_task_id

@@ -30,7 +30,7 @@ export function applyChangesTool(
       "Só altera um `id` da lista curta ou de uma `query_entities` desta conversa.",
     ].join("\n"),
     input: applyChangesInput,
-    async execute(changes, { owner, task, state, model }) {
+    async execute(changes, { owner, task, state, model, idempotency }) {
       const allowed = allowedOf([]);
       allowEverywhere(allowed, state.knownIds);
       const unknown = [...changes.taskEdits, ...changes.artifactEdits, ...changes.seriesEdits]
@@ -52,21 +52,26 @@ export function applyChangesTool(
       }
       if (prepared.entities.length === 0) return { failed: true, text: NOTHING_TO_WRITE };
 
+      const written = prepared.entities.map((entity) => ({ kind: entity.kind, id: entity.id, operation: entity.operation }));
+      const result = { text: JSON.stringify({ written }), ids: written.map((entity) => entity.id), touched: written, recorded: true };
       await applier.commit(prepared, {
         requestId: task.requestId,
+        // O job fica vivo: a sessao segue depois deste lote, e quem o encerra e o worker, no fim dela.
+        keepJob: true,
         afterWrite: async (tx, { entities, links }) => {
           await store.recordStepEntities(tx, { requestId: task.requestId, stepId: task.stepId, entities });
           // O agente ja disse a que tarefa cada artefato pertence: a ligacao nasce com o lote.
           for (const link of links) {
             await store.markFinalized(tx, { kind: "artifact", id: link.from.id, stepId: task.stepId }, [link]);
           }
+          // O resultado da chamada nasce com o lote: a repeticao dela, depois de uma queda, o devolve sem gravar de novo.
+          await idempotency.record(tx, result);
         },
       });
 
-      const written = prepared.entities.map((entity) => ({ kind: entity.kind, id: entity.id, operation: entity.operation }));
       state.touch(written);
       for (const entity of written) state.knownIds.add(entity.id);
-      return { text: JSON.stringify({ written }), ids: written.map((entity) => entity.id) };
+      return result;
     },
   };
 }

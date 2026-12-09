@@ -1,5 +1,5 @@
-import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule, type UpdateScheduledTaskInput } from "@repo/contracts";
-import { scheduleSchema } from "@repo/contracts/schemas";
+import { SCHEDULED_RUN_MAX_ATTEMPTS, type AgentProfileName, type Schedule, type UpdateScheduledTaskInput } from "@repo/contracts";
+import { agentProfileSchema, scheduleSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
 import { isScheduledTaskKind, isSuccessAgentStatus } from "../../domain/agent-status";
 import { InvalidInputError } from "../agent/errors/agent.errors";
@@ -14,6 +14,8 @@ import type { TurnRef } from "../requests/request-store";
 /** O que `data` guarda da tarefa agendada. */
 export interface ScheduledTaskData {
   schedule: Schedule;
+  /** O perfil de agente que executa a tarefa direto, sem o roteador (ADR 0038); ausente, a execucao passa pelo JEV. */
+  agent?: AgentProfileName;
   /** Instante ISO 8601; ausente quando nao ha mais vez nenhuma. */
   nextRunAt?: string;
   /** A nova tentativa que espera a vez dela. */
@@ -158,8 +160,10 @@ export function scheduleOf(task: Pick<Task, "kind" | "data">): ScheduledTaskData
   const schedule = scheduleSchema.safeParse(task.data.schedule);
   if (!schedule.success) return undefined;
   const { nextRunAt, retry } = task.data;
+  const agent = agentProfileSchema.safeParse(task.data.agent);
   return {
     schedule: schedule.data,
+    ...(agent.success ? { agent: agent.data } : {}),
     ...(typeof nextRunAt === "string" ? { nextRunAt } : {}),
     ...(isRetry(retry) ? { retry } : {}),
   };

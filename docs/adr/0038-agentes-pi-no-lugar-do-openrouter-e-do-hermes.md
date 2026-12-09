@@ -168,3 +168,55 @@ O leitor sempre existe (a ponte desligada só deixa o banco vazio). O teste do c
 - Android: a tela de pareamento é só do web (`docs/mobile-parity.md`). O celular não lê o QR dele mesmo; o aviso de queda
   chega ao Android como tarefa com lembrete. Um código de pareamento (`requestPairingCode`) é o seguimento possível.
 - Ligar em produção exige parear uma vez pelo app; nada disso foi feito com um WhatsApp real neste ticket.
+
+## Tarefas longas, retomada e perfil na tarefa agendada (ticket #328)
+
+Altera a [ADR 0036](./0036-tarefa-agendada-e-execucao-agendada.md) e a regra do Hermes "não repete depois de agir", só para a execução que roda
+num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
+
+### Decisão
+
+1. **A tarefa agendada aponta para um perfil** (campo opcional `agent`, em `data` da tarefa agendada). A criação e a edição por
+   inteiro o aceitam (a edição que não o manda o apaga; a de só o agendamento o mantém), o detalhe o devolve, e o MCP
+   `create_scheduled_task` o repassa. Só vale um perfil que o ambiente roda: um perfil que ainda não é passo
+   (`PROFILE_STEP_AGENTS`) ou o Hermes no lugar (`AGENT_RUNTIME=hermes`) recusam na criação (400). A execução leva o `agent` e
+   o id da tarefa agendada (`scheduledTaskId`) para o seu próprio `data`: o que muda na tarefa depois não muda a execução em
+   curso.
+2. **A execução com `agent` não consulta o JEV**: o despacho cria direto o passo do perfil (com a lista curta), antes até do
+   `fallback:` da instrução. Se o ambiente deixou de rodar o perfil depois da criação, a execução falha como `unavailable`; ela
+   nunca cai no despacho de sempre.
+3. **A sessão do pi mora na tarefa agendada** (entradas `session`, ADR 0038 acima): `task.id` do executor é a tarefa agendada
+   quando o pedido é uma execução (`scheduledTaskId`), a conversa nos demais casos. A execução de hoje vê o que a de ontem fez.
+4. **Lease.** O job do passo já renovava o lease (heartbeat da `JobsService`, a cada um terço dele). O que o impedia era o
+   lote de `apply_changes`: o `EntityBatchWriter` encerrava o job na mesma transação (`completeCurrentJob`), e o heartbeat
+   seguinte, sem job `running`, abortava a sessão. O lote da ferramenta agora não encerra o job (`EntityBatch.keepJob`); quem o
+   encerra é a `JobsService`, quando o worker termina o passo.
+5. **Tetos de tempo por perfil.** O frontmatter ganha `scheduledTimeoutMs` (opcional; sem ele vale o `timeoutMs`). O turno de
+   chat usa `timeoutMs` (150 s no `entidades`); a execução agendada, `scheduledTimeoutMs` (30 min nos perfis `email` e
+   `whatsapp`, que os tickets deles declaram). Passou do teto, a sessão é abortada e o passo falha com `agent_timeout`.
+6. **Retomada.** O job que volta da fila (o worker morreu e o lease venceu) acha o passo já `running`: o worker marca
+   `resume` e manda um prompt de continuação (o que já foi feito está na sessão; não repita; o pedido original vai junto, caso
+   a primeira mensagem não tenha chegado a ser guardada). O teto da retomada desconta o que a anterior gastou desde o início do
+   passo. Isto substitui "não repete depois de agir": para a execução num perfil, `acted` não bloqueia mais a nova tentativa da
+   tarefa agendada (`settleScheduledTask`), porque a sessão mostra ao agente o que já foi gravado.
+7. **Chave de idempotência.** Toda ferramenta de escrita (`writes: true`) tem uma chave derivada do **passo** e do id da chamada
+   do pi (`toolCallKey`: `<passoId>:<toolCallId>`). A sessão atravessa execuções e turnos, então a chave não é da sessão: o id
+   de uma chamada só vale dentro da execução em que o pi o deu. O resultado da chamada que gravou fica no livro
+   (`AgentToolLedger`, uma entrada `result` do passo com `type: "tool_call"`, sem migração), escrita **na mesma transação** da
+   escrita (`context.idempotency.record(tx, ...)` no `afterWrite`). O executor consulta o livro antes de chamar a ferramenta: a
+   repetição devolve o mesmo resultado e não grava. A ferramenta que não grava na mesma transação tem o resultado gravado a
+   parte pelo executor.
+8. **A chamada que ficou sem resultado na sessão.** Sem o resultado, o pi o trataria como "No result provided" e o modelo
+   poderia pedir a escrita de novo com outro id, que a chave não reconhece. Por isso, na retomada, o executor repete antes do
+   prompt a última chamada pendente da sessão com o id e os argumentos originais: a que já gravou volta do livro, a que não
+   chegou a gravar grava agora, e o resultado entra na sessão. É o que fecha o caso "o worker caiu entre gravar e guardar".
+
+### Consequências
+
+- Uma execução agendada que estoura o teto sem agir é tentada de novo (até 4 vezes, `SCHEDULED_RUN_MAX_ATTEMPTS`), cada vez
+  com o teto cheio e a mesma sessão. Se isso pesar com 30 min por tentativa, o `agent_timeout` pode sair das tentativas.
+- O modelo que repete uma escrita com outro id, sem ter visto o resultado, não é impedido pela chave. O prompt de continuação
+  manda conferir com `query_entities`, e o passo 8 evita o caso comum (a chamada interrompida).
+- A sessão da tarefa agendada só cresce; a compactação do pi (ligada) a segura. Excluir a tarefa agendada leva a sessão.
+- Android: o campo `agent` na criação e no detalhe da tarefa agendada não tem tela ainda (ticket de interface do web e do
+  Android); o campo é opcional e ignorado pelos clientes de hoje.
