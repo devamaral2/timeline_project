@@ -84,6 +84,21 @@ describe("SqliteRequestStore", () => {
     expect(other.created).toBe(true);
   });
 
+  test("um passo de perfil grava o perfil no pedido quando nasce, e um passo dos agentes de uma chamada so nao grava nada", async () => {
+    const { requestId } = await start();
+    const dataOf = async () => (await rows<{ data: Record<string, unknown> }>("SELECT data FROM tasks WHERE id = $1", [requestId]))[0]?.data;
+
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "many" }]);
+    expect((await dataOf())?.agent ?? null).toBeNull();
+
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "entidades", expected: "many" }]);
+    expect(await dataOf()).toMatchObject({ agent: "entidades" });
+
+    // O proximo turno sem perfil limpa o perfil do anterior.
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "many" }]);
+    expect((await dataOf())?.agent ?? null).toBeNull();
+  });
+
   test("os passos sao tarefas `step` ligados ao pedido por `step`, com o insumo numa entrada e um job por passo", async () => {
     const { requestId } = await start();
     const [first, second] = [newOrderedId(), newOrderedId()];

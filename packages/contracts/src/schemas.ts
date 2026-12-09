@@ -364,6 +364,8 @@ export const updateScheduledTaskInputSchema = z.union([
   createScheduledTaskInputSchema.pick({ schedule: true }),
 ]);
 
+const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
+
 const taskCardShape = {
   id: z.string(), actor: taskActorSchema, kind: taskKindSchema, status: taskStatusSchema.optional(), priority: taskPrioritySchema,
   name: z.string(), description: z.string(), project: projectSchema, situation: taskSituationSchema.optional(), location: z.string().optional(), startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
@@ -372,6 +374,7 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   model: modelSelectionSchema.optional(),
   hermes: z.literal(true).optional(),
+  agent: agentProfileSchema.optional(),
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
   attempt: z.number().int().min(1).optional(),
@@ -736,7 +739,6 @@ const requestEntitySchema = z.object({
   operation: z.enum(["create", "update", "delete"]),
   linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
 }).strict();
-const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
 const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
 
