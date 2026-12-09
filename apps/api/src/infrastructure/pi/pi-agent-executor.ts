@@ -4,10 +4,11 @@ import {
   type AgentExecutor, type AgentFailureCode, type AgentRunInput, type AgentRunResult, type AgentTraceEvent, type AgentUsage,
   emptyUsage,
 } from "../../api-core/agents/agent-executor";
-import { loadAgentSkill, type AgentProfile } from "../../api-core/agents/agent-profile";
+import { loadAgentSkill, profileAllows, type AgentProfile } from "../../api-core/agents/agent-profile";
 import type { AgentSessionStore, SessionEntryData } from "../../api-core/agents/agent-session-store";
 import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/agents/agent-tool";
 import { InMemoryAgentToolLedger, toolCallKey, type AgentToolLedger } from "../../api-core/agents/agent-tool-ledger";
+import { jobContext } from "../jobs/job-context";
 import {
   loadPiSdk, type PiAgentSession, type PiFileEntries, type PiModel, type PiModelRuntime, type PiSdk, type PiSessionEvent,
   type PiToolDefinition,
@@ -23,10 +24,14 @@ export interface PiAgentExecutorDeps {
   catalog: ToolCatalog;
   /** O livro das chamadas de escrita: a repeticao de uma chamada que ja gravou devolve o resultado de antes. Padrao: em memoria. */
   ledger?: AgentToolLedger;
+  /** `AGENT_OWNER_USER_ID`: so o dono tem as ferramentas `ownerOnly`; as outras pessoas nascem sem elas. */
+  ownerUserId?: string;
   /** A chave de cada provedor. Sem a do provedor escolhido, a execucao falha como indisponivel. */
   keys: Partial<Record<ModelProvider, string>>;
   /** O texto de uma skill do perfil; padrao: o `SKILL.md` ao lado dos perfis. */
   skillText?: (skill: string) => string;
+  /** Quando o pi resume o comeco da conversa (tokens); padrao do pi. Os testes baixam para ver a compactacao. */
+  compaction?: { reserveTokens: number; keepRecentTokens: number };
   loadSdk?: () => Promise<PiSdk>;
   /** Registra provedores a mais no runtime de modelos antes da primeira execucao: e por onde os testes entram. */
   configureRuntime?: (runtime: PiModelRuntime, sdk: PiSdk) => void | Promise<void>;
@@ -87,7 +92,8 @@ export class PiAgentExecutor implements AgentExecutor {
     const model = resolveModel(runtime, selection);
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
 
-    const tools = this.deps.catalog.select(profile.tools);
+    const isOwner = profileAllows({ users: "owner" }, owner.userId, this.deps.ownerUserId);
+    const tools = this.deps.catalog.select(profile.tools).filter((tool) => !tool.ownerOnly || isOwner);
     const stored = input.ephemeral ? [] : await this.deps.sessions.load(task.id);
     // Uma sessao por conversa: o que uma consulta de um turno anterior mostrou ainda vale como alvo neste.
     const state = new AgentRunState([...(input.knownIds ?? []), ...idsSeenIn(stored)]);
@@ -111,7 +117,7 @@ export class PiAgentExecutor implements AgentExecutor {
       tools: tools.map((tool) => tool.name),
       customTools: definitions,
       sessionManager,
-      settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true }, retry: { enabled: false } } as never),
+      settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true, ...this.deps.compaction }, retry: { enabled: false } } as never),
     });
 
     let ceiling: { code: AgentFailureCode; message: string } | undefined;
@@ -253,7 +259,9 @@ export class PiAgentExecutor implements AgentExecutor {
           for (const id of prior.ids) context.state.knownIds.add(id);
           return { content: [{ type: "text" as const, text: prior.text }], details: { ids: prior.ids } };
         }
-        const result = await tool.execute(parsed.data, {
+        // Um lote gravado nao fecha o job: o agente grava varios por execucao e o job fecha quando o passo termina.
+        const job = jobContext.getStore();
+        const run = () => tool.execute(parsed.data, {
           ...context, toolCallId, signal: signal ?? context.signal,
           idempotency: {
             key,
@@ -262,11 +270,14 @@ export class PiAgentExecutor implements AgentExecutor {
             }),
           },
         });
+        const result = await (job ? jobContext.run({ ...job, keepOpen: true }, run) : run());
         if (result.failed) throw new Error(result.text);
         // A ferramenta que nao gravou o resultado na propria transacao tem o dele gravado aqui, a parte.
         if (tool.writes && !result.recorded) {
           await ledger.record(undefined, stepId, key, { text: result.text, ids: result.ids ?? [], touched: result.touched ?? [] });
         }
+        // O que a ferramenta mostrou ao agente vale como alvo de uma alteracao no resto da sessao.
+        for (const id of result.ids ?? []) context.state.knownIds.add(id);
         return { content: [{ type: "text" as const, text: result.text }], details: { ids: result.ids ?? [] } };
       },
     } as unknown as PiToolDefinition;

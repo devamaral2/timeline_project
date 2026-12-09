@@ -1,4 +1,5 @@
 import type { AgentProfileName } from "@repo/contracts";
+import { isScheduledRunKind } from "../../domain/agent-status";
 import type { ProjectQuery } from "../../domain/ports";
 import type { AgentExecutor, AgentRunResult } from "../agents/agent-executor";
 import { profileAllows, type AgentProfile } from "../agents/agent-profile";
@@ -84,7 +85,11 @@ export class RequestProfileWorker {
         profile,
         owner: { userId: request.userId },
         // A sessao mora na conversa; na execucao agendada, na tarefa agendada: a de hoje ve o que a de ontem fez.
-        task: { id: request.scheduledTaskId ?? request.id, requestId: request.id, stepId: step.id, now },
+        task: {
+          id: request.scheduledTaskId ?? request.id, requestId: request.id, stepId: step.id, now,
+          ...(request.turnId ? { turnId: request.turnId } : {}),
+          ...(isScheduledRunKind(request.kind) ? { scheduledRun: true } : {}),
+        },
         prompt: resume ? continuationPrompt(prompt, profile) : prompt,
         resume,
         ...(request.model ? { selection: request.model } : {}),
@@ -92,8 +97,10 @@ export class RequestProfileWorker {
         knownIds: candidates.map((candidate) => candidate.id),
         signal,
         onTrace: (event) => {
-          if (event.type !== "thinking") return;
-          void store.recordThought(step.id, { text: event.text, at: new Date().toISOString() }).catch(() => {});
+          const at = new Date().toISOString();
+          if (event.type === "thinking") void store.recordThought(step.id, { text: event.text, at }).catch(() => {});
+          else if (event.type === "tool_end") void store.recordStepEvent(step.id, { type: "tool", tool: event.tool, failed: event.failed, at }).catch(() => {});
+          else if (event.type === "compaction") void store.recordStepEvent(step.id, { type: "compaction", at }).catch(() => {});
         },
       });
       timings.total = Math.round(performance.now() - started);

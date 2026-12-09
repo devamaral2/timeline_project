@@ -343,6 +343,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
       ...(options.pi ? { pi: options.pi } : {}),
+      agenda: {
+        getTask, getArtifact, getRecurrence, listAgendaTasks, listTrackedTasks, listArtifacts, listRecurrences, listProjects,
+        searchPlaces, saveWorkout, saveSleepNight, saveWhatsAppSummary, createScheduledTask,
+      },
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e

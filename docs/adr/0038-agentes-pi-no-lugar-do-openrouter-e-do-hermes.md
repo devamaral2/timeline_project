@@ -288,3 +288,45 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 - O `food-edit` continua usando o agente estruturado de edição (`food_edit`) para decidir o que muda; só a reestimativa passa
   pelo perfil.
 - Fica pendente: a medição do `meal` (item 3) e a primeira chamada real ao Tavily (item 5).
+
+## Agente geral no lugar do Hermes (ticket #324)
+
+### Decisão
+
+1. **Perfil `geral`** (`api-core/agents/profiles/geral.md`, `users: all`): o que o Hermes fazia, como um passo do pedido.
+   A rota do pedido continua `steps`; o agente do passo (e o campo `agent` do DTO) é `geral`. Não há valor novo de rota
+   nem migração. O fallback do JEV (nenhum `yes`, incerteza, mais de um `yes`, JEV fora), o prefixo `fallback:`, o `/hermes`
+   (`POST /api/requests/hermes`) e a tarefa de agente vão a esse passo (`RequestDispatcher` com `generalProfile`;
+   `startHermes` entra por `forceFallback`). A conversa continua uma só: o histórico é o da sessão do pi, então o
+   `geral` enxerga e altera o que o `entidades` fez no turno anterior, e o contrário.
+2. **Ferramentas do `geral`**: `query_entities` e `apply_changes` (as do #322, com prévia no turno), a leitura ampla
+   (`get_task`, `get_artifact`, `get_recurrence`, `list_agenda_tasks`, `list_tracked_tasks`, `list_artifacts`,
+   `list_recurrences`, `list_projects`, `search_places`: `agenda-read.tools.ts`), as escritas próprias que ligam o que
+   gravam ao passo (`save_workout`, `save_sleep_night`, `save_whatsapp_summary`, `create_scheduled_task`: `agenda-writes.tools.ts`),
+   as da conversa (`set_conversation_project`, `send_conversation_to_review`) e os arquivos de perfil e de skill
+   (`read_agent_file`, `write_agent_file`). Tudo chama os mesmos casos de uso das rotas HTTP, com a identidade do dono do
+   pedido; `server/agenda-ports.ts` liga as ferramentas a eles.
+3. **Só o dono**: `AgentTool.ownerOnly` e `PiAgentExecutor({ ownerUserId })` (`AGENT_OWNER_USER_ID`). As ferramentas de
+   arquivo só entram na sessão do dono, e só leem e gravam `hermes/agents/*.md` e `hermes/skills/<skill>/SKILL.md` (o
+   texto anterior vai para backup). O pedido de alteração de skill (`request-agent-file-edit`) vira um turno do `geral`.
+4. **Um lote não fecha o job**: o agente grava vários lotes por execução, então `completeCurrentJob` só confere o lease
+   quando a ferramenta roda (`keepOpen`); o job fecha quando o passo termina.
+5. **Rastro**: cada ferramenta que terminou e cada compactação do histórico viram entradas `trace` do passo
+   (`StepEvent`, `RequestStore.recordStepEvent`) e aparecem na aba "Processo" como entradas `tool`.
+6. **Skill `registro-na-agenda`**: o formato do `apply_changes`, copiado do `entidades` sem a regra de nunca perguntar (o
+   `geral` pode perguntar). Duplicação deliberada para não mexer no `entidades`; um seguimento pode extraí-la para um só
+   arquivo.
+
+### Interface para os tickets #325, #330 e #333
+
+- `AgentTool.ownerOnly` + `PiAgentExecutor({ ownerUserId })`: ferramentas só do dono.
+- `AgendaReaders`/`AgendaWriters` (`agenda-read.tools.ts`, `agenda-writes.tools.ts`), `agendaReaders(use)`/`agendaWriters(use)`
+  e `AgendaUseCases` (`server/agenda-ports.ts`); `AgentTask.turnId` e `AgentTask.scheduledRun` (uma execução agendada
+  não cria outra tarefa agendada).
+- `PROFILE_STEP_AGENTS` inclui `geral`; o #325 reaproveita o perfil com `request.model`.
+- O #328 é dono de idempotência por chamada, retomada e lease; `web_search`/`fetch_page` (#323) já estão no perfil `geral`.
+
+### Consequências
+
+- Um rodízio `save_*` repetido (retry do job) grava de novo: a idempotência por chamada é do #328.
+- Fora do dono, o `geral` não edita perfis nem skills; o pedido de alteração de skill de outra pessoa responde que não pode.
