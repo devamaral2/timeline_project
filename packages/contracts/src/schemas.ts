@@ -371,8 +371,6 @@ export const updateScheduledTaskInputSchema = z.union([
   createScheduledTaskInputSchema.pick({ schedule: true }),
 ]);
 
-const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
-
 const taskCardShape = {
   id: z.string(), actor: taskActorSchema, kind: taskKindSchema, status: taskStatusSchema.optional(), priority: taskPrioritySchema,
   name: z.string(), description: z.string(), project: projectSchema, situation: taskSituationSchema.optional(), location: z.string().optional(), startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),

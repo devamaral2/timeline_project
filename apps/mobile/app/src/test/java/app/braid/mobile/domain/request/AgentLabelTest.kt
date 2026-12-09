@@ -23,9 +23,25 @@ class AgentLabelTest {
     fun `the label of every case matches the web's`() {
         assertEquals(10, cases.size)
         for (case in cases) {
-            val agent = case.getValue("agent").takeUnless { it is JsonNull }?.jsonPrimitive?.content
-            val route = case.getValue("route").takeUnless { it is JsonNull }?.jsonPrimitive?.content?.let(RequestRoute::fromCode)
-            val expected = case.getValue("label").takeUnless { it is JsonNull }?.jsonPrimitive?.content
+            val agent =
+                case
+                    .getValue("agent")
+                    .takeUnless { it is JsonNull }
+                    ?.jsonPrimitive
+                    ?.content
+            val route =
+                case
+                    .getValue("route")
+                    .takeUnless { it is JsonNull }
+                    ?.jsonPrimitive
+                    ?.content
+                    ?.let(RequestRoute::fromCode)
+            val expected =
+                case
+                    .getValue("label")
+                    .takeUnless { it is JsonNull }
+                    ?.jsonPrimitive
+                    ?.content
 
             assertEquals("$agent/$route", expected, agentLabel(agent, route))
         }
@@ -52,8 +68,12 @@ class AgentLabelTest {
         val turns = (raw.getValue("turns") as JsonArray).map { JsonObject(it.jsonObject + ("agent" to JsonPrimitive("agente-novo"))) }
         val request =
             BraidJson
-                .decodeFromJsonElement(RequestDto.serializer(), JsonObject(raw + ("agent" to JsonPrimitive("agente-novo")) + ("turns" to JsonArray(turns))))
-                .toDomain()
+                .decodeFromJsonElement(
+                    RequestDto.serializer(),
+                    JsonObject(
+                        raw + ("agent" to JsonPrimitive("agente-novo")) + ("turns" to JsonArray(turns)),
+                    ),
+                ).toDomain()
 
         assertEquals("agente-novo", request.agent)
         assertEquals(listOf("agente-novo"), agentLabelsOf(request.turns))

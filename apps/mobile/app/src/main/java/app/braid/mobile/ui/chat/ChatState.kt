@@ -11,10 +11,10 @@ import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
-import app.braid.mobile.domain.request.agentLabel
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.agentLabel
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 
