@@ -266,11 +266,11 @@ function piFindings(cwd: string, distribution: Distribution | null): Finding[] {
 }
 
 function isDirectory(state: EntryState): boolean {
-  return state.kind === "other" && state.detail === "diretório";
+  return state.kind === "other" && state.type === "directory";
 }
 
 function isFile(state: EntryState): boolean {
-  return state.kind === "other" && state.detail === "arquivo";
+  return state.kind === "other" && state.type === "file";
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {

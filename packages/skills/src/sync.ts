@@ -50,6 +50,13 @@ export const SYNC_REPORT_VERSION = 2;
 export const SYNC_MANIFEST = ".skills-sync.json";
 export const SYNC_MANIFEST_FILE = `${SYNC_DIRECTORY}/${SYNC_MANIFEST}`;
 export const SYNC_LINK_PREFIX = "../../.agents/skills";
+
+/** A mensagem legível de cada tipo de entrada do caminho (o `type` é quem decide). */
+const ENTRY_LABEL: Record<EntryType, string> = {
+  directory: "diretório",
+  file: "arquivo",
+  special: "entrada especial",
+};
 export const SYNC_MANIFEST_COMMENT =
   "Manifesto dos links gerados por `pnpm skills sync`: só o que está em `links` foi criado pela ferramenta e pode ser removido por ela; qualquer outra entrada de .claude/skills é preservada.";
 
@@ -172,10 +179,12 @@ export function serializeSyncManifest(manifest: SyncManifest): string {
   )}\n`;
 }
 
+export type EntryType = "directory" | "file" | "special";
+
 export type EntryState =
   | { kind: "absent" }
   | { kind: "link"; target: string }
-  | { kind: "other"; detail: string };
+  | { kind: "other"; type: EntryType; detail: string };
 
 /** O que existe no caminho: nada, um link (com o destino literal) ou outra coisa. */
 export function describeEntry(path: string): EntryState {
@@ -191,7 +200,8 @@ export function describeEntry(path: string): EntryState {
   if (stats.isSymbolicLink()) {
     return { kind: "link", target: readlinkSync(path) };
   }
-  return { kind: "other", detail: kindOf(stats) };
+  const type = entryType(stats);
+  return { kind: "other", type, detail: ENTRY_LABEL[type] };
 }
 
 /**
@@ -418,7 +428,7 @@ function assertRealSettingsFile(path: string): void {
       `${PI_PROJECT_SETTINGS} não é um arquivo de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`,
     );
   }
-  if (state.kind === "other" && state.detail !== "arquivo") {
+  if (state.kind === "other" && state.type !== "file") {
     throw new Error(
       `${PI_PROJECT_SETTINGS} existe e não é um arquivo: é ${state.detail}; apague e rode o comando de novo`,
     );
@@ -439,9 +449,9 @@ function assertRealDirectory(path: string, label: string): void {
       `${label} não é um diretório de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`,
     );
   }
-  if (state.detail !== "diretório") {
+  if (state.kind !== "other" || state.type !== "directory") {
     throw new Error(
-      `${label} existe e não é um diretório: é ${state.detail}; apague e rode o comando de novo`,
+      `${label} existe e não é um diretório: é ${state.kind === "other" ? state.detail : "link"}; apague e rode o comando de novo`,
     );
   }
 }
@@ -501,13 +511,18 @@ function existingManifestText(cwd: string): string {
 }
 
 export function kindOf(stats: Stats): string {
+  return ENTRY_LABEL[entryType(stats)];
+}
+
+/** O tipo da entrada: é por ele que quem decide, nunca pela mensagem localizada. */
+function entryType(stats: Stats): EntryType {
   if (stats.isDirectory()) {
-    return "diretório";
+    return "directory";
   }
   if (stats.isFile()) {
-    return "arquivo";
+    return "file";
   }
-  return "entrada especial";
+  return "special";
 }
 
 function parseManifest(raw: unknown): SyncManifest {

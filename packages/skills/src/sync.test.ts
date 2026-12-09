@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCli } from "./cli";
+import { describeEntry } from "./sync";
 
 let repo: string;
 
@@ -452,5 +453,26 @@ describe("skills sync: simulação e contrato", () => {
       (skill: { reasons: { code: string }[] }) => skill.reasons.map((reason) => reason.code),
     );
     expect(codes).not.toContain("fora-de-sincronia");
+  });
+});
+
+describe("describeEntry", () => {
+  it("diz o tipo da entrada, que é o que quem decide usa — nunca a mensagem localizada", () => {
+    mkdirSync(join(repo, "diretorio"), { recursive: true });
+    writeFileSync(join(repo, "arquivo"), "x\n");
+    symlinkSync("arquivo", join(repo, "link"));
+
+    expect(describeEntry(join(repo, "ausente"))).toEqual({ kind: "absent" });
+    expect(describeEntry(join(repo, "link"))).toEqual({ kind: "link", target: "arquivo" });
+    expect(describeEntry(join(repo, "diretorio"))).toEqual({
+      kind: "other",
+      type: "directory",
+      detail: "diretório",
+    });
+    expect(describeEntry(join(repo, "arquivo"))).toEqual({
+      kind: "other",
+      type: "file",
+      detail: "arquivo",
+    });
   });
 });
