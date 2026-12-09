@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGENT_PROFILE_NAMES } from "./agent/agent-profile-names";
 import { acceptsSituation } from "./tasks/agent-status-groups";
 
 /**
@@ -351,7 +352,7 @@ export const scheduleSchema = z.object({
 }).strict();
 
 /** Os perfis de agente (`AgentProfileName`). */
-export const agentProfileSchema = z.enum(["entidades", "refeicoes", "email", "whatsapp", "geral"]);
+export const agentProfileSchema = z.enum(AGENT_PROFILE_NAMES);
 
 /** `GET /api/requests/agents` (`AgentOptionsDto`). */
 export const agentOptionsSchema = z.object({

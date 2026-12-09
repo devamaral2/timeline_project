@@ -5,10 +5,6 @@ date: 2026-12-08
 
 # Agentes pi no lugar do OpenRouter e do Hermes
 
-> Este arquivo reúne as decisões da substituição dos agentes (spec #321). O título é provisório. Cada ticket acrescenta a
-> sua seção; já estão aqui a do executor, dos perfis e da sessão (ticket #322, o primeiro agente: `entidades`) e a da
-> ponte do WhatsApp (ticket #332). Quem juntar as seções, confira antes se outro ticket já criou o arquivo.
-
 ## Executor, perfis e sessão (ticket #322)
 
 Troca o OpenRouter estruturado e o Hermes pelo pi embutido na API (spec #321; este é o primeiro agente, #322). O que
@@ -73,7 +69,7 @@ aplicação.
    idas do `entidades` é **6, provisório**: ainda não foi medido com frases reais (precisa de chaves e do modelo de
    verdade). Os testes automáticos usam o provedor roteirizado do pi; o número se confirma na primeira rodada com o modelo.
 9. **`AGENT_RUNTIME=pi|hermes`** escolhe o caminho. Sem valor, `pi` só com `NODE_ENV=development` (o `pnpm dev` e as
-   worktrees) e `hermes` no resto (produção e testes), até a virada. Com `hermes`, nada muda: os pedidos `query` e `write` seguem para os agentes `query` e `entity`.
+   worktrees) e `hermes` no resto (produção e testes), até a virada. Com `hermes`, o despacho não muda: os pedidos `query` e `write` seguem para os agentes `query` e `entity` e o resto, para o Hermes. A única exceção é o modo modelo, que roda no `geral` em qualquer runtime (ticket #325).
 
 ### Alternativas rejeitadas
 
@@ -162,9 +158,7 @@ O leitor sempre existe (a ponte desligada só deixa o banco vazio). O teste do c
 
 - Risco de banimento: a Baileys é um protocolo não oficial. A ponte lê e nunca envia, o que reduz o risco e não o elimina.
 - O limite de memória da API (768Mi) pode ficar apertado com a Baileys; observe antes de ligar em produção.
-- A migração `0019_ponte_do_whatsapp.sql` e a variável `AGENT_OWNER_USER_ID` podem colidir com as de outros tickets da
-  spec #321 (variáveis do #324): renumere e junte ao integrar. A do ticket #322 (entradas `session`) já ficou em
-  `0020_entrada_de_sessao.sql`.
+- A migração é `0019_ponte_do_whatsapp.sql`; a das entradas `session` (ticket #322) é `0020_entrada_de_sessao.sql`.
 - Android: a tela de pareamento é só do web (`docs/mobile-parity.md`). O celular não lê o QR dele mesmo; o aviso de queda
   chega ao Android como tarefa com lembrete. Um código de pareamento (`requestPairingCode`) é o seguimento possível.
 - Ligar em produção exige parear uma vez pelo app; nada disso foi feito com um WhatsApp real neste ticket.
@@ -187,10 +181,11 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
    nunca cai no despacho de sempre.
 3. **A sessão do pi mora na tarefa agendada** (entradas `session`, ADR 0038 acima): `task.id` do executor é a tarefa agendada
    quando o pedido é uma execução (`scheduledTaskId`), a conversa nos demais casos. A execução de hoje vê o que a de ontem fez.
-4. **Lease.** O job do passo já renovava o lease (heartbeat da `JobsService`, a cada um terço dele). O que o impedia era o
-   lote de `apply_changes`: o `EntityBatchWriter` encerrava o job na mesma transação (`completeCurrentJob`), e o heartbeat
-   seguinte, sem job `running`, abortava a sessão. O lote da ferramenta agora não encerra o job (`EntityBatch.keepJob`); quem o
-   encerra é a `JobsService`, quando o worker termina o passo.
+4. **Lease e dono do job.** O job do passo renova o lease (heartbeat da `JobsService`, a cada um terço dele). O lote de
+   `apply_changes` encerra o job na mesma transação (`completeCurrentJob`), como sempre; o que muda é quem checa: as
+   ferramentas de escrita só gravam enquanto o job ainda é do worker (`holdsCurrentJob`), e o executor, depois da sessão,
+   confere o mesmo. Perdido o lease (outro worker pegou o job), a sessão é abortada, nada mais é gravado e o executor lança
+   `RetryableJobError`: o job volta à fila e a retomada (item 6) segue dali, sem passo vermelho nem resposta duplicada.
 5. **Tetos de tempo por perfil.** O frontmatter ganha `scheduledTimeoutMs` (opcional; sem ele vale o `timeoutMs`). O turno de
    chat usa `timeoutMs` (150 s no `entidades`); a execução agendada, `scheduledTimeoutMs` (30 min nos perfis `email` e
    `whatsapp`, que os tickets deles declaram). Passou do teto, a sessão é abortada e o passo falha com `agent_timeout`.
@@ -237,8 +232,7 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
    `refeicoes` tem as ferramentas das duas; qualquer outro `yes` junto com ele (`config`, `schedule`, conversa) deixa o
    destino em dúvida e o pedido vai ao Hermes. Um `meal` abaixo do limiar nunca é o destino.
 3. **Limiar: continua 0,7, medição pendente.** O ticket pede medir a pergunta nova com frases reais antes de fixar o
-   limiar. Esta worktree não tem `JEV_API_KEY` (o `.env.local` vem do 1Password e a conta de serviço do agente não enxerga o
-   cofre), então nenhuma frase foi enviada ao JEV. O 0,7 é o de hoje, medido na ADR 0020 para as outras perguntas; **vale só
+   limiar. A pergunta foi escrita sem `JEV_API_KEY` à mão, então nenhuma frase foi enviada ao JEV. O 0,7 é o de hoje, medido na ADR 0020 para as outras perguntas; **vale só
    até alguém rodar o conjunto de frases com a chave** (≈30 frases: refeições, perguntas de calorias e receita, e frases
    que não são de comida, como "almoço com a Ana às 12h30", "corri 5km", "todo dia me manda uma receita"), e anotar aqui o
    `yes` errado mais forte e o `yes` certo mais fraco.
@@ -254,10 +248,9 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 5. **Provedor de busca: Tavily** (`infrastructure/web-search/tavily-web-search.ts`; chave `TAVILY_API_KEY`, opcional em
    `config/env.ts` e no `.env.example`). Escolhido pela simplicidade: uma chamada HTTP com a chave no cabeçalho
    (`POST /search`, resultados com título, endereço e trecho) e `POST /extract` com `format: markdown`, que devolve a
-   página já em markdown. Isso evita uma dependência de HTML para markdown (um conflito de lockfile certo com os tickets
-   paralelos) e faz a leitura da página do lado do provedor, sem tocar a rede deste servidor (sem DNS para validar nem
+   página já em markdown. Isso evita uma dependência de HTML para markdown e faz a leitura da página do lado do provedor, sem tocar a rede deste servidor (sem DNS para validar nem
    redirecionamento para seguir: o SSRF contra a rede interna fica fora do alcance). A validação do endereço roda antes de
-   sair daqui, como defesa em profundidade. **Nenhuma chave existia nesta worktree: o adaptador foi escrito pela
+   sair daqui, como defesa em profundidade. **O adaptador foi escrito sem chave, pela
    documentação do Tavily e testado só com um `fetch` falso; ainda não falou com o serviço de verdade.**
    Para ligar: criar o campo `TAVILY_API_KEY` no item `env.local` do cofre `lifecomposure` e só então acrescentar a linha
    em `env.tmpl` (`op inject` falha numa referência que não existe).
@@ -390,8 +383,11 @@ modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
 
 ### Consequências
 
-- Com `AGENT_RUNTIME=hermes` (o padrão de produção até o #334) não há `geral`: o modo modelo dos três provedores termina
-  com o aviso "O modo modelo está desligado neste ambiente." Só o `claude_code` continua. A virada do #334 devolve o modo.
+- **O modo modelo roda no `geral` em qualquer `AGENT_RUNTIME`**, inclusive `hermes` (o padrão de produção até o #334): o
+  `ModelAgent` saiu, então o executor do pi e o worker de perfil existem sempre, e o `ModelTurnWorker` entrega o turno ao
+  `geral` só exigindo a chave do provedor da escolha. Sem a chave o passo falha como `unavailable`. O que continua
+  dependendo do runtime é o resto: com `hermes`, nenhum perfil novo é destino do despacho, `/hermes` segue na rota do
+  Hermes e o alimento segue no gateway estruturado.
 - O turno de modo modelo agora é `route: steps` com `agent: "geral"` (mesma forma do `/hermes` do #324): o web e o Android
   mostram o rótulo do agente, e não mais a marca do provedor.
 - O histórico da conversa é a sessão do pi, e não mais as últimas 20 trocas em texto; o teto do turno é o do perfil (150 s).
@@ -448,3 +444,31 @@ modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
 4. **Injeção nos testes**: `PiHooks.whatsAppReader` (o `InMemoryWhatsAppStore`, com `reset()` e os contadores `lists` e
    `reads`); em produção a leitura é a de `ApiRuntime.whatsAppReader`.
 5. Runbook: `docs/runbook/agentes-pi.md`, seção "WhatsApp do dia". O job do Hermes fica até ser desligado.
+
+## Correções da revisão da integração (spec #321)
+
+Registro do que a revisão da `feat/agentes-pi` corrigiu e do que ela deixou aberto.
+
+1. **Com `AGENT_RUNTIME=hermes`, nada do que funcionava na `main` quebra.** O runtime do pi é sempre montado (a execução
+   agendada de perfil e o modo modelo dependem dele), mas o despacho, o parser de refeições e o roteamento do agente geral só
+   mudam para o pi com `AGENT_RUNTIME=pi`; com `hermes`, o pedido segue para o Hermes e o modo modelo para o `ModelTurnWorker`
+   de antes (`hermesViaGeneral`). A skill do Hermes de treinos do relógio (`wearable-workout-data`) volta a ser a da `main`
+   até a virada (#334), porque `ops/production/sync-hermes-skills.sh` a manda ao Hermes.
+2. **Textos do JEV mudaram, e a medição precisa ser refeita.** As perguntas `query`, `write` e a nova `meal` de
+   `jev/dispatch.json` foram reescritas nesta spec. As 115 frases da ADR 0020 não estão no repositório e não foram repetidas:
+   o limiar de 0,85 e o de 0,7 do `meal` valem **até alguém rodar de novo o conjunto de frases com a `JEV_API_KEY`**, nas três
+   perguntas, e anotar aqui o `yes` errado mais forte e o `yes` certo mais fraco de cada uma.
+3. **A tarefa agendada recusa no servidor o perfil só do dono para outra conta** (403, na criação e na edição): antes só a
+   tela escondia a escolha, e a execução falhava depois, sem aviso.
+4. **`query_entities` só ensina ids das colunas chamadas `id`.** Antes, qualquer texto devolvido (um nome, uma descrição)
+   entrava em `knownIds` e valia como alvo do `apply_changes`. Um id de outra tabela segue exigindo uma coluna `id` no
+   `SELECT`.
+5. **Custo do turno.** O pi informa o custo de cada resposta do provedor; o passo do perfil passa a gravá-lo (`costUsd` no uso
+   do passo, somado na tarefa) e o rastro mostra "Custo (USD)". Provedor que não informa custo deixa o passo sem o campo, e
+   não com zero. O teto `maxCostUsd` do perfil continua checado pelo executor, como antes.
+6. **`stepAgent: null`** (o despacho grava `null` quando o passo não é de perfil, e sempre sob `AGENT_RUNTIME=hermes`) nunca
+   chega ao cartão: `toTaskCardDto` só põe `agent` quando o valor é um perfil, e o web e o Android seguem lendo `agent?`.
+7. **Quem edita os perfis (história 51), não feito.** Deixar o dono editar o arquivo de um perfil pelo app pede decidir onde
+   o arquivo mora em produção (a imagem é só leitura), como validar o frontmatter antes de gravar e o que acontece com a sessão
+   de uma conversa em curso quando o perfil muda. Isso é desenho próprio, não correção; fica para um ticket, e os perfis
+   continuam editáveis pelo repositório.

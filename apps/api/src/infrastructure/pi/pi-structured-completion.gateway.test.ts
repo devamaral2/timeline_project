@@ -16,9 +16,16 @@ const gatewayWith = (request: Fetch, over: Partial<PiStructuredCompletionDeps> =
     keys: { openrouter: "key" }, fixed: { provider: "openrouter", model: "modelo-x" }, fetch: request, minRetryMs: 10, ...over,
   });
 /** O corpo e os cabecalhos da chamada `n` (a partir de 0) que o pi mandou. */
+/** O corpo que o servidor mandou ao provedor: so os campos que os testes leem. */
+interface SentBody {
+  messages: Array<{ content: unknown }>;
+  reasoning: { effort: string };
+  text: { format: unknown };
+  [key: string]: unknown;
+}
 const sent = (request: ReturnType<typeof vi.fn>, n = 0) => {
   const [url, init] = request.mock.calls[n] as unknown as [string, RequestInit];
-  return { url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) as Record<string, any> };
+  return { url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) as SentBody };
 };
 /** Uma chamada que nao responde ate a vez dela ser abortada. */
 const hang = (_url: unknown, init: RequestInit) => new Promise<Response>((_resolve, reject) => {

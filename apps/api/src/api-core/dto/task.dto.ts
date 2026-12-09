@@ -1,6 +1,6 @@
 import { isChatKind, isScheduledRunKind,type Artifact, type ProjectRef, type Task, type Recurrence } from "../../domain";
 import type { TaskCard, TaskRequestLink } from "../../domain/ports";
-import type { AgentProfileName, ArtifactType, ModelProvider, ModelSelection, TaskCardDto, TaskDto, TaskRecurrenceDto } from "@repo/contracts";
+import { AGENT_PROFILE_NAMES, type AgentProfileName, type ArtifactType, type ModelProvider, type ModelSelection, type TaskCardDto, type TaskDto, type TaskRecurrenceDto } from "@repo/contracts";
 import { toArtifactDto } from "./artifact.dto";
 import { toProjectDto } from "./project.dto";
 import { attemptOf, scheduleOf } from "../scheduled-tasks/scheduled-tasks";
@@ -57,13 +57,11 @@ function modelChoiceOf(task: Task): ModelSelection | undefined {
   return { provider: provider as ModelSelection["provider"], model, effort: effort as ModelSelection["effort"] };
 }
 
-const AGENT_PROFILES: readonly string[] = ["entidades", "refeicoes", "email", "whatsapp", "geral"];
-
 /** O perfil de agente que o ultimo passo da tarefa executou, gravado em `data.stepAgent` quando o passo nasce. */
-function profileOf(task: Task): AgentProfileName | undefined {
+function stepProfileOf(task: Task): AgentProfileName | undefined {
   if (task.actor !== "agent") return undefined;
   const stored = task.data.stepAgent;
-  return typeof stored === "string" && AGENT_PROFILES.includes(stored) ? (stored as AgentProfileName) : undefined;
+  return typeof stored === "string" && (AGENT_PROFILE_NAMES as readonly string[]).includes(stored) ? (stored as AgentProfileName) : undefined;
 }
 
 /** O cartao da agenda e da lista de tarefas: o dado como esta gravado, sem rotulos. */
@@ -71,7 +69,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
   const series = recurrenceOf(task, recurrence);
   const model = modelChoiceOf(task);
   const scheduled = scheduleOf(task);
-  const agent = scheduled?.agent ?? profileOf(task);
+  const agent = scheduled?.agent ?? stepProfileOf(task);
   return {
     id: task.id,
     actor: task.actor,

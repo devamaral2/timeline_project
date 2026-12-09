@@ -103,7 +103,11 @@ export class RequestProfileWorker {
         },
       });
       timings.total = Math.round(performance.now() - started);
-      await store.recordUsage(step.id, { input: result.usage.input, output: result.usage.output });
+      await store.recordUsage(step.id, {
+        input: result.usage.input, output: result.usage.output,
+        // O provedor que nao informa custo deixa zero: o passo fica sem custo, e nao com um custo falso de zero.
+        ...(result.usage.costUsd > 0 ? { costUsd: result.usage.costUsd } : {}),
+      });
       if (signal?.aborted || result.status === "cancelled") throw new AgentRunCancelledError();
       this.assertCompleted(result, step.id);
 

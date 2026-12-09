@@ -10,7 +10,7 @@ import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { Logger, type LogSink } from "../common/logger";
 import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
-import { loadAgentProfile } from "../api-core/agents/agent-profile";
+import { loadAgentProfile, profileAllows } from "../api-core/agents/agent-profile";
 import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { SaveEmailSummaryUseCase } from "../api-core/email/save-email-summary.usecase";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
@@ -25,7 +25,7 @@ import { CreateProjectUseCase } from "../features/create-project/create-project.
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
-import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { CreateScheduledTaskUseCase, type ScheduledAgents } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import { RunDueScheduledTasksUseCase, SCHEDULE_SWEEP_INTERVAL_MS } from "../api-core/scheduled-tasks/scheduled-lifecycle";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
@@ -245,7 +245,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const scheduledTasks = new SqliteScheduledTasks(database);
     // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
     // Os perfis de agente que a tarefa agendada pode apontar: os que rodam como passo, e so com os agentes pi ligados.
-    const scheduledAgents = agentRuntimeOf(serverEnv) === "pi" ? PROFILE_STEP_AGENTS : [];
+    const scheduledAgents: ScheduledAgents = {
+      available: agentRuntimeOf(serverEnv) === "pi" ? PROFILE_STEP_AGENTS : [],
+      allows: (name, userId) => profileAllows(loadAgentProfile(name), userId, serverEnv.AGENT_OWNER_USER_ID),
+    };
     const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock, scheduledAgents);
     // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
     const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
@@ -396,7 +399,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
-      listAgentOptionsRoute({ available: scheduledAgents, profile: (name) => loadAgentProfile(name), ownerUserId: serverEnv.AGENT_OWNER_USER_ID }),
+      listAgentOptionsRoute({ available: scheduledAgents.available, profile: (name) => loadAgentProfile(name), ownerUserId: serverEnv.AGENT_OWNER_USER_ID }),
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(requestOperations),

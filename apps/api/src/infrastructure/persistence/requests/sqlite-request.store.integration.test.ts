@@ -142,6 +142,22 @@ describe("SqliteRequestStore", () => {
     expect(steps[1]?.input).toEqual({ candidates: [{ kind: "task", id: "e1", name: "Pagar o aluguel" }] });
   });
 
+  test("o uso do passo soma os tokens e o custo que o agente informou, e sem custo o passo nao tem custo", async () => {
+    const { requestId } = await start();
+    const [withCost, withoutCost] = [newOrderedId(), newOrderedId()];
+    await store.beginSteps({ id: requestId }, [
+      { id: withCost, agent: "geral", expected: "many" }, { id: withoutCost, agent: "entidades", expected: "many" },
+    ]);
+    await store.recordUsage(withCost, { input: 100, output: 20, costUsd: 0.0123 });
+    await store.recordUsage(withCost, { input: 50, output: 5, costUsd: 0.002 });
+    await store.recordUsage(withoutCost, { input: 10, output: 1 });
+
+    const steps = await store.steps({ id: requestId });
+
+    expect(steps.find((step) => step.id === withCost)?.usage).toEqual({ input: 150, output: 25, costUsd: 0.0143 });
+    expect(steps.find((step) => step.id === withoutCost)?.usage).toEqual({ input: 10, output: 1 });
+  });
+
   test("as entradas de um passo ficam na ordem em que foram acrescentadas e nao mexem na revisao da tarefa", async () => {
     const { requestId } = await start();
     const stepId = newOrderedId();

@@ -159,6 +159,20 @@ describe("toRequestTrace", () => {
     ]));
   });
 
+  test("the cost the agent reported shows on its step and adds up in the totals; without a cost, no field", () => {
+    const trace = toRequestTrace(
+      request({ dispatch }),
+      steps.map((step) => (step.id === "s1" ? { ...step, usage: { input: 1200, output: 300, costUsd: 0.0123 } } : step.id === "s2" ? { ...step, usage: { input: 800, output: 200, costUsd: 0.0042 } } : step)),
+      entities,
+    );
+
+    expect(trace.entries.find((entry) => entry.id === "s1")?.fields).toContainEqual({ label: "Custo (USD)", value: "0,0123" });
+    expect(trace.fields).toContainEqual({ label: "Custo (USD)", value: "0,0165" });
+
+    const free = toRequestTrace(request({ dispatch }), steps.map((step) => ({ ...step, usage: { input: 10, output: 1 } })), entities);
+    expect(free.fields.map((field) => field.label)).not.toContain("Custo (USD)");
+  });
+
   test("the routing shows the three answers, the destination they chose and how many candidates the write agent got", () => {
     const write = toRequestTrace(
       request({ dispatch: routed }), [step({ id: "s1", agent: "entity", expected: "many", status: "running" })], [],

@@ -34,16 +34,6 @@ const MCP_LABELS: Record<string, string> = {
   search_places: "Buscou um lugar",
   list_projects: "Listou os projetos",
   create_project: "Criou um projeto",
-  // As ferramentas dos agentes de perfil (pi, ADR 0038).
-  query_entities: "Consultou a agenda",
-  apply_changes: "Gravou na agenda",
-  save_workout: "Guardou um treino",
-  save_sleep_night: "Guardou uma noite de sono",
-  save_whatsapp_summary: "Guardou o resumo do WhatsApp",
-  set_conversation_project: "Pôs a conversa num projeto",
-  send_conversation_to_review: "Mandou a conversa para revisão",
-  read_agent_file: "Leu um arquivo de agente",
-  write_agent_file: "Gravou um arquivo de agente",
 };
 
 /**

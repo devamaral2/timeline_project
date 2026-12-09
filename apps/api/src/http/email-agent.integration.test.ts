@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { InMemoryMailbox } from "../api-core/email/testing/in-memory-mailbox";
 import { callTool, ScriptedPiProvider, say } from "../infrastructure/pi/testing/scripted-pi-provider";
-import { newUser, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
+import { newUser, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
 /**
  * O perfil `email` (spec #321, ticket #330, ADR 0038) pela API em HTTP: a tarefa agendada "E-mail do dia" roda o perfil
@@ -120,16 +120,15 @@ describe("a execução agendada do perfil email", () => {
     expect(await countOf("artifacts", "type = 'text' AND name LIKE 'E-mail do dia %'")).toBe(1);
   });
 
-  test("outro usuário recebe forbidden: a caixa nem é consultada e o modelo nem é chamado", async () => {
-    const other = newUser();
-    const taskId = await api.created(other, { agent: "email", name: "E-mail do dia", description: "Resuma os e-mails de hoje." });
+  test("outra conta não cria a tarefa agendada do perfil: o servidor recusa e a caixa nem é consultada", async () => {
+    const response = await api.call("POST", "/api/requests/scheduled", newUser(), {
+      name: "E-mail do dia", description: "Resuma os e-mails de hoje.", schedule: SCHEDULE, agent: "email",
+    });
 
-    const run = await runDaily(other, taskId, say("Não devia chegar aqui."));
-
-    expect(run.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["email", "failed", "forbidden"]]);
+    expect(response.status, JSON.stringify(response.json)).toBe(403);
+    expect(await countOf("tasks", "kind = 'cron'")).toBe(0);
     expect(provider.requests).toHaveLength(0);
     expect(mailbox.calls).toBe(0);
-    expect(await countOf("tasks", `name = '${taskName}'`)).toBe(0);
   });
 });
 

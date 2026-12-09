@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { loadAgentProfile, type AgentProfile } from "../api-core/agents/agent-profile";
-import { after, callTool, fail, ScriptedPiProvider, say } from "../infrastructure/pi/testing/scripted-pi-provider";
+import { afterMs, callTool, fail, ScriptedPiProvider, say } from "../infrastructure/pi/testing/scripted-pi-provider";
 import { newUser, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
 /**
@@ -125,7 +125,7 @@ describe("o teto de tempo do perfil", () => {
     const taskId = await api.created(userId, { agent: "entidades" });
     // O teto da execução agendada é maior que o do turno de chat; aqui só ele é apertado.
     tweak = { scheduledTimeoutMs: 200, timeoutMs: 60_000 };
-    provider.script(after(1500, say("Cheguei tarde.")));
+    provider.script(afterMs(1500, say("Cheguei tarde.")));
 
     const runId = await api.started(userId, taskId);
     await api.drain();
@@ -140,7 +140,7 @@ describe("o teto de tempo do perfil", () => {
     const userId = newUser();
     tweak = { timeoutMs: 200, scheduledTimeoutMs: 60_000 };
     api.ai.route = "write";
-    provider.script(after(1500, say("Cheguei tarde.")));
+    provider.script(afterMs(1500, say("Cheguei tarde.")));
 
     const started = await api.call("POST", "/api/requests", userId, { userId, text: "anota uma reunião às 15h" });
     expect(started.status, JSON.stringify(started.json)).toBeLessThan(300);
@@ -171,7 +171,7 @@ describe("a execução longa que morre no meio e volta", () => {
    */
   async function workerDiesAfterWriting(userId: string, crashWindow: boolean): Promise<{ runId: string; taskId: string }> {
     const taskId = await api.created(userId, { agent: "entidades" });
-    provider.script(callTool("apply_changes", REUNIAO), after(1500, say("Registrei a reunião.")));
+    provider.script(callTool("apply_changes", REUNIAO), afterMs(1500, say("Registrei a reunião.")));
     const runId = await api.started(userId, taskId);
     await api.pass();
     await api.jobs.tick();
@@ -241,6 +241,59 @@ describe("a nova tentativa depois de agir", () => {
   });
 });
 
+// Antes do teste do lease, que sobe uma segunda API: o `close` dela desfaz o `fetch` simulado desta.
+describe("o worker que perdeu o job antes de agir", () => {
+  const meetings = async () =>
+    Number((await api.query<{ total: number }>("SELECT count(*) AS total FROM tasks WHERE name = 'Reunião' AND actor = 'human'")).rows[0]?.total);
+  const scheduledTasks = async () =>
+    Number((await api.query<{ total: number }>("SELECT count(*) AS total FROM tasks WHERE kind = 'cron'")).rows[0]?.total);
+
+  /**
+   * O passo do agente esta rodando e o modelo ainda "pensa" (`after`): o job sai das maos do worker (outro worker o
+   * pegou, ou o pedido foi cancelado) e so entao o modelo pede a escrita. Devolve quando o worker terminou.
+   */
+  async function losesJobBeforeActing(userId: string, loss: string, script: Parameters<ScriptedPiProvider["script"]>): Promise<void> {
+    api.ai.route = "none";
+    provider.script(...script);
+    const started = await api.call("POST", "/api/requests", userId, { userId, text: "anota uma reunião às 15h e agenda" });
+    expect(started.status, JSON.stringify(started.json)).toBeLessThan(300);
+    await api.pass();
+    await api.jobs.tick();
+    await vi.waitFor(async () => {
+      const running = await api.query<{ kind: string }>("SELECT kind FROM jobs WHERE status = 'running'");
+      expect(running.rows.map((row) => row.kind)).toEqual(["request-step"]);
+    }, { timeout: 5000 });
+    // O modelo ja foi chamado e ainda "pensa": a ferramenta so e pedida depois do `after`.
+    await vi.waitFor(() => expect(provider.requests.length).toBeGreaterThan(0), { timeout: 5000 });
+    await api.query(loss);
+    await api.jobs.idle();
+    // O job que ficou com o "outro worker" nunca termina: sai da fila para o teste seguinte.
+    await api.query("UPDATE jobs SET status = 'cancelled' WHERE status IN ('queued', 'running')");
+  }
+
+  const LOSSES = {
+    "o lease passou para outro worker": "UPDATE jobs SET lease_token = 'outro-worker' WHERE status = 'running'",
+    "o pedido foi cancelado": "UPDATE jobs SET status = 'cancelled' WHERE status = 'running'",
+  };
+
+  for (const [name, loss] of Object.entries(LOSSES)) {
+    test(`apply_changes nao grava quando ${name}`, async () => {
+      await losesJobBeforeActing(newUser(), loss, [afterMs(800, callTool("apply_changes", REUNIAO)), say("Registrei.")]);
+
+      expect(provider.requests.length).toBeGreaterThan(0);
+      expect(await meetings()).toBe(0);
+    });
+
+    test(`create_scheduled_task nao cria a tarefa agendada quando ${name}`, async () => {
+      const rule = { name: "Resumo", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "daily", time: "07:00" };
+      await losesJobBeforeActing(newUser(), loss, [afterMs(800, callTool("create_scheduled_task", rule)), say("Criei.")]);
+
+      expect(provider.requests.length).toBeGreaterThan(0);
+      expect(await scheduledTasks()).toBe(0);
+    });
+  }
+});
+
 describe("o lease do job do agente", () => {
   test("é renovado enquanto a sessão roda, mesmo depois de um lote gravado: a execução longa não é pega por outro worker", async () => {
     // O lease mínimo é de 3 s e o job o renova a cada terço dele; a execução dura bem mais que um lease, depois de gravar.
@@ -248,7 +301,7 @@ describe("o lease do job do agente", () => {
     try {
       const userId = newUser();
       const taskId = await slow.created(userId, { agent: "entidades" });
-      provider.script(callTool("apply_changes", REUNIAO), after(4500, say("Registrei a reunião.")));
+      provider.script(callTool("apply_changes", REUNIAO), afterMs(4500, say("Registrei a reunião.")));
       const runId = await slow.started(userId, taskId);
 
       const finished = slow.drain();

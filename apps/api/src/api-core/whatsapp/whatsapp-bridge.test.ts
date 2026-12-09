@@ -271,8 +271,9 @@ describe("mensagens recebidas", () => {
 
     await scheduler.advance(8 * DAY);
     expect(store.count()).toBe(0);
-    const last = store.prunedBefore.at(-1)!;
-    expect(scheduler.now().getTime() - last.getTime()).toBe(7 * DAY);
+    const last = store.prunedBefore.at(-1);
+    expect(last).toBeDefined();
+    expect(scheduler.now().getTime() - (last?.getTime() ?? 0)).toBe(7 * DAY);
   });
 
   test("o nome da conversa que chega junto da primeira mensagem vale, mesmo avisado antes dela ser gravada", async () => {

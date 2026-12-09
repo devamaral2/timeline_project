@@ -20,7 +20,7 @@ export const say = (text: string): ScriptedReply => ({ text });
 export const callTool = (name: string, args: unknown): ScriptedReply => ({ calls: [{ name, args }] });
 export const callToolFrom = (name: string, args: (toolResults: string[]) => unknown): ScriptedReply => ({ callFrom: { name, args } });
 export const fail = (error: string): ScriptedReply => ({ error });
-export const after = (ms: number, reply: ScriptedReply): ScriptedReply => ({ after: ms, reply });
+export const afterMs = (ms: number, reply: ScriptedReply): ScriptedReply => ({ after: ms, reply });
 
 /** O id de cada chamada de ferramenta e unico no processo: um roteiro novo nunca repete o id de um anterior. */
 let callSequence = 0;

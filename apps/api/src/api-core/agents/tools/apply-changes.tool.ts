@@ -58,8 +58,8 @@ export function applyChangesTool(
       const result = { text: JSON.stringify({ written }), ids: written.map((entity) => entity.id), touched: written, recorded: true };
       await applier.commit(prepared, {
         requestId: task.requestId,
-        // O job fica vivo: a sessao segue depois deste lote, e quem o encerra e o worker, no fim dela.
-        keepJob: true,
+        // O executor roda a ferramenta com o job "aberto" (`keepOpen`): o lote confere, na propria transacao, que o job
+        // ainda e deste worker (lease valido, nao cancelado) e nao o encerra; quem o encerra e o worker, no fim da sessao.
         afterWrite: async (tx, { entities, links }) => {
           await store.recordStepEntities(tx, { requestId: task.requestId, stepId: task.stepId, entities });
           // O agente ja disse a que tarefa cada artefato pertence: a ligacao nasce com o lote.

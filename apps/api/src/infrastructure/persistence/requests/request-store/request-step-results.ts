@@ -31,7 +31,9 @@ export async function recordStepEvent(database: Db, stepId: string, event: StepE
 }
 
 export async function recordUsage(database: Db, stepId: string, usage: TokenUsage): Promise<void> {
-  await appendEntry(database, stepId, { kind: "trace", data: { stage: "usage", input: usage.input, output: usage.output } });
+  await appendEntry(database, stepId, { kind: "trace", data: {
+    stage: "usage", input: usage.input, output: usage.output, ...(usage.costUsd ? { costUsd: usage.costUsd } : {}),
+  } });
 }
 
 export async function recordStepAnswer(database: Db, stepId: string, text: string): Promise<void> {

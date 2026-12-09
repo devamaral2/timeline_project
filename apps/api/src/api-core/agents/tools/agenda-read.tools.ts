@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, PRIORITIES, TASK_STATUSES } from "../../../domain";
 import type { AgentTool, AgentToolResult } from "../agent-tool";
+import { failure } from "./tool-support";
 
 /**
  * A leitura ampla da agenda (spec #321, ADR 0038): as mesmas leituras do MCP de hoje, como ferramentas que chamam os casos
@@ -93,7 +94,7 @@ async function guarded(run: () => Promise<unknown>, missing?: string): Promise<A
     if (value === null && missing) return { failed: true, text: missing };
     return present(value);
   } catch (error) {
-    return { failed: true, text: error instanceof Error ? error.message : String(error) };
+    return failure(error);
   }
 }
 

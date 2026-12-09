@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentProfileName, ModelEffort, ModelSelection } from "@repo/contracts";
+import { AGENT_PROFILE_NAMES, type AgentProfileName, type ModelEffort, type ModelSelection } from "@repo/contracts";
 import { z } from "zod";
 
 /**
@@ -10,7 +10,6 @@ import { z } from "zod";
  * instrucoes. O que muda a cada pedido (lista curta, projetos, data, hora, fuso) vai no prompt, nunca aqui.
  */
 
-export const AGENT_PROFILE_NAMES = ["entidades", "refeicoes", "email", "whatsapp", "geral"] as const satisfies readonly AgentProfileName[];
 
 export interface AgentProfile {
   name: AgentProfileName;

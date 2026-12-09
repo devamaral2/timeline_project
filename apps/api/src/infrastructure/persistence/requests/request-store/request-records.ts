@@ -212,8 +212,13 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
     return [];
   });
   const usages = entries.filter((entry) => entry.kind === "trace" && entry.data.stage === "usage");
+  const costUsd = usages.reduce((sum, entry) => sum + Number(entry.data.costUsd ?? 0), 0);
   const usage: TokenUsage | undefined = usages.length > 0
-    ? { input: usages.reduce((sum, entry) => sum + Number(entry.data.input ?? 0), 0), output: usages.reduce((sum, entry) => sum + Number(entry.data.output ?? 0), 0) }
+    ? {
+      input: usages.reduce((sum, entry) => sum + Number(entry.data.input ?? 0), 0),
+      output: usages.reduce((sum, entry) => sum + Number(entry.data.output ?? 0), 0),
+      ...(costUsd > 0 ? { costUsd: Math.round(costUsd * 1e8) / 1e8 } : {}),
+    }
     : undefined;
   const timings = entries.filter((entry) => entry.kind === "trace" && entry.data.timings).at(-1)?.data.timings as Record<string, number> | undefined;
   const answer = entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content ?? undefined;

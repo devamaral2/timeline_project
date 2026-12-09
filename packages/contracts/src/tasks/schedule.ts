@@ -3,7 +3,7 @@
  * preencher e `@repo/timeline`, para o servidor e os clientes chegarem aos mesmos instantes.
  */
 
-import type { AgentProfileName } from "../agent/request.dto";
+import type { AgentProfileName } from "../agent/agent-profile-names";
 import type { TaskCardDto } from "./task.dto";
 import type { AgentTaskStatus } from "./task-types";
 

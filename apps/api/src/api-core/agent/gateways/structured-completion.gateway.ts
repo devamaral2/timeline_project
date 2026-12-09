@@ -45,6 +45,8 @@ export interface StructuredCompletionResult {
 export interface TokenUsage {
   input: number;
   output: number;
+  /** O custo em dolares que o provedor informou (o pi o traz em cada resposta); ausente quando ele nao informa. */
+  costUsd?: number;
 }
 
 /** Uma chamada ao modelo com saida estruturada e sem ferramentas: o oposto do loop do agente. */

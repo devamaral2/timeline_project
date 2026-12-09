@@ -4,6 +4,7 @@ import type { WhatsAppBridgeDto } from "@repo/contracts";
 import { TIMELINE_TIME_ZONE } from "@repo/timeline";
 import { QrCode } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { ApiRequestError } from "@/lib/api/client-request";
 import { getWhatsAppBridge, restartWhatsAppPairing } from "@/lib/api/whatsapp";
 import styles from "./shell.module.css";
 
@@ -48,7 +49,7 @@ export function WhatsAppBridgeSetting() {
       setBridge(next);
       setError(null);
     } catch (failure) {
-      if (failure instanceof Error && "kind" in failure && failure.kind === "forbidden") return setHidden(true);
+      if (failure instanceof ApiRequestError && failure.kind === "forbidden") return setHidden(true);
       setError(FAILURE);
     }
   }, []);

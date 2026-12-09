@@ -5,6 +5,7 @@ import { artifactModelOf } from "../../../domain";
 import { attachmentRef, gmailLink, MailboxUnavailableError, type Mailbox } from "../../email/mailbox";
 import type { RequestStore } from "../../requests/request-store";
 import type { AgentTool, AgentToolContext, AgentToolResult } from "../agent-tool";
+import { failure as saveFailure, savedResult } from "./tool-support";
 
 /**
  * As ferramentas de e-mail dos agentes pi (spec #321, ticket #330, ADR 0038). Todas so do dono das integracoes: o perfil
@@ -145,16 +146,9 @@ export function saveEmailSummaryTool(deps: { saver: EmailSummarySaver; store: Pi
       try {
         const writer = artifactModelOf(context.model.provider, context.model.model);
         const saved = await deps.saver.execute(markdown, context.owner.userId, context.task.now, writer);
-        const entities = [
-          { kind: "artifact" as const, id: saved.artifactId, operation: saved.artifactCreated ? ("create" as const) : ("update" as const) },
-          { kind: "task" as const, id: saved.taskId, operation: saved.taskCreated ? ("create" as const) : ("update" as const) },
-        ];
-        await deps.store.recordStepEntities(undefined, { requestId: context.task.requestId, stepId: context.task.stepId, entities });
-        context.state.touch(entities);
-        for (const entity of entities) context.state.knownIds.add(entity.id);
-        return { text: JSON.stringify(saved), ids: [saved.artifactId, saved.taskId] };
+        return await savedResult(deps.store, context, saved);
       } catch (error) {
-        return { failed: true, text: error instanceof Error ? error.message : String(error) };
+        return saveFailure(error);
       }
     },
   };

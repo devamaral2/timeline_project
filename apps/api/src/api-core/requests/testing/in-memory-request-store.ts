@@ -246,7 +246,12 @@ export class InMemoryRequestStore implements RequestStore {
 
   async recordUsage(stepId: string, usage: TokenUsage): Promise<void> {
     const step = this.stepRecords.find((candidate) => candidate.id === stepId);
-    if (step) step.usage = { input: (step.usage?.input ?? 0) + usage.input, output: (step.usage?.output ?? 0) + usage.output };
+    if (!step) return;
+    const costUsd = (step.usage?.costUsd ?? 0) + (usage.costUsd ?? 0);
+    step.usage = {
+      input: (step.usage?.input ?? 0) + usage.input, output: (step.usage?.output ?? 0) + usage.output,
+      ...(costUsd > 0 ? { costUsd } : {}),
+    };
   }
 
   async recordStepSuccess(_tx: unknown, input: {

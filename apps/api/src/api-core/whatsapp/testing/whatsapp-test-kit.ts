@@ -174,7 +174,7 @@ export class InMemoryWhatsAppStore implements WhatsAppReader, WhatsAppMessageSto
 
   async prune(before: Date): Promise<void> {
     this.prunedBefore.push(before);
-    for (let i = this.messages.length - 1; i >= 0; i--) if (this.messages[i]!.at < before) this.messages.splice(i, 1);
+    for (let i = this.messages.length - 1; i >= 0; i--) if ((this.messages[i]?.at ?? before) < before) this.messages.splice(i, 1);
     for (const id of [...this.chats.keys()]) if (!this.messages.some((m) => m.chatId === id)) this.chats.delete(id);
   }
 
@@ -215,7 +215,7 @@ export class InMemoryWhatsAppStore implements WhatsAppReader, WhatsAppMessageSto
     const link = chatLinkOf(id);
     return {
       id,
-      name: known.name || id.split("@")[0]!,
+      name: known.name || (id.split("@")[0] ?? id),
       kind: chatKindOf(id),
       lastMessageAt: last.at,
       messageCount: inRange.length,

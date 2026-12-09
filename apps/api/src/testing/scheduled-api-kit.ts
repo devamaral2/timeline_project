@@ -50,6 +50,8 @@ export async function startScheduledApi(
     clock?: () => Date; hermes?: boolean; mcpOwner?: string;
     /** Liga os agentes pi (`AGENT_RUNTIME=pi`) com os ganchos de teste: o provedor roteirizado e, se preciso, um perfil com outros tetos. */
     pi?: PiHooks;
+    /** O runtime dos agentes; sem valor, `pi` com os ganchos do pi e `hermes` sem eles (a producao ate o ticket #334). */
+    runtime?: "pi" | "hermes";
     /** Os jobs da fila: a validade do lease, em ms (`AI_JOBS_LEASE_MS`). */
     leaseMs?: number;
     /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail e de WhatsApp. Vazio por padrao. */
@@ -115,7 +117,7 @@ export async function startScheduledApi(
     MCP_OWNER_USER_ID: options.mcpOwner ?? "",
     AGENT_OWNER_USER_ID: options.agentOwner ?? "",
     // Explicito nos dois casos: outra API do mesmo processo de teste pode ter deixado o outro valor no ambiente.
-    AGENT_RUNTIME: options.pi ? "pi" : "hermes",
+    AGENT_RUNTIME: options.runtime ?? (options.pi ? "pi" : "hermes"),
     ...(options.leaseMs ? { AI_JOBS_LEASE_MS: String(options.leaseMs) } : {}),
   }, options);
   let app = await start();
@@ -194,6 +196,10 @@ export async function startScheduledApi(
     tracked,
     drain,
     pass,
+    /** Os pedidos como a API os recebe, sem passar pela rota (que consulta a lista de modelos pela rede). */
+    get operations() {
+      return app.runtime.requestOperations;
+    },
     /** A fila unica da API em uso (muda quando o servidor reinicia). */
     get jobs() {
       return app.runtime.jobs;

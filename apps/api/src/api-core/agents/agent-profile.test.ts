@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { AGENT_PROFILE_NAMES } from "@repo/contracts";
 import { loadAgentProfile, parseAgentProfile, profileAllows } from "./agent-profile";
 import { ToolCatalog, UnknownToolError, type AgentTool } from "./agent-tool";
 import { z } from "zod";
@@ -74,6 +75,15 @@ describe("perfil de agente", () => {
     expect(profileAllows({ users: "owner" }, "u1", "u1")).toBe(true);
     expect(profileAllows({ users: "owner" }, "u2", "u1")).toBe(false);
     expect(profileAllows({ users: "owner" }, "u1", undefined)).toBe(false);
+  });
+});
+
+describe("os perfis de fabrica", () => {
+  test("o rotulo de cada um e o que o web e o Android mostram", () => {
+    const labels = Object.fromEntries(AGENT_PROFILE_NAMES.map((name) => [name, loadAgentProfile(name).label]));
+    expect(labels).toEqual({
+      entidades: "Entidades", refeicoes: "Refeições", email: "E-mail e treinos", whatsapp: "WhatsApp", geral: "Geral",
+    });
   });
 });
 

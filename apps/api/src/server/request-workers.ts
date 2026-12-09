@@ -55,6 +55,7 @@ import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service
 import { TRANSCRIPTION_FORMAT_JOB, type TranscriptionRequests } from "../api-core/transcription/transcription-requests";
 import { agentRuntimeOf, hermesMcpTarget, type ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
+import { holdsCurrentJob } from "../infrastructure/jobs/job-context";
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
 import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
@@ -196,18 +197,20 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   const commandParsing = new StructuredTaskCommandParsingGateway(structured);
   const workers = { store, runner, batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, places };
 
-  // Os agentes de perfil (pi, ADR 0038): so com `AGENT_RUNTIME=pi`. Com `hermes` nada muda.
-  const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places) : undefined;
-  const profiles = pi?.profiles;
+  // Os agentes de perfil (pi, ADR 0038). O executor existe em qualquer runtime: o modo modelo roda no perfil `geral` e o
+  // `ModelAgent` antigo saiu. So com `AGENT_RUNTIME=pi` os perfis viram destino do despacho; com `hermes` o resto nao muda.
+  const pi = piRuntime(deps, repositories, places);
+  const profileRuntime = agentRuntimeOf(env) === "pi";
+  const profiles = pi.profiles;
   const claudeCode = claudeCodeAgent(env);
   // A estimativa do alimento (geracao da refeicao e `food-edit`) passa pelo perfil `refeicoes` no pi (ADR 0038).
-  const foodParsing = pi?.foodParsing ?? new StructuredFoodParsingGateway(structured);
+  const foodParsing = profileRuntime ? pi.foodParsing : new StructuredFoodParsingGateway(structured);
   const food = new GenerateFoodUseCase(deps.foods, foodParsing);
 
   return new RequestOperations(deps.jobs, store, {
     dispatcher: new RequestDispatcher(store, new JevClient(), {
       candidates: new SqliteCandidateQuery(deps.database), model: configModelFor,
-      ...(profiles ? { entityProfile: true, generalProfile: true, mealProfile: true } : {}),
+      ...(profileRuntime ? { entityProfile: true, generalProfile: true, mealProfile: true } : {}),
       ...(deps.conversation ? { conversation: deps.conversation } : {}),
       ...(deps.scheduling ? { schedule: new ScheduleFromChat({ runner, store, projects: deps.projects, ...deps.scheduling }) } : {}),
     }),
@@ -238,13 +241,15 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
         : undefined,
       env.MCP_OWNER_USER_ID,
     ),
-    // O modo modelo dos provedores com chave e o agente geral (pi); sem o pi o pedido termina com o aviso. O Claude Code
+    // O modo modelo dos provedores com chave e o agente geral (pi), em qualquer runtime; sem a chave do provedor o passo
+    // falha com o aviso de indisponivel. O Claude Code
     // da assinatura segue pelo SDK dele.
-    model: new ModelTurnWorker(store, { ...(profiles ? { general: true } : {}), ...(claudeCode ? { claudeCode } : {}) }),
+    model: new ModelTurnWorker(store, { general: true, ...(claudeCode ? { claudeCode } : {}) }),
     voice: new VoiceTaskWorker({ store, parsing: commandParsing, createTask: deps.createTask, batchWriter: deps.batchWriter, places }),
     title: new ChatTitleWorker({ store, runner }),
     food,
-    ...(profiles ? { profile: profiles } : {}),
+    profile: profiles,
+    ...(profileRuntime ? { hermesViaGeneral: true } : {}),
   });
 }
 
@@ -286,6 +291,8 @@ function piRuntime(
   const executor = new PiAgentExecutor({
     sessions: new SqliteAgentSessionStore(deps.database), ledger: new SqliteAgentToolLedger(deps.database), catalog,
     keys: providerKeys(env), ownerUserId: env.AGENT_OWNER_USER_ID,
+    // A ferramenta que escreve so age enquanto o job e deste worker (lease valido, nao cancelado).
+    holdsJob: () => deps.database.transaction((tx) => holdsCurrentJob(tx)),
     ...(deps.pi?.configureRuntime ? { configureRuntime: deps.pi.configureRuntime } : {}),
   });
   const profile = deps.pi?.profile ?? ((name: AgentProfileName) => loadAgentProfile(name));

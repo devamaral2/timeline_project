@@ -3,8 +3,9 @@ import { sleepNightInputSchema, whatsappSummaryInputSchema, workoutSessionInputS
 import { z } from "zod";
 import { artifactModelOf, type ArtifactModel } from "../../../domain";
 import type { ConversationActions } from "../../requests/conversation-actions";
-import type { NewEntity, RequestStore, TurnRef } from "../../requests/request-store";
-import type { AgentTool, AgentToolContext, AgentToolResult } from "../agent-tool";
+import type { RequestStore, TurnRef } from "../../requests/request-store";
+import type { AgentTool, AgentToolContext } from "../agent-tool";
+import { failure, linkToStep, savedResult } from "./tool-support";
 
 /**
  * As escritas proprias do agente geral (spec #321, ADR 0038): cada uma ja e atomica hoje e chama o caso de uso da API com
@@ -88,17 +89,6 @@ export interface AgendaWriteDeps {
   clock?: () => Date;
 }
 
-function failure(error: unknown): AgentToolResult {
-  return { failed: true, text: error instanceof Error ? error.message : String(error) };
-}
-
-/** Liga ao passo o que a ferramenta gravou e o conta como tocado, para o turno mostrar a previa. */
-async function link(deps: AgendaWriteDeps, context: AgentToolContext, entities: readonly NewEntity[]): Promise<void> {
-  await deps.store.recordStepEntities(undefined, { requestId: context.task.requestId, stepId: context.task.stepId, entities });
-  context.state.touch(entities);
-  for (const entity of entities) context.state.knownIds.add(entity.id);
-}
-
 export function agendaWriteTools(deps: AgendaWriteDeps): AgentTool[] {
   const { writers, conversation } = deps;
   const writerOf = (context: AgentToolContext) => artifactModelOf(context.model.provider, context.model.model);
@@ -113,11 +103,7 @@ export function agendaWriteTools(deps: AgendaWriteDeps): AgentTool[] {
       async execute(input: WorkoutSessionInput, context: AgentToolContext) {
         try {
           const saved = await writers.saveWorkout(context.owner.userId, input, writerOf(context));
-          await link(deps, context, [
-            { kind: "artifact", id: saved.artifactId, operation: saved.artifactCreated ? "create" : "update" },
-            { kind: "task", id: saved.taskId, operation: saved.taskCreated ? "create" : "update" },
-          ]);
-          return { text: JSON.stringify(saved), ids: [saved.artifactId, saved.taskId] };
+          return await savedResult(deps.store, context, saved);
         } catch (error) {
           return failure(error);
         }
@@ -133,11 +119,7 @@ export function agendaWriteTools(deps: AgendaWriteDeps): AgentTool[] {
       async execute(input: SleepNightInput, context: AgentToolContext) {
         try {
           const saved = await writers.saveSleepNight(context.owner.userId, input, writerOf(context));
-          await link(deps, context, [
-            { kind: "artifact", id: saved.artifactId, operation: saved.artifactCreated ? "create" : "update" },
-            { kind: "task", id: saved.taskId, operation: saved.taskCreated ? "create" : "update" },
-          ]);
-          return { text: JSON.stringify(saved), ids: [saved.artifactId, saved.taskId] };
+          return await savedResult(deps.store, context, saved);
         } catch (error) {
           return failure(error);
         }
@@ -153,11 +135,7 @@ export function agendaWriteTools(deps: AgendaWriteDeps): AgentTool[] {
       async execute(input: WhatsAppSummaryInput, context: AgentToolContext) {
         try {
           const saved = await writers.saveWhatsAppSummary(context.owner.userId, input, writerOf(context));
-          await link(deps, context, [
-            { kind: "artifact", id: saved.artifactId, operation: saved.artifactCreated ? "create" : "update" },
-            { kind: "task", id: saved.taskId, operation: saved.taskCreated ? "create" : "update" },
-          ]);
-          return { text: JSON.stringify(saved), ids: [saved.artifactId, saved.taskId] };
+          return await savedResult(deps.store, context, saved);
         } catch (error) {
           return failure(error);
         }
@@ -179,7 +157,7 @@ export function agendaWriteTools(deps: AgendaWriteDeps): AgentTool[] {
             context.owner.userId, scheduledTaskBody(input, now),
             { id: context.task.requestId, ...(context.task.turnId ? { turnId: context.task.turnId } : {}) },
           );
-          await link(deps, context, [{ kind: "task", id: taskId, operation: "create" }]);
+          await linkToStep(deps.store, context, [{ kind: "task", id: taskId, operation: "create" }]);
           return { text: JSON.stringify({ taskId }), ids: [taskId] };
         } catch (error) {
           return failure(error);
