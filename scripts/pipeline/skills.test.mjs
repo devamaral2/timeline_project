@@ -65,13 +65,15 @@ function syncClaude(root, names) {
   }
 }
 
-test("o gate roda o doctor em modo de checagem no primeiro grupo, junto do que é barato", () => {
+test("o gate materializa e confere a distribuicao no primeiro grupo, junto do que e barato", () => {
   const groups = gateGroups({ mobileTests: false }, { workers: 3, scriptsDir: "/s" });
   const step = groups[0].find((candidate) => candidate.name === "skills");
 
   assert.ok(step, "o primeiro grupo do gate precisa do passo skills");
-  assert.equal(step.command, "pnpm");
-  assert.deepEqual(step.args, ["run", "--silent", "skills", "doctor", "--check"]);
+  // O passo roda `sync` e depois `doctor --check`: os artefatos gerados ficam fora do Git, entao
+  // um checkout limpo chega sem eles e o gate so falha por incoerencia real.
+  assert.equal(step.command, "bash");
+  assert.deepEqual(step.args, ["/s/skills.sh"]);
 });
 
 test("o passo passa quando o disco concorda com a distribuição", () => {
