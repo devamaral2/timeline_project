@@ -48,7 +48,7 @@ o `doctor` conferir, e que caiba numa revisão.
    arquivo ausente com os padrões documentados, recusa skill que não existe em `.agents/skills`
    (o inventário do #338) e provider desconhecido, com mensagem e saída diferente de zero; quando o
    comando não muda nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
-   materializar é o `sync` (#340).
+   materializar é o `sync` (#341 para o Claude, #342 para o Pi), e diagnosticar é o `doctor` (#343).
 6. **Formatação estável.** JSON indentado com dois espaços, chaves de topo em ordem fixa (`version`,
    `$comment`, `defaults`, `assignments`, depois as chaves que não são nossas, em ordem alfabética),
    skills e providers em ordem alfabética e `\n` no fim do arquivo. Assim reexecutar um comando não
@@ -91,3 +91,27 @@ local (`~/.pi/agent/settings.json`, `.claude/skills/`) continua sendo artefato g
   preservados numa gravação, e apontá-los como sobra é do `doctor`, não do `enable`.
 - O arquivo não tem caminho de máquina: caminho de skill é descoberto (`.agents/skills/<nome>`), e o
   que o `sync` gera em cada provider é derivado, nunca declarado.
+
+## Materialização e checagem (issues #341–#344)
+
+A decisão acima diz o quê; o que materializa e o que confere ficou definido nas issues seguintes,
+e fica registrado aqui para não se perder no código:
+
+- **Claude:** `.claude/skills/<nome>` é link relativo para `.agents/skills/<nome>`, com o manifesto
+  `.claude/skills/.skills-sync.json` guardando o destino literal de cada um. O diretório é artefato
+  gerado por checkout: ignorado pelo Git, nunca versionado. O `sync` só remove o que ele mesmo criou
+  (o link ainda aponta para o destino registrado); entrada desconhecida é preservada e reportada, e
+  um link repontado no caminho de uma skill declarada falha a execução em vez de ser destruído.
+- **Pi:** não há arquivo gerado. Cada skill desligada para o `pi` vira um padrão `!<nome>` na chave
+  `skills` de `.pi/settings.json`, editado no lugar (o resto do arquivo fica byte a byte como estava)
+  e **versionado**, porque é o que o Pi do checkout lê. O universo que o `sync` gerencia é só o dos
+  padrões `!<nome>` de skill canônica: glob, caminho e padrão de skill que não está no inventário são
+  preservados. Um `+path` que reative uma skill desligada é conflito reportado, com saída `1`.
+- **Uma fonte canônica:** nenhum dos dois é fonte. `.agents/skills` continua sendo o único lugar
+  onde skill se define; os artefatos derivam dele e da declaração, e podem ser refeitos a qualquer
+  momento com `pnpm skills sync`.
+- **Diagnóstico e gate:** `pnpm skills doctor` lista o que está fora de lugar (skill, `claude`, `pi`,
+  `mcp`, `plugins`) e `pnpm skills doctor --check` sai `1` em qualquer achado. É esse modo que
+  `pnpm agents:validate` chama — as regras de skill vivem só no motor, o script bash não as repete —
+  e que o pipeline local roda no primeiro grupo do gate, então drift entre a distribuição declarada e
+  o disco falha antes do build. Nenhuma das checagens usa rede.

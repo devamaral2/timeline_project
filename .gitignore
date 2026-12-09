@@ -37,6 +37,10 @@ next-env.d.ts
 # Artefato gerado pela distribuição de skills; a fonte canônica é .agents/skills.
 .claude/skills/
 
+# `.pi/settings.json` não é ignorado de propósito: `pnpm skills sync` mantém nele os
+# padrões `!<skill>` do Pi e o arquivo é versionado, para a distribuição do Pi aparecer
+# no PR como qualquer outra decisão (ADR 0038).
+
 # Gerado por scripts/worktree/caddy.sh a partir de Caddyfile.tmpl.
 /Caddyfile
 

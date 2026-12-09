@@ -10,6 +10,8 @@
 - `packages/contracts`: shared data contracts and types.
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.
 - `packages/theme`: shared visual tokens, colors and motion. `src/motion.ts` holds every shared transition time plus `MOTION_SCALE`, the one knob for all transitions on web and Android; `pnpm generate:motion` writes `apps/web/src/styles/motion.css` and the app's `Motion.kt`.
+- `packages/sqlite`: the SQLite adapter shared by the API and the Auth (migrations live in each app).
+- `packages/skills`: the skills engine: canonical inventory of `.agents/skills`, the declared distribution (`.agents/skills.distribution.json`), drift and catalogs. It is the `pnpm skills` CLI and the rules `pnpm agents:validate` delegates to.
 
 Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm test`.
 Create an isolated worktree with `pnpm worktree:new <caminho> -b <branch>`.
@@ -31,13 +33,29 @@ Run development commands from the root, not from an individual app directory.
 ## Skills
 
 - A única fonte de skills do repositório é `.agents/skills/<nome>/`; cada skill
-  contém `SKILL.md` e `agents/openai.yaml`.
-- `.claude/skills/` é gerado, nunca versionado: `pnpm skills sync` cria ali os links
-  para `.agents/skills/<nome>` que a distribuição habilita no Claude, com o manifesto
-  `.claude/skills/.skills-sync.json` (ignorado pelo Git). Não crie skill nem cópia ali à
-  mão: o que o `sync` não criou é preservado e reportado, nunca apagado. `.claude/` guarda
-  a configuração do Claude Code.
-- Ao criar ou alterar skills, rode `pnpm agents:validate`.
+  contém `SKILL.md` e `agents/openai.yaml`. Qualquer outro caminho de skill é
+  artefato gerado: cópia, link versionado ou diretório paralelo é erro.
+- A distribuição declarada (quem carrega o quê) é `.agents/skills.distribution.json`
+  (ADR 0038): `defaults` é o padrão de cada provider (`claude`, `codex`, `pi`) e
+  `assignments` guarda só a exceção de uma skill num provider. Mude por
+  `pnpm skills enable|disable <skill> --provider <provider>`; o diff é a decisão.
+- Artefatos gerados por `pnpm skills sync`: `.claude/skills/<nome>` são links para
+  `.agents/skills/<nome>`, com o manifesto `.claude/skills/.skills-sync.json`, e o
+  diretório inteiro é ignorado pelo Git (nunca versione); `.pi/settings.json` recebe
+  os padrões `!<nome>` das skills desligadas no Pi e é versionado, para a
+  distribuição do Pi aparecer no PR. O `sync` só mexe no que ele mesmo criou: entrada
+  desconhecida é preservada e reportada, nunca apagada. `.claude/` guarda a
+  configuração do Claude Code.
+- Os comandos: `pnpm skills list` (inventário), `pnpm skills context --provider
+  <provider>` (o conjunto efetivo e o motivo de cada skill oculta),
+  `pnpm skills enable|disable <skill> --provider <provider>` (muda a distribuição),
+  `pnpm skills sync` (materializa o que ela declara) e `pnpm skills doctor [--check]`
+  (o que está fora de lugar). O `--check` sai `1` em qualquer achado e é o que o
+  pipeline roda no primeiro grupo do gate: desvio entre declaração e disco derruba o
+  pipeline.
+- Ao criar ou alterar skills, distribuição ou `.pi/settings.json`, rode
+  `pnpm skills sync` e `pnpm agents:validate` (delega as regras de skill ao motor em
+  `packages/skills`).
 
 ## Abrir o app logado
 

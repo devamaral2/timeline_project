@@ -3,8 +3,11 @@ name: timeline-project-ai-infrastructure
 description: Contrato compartilhado de infraestrutura de IA deste repositório.
 sourceOfTruth: .agents
 
-# Componentes declarativos. O Codex descobre as skills diretamente em
-# `.agents/skills/`; este manifesto descreve o contrato, mas não executa nada.
+# Componentes declarativos. O Codex e o Pi descobrem as skills diretamente em
+# `.agents/skills/`; quem carrega o quê em cada provider é declarado em
+# `.agents/skills.distribution.json` (ADR 0038), e quem confere contrato, distribuição
+# e artefatos gerados é `pnpm skills doctor --check`. Este manifesto descreve o
+# contrato; quem executa é o CLI em `packages/skills`.
 components:
   skills:
     path: skills

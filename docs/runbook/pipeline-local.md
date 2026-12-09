@@ -13,7 +13,7 @@ as outras (inclusive os workers do vitest e do gradle).
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `pnpm lint` (biome), `pnpm typecheck`, `ops` (testes dos scripts de deploy, `ops:test`); e, só se o mobile mudou, `lint` e `test` de `@repo/mobile` |
+| 1 | `pnpm lint` (biome), `pnpm typecheck`, `ops` (testes dos scripts de deploy, `ops:test`), `skills` (`pnpm skills doctor --check`: contrato de skill, distribuição e artefatos gerados); e, só se o mobile mudou, `lint` e `test` de `@repo/mobile` |
 | 2 | testes unitários (`test:unit:log`, com `--maxWorkers`) e o build (`turbo run build`) |
 | 3 | testes de integração (`test:integration:log`) |
 | 4 | e2e (`test:e2e`, reporter `list`) |
@@ -25,6 +25,13 @@ Os scripts `:ai` (só `Tests pass`) continuam para agentes, mas o pipeline não 
 termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle); se o gradle reaproveitou o resultado
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
+
+O passo `skills` é o `pnpm skills doctor --check` (regras de skill, distribuição declarada e o que ela
+materializou); ele não sobe servidor, não usa rede e roda em segundos. Sem desvio entre a declaração e o
+disco ele imprime `Nenhum achado`; com desvio — uma skill desligada na distribuição sem o padrão `!<nome>`
+no `.pi/settings.json`, um link a mais em `.claude/skills`, uma skill quebrada — ele sai `1` e lista cada
+achado com o que fazer (`pnpm skills sync` corrige o que é derivado). O mesmo modo é o que
+`pnpm agents:validate` chama.
 
 ### e2e: perfis, cenários e rastro
 
@@ -193,7 +200,9 @@ O `deploy-production.yml` não reage mais ao push na `main`: só roda por `workf
 workflow), como caminho manual se a máquina de casa estiver fora do ar. Assim o timer é o único que implanta cada
 commit. O `ci.yml` continua em pull request, e o `deploy-production.yml` ainda o reaproveita nesse disparo manual.
 
-O `ci.yml` **não roda mais testes**: só lint (biome), typecheck, build, e no mobile o lint e o APK de debug. Os testes
+O `ci.yml` **não roda mais testes**: só lint (biome), typecheck, build, e no mobile o lint e o APK de debug. Também
+não roda `pnpm agents:validate` nem `pnpm skills doctor --check`: a checagem de skill (contrato, distribuição e drift)
+é do gate local, como os testes; no GitHub seria mais um lugar para divergir. Os testes
 (unitários, integração, e2e, mobile e `ops`) rodam só no pipeline local. O pipeline sempre testa a `origin/main` (o
 `--sha` também só aceita commit que já está nela), então **ele não testa um pull request**: um PR com `CI / validate`
 verde só passou em lint, tipos e build. Para testar o PR antes de mesclar, rode na pasta dele (a worktree):
