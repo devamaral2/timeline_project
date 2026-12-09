@@ -51,13 +51,6 @@ export const SYNC_REPORT_VERSION = 2;
 export const SYNC_MANIFEST = ".skills-sync.json";
 export const SYNC_MANIFEST_FILE = `${SYNC_DIRECTORY}/${SYNC_MANIFEST}`;
 export const SYNC_LINK_PREFIX = "../../.agents/skills";
-
-/** A mensagem legível de cada tipo de entrada do caminho (o `type` é quem decide). */
-const ENTRY_LABEL: Record<EntryType, string> = {
-  directory: "diretório",
-  file: "arquivo",
-  special: "entrada especial",
-};
 export const SYNC_MANIFEST_COMMENT =
   "Manifesto dos links gerados por `pnpm skills sync`: só o que está em `links` foi criado pela ferramenta e pode ser removido por ela; qualquer outra entrada de .claude/skills é preservada.";
 
@@ -181,6 +174,13 @@ export function serializeSyncManifest(manifest: SyncManifest): string {
 }
 
 export type EntryType = "directory" | "file" | "special";
+
+/** A mensagem legível de cada tipo (o `type` é quem decide, nunca esta mensagem). */
+const ENTRY_LABEL: Record<EntryType, string> = {
+  directory: "diretório",
+  file: "arquivo",
+  special: "entrada especial",
+};
 
 export type EntryState =
   | { kind: "absent" }
@@ -509,10 +509,6 @@ function existingManifestText(cwd: string): string {
     }
     throw error;
   }
-}
-
-export function kindOf(stats: Stats): string {
-  return ENTRY_LABEL[entryType(stats)];
 }
 
 /** O tipo da entrada: é por ele que quem decide, nunca pela mensagem localizada. */
