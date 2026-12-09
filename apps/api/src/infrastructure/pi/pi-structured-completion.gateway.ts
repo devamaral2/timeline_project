@@ -11,8 +11,6 @@ export interface PiStructuredCompletionDeps extends PiModelsDeps {
   keys: Partial<Record<ModelProvider, string>>;
   /** O modelo fixo do servidor, para a chamada em que a pessoa nao escolheu um. Sem ele, so a escolha da pessoa serve. */
   fixed?: Pick<ModelSelection, "provider" | "model">;
-  /** O runtime de modelos dividido com o executor dos agentes; sem ele, o gateway cria o seu. */
-  models?: PiModels;
   /** Para os testes: a "rede" do pi (padrao: o `fetch` global). */
   fetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   /** Menos que isto de orcamento nao da para uma segunda chamada: falhar logo e melhor que esperar. */
@@ -42,7 +40,7 @@ export class PiStructuredCompletionGateway implements StructuredCompletionGatewa
   private readonly models: PiModels;
 
   constructor(private readonly deps: PiStructuredCompletionDeps) {
-    this.models = deps.models ?? new PiModels(deps);
+    this.models = new PiModels(deps);
   }
 
   async complete(input: StructuredCompletionInput): Promise<StructuredCompletionResult> {

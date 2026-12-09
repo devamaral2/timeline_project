@@ -1,6 +1,7 @@
+import type { AgentProfileName } from "@repo/contracts";
 import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "../domain/ports";
 import type { ArtifactRepository, FoodGenerationRepository } from "../domain/ports";
-import { loadAgentProfile } from "../api-core/agents/agent-profile";
+import { loadAgentProfile, type AgentProfile } from "../api-core/agents/agent-profile";
 import { ToolCatalog } from "../api-core/agents/agent-tool";
 import { applyChangesTool } from "../api-core/agents/tools/apply-changes.tool";
 import { queryEntitiesTool } from "../api-core/agents/tools/query-entities.tool";
@@ -8,11 +9,11 @@ import { EntityChangeApplier } from "../api-core/requests/entity-change-applier"
 import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { RequestProfileWorker } from "../api-core/requests/request-profile-worker";
 import { fetchPageTool, webSearchTool } from "../api-core/agents/tools/web.tool";
-import { PiAgentExecutor } from "../infrastructure/pi/pi-agent-executor";
-import { PiModels } from "../infrastructure/pi/pi-model-runtime";
+import { PiAgentExecutor, type PiAgentExecutorDeps } from "../infrastructure/pi/pi-agent-executor";
 import { PiStructuredCompletionGateway } from "../infrastructure/pi/pi-structured-completion.gateway";
 import { PiFoodParsingGateway } from "../infrastructure/pi/pi-food-parsing.gateway";
 import { TavilyWebSearch } from "../infrastructure/web-search/tavily-web-search";
+import { SqliteAgentToolLedger } from "../infrastructure/persistence/agent-sessions/sqlite-agent-tool-ledger";
 import { SqliteAgentSessionStore } from "../infrastructure/persistence/agent-sessions/sqlite-agent-session.store";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
@@ -64,6 +65,10 @@ import { McpAgendaTools } from "../infrastructure/model-agent/agenda-tools";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteCandidateQuery } from "../infrastructure/persistence/requests/sqlite-candidate.query";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
+import { agentFileTools } from "../api-core/agents/tools/agent-files.tools";
+import { agendaReadTools } from "../api-core/agents/tools/agenda-read.tools";
+import { agendaWriteTools } from "../api-core/agents/tools/agenda-writes.tools";
+import { agendaReaders, agendaWriters, type AgendaUseCases } from "./agenda-ports";
 import { FormatTranscriptionUseCase } from "../features/format-transcription/format-transcription.usecase";
 import type { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
 
@@ -106,12 +111,12 @@ export function createDailyReading(deps: {
 /**
  * Quem atende as chamadas estruturadas dos agentes dos passos (spec #321, ticket #327), pela camada de provedores do
  * pi: o modelo fixo do servidor, no OpenRouter, ou o provedor e o modelo que o usuario escolheu, entre os que tem
- * chave neste ambiente. `models` e o runtime de modelos dividido com os agentes de perfil.
+ * chave neste ambiente. Tem o runtime de modelos dele, separado do dos agentes de perfil.
  */
-function stepGateway(env: ServerEnv, models: PiModels): StructuredCompletionGateway {
+function stepGateway(env: ServerEnv): StructuredCompletionGateway {
   const fixed = env.OPENROUTER_PROCESS_MODEL ?? env.OPENROUTER_MODEL;
   return new PiStructuredCompletionGateway({
-    keys: providerKeys(env), models, ...(fixed ? { fixed: { provider: "openrouter" as const, model: fixed } } : {}),
+    keys: providerKeys(env), ...(fixed ? { fixed: { provider: "openrouter" as const, model: fixed } } : {}),
   });
 }
 
@@ -152,6 +157,12 @@ function claudeCodeAgent(env: ServerEnv): ClaudeCodeAgent | undefined {
   return new ClaudeCodeAgent({ owner, system: modelSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}) });
 }
 
+/** Os ganchos do pi que so os testes usam: o provedor roteirizado e um perfil com os tetos que o teste precisa. */
+export interface PiHooks {
+  configureRuntime?: PiAgentExecutorDeps["configureRuntime"];
+  profile?: (name: AgentProfileName) => AgentProfile;
+}
+
 export interface RequestOperationsDeps {
   jobs: JobsService;
   store: RequestStore;
@@ -177,6 +188,9 @@ export interface RequestOperationsDeps {
    * turno já criou.
    */
   scheduling?: { create: Pick<CreateScheduledTaskUseCase, "execute">; scheduled: Pick<ScheduledTasks, "createdFrom"> };
+  pi?: PiHooks;
+  /** Os casos de uso que as ferramentas do agente geral (pi, ADR 0038) chamam: a leitura ampla e as escritas proprias. */
+  agenda?: AgendaUseCases;
 }
 
 /**
@@ -187,9 +201,7 @@ export interface RequestOperationsDeps {
 export function createRequestOperations(deps: RequestOperationsDeps): RequestOperations {
   const { store, env } = deps;
   const reasoning = env.OPENROUTER_PROCESS_REASONING === "off" ? undefined : env.OPENROUTER_PROCESS_REASONING;
-  // Um runtime de modelos so (o catalogo e os provedores do pi): as chamadas estruturadas e os agentes de perfil o dividem.
-  const models = new PiModels();
-  const structured = stepGateway(env, models);
+  const structured = stepGateway(env);
   const runner = new RequestAgentRunner(structured, { thoughts: store, ...(reasoning ? { reasoning } : {}) });
   const repositories = { tasks: deps.tasks, artifacts: deps.artifacts, recurrences: deps.recurrences };
   // O lugar que a IA tira do pedido passa pela mesma busca de mapas do formulario.
@@ -198,7 +210,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   const workers = { store, runner, batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, places };
 
   // Os agentes de perfil (pi, ADR 0038): so com `AGENT_RUNTIME=pi`. Com `hermes` nada muda.
-  const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places, models) : undefined;
+  const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places) : undefined;
   const profiles = pi?.profiles;
   // A estimativa do alimento (geracao da refeicao e `food-edit`) passa pelo perfil `refeicoes` no pi (ADR 0038).
   const foodParsing = pi?.foodParsing ?? new StructuredFoodParsingGateway(structured);
@@ -207,7 +219,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
   return new RequestOperations(deps.jobs, store, {
     dispatcher: new RequestDispatcher(store, new JevClient(), {
       candidates: new SqliteCandidateQuery(deps.database), model: configModelFor,
-      ...(profiles ? { entityProfile: true, mealProfile: true } : {}),
+      ...(profiles ? { entityProfile: true, generalProfile: true, mealProfile: true } : {}),
       ...(deps.conversation ? { conversation: deps.conversation } : {}),
       ...(deps.scheduling ? { schedule: new ScheduleFromChat({ runner, store, projects: deps.projects, ...deps.scheduling }) } : {}),
     }),
@@ -254,7 +266,6 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
 function piRuntime(
   deps: RequestOperationsDeps, repositories: { tasks: TaskRepository; artifacts: ArtifactRepository; recurrences: RecurrenceRepository },
   places: PlaceResolver,
-  models: PiModels,
 ): { profiles: RequestProfileWorker; foodParsing: PiFoodParsingGateway } {
   const { store, env } = deps;
   const applier = new EntityChangeApplier({
@@ -263,15 +274,24 @@ function piRuntime(
   });
   // A busca na internet: `web_search` e `fetch_page` ficam no catalogo para os perfis que as listam.
   const web = new TavilyWebSearch(env.TAVILY_API_KEY);
-  const catalog = new ToolCatalog([queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web)]);
+  const catalog = new ToolCatalog([
+    queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web), ...agentFileTools(deps.files),
+    ...(deps.agenda ? agendaReadTools(agendaReaders(deps.agenda)) : []),
+    ...(deps.agenda && deps.conversation
+      ? agendaWriteTools({ writers: agendaWriters(deps.agenda), conversation: deps.conversation, store })
+      : []),
+  ]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
-  const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env), models });
+  const executor = new PiAgentExecutor({
+    sessions: new SqliteAgentSessionStore(deps.database), ledger: new SqliteAgentToolLedger(deps.database), catalog,
+    keys: providerKeys(env), ownerUserId: env.AGENT_OWNER_USER_ID,
+    ...(deps.pi?.configureRuntime ? { configureRuntime: deps.pi.configureRuntime } : {}),
+  });
+  const profile = deps.pi?.profile ?? ((name: AgentProfileName) => loadAgentProfile(name));
   return {
-    profiles: new RequestProfileWorker({
-      store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID,
-    }),
-    foodParsing: new PiFoodParsingGateway({ executor, profile: () => loadAgentProfile("refeicoes") }),
+    profiles: new RequestProfileWorker({ store, executor, profile, projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID }),
+    foodParsing: new PiFoodParsingGateway({ executor, profile: () => profile("refeicoes") }),
   };
 }
 

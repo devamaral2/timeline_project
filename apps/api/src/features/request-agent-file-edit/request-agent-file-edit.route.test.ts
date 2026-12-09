@@ -69,6 +69,24 @@ describe("POST /api/ai/config/edit-request", () => {
     await app.close();
   });
 
+  test("com os agentes pi o pedido vai ao agente geral, que edita pelas ferramentas de arquivo, mesmo sem o Hermes", async () => {
+    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
+    vi.stubEnv("AI_AUTOMATION", "off");
+    vi.stubEnv("AGENT_RUNTIME", "pi");
+    const { app, startHermes } = await setup();
+
+    const response = await app.inject({ method: "POST", url: "/api/ai/config/edit-request", headers: headers(OWNER), payload: BODY });
+
+    expect(response.statusCode).toBe(202);
+    const text = (startHermes.mock.calls[0] as unknown as [{ text: string }])[0].text;
+    expect(text).toContain(PATH);
+    expect(text).toContain("read_agent_file");
+    expect(text).toContain("write_agent_file");
+    expect(text).not.toContain("/opt/agent-files");
+    expect(text).toMatch(/NÃO edite/);
+    await app.close();
+  });
+
   test("com a automacao desligada a rota e 404, como hoje", async () => {
     vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
     vi.stubEnv("AI_AUTOMATION", "off");

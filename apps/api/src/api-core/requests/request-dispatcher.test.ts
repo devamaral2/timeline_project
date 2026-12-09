@@ -74,6 +74,26 @@ describe("despacho pelo JEV de entrada", () => {
     expect(store.require("r1")).toMatchObject({ route: "steps", status: "running", dispatch: { route } });
   });
 
+  test("a execucao agendada com perfil vai direto a ele, sem o JEV, e o fallback: da instrucao nao a desvia", async () => {
+    const { store, jev, dispatcher } = setup(() => dispatchAnswers("config"), { entityProfile: true });
+    store.seed({ id: "r2", prompt: "rotina", status: "preparing", kind: "cron_run", profile: "entidades", forceFallback: true });
+    await dispatcher.run("r2");
+    expect(jev.ask).not.toHaveBeenCalled();
+    expect(store.stepRecords.map((step) => step.agent)).toEqual(["entidades"]);
+    expect(store.require("r2")).toMatchObject({ route: "steps", status: "running" });
+  });
+
+  test("o perfil da execucao agendada que este ambiente nao roda falha a execucao: nunca cai no despacho de sempre", async () => {
+    const { store, jev, dispatcher } = setup(() => dispatchAnswers("write"));
+    store.seed({ id: "r2", prompt: "rotina", status: "preparing", kind: "cron_run", profile: "entidades" });
+    await expect(dispatcher.run("r2")).rejects.toThrow("não está ligado");
+    store.seed({ id: "r3", prompt: "rotina", status: "preparing", kind: "cron_run", profile: "email" });
+    const piOn = new RequestDispatcher(store, jev.client, { entityProfile: true });
+    await expect(piOn.run("r3")).rejects.toThrow("não está ligado");
+    expect(jev.ask).not.toHaveBeenCalled();
+    expect(store.stepRecords).toEqual([]);
+  });
+
   describe("pergunta meal (ADR 0038)", () => {
     const profiles = { entityProfile: true, mealProfile: true } as const;
 

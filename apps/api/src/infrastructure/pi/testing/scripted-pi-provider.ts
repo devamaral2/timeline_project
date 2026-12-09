@@ -10,11 +10,17 @@ import type { PiModelRuntime, PiSdk } from "../pi-sdk";
 export type ScriptedReply =
   | { text: string }
   | { calls: { name: string; args: unknown }[] }
-  | { error: string };
+  | { error: string }
+  /** A resposta de dentro, depois de `ms`: uma ida lenta ao modelo (tetos de tempo, worker que morre no meio). */
+  | { after: number; reply: ScriptedReply };
 
 export const say = (text: string): ScriptedReply => ({ text });
 export const callTool = (name: string, args: unknown): ScriptedReply => ({ calls: [{ name, args }] });
 export const fail = (error: string): ScriptedReply => ({ error });
+export const after = (ms: number, reply: ScriptedReply): ScriptedReply => ({ after: ms, reply });
+
+/** O id de cada chamada de ferramenta e unico no processo: um roteiro novo nunca repete o id de um anterior. */
+let callSequence = 0;
 
 /** O que o pi mandou ao modelo numa ida: e o que os testes conferem (ferramentas ativas, instrucoes, historico). */
 export interface ScriptedRequest {
@@ -47,6 +53,11 @@ export class ScriptedPiProvider {
     this.faux = faux as never;
     this.apply();
   };
+
+  /** Uma janela de contexto pequena faz o pi compactar o historico logo (o resumo gasta uma resposta do roteiro). */
+  setContextWindow(tokens: number): void {
+    for (const model of (this.faux as unknown as { models: { contextWindow: number }[] } | undefined)?.models ?? []) model.contextWindow = tokens;
+  }
 
   /** As respostas das proximas idas ao modelo, na ordem. Uma ida alem do combinado faz o pi falhar, o que o teste ve. */
   script(...replies: ScriptedReply[]): void {
@@ -100,10 +111,11 @@ export class ScriptedPiProvider {
       return;
     }
     const answer = (reply: ScriptedReply, index: number): ReturnType<typeof fauxAssistantMessage> => {
+      if ("after" in reply) return answer(reply.reply, index);
       if ("text" in reply) return fauxAssistantMessage(reply.text);
       if ("error" in reply) return fauxAssistantMessage([], { stopReason: "error", errorMessage: reply.error });
       return fauxAssistantMessage(
-        reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${index}-${position}` })),
+        reply.calls.map((call, position) => fauxToolCall(call.name, call.args as never, { id: `call-${++callSequence}-${index}-${position}` })),
         { stopReason: "toolUse" },
       );
     };
@@ -111,6 +123,7 @@ export class ScriptedPiProvider {
       context: { messages: SystemOrOther[] }, options?: { reasoning?: string }, _state?: unknown, model?: { id: string },
     ) => {
       this.requests.push({ ...requestOf(context.messages), model: model?.id ?? "", reasoning: options?.reasoning });
+      if ("after" in reply) await new Promise((resolve) => setTimeout(resolve, reply.after));
       return answer(reply, index);
     }));
   }

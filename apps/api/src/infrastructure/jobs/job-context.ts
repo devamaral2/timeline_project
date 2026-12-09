@@ -26,6 +26,11 @@ export interface CurrentJob {
   attempts?: number;
   /** O job ja foi encerrado dentro de uma transacao de dominio. */
   completed?: boolean;
+  /**
+   * A gravacao confere o lease mas nao fecha o job: um agente com ferramentas grava varios lotes no mesmo job, que so
+   * termina quando o handler termina.
+   */
+  keepOpen?: boolean;
 }
 
 /** Monotonico: os jobs criados no mesmo milissegundo (o `created_at` tem essa precisao) ordenam por id na ordem de criacao. */
@@ -46,6 +51,13 @@ export function getCurrentJob(): CurrentJob | undefined {
 export async function completeCurrentJob(tx: JobTransaction): Promise<void> {
   const context = jobContext.getStore();
   if (!context) return;
+  if (context.keepOpen) {
+    const live = await tx.execute(sql`
+      SELECT id FROM jobs WHERE id = ${context.id} AND status = 'running' AND lease_token = ${context.token}
+        AND lease_until > ${new Date()}`);
+    if (live.rows.length !== 1) throw new Error("Job lease lost or cancelled");
+    return;
+  }
   const result = await tx.execute(sql`
     UPDATE jobs SET status = 'succeeded', error = NULL, progress = NULL, lease_until = NULL, updated_at = ${NOW}
     WHERE id = ${context.id} AND status = 'running' AND lease_token = ${context.token}

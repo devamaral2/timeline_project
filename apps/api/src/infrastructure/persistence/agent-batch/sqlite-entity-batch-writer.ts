@@ -105,7 +105,7 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       }
 
       await batch.afterWrite?.(tx);
-      await completeCurrentJob(tx);
+      if (!batch.keepJob) await completeCurrentJob(tx);
       return {};
     });
   }

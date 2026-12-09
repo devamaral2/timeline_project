@@ -1,5 +1,6 @@
 import { Logger } from "../../common/logger";
-import type { ModelSelection } from "@repo/contracts";
+import type { AgentProfileName, ModelSelection } from "@repo/contracts";
+import { LlmUnavailableError } from "../agent/errors/agent.errors";
 import { isChatKind, isScheduledRunKind } from "../../domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";
 import type { CandidateQuery } from "./request-candidates";
@@ -8,7 +9,8 @@ import { dispatchConfig, type ChoiceQuestion } from "./request-config";
 import { askedAt, type DispatchRecord, type NewStep, type RequestRecord, type RequestStore } from "./request-store";
 import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
 import {
-  CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, type ConversationRoute, type DispatchRoute, type ProfileStepAgent,
+  CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, profileOf, type ConversationRoute, type DispatchRoute,
+  type ProfileStepAgent,
 } from "./request-steps";
 import { formatNow } from "../agent/time";
 import { namesScheduledTask, type SchedulingActions, type SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
@@ -33,6 +35,11 @@ export interface RequestDispatcherOptions {
    * agentes de consulta e de escrita dos passos. Ligado so com `AGENT_RUNTIME=pi`; sem isto nada muda.
    */
   entityProfile?: boolean;
+  /**
+   * Tudo o que iria ao Hermes (nenhum `yes`, `yes` incerto, mais de um `yes`, JEV fora do ar e `fallback:`) vai ao perfil
+   * `geral` (pi, ADR 0038), como um passo do turno. Ligado so com `AGENT_RUNTIME=pi`; sem isto nada muda.
+   */
+  generalProfile?: boolean;
   /**
    * A pergunta `meal` entra no JEV e vai ao perfil `refeicoes` (pi, ADR 0038): registrar o que comeu ou perguntar calorias
    * ou receita. Ligado junto com `entityProfile`; sem isto o JEV nem recebe a pergunta.
@@ -77,10 +84,17 @@ export class RequestDispatcher {
     // Numa conversa, a hora e a da mensagem do turno, nao a da conversa.
     const asked = askedAt(request);
 
+    // A execucao agendada que aponta para um perfil (ADR 0038) vai direto a ele: nenhuma pergunta ao JEV, nem a do
+    // agendamento, e o `fallback:` da instrucao nao a desvia.
+    if (request.profile) {
+      await this.beginScheduledProfile(request, request.profile);
+      return;
+    }
+
     // `fallback: <pedido>`: quem pediu ja escolheu o caminho; o JEV nem e consultado.
     if (request.forceFallback) {
       this.logger.log(`request=${requestId} fallback pedido pelo prefixo; JEV de entrada pulado, direto ao Hermes`);
-      await this.store.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: "forced" });
+      await this.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: "forced" });
       return;
     }
 
@@ -117,7 +131,7 @@ export class RequestDispatcher {
       if (signal?.aborted) throw error;
       const reason = error instanceof JevUnavailableError ? `jev_${error.reason}` : "jev_error";
       this.logger.warn(`request=${requestId} JEV de entrada falhou (${reason}); indo ao Hermes`);
-      await this.store.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: reason });
+      await this.handToHermes(request, { answers: {}, uncertain: [], fallbackReason: reason });
       return;
     }
 
@@ -269,6 +283,17 @@ export class RequestDispatcher {
     await this.begin(request, record, step);
   }
 
+  /**
+   * O perfil escolhido na tarefa agendada executa o pedido, sem o JEV. Um perfil que este ambiente nao roda (os agentes pi
+   * desligados, ou um perfil que ainda nao e passo) falha a execucao com o aviso de indisponivel: ele nunca cai no
+   * despacho de sempre, que nao e o que a pessoa pediu.
+   */
+  private async beginScheduledProfile(request: RequestRecord, name: AgentProfileName): Promise<void> {
+    const agent = profileOf(name);
+    if (!agent || !this.options.entityProfile) throw new LlmUnavailableError(`O agente ${name} não está ligado neste ambiente.`);
+    await this.beginProfile(request, { answers: {}, uncertain: [] }, agent);
+  }
+
   private async begin(request: RequestRecord, record: DispatchRecord, step: NewStep): Promise<void> {
     this.logDispatch(request.id, record, `passo: ${step.agent}`);
     await this.store.beginSteps(request, [step], record);
@@ -278,7 +303,18 @@ export class RequestDispatcher {
   private async toHermes(request: RequestRecord, record: DispatchRecord, reason?: string): Promise<void> {
     if (reason) record.fallbackReason = reason;
     this.logDispatch(request.id, record, reason ? `hermes (fallback: ${reason})` : "hermes: tarefa de agente");
-    await this.store.handToHermes(request, record);
+    await this.handToHermes(request, record);
+  }
+
+  /** O destino de tudo o que iria ao Hermes: o perfil `geral`, como um passo, ou, sem ele, a rota do Hermes. */
+  private async handToHermes(request: RequestRecord, record: DispatchRecord): Promise<void> {
+    if (!this.options.generalProfile) {
+      await this.store.handToHermes(request, record);
+      return;
+    }
+    const step: NewStep = { id: newOrderedId(), agent: "geral", expected: "many" };
+    await this.attachCandidates(request, step, record);
+    await this.begin(request, record, step);
   }
 
   /**

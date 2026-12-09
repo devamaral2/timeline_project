@@ -1,5 +1,6 @@
 import {
-  MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput, type UpdateScheduledTaskInput,
+  MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type AgentProfileName, type CreateScheduledTaskInput,
+  type UpdateScheduledTaskInput,
 } from "@repo/contracts";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { scheduleProblem } from "@repo/timeline";
@@ -39,6 +40,14 @@ export function parseScheduledTaskUpdate(input: unknown): UpdateScheduledTaskInp
   return parsed.data;
 }
 
+/**
+ * O perfil escolhido tem de rodar neste ambiente: os perfis que rodam como passo, e so com os agentes pi ligados (com o
+ * Hermes no lugar, nenhum). Uma tarefa agendada com um perfil que nao roda falharia a cada vez.
+ */
+export function assertAgentAvailable(agent: AgentProfileName | undefined, available: readonly AgentProfileName[]): void {
+  if (agent && !available.includes(agent)) throw new InvalidInputError(`O agente "${agent}" não está disponível neste ambiente.`);
+}
+
 /** A recusa de quem passaria do teto de tarefas agendadas ativas. */
 export function scheduledLimitError(): ConflictError {
   return new ConflictError(
@@ -55,17 +64,20 @@ export class CreateScheduledTaskUseCase {
   constructor(
     private readonly scheduled: Pick<ScheduledTasks, "create">,
     private readonly clock: () => Date = () => new Date(),
+    /** Os perfis de agente que uma tarefa agendada pode apontar neste ambiente. */
+    private readonly agents: readonly AgentProfileName[] = [],
   ) {}
 
   /** `turn` e o turno do chat que pediu a tarefa: repetido, devolve a que ele ja criou; cancelado, nao cria. */
   async execute(input: unknown, actor: AuthenticatedUser, turn?: TurnRef): Promise<{ taskId: string }> {
-    const { name, description, projectId, schedule } = parseScheduledTaskInput(input);
+    const { name, description, projectId, schedule, agent } = parseScheduledTaskInput(input);
+    assertAgentAvailable(agent, this.agents);
     const now = this.clock();
     const problem = scheduleProblem(schedule, now);
     if (problem) throw new InvalidInputError(problem);
 
     const data: ScheduledTaskData = {
-      schedule, nextRunAt: nextRunAtAfter(schedule, now), ...(turn ? { createdFrom: originOf(turn) } : {}),
+      schedule, ...(agent ? { agent } : {}), nextRunAt: nextRunAtAfter(schedule, now), ...(turn ? { createdFrom: originOf(turn) } : {}),
     };
     const task = Task.create({
       userId: actor.userId,

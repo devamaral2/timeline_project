@@ -1,5 +1,6 @@
 import type { AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus } from "@repo/contracts";
 import { isCancelledAgentStatus, isFinalAgentStatus, isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
+import { agendaToolLabel } from "../../infrastructure/hermes/hermes-tool-labels";
 import { dispatchConfig, stepLabel } from "./request-config";
 import { ENTITY_AGENT } from "./request-steps";
 import { askedAt, type DispatchRecord, type RequestEntityRecord, type RequestRecord, type StepRecord } from "./request-store";
@@ -252,6 +253,25 @@ function thoughtEntries(step: StepRecord): AgentTraceEntryDto[] {
   });
 }
 
+/** Cada ferramenta que o agente de perfil usou e cada compactacao do historico, na ordem em que aconteceram. */
+function eventEntries(step: StepRecord): AgentTraceEntryDto[] {
+  return (step.events ?? []).map((event, index) => {
+    const id = `${step.id}-event-${index + 1}`;
+    if (event.type === "compaction") {
+      return {
+        id, kind: "tool", label: "Resumiu o histórico", source: "compaction", status: "done", startedAt: event.at,
+        summary: "A conversa ficou longa; o começo virou um resumo.",
+        raw: { stepId: step.id, at: event.at },
+      } satisfies AgentTraceEntryDto;
+    }
+    return {
+      id, kind: "tool", label: agendaToolLabel(event.tool), source: event.tool, status: event.failed ? "failed" : "done",
+      startedAt: event.at,
+      raw: { stepId: step.id, tool: event.tool, failed: event.failed, at: event.at },
+    } satisfies AgentTraceEntryDto;
+  });
+}
+
 function answerEntry(
   request: RequestRecord,
   entities: readonly RequestEntityRecord[],
@@ -299,7 +319,7 @@ export function toRequestTrace(
   const entries: AgentTraceEntryDto[] = [
     requestEntry(request),
     ...(routing ? [routing] : []),
-    ...steps.flatMap((step) => [stepEntry(step, entities), ...thoughtEntries(step)]),
+    ...steps.flatMap((step) => [stepEntry(step, entities), ...thoughtEntries(step), ...eventEntries(step)]),
     ...(answer ? [answer] : []),
   ];
   const durationMs = elapsed(askedAt(request), request.finishedAt);

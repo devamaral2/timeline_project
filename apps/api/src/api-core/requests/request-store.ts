@@ -1,4 +1,5 @@
 import type {
+  AgentProfileName,
   AgentRequestKind,
   ProjectDto,
   AgentTraceDto,
@@ -147,6 +148,10 @@ export interface RequestRecord {
   trace?: AgentTraceDto;
   /** So na execucao agendada: ela pode ter agido por fora do registro dela (ADR 0036); ver `setMayHaveActed`. */
   mayHaveActed?: boolean;
+  /** So na execucao agendada: a tarefa agendada de que ela e uma execucao, dona da sessao do pi (ADR 0038). */
+  scheduledTaskId?: string;
+  /** So na execucao agendada: o perfil de agente que a executa direto, sem o JEV (ADR 0038); ausente, o despacho de sempre. */
+  profile?: AgentProfileName;
 }
 
 /** A entidade da tela de detalhe: o id e o retrato completo que o agente de edicao recebe. */
@@ -171,6 +176,11 @@ export interface StepThought {
   model?: string;
 }
 
+/** O que o agente de perfil (pi) fez no passo alem de pensar: uma ferramenta que terminou, ou o historico resumido. */
+export type StepEvent =
+  | { type: "tool"; tool: string; failed: boolean; at: string }
+  | { type: "compaction"; at: string };
+
 import type { TokenUsage } from "../agent/gateways/structured-completion.gateway";
 
 export interface StepRecord {
@@ -190,6 +200,8 @@ export interface StepRecord {
   timings?: Record<string, number>;
   /** Um por chamada ao modelo que trouxe raciocinio, na ordem em que voltaram. */
   thoughts?: StepThought[];
+  /** As ferramentas que o agente de perfil usou e as compactacoes do historico, na ordem em que aconteceram. */
+  events?: StepEvent[];
   /** A soma dos tokens de todas as chamadas ao modelo do passo. */
   usage?: TokenUsage;
   /** A resposta em texto do agente de perfil (pi): vira a mensagem do turno quando o pedido fecha. */
@@ -347,6 +359,8 @@ export interface RequestStore {
   markStepRunning(stepId: string): Promise<void>;
   /** Acrescenta ao passo o que o modelo pensou numa chamada. Vale assim que a chamada volta, com o passo em curso. */
   recordThought(stepId: string, thought: StepThought): Promise<void>;
+  /** Uma ferramenta que o agente de perfil terminou de usar, ou uma compactacao do historico, para a aba "Processo". */
+  recordStepEvent(stepId: string, event: StepEvent): Promise<void>;
   /** Soma ao passo os tokens de uma chamada ao modelo. */
   recordUsage(stepId: string, usage: TokenUsage): Promise<void>;
   /** A resposta em texto de um agente de perfil, para o turno mostrar quando o pedido fechar. */

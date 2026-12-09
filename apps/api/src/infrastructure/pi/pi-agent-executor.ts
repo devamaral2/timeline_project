@@ -4,9 +4,11 @@ import {
   type AgentExecutor, type AgentFailureCode, type AgentRunInput, type AgentRunResult, type AgentTraceEvent, type AgentUsage,
   emptyUsage,
 } from "../../api-core/agents/agent-executor";
-import { loadAgentSkill, type AgentProfile } from "../../api-core/agents/agent-profile";
+import { loadAgentSkill, profileAllows, type AgentProfile } from "../../api-core/agents/agent-profile";
 import type { AgentSessionStore, SessionEntryData } from "../../api-core/agents/agent-session-store";
 import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/agents/agent-tool";
+import { InMemoryAgentToolLedger, toolCallKey, type AgentToolLedger } from "../../api-core/agents/agent-tool-ledger";
+import { jobContext } from "../jobs/job-context";
 import { PiModels, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
 import type { PiAgentSession, PiFileEntries, PiSdk, PiSessionEvent, PiToolDefinition } from "./pi-sdk";
 
@@ -18,13 +20,17 @@ export interface PiAgentExecutorDeps {
   sessions: AgentSessionStore;
   /** As ferramentas que o servidor conhece; o perfil escolhe dai. */
   catalog: ToolCatalog;
+  /** O livro das chamadas de escrita: a repeticao de uma chamada que ja gravou devolve o resultado de antes. Padrao: em memoria. */
+  ledger?: AgentToolLedger;
+  /** `AGENT_OWNER_USER_ID`: so o dono tem as ferramentas `ownerOnly`; as outras pessoas nascem sem elas. */
+  ownerUserId?: string;
   /** A chave de cada provedor. Sem a do provedor escolhido, a execucao falha como indisponivel. */
   keys: Partial<Record<ModelProvider, string>>;
   /** O texto de uma skill do perfil; padrao: o `SKILL.md` ao lado dos perfis. */
   skillText?: (skill: string) => string;
-  /** O runtime de modelos, quando dividido com as chamadas estruturadas; sem ele, o executor cria o seu (`loadSdk`, `configureRuntime`). */
-  models?: PiModels;
   loadSdk?: PiModelsDeps["loadSdk"];
+  /** Quando o pi resume o comeco da conversa (tokens); padrao do pi. Os testes baixam para ver a compactacao. */
+  compaction?: { reserveTokens: number; keepRecentTokens: number };
   /** Registra provedores a mais no runtime de modelos antes da primeira execucao: e por onde os testes entram. */
   configureRuntime?: PiModelsDeps["configureRuntime"];
 }
@@ -61,10 +67,12 @@ function usageOf(entries: readonly { type?: unknown; message?: unknown }[]): Age
  * conversa: cada turno traz o perfil e as ferramentas dele, com o historico inteiro.
  */
 export class PiAgentExecutor implements AgentExecutor {
+  private readonly ledger: AgentToolLedger;
   private readonly models: PiModels;
 
   constructor(private readonly deps: PiAgentExecutorDeps) {
-    this.models = deps.models ?? new PiModels(deps);
+    this.models = new PiModels(deps);
+    this.ledger = deps.ledger ?? new InMemoryAgentToolLedger();
   }
 
   async run(input: AgentRunInput): Promise<AgentRunResult> {
@@ -83,12 +91,19 @@ export class PiAgentExecutor implements AgentExecutor {
     const model = resolveModel(runtime, selection);
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
 
-    const tools = this.deps.catalog.select(profile.tools);
+    const isOwner = profileAllows({ users: "owner" }, owner.userId, this.deps.ownerUserId);
+    const tools = this.deps.catalog.select(profile.tools).filter((tool) => !tool.ownerOnly || isOwner);
     const stored = input.ephemeral ? [] : await this.deps.sessions.load(task.id);
     // Uma sessao por conversa: o que uma consulta de um turno anterior mostrou ainda vale como alvo neste.
     const state = new AgentRunState([...(input.knownIds ?? []), ...idsSeenIn(stored)]);
     const sessionManager = sdk.SessionManager.inMemory(AGENT_CWD, undefined, stored.length > 0 ? (stored as unknown as PiFileEntries) : undefined);
     const persisted = new Set<string>(stored.flatMap((entry) => (typeof entry.id === "string" ? [entry.id] : [])));
+
+    const definitions = tools.map((tool) => this.toolDefinition(tool, {
+      owner, task, state, model: { provider: selection.provider, model: selection.model }, signal: input.signal,
+    }));
+    // Uma retomada: a chamada de ferramenta que o worker deixou sem resultado volta com a mesma chave, antes do prompt.
+    if (input.resume) await this.settleOrphanCalls(sessionManager, stored, definitions);
 
     const { session } = await sdk.createAgentSession({
       cwd: AGENT_CWD,
@@ -99,11 +114,9 @@ export class PiAgentExecutor implements AgentExecutor {
       resourceLoader: this.resourceLoader(sdk, profile),
       noTools: "all",
       tools: tools.map((tool) => tool.name),
-      customTools: tools.map((tool) => this.toolDefinition(tool, {
-        owner, task, state, model: { provider: selection.provider, model: selection.model }, signal: input.signal,
-      })),
+      customTools: definitions,
       sessionManager,
-      settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true }, retry: { enabled: false } } as never),
+      settingsManager: sdk.SettingsManager.inMemory({ compaction: { enabled: true, ...this.deps.compaction }, retry: { enabled: false } } as never),
     });
 
     let ceiling: { code: AgentFailureCode; message: string } | undefined;
@@ -151,7 +164,8 @@ export class PiAgentExecutor implements AgentExecutor {
         stop("cost", `Passou de US$ ${profile.maxCostUsd} de custo.`);
       }
     });
-    const timer = setTimeout(() => stop("timeout", `Passou de ${Math.round(profile.timeoutMs / 1000)} s.`), profile.timeoutMs);
+    const limitMs = input.timeoutMs ?? profile.timeoutMs;
+    const timer = setTimeout(() => stop("timeout", `Passou de ${Math.round(limitMs / 1000)} s.`), limitMs);
     const onAbort = () => {
       cancelled = true;
       void session.abort();
@@ -219,11 +233,73 @@ export class PiAgentExecutor implements AgentExecutor {
         const parsed = tool.input.safeParse(params);
         // Um erro da ferramenta volta ao agente como resultado de erro: ele le o motivo e chama de novo.
         if (!parsed.success) throw new Error(`Argumentos inválidos: ${z.prettifyError(parsed.error)}`);
-        const result = await tool.execute(parsed.data, { ...context, toolCallId, signal: signal ?? context.signal });
+        const { stepId } = context.task;
+        const key = toolCallKey(stepId, toolCallId);
+        const ledger = this.ledger;
+        // A chamada de escrita que ja gravou (o worker morreu antes de a sessao guardar o resultado) devolve o de antes.
+        const prior = tool.writes ? await ledger.find(stepId, key) : undefined;
+        if (prior) {
+          context.state.touch(prior.touched);
+          for (const id of prior.ids) context.state.knownIds.add(id);
+          return { content: [{ type: "text" as const, text: prior.text }], details: { ids: prior.ids } };
+        }
+        // Um lote gravado nao fecha o job: o agente grava varios por execucao e o job fecha quando o passo termina.
+        const job = jobContext.getStore();
+        const run = () => tool.execute(parsed.data, {
+          ...context, toolCallId, signal: signal ?? context.signal,
+          idempotency: {
+            key,
+            record: (tx, recorded) => ledger.record(tx, stepId, key, {
+              text: recorded.text, ids: recorded.ids ?? [], touched: recorded.touched ?? [],
+            }),
+          },
+        });
+        const result = await (job ? jobContext.run({ ...job, keepOpen: true }, run) : run());
         if (result.failed) throw new Error(result.text);
+        // A ferramenta que nao gravou o resultado na propria transacao tem o dele gravado aqui, a parte.
+        if (tool.writes && !result.recorded) {
+          await ledger.record(undefined, stepId, key, { text: result.text, ids: result.ids ?? [], touched: result.touched ?? [] });
+        }
+        // O que a ferramenta mostrou ao agente vale como alvo de uma alteracao no resto da sessao.
+        for (const id of result.ids ?? []) context.state.knownIds.add(id);
         return { content: [{ type: "text" as const, text: result.text }], details: { ids: result.ids ?? [] } };
       },
     } as unknown as PiToolDefinition;
+  }
+
+  /**
+   * A retomada de uma sessao que parou no meio de uma chamada de ferramenta: a ultima resposta do assistente pediu
+   * ferramentas e algum resultado nao chegou a ser guardado. O pi, sem o resultado, o trataria como "No result provided",
+   * e o modelo poderia pedir a escrita de novo com outro id. Aqui a chamada roda de novo com o id original: a que ja
+   * gravou devolve o resultado do livro, a que nao chegou a gravar grava agora. O resultado entra na sessao antes do prompt.
+   */
+  private async settleOrphanCalls(
+    sessionManager: ReturnType<PiSdk["SessionManager"]["inMemory"]>, stored: readonly SessionEntryData[], definitions: readonly PiToolDefinition[],
+  ): Promise<void> {
+    const messages = stored.flatMap((entry) => (entry.type === "message" ? [entry.message as PiStoredMessage] : []));
+    const last = messages.map((message, index) => ({ message, index })).filter(({ message }) => message.role === "assistant").at(-1);
+    if (!last) return;
+    const answered = new Set(messages.slice(last.index + 1).flatMap((message) => (message.role === "toolResult" && message.toolCallId ? [message.toolCallId] : [])));
+    const calls = (last.message.content ?? []).filter((block) => block.type === "toolCall" && block.id && !answered.has(block.id));
+    for (const call of calls) {
+      const definition = definitions.find((candidate) => candidate.name === call.name);
+      if (!definition) continue;
+      let text: string;
+      let details: unknown = { ids: [] };
+      let isError = false;
+      try {
+        const result = await (definition as unknown as PiExecutable).execute(call.id as string, call.arguments, undefined);
+        text = result.content.map((block) => block.text).join("");
+        details = result.details;
+      } catch (error) {
+        text = error instanceof Error ? error.message : String(error);
+        isError = true;
+      }
+      sessionManager.appendMessage({
+        role: "toolResult", toolCallId: call.id as string, toolName: call.name as string,
+        content: [{ type: "text", text }], details, isError, timestamp: Date.now(),
+      } as never);
+    }
   }
 
   private onEvent(event: PiSessionEvent, trace: (event: AgentTraceEvent) => void): void {
@@ -248,6 +324,18 @@ export class PiAgentExecutor implements AgentExecutor {
       default:
     }
   }
+}
+
+/** O que a sessao guardou de uma mensagem: so o que a retomada precisa. */
+interface PiStoredMessage {
+  role?: string;
+  toolCallId?: string;
+  content?: { type?: string; id?: string; name?: string; arguments?: unknown }[];
+}
+
+/** A ferramenta da sessao como a retomada a chama: com o id da chamada e os argumentos que o modelo deu. */
+interface PiExecutable {
+  execute(toolCallId: string, params: unknown, signal?: AbortSignal): Promise<{ content: { text: string }[]; details: unknown }>;
 }
 
 type PiSessionOptionsLoader = NonNullable<Parameters<PiSdk["createAgentSession"]>[0]>["resourceLoader"];

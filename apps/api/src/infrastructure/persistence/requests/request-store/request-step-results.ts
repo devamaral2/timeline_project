@@ -1,7 +1,7 @@
 import type { TokenUsage } from "../../../../api-core/agent/gateways/structured-completion.gateway";
 import type { RequestQueryResult } from "@repo/contracts";
 import { finalizeConcurrencyKey, REQUEST_JOBS } from "../../../../api-core/requests/request-steps";
-import type { LinkRecord, NewEntity, RequestEntityRecord, StepThought } from "../../../../api-core/requests/request-store";
+import type { LinkRecord, NewEntity, RequestEntityRecord, StepEvent, StepThought } from "../../../../api-core/requests/request-store";
 import { enqueueJobInTransaction } from "../../../jobs/job-context";
 import { taskArtifactRelation, taskTaskRelation } from "../../database/tables";
 import { type Db, jsonMerge, NOW, sql, type Tx } from "@repo/sqlite";
@@ -23,6 +23,11 @@ export async function recordThought(database: Db, stepId: string, thought: StepT
   await appendEntry(database, stepId, {
     kind: "thought", content: thought.text, data: { at: thought.at, ...(thought.model ? { model: thought.model } : {}) },
   });
+}
+
+export async function recordStepEvent(database: Db, stepId: string, event: StepEvent): Promise<void> {
+  const { type, ...rest } = event;
+  await appendEntry(database, stepId, { kind: "trace", data: { stage: type, ...rest } });
 }
 
 export async function recordUsage(database: Db, stepId: string, usage: TokenUsage): Promise<void> {

@@ -8,9 +8,9 @@ export interface PiModelsDeps {
 }
 
 /**
- * O runtime de modelos do pi (o catalogo e a camada de provedores do `pi-ai`), criado uma vez e dividido entre quem
- * conversa com o modelo: os agentes de perfil (`PiAgentExecutor`) e as chamadas estruturadas de uma resposta so
- * (`PiStructuredCompletionGateway`). Uma falha de carga nao fica guardada: o proximo uso tenta de novo.
+ * O runtime de modelos do pi (o catalogo e a camada de provedores do `pi-ai`) de quem conversa com o modelo: os agentes
+ * de perfil (`PiAgentExecutor`) e as chamadas estruturadas de uma resposta so (`PiStructuredCompletionGateway`), cada um
+ * com o seu, criado uma vez. Uma falha de carga nao fica guardada: o proximo uso tenta de novo.
  */
 export class PiModels {
   private runtime: Promise<{ sdk: PiSdk; runtime: PiModelRuntime }> | undefined;
