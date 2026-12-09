@@ -1,0 +1,93 @@
+---
+status: accepted
+date: 2026-12-08
+---
+
+# A distribuição de skills é declarada em arquivo versionado, com padrão por provider e exceção por skill
+
+## Contexto
+
+`.agents/skills` é a única fonte das skills do repositório: nada de cópia nem link versionado em
+outro diretório. Cada provider, porém, consome por caminho próprio — o Codex e o Pi descobrem
+`.agents/skills` direto, o Claude só lê `.claude/skills`, e o Pi ainda aceita padrões de inclusão e
+exclusão no `settings.json` dele. Sem um lugar que diga *quem carrega o quê*, a única forma de
+desligar uma skill num provider é mexer no diretório ou no settings daquele provider, e a decisão
+não aparece em PR nenhum: some no disco de quem rodou o comando. O CLI de skills (`packages/skills`,
+issue #336) precisa de uma declaração que seja fonte de verdade para o `sync` materializar e para
+o `doctor` conferir, e que caiba numa revisão.
+
+## Decisão
+
+1. **Um arquivo, versionado no Git:** `.agents/skills.distribution.json`, versão 1, ao lado do
+   diretório canônico.
+2. **Duas metades e uma precedência.** `defaults` diz o que cada provider carrega por padrão;
+   `assignments` guarda só a **exceção** de uma skill num provider, indexada por skill e depois por
+   provider. A exceção vence o padrão:
+
+   ```json
+   {
+     "version": 1,
+     "$comment": "Distribuição declarada das skills (ADR 0038). …",
+     "defaults": { "claude": true, "codex": true, "pi": true },
+     "assignments": { "abrir-app": { "claude": false } }
+   }
+   ```
+
+   `effective(skill, provider) = assignments[skill]?.[provider] ?? defaults[provider]`, sem outra
+   regra: não há "skill ganha" nem "provider ganha", e nenhuma materialização inventa um terceiro
+   critério.
+3. **Exceção, não booleano para todo par.** Um comando que devolve a skill ao padrão **apaga** a
+   entrada (e a skill, quando sai a última). O diff de um PR mostra a decisão, não um `true`
+   repetido para cada skill em cada provider.
+4. **Providers conhecidos hoje:** `claude`, `codex` e `pi`, todos com padrão `true` — que é o estado
+   do repositório sem o arquivo. Ligar uma skill num provider é desligá-la nos outros; desligar por
+   exceção é o que a série de issues pede (o Claude deixa de pagar contexto por skill que só o Pi
+   usa). Um provider novo entra no código (`PROVIDERS`/`PROVIDER_DEFAULTS` em
+   `packages/skills/src/distribution.ts`) e numa ADR nova.
+5. **A escrita é só `pnpm skills enable|disable <skill> --provider <provider>`.** O comando cria o
+   arquivo ausente com os padrões documentados, recusa skill que não existe em `.agents/skills`
+   (o inventário do #338) e provider desconhecido, com mensagem e saída diferente de zero; quando o
+   comando não muda nada, não grava. Não escreve em `settings` de provider nem em `.claude/skills`:
+   materializar é o `sync` (#340).
+6. **Formatação estável.** JSON indentado com dois espaços, chaves de topo em ordem fixa (`version`,
+   `$comment`, `defaults`, `assignments`, depois as chaves que não são nossas, em ordem alfabética),
+   skills e providers em ordem alfabética e `\n` no fim do arquivo. Assim reexecutar um comando não
+   mexe no arquivo e uma decisão muda uma linha.
+7. **O contrato mora no próprio arquivo.** O `$comment` de topo diz o que são `defaults` e
+   `assignments` e que a exceção vence o padrão, para quem abre o JSON sem passar por esta ADR. O
+   porquê fica aqui.
+
+## Por que versionado
+
+A pergunta que abre a issue #336 — "quais skills este provider carrega neste checkout, e por quê" —
+tem uma resposta só se a resposta estiver num arquivo que todo clone e toda worktree compartilham.
+Versionar dá três coisas que a alternativa não dá: a mudança é revisável num PR (com o `$comment` e
+a ordem estável, o diff é a decisão), todos os checkouts respondem igual sem `pnpm install` nem
+estado local, e o `sync` deixa de ser um ritual por máquina para ser uma função do arquivo. Estado
+local (`~/.pi/agent/settings.json`, `.claude/skills/`) continua sendo artefato gerado, fora do Git.
+
+## Alternativas rejeitadas
+
+- **Guardar a decisão no settings de cada provider.** Cada provider tem formato e caminho próprios,
+  não há como revisar a distribuição inteira num lugar só, e o `sync` viraria a única testemunha do
+  que estava declarado.
+- **Gravar um booleano explícito para todo par skill × provider.** Fica redundante com `defaults`,
+  obriga a regravar todas as linhas quando o padrão de um provider muda e esconde no meio do ruído
+  a única exceção que alguém quis registrar.
+- **`disable <skill>` sem `--provider`.** Desligar em todos os providers de uma vez parece economia,
+  mas apoia três decisões numa linha só e apaga a diferença entre "não serve ao Claude" e "não serve
+  a ninguém"; os dois comandos pedem o provider.
+- **JSONC com comentários.** O arquivo é lido por ferramenta; `$comment` documenta sem exigir parser
+  tolerante a comentário.
+
+## Consequências
+
+- `defaults` é o lugar onde uma decisão coletiva muda; uma exceção gravada sobrevive à mudança do
+  padrão e passa a significar o contrário — é o preço de ter os dois níveis, e o `doctor` (#342)
+  mostra a origem de cada estado.
+- `enable` de uma skill que já está no padrão não grava entrada e diz que não gravou; não é bug, é a
+  precedência em ação.
+- O arquivo pode guardar skill que já não existe e provider que este código não conhece: os dois são
+  preservados numa gravação, e apontá-los como sobra é do `doctor`, não do `enable`.
+- O arquivo não tem caminho de máquina: caminho de skill é descoberto (`.agents/skills/<nome>`), e o
+  que o `sync` gera em cada provider é derivado, nunca declarado.
