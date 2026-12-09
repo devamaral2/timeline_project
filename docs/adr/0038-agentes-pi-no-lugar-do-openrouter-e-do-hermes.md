@@ -289,6 +289,44 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
   pelo perfil.
 - Fica pendente: a medição do `meal` (item 3) e a primeira chamada real ao Tavily (item 5).
 
+## Chamadas estruturadas pela camada de provedores do pi (ticket #327)
+
+### Decisão
+
+As chamadas de uma resposta só (título da conversa, explicação de falha, comando de voz, `task-edit`, `artifact-edit`,
+`sleep-edit`, `training-edit`, `food-edit`/geração do alimento e a formatação da transcrição) deixam o `fetch` e os
+clientes de cada provedor e passam pelo `pi-ai`. A porta `StructuredCompletionGateway` não mudou; quem a atende agora é
+um só, o `PiStructuredCompletionGateway` (`infrastructure/pi/`), em cima da mesma camada (`PiModels`, o runtime de
+modelos do pi) que o `PiAgentExecutor` usa; cada um cria o seu runtime.
+
+- **Mesmo contrato.** Schema, modelo fixo do servidor (`OPENROUTER_PROCESS_MODEL ?? OPENROUTER_MODEL`) ou a escolha da
+  pessoa, esforço e orçamento de tempo valem como antes: a primeira tentativa leva 60% do orçamento (ou `attemptMs`) e,
+  se travar, a segunda leva o que sobrou; falha do provedor não é refeita aqui, e o status (429/5xx) segue na
+  `FastStageError` para a fila. `maxRetries: 0` no pi, para ele não refazer sozinho.
+- **O que o pi não tem como parâmetro entra pelo `onPayload`:** `response_format` (`json_schema`, sem o modo estrito) no
+  chat completions do OpenRouter, `provider.sort: latency`, `text.format` na Responses da OpenAI e, com `strictSchema`,
+  `output_config.format` na Anthropic. Onde o provedor não prende o formato (modelo escolhido no OpenRouter, Anthropic
+  sem `strictSchema`), o schema vai por escrito no prompt (`withSchemaInstruction`) e a resposta é lida com `jsonReply`.
+- **Modelo fora do catálogo do pi** (um modelo novo, o do e2e) usa o formato de chat completions de outro modelo do
+  OpenRouter (`resolveModel`). O primeiro modelo do catálogo do OpenRouter fala a API da Anthropic, não essa.
+- **Saem** `OpenRouterStructuredCompletionGateway`, `SelectedModelCompletionGateway`, os gateways estruturados da
+  Anthropic e da OpenAI, `OpenRouterFoodParsingGateway` e `OpenRouterTaskCommandParsingGateway`. A estimativa do
+  alimento no runtime `hermes` e o comando de voz são `StructuredFoodParsingGateway` e
+  `StructuredTaskCommandParsingGateway`, chamadas estruturadas com o mesmo prompt e as mesmas validações. Ninguém mais
+  chama o OpenRouter direto, a não ser o catálogo de modelos (`model-catalog.ts`) e, até o ticket #325, o modo modelo.
+- **Testes.** `PiScriptedStructuredGateway` (kit de pedidos) passa pelo gateway de verdade e por um provedor roteirizado
+  dentro do pi (`ScriptedPiProvider.respond`, que responde pelo schema pedido). Os testes unitários dos workers seguem com
+  o `ScriptedStructuredGateway` na porta, que também injeta o erro tipado do passo. O e2e e o kit de integração da tarefa
+  agendada respondem ao OpenRouter em stream (SSE), que é como o pi o chama.
+
+### Consequências
+
+- O comando de voz e a estimativa de alimento do runtime `hermes` passam a usar o modelo fixo dos passos
+  (`OPENROUTER_PROCESS_MODEL`) quando ele existe, e têm orçamento de tempo (45 s e 60 s); antes não tinham.
+- A formatação da transcrição continua pedindo o Haiku da Anthropic, agora pelo pi; sem `ANTHROPIC_API_KEY` o pedido
+  termina `failed`, como antes. O modo estendido de fallback do servidor da Anthropic (beta) deixou de ser pedido nas
+  chamadas estruturadas.
+
 ## Agente geral no lugar do Hermes (ticket #324)
 
 ### Decisão
@@ -331,6 +369,33 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 - Um rodízio `save_*` repetido (retry do job) grava de novo: a idempotência por chamada é do #328.
 - Fora do dono, o `geral` não edita perfis nem skills; o pedido de alteração de skill de outra pessoa responde que não pode.
 
+## Modo modelo pelo agente geral (ticket #325)
+
+### Decisão
+
+1. **O modo modelo com `anthropic`, `openai` ou `openrouter` é o `geral` com a escolha da conversa.** `/modelo`, `/claude`,
+   `/openai` e `/openrouter` continuam abrindo uma conversa de modo `model` (fixada no primeiro turno, como o provedor, o
+   modelo e o esforço da ADR 0019). O `ModelTurnWorker` não fala mais com provedor nenhum: ele entrega o turno a um passo
+   `geral` (`store.beginSteps`), que passa o turno para a rota `steps`; dali em diante é o `RequestProfileWorker` de sempre,
+   com `request.model` como `selection`. O turno ganha a prévia do que gravou, o rastro do passo e a sessão do pi da conversa.
+   O modo da conversa continua `model`: uma mensagem do assistente não continua uma conversa do modo modelo.
+2. **O JEV `config` não muda de caminho.** Continua em `handToModel` com a escolha padrão do ambiente; o worker o entrega ao
+   `geral` do mesmo jeito. O custo é um salto de job a mais, no caso raro.
+3. **`claude_code` não muda** (ADR 0037): o worker o atende pelo SDK do Claude Code, com a mesma sessão, o mesmo dono e as
+   mesmas recusas.
+4. **Saem** o laço do `ModelAgent`, os clientes de provedor do modo modelo e o cliente do MCP da agenda dele. Ficam só os
+   tipos que o Claude Code usa (`ModelReply`, `ModelRequestError`) e, até o #327, as constantes de esforço dos gateways
+   estruturados. A regra de quem usa o modo modelo (`modelOwnerFor`, `modelAgendaOwner`, `configModelFor`, `modelModeEnabled`)
+   fica como estava.
+
+### Consequências
+
+- Com `AGENT_RUNTIME=hermes` (o padrão de produção até o #334) não há `geral`: o modo modelo dos três provedores termina
+  com o aviso "O modo modelo está desligado neste ambiente." Só o `claude_code` continua. A virada do #334 devolve o modo.
+- O turno de modo modelo agora é `route: steps` com `agent: "geral"` (mesma forma do `/hermes` do #324): o web e o Android
+  mostram o rótulo do agente, e não mais a marca do provedor.
+- O histórico da conversa é a sessão do pi, e não mais as últimas 20 trocas em texto; o teto do turno é o do perfil (150 s).
+
 ## Perfil de e-mail e o resumo do dia (ticket #330)
 
 1. **Porta `Mailbox`** (`api-core/email/mailbox.ts`: `search`, `get`, `downloadAttachment`), só leitura. O adaptador é
@@ -354,7 +419,7 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
    que e-mail de outro serviço é `no`).
 5. **Interface para o #331**: `AgentRunState.attachments` e `parseAttachmentRef`/`attachmentRef` (`mailbox.ts`): `read_fit_file`
    recebe a `ref` de `download_attachment` e lê os bytes de `state.attachments` (ou baixa de novo pela `Mailbox` depois de
-   uma retomada). O perfil `email` ganha `read_fit_file`, `save_workout` e `save_sleep_night` no #331.
+   uma retomada). O perfil `email` ganha `read_fit_file` e `save_workout` no #331 (a noite de sono fica só no `geral`).
 6. Runbook: `docs/runbook/agentes-pi.md`. O prompt de hoje (`ops/hermes/cron/email-do-dia.md`) fica até o job do Hermes
    ser desligado.
 
@@ -366,3 +431,20 @@ num perfil. O resto da 0036 (horários, tentativas, teto de ativas) continua.
 4. **Perfis**: `email` ganha `read_fit_file` e `save_workout`; o `geral` ganha `read_fit_file` (já tinha `download_attachment` e `save_workout`), para "importe meus treinos da semana" no chat. Ambos carregam a skill `treinos-do-relogio` (`profiles/skills/`).
 5. **`save_sleep_night` fica só no `geral`**: a noite de sono vem do Zepp pela sincronização do Hermes (spec #197), não por e-mail; o e-mail do relógio traz só atividades. Quando a leitura do sono sair do Hermes, a fonte nova define onde a ferramenta entra.
 6. **Fixture**: não há `.fit` real do relógio no repositório; `api-core/fit/testing/fit-fixture.ts` gera `.fit` SINTÉTICOS no formato do Zepp (passos em `total_cycles`, cadência por perna, seis zonas, hora local no nome). Um arquivo real, quando houver, deve entrar nos testes ao lado deles.
+
+## Perfil de WhatsApp e o resumo do dia (ticket #333)
+
+1. **Ferramentas de leitura, todas `ownerOnly`** (`agents/tools/whatsapp.tools.ts`), só sobre a porta `WhatsAppReader`:
+   `list_whatsapp_chats` (conversas do período, da mais recente, com o `link` `wa.me` das diretas) e `read_whatsapp_chat`
+   (as mensagens, em ordem, com teto por mensagem). `sinceHours` conta a partir de `AgentTask.now`. Conversa que a ponte nunca
+   guardou volta como erro da ferramenta, e o agente segue. Nenhuma ferramenta envia, responde ou apaga.
+2. **`save_whatsapp_summary` passa a ser `ownerOnly`.** Ela já existia no `geral` (ADR acima); o resumo grava na Leitura
+   diária do dia pela porta `DailyReadingGate`, como artefato `whatsapp_summary`, e salvar de novo no mesmo dia atualiza o
+   mesmo resumo. Não precisou de caso de uso novo (diferente do e-mail, a Leitura diária já é uma por dia).
+3. **Perfil `whatsapp`**: só do dono, `scheduledTimeoutMs: 1800000`, as duas leituras, `save_whatsapp_summary` e a leitura
+   ampla da agenda; sem `apply_changes`. `PROFILE_STEP_AGENTS` inclui `whatsapp`: a tarefa agendada aceita `agent: "whatsapp"`.
+   Outra conta recebe `forbidden` sem tocar a ponte nem o modelo. O `geral` do dono ganha as duas leituras; para as outras
+   contas elas somem da sessão.
+4. **Injeção nos testes**: `PiHooks.whatsAppReader` (o `InMemoryWhatsAppStore`, com `reset()` e os contadores `lists` e
+   `reads`); em produção a leitura é a de `ApiRuntime.whatsAppReader`.
+5. Runbook: `docs/runbook/agentes-pi.md`, seção "WhatsApp do dia". O job do Hermes fica até ser desligado.

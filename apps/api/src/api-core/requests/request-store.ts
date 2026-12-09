@@ -348,7 +348,10 @@ export interface RequestStore {
    * ou o modo modelo vai rodar uma ferramenta que grava. A marcada nao e tentada de novo (ADR 0036).
    */
   setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void>;
-  /** Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running`. */
+  /**
+   * Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running` e a rota `steps` (o modo modelo
+   * entrega o turno ao agente geral por aqui).
+   */
   beginSteps(request: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void>;
   /**
    * O servidor responde ele mesmo, sem passo: grava o despacho e encerra o turno como `completed` com a mensagem, numa

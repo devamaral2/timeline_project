@@ -9,10 +9,8 @@ import type { AgentSessionStore, SessionEntryData } from "../../api-core/agents/
 import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/agents/agent-tool";
 import { InMemoryAgentToolLedger, toolCallKey, type AgentToolLedger } from "../../api-core/agents/agent-tool-ledger";
 import { jobContext } from "../jobs/job-context";
-import {
-  loadPiSdk, type PiAgentSession, type PiFileEntries, type PiModel, type PiModelRuntime, type PiSdk, type PiSessionEvent,
-  type PiToolDefinition,
-} from "./pi-sdk";
+import { PiModels, resolveModel, type PiModelsDeps } from "./pi-model-runtime";
+import type { PiAgentSession, PiFileEntries, PiSdk, PiSessionEvent, PiToolDefinition } from "./pi-sdk";
 
 /** O diretorio de trabalho que o pi mostra no prompt: neutro, porque nenhum agente aqui toca em disco. */
 const AGENT_CWD = "/agent";
@@ -30,11 +28,11 @@ export interface PiAgentExecutorDeps {
   keys: Partial<Record<ModelProvider, string>>;
   /** O texto de uma skill do perfil; padrao: o `SKILL.md` ao lado dos perfis. */
   skillText?: (skill: string) => string;
+  loadSdk?: PiModelsDeps["loadSdk"];
   /** Quando o pi resume o comeco da conversa (tokens); padrao do pi. Os testes baixam para ver a compactacao. */
   compaction?: { reserveTokens: number; keepRecentTokens: number };
-  loadSdk?: () => Promise<PiSdk>;
   /** Registra provedores a mais no runtime de modelos antes da primeira execucao: e por onde os testes entram. */
-  configureRuntime?: (runtime: PiModelRuntime, sdk: PiSdk) => void | Promise<void>;
+  configureRuntime?: PiModelsDeps["configureRuntime"];
 }
 
 /** O que o modelo recebe como esquema dos argumentos: o JSON Schema do zod da ferramenta. */
@@ -70,9 +68,10 @@ function usageOf(entries: readonly { type?: unknown; message?: unknown }[]): Age
  */
 export class PiAgentExecutor implements AgentExecutor {
   private readonly ledger: AgentToolLedger;
-  private runtime: Promise<{ sdk: PiSdk; runtime: PiModelRuntime }> | undefined;
+  private readonly models: PiModels;
 
   constructor(private readonly deps: PiAgentExecutorDeps) {
+    this.models = new PiModels(deps);
     this.ledger = deps.ledger ?? new InMemoryAgentToolLedger();
   }
 
@@ -87,7 +86,7 @@ export class PiAgentExecutor implements AgentExecutor {
     const apiKey = this.deps.keys[selection.provider];
     if (!apiKey) return failed("unavailable", `O provedor ${selection.provider} não está ligado neste ambiente.`);
 
-    const { sdk, runtime } = await this.modelRuntime();
+    const { sdk, runtime } = await this.models.get();
     await runtime.setRuntimeApiKey(selection.provider, apiKey);
     const model = resolveModel(runtime, selection);
     if (!model) return failed("unavailable", `O modelo ${selection.model} não existe no provedor ${selection.provider}.`);
@@ -200,21 +199,6 @@ export class PiAgentExecutor implements AgentExecutor {
       return { ...result, response: "", status: "failed", failure: { code: "provider", message } };
     }
     return { ...result, status: "completed" };
-  }
-
-  private modelRuntime(): Promise<{ sdk: PiSdk; runtime: PiModelRuntime }> {
-    this.runtime ??= (async () => {
-      const sdk = await (this.deps.loadSdk ?? loadPiSdk)();
-      const runtime = await sdk.ModelRuntime.create({
-        credentials: new sdk.ai.InMemoryCredentialStore(), modelsPath: null, refreshOnCreate: false,
-      } as never);
-      await this.deps.configureRuntime?.(runtime, sdk);
-      return { sdk, runtime };
-    })().catch((error: unknown) => {
-      this.runtime = undefined;
-      throw error;
-    });
-    return this.runtime;
   }
 
   /** Um `ResourceLoader` so com o que o perfil diz: nenhuma extensao, skill, prompt ou `AGENTS.md` do disco. */
@@ -363,14 +347,6 @@ function idsSeenIn(stored: readonly SessionEntryData[]): string[] {
     const ids = message?.role === "toolResult" ? message.details?.ids : undefined;
     return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
   });
-}
-
-/** O modelo pedido; um id fora do catalogo do pi (modelo novo do provedor) usa os parametros de outro modelo do mesmo provedor. */
-function resolveModel(runtime: PiModelRuntime, selection: ModelSelection): PiModel | undefined {
-  const known = runtime.getModel(selection.provider, selection.model);
-  if (known) return known;
-  const template = runtime.getModels(selection.provider)[0];
-  return template ? ({ ...template, id: selection.model, name: selection.model } as PiModel) : undefined;
 }
 
 /** As entradas que esta execucao acrescentou: as que nao estavam gravadas quando ela comecou. */

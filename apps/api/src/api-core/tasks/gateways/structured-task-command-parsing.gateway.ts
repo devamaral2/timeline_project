@@ -1,5 +1,4 @@
-import { getServerEnv } from "../../../config/env";
-import { LlmHttpError } from "../../agent/errors/agent.errors";
+import type { StructuredCompletionGateway } from "../../agent/gateways/structured-completion.gateway";
 import type {
   TaskCommandParsingGateway,
   ParsedTaskCommand,
@@ -13,14 +12,6 @@ const REQUEST_TIMEOUT_MS = 45_000;
 const MAX_ROUTINE_NAME_LENGTH = 60;
 const MAX_SLEEP_HOURS = 24;
 const MAX_SLEEP_SCORE = 100;
-
-interface OpenRouterResponse {
-  choices?: Array<{
-    message?: {
-      content?: string;
-    };
-  }>;
-}
 
 export interface RawTaskCommand {
   type: string;
@@ -83,91 +74,34 @@ const taskCommandSchema = {
   },
 } as const;
 
-export class OpenRouterTaskCommandParsingGateway implements TaskCommandParsingGateway {
+/**
+ * O comando de voz por uma chamada estruturada (spec #321, ticket #327): o modelo fixo do servidor, pela camada de
+ * provedores do pi. A resposta plana vira o `CreateTaskInput` sem lancar: uma classificacao errada vira uma tarefa de
+ * rotina que a pessoa edita depois.
+ */
+export class StructuredTaskCommandParsingGateway implements TaskCommandParsingGateway {
   constructor(
-    private readonly apiKey: string | undefined = getServerEnv().OPENROUTER_API_KEY,
-    private readonly modelName: string | undefined = getServerEnv().OPENROUTER_MODEL,
-    private readonly promptBuilder: TaskCommandPromptBuilderService = new TaskCommandPromptBuilderService(),
+    private readonly structured: StructuredCompletionGateway,
+    private readonly promptBuilder: Pick<TaskCommandPromptBuilderService, "build"> = new TaskCommandPromptBuilderService(),
   ) {}
 
   async parseCommand(input: { text: string }): Promise<ParsedTaskCommand> {
-    console.log("[OpenRouterTaskCommandParsingGateway] parseCommand called", {
-      hasApiKey: Boolean(this.apiKey),
-      modelName: this.modelName,
-      transcriptLength: input.text.length,
+    const { value, modelName } = await this.structured.complete({
+      system: "",
+      user: this.promptBuilder.build(input.text),
+      schemaName: taskCommandSchema.name,
+      schema: taskCommandSchema.schema,
+      timeoutMs: REQUEST_TIMEOUT_MS,
     });
-
-    if (!this.apiKey) {
-      console.error("[OpenRouterTaskCommandParsingGateway] OPENROUTER_API_KEY is missing");
-      throw new Error("Missing OPENROUTER_API_KEY");
-    }
-
-    if (!this.modelName) {
-      console.error("[OpenRouterTaskCommandParsingGateway] OPENROUTER_MODEL is missing");
-      throw new Error("Missing OPENROUTER_MODEL");
-    }
-
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.modelName,
-        messages: [{ role: "user", content: this.promptBuilder.build(input.text) }],
-        response_format: {
-          type: "json_schema",
-          json_schema: taskCommandSchema,
-        },
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.text().catch(() => "<failed to read body>");
-      console.error("[OpenRouterTaskCommandParsingGateway] OpenRouter request failed", {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorBody,
-      });
-      throw new LlmHttpError(response.status);
-    }
-
-    const payload = (await response.json()) as OpenRouterResponse;
-    const content = payload.choices?.[0]?.message?.content;
-    if (!content) {
-      console.error("[OpenRouterTaskCommandParsingGateway] response did not include command JSON", {
-        payload,
-      });
-      throw new Error("OpenRouter response did not include command JSON");
-    }
-
-    let raw: Partial<RawTaskCommand>;
-    try {
-      raw = JSON.parse(content) as Partial<RawTaskCommand>;
-    } catch (parseError) {
-      console.error("[OpenRouterTaskCommandParsingGateway] failed to JSON.parse content", {
-        content,
-        parseError,
-      });
-      throw parseError;
-    }
-
-    const parsedInput = toCreateTaskInput(raw, input.text);
-    const schedule = toTaskSchedule(raw);
-    console.log("[OpenRouterTaskCommandParsingGateway] parseCommand succeeded", {
-      kind: parsedInput.kind,
-      schedule,
-    });
+    const raw = (typeof value === "object" && value !== null ? value : {}) as Partial<RawTaskCommand>;
 
     const place = raw.placeName?.trim();
     return {
-      input: parsedInput,
-      schedule,
+      input: toCreateTaskInput(raw, input.text),
+      schedule: toTaskSchedule(raw),
       ...(place ? { place } : {}),
       modelProvider: "openrouter",
-      modelName: this.modelName,
+      modelName,
     };
   }
 }

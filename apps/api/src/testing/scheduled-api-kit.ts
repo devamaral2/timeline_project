@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RequestDto, Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { requestSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
 import { expect, vi } from "vitest";
+import { openRouterStream } from "../infrastructure/pi/testing/openrouter-stream";
 import type { PiHooks } from "../server/request-workers";
 import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
 import { createApiTestApp, type ApiTestApp } from "./create-api-test-app";
@@ -51,7 +52,7 @@ export async function startScheduledApi(
     pi?: PiHooks;
     /** Os jobs da fila: a validade do lease, em ms (`AI_JOBS_LEASE_MS`). */
     leaseMs?: number;
-    /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail. Vazio por padrao. */
+    /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail e de WhatsApp. Vazio por padrao. */
     agentOwner?: string;
   } = {},
 ) {
@@ -89,7 +90,8 @@ export async function startScheduledApi(
       return Response.json({ model: "jev-simulado", answers });
     }
     if (url.hostname === "openrouter.ai") {
-      return Response.json({ choices: [{ message: { content: JSON.stringify(ai.entity) } }] });
+      // O pi chama o OpenRouter em stream (SSE), nao em uma resposta so.
+      return openRouterStream(JSON.stringify(ai.entity));
     }
     throw new Error(`Chamada de rede nao simulada: ${url.hostname}`);
   }

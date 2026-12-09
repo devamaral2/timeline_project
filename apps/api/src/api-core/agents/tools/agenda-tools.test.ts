@@ -48,7 +48,7 @@ describe("ferramentas do agente geral", () => {
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     for (const name of ["get_task", "list_agenda_tasks", "list_projects", "search_places", "read_agent_file"]) expect(byName.get(name)?.writes, name).toBe(false);
     for (const name of ["save_workout", "save_sleep_night", "save_whatsapp_summary", "create_scheduled_task", "write_agent_file"]) expect(byName.get(name)?.writes, name).toBe(true);
-    expect(tools.filter((tool) => tool.ownerOnly).map((tool) => tool.name).sort()).toEqual(["read_agent_file", "write_agent_file"]);
+    expect(tools.filter((tool) => tool.ownerOnly).map((tool) => tool.name).sort()).toEqual(["read_agent_file", "save_whatsapp_summary", "write_agent_file"]);
   });
 
   test("uma execucao agendada nao cria tarefas agendadas", async () => {

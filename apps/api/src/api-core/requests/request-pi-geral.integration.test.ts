@@ -4,7 +4,7 @@ import { Artifact } from "../../domain";
 import { getJobsEnv } from "../../config/env";
 import { JobsService } from "../../infrastructure/jobs/jobs.service";
 import { PiAgentExecutor } from "../../infrastructure/pi/pi-agent-executor";
-import { callTool, say, ScriptedPiProvider } from "../../infrastructure/pi/testing/scripted-pi-provider";
+import { callTool, SCRIPTED_MODEL, say, ScriptedPiProvider } from "../../infrastructure/pi/testing/scripted-pi-provider";
 import { SqliteAgentSessionStore } from "../../infrastructure/persistence/agent-sessions/sqlite-agent-session.store";
 import { SqliteEntityBatchWriter } from "../../infrastructure/persistence/agent-batch/sqlite-entity-batch-writer";
 import { SqliteScopedSqlQuery } from "../../infrastructure/persistence/agent-sql/sqlite-scoped-sql.query";
@@ -30,6 +30,8 @@ import { emailTools } from "../agents/tools/email.tools";
 import { InMemoryMailbox } from "../email/testing/in-memory-mailbox";
 import { SaveEmailSummaryUseCase } from "../email/save-email-summary.usecase";
 import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
+import { whatsAppReadTools } from "../agents/tools/whatsapp.tools";
+import { InMemoryWhatsAppStore } from "../whatsapp/testing/whatsapp-test-kit";
 import { MaterializeRecurrencesUseCase } from "../recurrences/materialize-recurrences.usecase";
 import { CreateScheduledTaskUseCase } from "../scheduled-tasks/create-scheduled-task.usecase";
 import { ConversationActionsFromUseCases } from "./conversation-actions";
@@ -86,10 +88,10 @@ import { VoiceTaskWorker } from "./voice-task-worker";
 let ctx: SqliteTestContext;
 let jobs: JobsService;
 let operations: RequestOperations;
-let keys: Partial<Record<"openrouter", string>>;
+let keys: Partial<Record<"openrouter" | "anthropic" | "openai", string>>;
 let jev: () => JevResult | Error = () => dispatchAnswers();
 let jevAsked = 0;
-const provider = new ScriptedPiProvider();
+const provider = new ScriptedPiProvider({ providers: ["anthropic", "openai"] });
 const gateway = new ScriptedStructuredGateway();
 const hermesCalls: string[] = [];
 const actor = { userId: "user-1" };
@@ -110,13 +112,14 @@ async function waitFor(done: () => boolean): Promise<void> {
   expect(done()).toBe(true);
 }
 const EMAIL_TOOLS = ["download_attachment", "get_email", "save_email_summary", "search_emails"];
-const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...EMAIL_TOOLS];
-/** Exatamente as ferramentas do perfil geral (fica de fora so a de WhatsApp, que e de outro ticket). */
+const WHATSAPP_TOOLS = ["list_whatsapp_chats", "read_whatsapp_chat", "save_whatsapp_summary"];
+const OWNER_ONLY = ["read_agent_file", "write_agent_file", ...EMAIL_TOOLS, ...WHATSAPP_TOOLS];
+/** Exatamente as ferramentas do perfil geral. */
 const GERAL_TOOLS = [
   "apply_changes", "create_scheduled_task", "get_artifact", "get_recurrence", "get_task", "list_agenda_tasks", "list_artifacts",
   "fetch_page", "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
-  "save_whatsapp_summary", "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
-  "web_search", "write_agent_file", ...EMAIL_TOOLS,
+  "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
+  "web_search", "write_agent_file", ...EMAIL_TOOLS, ...WHATSAPP_TOOLS,
 ].sort();
 /** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
 const ownerOnlyProfiles = new Set<string>();
@@ -194,8 +197,9 @@ beforeAll(async () => {
       mailbox: new InMemoryMailbox(), store,
       saver: new SaveEmailSummaryUseCase(taskCardQuery, artifacts, artifactBuilder, createTask, batchWriter),
     }),
+    ...whatsAppReadTools(new InMemoryWhatsAppStore()),
   ]);
-  keys = { openrouter: "test-key" };
+  keys = { openrouter: "test-key", anthropic: "test-key", openai: "test-key" };
   const executor = new PiAgentExecutor({
     sessions, catalog, get keys() { return keys; }, configureRuntime: provider.configureRuntime, ownerUserId: OWNER,
     get compaction() { return compaction; },
@@ -205,6 +209,7 @@ beforeAll(async () => {
   operations = new RequestOperations(jobs, store, {
     dispatcher: new RequestDispatcher(store, scriptedJev(() => { jevAsked += 1; return jev(); }).client, {
       candidates: new SqliteCandidateQuery(database), entityProfile: true, generalProfile: true,
+      model: async () => ({ provider: "openai" as const, model: SCRIPTED_MODEL, effort: "medium" as const }),
     }),
     entity: new RequestEntityWorker({ ...deps, sql: scoped, projects }),
     edit: new RequestEditWorker(deps),
@@ -215,7 +220,7 @@ beforeAll(async () => {
     }),
     targetEdit: new RequestTargetEditWorker({ ...deps, foodParsing, artifactBuilder, files: new FakeAgentFiles() }),
     hermes: new HermesTurnWorker(store, { chat: async (input) => { hermesCalls.push(input.text); throw new Error("sem Hermes"); } }),
-    model: new ModelTurnWorker(store, { chat: async () => { throw new Error("sem modelo"); } }),
+    model: new ModelTurnWorker(store, { general: true }),
     voice: new VoiceTaskWorker({ store, parsing: { parseCommand: async () => { throw new Error("sem voz"); } }, createTask, batchWriter }),
     title: new ChatTitleWorker({ store, runner }),
     food: new GenerateFoodUseCase(artifacts, foodParsing),
@@ -234,7 +239,7 @@ beforeEach(async () => {
   gateway.calls.length = 0;
   gateway.failure = undefined;
   jev = () => dispatchAnswers();
-  keys = { openrouter: "test-key" };
+  keys = { openrouter: "test-key", anthropic: "test-key", openai: "test-key" };
   hermesCalls.length = 0;
   transcriptions.length = 0;
   compaction = undefined;
@@ -609,4 +614,78 @@ test("com a janela do modelo cheia o pi resume o comeco da conversa, o rastro mo
   expect(await operations.view(second, actor)).toMatchObject({ status: "completed", message: "Seguindo daqui." });
   // O modelo ainda ve o que veio antes, agora como o resumo.
   expect(provider.requests[0]?.messages.join("\n")).toContain("Resumo do que houve.");
+});
+
+// O modo modelo (`/modelo`, `/claude`, `/openai`, `/openrouter`): o agente geral no provedor, no modelo e no esforco da conversa.
+for (const providerName of ["anthropic", "openai", "openrouter"] as const) {
+  test(`modo modelo com ${providerName}: o agente geral roda com a escolha da conversa, como passo, e o provedor e o esforco chegam ao pi`, async () => {
+    provider.script(say("Respondi pelo modelo."));
+
+    const turn = await operations.startModel(
+      { userId: "user-1", text: "oi, modelo", clientMessageId: `m-${providerName}`, model: { provider: providerName, model: SCRIPTED_MODEL, effort: "high" } },
+      actor,
+    );
+    await drain();
+
+    expect(await operations.view(turn.id, actor)).toMatchObject({
+      status: "completed", route: "steps", agent: "geral", message: "Respondi pelo modelo.",
+      model: { provider: providerName, model: SCRIPTED_MODEL, effort: "high" },
+    });
+    expect(provider.requests.map((request) => [request.provider, request.model, request.reasoning])).toEqual([[providerName, SCRIPTED_MODEL, "high"]]);
+    expect(jevAsked).toBe(0);
+    // As ferramentas sao as do perfil geral: o modo modelo nao tem um conjunto proprio.
+    expect([...(provider.requests[0]?.tools ?? [])].sort()).toEqual(GERAL_TOOLS);
+  });
+}
+
+test("modo modelo: a escolha do primeiro turno vale para a conversa, o historico e um so e o agente geral grava e mostra a previa", async () => {
+  provider.script(say("Primeira."));
+  const first = await operations.startModel(
+    { userId: "user-1", text: "oi", clientMessageId: "m1", model: { provider: "anthropic", model: SCRIPTED_MODEL, effort: "low" } },
+    actor,
+  );
+  await drain();
+  provider.script(callTool("apply_changes", changes({ tasks: [newTask("Reunião", 15)] })), say("Registrei."));
+  // O segundo turno traz outra escolha; vale a do primeiro (a conversa fixa o modelo).
+  const second = await operations.startModel(
+    { userId: "user-1", text: "reunião às 15h", sessionId: first.id, clientMessageId: "m2", model: { provider: "openai", model: SCRIPTED_MODEL, effort: "max" } },
+    actor,
+  );
+  await drain();
+
+  expect(second.id).toBe(first.id);
+  const view = await operations.view(first.id, actor);
+  expect(view).toMatchObject({ status: "completed", agent: "geral", message: "Registrei." });
+  expect(view.entities.map((entity) => [entity.kind, entity.name, entity.operation])).toEqual([["task", "Reunião", "create"]]);
+  // O roteiro do segundo turno recomecou a lista: as duas idas dele usam a escolha do primeiro turno.
+  expect(provider.requests.map((request) => [request.provider, request.reasoning])).toEqual([["anthropic", "low"], ["anthropic", "low"]]);
+  expect(provider.requests[0]?.messages.join("\n")).toContain("Primeira.");
+});
+
+test("o JEV config vai ao modo modelo: o agente geral com a escolha padrao do ambiente", async () => {
+  jev = () => dispatchAnswers("config");
+  provider.script(say("Configurado."));
+
+  const requestId = await operations.start({ userId: "user-1", text: "troca o modelo padrão" }, actor);
+  await drain();
+
+  expect(await operations.view(requestId, actor)).toMatchObject({
+    status: "completed", route: "steps", agent: "geral", message: "Configurado.",
+    model: { provider: "openai", model: SCRIPTED_MODEL, effort: "medium" },
+  });
+  expect(provider.requests.map((request) => [request.provider, request.model, request.reasoning])).toEqual([["openai", SCRIPTED_MODEL, "medium"]]);
+});
+
+test("modo modelo sem a chave do provedor: o turno falha com o aviso e nem chama o modelo", async () => {
+  keys = { openrouter: "test-key" };
+  const turn = await operations.startModel(
+    { userId: "user-1", text: "oi", clientMessageId: "m3", model: { provider: "anthropic", model: SCRIPTED_MODEL, effort: "low" } },
+    actor,
+  );
+  await drain();
+
+  const view = await operations.view(turn.id, actor);
+  expect(view.status).toBe("failed");
+  expect(view.steps.map((step) => [step.agent, step.status, step.errorCode])).toEqual([["geral", "failed", "unavailable"]]);
+  expect(provider.requests).toHaveLength(0);
 });

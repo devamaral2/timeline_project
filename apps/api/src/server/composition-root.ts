@@ -347,6 +347,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
       ...(options.pi ? { pi: options.pi } : {}),
       emailSummary: new SaveEmailSummaryUseCase(taskCardQuery, artifactRepository, artifactBuilder, createTask, entityBatchWriter),
+      whatsAppReader: whatsApp.reader,
       agenda: {
         getTask, getArtifact, getRecurrence, listAgendaTasks, listTrackedTasks, listArtifacts, listRecurrences, listProjects,
         searchPlaces, saveWorkout, saveSleepNight, saveWhatsAppSummary, createScheduledTask,

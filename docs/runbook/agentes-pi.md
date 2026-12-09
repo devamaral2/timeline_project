@@ -12,12 +12,15 @@ Os agentes do app são instâncias do SDK do pi dentro da API, uma por perfil (`
 - Ligar o Gmail do dono, ou renovar o token dele.
 - Criar a tarefa agendada "E-mail do dia", que substitui o job do Hermes (`ops/hermes/cron/email-do-dia.md`).
 - O resumo do dia não apareceu, ou apareceu duplicado.
+- Criar a tarefa agendada "WhatsApp do dia", que substitui o job do Hermes.
+- O resumo do WhatsApp não apareceu, ou apareceu vazio.
 
 ## Pré-requisitos
 
-- `AGENT_OWNER_USER_ID` com o id da sua conta: só ela usa os perfis `email` e `whatsapp` e as ferramentas de e-mail do `geral`. Outra conta recebe `forbidden`.
+- `AGENT_OWNER_USER_ID` com o id da sua conta: só ela usa os perfis `email` e `whatsapp` e as ferramentas de e-mail e de WhatsApp do `geral`. Outra conta recebe `forbidden`.
 - `AGENT_RUNTIME=pi` (padrão só em desenvolvimento; em produção, até a virada, ligue de propósito).
 - No 1Password, o cliente OAuth do Google (tipo "aplicativo da web" ou "desktop") com a API do Gmail ligada e o escopo `https://www.googleapis.com/auth/gmail.readonly`, e o refresh token do dono. Eles entram como `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` e `GMAIL_REFRESH_TOKEN`. Nunca escreva esses valores em `.env.local`: vêm do 1Password.
+- Para o WhatsApp: a ponte ligada (`WHATSAPP_BRIDGE=on`) e pareada uma vez pelo app (Configurações, cartão "Ponte do WhatsApp"): ver a seção "Ponte do WhatsApp" da ADR 0038. Sem a ponte, a API lê só o que já foi guardado.
 
 ## Verificar a saúde
 
@@ -25,6 +28,9 @@ Os agentes do app são instâncias do SDK do pi dentro da API, uma por perfil (`
 2. No chat da sua conta, peça "resuma meus e-mails de hoje". Resultado esperado: o passo `geral` mostra as ferramentas `search_emails` e `get_email` na aba "Processo" e a resposta cita o resumo.
 3. Sem as três variáveis do Gmail, as ferramentas respondem "A caixa de e-mail não está ligada neste ambiente." e o agente segue sem elas.
 4. Um token revogado ou vencido responde "O Google recusou as credenciais do Gmail": gere outro refresh token e atualize o 1Password.
+5. Em Configurações, o cartão "Ponte do WhatsApp" diz `connected`. `disconnected` ou `awaiting_qr` pedem parear de novo; o app já criou a tarefa de aviso para o dono.
+6. No chat da sua conta, peça "resuma meu WhatsApp de hoje". Resultado esperado: o passo `geral` mostra as ferramentas `list_whatsapp_chats` e `read_whatsapp_chat` na aba "Processo".
+7. A ponte guarda só os últimos dias (`WHATSAPP_RETENTION_DAYS`, padrão 7) e só texto: mídia aparece como `[imagem]`, `[áudio]`.
 
 ## Procedimento
 
@@ -53,10 +59,28 @@ O perfil `email` acha os e-mails de backup do Zepp, baixa cada anexo `.fit`, lê
 3. Peça de novo. Resultado esperado: nenhum treino novo; a resposta diz que já estavam importados.
 4. Um arquivo com mais de uma sessão, com mais de 1000 voltas ou corrompido é recusado com o motivo na resposta; nada é gravado nem cortado.
 
+### Criar a tarefa agendada "WhatsApp do dia"
+
+A regra do resumo mora no perfil `whatsapp` (últimas 24 horas, a partir das mensagens, link `wa.me` por ficha, tipo `whatsapp_summary`). A instrução da tarefa agendada só pede a execução.
+
+1. Abra a tela de tarefas agendadas e crie uma nova.
+2. Nome: `WhatsApp do dia`.
+3. Agente: `whatsapp`.
+4. Instrução: `Resuma as conversas importantes das últimas 24 horas e grave o resumo do dia.`
+5. Repetição: todo dia às 18:00 (fuso America/Sao_Paulo).
+6. Salve e use "Executar agora" uma vez. Resultado esperado: a execução termina `completed`; a tarefa "Leitura diária" do dia (a fazer, 18h) aparece com o artefato do tipo Resumo de WhatsApp, e cada ficha tem o botão "Abrir no WhatsApp".
+7. Execute de novo no mesmo dia. Resultado esperado: continua uma Leitura diária e um resumo; o texto foi atualizado.
+
+Pelo chat, "todo dia às 18h resuma meu WhatsApp" cria a mesma tarefa (o `geral` pergunta o horário se você não disser). Pelo MCP, `create_scheduled_task` aceita `agent: "whatsapp"`.
+
+O teto de uma execução desse perfil é de 30 minutos (`scheduledTimeoutMs`). Passou disso, a execução termina `failed` com `agent_timeout` e ganha nova tentativa.
+
+Se a ponte nunca guardou nenhuma mensagem do período, o resumo diz "nenhuma conversa nova" e nasce na Leitura diária como Resumo de WhatsApp sem fichas (só o texto).
+
 ### Desligar o job do Hermes
 
-Só depois de a tarefa agendada rodar sozinha uma manhã inteira: desligue o job `email-do-dia` do Hermes (VPS) para o resumo não nascer duas vezes. O arquivo `ops/hermes/cron/email-do-dia.md` sai do repositório junto com o resto do Hermes (ticket de remoção).
+Só depois de a tarefa agendada rodar sozinha uma manhã inteira (e-mail) ou uma tarde inteira (WhatsApp): desligue o job correspondente do Hermes (VPS), `email-do-dia` ou o de WhatsApp, para o resumo não nascer duas vezes. O arquivo `ops/hermes/cron/email-do-dia.md` sai do repositório junto com o resto do Hermes (ticket de remoção).
 
 ## Rollback
 
-Pause a tarefa agendada "E-mail do dia" na própria tela e religue o job do Hermes. O resumo gravado fica; apague-o pela tarefa se for preciso.
+Pause a tarefa agendada ("E-mail do dia" ou "WhatsApp do dia") na própria tela e religue o job do Hermes. O resumo gravado fica; apague-o pela tarefa (e-mail) ou edite-o ou apague-o pela Leitura diária (WhatsApp) se for preciso.

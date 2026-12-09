@@ -1,16 +1,10 @@
-import { getServerEnv } from "../../../config/env";
-import { LlmHttpError } from "../../agent/errors/agent.errors";
+import type { StructuredCompletionGateway } from "../../agent/gateways/structured-completion.gateway";
 import { parseFoodItem, type FoodRecipe } from "../../../domain/index";
 import type { FoodParsingGateway, ParsedFoodItem } from "./food-parsing.gateway";
 import { FoodPromptBuilderService } from "../services/food-prompt-builder.service";
 
-interface OpenRouterResponse {
-  choices?: Array<{
-    message?: {
-      content?: string;
-    };
-  }>;
-}
+/** O orcamento da chamada: uma estimativa de alimento leva alguns segundos; mais que isto e o provedor travado. */
+const REQUEST_TIMEOUT_MS = 60_000;
 
 const foodItemsSchema = {
   name: "food_items",
@@ -83,11 +77,15 @@ const foodItemsSchema = {
   },
 } as const;
 
-export class OpenRouterFoodParsingGateway implements FoodParsingGateway {
+/**
+ * A estimativa de um alimento (geracao da refeicao e `food-edit`) por uma chamada estruturada (spec #321, ticket #327):
+ * o modelo fixo do servidor, pela camada de provedores do pi, e as mesmas regras de validacao de sempre. Serve o runtime
+ * `hermes`; no `pi` a estimativa e do perfil `refeicoes`.
+ */
+export class StructuredFoodParsingGateway implements FoodParsingGateway {
   constructor(
-    private readonly apiKey: string | undefined = getServerEnv().OPENROUTER_API_KEY,
-    private readonly modelName: string | undefined = getServerEnv().OPENROUTER_MODEL,
-    private readonly promptBuilder: FoodPromptBuilderService = new FoodPromptBuilderService(),
+    private readonly structured: StructuredCompletionGateway,
+    private readonly promptBuilder: Pick<FoodPromptBuilderService, "build"> = new FoodPromptBuilderService(),
   ) {}
 
   async parseFood(input: { text: string }): Promise<{
@@ -96,65 +94,16 @@ export class OpenRouterFoodParsingGateway implements FoodParsingGateway {
     modelProvider: string;
     modelName: string;
   }> {
-    if (!this.apiKey) {
-      throw new Error("Missing OPENROUTER_API_KEY");
-    }
-
-    if (!this.modelName) {
-      throw new Error("Missing OPENROUTER_MODEL");
-    }
-
-    const requestBody = {
-      model: this.modelName,
-      messages: [
-        {
-          role: "user",
-          content: this.promptBuilder.build(input.text),
-        },
-      ],
-      response_format: {
-        type: "json_schema",
-        json_schema: foodItemsSchema,
-      },
-    };
-
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify(requestBody),
+    const { value, modelName } = await this.structured.complete({
+      system: "",
+      user: this.promptBuilder.build(input.text),
+      schemaName: foodItemsSchema.name,
+      schema: foodItemsSchema.schema,
+      timeoutMs: REQUEST_TIMEOUT_MS,
     });
-
-    if (!response.ok) {
-      const errorBody = await response.text().catch(() => "<failed to read body>");
-      console.error("[OpenRouterFoodParsingGateway] OpenRouter request failed", {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorBody,
-      });
-      throw new LlmHttpError(response.status);
-    }
-    const payload = (await response.json()) as OpenRouterResponse;
-    const content = payload.choices?.[0]?.message?.content;
-    if (!content) {
-      console.error("[OpenRouterFoodParsingGateway] response did not include food JSON", { payload });
-      throw new Error("OpenRouter response did not include food JSON");
-    }
-
-    let parsed: { items?: ParsedFoodItem[]; recipe?: unknown };
-    try {
-      parsed = JSON.parse(content) as { items?: ParsedFoodItem[]; recipe?: unknown };
-    } catch (parseError) {
-      console.error("[OpenRouterFoodParsingGateway] failed to JSON.parse content", { content, parseError });
-      throw parseError;
-    }
+    const parsed = (value ?? {}) as { items?: ParsedFoodItem[]; recipe?: unknown };
     const items = parsed.items;
-    if (!Array.isArray(items)) {
-      console.error("[OpenRouterFoodParsingGateway] response shape is invalid", { content });
-      throw new Error(`OpenRouter response shape is invalid: ${content}`);
-    }
+    if (!Array.isArray(items)) throw new Error(`A estimativa do alimento veio fora do formato: ${JSON.stringify(value)}`);
 
     for (const item of items) {
       parseFoodItem({ ...item, name: item.food });
@@ -162,12 +111,7 @@ export class OpenRouterFoodParsingGateway implements FoodParsingGateway {
     const recipe = toFoodRecipe(parsed.recipe);
     if (!recipe) throw new Error("Food generation requires a valid recipe");
 
-    return {
-      items,
-      recipe,
-      modelProvider: "openrouter",
-      modelName: this.modelName,
-    };
+    return { items, recipe, modelProvider: "openrouter", modelName };
   }
 }
 
