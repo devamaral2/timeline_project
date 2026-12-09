@@ -2,19 +2,10 @@
   "name": "@repo/skills",
   "version": "0.1.0",
   "private": true,
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
   "files": [
     "dist",
     "src"
-  ],
-  "scripts": {
+  ],  "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "lint": "biome lint .",
     "typecheck": "tsc -p tsconfig.json --noEmit"
