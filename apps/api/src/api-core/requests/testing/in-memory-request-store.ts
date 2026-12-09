@@ -187,6 +187,8 @@ export class InMemoryRequestStore implements RequestStore {
     if (!request || !isOpenAgentStatus(request.status)) return;
     this.insertSteps(requestId, steps);
     if (dispatch) request.dispatch = dispatch;
+    // O modo modelo entrega o turno ao agente geral: dai em diante o turno anda por passos.
+    request.route = "steps";
     request.status = "running";
   }
 

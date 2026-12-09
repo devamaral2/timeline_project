@@ -3,7 +3,8 @@ import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { getJobsEnv } from "../../config/env";
 import { Artifact, ProjectNotFoundError, type FoodData } from "../../domain";
-import { ModelRequestError, type ModelChatInput } from "../../infrastructure/model-agent/model-agent";
+import type { ClaudeCodeTurnInput } from "../../infrastructure/claude-code/claude-code-agent";
+import { ModelRequestError } from "../../infrastructure/model-agent/model-agent";
 import { HermesRequestError, HermesRunInterruptedError, type HermesChatInput } from "../../infrastructure/hermes/hermes.client";
 import { JobsService } from "../../infrastructure/jobs/jobs.service";
 import { SqliteEntityBatchWriter } from "../../infrastructure/persistence/agent-batch/sqlite-entity-batch-writer";
@@ -74,7 +75,7 @@ let route: DispatchRoute | undefined = "write";
 /** O modelo que atende um pedido de configuracao; sem ele, o modo modelo nao vale para o usuario. */
 let configModel: ModelSelection | undefined;
 let hermesReply: (input: HermesChatInput) => Promise<{ text: string; trace: AgentTraceDto }>;
-let modelReply: (input: ModelChatInput) => Promise<{ text: string; trace: AgentTraceDto }>;
+let modelReply: (input: ClaudeCodeTurnInput) => Promise<{ text: string; trace: AgentTraceDto }>;
 let command: ParsedTaskCommand;
 const gateway = new PiScriptedStructuredGateway();
 const foodParsing = new ScriptedFoodParsing();
@@ -131,7 +132,7 @@ beforeAll(async () => {
     }),
     targetEdit: new RequestTargetEditWorker({ ...deps, foodParsing, artifactBuilder, files: new FakeAgentFiles() }),
     hermes: new HermesTurnWorker(store, { chat: (input) => hermesReply(input) }),
-    model: new ModelTurnWorker(store, { chat: (input) => modelReply(input) }),
+    model: new ModelTurnWorker(store, { claudeCode: { owner: "user-1", chat: (input) => modelReply(input) } }),
     voice: new VoiceTaskWorker({
       store, parsing: { parseCommand: async () => command }, createTask, batchWriter,
     }),
@@ -372,14 +373,15 @@ test("consulta: as linhas ficam no passo e so enxergam as tarefas de pessoa do u
   expect(agentCalls().at(-1)?.user).toContain("Esquema:");
 });
 
-test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLite, e a resposta fica no pedido", async () => {
+test("o Claude Code recebe a escolha e retoma a sessao dele no turno seguinte, e a resposta fica no pedido", async () => {
   const trace: AgentTraceDto = { route: "model", status: "done", fields: [], entries: [] };
-  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
-  const selections: ModelChatInput["selection"][] = [];
-  const histories: ModelChatInput["history"][] = [];
+  const model = { provider: "claude_code", model: "default", effort: "low" } as const;
+  const selections: ClaudeCodeTurnInput["selection"][] = [];
+  const resumes: Array<string | undefined> = [];
   modelReply = async (input) => {
     selections.push(input.selection);
-    histories.push(input.history);
+    resumes.push(input.resume);
+    await input.onSession?.("sess-1");
     return { text: `Modelo: ${input.text}`, trace };
   };
 
@@ -388,7 +390,7 @@ test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLit
   const second = await operations.startModel({ userId: "user-1", text: "e agora?", sessionId: first.id, clientMessageId: "model-2", model }, actor);
   await drain();
 
-  expect(histories).toEqual([[], [{ role: "user", text: "oi" }, { role: "assistant", text: "Modelo: oi" }]]);
+  expect(resumes).toEqual([undefined, "sess-1"]);
   expect(selections).toEqual([model, model]);
   // A segunda mensagem e um turno da conversa: o id e o mesmo.
   expect(second.id).toBe(first.id);
@@ -399,7 +401,7 @@ test("o modelo recebe a escolha e as trocas anteriores da sessao, lidas do SQLit
 
 test("configuracao do app vai ao modo modelo, com o modelo padrao do ambiente; sem o modo, vai ao Hermes", async () => {
   const trace: AgentTraceDto = { route: "model", status: "done", fields: [], entries: [] };
-  const selections: ModelChatInput["selection"][] = [];
+  const selections: ClaudeCodeTurnInput["selection"][] = [];
   modelReply = async (input) => {
     selections.push(input.selection);
     return { text: `Modelo: ${input.text}`, trace };
@@ -407,7 +409,7 @@ test("configuracao do app vai ao modo modelo, com o modelo padrao do ambiente; s
   hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: { ...trace, route: "hermes" } });
 
   route = "config";
-  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  configModel = { provider: "claude_code", model: "default", effort: "medium" };
   const first = await operations.start({ userId: "user-1", text: "qual modelo você está usando?" }, actor);
   await drain();
 
@@ -668,7 +670,7 @@ test("projeto: a continuacao no Hermes e no modo modelo tambem fica no projeto d
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   hermesReply = async () => ({ text: "ok", trace });
   modelReply = async () => ({ text: "ok", trace });
-  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const model = { provider: "claude_code", model: "default", effort: "low" } as const;
 
   const first = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1", projectId: braid }, actor);
   await drain();
@@ -708,7 +710,7 @@ test("projeto: o projectId das tres rotas vale sobre a sessao, e o projeto de ou
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   hermesReply = async () => ({ text: "ok", trace });
   modelReply = async () => ({ text: "ok", trace });
-  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const model = { provider: "claude_code", model: "default", effort: "low" } as const;
   const first = await operations.start({ userId: "user-1", text: "primeiro", projectId: braid }, actor);
 
   const chat = await operations.start({ userId: "user-1", text: "segundo", sessionId: first, projectId: other }, actor);
@@ -794,7 +796,7 @@ test("ciclo de vida: o pedido entregue ao Hermes ou ao modo modelo vai a queued,
   expect(seen).toEqual(["running"]);
 
   route = "config";
-  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  configModel = { provider: "claude_code", model: "default", effort: "medium" };
   const model = await operations.start({ userId: "user-1", text: "qual modelo?" }, actor);
   await drain();
   expect(await historyOf(model)).toEqual(["preparing", "queued", "starting", "running", "completed"]);
@@ -804,7 +806,7 @@ test("ciclo de vida: o pedido que ja nasce com destino nasce queued e passa por 
   const trace: AgentTraceDto = { route: "hermes", status: "done", fields: [], entries: [] };
   hermesReply = async () => ({ text: "ok", trace });
   modelReply = async () => ({ text: "ok", trace });
-  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const model = { provider: "claude_code", model: "default", effort: "low" } as const;
 
   const hermes = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
   const modelTurn = await operations.startModel({ userId: "user-1", text: "oi", clientMessageId: "m1", model }, actor);
@@ -1230,21 +1232,21 @@ test("chat: o turno que falha deixa a conversa failed e a mensagem seguinte a re
   expect((await operations.view(chat, actor)).errorCode).toBeUndefined();
 });
 
-test("chat: o segundo turno recebe o primeiro como contexto, na rota do modelo, na do Hermes e no agente de escrita", async () => {
-  const histories: ModelChatInput["history"][] = [];
+test("chat: o segundo turno recebe o primeiro como contexto, na rota do Claude Code, na do Hermes e no agente de escrita", async () => {
+  const resumes: Array<string | undefined> = [];
   modelReply = async (input) => {
-    histories.push(input.history);
+    resumes.push(input.resume);
+    await input.onSession?.("sess-1");
     return { text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } };
   };
   route = "config";
-  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  configModel = { provider: "claude_code", model: "default", effort: "medium" };
   const model = await say("qual modelo você está usando?", undefined, "m1");
   await drain();
   await say("e o esforço?", model, "m2");
   await drain();
-  expect(histories).toEqual([[], [
-    { role: "user", text: "qual modelo você está usando?" }, { role: "assistant", text: "Modelo: qual modelo você está usando?" },
-  ]]);
+  // O Claude Code guarda a conversa na sessao dele: o segundo turno a retoma, sem as trocas de novo.
+  expect(resumes).toEqual([undefined, "sess-1"]);
 
   const seen: Array<{ text: string; sessionId: string }> = [];
   hermesReply = async (input) => { seen.push({ text: input.text, sessionId: input.sessionId }); return { text: `Hermes: ${input.text}`, trace: hermesTrace }; };
@@ -1312,9 +1314,9 @@ test("chat: a conversa com o Hermes e uma tarefa chat; os turnos seguintes vao a
 });
 
 test("chat: a conversa no modo modelo guarda o provedor, o modelo e o esforco do primeiro turno e os usa em todos", async () => {
-  const first = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
-  const other = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } as const;
-  const selections: ModelChatInput["selection"][] = [];
+  const first = { provider: "claude_code", model: "default", effort: "low" } as const;
+  const other = { provider: "claude_code", model: "default", effort: "high" } as const;
+  const selections: ClaudeCodeTurnInput["selection"][] = [];
   modelReply = async (input) => { selections.push(input.selection); return { text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } }; };
 
   const opened = await operations.startModel({ userId: "user-1", text: "oi", clientMessageId: "m1", model: first }, actor);
@@ -1332,7 +1334,7 @@ test("chat: a rota e da conversa; uma mensagem de outra rota abre outra conversa
   route = undefined;
   hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
   modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
-  const model = { provider: "openrouter", model: "x-ai/grok-4.7", effort: "low" } as const;
+  const model = { provider: "claude_code", model: "default", effort: "low" } as const;
   const braid = await newProject("braid");
 
   const agenda = await operations.start({ userId: "user-1", text: "oi", projectId: braid }, actor);
@@ -1358,7 +1360,7 @@ const titleCalls = () => gateway.calls.filter((call) => call.schemaName === "cha
 test("titulo: ao fim do primeiro turno que da certo o agente troca o de codigo, igual nas tres rotas, e os turnos seguintes nao mexem", async () => {
   hermesReply = async (input) => ({ text: `Hermes: ${input.text}`, trace: hermesTrace });
   modelReply = async (input) => ({ text: `Modelo: ${input.text}`, trace: { ...hermesTrace, route: "model" } });
-  configModel = { provider: "anthropic", model: "claude-opus-5-5", effort: "medium" };
+  configModel = { provider: "claude_code", model: "default", effort: "medium" };
   gateway.outputs.set("entity", entityAnswer({ tasks: [task("Reunião", "common", 12)] }));
 
   const titles: Array<[DispatchRoute | undefined, string]> = [["write", "Reunião de meio-dia"], [undefined, "Piada"], ["config", "Modelo em uso"]];

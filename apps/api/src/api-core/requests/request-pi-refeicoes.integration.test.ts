@@ -130,7 +130,7 @@ beforeAll(async () => {
     }),
     targetEdit: new RequestTargetEditWorker({ ...deps, foodParsing, artifactBuilder, files: new FakeAgentFiles() }),
     hermes: new HermesTurnWorker(store, { chat: async () => { throw new Error("sem Hermes"); } }),
-    model: new ModelTurnWorker(store, { chat: async () => { throw new Error("sem modelo"); } }),
+    model: new ModelTurnWorker(store),
     voice: new VoiceTaskWorker({ store, parsing: { parseCommand: async () => { throw new Error("sem voz"); } }, createTask, batchWriter }),
     title: new ChatTitleWorker({ store, runner }),
     food: new GenerateFoodUseCase(artifacts, foodParsing),
