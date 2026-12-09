@@ -268,7 +268,7 @@ function piRuntime(
   });
   // Sem a leitura (nenhum caso real, so um teste que monta a API a mao), o perfil `whatsapp` nao teria ferramenta nenhuma.
   const whatsAppReader: WhatsAppReader = deps.pi?.whatsAppReader ?? deps.whatsAppReader ?? NO_WHATSAPP;
->  const catalog = new ToolCatalog([
+  const catalog = new ToolCatalog([
     queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web), ...agentFileTools(deps.files),
     ...(deps.agenda ? agendaReadTools(agendaReaders(deps.agenda)) : []),
     ...(deps.agenda && deps.conversation

@@ -138,7 +138,7 @@ export class ScriptedPiProvider {
           this.requests.push(request);
           // A fila do faux acaba a cada ida: o mesmo respondedor volta para a proxima.
           faux.appendResponses?.([dynamic]);
-          return answer(responder(request), 0);
+          return answer(responder(request), 0, context.messages);
         };
         faux.setResponses([dynamic]);
       }
