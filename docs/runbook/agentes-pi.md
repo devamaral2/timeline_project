@@ -44,6 +44,15 @@ Pelo chat, "todo dia às 8h resuma meus e-mails" cria a mesma tarefa (o `geral` 
 
 O teto de uma execução desse perfil é de 30 minutos (`scheduledTimeoutMs`). Passou disso, a execução termina `failed` com `agent_timeout` e ganha nova tentativa.
 
+### Importar os treinos do relógio (`.fit`)
+
+O perfil `email` acha os e-mails de backup do Zepp, baixa cada anexo `.fit`, lê com `read_fit_file` e grava com `save_workout` (artefato do tipo certo e tarefa de treino no projeto Saúde). Um arquivo já importado (o nome do arquivo é a chave) não vira outro treino.
+
+1. No chat, peça "importe meus treinos da semana". Resultado esperado: o passo `geral` mostra `download_attachment`, `read_fit_file` e `save_workout` na aba "Processo", e cada sessão aparece no dia dela.
+2. Para rodar sozinho, crie uma tarefa agendada com agente `email` e a instrução `Importe os treinos do relógio dos últimos 2 dias.` (todo dia, à noite). Não há prompt de rotina além disso: a regra mora no perfil e na skill `treinos-do-relogio`.
+3. Peça de novo. Resultado esperado: nenhum treino novo; a resposta diz que já estavam importados.
+4. Um arquivo com mais de uma sessão, com mais de 1000 voltas ou corrompido é recusado com o motivo na resposta; nada é gravado nem cortado.
+
 ### Desligar o job do Hermes
 
 Só depois de a tarefa agendada rodar sozinha uma manhã inteira: desligue o job `email-do-dia` do Hermes (VPS) para o resumo não nascer duas vezes. O arquivo `ops/hermes/cron/email-do-dia.md` sai do repositório junto com o resto do Hermes (ticket de remoção).

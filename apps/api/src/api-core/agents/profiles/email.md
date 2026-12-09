@@ -1,8 +1,8 @@
 ---
 name: email
 label: E-mail
-tools: search_emails, get_email, download_attachment, save_email_summary, apply_changes, query_entities, get_task, get_artifact, get_recurrence, list_agenda_tasks, list_tracked_tasks, list_artifacts, list_recurrences, list_projects
-skills: registro-na-agenda
+tools: search_emails, get_email, download_attachment, save_email_summary, read_fit_file, save_workout, apply_changes, query_entities, get_task, get_artifact, get_recurrence, list_agenda_tasks, list_tracked_tasks, list_artifacts, list_recurrences, list_projects
+skills: registro-na-agenda, treinos-do-relogio
 provider: openrouter
 model: google/gemini-4-neon
 effort: medium
