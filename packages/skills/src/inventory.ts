@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 
 /** O diretório canônico das skills do repositório (ver AGENTS.md, seção "Skills"). */
@@ -82,6 +82,36 @@ function readSkill(cwd: string, name: string): SkillEntry {
 
 function hashOf(content: string): string {
   return `sha256:${createHash("sha256").update(content).digest("hex")}`;
+}
+
+/**
+ * Os nomes de skill descobertos num diretório de provider (`.claude/skills`,
+ * `.pi/skills`): diretórios e links, sem dotfiles. Vazio quando o diretório não existe.
+ * É a definição compartilhada de "o que um provider enxerga aqui", usada pelo `context`,
+ * pelo `sync` e pelo `doctor`.
+ */
+export function discoveredSkillNames(directory: string): string[] {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .map((entry) => entry.name)
+      .filter((name) => !name.startsWith("."))
+      .sort();
+  } catch (error) {
+    if (isMissingFile(error)) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/** Se o caminho existe e leva ao mesmo lugar que o canônico (links resolvidos). */
+export function pointsTo(candidate: string, canonical: string): boolean {
+  try {
+    return realpathSync(candidate) === realpathSync(canonical);
+  } catch {
+    return false;
+  }
 }
 
 function isMissingFile(error: unknown): boolean {

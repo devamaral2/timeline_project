@@ -225,11 +225,11 @@ describe("skills list: argumentos e erros de leitura", () => {
   });
 
   it("rejects an unknown command", async () => {
-    const result = await skills("doctor");
+    const result = await skills("publicar");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
-    expect(result.stderr).toContain("Comando desconhecido: doctor");
+    expect(result.stderr).toContain("Comando desconhecido: publicar");
   });
 
   it("asks for a command when called with no arguments", async () => {

@@ -6,6 +6,23 @@
  */
 export { type CliContext, runCli, USAGE } from "./cli";
 export {
+  MCP_DIRECTORY,
+  PLUGINS_DIRECTORY,
+  PLUGINS_MANIFEST,
+  readCatalogFindings,
+} from "./catalogs";
+export {
+  DOCTOR_VERSION,
+  type DoctorReport,
+  type Finding,
+  FINDING_SCOPES,
+  type FindingScope,
+  readDoctorReport,
+  sortFindings,
+} from "./doctor";
+export { readDriftFindings } from "./drift";
+export { readSkillFindings } from "./skill-rules";
+export {
   CONTEXT_EXCLUDED,
   CONTEXT_INCLUDED,
   type ContextReason,
@@ -35,6 +52,10 @@ export {
   writeDistribution,
 } from "./distribution";
 export {
+  discoveredSkillNames,
+  pointsTo,
+} from "./inventory";
+export {
   globToRegExp,
   isEnabledByOverrides,
   type OverrideVerdict,
@@ -63,6 +84,9 @@ export {
 export {
   type ClaudeSyncReport,
   declaredSkills,
+  type EntryState,
+  describeEntry,
+  listGeneratedEntries,
   linkTarget,
   PI_PROVIDER,
   type PiSyncReport,

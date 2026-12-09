@@ -19,6 +19,7 @@ import {
   readDistribution,
   writeDistribution,
 } from "./distribution";
+import { type DoctorReport, FINDING_SCOPES, readDoctorReport } from "./doctor";
 import { readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
 import { type SyncReport, linkTarget, syncSkills } from "./sync";
 
@@ -37,6 +38,7 @@ export const USAGE = [
   "     pnpm skills disable <skill> --provider <provider> [--json]",
   "     pnpm skills context [--provider <provider>] [--json]",
   "     pnpm skills sync [--dry-run] [--json]",
+  "     pnpm skills doctor [--check] [--json]",
 ].join("\n");
 
 /**
@@ -60,6 +62,10 @@ export async function runCli(argv: string[], context: CliContext): Promise<numbe
 
   if (command === "sync") {
     return sync(rest, context);
+  }
+
+  if (command === "doctor") {
+    return diagnose(rest, context);
   }
 
   context.stderr(`${command ? `Comando desconhecido: ${command}` : "Falta o comando"}\n${USAGE}\n`);
@@ -250,6 +256,43 @@ function parseContextArguments(argv: string[]): ContextArguments | string {
   return { providers, json };
 }
 
+interface DoctorArguments {
+  check: boolean;
+  json: boolean;
+}
+
+/**
+ * Diagnostica o checkout sem corrigir nada. Sem `--check` o relatório é informativo e o
+ * código de saída é `0`; com `--check` qualquer achado devolve `1`, que é o modo do
+ * pipeline. Nada é escrito no disco em nenhum dos casos.
+ */
+async function diagnose(argv: string[], context: CliContext): Promise<number> {
+  const parsed = parseDoctorArguments(argv);
+  if (typeof parsed === "string") {
+    context.stderr(`${parsed}\n${USAGE}\n`);
+    return 1;
+  }
+
+  let report: DoctorReport;
+  try {
+    report = readDoctorReport(context.cwd, { check: parsed.check });
+  } catch (error) {
+    context.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  context.stdout(parsed.json ? `${JSON.stringify(report, null, 2)}\n` : renderDoctor(report));
+  return parsed.check && !report.ok ? 1 : 0;
+}
+
+function parseDoctorArguments(argv: string[]): DoctorArguments | string {
+  const unknown = argv.filter((arg) => arg !== "--check" && arg !== "--json");
+  if (unknown.length > 0) {
+    return `Argumento desconhecido: ${unknown.join(" ")}`;
+  }
+  return { check: argv.includes("--check"), json: argv.includes("--json") };
+}
+
 interface SyncArguments {
   dryRun: boolean;
   json: boolean;
@@ -399,6 +442,27 @@ function renderContext(report: ContextReport): string {
 
 function providerHeadline(entry: ProviderContext): string {
   return `${entry.provider}: ${plural(entry.visible.length, "visível", "visíveis")}, ${plural(entry.hidden.length, "oculta", "ocultas")}`;
+}
+
+function renderDoctor(report: DoctorReport): string {
+  if (report.findings.length === 0) {
+    return "Nenhum achado: skills, distribuição (claude, pi) e catálogos (mcp, plugins) coerentes\n";
+  }
+
+  const counts = FINDING_SCOPES.filter((scope) => report.counts[scope] > 0).map(
+    (scope) => `${report.counts[scope]} ${scope}`,
+  );
+  const lines = [`${plural(report.findings.length, "achado", "achados")} (${counts.join(", ")})`];
+  const width = Math.max(...report.findings.map((finding) => finding.code.length));
+  for (const finding of report.findings) {
+    lines.push(`  ${finding.code.padEnd(width)}  ${finding.target}  ${finding.detail}`);
+  }
+  if (report.findings.some((finding) => finding.code.includes("drift"))) {
+    lines.push(
+      "  nota: o doctor só diagnostica; `pnpm skills sync` corrige o que está declarado e não materializado.",
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {
