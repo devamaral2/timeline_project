@@ -16,7 +16,7 @@ export const STEP_AGENTS = [ENTITY_AGENT, ...ENTITY_EDIT_AGENTS, ...TARGET_EDIT_
  * de passo: as instrucoes moram no arquivo do perfil (`api-core/agents/profiles`). Os outros perfis entram aqui quando
  * rodam como passo.
  */
-export const PROFILE_STEP_AGENTS = ["entidades"] as const satisfies readonly AgentProfileName[];
+export const PROFILE_STEP_AGENTS = ["entidades", "geral"] as const satisfies readonly AgentProfileName[];
 export type ProfileStepAgent = (typeof PROFILE_STEP_AGENTS)[number];
 export type StepAgent = (typeof STEP_AGENTS)[number] | ProfileStepAgent;
 /**

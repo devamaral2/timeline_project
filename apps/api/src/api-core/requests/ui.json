@@ -3,6 +3,7 @@
   "steps": {
     "entity": "Criando e atualizando registros",
     "entidades": "Registrando e consultando",
+    "geral": "Atendendo o pedido",
     "task-edit": "Editando tarefas",
     "artifact-edit": "Editando artefatos",
     "query": "Consultando dados",
