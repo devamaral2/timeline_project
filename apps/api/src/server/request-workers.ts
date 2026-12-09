@@ -9,16 +9,14 @@ import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
 import { RequestProfileWorker } from "../api-core/requests/request-profile-worker";
 import { fetchPageTool, webSearchTool } from "../api-core/agents/tools/web.tool";
 import { PiAgentExecutor } from "../infrastructure/pi/pi-agent-executor";
+import { PiModels } from "../infrastructure/pi/pi-model-runtime";
+import { PiStructuredCompletionGateway } from "../infrastructure/pi/pi-structured-completion.gateway";
 import { PiFoodParsingGateway } from "../infrastructure/pi/pi-food-parsing.gateway";
 import { TavilyWebSearch } from "../infrastructure/web-search/tavily-web-search";
 import { SqliteAgentSessionStore } from "../infrastructure/persistence/agent-sessions/sqlite-agent-session.store";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
-import {
-  OpenRouterStructuredCompletionGateway,
-  SelectedModelCompletionGateway,
-  type StructuredCompletionGateway,
-} from "../api-core/agent/gateways/structured-completion.gateway";
+import type { StructuredCompletionGateway } from "../api-core/agent/gateways/structured-completion.gateway";
 import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
@@ -48,8 +46,8 @@ import { RequestTargetEditWorker } from "../api-core/requests/request-target-edi
 import { VoiceTaskWorker } from "../api-core/requests/voice-task-worker";
 import { DailyReadingGate } from "../api-core/tasks/daily-reading.gate";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
-import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
-import { OpenRouterTaskCommandParsingGateway } from "../api-core/tasks/gateways/openrouter-task-command-parsing.gateway";
+import { StructuredFoodParsingGateway } from "../api-core/tasks/gateways/structured-food-parsing.gateway";
+import { StructuredTaskCommandParsingGateway } from "../api-core/tasks/gateways/structured-task-command-parsing.gateway";
 import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service";
 import { TRANSCRIPTION_FORMAT_JOB, type TranscriptionRequests } from "../api-core/transcription/transcription-requests";
 import { agentRuntimeOf, type ServerEnv } from "../config/env";
@@ -60,15 +58,12 @@ import { ModelAgent, type ModelProviderClient } from "../infrastructure/model-ag
 import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
 import { claudeCodeEnabled, claudeCodeOwner } from "../infrastructure/claude-code/claude-code-env";
 import { AnthropicProvider } from "../infrastructure/model-agent/anthropic-provider";
-import { AnthropicStructuredCompletionGateway } from "../infrastructure/model-agent/anthropic-structured.gateway";
 import { OpenAIProvider } from "../infrastructure/model-agent/openai-provider";
-import { OpenAIStructuredCompletionGateway } from "../infrastructure/model-agent/openai-structured.gateway";
 import { OpenRouterProvider } from "../infrastructure/model-agent/openrouter-provider";
 import { McpAgendaTools } from "../infrastructure/model-agent/agenda-tools";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteCandidateQuery } from "../infrastructure/persistence/requests/sqlite-candidate.query";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { LlmUnavailableError } from "../api-core/agent/errors/agent.errors";
 import { FormatTranscriptionUseCase } from "../features/format-transcription/format-transcription.usecase";
 import type { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
 
@@ -109,18 +104,14 @@ export function createDailyReading(deps: {
 }
 
 /**
- * Quem atende as chamadas estruturadas dos agentes dos passos: o modelo fixo do
- * servidor, pelo OpenRouter, ou o provedor e o modelo que o usuario escolheu,
- * entre os que tem chave neste ambiente.
+ * Quem atende as chamadas estruturadas dos agentes dos passos (spec #321, ticket #327), pela camada de provedores do
+ * pi: o modelo fixo do servidor, no OpenRouter, ou o provedor e o modelo que o usuario escolheu, entre os que tem
+ * chave neste ambiente. `models` e o runtime de modelos dividido com os agentes de perfil.
  */
-function stepGateway(env: ServerEnv): StructuredCompletionGateway {
-  const keys = providerKeys(env);
-  const fixed = new OpenRouterStructuredCompletionGateway(env.OPENROUTER_API_KEY, env.OPENROUTER_PROCESS_MODEL ?? env.OPENROUTER_MODEL);
-  return new SelectedModelCompletionGateway(fixed, {
-    ...(keys.anthropic ? { anthropic: new AnthropicStructuredCompletionGateway(keys.anthropic) } : {}),
-    ...(keys.openai ? { openai: new OpenAIStructuredCompletionGateway(keys.openai) } : {}),
-    // O mesmo gateway do modelo fixo: com a escolha do usuario, ele chama o modelo dela.
-    ...(keys.openrouter ? { openrouter: fixed } : {}),
+function stepGateway(env: ServerEnv, models: PiModels): StructuredCompletionGateway {
+  const fixed = env.OPENROUTER_PROCESS_MODEL ?? env.OPENROUTER_MODEL;
+  return new PiStructuredCompletionGateway({
+    keys: providerKeys(env), models, ...(fixed ? { fixed: { provider: "openrouter" as const, model: fixed } } : {}),
   });
 }
 
@@ -196,18 +187,21 @@ export interface RequestOperationsDeps {
 export function createRequestOperations(deps: RequestOperationsDeps): RequestOperations {
   const { store, env } = deps;
   const reasoning = env.OPENROUTER_PROCESS_REASONING === "off" ? undefined : env.OPENROUTER_PROCESS_REASONING;
-  const runner = new RequestAgentRunner(stepGateway(env), { thoughts: store, ...(reasoning ? { reasoning } : {}) });
+  // Um runtime de modelos so (o catalogo e os provedores do pi): as chamadas estruturadas e os agentes de perfil o dividem.
+  const models = new PiModels();
+  const structured = stepGateway(env, models);
+  const runner = new RequestAgentRunner(structured, { thoughts: store, ...(reasoning ? { reasoning } : {}) });
   const repositories = { tasks: deps.tasks, artifacts: deps.artifacts, recurrences: deps.recurrences };
   // O lugar que a IA tira do pedido passa pela mesma busca de mapas do formulario.
   const places = new PlaceResolver(new PhotonPlaceSearchGateway());
-  const commandParsing = new OpenRouterTaskCommandParsingGateway();
+  const commandParsing = new StructuredTaskCommandParsingGateway(structured);
   const workers = { store, runner, batchWriter: deps.batchWriter, repositories, createTask: deps.createTask, places };
 
   // Os agentes de perfil (pi, ADR 0038): so com `AGENT_RUNTIME=pi`. Com `hermes` nada muda.
-  const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places) : undefined;
+  const pi = agentRuntimeOf(env) === "pi" ? piRuntime(deps, repositories, places, models) : undefined;
   const profiles = pi?.profiles;
   // A estimativa do alimento (geracao da refeicao e `food-edit`) passa pelo perfil `refeicoes` no pi (ADR 0038).
-  const foodParsing = pi?.foodParsing ?? new OpenRouterFoodParsingGateway();
+  const foodParsing = pi?.foodParsing ?? new StructuredFoodParsingGateway(structured);
   const food = new GenerateFoodUseCase(deps.foods, foodParsing);
 
   return new RequestOperations(deps.jobs, store, {
@@ -260,6 +254,7 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
 function piRuntime(
   deps: RequestOperationsDeps, repositories: { tasks: TaskRepository; artifacts: ArtifactRepository; recurrences: RecurrenceRepository },
   places: PlaceResolver,
+  models: PiModels,
 ): { profiles: RequestProfileWorker; foodParsing: PiFoodParsingGateway } {
   const { store, env } = deps;
   const applier = new EntityChangeApplier({
@@ -271,7 +266,7 @@ function piRuntime(
   const catalog = new ToolCatalog([queryEntitiesTool(deps.sql), applyChangesTool(applier, store), webSearchTool(web), fetchPageTool(web)]);
   // Um perfil com ferramenta fora do catalogo derruba a subida, e nao o pedido de alguem.
   for (const name of PROFILE_STEP_AGENTS) catalog.select(loadAgentProfile(name).tools);
-  const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env) });
+  const executor = new PiAgentExecutor({ sessions: new SqliteAgentSessionStore(deps.database), catalog, keys: providerKeys(env), models });
   return {
     profiles: new RequestProfileWorker({
       store, executor, profile: (name) => loadAgentProfile(name), projects: deps.projects, ownerUserId: env.AGENT_OWNER_USER_ID,
@@ -279,11 +274,6 @@ function piRuntime(
     foodParsing: new PiFoodParsingGateway({ executor, profile: () => loadAgentProfile("refeicoes") }),
   };
 }
-
-/** Sem chave da Anthropic neste ambiente, a formatacao falha e o pedido termina `failed`, em vez de ficar parado. */
-const NO_ANTHROPIC: StructuredCompletionGateway = {
-  complete: () => Promise.reject(new LlmUnavailableError("O provedor anthropic não está ligado neste ambiente.")),
-};
 
 /**
  * Registra o job interno `video-transcription-format` (spec #39, #46) no worker
@@ -296,12 +286,9 @@ export function registerFormatTranscriptionJob(
   requests: TranscriptionRequests,
   env: ServerEnv,
 ): void {
-  const key = providerKeys(env).anthropic;
-  const format = new FormatTranscriptionUseCase(
-    gate,
-    requests,
-    key ? new AnthropicStructuredCompletionGateway(key) : NO_ANTHROPIC,
-  );
+  // A formatacao sempre pede o Haiku da Anthropic (`FORMAT_MODEL`): sem chave dela neste ambiente a chamada falha como
+  // indisponivel e o pedido termina `failed`, em vez de ficar parado.
+  const format = new FormatTranscriptionUseCase(gate, requests, new PiStructuredCompletionGateway({ keys: providerKeys(env) }));
   jobs.register(
     TRANSCRIPTION_FORMAT_JOB,
     async (raw, context) => {

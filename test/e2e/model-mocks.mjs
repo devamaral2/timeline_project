@@ -100,7 +100,7 @@ export const modelMockHandlers = () => [
     return HttpResponse.json({ model: "jev-e2e", answers });
   }),
   http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
-    const { messages = [], response_format: format } = await request.json();
+    const { messages = [], response_format: format, stream } = await request.json();
     // Qualquer outra chamada (o titulo da conversa) falha, e o app segue como quando nao ha modelo.
     if (format?.json_schema?.name !== "schedule") return new HttpResponse(null, { status: 400 });
     const schedule = {
@@ -112,7 +112,17 @@ export const modelMockHandlers = () => [
       weekdays: ["mon", "tue", "wed", "thu", "fri"],
       time: String(messages.at(-1)?.content ?? "").includes("às 7h") ? "07:00" : null,
     };
-    return HttpResponse.json({ choices: [{ message: { content: JSON.stringify(schedule) } }] });
+    const content = JSON.stringify(schedule);
+    // O pi (a API chama o OpenRouter pela camada de provedores dele) pede a resposta em stream: chunks SSE e `[DONE]`.
+    if (stream) {
+      const chunk = (delta, finish = null) =>
+        `data: ${JSON.stringify({ id: "gen-e2e", object: "chat.completion.chunk", created: 1, model: "e2e/modelo", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+      const body = [
+        chunk({ role: "assistant", content: "" }), chunk({ content }), chunk({}, "stop"), "data: [DONE]\n\n",
+      ].join("");
+      return new HttpResponse(body, { headers: { "Content-Type": "text/event-stream" } });
+    }
+    return HttpResponse.json({ choices: [{ message: { content } }] });
   }),
   http.post(`${hermesOrigin()}/v1/runs`, async ({ request }) => {
     const { input } = await request.json();

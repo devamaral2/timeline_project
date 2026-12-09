@@ -1,14 +1,11 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
+import type { StructuredCompletionInput } from "../../agent/gateways/structured-completion.gateway";
 import {
-  OpenRouterTaskCommandParsingGateway,
+  StructuredTaskCommandParsingGateway,
   toCreateTaskInput,
   toTaskSchedule,
   type RawTaskCommand,
-} from "./openrouter-task-command-parsing.gateway";
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+} from "./structured-task-command-parsing.gateway";
 
 function aRawCommand(overrides: Partial<RawTaskCommand> = {}): Partial<RawTaskCommand> {
   return {
@@ -29,23 +26,15 @@ function aRawCommand(overrides: Partial<RawTaskCommand> = {}): Partial<RawTaskCo
   };
 }
 
-test("requests the strict task_command schema and returns the parsed input", async () => {
-  const fetchMock = vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({
-      choices: [
-        {
-          message: {
-            content: JSON.stringify(aRawCommand({ type: "common", routineName: "Estudar ingles" })),
-          },
-        },
-      ],
-    }),
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  const gateway = new OpenRouterTaskCommandParsingGateway("test-api-key", "x-ai/grok-4.5", {
-    build: () => "command prompt",
-  });
+test("pede o schema task_command pela chamada estruturada e devolve o comando lido", async () => {
+  const calls: StructuredCompletionInput[] = [];
+  const structured = {
+    async complete(input: StructuredCompletionInput) {
+      calls.push(input);
+      return { value: aRawCommand({ type: "common", routineName: "Estudar ingles" }), modelName: "x-ai/grok-4.5" };
+    },
+  };
+  const gateway = new StructuredTaskCommandParsingGateway(structured, { build: () => "command prompt" });
 
   const result = await gateway.parseCommand({ text: "comecei a estudar ingles" });
 
@@ -60,45 +49,24 @@ test("requests the strict task_command schema and returns the parsed input", asy
     modelProvider: "openrouter",
     modelName: "x-ai/grok-4.5",
   });
-
-  expect(fetchMock).toHaveBeenCalledWith(
-    "https://openrouter.ai/api/v1/chat/completions",
-    expect.objectContaining({
-      method: "POST",
-      headers: expect.objectContaining({ Authorization: "Bearer test-api-key" }),
-    }),
-  );
-
-  const request = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as {
-    response_format: { type: string; json_schema?: { name: string; strict: boolean } };
-  };
-  expect(request.response_format).toEqual(
-    expect.objectContaining({
-      type: "json_schema",
-      json_schema: expect.objectContaining({ name: "task_command", strict: true }),
-    }),
-  );
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toMatchObject({ user: "command prompt", schemaName: "task_command" });
+  expect(calls[0]?.schema).toMatchObject({ type: "object", required: expect.arrayContaining(["type", "routineName", "placeName"]) });
 });
 
-test("never logs the api key", async () => {
-  const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        choices: [{ message: { content: JSON.stringify(aRawCommand()) } }],
-      }),
-    }),
-  );
-  const gateway = new OpenRouterTaskCommandParsingGateway("super-secret-key", "model", {
-    build: () => "prompt",
+test("o lugar que a frase citou segue como foi dito, e um lugar em branco some", async () => {
+  const reply = (placeName: string) => new StructuredTaskCommandParsingGateway({
+    complete: async () => ({ value: aRawCommand({ placeName }), modelName: "m" }),
   });
 
-  await gateway.parseCommand({ text: "oi" });
+  expect(await reply("  Academia Smart ").parseCommand({ text: "fui" })).toMatchObject({ place: "Academia Smart" });
+  expect(await reply("   ").parseCommand({ text: "fui" })).not.toHaveProperty("place");
+});
 
-  const logged = JSON.stringify(logSpy.mock.calls);
-  expect(logged).not.toContain("super-secret");
+test("a falha da chamada estruturada sobe para a fila decidir", async () => {
+  const gateway = new StructuredTaskCommandParsingGateway({ complete: async () => { throw new Error("fora do ar"); } });
+
+  await expect(gateway.parseCommand({ text: "oi" })).rejects.toThrow("fora do ar");
 });
 
 test("falls back to the transcript when the model leaves the routine name empty", () => {

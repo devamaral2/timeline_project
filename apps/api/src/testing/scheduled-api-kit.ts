@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RequestDto, Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { requestSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
 import { expect, vi } from "vitest";
+import { openRouterStream } from "../infrastructure/pi/testing/openrouter-stream";
 import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
 import { createApiTestApp, type ApiTestApp } from "./create-api-test-app";
 
@@ -75,7 +76,8 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
       return Response.json({ model: "jev-simulado", answers });
     }
     if (url.hostname === "openrouter.ai") {
-      return Response.json({ choices: [{ message: { content: JSON.stringify(ai.entity) } }] });
+      // O pi chama o OpenRouter em stream (SSE), nao em uma resposta so.
+      return openRouterStream(JSON.stringify(ai.entity));
     }
     throw new Error(`Chamada de rede nao simulada: ${url.hostname}`);
   }
