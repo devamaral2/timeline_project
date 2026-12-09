@@ -22,6 +22,32 @@ import { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import { loadAgentProfile } from "../agents/agent-profile";
 import { ToolCatalog } from "../agents/agent-tool";
 import { agentFileTools } from "../agents/tools/agent-files.tools";
+import { agendaReadTools } from "../agents/tools/agenda-read.tools";
+import { agendaWriteTools } from "../agents/tools/agenda-writes.tools";
+import { MaterializeRecurrencesUseCase } from "../recurrences/materialize-recurrences.usecase";
+import { CreateScheduledTaskUseCase } from "../scheduled-tasks/create-scheduled-task.usecase";
+import { ConversationActionsFromUseCases } from "./conversation-actions";
+import { agendaReaders, agendaWriters, type AgendaUseCases } from "../../server/agenda-ports";
+import { createDailyReading } from "../../server/request-workers";
+import { GetArtifactUseCase } from "../../features/get-artifact/get-artifact.usecase";
+import { GetRecurrenceUseCase } from "../../features/get-recurrence/get-recurrence.usecase";
+import { GetTaskUseCase } from "../../features/get-task/get-task.usecase";
+import { ListAgendaTasksUseCase } from "../../features/list-agenda-tasks/list-agenda-tasks.usecase";
+import { ListArtifactsUseCase } from "../../features/list-artifacts/list-artifacts.usecase";
+import { ListProjectsUseCase } from "../../features/list-projects/list-projects.usecase";
+import { ListRecurrencesUseCase } from "../../features/list-recurrences/list-recurrences.usecase";
+import { ListTrackedTasksUseCase } from "../../features/list-tracked-tasks/list-tracked-tasks.usecase";
+import { SaveSleepNightUseCase } from "../../features/save-sleep-night/save-sleep-night.usecase";
+import { SaveWhatsAppSummaryUseCase } from "../../features/save-whatsapp-summary/save-whatsapp-summary.usecase";
+import { SaveWorkoutUseCase } from "../../features/save-workout/save-workout.usecase";
+import { SetConversationProjectUseCase } from "../../features/set-conversation-project/set-conversation-project.usecase";
+import { SetConversationSkipReviewUseCase } from "../../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
+import { SqliteArtifactTaskLinkQuery } from "../../infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query";
+import { SqliteProjectRepository } from "../../infrastructure/persistence/projects/sqlite-project.repository";
+import { SqliteScheduledTasks } from "../../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { SqliteTaskCardQuery } from "../../infrastructure/persistence/tasks/queries/sqlite-task-card.query";
+import { SqliteTaskRequestLinkQuery } from "../../infrastructure/persistence/tasks/queries/sqlite-task-request-link.query";
+import { SqliteTaskRelations } from "../../infrastructure/persistence/tasks/relations/sqlite-task-relations";
 import { applyChangesTool } from "../agents/tools/apply-changes.tool";
 import { queryEntitiesTool } from "../agents/tools/query-entities.tool";
 import { ChatTitleWorker } from "./chat-title-worker";
@@ -67,6 +93,14 @@ const OWNER = "user-1";
 const SKILL = "hermes/skills/agenda/SKILL.md";
 const SKILL_TEXT = "---\nname: agenda\ndescription: regras da agenda\n---\n# Agenda\nSeja breve.";
 const files = new FakeAgentFiles();
+const OWNER_ONLY = ["read_agent_file", "write_agent_file"];
+/** Exatamente as ferramentas do perfil geral (ficam de fora so as de e-mail, WhatsApp e busca, que sao de outros tickets). */
+const GERAL_TOOLS = [
+  "apply_changes", "create_scheduled_task", "get_artifact", "get_recurrence", "get_task", "list_agenda_tasks", "list_artifacts",
+  "list_projects", "list_recurrences", "list_tracked_tasks", "query_entities", "read_agent_file", "save_sleep_night",
+  "save_whatsapp_summary", "save_workout", "search_places", "send_conversation_to_review", "set_conversation_project",
+  "write_agent_file",
+];
 /** Os perfis que o teste torna so do dono, para o `forbidden` das outras contas. */
 const ownerOnlyProfiles = new Set<string>();
 
@@ -94,7 +128,36 @@ beforeAll(async () => {
   const sessions = new SqliteAgentSessionStore(database);
 
   const applier = new EntityChangeApplier({ batchWriter, repositories, createTask, projects });
-  const catalog = new ToolCatalog([queryEntitiesTool(scoped), applyChangesTool(applier, store), ...agentFileTools(files)]);
+  // Os mesmos casos de uso da composicao, sobre o SQLite de verdade; so a busca de lugares e falsa (nao ha rede).
+  const taskCardQuery = new SqliteTaskCardQuery(database);
+  const linkQuery = new SqliteArtifactTaskLinkQuery(database);
+  const recurrencesRepository = repositories.recurrences;
+  const materialize = new MaterializeRecurrencesUseCase(recurrencesRepository, artifacts);
+  const dailyReading = createDailyReading({ cards: taskCardQuery, artifacts, artifactBuilder, createTask, batchWriter, recurrences: materialize });
+  const taskRelations = new SqliteTaskRelations();
+  const listArtifacts = new ListArtifactsUseCase(artifacts, linkQuery, projects);
+  const use: AgendaUseCases = {
+    getTask: new GetTaskUseCase(tasks, artifacts, recurrencesRepository, new SqliteTaskRequestLinkQuery(database), projects),
+    getArtifact: new GetArtifactUseCase(artifacts, linkQuery, projects),
+    getRecurrence: new GetRecurrenceUseCase(recurrencesRepository),
+    listAgendaTasks: new ListAgendaTasksUseCase(taskCardQuery, materialize),
+    listTrackedTasks: new ListTrackedTasksUseCase(taskCardQuery, materialize),
+    listArtifacts,
+    listRecurrences: new ListRecurrencesUseCase(recurrencesRepository),
+    listProjects: new ListProjectsUseCase(projects),
+    searchPlaces: { execute: async () => [] },
+    saveWorkout: new SaveWorkoutUseCase(artifacts, linkQuery, tasks, batchWriter, projects, new SqliteProjectRepository(database)),
+    saveSleepNight: new SaveSleepNightUseCase(artifacts, linkQuery, tasks, createTask, batchWriter),
+    saveWhatsAppSummary: new SaveWhatsAppSummaryUseCase(dailyReading, taskRelations),
+    createScheduledTask: new CreateScheduledTaskUseCase(new SqliteScheduledTasks(database)),
+  };
+  const conversation = new ConversationActionsFromUseCases(
+    new SetConversationProjectUseCase(store, projects), new SetConversationSkipReviewUseCase(store), projects,
+  );
+  const catalog = new ToolCatalog([
+    queryEntitiesTool(scoped), applyChangesTool(applier, store), ...agentFileTools(files),
+    ...agendaReadTools(agendaReaders(use)), ...agendaWriteTools({ writers: agendaWriters(use), conversation, store }),
+  ]);
   keys = { openrouter: "test-key" };
   const executor = new PiAgentExecutor({
     sessions, catalog, get keys() { return keys; }, configureRuntime: provider.configureRuntime, ownerUserId: OWNER,
@@ -207,9 +270,9 @@ test("o agente geral grava pelo apply_changes e o turno mostra a previa do que e
 test("/hermes e apelido de /geral: o pedido vai direto ao agente geral, sem o JEV, e o turno seguinte continua a conversa", async () => {
   provider.script(say("Oi, sou o geral."), say("Continuando."));
 
-  const first = await operations.startHermes({ userId: "user-1", text: "oi" }, actor);
+  const first = await operations.startHermes({ userId: "user-1", text: "oi", clientMessageId: "h1" }, actor);
   await drain();
-  const second = await operations.startHermes({ userId: "user-1", text: "e agora?", sessionId: first.id }, actor);
+  const second = await operations.startHermes({ userId: "user-1", text: "e agora?", sessionId: first.id, clientMessageId: "h2" }, actor);
   await drain();
 
   expect(second.id).toBe(first.id);
@@ -231,8 +294,8 @@ test("a pessoa dona tem as ferramentas de arquivo; outra pessoa nao tem, e o ger
   const requestId = await operations.start({ userId: "user-2", text: "oi" }, other);
   await drain();
 
-  expect(ownerTools).toEqual(["apply_changes", "query_entities", "read_agent_file", "write_agent_file"]);
-  expect([...(provider.requests[0]?.tools ?? [])].sort()).toEqual(["apply_changes", "query_entities"]);
+  expect(ownerTools).toEqual(GERAL_TOOLS);
+  expect([...(provider.requests[0]?.tools ?? [])].sort()).toEqual(GERAL_TOOLS.filter((name) => !OWNER_ONLY.includes(name)));
   expect(await operations.view(requestId, other)).toMatchObject({ status: "completed", agent: "geral", message: "Outra pessoa." });
 });
 
@@ -254,7 +317,7 @@ test("o pedido de alteracao de skill: o geral le o arquivo, grava o texto novo e
     say("Acrescentei a educação."),
   );
 
-  const view = await operations.startHermes({ userId: "user-1", text: `Altere ${SKILL}: seja educado` }, actor);
+  const view = await operations.startHermes({ userId: "user-1", text: `Altere ${SKILL}: seja educado`, clientMessageId: "h3" }, actor);
   await drain();
 
   expect(await operations.view(view.id, actor)).toMatchObject({ status: "completed", agent: "geral", message: "Acrescentei a educação." });
@@ -271,7 +334,7 @@ test("as ferramentas de arquivo so alcancam arquivos de perfil e de skill, nunca
     say("Não deu."),
   );
 
-  const view = await operations.startHermes({ userId: "user-1", text: "mexe no .env" }, actor);
+  const view = await operations.startHermes({ userId: "user-1", text: "mexe no .env", clientMessageId: "h4" }, actor);
   await drain();
 
   const seen = provider.requests.at(-1)?.messages.join("\n") ?? "";
@@ -312,4 +375,118 @@ test("o historico e um so por conversa: o turno do geral ve o que o do entidades
   // O geral recebeu o turno do entidades no historico.
   expect(provider.requests[0]?.messages.join("\n")).toContain("Registrei a reunião.");
   expect((await rows("SELECT name FROM tasks WHERE actor = 'human'")).map((row) => row.name)).toEqual(["Reunião de planejamento"]);
+});
+
+const FAR_FROM = "2999-01-01T00:00:00-03:00";
+const FAR_TO = "2999-01-02T00:00:00-03:00";
+
+test("leitura ampla: list_agenda_tasks mostra so a agenda da pessoa e o id lido vale como alvo de apply_changes", async () => {
+  jev = () => dispatchAnswers("write");
+  provider.script(callTool("apply_changes", changes({ tasks: [newTask("Reunião", 15)] })), say("Ok."));
+  const created = await operations.start({ userId: "user-1", text: "reunião às 15h" }, actor);
+  await drain();
+  const [meeting] = (await operations.view(created, actor)).entities;
+  provider.script(callTool("apply_changes", changes({ tasks: [newTask("Segredo", 9)] })), say("Ok."));
+  await operations.start({ userId: "user-2", text: "segredo às 9h" }, other);
+  await drain();
+  await rows("UPDATE tasks SET started_at = '2999-01-01T10:00:00.000Z', estimated_finish_at = '2999-01-01T11:00:00.000Z'");
+
+  // Outra conversa, sem historico: so a leitura mostra o id da reuniao ao agente.
+  jev = () => dispatchAnswers();
+  const edit = { id: meeting?.id, name: "Reunião de planejamento", kind: null, status: null, priority: null, startedAt: null, estimatedFinishAt: null, finishedAt: null, description: null, location: null, tags: null, project: null, subtasks: [] };
+  provider.script(
+    callTool("list_agenda_tasks", { from: FAR_FROM, to: FAR_TO }),
+    callTool("apply_changes", changes({ taskEdits: [edit] })),
+    say("Renomeei."),
+  );
+  const requestId = await operations.start({ userId: "user-1", text: "renomeia a reunião do ano 2999" }, actor);
+  await drain();
+
+  const seen = provider.requests[1]?.messages.join("\n") ?? "";
+  expect(seen).toContain("Reunião");
+  expect(seen).not.toContain("Segredo");
+  expect(await operations.view(requestId, actor)).toMatchObject({
+    status: "completed", agent: "geral", entities: [{ name: "Reunião de planejamento", operation: "update" }],
+  });
+});
+
+test("list_projects e get_task respondem pelo dono do pedido; o que e de outra pessoa nao aparece", async () => {
+  jev = () => dispatchAnswers("write");
+  provider.script(callTool("apply_changes", changes({ tasks: [newTask("Segredo", 9)] })), say("Ok."));
+  const secret = await operations.start({ userId: "user-2", text: "segredo às 9h" }, other);
+  await drain();
+  const [secretTask] = (await operations.view(secret, other)).entities;
+
+  jev = () => dispatchAnswers();
+  provider.script(callTool("list_projects", {}), callTool("get_task", { taskId: secretTask?.id }), say("Vi."));
+  await operations.start({ userId: "user-1", text: "meus projetos e aquela tarefa" }, actor);
+  await drain();
+
+  const seen = provider.requests.at(-1)?.messages.join("\n") ?? "";
+  expect(seen).toContain("diario");
+  expect(seen).not.toContain("Segredo");
+});
+
+test("save_sleep_night e save_workout gravam pelos casos de uso e ligam o artefato e a tarefa ao passo", async () => {
+  provider.script(
+    callTool("save_sleep_night", { date: "2026-12-02", trackedSleepTime: 420, score: 80, bedtime: "23:30", wakeTime: "06:30" }),
+    callTool("save_workout", { type: "free_training", startedAt: "2026-12-02T07:00:00-03:00", durationSeconds: 2400, avgHeartRateBpm: 130 }),
+    say("Guardei a noite e o treino."),
+  );
+  const requestId = await operations.start({ userId: "user-1", text: "dormi 7h, nota 80, e treinei 40 min às 7h" }, actor);
+  await drain();
+
+  const view = await operations.view(requestId, actor);
+  expect(view).toMatchObject({ status: "completed", agent: "geral", message: "Guardei a noite e o treino." });
+  expect(view.entities.map((entity) => [entity.kind, entity.operation]).sort()).toEqual(
+    [["artifact", "create"], ["artifact", "create"], ["task", "create"], ["task", "create"]],
+  );
+  expect((await rows("SELECT type FROM artifacts WHERE type <> 'workout' ORDER BY type")).map((row) => row.type)).toEqual(["free_training", "sleep"]);
+  // O modelo da sessao assina o que o agente escreve.
+  expect((await rows("SELECT model->>'model' AS model FROM artifacts WHERE type IN ('sleep', 'free_training') ORDER BY type")).map((row) => row.model))
+    .toEqual(["google/gemini-4-neon", "google/gemini-4-neon"]);
+});
+
+test("save_whatsapp_summary guarda o resumo na leitura diaria e o mostra na previa do turno", async () => {
+  provider.script(
+    callTool("save_whatsapp_summary", { title: "Conversas de hoje", markdown: "Dia calmo.\n\n## Para saber\n\n### Ana\nDe: Ana · 10:00\nMandou a foto." }),
+    say("Resumo guardado."),
+  );
+  const requestId = await operations.start({ userId: "user-1", text: "guarda o resumo do zap" }, actor);
+  await drain();
+
+  const view = await operations.view(requestId, actor);
+  expect(view).toMatchObject({ status: "completed", message: "Resumo guardado." });
+  expect(view.entities.some((entity) => entity.kind === "artifact" && entity.artifactType === "whatsapp_summary")).toBe(true);
+});
+
+test("create_scheduled_task cria a tarefa agendada, pergunta o que falta e mostra a tarefa na previa", async () => {
+  provider.script(
+    callTool("create_scheduled_task", { name: "Resumo de e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "daily" }),
+    callTool("create_scheduled_task", { name: "Resumo de e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "daily", time: "07:00" }),
+    say("Agendei para as 7h."),
+  );
+  const requestId = await operations.start({ userId: "user-1", text: "todo dia, resuma meus e-mails" }, actor);
+  await drain();
+
+  expect(provider.requests[1]?.messages.join("\n")).toContain("Pergunte à pessoa");
+  const view = await operations.view(requestId, actor);
+  expect(view).toMatchObject({ status: "completed", message: "Agendei para as 7h." });
+  expect((await rows("SELECT name FROM tasks WHERE kind = 'cron'")).map((row) => row.name)).toEqual(["Resumo de e-mails"]);
+  expect(view.entities.map((entity) => [entity.kind, entity.name, entity.operation])).toEqual([["task", "Resumo de e-mails", "create"]]);
+});
+
+test("as ferramentas da conversa agem sobre esta conversa: projeto e revisao", async () => {
+  provider.script(
+    callTool("set_conversation_project", { project: "Projeto Que Nao Existe" }),
+    callTool("send_conversation_to_review", {}),
+    say("Feito."),
+  );
+  const requestId = await operations.start({ userId: "user-1", text: "põe no projeto X e manda para revisão" }, actor);
+  await drain();
+
+  const seen = provider.requests.at(-1)?.messages.join("\n") ?? "";
+  expect(seen).toContain("Não encontrei o projeto");
+  expect(seen).toContain("para revisão");
+  expect(await operations.view(requestId, actor)).toMatchObject({ status: "completed", message: "Feito." });
 });

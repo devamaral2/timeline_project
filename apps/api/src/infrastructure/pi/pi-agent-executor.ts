@@ -7,6 +7,7 @@ import {
 import { loadAgentSkill, profileAllows, type AgentProfile } from "../../api-core/agents/agent-profile";
 import type { AgentSessionStore, SessionEntryData } from "../../api-core/agents/agent-session-store";
 import { AgentRunState, type AgentTool, type ToolCatalog } from "../../api-core/agents/agent-tool";
+import { jobContext } from "../jobs/job-context";
 import {
   loadPiSdk, type PiAgentSession, type PiFileEntries, type PiModel, type PiModelRuntime, type PiSdk, type PiSessionEvent,
   type PiToolDefinition,
@@ -235,8 +236,13 @@ export class PiAgentExecutor implements AgentExecutor {
         const parsed = tool.input.safeParse(params);
         // Um erro da ferramenta volta ao agente como resultado de erro: ele le o motivo e chama de novo.
         if (!parsed.success) throw new Error(`Argumentos inválidos: ${z.prettifyError(parsed.error)}`);
-        const result = await tool.execute(parsed.data, { ...context, toolCallId, signal: signal ?? context.signal });
+        // Um lote gravado nao fecha o job: o agente grava varios por execucao e o job fecha quando o passo termina.
+        const job = jobContext.getStore();
+        const run = () => tool.execute(parsed.data, { ...context, toolCallId, signal: signal ?? context.signal });
+        const result = await (job ? jobContext.run({ ...job, keepOpen: true }, run) : run());
         if (result.failed) throw new Error(result.text);
+        // O que a ferramenta mostrou ao agente vale como alvo de uma alteracao no resto da sessao.
+        for (const id of result.ids ?? []) context.state.knownIds.add(id);
         return { content: [{ type: "text" as const, text: result.text }], details: { ids: result.ids ?? [] } };
       },
     } as unknown as PiToolDefinition;

@@ -1,4 +1,5 @@
 import type { AgentProfileName } from "@repo/contracts";
+import { isScheduledRunKind } from "../../domain/agent-status";
 import type { ProjectQuery } from "../../domain/ports";
 import type { AgentExecutor, AgentRunResult } from "../agents/agent-executor";
 import { profileAllows, type AgentProfile } from "../agents/agent-profile";
@@ -51,7 +52,11 @@ export class RequestProfileWorker {
       const result = await executor.run({
         profile,
         owner: { userId: request.userId },
-        task: { id: request.id, requestId: request.id, stepId: step.id, now },
+        task: {
+          id: request.id, requestId: request.id, stepId: step.id, now,
+          ...(request.turnId ? { turnId: request.turnId } : {}),
+          ...(isScheduledRunKind(request.kind) ? { scheduledRun: true } : {}),
+        },
         prompt,
         ...(request.model ? { selection: request.model } : {}),
         knownIds: candidates.map((candidate) => candidate.id),

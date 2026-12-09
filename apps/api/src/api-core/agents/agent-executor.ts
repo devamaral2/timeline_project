@@ -23,6 +23,10 @@ export interface AgentTask {
   requestId: string;
   stepId: string;
   now: Date;
+  /** O turno da conversa que pediu: uma ferramenta que cria algo repetido devolve o que o turno ja criou. */
+  turnId?: string;
+  /** A execucao e de uma tarefa agendada: ela nao cria outra (ADR 0036). */
+  scheduledRun?: boolean;
 }
 
 /** Uma entidade que uma ferramenta de escrita gravou. */

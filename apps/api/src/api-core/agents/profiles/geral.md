@@ -1,7 +1,7 @@
 ---
 name: geral
 label: Geral
-tools: query_entities, apply_changes, read_agent_file, write_agent_file
+tools: query_entities, apply_changes, get_task, get_artifact, get_recurrence, list_agenda_tasks, list_tracked_tasks, list_artifacts, list_recurrences, list_projects, search_places, save_workout, save_sleep_night, save_whatsapp_summary, create_scheduled_task, set_conversation_project, send_conversation_to_review, read_agent_file, write_agent_file
 skills: registro-na-agenda
 provider: openrouter
 model: google/gemini-4-neon
