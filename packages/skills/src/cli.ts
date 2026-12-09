@@ -20,6 +20,7 @@ import {
   writeDistribution,
 } from "./distribution";
 import { readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
+import { type SyncReport, linkTarget, syncClaudeSkills } from "./sync";
 
 export interface CliContext {
   /** Diretório do checkout; tudo é lido daqui para baixo. */
@@ -35,6 +36,7 @@ export const USAGE = [
   "     pnpm skills enable <skill> --provider <provider> [--json]",
   "     pnpm skills disable <skill> --provider <provider> [--json]",
   "     pnpm skills context [--provider <provider>] [--json]",
+  "     pnpm skills sync [--dry-run] [--json]",
 ].join("\n");
 
 /**
@@ -54,6 +56,10 @@ export async function runCli(argv: string[], context: CliContext): Promise<numbe
 
   if (command === "context") {
     return showContext(rest, context);
+  }
+
+  if (command === "sync") {
+    return sync(rest, context);
   }
 
   context.stderr(`${command ? `Comando desconhecido: ${command}` : "Falta o comando"}\n${USAGE}\n`);
@@ -242,6 +248,74 @@ function parseContextArguments(argv: string[]): ContextArguments | string {
       ? [...PROVIDERS]
       : PROVIDERS.filter((provider) => requested.includes(provider));
   return { providers, json };
+}
+
+interface SyncArguments {
+  dryRun: boolean;
+  json: boolean;
+}
+
+/** Materializa `.claude/skills` a partir da distribuição declarada. */
+async function sync(argv: string[], context: CliContext): Promise<number> {
+  const parsed = parseSyncArguments(argv);
+  if (typeof parsed === "string") {
+    context.stderr(`${parsed}\n${USAGE}\n`);
+    return 1;
+  }
+
+  let report: SyncReport;
+  try {
+    report = syncClaudeSkills(context.cwd, { dryRun: parsed.dryRun });
+  } catch (error) {
+    context.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  context.stdout(parsed.json ? `${JSON.stringify(report, null, 2)}\n` : renderSync(report));
+  return report.conflicts.length > 0 ? 1 : 0;
+}
+
+function parseSyncArguments(argv: string[]): SyncArguments | string {
+  const unknown = argv.filter((arg) => arg !== "--dry-run" && arg !== "--json");
+  if (unknown.length > 0) {
+    return `Argumento desconhecido: ${unknown.join(" ")}`;
+  }
+  return { dryRun: argv.includes("--dry-run"), json: argv.includes("--json") };
+}
+
+function renderSync(report: SyncReport): string {
+  const counts = [
+    plural(report.created.length, report.dryRun ? "criaria" : "criado", report.dryRun ? "criariam" : "criados"),
+    plural(report.removed.length, report.dryRun ? "removeria" : "removido", report.dryRun ? "removeriam" : "removidos"),
+    plural(report.unchanged.length, "inalterado", "inalterados"),
+  ];
+  if (report.preserved.length > 0) {
+    counts.push(plural(report.preserved.length, "preservado", "preservados"));
+  }
+  if (report.conflicts.length > 0) {
+    counts.push(plural(report.conflicts.length, "conflito", "conflitos"));
+  }
+
+  const lines = [
+    `${report.directory}: ${counts.join(", ")}${report.dryRun ? " — simulação, nada foi escrito" : ""}`,
+  ];
+  const action = (label: string, name: string, detail: string) => {
+    lines.push(`  ${label.padEnd(10)}  ${name}  ${detail}`);
+  };
+  for (const name of report.created) {
+    action(report.dryRun ? "criaria" : "criado", name, `-> ${linkTarget(name)}`);
+  }
+  for (const name of report.removed) {
+    action(report.dryRun ? "removeria" : "removido", name, "link criado pelo sync");
+  }
+  for (const item of report.preserved) {
+    action("preservado", item.name, item.detail);
+  }
+  for (const item of report.conflicts) {
+    action("conflito", item.name, item.detail);
+  }
+
+  return `${lines.join("\n")}\n`;
 }
 
 function renderContext(report: ContextReport): string {

@@ -53,3 +53,20 @@ export {
   type SkillEntry,
   type SkillProblem,
 } from "./inventory";
+export {
+  declaredSkills,
+  linkTarget,
+  readSyncManifest,
+  serializeSyncManifest,
+  SYNC_DIRECTORY,
+  SYNC_LINK_PREFIX,
+  SYNC_MANIFEST,
+  SYNC_MANIFEST_COMMENT,
+  SYNC_MANIFEST_FILE,
+  SYNC_PROVIDER,
+  SYNC_VERSION,
+  syncClaudeSkills,
+  type SyncManifest,
+  type SyncPreserved,
+  type SyncReport,
+} from "./sync";
