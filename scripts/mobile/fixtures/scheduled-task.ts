@@ -6,6 +6,7 @@
  */
 import {
   agentOptionsSchema,
+  agentProfileSchema,
   agentTaskStatusSchema,
   createScheduledTaskInputSchema,
   requestSchema,
@@ -22,7 +23,7 @@ import {
 import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
 import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
-import { AGENT_PROFILE_LABELS } from "../../../apps/web/src/lib/tasks/agent-profile";
+import { agentProfileLabel } from "../../../apps/web/src/lib/tasks/agent-profile";
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
 import { taskKindCode } from "../../../apps/web/src/lib/tasks/task-facets";
 import {
@@ -376,7 +377,7 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
         { name: "geral", label: "Geral" },
       ],
     }),
-    "agent-profile-labels": { labels: AGENT_PROFILE_LABELS },
+    "agent-profile-labels": { labels: Object.fromEntries(agentProfileSchema.options.map((name) => [name, agentProfileLabel(name)])) },
     "scheduled-task-created": { taskId: "task-new" },
     // As recusas 409: o teto de tarefas ativas traz o `code`; o envio ainda em andamento, não.
     "scheduled-limit-conflict": {

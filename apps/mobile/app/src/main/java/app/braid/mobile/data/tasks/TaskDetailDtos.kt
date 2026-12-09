@@ -56,8 +56,6 @@ data class TaskDetailDto(
     val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
     val schedule: ScheduleDto? = null,
-    /** Só na tarefa agendada que escolheu um perfil de agente (ADR 0038). */
-    val agent: String? = null,
     /** Só na execução agendada (`cron_run`): qual tentativa ela é. */
     val attempt: Int? = null,
     val createdAt: String? = null,
@@ -104,7 +102,6 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 agent = agent,
                 local = local,
                 schedule = schedule?.toDomain(),
-                agent = agent,
             ),
         priority = TaskPriority.fromCode(priority),
         description = description,
