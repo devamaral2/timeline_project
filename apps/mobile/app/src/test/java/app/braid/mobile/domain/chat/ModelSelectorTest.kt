@@ -97,7 +97,8 @@ class ModelSelectorTest {
 
             assertEquals(listOf("anthropic", "openrouter", "opencode_go"), picker.options.providers.map { it.id.code })
             selector.chooseProvider(ModelProvider.OpenCodeGo)
-            assertEquals(ModelSelection(ModelProvider.OpenCodeGo, "deepseek-v4.1-flash", ModelEffort.Medium), selector.selectionForRequest())
+            val flash = ModelSelection(ModelProvider.OpenCodeGo, "deepseek-v4.1-flash", ModelEffort.Medium)
+            assertEquals(flash, selector.selectionForRequest())
             assertEquals("OpenCode Go", ModelProvider.OpenCodeGo.label)
         }
 
