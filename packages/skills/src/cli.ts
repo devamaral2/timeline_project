@@ -338,8 +338,8 @@ function renderSync(report: SyncReport): string {
 function renderClaudeBlock(report: SyncReport): string[] {
   const claude = report.claude;
   const counts = [
-    plural(claude.created.length, report.dryRun ? "criaria" : "criado", report.dryRun ? "criariam" : "criados"),
-    plural(claude.removed.length, report.dryRun ? "removeria" : "removido", report.dryRun ? "removeriam" : "removidos"),
+    plural(claude.created.length, !report.applied ? "criaria" : "criado", !report.applied ? "criariam" : "criados"),
+    plural(claude.removed.length, !report.applied ? "removeria" : "removido", !report.applied ? "removeriam" : "removidos"),
     plural(claude.unchanged.length, "inalterado", "inalterados"),
   ];
   if (claude.preserved.length > 0) {
@@ -356,10 +356,10 @@ function renderClaudeBlock(report: SyncReport): string[] {
     lines.push(`  ${label.padEnd(10)}  ${name}  ${detail}`);
   };
   for (const name of claude.created) {
-    action(report.dryRun ? "criaria" : "criado", name, `-> ${linkTarget(name)}`);
+    action(!report.applied ? "criaria" : "criado", name, `-> ${linkTarget(name)}`);
   }
   for (const name of claude.removed) {
-    action(report.dryRun ? "removeria" : "removido", name, "link criado pelo sync");
+    action(!report.applied ? "removeria" : "removido", name, "link criado pelo sync");
   }
   for (const item of claude.preserved) {
     action("preservado", item.name, item.detail);
@@ -378,8 +378,8 @@ function renderClaudeBlock(report: SyncReport): string[] {
 function renderPiBlock(report: SyncReport): string[] {
   const pi = report.pi;
   const counts = [
-    plural(pi.added.length, report.dryRun ? "desligaria" : "desligada", report.dryRun ? "desligariam" : "desligadas"),
-    plural(pi.removed.length, report.dryRun ? "religaria" : "religada", report.dryRun ? "religariam" : "religadas"),
+    plural(pi.added.length, !report.applied ? "desligaria" : "desligada", !report.applied ? "desligariam" : "desligadas"),
+    plural(pi.removed.length, !report.applied ? "religaria" : "religada", !report.applied ? "religariam" : "religadas"),
     plural(pi.unchanged.length, "inalterada", "inalteradas"),
   ];
   if (pi.preserved.length > 0) {
@@ -394,10 +394,10 @@ function renderPiBlock(report: SyncReport): string[] {
     lines.push(`  ${label.padEnd(10)}  ${name}  ${detail}`);
   };
   for (const pattern of pi.added) {
-    action(report.dryRun ? "desligaria" : "desligada", pattern.slice(1), pattern);
+    action(!report.applied ? "desligaria" : "desligada", pattern.slice(1), pattern);
   }
   for (const pattern of pi.removed) {
-    action(report.dryRun ? "religaria" : "religada", pattern.slice(1), pattern);
+    action(!report.applied ? "religaria" : "religada", pattern.slice(1), pattern);
   }
   for (const pattern of pi.preserved) {
     if (/^[!+-]/.test(pattern)) {
@@ -414,7 +414,10 @@ function renderPiBlock(report: SyncReport): string[] {
 }
 
 function simulation(report: SyncReport): string {
-  return report.dryRun ? " — simulação, nada foi escrito" : "";
+  if (report.dryRun) {
+    return " — simulação, nada foi escrito";
+  }
+  return report.applied ? "" : " — nada foi escrito: há conflitos";
 }
 
 function renderContext(report: ContextReport): string {

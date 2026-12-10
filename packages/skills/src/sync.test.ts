@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   lstatSync,
   mkdirSync,
   readdirSync,
@@ -207,7 +208,9 @@ describe("skills sync: o que ele não criou", () => {
     expect(result.stdout).toContain("alfa");
     expect(lstatSync(entry("alfa")).isDirectory()).toBe(true);
     expect(readFileSync(join(entry("alfa"), "SKILL.md"), "utf8")).toContain("name: alfa");
-    expect(Object.keys(manifest().links)).toEqual(["beta"]);
+    // Nada é escrito quando há conflito: nem o link de `beta`, nem o manifesto.
+    expect(lstatSync(entry("beta"), { throwIfNoEntry: false })).toBeUndefined();
+    expect(lstatSync(manifestPath(), { throwIfNoEntry: false })).toBeUndefined();
   });
 
   it("reports a conflict when someone repointed a link it created", async () => {
@@ -223,7 +226,7 @@ describe("skills sync: o que ele não criou", () => {
     expect(result.stdout).toContain("conflito");
     expect(result.stdout).toContain("foi trocado");
     expect(readlinkSync(entry("alfa"))).toBe("../../.agents/skills/beta");
-    expect(Object.keys(manifest().links)).toEqual(["beta"]);
+    expect(Object.keys(manifest().links).sort()).toEqual(["alfa", "beta"]);
   });
 
   it("preserves a repointed link when the skill is no longer declared", async () => {
@@ -297,6 +300,124 @@ describe("skills sync: guardas", () => {
   });
 });
 
+describe("skills sync: escrita atômica entre providers e manifesto", () => {
+  it("writes nothing in either provider when a Claude conflict blocks the run", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeSkill("beta", { directory: ".claude/skills" });
+    sandbox.writeContract({ alfa: { pi: false } });
+
+    const result = await sandbox.cli("sync");
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain("conflito");
+    expect(result.stdout).toContain("nada foi escrito: há conflitos");
+    expect(result.stdout).toContain("criaria");
+    expect(lstatSync(entry("alfa"), { throwIfNoEntry: false })).toBeUndefined();
+    expect(lstatSync(manifestPath(), { throwIfNoEntry: false })).toBeUndefined();
+    expect(lstatSync(join(sandbox.root, ".pi", "settings.json"), { throwIfNoEntry: false })).toBeUndefined();
+    expect(lstatSync(entry("beta")).isDirectory()).toBe(true);
+  });
+
+  it("writes nothing in Claude when a Pi conflict blocks the run", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { pi: false } });
+    sandbox.writeJson(".pi/settings.json", { skills: ["+../.agents/skills/beta"] });
+
+    const result = await sandbox.cli("sync");
+
+    expect(result.code).toBe(1);
+    expect(lstatSync(claudeSkills(), { throwIfNoEntry: false })).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(sandbox.root, ".pi", "settings.json"), "utf8"))).toEqual({
+      skills: ["+../.agents/skills/beta"],
+    });
+  });
+
+  it("rolls back the links it created when the manifest cannot be written", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    await sandbox.cli("sync");
+    sandbox.writeSkill("gama");
+    chmodSync(manifestPath(), 0o444);
+
+    try {
+      const result = await sandbox.cli("sync");
+
+      if (process.getuid?.() === 0) {
+        return;
+      }
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("Não consegui gravar");
+      expect(lstatSync(entry("gama"), { throwIfNoEntry: false })).toBeUndefined();
+      expect(Object.keys(onDisk())).toEqual(["alfa", "beta"]);
+    } finally {
+      chmodSync(manifestPath(), 0o644);
+    }
+  });
+
+  it("refuses a manifest that is a symbolic link, without writing through it", async () => {
+    sandbox.writeSkill("alfa");
+    await sandbox.cli("sync");
+    const real = join(sandbox.root, "real-manifest.json");
+    writeFileSync(real, readFileSync(manifestPath(), "utf8"));
+    rmSync(manifestPath());
+    symlinkSync(real, manifestPath());
+    sandbox.writeSkill("beta");
+    const before = readFileSync(real, "utf8");
+
+    const result = await sandbox.cli("sync");
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("não é um arquivo de verdade");
+    expect(readFileSync(real, "utf8")).toBe(before);
+    expect(lstatSync(entry("beta"), { throwIfNoEntry: false })).toBeUndefined();
+  });
+
+  it("rejects manifest keys that escape the generated directory", async () => {
+    sandbox.writeSkill("alfa");
+    await sandbox.cli("sync");
+    symlinkSync("target", join(sandbox.root, "outside-link"));
+    sandbox.writeJson(".claude/skills/.skills-sync.json", {
+      version: 1,
+      provider: "claude",
+      links: { "../../outside-link": "target", alfa: "../../.agents/skills/alfa" },
+    });
+
+    const result = await sandbox.cli("sync");
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("chave inválida");
+    expect(readlinkSync(join(sandbox.root, "outside-link"))).toBe("target");
+  });
+
+  it("restores the Pi settings when the Claude half fails", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("beta");
+    sandbox.writeContract({ beta: { pi: false } });
+    sandbox.writeJson(".pi/settings.json", { theme: "x" });
+    const settingsFile = join(sandbox.root, ".pi", "settings.json");
+    const before = readFileSync(settingsFile, "utf8");
+    mkdirSync(claudeSkills(), { recursive: true });
+    writeFileSync(manifestPath(), "{}\n");
+    chmodSync(manifestPath(), 0o444);
+    chmodSync(claudeSkills(), 0o555);
+
+    try {
+      const result = await sandbox.cli("sync");
+
+      if (process.getuid?.() === 0) {
+        return;
+      }
+      expect(result.code).toBe(1);
+      expect(readFileSync(settingsFile, "utf8")).toBe(before);
+    } finally {
+      chmodSync(claudeSkills(), 0o755);
+      chmodSync(manifestPath(), 0o644);
+    }
+  });
+});
+
 describe("skills sync: simulação e contrato", () => {
   it("writes nothing with --dry-run and lists what it would do", async () => {
     sandbox.writeSkill("alfa");
@@ -337,6 +458,7 @@ describe("skills sync: simulação e contrato", () => {
     expect(JSON.parse(result.stdout)).toEqual({
       version: 2,
       dryRun: false,
+      applied: true,
       claude: {
         provider: "claude",
         directory: ".claude/skills",

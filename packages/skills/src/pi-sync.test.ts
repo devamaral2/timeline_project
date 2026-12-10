@@ -242,9 +242,8 @@ describe("skills sync: padrões do Pi em .pi/settings.json", () => {
     expect(result.code).toBe(1);
     expect(result.stdout).toContain("conflito");
     expect(result.stdout).toContain("+../.agents/skills/beta");
-    expect(settingsText()).toBe(
-      '{\n  "skills": [\n    "+../.agents/skills/beta",\n    "!beta"\n  ]\n}\n',
-    );
+    // O conflito bloqueia a execução inteira: o settings fica como estava.
+    expect(settingsText()).toBe('{\n  "skills": [\n    "+../.agents/skills/beta"\n  ]\n}\n');
   });
 
   it("keeps an empty list when the last pattern goes away", async () => {

@@ -65,6 +65,11 @@ export interface SyncManifest {
 export interface SyncReport {
   version: number;
   dryRun: boolean;
+  /**
+   * `false` quando nada foi escrito: na simulação, ou porque um conflito de qualquer provider
+   * bloqueou a execução inteira (os dois são planejados antes da primeira escrita).
+   */
+  applied: boolean;
   claude: ClaudeSyncReport;
   pi: PiSyncReport;
 }
@@ -135,6 +140,17 @@ export function declaredSkills(cwd: string, distribution = readDistribution(cwd)
 
 /** Lê o manifesto; ausente vale um manifesto vazio (nada foi criado ainda). */
 export function readSyncManifest(cwd: string): SyncManifest {
+  const file = describeEntry(join(cwd, SYNC_MANIFEST_FILE));
+  if (file.kind === "link") {
+    throw new Error(
+      `${SYNC_MANIFEST_FILE} não é um arquivo de verdade: é um link para ${file.target}; apague ${SYNC_DIRECTORY} e rode o comando de novo`,
+    );
+  }
+  if (file.kind === "other" && file.type !== "file") {
+    throw new Error(
+      `${SYNC_MANIFEST_FILE} existe e não é um arquivo: é ${file.detail}; apague ${SYNC_DIRECTORY} e rode o comando de novo`,
+    );
+  }
   let text: string;
   try {
     text = readFileSync(join(cwd, SYNC_MANIFEST_FILE), "utf8");
@@ -293,8 +309,20 @@ export function syncClaudeSkills(
   const changed =
     nextText !== existingText && (existingText !== "" || Object.keys(links).length > 0);
   if (changed && !dryRun) {
-    mkdirSync(directory, { recursive: true });
-    writeFileSync(join(cwd, SYNC_MANIFEST_FILE), nextText);
+    try {
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(cwd, SYNC_MANIFEST_FILE), nextText);
+    } catch (error) {
+      // Sem o registro, um link criado agora viraria "alheio" na próxima execução e nunca
+      // mais sairia. Desfaz só o que esta execução criou, e só se o destino ainda é o dela.
+      for (const name of created) {
+        const state = describeEntry(join(directory, name));
+        if (state.kind === "link" && state.target === linkTarget(name)) {
+          unlinkSync(join(directory, name));
+        }
+      }
+      throw new Error(`Não consegui gravar ${SYNC_MANIFEST_FILE}: ${reason(error)}`);
+    }
   }
 
   return {
@@ -312,6 +340,8 @@ export function syncClaudeSkills(
 
 interface PiPlan {
   report: PiSyncReport;
+  /** O texto lido no planejamento; é contra ele que a escrita confere se o arquivo mudou. */
+  original: string | null;
   /** O texto novo do settings; `null` quando o arquivo não existe e nada muda. */
   text: string | null;
 }
@@ -354,6 +384,7 @@ function planPiSync(cwd: string): PiPlan {
 
   return {
     text: plan.text,
+    original: text,
     report: {
       provider: PI_PROVIDER,
       settings: PI_PROJECT_SETTINGS,
@@ -398,24 +429,61 @@ function piNotes(
 
 /**
  * Alinha os dois providers com a distribuição declarada: os links do Claude e os padrões
- * de override do Pi. O settings é planejado primeiro, para um arquivo quebrado falhar a
- * execução antes de qualquer escrita.
+ * de override do Pi. Os dois são planejados sem escrever nada; se qualquer um tem conflito
+ * (ou erro), nada é escrito em nenhum. Só então o settings do Pi é gravado (conferindo que
+ * ele não mudou desde o plano) e, depois, os links do Claude; se o Claude falha, o settings
+ * volta ao texto original.
  */
 export function syncSkills(cwd: string, options: { dryRun?: boolean } = {}): SyncReport {
   const dryRun = options.dryRun ?? false;
   const pi = planPiSync(cwd);
-  const claude = syncClaudeSkills(cwd, { dryRun });
+  const plan = syncClaudeSkills(cwd, { dryRun: true });
+  const blocked = plan.conflicts.length + pi.report.conflicts.length > 0;
 
-  if (pi.report.changed && !dryRun && pi.text !== null) {
-    try {
-      mkdirSync(join(cwd, ".pi"), { recursive: true });
-      writeFileSync(join(cwd, PI_PROJECT_SETTINGS), pi.text);
-    } catch (error) {
-      throw new Error(`Não consegui escrever ${PI_PROJECT_SETTINGS}: ${reason(error)}`);
-    }
+  if (dryRun || blocked) {
+    return { version: SYNC_REPORT_VERSION, dryRun, applied: false, claude: plan, pi: pi.report };
   }
 
-  return { version: SYNC_REPORT_VERSION, dryRun, claude, pi: pi.report };
+  const writesPi = pi.report.changed && pi.text !== null;
+  if (writesPi) {
+    writePiSettings(cwd, pi.original, pi.text as string);
+  }
+  let claude: ClaudeSyncReport;
+  try {
+    claude = syncClaudeSkills(cwd);
+  } catch (error) {
+    if (writesPi) {
+      restorePiSettings(cwd, pi.original);
+    }
+    throw error;
+  }
+  return { version: SYNC_REPORT_VERSION, dryRun, applied: true, claude, pi: pi.report };
+}
+
+function writePiSettings(cwd: string, original: string | null, text: string): void {
+  if (readPiSettingsText(cwd) !== original) {
+    throw new Error(
+      `${PI_PROJECT_SETTINGS} mudou enquanto o sync planejava; nada foi escrito, rode o comando de novo`,
+    );
+  }
+  try {
+    mkdirSync(join(cwd, ".pi"), { recursive: true });
+    writeFileSync(join(cwd, PI_PROJECT_SETTINGS), text);
+  } catch (error) {
+    throw new Error(`Não consegui escrever ${PI_PROJECT_SETTINGS}: ${reason(error)}`);
+  }
+}
+
+function restorePiSettings(cwd: string, original: string | null): void {
+  try {
+    if (original === null) {
+      unlinkSync(join(cwd, PI_PROJECT_SETTINGS));
+    } else {
+      writeFileSync(join(cwd, PI_PROJECT_SETTINGS), original);
+    }
+  } catch {
+    // O erro original do Claude é o que importa; o settings fica como o sync o deixou.
+  }
 }
 
 /**
@@ -543,6 +611,11 @@ function parseManifest(raw: unknown): SyncManifest {
   }
   const links: Record<string, string> = {};
   for (const [name, value] of Object.entries(rawLinks as Record<string, unknown>)) {
+    // Uma chave é o nome de uma entrada de `.claude/skills`: um componente só. Qualquer outra
+    // coisa (`..`, `a/b`) apontaria o `sync` para fora do diretório gerado.
+    if (name === "" || name === "." || name === ".." || /[\\/]/.test(name) || name.startsWith(".")) {
+      throw new Error(`${SYNC_MANIFEST_FILE}: "links" tem a chave inválida ${JSON.stringify(name)}`);
+    }
     if (typeof value !== "string") {
       throw new Error(`${SYNC_MANIFEST_FILE}: "links.${name}" precisa ser texto`);
     }
