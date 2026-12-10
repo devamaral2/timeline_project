@@ -9,7 +9,14 @@ import {
   type Provider,
   readDistribution,
 } from "./distribution";
-import { discoveredSkillNames, pointsTo, readInventory, SKILLS_DIRECTORY, type SkillEntry } from "./inventory";
+import {
+  discoveredSkillNames,
+  pointsTo,
+  readInventory,
+  readSkillEntry,
+  SKILLS_DIRECTORY,
+  type SkillEntry,
+} from "./inventory";
 import { isEnabledByOverrides } from "./patterns";
 import { PI_PROJECT_SETTINGS, type PiProjectSettings, readPiProjectSettings } from "./settings";
 import { declaredSkills, SYNC_DIRECTORY } from "./sync";
@@ -117,7 +124,9 @@ export function readContext(cwd: string, providers: readonly Provider[] = PROVID
     root: cwd,
     scope: { included: [...CONTEXT_INCLUDED], excluded: [...CONTEXT_EXCLUDED] },
     providers: providers.map((provider) =>
-      providerContext(provider, cwd, inventory, distribution, settings),
+      provider === "pi"
+        ? piProviderContext(cwd, inventory, distribution, settings)
+        : providerContext(provider, cwd, inventory, distribution),
     ),
   };
 }
@@ -127,15 +136,9 @@ function providerContext(
   cwd: string,
   inventory: SkillEntry[],
   distribution: Distribution,
-  settings: PiProjectSettings | null,
 ): ProviderContext {
   const visible: ContextSkill[] = [];
   const hidden: ContextSkill[] = [];
-  const settingsPatterns = provider === "pi" ? (settings?.skills ?? []) : [];
-  // O Pi descobre `<cwd>/.pi/skills` antes de `<cwd>/.agents/skills`; no empate de
-  // nome o primeiro vence. Os outros providers não leem este diretório.
-  const projectSkills = provider === "pi" ? discoveredSkillNames(join(cwd, ".pi", "skills")) : [];
-  const collisions: string[] = [];
   // O Claude só lê `.claude/skills`; o declarado vem da canônica, então o disco é
   // comparado com ele (sem corrigir: corrigir é o `sync`).
   const claudeSkillsDir =
@@ -146,24 +149,10 @@ function providerContext(
     const reasons: ContextReason[] = [
       ...validityReasons(entry),
       ...distributionReasons(provider, entry.name, distribution),
-      ...settingsReasons(join(cwd, ".agents"), entry.name, settingsPatterns),
     ];
-    reasons.push(...syncReasons(cwd, entry.name, reasons.length === 0, claudeSkillsDir));
-
-    if (projectSkills.includes(entry.name)) {
-      const winner = `.pi/skills/${entry.name}/SKILL.md`;
-      collisions.push(entry.name);
-      reasons.push({ code: "colisao", detail: `colisão de nome: vence ${winner}` });
-      push(
-        { visible, hidden },
-        {
-          name: entry.name,
-          origin: winner,
-          reasons: sortReasons(settingsReasons(join(cwd, ".pi"), entry.name, settingsPatterns)),
-        },
-      );
+    if (provider === "claude") {
+      reasons.push(...syncReasons(cwd, entry.name, reasons.length === 0, claudeSkillsDir));
     }
-
     push(
       { visible, hidden },
       { name: entry.name, origin: entry.origin, reasons: sortReasons(reasons) },
@@ -186,16 +175,79 @@ function providerContext(
     provider,
     visible: [...visible].sort(byName),
     hidden: [...hidden].sort(byName),
-    materialization:
-      provider === "claude" ? materializationOf(cwd, distribution) : null,
-    notes: providerNotes(
-      provider,
-      settings,
-      settingsPatterns,
-      projectSkills,
-      collisions,
-      claudeSkillsDir !== null,
-    ),
+    materialization: provider === "claude" ? materializationOf(cwd, distribution) : null,
+    notes: providerNotes(provider, claudeSkillsDir !== null),
+  };
+}
+
+/** O que o Pi carrega do disco: filtros primeiro, colisão entre os candidatos aptos depois. */
+function piProviderContext(
+  cwd: string,
+  inventory: SkillEntry[],
+  distribution: Distribution,
+  settings: PiProjectSettings | null,
+): ProviderContext {
+  const visible: ContextSkill[] = [];
+  const hidden: ContextSkill[] = [];
+  const patterns = settings?.skills ?? [];
+  const project = discoveredSkillNames(join(cwd, ".pi", "skills")).map((name) =>
+    readSkillEntry(cwd, ".pi/skills", name),
+  );
+  const candidates = [...project, ...inventory].map((entry) => ({
+    entry,
+    reasons: [
+      ...validityReasons(entry),
+      ...settingsReasons(cwd, entry, patterns),
+    ],
+  }));
+  const collisions: string[] = [];
+
+  for (const name of [...new Set(candidates.map((candidate) => candidate.entry.name))].sort()) {
+    const copies = candidates.filter((candidate) => candidate.entry.name === name);
+    const enabled = copies.filter((candidate) => candidate.reasons.length === 0);
+    const winner = enabled[0];
+    if (enabled.length > 1) {
+      collisions.push(name);
+    }
+    for (const candidate of copies) {
+      const reasons = [...candidate.reasons];
+      if (winner !== undefined && candidate !== winner && reasons.length === 0) {
+        reasons.push({
+          code: "colisao",
+          detail: `colisão de nome: vence ${winner.entry.origin}`,
+        });
+      }
+      push(
+        { visible, hidden },
+        {
+          name,
+          origin: candidate.entry.origin,
+          reasons: sortReasons(reasons),
+        },
+      );
+    }
+  }
+
+  const notes = piNotes(settings, patterns, collisions);
+  const pending = inventory
+    .filter(
+      (entry) =>
+        !effective(distribution, entry.name, "pi") &&
+        settingsReasons(cwd, entry, patterns).length === 0,
+    )
+    .map((entry) => entry.name);
+  if (pending.length > 0) {
+    notes.push(
+      `a distribuição desliga ${pending.join(", ")} para o pi, mas o settings ainda não: rode \`pnpm skills sync\`; o contexto acima reflete o disco.`,
+    );
+  }
+
+  return {
+    provider: "pi",
+    visible: visible.sort(byName),
+    hidden: hidden.sort(byName),
+    materialization: null,
+    notes,
   };
 }
 
@@ -223,11 +275,8 @@ function syncReasons(
   declared: boolean,
   skillsDir: string | null,
 ): ContextReason[] {
-  if (skillsDir === null) {
-    return [];
-  }
-  const entry = join(skillsDir, name);
-  const present = existsSync(entry);
+  const entry = skillsDir === null ? null : join(skillsDir, name);
+  const present = entry !== null && existsSync(entry);
 
   if (!declared) {
     return present
@@ -247,7 +296,7 @@ function syncReasons(
       },
     ];
   }
-  if (!pointsTo(entry, join(cwd, ".agents", "skills", name))) {
+  if (entry === null || !pointsTo(entry, join(cwd, ".agents", "skills", name))) {
     return [
       {
         code: "fora-de-sincronia",
@@ -271,20 +320,20 @@ function byName(left: ContextSkill, right: ContextSkill): number {
   return left.name.localeCompare(right.name) || left.origin.localeCompare(right.origin);
 }
 
-/** O que `.pi/settings.json` desligou, aplicado só sobre a fatia de projeto do Pi. */
+/** O que `.pi/settings.json` desligou, com caminhos relativos à base `.pi` do Pi. */
 function settingsReasons(
-  baseDir: string,
-  name: string,
+  cwd: string,
+  entry: SkillEntry,
   patterns: readonly string[],
 ): ContextReason[] {
   if (patterns.length === 0) {
     return [];
   }
-  const directory = join(baseDir, "skills", name);
+  const directory = join(cwd, entry.origin, "..");
   const verdict = isEnabledByOverrides(
-    { file: join(directory, "SKILL.md"), directory },
+    { file: join(cwd, entry.origin), directory },
     patterns,
-    baseDir,
+    join(cwd, ".pi"),
   );
   if (verdict.enabled) {
     return [];
@@ -317,43 +366,36 @@ function distributionReasons(
   return [{ code: "desligada", detail: `desligada ${layer} (${DISTRIBUTION_FILE})` }];
 }
 
-function providerNotes(
-  provider: Provider,
+function piNotes(
   settings: PiProjectSettings | null,
   patterns: readonly string[],
-  projectSkills: readonly string[],
   collisions: readonly string[],
-  hasClaudeSkillsDir: boolean,
 ): string[] {
+  const notes: string[] = [];
+  if (settings === null) {
+    notes.push(`não há ${PI_PROJECT_SETTINGS} neste checkout: nenhum padrão de projeto a aplicar.`);
+  } else {
+    notes.push(
+      `${PI_PROJECT_SETTINGS} só vale depois que o projeto é confiado no Pi (trust); aqui os padrões são aplicados como o Pi aplicaria com trust.`,
+    );
+    if (patterns.length === 0) {
+      notes.push(`\`skills\` de ${PI_PROJECT_SETTINGS} está vazio: nada a filtrar.`);
+    }
+  }
+  if (collisions.length > 0) {
+    notes.push(
+      "o Pi descobre `.pi/skills` antes de .agents/skills: numa colisão de nome entre candidatos habilitados o primeiro vence e o segundo é ignorado.",
+    );
+  }
+  return notes;
+}
+
+function providerNotes(provider: Provider, hasClaudeSkillsDir: boolean): string[] {
   if (provider === "codex") {
     return [
       "o `codex` lê `.agents/skills` direto: não há materialização de arquivos.",
       `a distribuição declarada não se aplica ao codex: ele carrega todas as skills canônicas, e por isso \`enable|disable --provider codex\` é recusado (a distribuição vale para ${DISTRIBUTION_PROVIDERS.join(" e ")}).`,
     ];
-  }
-  if (provider === "pi") {
-    const notes: string[] = [];
-    if (settings === null) {
-      notes.push(`não há ${PI_PROJECT_SETTINGS} neste checkout: nenhum padrão de projeto a aplicar.`);
-    } else {
-      notes.push(
-        `${PI_PROJECT_SETTINGS} só vale depois que o projeto é confiado no Pi (trust); aqui os padrões são aplicados como o Pi aplicaria com trust.`,
-      );
-      if (patterns.length === 0) {
-        notes.push(`\`skills\` de ${PI_PROJECT_SETTINGS} está vazio: nada a filtrar.`);
-      }
-    }
-    if (collisions.length > 0) {
-      notes.push(
-        "o Pi descobre `.pi/skills` antes de .agents/skills: numa colisão de nome o primeiro vence e o segundo é ignorado.",
-      );
-    }
-    if (projectSkills.length > collisions.length) {
-      notes.push(
-        "skills em `.pi/skills` que não colidem com uma canônica ficam fora deste relatório: o escopo é o canônico.",
-      );
-    }
-    return notes;
   }
   if (provider === "claude") {
     return hasClaudeSkillsDir
@@ -361,7 +403,7 @@ function providerNotes(
           "o relatório compara `.claude/skills` com o declarado e não corrige nada: corrigir é o `sync` (#341).",
         ]
       : [
-          "não há `.claude/skills` neste checkout: sem disco para comparar, o conjunto abaixo é o que um `sync` materializaria.",
+          "não há `.claude/skills` neste checkout: as declaradas ficam ocultas até o `sync` materializar os links.",
         ];
   }
   return [];

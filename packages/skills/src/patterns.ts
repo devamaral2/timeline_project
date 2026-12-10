@@ -95,8 +95,7 @@ function normalizeExact(pattern: string): string {
 
 /**
  * `minimatch` no subconjunto que os settings deste repositório usam: `**` cruza
- * diretórios, `*` e `?` não. Classes de caractere (`[a-z]`) não são interpretadas —
- * quem precisar delas troca esta função por `minimatch`.
+ * diretórios, `*` e `?` não; classes como `[ab]` e `[a-z]` seguem o glob do Pi.
  */
 export function globToRegExp(pattern: string): RegExp {
   let source = "";
@@ -111,6 +110,19 @@ export function globToRegExp(pattern: string): RegExp {
       }
     } else if (character === "?") {
       source += "[^/]";
+    } else if (character === "[") {
+      const closing = pattern.indexOf("]", index + 1);
+      if (closing > index + 1) {
+        const content = pattern.slice(index + 1, closing);
+        const negated = content.startsWith("!") || content.startsWith("^");
+        const characters = (negated ? content.slice(1) : content)
+          .replaceAll("\\", "\\\\")
+          .replaceAll("[", "\\[");
+        source += `[${negated ? "^" : ""}${characters}]`;
+        index = closing;
+      } else {
+        source += "\\[";
+      }
     } else {
       source += character.replace(/[.+^${}()|[\]\\]/g, "\\$&");
     }

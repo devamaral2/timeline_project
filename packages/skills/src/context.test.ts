@@ -65,7 +65,7 @@ describe("skills context", () => {
     }
     // O claude não materializou nada neste checkout: o headline fala do disco, não do
     // que ele carregaria se alguém rodasse o `sync`.
-    expect(result.stdout).toContain("claude: 0 materializadas de 2 declaradas, 0 ocultas");
+    expect(result.stdout).toContain("claude: 0 materializadas de 2 declaradas, 2 ocultas");
     expect(result.stdout).toContain("alfa");
     expect(result.stdout).toContain(".agents/skills/alfa/SKILL.md");
     expect(result.stdout).toContain("Fora do relatório: ~/.agents/skills");
@@ -154,7 +154,7 @@ describe("skills context: validade e metadados", () => {
     const result = await sandbox.cli("context", "--provider", "claude");
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 1 oculta");
+    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 2 ocultas");
     expect(result.stdout).toContain("sem-metadados");
     expect(result.stdout).toContain("oculta");
     expect(result.stdout).toContain("metadado-ausente: falta agents/openai.yaml");
@@ -184,11 +184,21 @@ describe("skills context: distribuição declarada", () => {
     };
 
     expect(result.code).toBe(0);
-    expect(names(provider(report, "pi").visible)).toEqual(["alfa"]);
-    expect(provider(report, "pi").hidden).toEqual([
-      { name: "beta", origin: ".agents/skills/beta/SKILL.md", reasons: [reason] },
-    ]);
+    expect(names(provider(report, "pi").visible)).toEqual(["alfa", "beta"]);
+    expect(provider(report, "pi").hidden).toEqual([]);
+    expect(provider(report, "pi").notes.join("\n")).toContain("beta");
+    expect(provider(report, "pi").notes.join("\n")).toContain("sync");
     expect(provider(report, "claude").hidden).toEqual([
+      {
+        name: "alfa",
+        origin: ".agents/skills/alfa/SKILL.md",
+        reasons: [
+          {
+            code: "fora-de-sincronia",
+            detail: "declarada para o claude, mas ausente de .claude/skills",
+          },
+        ],
+      },
       { name: "beta", origin: ".agents/skills/beta/SKILL.md", reasons: [reason] },
     ]);
   });
@@ -258,7 +268,8 @@ describe("skills context: padrões de .pi/settings.json", () => {
     const report = JSON.parse(result.stdout) as ContextJson;
 
     expect(names(provider(report, "pi").visible)).toEqual(["alfa"]);
-    expect(names(provider(report, "claude").visible)).toEqual(["alfa", "beta"]);
+    expect(names(provider(report, "claude").visible)).toEqual([]);
+    expect(names(provider(report, "claude").hidden)).toEqual(["alfa", "beta"]);
     expect(names(provider(report, "codex").visible)).toEqual(["alfa", "beta"]);
   });
 
@@ -271,20 +282,31 @@ describe("skills context: padrões de .pi/settings.json", () => {
     const result = await sandbox.cli("context", "--provider", "pi", "--json");
     const pi = provider(JSON.parse(result.stdout), "pi");
 
-    expect(names(pi.visible)).toEqual(["beta"]);
+    expect(names(pi.visible)).toEqual(["beta", "gama"]);
     expect(pi.hidden.map((skill) => skill.reasons[0].detail)).toEqual([
       'desligada por padrão de .pi/settings.json ("!alf*")',
-      'desligada por padrão de .pi/settings.json ("-skills/gama")',
     ]);
   });
 
-  it("lets an exact include win over an exclusion, as the Pi precedence does", async () => {
+  it("resolves an exact include from .pi, not from .agents", async () => {
     sandbox.writeSkill("beta");
     settings(["!beta", "+skills/beta"]);
 
+    const relative = await sandbox.cli("context", "--provider", "pi", "--json");
+    expect(names(provider(JSON.parse(relative.stdout), "pi").visible)).toEqual([]);
+
+    settings(["!beta", "+../.agents/skills/beta"]);
+    const canonical = await sandbox.cli("context", "--provider", "pi", "--json");
+    expect(names(provider(JSON.parse(canonical.stdout), "pi").visible)).toEqual(["beta"]);
+  });
+
+  it("uses Pi character classes in exclusion globs", async () => {
+    sandbox.writeSkill("alfa");
+    settings(["![ab]lfa"]);
+
     const result = await sandbox.cli("context", "--provider", "pi", "--json");
 
-    expect(names(provider(JSON.parse(result.stdout), "pi").visible)).toEqual(["beta"]);
+    expect(names(provider(JSON.parse(result.stdout), "pi").hidden)).toEqual(["alfa"]);
   });
 
   it("warns that the project settings only count with trust", async () => {
@@ -341,11 +363,58 @@ describe("skills context: colisão de nome", () => {
     const result = await sandbox.cli("context", "--json");
     const report = JSON.parse(result.stdout) as ContextJson;
 
-    expect(provider(report, "claude").visible).toEqual([
-      { name: "alfa", origin: ".agents/skills/alfa/SKILL.md", reasons: [] },
+    expect(provider(report, "claude").visible).toEqual([]);
+    expect(provider(report, "claude").hidden[0]?.reasons.map((reason) => reason.code)).toEqual([
+      "fora-de-sincronia",
     ]);
     expect(provider(report, "codex").visible).toEqual([
       { name: "alfa", origin: ".agents/skills/alfa/SKILL.md", reasons: [] },
+    ]);
+  });
+
+  it("includes a noncolliding project skill and validates the collision winner", async () => {
+    sandbox.writeSkill("local-only", { directory: ".pi/skills" });
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", {
+      directory: ".pi/skills",
+      skillMarkdown: "# sem frontmatter\n",
+    });
+
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
+    const pi = provider(JSON.parse(result.stdout), "pi");
+
+    expect(pi.visible).toEqual([
+      { name: "alfa", origin: ".agents/skills/alfa/SKILL.md", reasons: [] },
+      { name: "local-only", origin: ".pi/skills/local-only/SKILL.md", reasons: [] },
+    ]);
+    expect(pi.hidden).toEqual([
+      {
+        name: "alfa",
+        origin: ".pi/skills/alfa/SKILL.md",
+        reasons: [{ code: "invalida", detail: "SKILL.md com problemas: frontmatter-missing" }],
+      },
+    ]);
+  });
+
+  it("chooses the collision winner after applying path overrides", async () => {
+    sandbox.writeSkill("alfa");
+    sandbox.writeSkill("alfa", { directory: ".pi/skills" });
+    sandbox.writeJson(".pi/settings.json", { skills: ["-skills/alfa"] });
+
+    const result = await sandbox.cli("context", "--provider", "pi", "--json");
+    const pi = provider(JSON.parse(result.stdout), "pi");
+
+    expect(pi.visible).toEqual([
+      { name: "alfa", origin: ".agents/skills/alfa/SKILL.md", reasons: [] },
+    ]);
+    expect(pi.hidden).toEqual([
+      {
+        name: "alfa",
+        origin: ".pi/skills/alfa/SKILL.md",
+        reasons: [
+          { code: "desligada", detail: 'desligada por padrão de .pi/settings.json ("-skills/alfa")' },
+        ],
+      },
     ]);
   });
 
@@ -487,12 +556,24 @@ describe("skills context: .claude/skills no disco", () => {
   it("keeps the disk divergence explicit when .claude/skills does not exist", async () => {
     sandbox.writeSkill("alfa");
 
-    const result = await sandbox.cli("context", "--provider", "claude");
+    const result = await sandbox.cli("context", "--provider", "claude", "--json");
+    const claude = provider(JSON.parse(result.stdout), "claude");
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain("claude: 0 materializadas de 1 declarada, 0 ocultas");
-    expect(result.stdout).toContain(".claude/skills");
-    expect(result.stdout).toContain("materializaria");
+    expect(claude.visible).toEqual([]);
+    expect(claude.hidden).toEqual([
+      {
+        name: "alfa",
+        origin: ".agents/skills/alfa/SKILL.md",
+        reasons: [
+          {
+            code: "fora-de-sincronia",
+            detail: "declarada para o claude, mas ausente de .claude/skills",
+          },
+        ],
+      },
+    ]);
+    expect(claude.notes.join("\n")).toContain("não há `.claude/skills`");
   });
 
   it("counts the materialized skills when the links are in place", async () => {
@@ -564,11 +645,15 @@ describe("skills context: contrato JSON e somente leitura", () => {
     expect(report.providers.map((entry) => entry.provider)).toEqual(["claude", "codex", "pi"]);
     for (const entry of report.providers) {
       expect(Object.keys(entry)).toEqual(["provider", "visible", "hidden", "materialization", "notes"]);
-      expect(entry.visible[0]).toEqual({
-        name: "alfa",
-        origin: ".agents/skills/alfa/SKILL.md",
-        reasons: [],
-      });
+      if (entry.provider === "claude") {
+        expect(entry.hidden[0]?.name).toBe("alfa");
+      } else {
+        expect(entry.visible[0]).toEqual({
+          name: "alfa",
+          origin: ".agents/skills/alfa/SKILL.md",
+          reasons: [],
+        });
+      }
       expect(entry.notes.length).toBeGreaterThan(0);
     }
   });

@@ -45,11 +45,12 @@ export function readInventory(cwd: string): SkillEntry[] {
     );
   }
 
-  return directories.map((name) => readSkill(cwd, name));
+  return directories.map((name) => readSkillEntry(cwd, SKILLS_DIRECTORY, name));
 }
 
-function readSkill(cwd: string, name: string): SkillEntry {
-  const origin = `${SKILLS_DIRECTORY}/${name}/${SKILL_FILE}`;
+/** Lê uma skill descoberta num diretório canônico ou de provider. */
+export function readSkillEntry(cwd: string, directory: string, name: string): SkillEntry {
+  const origin = `${directory}/${name}/${SKILL_FILE}`;
   let content: string;
   try {
     content = readFileSync(join(cwd, origin), "utf8");
@@ -69,7 +70,7 @@ function readSkill(cwd: string, name: string): SkillEntry {
   } else {
     problems.push(frontmatter.problem);
   }
-  if (!existsSync(join(cwd, SKILLS_DIRECTORY, name, METADATA_FILE))) {
+  if (!existsSync(join(cwd, directory, name, METADATA_FILE))) {
     problems.push("metadata-missing");
   }
 
