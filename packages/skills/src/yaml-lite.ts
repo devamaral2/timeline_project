@@ -74,7 +74,7 @@ function parseBlock(lines: YamlLine[], index: number, indent: number): [YamlValu
 }
 
 function parseMapping(lines: YamlLine[], index: number, indent: number): [YamlObject, number] {
-  const object: YamlObject = {};
+  const object = Object.create(null) as YamlObject;
   let cursor = index;
 
   while (cursor < lines.length && lines[cursor].indent === indent) {
@@ -87,21 +87,23 @@ function parseMapping(lines: YamlLine[], index: number, indent: number): [YamlOb
       throw new Error(`linha ${line.line}: esperava "chave: valor"`);
     }
     const key = unquote(match[1].trim(), line.line);
-    const rest = match[2].trim();
+    const rest = stripYamlComment(match[2]).trim();
     cursor += 1;
 
     if (rest === "") {
       const child = lines[cursor];
-      if (child !== undefined && child.indent > indent) {
+      const indentlessSequence =
+        child !== undefined && child.indent === indent && isSequenceItem(child.content);
+      if (child !== undefined && (child.indent > indent || indentlessSequence)) {
         const [value, next] = parseBlock(lines, cursor, child.indent);
-        object[key] = value;
+        assignMapping(object, key, value, line.line);
         cursor = next;
       } else {
-        object[key] = null;
+        assignMapping(object, key, null, line.line);
       }
       continue;
     }
-    object[key] = inlineValue(rest, line.line);
+    assignMapping(object, key, inlineValue(rest, line.line), line.line);
   }
 
   if (cursor < lines.length && lines[cursor].indent > indent) {
@@ -143,6 +145,13 @@ function parseSequence(lines: YamlLine[], index: number, indent: number): [YamlV
     throw new Error(`linha ${lines[cursor].line}: indentação inesperada`);
   }
   return [items, cursor];
+}
+
+function assignMapping(object: YamlObject, key: string, value: YamlValue, line: number): void {
+  if (Object.hasOwn(object, key)) {
+    throw new Error(`linha ${line}: chave duplicada no mapa`);
+  }
+  object[key] = value;
 }
 
 function isSequenceItem(content: string): boolean {
@@ -212,7 +221,7 @@ function splitFlow(text: string, line: number): string[] {
 }
 
 function scalar(text: string, line: number): YamlValue {
-  const value = stripComment(text).trim();
+  const value = stripYamlComment(text).trim();
   if (value === "") {
     return null;
   }
@@ -235,7 +244,7 @@ function scalar(text: string, line: number): YamlValue {
 }
 
 /** Um comentário é `#` no começo de um valor ou depois de espaço, fora de aspas. */
-function stripComment(text: string): string {
+export function stripYamlComment(text: string): string {
   let quote: string | null = null;
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];

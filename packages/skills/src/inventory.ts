@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { isMissingFile } from "./util";
+import { stripYamlComment } from "./yaml-lite";
 
 /** O diretório canônico das skills do repositório (ver AGENTS.md, seção "Skills"). */
 export const SKILLS_DIRECTORY = ".agents/skills";
@@ -139,7 +140,7 @@ function readFrontmatter(content: string): Frontmatter {
   for (const line of lines.slice(1, end)) {
     const match = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
     if (match) {
-      properties[match[1]] = unquote(match[2].trim());
+      properties[match[1]] = unquote(stripYamlComment(match[2]).trim());
     }
   }
 

@@ -185,6 +185,62 @@ describe("doctor", () => {
     expect(details).toContain("agents/openai.yaml não é YAML válido");
   });
 
+  it("preserva a validação semântica do frontmatter e dos metadados YAML", async () => {
+    sandbox.writeSkill("sem-descricao", {
+      skillMarkdown: definition("sem-descricao", "# explanation"),
+    });
+    sandbox.writeSkill("descricao-valida", {
+      skillMarkdown: `${definition("descricao-valida", "\"Uma descrição # válida\"")}`.replace(
+        "\"Uma descrição # válida\"\n---",
+        "\"Uma descrição # válida\" # comentário\n---",
+      ),
+    });
+    sandbox.writeSkill("chave-duplicada", {
+      metadata: metadataText("chave-duplicada").replace(
+        "  display_name: \"chave-duplicada\"",
+        "  display_name: \"chave-duplicada\"\n  display_name: \"outro\"",
+      ),
+    });
+    sandbox.writeSkill("prototipo", {
+      metadata: [
+        "__proto__:",
+        "  interface:",
+        "    display_name: \"prototipo\"",
+        "    short_description: \"Skill prototipo do repositório\"",
+        "    default_prompt: \"Use $prototipo para a tarefa\"",
+        "",
+      ].join("\n"),
+    });
+    sandbox.writeSkill("comentario-no-mapa", {
+      metadata: metadataText("comentario-no-mapa").replace("interface:", "interface: # campos"),
+    });
+
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([
+      {
+        scope: "skill",
+        code: "skill-frontmatter-invalido",
+        target: "sem-descricao",
+        detail: "frontmatter sem name/description ou bloco não fechado",
+      },
+      {
+        scope: "skill",
+        code: "skill-metadado-invalido",
+        target: "chave-duplicada",
+        detail: "agents/openai.yaml não é YAML válido",
+      },
+      {
+        scope: "skill",
+        code: "skill-metadado-invalido",
+        target: "prototipo",
+        detail: "falta interface em agents/openai.yaml",
+      },
+    ]);
+  });
+
   it("relata nome de diretório fora do padrão kebab-case minúsculo", async () => {
     sandbox.writeSkill("Alfa");
     sandbox.writeSkill("com_underline");
@@ -791,6 +847,35 @@ describe("doctor: manifesto de plugins", () => {
 
     const result = await doctor("--json");
 
+    expect(report(result).findings).toEqual([]);
+  });
+
+  it("aceita sequência no nível da chave e comentário depois de uma lista em linha", async () => {
+    sandbox.writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  linear:",
+          "    example: linear.example.yaml",
+          "    auth: external-connector",
+          "    permissions:",
+          "    - issues:read-write",
+          "  github:",
+          "    example: github.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write] # permitido",
+          "",
+        ].join("\n"),
+      ),
+      "linear.example.yaml": linearExample,
+      "github.example.yaml": linearExample.replaceAll("linear", "github"),
+    });
+
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(result.stderr).toBe("");
     expect(report(result).findings).toEqual([]);
   });
 
