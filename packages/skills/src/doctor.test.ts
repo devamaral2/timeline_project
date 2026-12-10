@@ -357,6 +357,21 @@ describe("doctor", () => {
     ]);
   });
 
+  it("transforma um .pi/skills inválido em achado e continua os outros catálogos", async () => {
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".pi"), { recursive: true });
+    writeFileSync(join(sandbox.root, ".pi", "skills"), "não é diretório\n");
+    writeMcpCatalog("quebrado.yaml", "servers: [\n");
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.scope, finding.code, finding.target])).toEqual([
+      ["skill", "skill-provider-invalido", ".pi/skills"],
+      ["mcp", "mcp-catalogo-invalido", ".agents/mcp/quebrado.yaml"],
+    ]);
+  });
+
   it("relata o contrato de distribuição inválido em vez de desistir do relatório", async () => {
     sandbox.writeSkill("alfa");
     writeFileSync(join(sandbox.root, ".agents", "skills.distribution.json"), "{nao é json}\n");
@@ -471,6 +486,52 @@ describe("doctor: drift da distribuição", () => {
     ]);
   });
 
+  it("exige o link relativo esperado, não apenas o mesmo destino resolvido", async () => {
+    sandbox.writeSkill("alfa");
+    writeClaudeLink("alfa", join(sandbox.root, ".agents", "skills", "alfa"));
+
+    const absolute = await doctor("--json");
+
+    expect(report(absolute).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-alvo",
+        target: "alfa",
+        detail: "em .claude/skills, mas não aponta para .agents/skills/alfa",
+      },
+    ]);
+
+    rmSync(join(sandbox.root, ".claude", "skills", "alfa"));
+    sandbox.writeSkill("alfa", { directory: ".claude/skills" });
+
+    const directory = await doctor("--json");
+
+    expect(report(directory).findings).toEqual([
+      {
+        scope: "claude",
+        code: "claude-drift-alvo",
+        target: "alfa",
+        detail: "em .claude/skills, mas não aponta para .agents/skills/alfa",
+      },
+    ]);
+  });
+
+  it("recusa os diretórios pai do Claude e do Pi quando são links", async () => {
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, "fora", "claude", "skills"), { recursive: true });
+    mkdirSync(join(sandbox.root, "fora", "pi"), { recursive: true });
+    symlinkSync(join(sandbox.root, "fora", "claude"), join(sandbox.root, ".claude"), "dir");
+    symlinkSync(join(sandbox.root, "fora", "pi"), join(sandbox.root, ".pi"), "dir");
+    writeClaudeLink("alfa", join(sandbox.root, ".agents", "skills", "alfa"));
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.code, finding.target])).toEqual([
+      ["claude-invalido", ".claude"],
+      ["pi-settings-invalido", ".pi"],
+    ]);
+  });
+
   it("relata o manifesto que registra um link que o disco não confirma", async () => {
     sandbox.writeSkill("alfa");
     sandbox.writeSkill("gama");
@@ -559,7 +620,7 @@ describe("doctor: drift da distribuição", () => {
     sandbox.writeSkill("beta");
     sandbox.writeSkill("gama");
     sandbox.writeContract({ beta: { pi: false }, gama: { pi: false } });
-    writePiSettings({ skills: ["!alfa", "!beta", "!gama", "+skills/gama"] });
+    writePiSettings({ skills: ["!alfa", "!beta", "!gama", "+../.agents/skills/gama"] });
 
     materializeClaude();
 
@@ -571,7 +632,7 @@ describe("doctor: drift da distribuição", () => {
         code: "pi-drift-reativada",
         target: "gama",
         detail:
-          'o padrão "+skills/gama" de .pi/settings.json reativa esta skill que a distribuição desliga',
+          'o padrão "+../.agents/skills/gama" de .pi/settings.json reativa esta skill que a distribuição desliga',
       },
       {
         scope: "pi",
@@ -580,6 +641,17 @@ describe("doctor: drift da distribuição", () => {
         detail: 'há "!alfa" em .pi/settings.json, mas a distribuição não desliga esta skill para o pi',
       },
     ]);
+  });
+
+  it("não reativa uma skill canônica com um caminho resolvido a partir de .agents", async () => {
+    sandbox.writeSkill("gama");
+    sandbox.writeContract({ gama: { pi: false } });
+    writePiSettings({ skills: ["!gama", "+skills/gama"] });
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings).toEqual([]);
   });
 
   it("relata settings do pi ilegível ou que é um link", async () => {
@@ -602,6 +674,23 @@ describe("doctor: drift da distribuição", () => {
 
     expect(codes(link)).toEqual(["pi-settings-invalido"]);
     expect(report(link).findings[0]?.detail).toContain("é um link para");
+  });
+
+  it("não repete o trecho do settings inválido no diagnóstico", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    sandbox.writeSkill("alfa");
+    mkdirSync(join(sandbox.root, ".pi"), { recursive: true });
+    writeFileSync(
+      join(sandbox.root, ".pi", "settings.json"),
+      `{"skills": [], "token": "${token}"`,
+    );
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(codes(result)).toEqual(["pi-settings-invalido"]);
+    expect(result.stdout).not.toContain("ghp_");
+    expect(result.stdout).not.toContain("abcdefghijklmnop");
   });
 });
 

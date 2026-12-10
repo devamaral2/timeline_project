@@ -235,15 +235,15 @@ describe("skills sync: padrões do Pi em .pi/settings.json", () => {
     sandbox.writeSkill("alfa");
     sandbox.writeSkill("beta");
     sandbox.writeContract({ beta: { pi: false } });
-    writeSettings('{\n  "skills": [\n    "+skills/beta"\n  ]\n}\n');
+    writeSettings('{\n  "skills": [\n    "+../.agents/skills/beta"\n  ]\n}\n');
 
     const result = await sandbox.cli("sync");
 
     expect(result.code).toBe(1);
     expect(result.stdout).toContain("conflito");
-    expect(result.stdout).toContain("+skills/beta");
+    expect(result.stdout).toContain("+../.agents/skills/beta");
     expect(settingsText()).toBe(
-      '{\n  "skills": [\n    "+skills/beta",\n    "!beta"\n  ]\n}\n',
+      '{\n  "skills": [\n    "+../.agents/skills/beta",\n    "!beta"\n  ]\n}\n',
     );
   });
 

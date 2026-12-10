@@ -342,7 +342,7 @@ function planPiSync(cwd: string): PiPlan {
     const verdict = isEnabledByOverrides(
       { file: join(directory, SKILL_FILE), directory },
       plan.patterns,
-      join(cwd, ".agents"),
+      join(cwd, ".pi"),
     );
     if (verdict.enabled) {
       conflicts.push({
@@ -441,20 +441,25 @@ function assertRealSettingsFile(path: string): void {
  * (que levaria as escritas para fora do repositório) ou um arquivo são recusa.
  */
 function assertRealDirectory(path: string, label: string): void {
+  const problem = realDirectoryProblem(path, label);
+  if (problem !== null) {
+    throw new Error(problem);
+  }
+}
+
+/** A mesma guarda do sync, em forma de diagnóstico para o doctor não interromper o relatório. */
+export function realDirectoryProblem(path: string, label: string): string | null {
   const state = describeEntry(path);
   if (state.kind === "absent") {
-    return;
+    return null;
   }
   if (state.kind === "link") {
-    throw new Error(
-      `${label} não é um diretório de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`,
-    );
+    return `${label} não é um diretório de verdade: é um link para ${state.target}; apague o link e rode o comando de novo`;
   }
   if (state.kind !== "other" || state.type !== "directory") {
-    throw new Error(
-      `${label} existe e não é um diretório: é ${state.kind === "other" ? state.detail : "link"}; apague e rode o comando de novo`,
-    );
+    return `${label} existe e não é um diretório: é ${state.detail}; apague e rode o comando de novo`;
   }
+  return null;
 }
 
 /** Os nomes de entrada do diretório gerado; vazio quando ele ainda não existe. */

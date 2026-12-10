@@ -75,8 +75,9 @@ export function parsePiSettings(text: string): PiSettingsDocument {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
-  } catch (error) {
-    throw new Error(`${PI_PROJECT_SETTINGS} não é JSON válido: ${reason(error)}`);
+  } catch {
+    // O JSON.parse do Node pode citar o trecho ao redor do erro, inclusive uma credencial.
+    throw new Error(`${PI_PROJECT_SETTINGS} não é JSON válido (JSON.parse)`);
   }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     throw new Error(`${PI_PROJECT_SETTINGS} precisa ser um objeto JSON`);

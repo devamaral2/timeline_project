@@ -1,14 +1,16 @@
 import { join } from "node:path";
 import { type Distribution, effective } from "./distribution";
 import type { Finding } from "./doctor";
-import { pointsTo, readInventory, SKILLS_DIRECTORY } from "./inventory";
+import { readInventory, SKILLS_DIRECTORY } from "./inventory";
 import { isEnabledByOverrides } from "./patterns";
 import { PI_PROJECT_SETTINGS, parsePiSettings, readPiSettingsText } from "./settings";
 import {
   declaredSkills,
   describeEntry,
+  linkTarget,
   listGeneratedEntries,
   readSyncManifest,
+  realDirectoryProblem,
   type SyncManifest,
   SYNC_DIRECTORY,
   type EntryState,
@@ -32,6 +34,10 @@ export function readDriftFindings(cwd: string, distribution: Distribution | null
 }
 
 function claudeFindings(cwd: string, distribution: Distribution | null): Finding[] {
+  const parent = realDirectoryProblem(join(cwd, ".claude"), ".claude");
+  if (parent !== null) {
+    return [{ scope: "claude", code: "claude-invalido", target: ".claude", detail: parent }];
+  }
   const directory = join(cwd, SYNC_DIRECTORY);
   const state = describeEntry(directory);
 
@@ -109,7 +115,8 @@ function declaredFindings(cwd: string, directory: string, declared: Set<string>)
       });
       continue;
     }
-    if (!pointsTo(join(directory, name), join(cwd, SKILLS_DIRECTORY, name))) {
+    const state = describeEntry(join(directory, name));
+    if (state.kind !== "link" || state.target !== linkTarget(name)) {
       findings.push({
         scope: "claude",
         code: "claude-drift-alvo",
@@ -183,6 +190,10 @@ function manifestFindings(
 }
 
 function piFindings(cwd: string, distribution: Distribution | null): Finding[] {
+  const parent = realDirectoryProblem(join(cwd, ".pi"), ".pi");
+  if (parent !== null) {
+    return [{ scope: "pi", code: "pi-settings-invalido", target: ".pi", detail: parent }];
+  }
   const state = describeEntry(join(cwd, PI_PROJECT_SETTINGS));
   if (state.kind === "link") {
     return [
@@ -241,7 +252,7 @@ function piFindings(cwd: string, distribution: Distribution | null): Finding[] {
       const verdict = isEnabledByOverrides(
         { file: join(cwd, SKILLS_DIRECTORY, entry.name, "SKILL.md"), directory: join(cwd, SKILLS_DIRECTORY, entry.name) },
         patterns,
-        join(cwd, ".agents"),
+        join(cwd, ".pi"),
       );
       if (verdict.enabled) {
         findings.push({

@@ -60,8 +60,19 @@ export function readSkillFindings(cwd: string): Finding[] {
   }
 
   // O Pi descobre `.pi/skills` antes de `.agents/skills`: no empate de nome o segundo é
-  // ignorado. Os outros providers não leem este diretório.
-  const projectSkills = new Set(discoveredSkillNames(join(cwd, ".pi", "skills")));
+  // ignorado. Um caminho local inválido vira achado, sem cancelar os outros diagnósticos.
+  let projectSkills: Set<string>;
+  try {
+    projectSkills = new Set(discoveredSkillNames(join(cwd, ".pi", "skills")));
+  } catch {
+    findings.push({
+      scope: "skill",
+      code: "skill-provider-invalido",
+      target: ".pi/skills",
+      detail: ".pi/skills existe, mas não pôde ser lido como diretório",
+    });
+    projectSkills = new Set();
+  }
   for (const entry of inventory) {
     if (projectSkills.has(entry.name)) {
       findings.push({
