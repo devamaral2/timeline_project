@@ -52,9 +52,10 @@ Run development commands from the root, not from an individual app directory.
   <provider>` (o conjunto efetivo e o motivo de cada skill oculta),
   `pnpm skills enable|disable <skill> --provider <provider>` (muda a distribuição),
   `pnpm skills sync` (materializa o que ela declara) e `pnpm skills doctor [--check]`
-  (o que está fora de lugar). O `--check` sai `1` em qualquer achado e é o que o
-  pipeline roda no primeiro grupo do gate: desvio entre declaração e disco derruba o
-  pipeline.
+  (o que está fora de lugar). O `--check` sai `1` em qualquer achado. O pipeline roda,
+  no primeiro grupo do gate, `sync` e depois `doctor --check` (`scripts/pipeline/skills.sh`):
+  o `sync` materializa o derivado e o `doctor` derruba o pipeline só pelo que sobra. Chamado
+  sozinho, o `doctor` (assim como `pnpm agents:validate`) não corrige nada.
 - Ao criar ou alterar skills ou a distribuição, rode `pnpm skills sync` e
   `pnpm agents:validate` (delega as regras de skill ao motor em `packages/skills`).
 

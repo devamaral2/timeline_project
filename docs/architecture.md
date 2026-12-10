@@ -84,7 +84,9 @@ O que materializa a declaração é `pnpm skills sync`, e só ele:
   e um settings por checkout não pode ser fonte de verdade para os outros.
 
 Quem diagnostica é `pnpm skills doctor` (relatório, sem corrigir) e
-`pnpm skills doctor --check` (sai `1` em qualquer achado, com a linha acionável).
+`pnpm skills doctor --check` (sai `1` em qualquer achado, com a linha acionável). O gate do
+pipeline roda `pnpm skills sync` antes do `doctor --check`; o `doctor` sozinho não repara drift.
+O `sync` planeja Claude e Pi antes de escrever: um conflito em qualquer um não escreve nada.
 `pnpm skills context --provider <provider>` mostra o conjunto efetivo e por que
 cada skill oculta está oculta; `pnpm skills list` inventaria o diretório canônico.
 

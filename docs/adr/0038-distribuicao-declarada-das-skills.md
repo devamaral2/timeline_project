@@ -124,8 +124,14 @@ e fica registrado aqui para não se perder no código:
 - **Diagnóstico e gate:** `pnpm skills doctor` lista o que está fora de lugar (skill, `claude`, `pi`,
   `mcp`, `plugins`) e `pnpm skills doctor --check` sai `1` em qualquer achado. É esse modo que
   `pnpm agents:validate` chama — as regras de skill vivem só no motor, o script bash não as repete —
-  e que o pipeline local roda no primeiro grupo do gate, então drift entre a distribuição declarada e
-  o disco falha antes do build. Nenhuma das checagens usa rede.
+  e que o pipeline local roda no primeiro grupo do gate, depois de `pnpm skills sync`: o gate
+  materializa o derivado e confere em seguida, então só falha antes do build o que o `sync` não
+  conserta (skill quebrada, conflito, `+path` que reativa). `doctor --check` e `agents:validate`
+  chamados sozinhos não reparam drift. Nenhuma das checagens usa rede.
+- **`sync` atômico entre providers:** os dois providers são planejados antes da primeira escrita; um
+  conflito em qualquer um bloqueia a execução inteira (saída `1`, nada escrito). Falha ao gravar o
+  manifesto desfaz os links criados na execução; manifesto que seja link, ou com chave que não seja um
+  único componente de caminho, é recusado.
 
 ## Por que 0038, e não 0032
 

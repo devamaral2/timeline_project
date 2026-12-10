@@ -26,12 +26,16 @@ termina com um resumo por classe (`mobile-summary.mjs`, lendo os XML do gradle);
 (`testDebugUnitTest UP-TO-DATE`, porque nada do mobile mudou desde a última execução), o resumo diz isso. `lint`,
 `typecheck` e `build` passam pelo turbo e, em cache, só reaproveitam o log da vez anterior (`cache hit, replaying logs`).
 
-O passo `skills` é o `pnpm skills doctor --check` (regras de skill, distribuição declarada e o que ela
-materializou); ele não sobe servidor, não usa rede e roda em segundos. Sem desvio entre a declaração e o
-disco ele imprime `Nenhum achado`; com desvio — uma skill desligada na distribuição sem o padrão `!<nome>`
-no `.pi/settings.json`, um link a mais em `.claude/skills`, uma skill quebrada — ele sai `1` e lista cada
-achado com o que fazer (`pnpm skills sync` corrige o que é derivado). O mesmo modo é o que
-`pnpm agents:validate` chama.
+O passo `skills` (`scripts/pipeline/skills.sh`) roda no clone do commit, primeiro `pnpm skills sync` e
+depois `pnpm skills doctor --check` (regras de skill, distribuição declarada e o que ela materializou). O
+`sync` vem antes porque os links do Claude e os padrões do Pi são artefatos gerados, fora do Git: um
+clone limpo chega sem eles, e o gate só deve falhar por incoerência real. O relatório do `sync` fica no
+log; um conflito (uma entrada que o `sync` não criou no caminho de uma skill declarada) bloqueia a
+execução inteira, sem escrever em provider nenhum, e o passo falha. Depois do `sync`, o `doctor --check`
+sai `1` com o que não é derivável — uma skill quebrada, um `+path` que reativa uma skill desligada, um
+catálogo com credencial literal — e lista cada achado com o que fazer. O passo não sobe servidor, não usa
+rede e roda em segundos. O `doctor --check` e o `pnpm agents:validate` chamados sozinhos **não** reparam
+nada: neles, um padrão `!<nome>` que falta é achado, não é corrigido.
 
 ### e2e: perfis, cenários e rastro
 
