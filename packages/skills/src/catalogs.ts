@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { Finding } from "./doctor";
 import { isText, lstatOrNull, posix, reason } from "./util";
 import { isYamlObject, parseYamlLite, type YamlObject, type YamlValue } from "./yaml-lite";
@@ -54,7 +54,7 @@ const POLICY_VALUES = new Set([
 ]);
 
 /** Chaves cujo conteúdo é credencial (e por isso nunca entra no relatório). */
-const CREDENTIAL_KEY = /token|secret|password|passwd|api[-_]?key|credential|cookie|authorization|bearer|auth/i;
+const CREDENTIAL_KEY = /token|secret|password|passwd|api[-_]?key|credential|cookie|authorization|bearer/i;
 
 /** Formas de credencial que não podem aparecer num arquivo versionado. */
 const SECRET_VALUE = [
@@ -145,22 +145,30 @@ function serverFindings(target: string, server: YamlObject): Finding[] {
       target,
       detail: `transport não é ${TRANSPORTS.slice(0, -1).join(", ")} nem ${TRANSPORTS.at(-1)}`,
     });
-  } else if (transport === "stdio") {
-    if (isBlank(server.command) && isBlank(server.commandFromEnv)) {
+  } else {
+    const key = transport === "stdio" ? "command" : "url";
+    const reference = `${key}FromEnv`;
+    const direct = server[key];
+    const fromEnv = server[reference];
+    const hasDirect = direct !== undefined && direct !== null;
+    const hasReference = fromEnv !== undefined && fromEnv !== null;
+
+    if (!hasDirect && !hasReference) {
       findings.push({
         scope: "mcp",
         code: "mcp-servidor-invalido",
         target,
-        detail: "falta command ou commandFromEnv para transport stdio",
+        detail: `falta ${key} ou ${reference} para transport ${transport}`,
       });
     }
-  } else if (isBlank(server.url) && isBlank(server.urlFromEnv)) {
-    findings.push({
-      scope: "mcp",
-      code: "mcp-servidor-invalido",
-      target,
-      detail: `falta url ou urlFromEnv para transport ${transport}`,
-    });
+    if (hasDirect && !isText(direct)) {
+      findings.push({
+        scope: "mcp",
+        code: "mcp-servidor-invalido",
+        target,
+        detail: `${key} precisa ser um texto não vazio`,
+      });
+    }
   }
 
   for (const secret of credentials(server)) {
@@ -275,8 +283,25 @@ function exampleFindings(
   file: string,
   manifest: { auth: string; permissions: string[] },
 ): Finding[] {
-  const path = join(cwd, PLUGINS_DIRECTORY, file);
-  if (lstatOrNull(path) === null) {
+  const root = resolve(cwd, PLUGINS_DIRECTORY);
+  const path = resolve(root, file);
+  const withinRoot = relative(root, path);
+  const outside =
+    withinRoot === ".." || withinRoot.startsWith(`..${sep}`) || isAbsolute(withinRoot);
+  const invalidReference = (): Finding[] => [
+    {
+      scope: "plugins",
+      code: "plugin-exemplo-invalido",
+      target: name,
+      detail: `${file} precisa ser um arquivo versionado dentro de ${PLUGINS_DIRECTORY}`,
+    },
+  ];
+  if (outside || isIgnored(cwd, posix(relative(cwd, path)))) {
+    return invalidReference();
+  }
+
+  const stats = lstatOrNull(path);
+  if (stats === null) {
     return [
       {
         scope: "plugins",
@@ -285,6 +310,9 @@ function exampleFindings(
         detail: `falta ${file} em ${PLUGINS_DIRECTORY}`,
       },
     ];
+  }
+  if (!stats.isFile()) {
+    return invalidReference();
   }
 
   const parsed = readYamlFile(path);
@@ -316,16 +344,16 @@ function exampleFindings(
     findings.push(divergent(`o auth.source do exemplo não é ${manifest.auth}`));
   }
   if (Array.isArray(example.permissions)) {
-    for (const permission of example.permissions.filter(isText)) {
-      if (!manifest.permissions.includes(permission)) {
+    example.permissions.forEach((permission, index) => {
+      if (isText(permission) && !manifest.permissions.includes(permission)) {
         findings.push({
           scope: "plugins",
           code: "plugin-permissao-desconhecida",
           target: name,
-          detail: `a permissão "${permission}" do exemplo não está declarada no manifesto`,
+          detail: `a permissão permissions[${index}] do exemplo não está declarada no manifesto`,
         });
       }
-    }
+    });
   }
 
   for (const secret of credentials(example)) {
@@ -366,6 +394,10 @@ function credentials(value: YamlValue, path: string[] = []): Credential[] {
   if (Array.isArray(value)) {
     return value.flatMap((item, index) => credentials(item, [...path, String(index)]));
   }
+  if (typeof value === "string" && SECRET_VALUE.some((pattern) => pattern.test(value))) {
+    const key = [...path].reverse().find((part) => !/^\d+$/.test(part)) ?? "valor";
+    return [{ path: path.join("."), key, reference: false }];
+  }
   if (!isYamlObject(value)) {
     return [];
   }
@@ -374,7 +406,7 @@ function credentials(value: YamlValue, path: string[] = []): Credential[] {
   for (const [key, child] of Object.entries(value)) {
     const here = [...path, key];
     if (key.endsWith("FromEnv")) {
-      if (typeof child === "string" && !ENV_NAME.test(child)) {
+      if (typeof child !== "string" || !ENV_NAME.test(child)) {
         found.push({ path: here.join("."), key, reference: true });
       }
       continue;
@@ -382,7 +414,7 @@ function credentials(value: YamlValue, path: string[] = []): Credential[] {
     if (CREDENTIAL_KEY.test(key) && (typeof child === "string" || typeof child === "number")) {
       const text = String(child).trim();
       const normalized = text.toLowerCase();
-      if (!PLACEHOLDERS.has(normalized) && !POLICY_VALUES.has(normalized) && !ENV_NAME.test(text)) {
+      if (!PLACEHOLDERS.has(normalized) && !POLICY_VALUES.has(normalized)) {
         found.push({ path: here.join("."), key, reference: false });
       }
       continue;
@@ -472,10 +504,5 @@ function exampleFiles(cwd: string): string[] {
   } catch {
     return [];
   }
-}
-
-
-function isBlank(value: YamlValue | undefined): boolean {
-  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
 }
 

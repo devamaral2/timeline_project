@@ -794,6 +794,70 @@ describe("doctor: catálogo de MCP", () => {
     expect(result.stdout).not.toContain("abcdefghijklmnop");
   });
 
+  it("confere segredos nas folhas de arrays e tipos de endpoints e referências", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    sandbox.writeSkill("alfa");
+    writeMcpCatalog(
+      "examples/server.example.yaml",
+      catalog(
+        [
+          "  array-com-segredo:",
+          "    transport: stdio",
+          "    command: example",
+          `    args: [${token}]`,
+          "  segredo-com-nome-de-env:",
+          "    transport: http",
+          "    url: https://memory.example/mcp",
+          "    token: SECRET123",
+          "  endpoint-invalido:",
+          "    transport: http",
+          "    url: false",
+          "  comando-invalido:",
+          "    transport: stdio",
+          "    command: []",
+          "  referencia-invalida:",
+          "    transport: http",
+          "    urlFromEnv: false",
+          "  campos-que-nao-sao-credenciais:",
+          "    transport: http",
+          "    url: https://memory.example/mcp",
+          "    auth: external-connector",
+          "    author: Fulano",
+          "",
+        ].join("\n"),
+      ),
+    );
+
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.code, finding.target])).toEqual([
+      [
+        "mcp-credencial-literal",
+        ".agents/mcp/examples/server.example.yaml#array-com-segredo.args.0",
+      ],
+      [
+        "mcp-credencial-literal",
+        ".agents/mcp/examples/server.example.yaml#segredo-com-nome-de-env.token",
+      ],
+      [
+        "mcp-referencia-invalida",
+        ".agents/mcp/examples/server.example.yaml#referencia-invalida.urlFromEnv",
+      ],
+      [
+        "mcp-servidor-invalido",
+        ".agents/mcp/examples/server.example.yaml#comando-invalido",
+      ],
+      [
+        "mcp-servidor-invalido",
+        ".agents/mcp/examples/server.example.yaml#endpoint-invalido",
+      ],
+    ]);
+    expect(result.stdout).not.toContain("ghp_");
+    expect(result.stdout).not.toContain("SECRET123");
+  });
+
   it("relata catálogo que não é YAML, que não é objeto e que fala outra versão", async () => {
     sandbox.writeSkill("alfa");
     writeMcpCatalog("quebrado.yaml", "servers: [\n");
@@ -944,7 +1008,7 @@ describe("doctor: manifesto de plugins", () => {
       [
         "plugin-permissao-desconhecida",
         "gmail",
-        'a permissão "mail:send" do exemplo não está declarada no manifesto',
+        "a permissão permissions[1] do exemplo não está declarada no manifesto",
       ],
     ]);
   });
@@ -978,6 +1042,76 @@ describe("doctor: manifesto de plugins", () => {
 
     expect(report(result).findings.map((finding) => [finding.code, finding.target])).toEqual([
       ["plugin-credencial-literal", "linear.auth.token"],
+    ]);
+    expect(result.stdout).not.toContain("ghp_");
+    expect(result.stdout).not.toContain("abcdefghijklmnop");
+  });
+
+  it("não lê exemplos em diretórios locais nem fora do catálogo de plugins", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    sandbox.writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  local:",
+          "    example: local/private.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "  externo:",
+          "    example: ../mcp/local/private.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "",
+        ].join("\n"),
+      ),
+    });
+    mkdirSync(join(sandbox.root, ".agents", "plugins", "local"), { recursive: true });
+    writeFileSync(
+      join(sandbox.root, ".agents", "plugins", "local", "private.example.yaml"),
+      `name: local\ntoken: ${token}\n`,
+    );
+    writeMcpCatalog("local/private.yaml", `name: externo\ntoken: ${token}\n`);
+
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => [finding.code, finding.target])).toEqual([
+      ["plugin-exemplo-invalido", "externo"],
+      ["plugin-exemplo-invalido", "local"],
+    ]);
+    expect(result.stdout).not.toContain("ghp_");
+  });
+
+  it("não imprime uma permissão desconhecida que contém uma credencial", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvxyz";
+    sandbox.writeSkill("alfa");
+    writePlugins({
+      "manifest.yaml": manifest(
+        [
+          "  linear:",
+          "    example: linear.example.yaml",
+          "    auth: external-connector",
+          "    permissions: [issues:read-write]",
+          "",
+        ].join("\n"),
+      ),
+      "linear.example.yaml": [
+        "name: linear",
+        "auth:",
+        "  source: external-connector",
+        `permissions: [${token}]`,
+        "",
+      ].join("\n"),
+    });
+
+    materializeClaude();
+
+    const result = await doctor("--json");
+
+    expect(report(result).findings.map((finding) => finding.code)).toEqual([
+      "plugin-credencial-literal",
+      "plugin-permissao-desconhecida",
     ]);
     expect(result.stdout).not.toContain("ghp_");
     expect(result.stdout).not.toContain("abcdefghijklmnop");
