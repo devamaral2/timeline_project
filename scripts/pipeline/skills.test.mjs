@@ -161,3 +161,30 @@ test("o executável do passo existe: sem tsx instalado o gate não roda", () => 
   assert.ok(existsSync(TSX), `falta ${TSX}: rode pnpm install`);
   assert.ok(existsSync(CLI), `falta ${CLI}`);
 });
+
+test("o script do passo materializa o clone do cwd e deixa o relatório do sync no log", () => {
+  const root = checkout();
+  try {
+    writeFileSync(
+      join(root, "package.json"),
+      `${JSON.stringify({ private: true, scripts: { skills: `${TSX} ${CLI}` } })}\n`,
+    );
+    const script = join(ROOT, "scripts", "pipeline", "skills.sh");
+
+    const clean = spawnSync("bash", [script], { cwd: root, encoding: "utf8" });
+
+    assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+    assert.match(clean.stdout, /2 criados/);
+    assert.ok(existsSync(join(root, ".claude", "skills", "alfa")), "o clone do cwd precisa ser materializado");
+
+    // Um diretório manual no lugar de uma skill declarada é conflito: o passo falha e o motivo aparece.
+    rmSync(join(root, ".claude", "skills", "beta"));
+    mkdirSync(join(root, ".claude", "skills", "beta"));
+    const conflict = spawnSync("bash", [script], { cwd: root, encoding: "utf8" });
+
+    assert.equal(conflict.status, 1);
+    assert.match(conflict.stdout, /conflito\s+beta/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
