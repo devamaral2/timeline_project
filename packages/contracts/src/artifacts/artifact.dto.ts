@@ -67,6 +67,8 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  /** A execucao de agente que criou o artefato. Ausente no que uma pessoa ou o servidor criou. */
+  createdByRunId?: string;
 }
 
 /** Um artefato: `type` + `schemaVersion` dizem que forma o `data` tem. */

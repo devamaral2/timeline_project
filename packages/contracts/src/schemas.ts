@@ -241,6 +241,8 @@ const artifactBase = {
   project: z.lazy(() => projectSchema).optional(),
   revision: z.number().int(), createdAt: z.string(), updatedAt: z.string(),
   model: artifactModelSchema.optional(),
+  /** A execucao de agente que criou o artefato; ausente no que uma pessoa ou o servidor criou. */
+  createdByRunId: z.string().min(1).max(200).optional(),
 };
 
 export const artifactSchema = z.discriminatedUnion("type", [
@@ -375,6 +377,8 @@ const taskCardShape = {
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
   attempt: z.number().int().min(1).optional(),
+  /** A execucao de agente que criou a tarefa; ausente no que uma pessoa ou o servidor criou. */
+  createdByRunId: z.string().min(1).max(200).optional(),
 };
 
 /** O status de um cartao pertence ao executor dele: pessoa so tem os seus e agente so tem os seus. */

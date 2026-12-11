@@ -90,6 +90,7 @@ export function toTaskCardDto({ task, project, artifactTypes, recurrence }: Task
     ...(isLocalChat(task) ? { local: true as const } : {}),
     ...(scheduled ? { schedule: scheduled.schedule } : {}),
     ...(isScheduledRunKind(task.kind) ? { attempt: attemptOf(task.data) } : {}),
+    ...(task.createdByRunId ? { createdByRunId: task.createdByRunId } : {}),
   };
 }
 

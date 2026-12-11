@@ -325,3 +325,32 @@ describe("toArtifactDto", () => {
     expect(link).not.toHaveProperty("startedAt");
   });
 });
+
+describe("the agent run that created the record", () => {
+  test("the task card and the task carry createdByRunId, and never the idempotency key", () => {
+    const task = Task.create({ userId, name: "Ler", startedAt, createdByRunId: "run-1", idempotencyKey: "run-1:call-1" });
+
+    const card = toTaskCardDto({ task, project, artifactTypes: [] });
+    const full = toTaskDto(task, project);
+
+    expect(card.createdByRunId).toBe("run-1");
+    expect(full.createdByRunId).toBe("run-1");
+    expect(JSON.stringify(card)).not.toContain("run-1:call-1");
+  });
+
+  test("a task made by a person has no createdByRunId", () => {
+    const task = Task.create({ userId, name: "Ler", startedAt });
+
+    expect("createdByRunId" in toTaskCardDto({ task, project, artifactTypes: [] })).toBe(false);
+  });
+
+  test("the artifact carries createdByRunId, and never the idempotency key", () => {
+    const created = Artifact.create({ userId, data: { body: "a" }, createdByRunId: "run-2", idempotencyKey: "k-secret" });
+
+    const dto = toArtifactDto(created);
+
+    expect(dto.createdByRunId).toBe("run-2");
+    expect(JSON.stringify(dto)).not.toContain("k-secret");
+    expect("createdByRunId" in toArtifactDto(artifact("a1"))).toBe(false);
+  });
+});

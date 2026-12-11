@@ -438,3 +438,22 @@ test("the deploy log chunk counts file bytes apart from its text, and the read c
   expect(deployStepLogReadSchema.safeParse({ ...read, removed: undefined }).success).toBe(false);
   expect(deployStepLogReadSchema.parse({ ...read, chunks: [], removed: true }).removed).toBe(true);
 });
+
+test("a task card and a task carry the agent run that created them, and an empty id is refused", () => {
+  expect(taskCardSchema.parse({ ...card, createdByRunId: "run-1" })).toEqual({ ...card, createdByRunId: "run-1" });
+  expect(taskSchema.safeParse({ ...card, createdByRunId: "run-1", artifacts: [], subtaskIds: [], requests: [] }).success).toBe(true);
+  expect(taskCardSchema.safeParse({ ...card, createdByRunId: "" }).success).toBe(false);
+  // O que nao tem proveniencia continua valido, e a chave de idempotencia nunca sai pela API.
+  expect(taskCardSchema.safeParse(card).success).toBe(true);
+  expect(taskCardSchema.safeParse({ ...card, idempotencyKey: "k" }).success).toBe(false);
+});
+
+test("an artifact carries the agent run that created it", () => {
+  const artifact = {
+    id: "artifact", name: "Nota", type: "text", schemaVersion: 1, global: false, derived: false, tags: [], revision: 1,
+    createdAt: "2026-01-01", updatedAt: "2026-01-01", data: { body: "oi" },
+  };
+  expect(artifactSchema.parse({ ...artifact, createdByRunId: "run-1" })).toEqual({ ...artifact, createdByRunId: "run-1" });
+  expect(artifactSchema.safeParse({ ...artifact, createdByRunId: "" }).success).toBe(false);
+  expect(artifactSchema.safeParse({ ...artifact, idempotencyKey: "k" }).success).toBe(false);
+});

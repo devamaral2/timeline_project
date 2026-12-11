@@ -27,6 +27,7 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     schemaVersion: artifact.schemaVersion,
     data: artifact.data,
     ...(artifact.model ? { model: { ...artifact.model } } : {}),
+    ...(artifact.createdByRunId ? { createdByRunId: artifact.createdByRunId } : {}),
     global: artifact.isGlobal,
     derived: artifact.derived,
     ...(tasks ? { tasks: tasks.map(toArtifactTaskLinkDto) } : {}),

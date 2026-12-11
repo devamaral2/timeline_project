@@ -99,6 +99,8 @@ export interface TaskCardDto {
   createdAt: string;
   /** A ultima gravacao da tarefa (ISO 8601). Igual a `createdAt` enquanto ninguem a editou. */
   updatedAt: string;
+  /** A execucao de agente que criou a tarefa. Ausente no que uma pessoa ou o servidor criou. */
+  createdByRunId?: string;
   /**
    * A escolha de provedor, modelo e esforco que o pedido da tarefa de agente levou. Ausente quando o pedido nao
    * levou nenhuma (rota por passos, Hermes) e em tarefa de pessoa. A lista so desenha o simbolo do provedor.

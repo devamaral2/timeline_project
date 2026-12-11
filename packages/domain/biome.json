@@ -3,7 +3,11 @@
 	"extends": "//",
 	"linter": {
 		"rules": {
+			"complexity": {
+				"noStaticOnlyClass": "off"
+			},
 			"style": {
+				"useImportType": "off",
 				"noRestrictedImports": {
 					"level": "error",
 					"options": {
