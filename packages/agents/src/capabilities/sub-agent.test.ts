@@ -34,7 +34,7 @@ async function setup(options: Partial<SubAgentOptions> = {}) {
   return { ...faux, sub };
 }
 
-const delegateCall = (ai: Awaited<ReturnType<typeof createFauxModel>>["ai"], args: object, id = "call-sub") =>
+const delegateCall = (ai: Awaited<ReturnType<typeof createFauxModel>>["ai"], args: Record<string, string | string[]>, id = "call-sub") =>
   ai.fauxAssistantMessage([ai.fauxToolCall("run_sub_agent", args, { id })], { stopReason: "toolUse" });
 
 describe("sub-agent", () => {
