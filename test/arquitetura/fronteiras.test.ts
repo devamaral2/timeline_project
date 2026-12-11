@@ -14,6 +14,7 @@ describe("fronteiras do monorepo", () => {
   it("le o codigo que ja existe: um caminho errado nao passa calado", () => {
     expect(codigoDe(repositorio, "apps/api").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/contracts").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
   });
 });
 
@@ -46,6 +47,37 @@ describe("regras de fronteira", () => {
     escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
 
     expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`, `${area}/src/b.ts -> ${proibido}/sub/caminho`]);
+  });
+
+  it.each([
+    ["packages/agents", "@repo/contracts", "src/a.ts"],
+    ["packages/agents", "@repo/contracts/schemas", "src/a.ts"],
+    ["packages/agents", "@repo/api", "src/a.ts"],
+    ["packages/agents", "@repo/worker", "src/a.ts"],
+    ["apps/api", "@earendil-works/pi-ai", "src/a.ts"],
+    ["apps/api", "@earendil-works/pi-agent-core", "src/a.ts"],
+    ["packages/domain", "@earendil-works/pi-ai", "src/a.ts"],
+  ])("%s nao importa %s", (area, proibido, arquivo) => {
+    escrever(`${area}/${arquivo}`, `import { x } from "${proibido}";`);
+
+    expect(atravessadas()).toEqual([`${area}/${arquivo} -> ${proibido}`]);
+  });
+
+  it("os agentes ficam fora do dominio mesmo pelo caminho relativo ou declarado no package.json", () => {
+    escrever("packages/agents/src/a.ts", `import { x } from "../../contracts/src/index";`);
+    escrever("packages/agents/package.json", JSON.stringify({ dependencies: { "@repo/domain": "workspace:*" } }));
+
+    expect(atravessadas()).toEqual([
+      "packages/agents/package.json -> @repo/domain",
+      "packages/agents/src/a.ts -> ../../contracts/src/index",
+    ]);
+  });
+
+  it("os agentes podem usar o pi, o sqlite compartilhado e o proprio store", () => {
+    escrever("packages/agents/src/a.ts", `import { Agent } from "@earendil-works/pi-agent-core";\nimport { db } from "@repo/sqlite";\nimport "./store";`);
+    escrever("packages/agents/package.json", JSON.stringify({ dependencies: { "@earendil-works/pi-ai": "1.9.1", "@repo/sqlite": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
   });
 
   it("pega toda forma de importar, tambem pelo caminho relativo", () => {

@@ -26,6 +26,7 @@ interface Regra {
 }
 
 const NOMES: Record<string, string> = {
+  "packages/contracts": "@repo/contracts",
   "packages/domain": "@repo/domain",
   "packages/agents": "@repo/agents",
   "packages/sqlite": "@repo/sqlite",
@@ -33,10 +34,15 @@ const NOMES: Record<string, string> = {
   "apps/worker": "@repo/worker",
 };
 
+const PI = "@earendil-works";
+
 const REGRAS: readonly Regra[] = [
-  { area: "packages/domain", areas: ["packages/agents"] },
-  { area: "packages/agents", areas: ["packages/domain"] },
-  { area: "apps/api", areas: ["apps/worker"] },
+  // O dominio nao conhece os agentes nem o pi: ele e puro.
+  { area: "packages/domain", areas: ["packages/agents"], modulos: [PI] },
+  // Os agentes nao conhecem o dominio do produto nem os contratos dele, e um pacote nao importa um app.
+  { area: "packages/agents", areas: ["packages/domain", "packages/contracts", "apps/api", "apps/worker"] },
+  // A API e CommonJS e so le o `agents.db` por `@repo/agents/store`: o pi (so ESM) nao e dela.
+  { area: "apps/api", areas: ["apps/worker"], modulos: [PI] },
   { area: "apps/worker", areas: ["apps/api"] },
   {
     area: "packages/contracts",
