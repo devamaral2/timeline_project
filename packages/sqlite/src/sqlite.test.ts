@@ -88,6 +88,37 @@ describe("SqliteDatabase", () => {
     expect(await db.get(sql`PRAGMA foreign_keys`)).toEqual({ foreign_keys: 1 });
   });
 
+  it("applies WAL, synchronous NORMAL and busy_timeout 5000 on the reader and on the writer", async () => {
+    const pragmas = ["journal_mode", "synchronous", "busy_timeout"] as const;
+    const reader = await Promise.all(pragmas.map(async (name) => db.get(sql`PRAGMA ${sql.raw(name)}`)));
+    const writer = await Promise.all(
+      pragmas.map(async (name) => (await db.execute(sql`PRAGMA ${sql.raw(name)}`)).rows[0]),
+    );
+    // synchronous 1 = NORMAL
+    const expected = [{ journal_mode: "wal" }, { synchronous: 1 }, { timeout: 5000 }];
+    expect(reader).toEqual(expected);
+    expect(writer).toEqual(expected);
+  });
+
+  it("takes the write lock before the first statement, in a transaction and in a standalone execute", async () => {
+    // Outra conexao, sem espera: ela so consegue `BEGIN IMMEDIATE` se ninguem tiver o lock de escrita.
+    const other = new DatabaseSync(join(dir, "db.sqlite"));
+    db.handle.function("write_locked", () => {
+      try {
+        other.exec("BEGIN IMMEDIATE");
+        other.exec("ROLLBACK");
+        return 0;
+      } catch {
+        return 1;
+      }
+    });
+    const probe = sql`SELECT write_locked() AS locked`;
+
+    expect(await db.transaction((tx) => tx.get(probe))).toEqual({ locked: 1 });
+    expect((await db.execute(probe)).rows).toEqual([{ locked: 1 }]);
+    other.close();
+  });
+
   it("reads through a read-only connection", async () => {
     await expect(db.all(sql`INSERT INTO t (v) VALUES ('a') RETURNING id`)).rejects.toThrow(/readonly/);
     await db.execute(sql`INSERT INTO t (v) VALUES ('a')`);
@@ -151,6 +182,38 @@ describe("migrateDatabase", () => {
     expect(migrateDatabase(db, { migrations: [first] })).toEqual(["0000_a.sql"]);
     expect(migrateDatabase(db, { migrations: [first, second] })).toEqual(["0001_b.sql"]);
     expect(migrateDatabase(db, { migrations: [first, second] })).toEqual([]);
+  });
+
+  it("applies nothing, and does not die, when another process migrates between the check and the apply", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sqlite-race-"));
+    const late = new DatabaseSync(join(dir, "db.sqlite"));
+    const early = new DatabaseSync(join(dir, "db.sqlite"));
+    let earlyApplied: string[] = [];
+
+    const lateApplied = migrateDatabase(late, {
+      migrations: [first, second],
+      beforeApply: () => {
+        earlyApplied = migrateDatabase(early, { migrations: [first, second] });
+      },
+    });
+
+    expect(earlyApplied).toEqual(["0000_a.sql", "0001_b.sql"]);
+    expect(lateApplied).toEqual([]);
+    late.close();
+    early.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("refuses, under the lock, a database that a newer build migrated after the check", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sqlite-race-"));
+    const old = new DatabaseSync(join(dir, "db.sqlite"));
+    const newer = new DatabaseSync(join(dir, "db.sqlite"));
+    const beforeApply = () => void migrateDatabase(newer, { migrations: [first, second] });
+
+    expect(() => migrateDatabase(old, { migrations: [first], beforeApply })).toThrow(/newer build/);
+    old.close();
+    newer.close();
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it("runs a file merged out of order instead of skipping it", () => {

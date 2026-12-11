@@ -26,6 +26,18 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
+      // Processos filhos de verdade disputando o mesmo arquivo SQLite.
+      name: "sqlite-integration",
+      root: "./packages/sqlite",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
       name: "api-integration",
       root: "./apps/api",
       environment: "node",

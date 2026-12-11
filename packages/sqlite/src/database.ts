@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { isBusy } from "./busy";
 import { DatabaseSync, type StatementSync } from "./node-sqlite";
 import type { RowDecoder } from "./columns";
 import type { SqlFragment } from "./sql";
@@ -14,8 +15,11 @@ import type { SqlFragment } from "./sql";
  *   instrucao de outro request cairia no meio da transacao aberta;
  * - **leitores somente leitura**: o que se le fora de uma transacao vai por outra conexao, aberta `readOnly`. Com
  *   WAL, ela le o ultimo commit sem esperar o escritor, como uma conexao do pool lia no Postgres;
- * - **`BEGIN IMMEDIATE`** em toda transacao: ela pega o lock de escrita ja no inicio, e nao falha com
- *   `SQLITE_BUSY_SNAPSHOT` quando passa de leitura a escrita.
+ * - **`BEGIN IMMEDIATE`** em toda transacao de escrita, inclusive na de uma instrucao so (`execute`): ela pega o
+ *   lock de escrita ja no inicio, e nao falha com `SQLITE_BUSY_SNAPSHOT` quando passa de leitura a escrita;
+ * - **mais de um processo** no mesmo arquivo: o `busy_timeout` faz um esperar o commit do outro. A espera do
+ *   `node:sqlite` e sincrona (o event loop para junto) e, passado o tempo, a escrita falha com `SQLITE_BUSY`, sem
+ *   nova tentativa. Por isso a transacao e curta, e um processo nao abre duas vezes o mesmo arquivo.
  */
 
 export type Row = Record<string, unknown>;
@@ -146,13 +150,32 @@ function configure(handle: DatabaseSync, writer: boolean): void {
   handle.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
   handle.exec("PRAGMA foreign_keys = ON");
   handle.exec("PRAGMA temp_store = MEMORY");
-  if (!writer) return;
-  handle.exec("PRAGMA journal_mode = WAL");
   // Com NORMAL o fsync fica para o checkpoint: um crash do processo nao perde nada; uma queda do sistema pode
   // desfazer os ultimos commits, sem corromper o banco.
   handle.exec("PRAGMA synchronous = NORMAL");
+  if (!writer) return;
+  // O modo e do arquivo: o escritor liga, e o leitor somente leitura o herda.
+  enableWal(handle);
   // Sem limite, o `-wal` fica do tamanho da maior transacao que ja houve.
   handle.exec(`PRAGMA journal_size_limit = ${WAL_SIZE_LIMIT_BYTES}`);
+}
+
+/**
+ * Ligar o WAL num arquivo novo pede o lock exclusivo, e o SQLite pode responder `SQLITE_BUSY` na hora, sem esperar o
+ * `busy_timeout`, quando outro processo esta fazendo o mesmo: a espera e feita aqui.
+ */
+function enableWal(handle: DatabaseSync): void {
+  const deadline = Date.now() + BUSY_TIMEOUT_MS;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    try {
+      handle.exec("PRAGMA journal_mode = WAL");
+      return;
+    } catch (error) {
+      if (!isBusy(error) || Date.now() >= deadline) throw error;
+      Atomics.wait(pause, 0, 0, 10);
+    }
+  }
 }
 
 export class SqliteDatabase implements Db {
@@ -206,14 +229,10 @@ export class SqliteDatabase implements Db {
     return this.reader.query(query, decoder).rows[0];
   }
 
+  /** Uma instrucao so tambem e transacao de escrita: ela abre com `BEGIN IMMEDIATE`, como as outras. */
   async execute<T = Row>(query: SqlFragment, decoder?: RowDecoder<T>): Promise<QueryResult<T>> {
     this.outside("execute");
-    const release = await this.lock.acquire();
-    try {
-      return this.writer.query(query, decoder);
-    } finally {
-      release();
-    }
+    return this.transaction((tx) => tx.execute(query, decoder));
   }
 
   async transaction<T>(run: (tx: Tx) => Promise<T> | T): Promise<T> {

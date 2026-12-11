@@ -31,6 +31,15 @@ export default defineWorkspace([
     },
   },
   {
+    test: {
+      // As fronteiras entre pacotes e apps, tambem as dos que ainda vao nascer.
+      name: "arquitetura",
+      root: ".",
+      environment: "node",
+      include: ["test/arquitetura/**/*.test.ts"],
+    },
+  },
+  {
     resolve: { alias: packageAliases },
     test: {
       name: "corpos",
@@ -130,6 +139,7 @@ export default defineWorkspace([
       root: "./packages/sqlite",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
     },
   },
 ]);

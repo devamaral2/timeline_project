@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isBusy } from "./busy";
 import type { DatabaseSync } from "./node-sqlite";
 
 /**
@@ -59,12 +60,15 @@ function ensureRegistry(db: DatabaseSync): void {
 }
 
 function appliedOf(db: DatabaseSync): Applied[] {
+  const registry = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'schema_migrations'").get();
+  if (!registry) return [];
   return db.prepare("SELECT name, checksum FROM schema_migrations ORDER BY name").all() as unknown as Applied[];
 }
 
-/** O que falta aplicar; falha se o banco tem migration que este build nao conhece ou que foi editada. */
+/**
+ * O que falta aplicar, sem escrever no banco; falha se ele tem migration que este build nao conhece ou que foi editada.
+ */
 export function pendingMigrations(db: DatabaseSync, migrations: readonly Migration[]): Migration[] {
-  ensureRegistry(db);
   const known = new Map(migrations.map((migration) => [migration.name, migration]));
   const applied = appliedOf(db);
   const unknown = applied.filter((row) => !known.has(row.name));
@@ -90,28 +94,29 @@ export interface MigrateOptions {
   beforeApply?: (pending: readonly Migration[]) => void;
 }
 
-/** Aplica as migrations pendentes. Devolve os nomes aplicados. */
+/**
+ * Aplica as migrations pendentes e devolve os nomes que esta chamada aplicou. Dois processos podem abrir o mesmo
+ * arquivo juntos: o que falta e recalculado com o lock de escrita na mao, e quem chega depois nao aplica nada.
+ */
 export function migrateDatabase(db: DatabaseSync, options: MigrateOptions): string[] {
   const { migrations } = options;
-  const pending = pendingMigrations(db, migrations);
-  if (pending.length === 0) return [];
-  options.beforeApply?.(pending);
+  ensureRegistry(db);
+  // Esta lista, fora de transacao, so decide se ha o que copiar antes: `VACUUM INTO` nao roda dentro de uma.
+  const expected = pendingMigrations(db, migrations);
+  if (expected.length === 0) return [];
+  options.beforeApply?.(expected);
 
+  const applied: string[] = [];
   db.exec("PRAGMA foreign_keys = OFF");
   try {
-    for (const migration of pending) {
-      db.exec("BEGIN IMMEDIATE");
+    for (;;) {
+      beginImmediate(db);
       try {
-        db.exec(migration.sql);
-        const broken = db.prepare("PRAGMA foreign_key_check").all();
-        if (broken.length > 0) {
-          throw new MigrationError(`Migration ${migration.name} left ${broken.length} broken foreign key(s)`);
-        }
-        db.prepare("INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)").run(
-          migration.name,
-          checksum(migration.sql),
-        );
+        const [migration] = pendingMigrations(db, migrations);
+        if (migration) apply(db, migration);
         db.exec("COMMIT");
+        if (!migration) return applied;
+        applied.push(migration.name);
       } catch (error) {
         if (db.isTransaction) db.exec("ROLLBACK");
         throw error;
@@ -120,5 +125,31 @@ export function migrateDatabase(db: DatabaseSync, options: MigrateOptions): stri
   } finally {
     db.exec("PRAGMA foreign_keys = ON");
   }
-  return pending.map((migration) => migration.name);
+}
+
+function apply(db: DatabaseSync, migration: Migration): void {
+  db.exec(migration.sql);
+  const broken = db.prepare("PRAGMA foreign_key_check").all();
+  if (broken.length > 0) {
+    throw new MigrationError(`Migration ${migration.name} left ${broken.length} broken foreign key(s)`);
+  }
+  db.prepare("INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)").run(
+    migration.name,
+    checksum(migration.sql),
+  );
+}
+
+/** Quantas vezes o migrador espera o `busy_timeout` por outro processo que esta migrando: um minuto no total. */
+const BEGIN_ATTEMPTS = 12;
+
+/** Uma migration pode levar mais que o `busy_timeout`, e quem espera por ela nao pode morrer na subida. */
+function beginImmediate(db: DatabaseSync): void {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      db.exec("BEGIN IMMEDIATE");
+      return;
+    } catch (error) {
+      if (!isBusy(error) || attempt >= BEGIN_ATTEMPTS) throw error;
+    }
+  }
 }
