@@ -94,7 +94,7 @@ done
 # API (`api.<domínio>`) chega ao Auth, que repassa /api/*; um host que serve o openapi da API está sem o Auth na frente.
 api_spec="$(curl -fsS -m 15 "${MOBILE_API_BASE_URL%/}/openapi.json" 2>/dev/null || true)"
 if [ -z "$api_spec" ]; then
-  echo "! Não consegui ler ${MOBILE_API_BASE_URL%/}/openapi.json: não conferi se esse host aceita o bearer do app."
+  fail "Não consegui ler ${MOBILE_API_BASE_URL%/}/openapi.json, então não dá para conferir que esse host passa pelo Auth. Confira a rede e o Ingress de api.<domínio> e rode de novo."
 elif grep -q '"gateway-key"' <<<"$api_spec"; then
   fail "MOBILE_API_BASE_URL ($MOBILE_API_BASE_URL) chega direto à API interna, sem passar pelo Auth. O host público da API precisa chegar ao Auth (Ingress api.<domínio> → auth:3002). Veja docs/mobile-release.md."
 fi

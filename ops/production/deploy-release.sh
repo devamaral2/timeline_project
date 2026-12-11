@@ -137,8 +137,14 @@ TRAEFIK_IP=$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterI
 SMOKE_RETRY=(--retry 10 --retry-delay 3 --retry-all-errors)
 curl -fsS "${SMOKE_RETRY[@]}" -o /dev/null -w 'web=%{http_code}\n' -H "Host: web.$DOMAIN" "http://$TRAEFIK_IP"
 curl -fsS "${SMOKE_RETRY[@]}" -H "Host: auth.$DOMAIN" "http://$TRAEFIK_IP/health/ready" >/dev/null
-# /health/ready so existe no Auth: o 200 prova que o host da API chega ao Auth, e nao direto ao Service da API.
+# O host da API chega ao Auth, e nao direto ao Service da API (issue #356): /health/ready so existe no Auth, e o
+# openapi da API (o unico que anuncia o esquema `gateway-key`) nao pode aparecer nesse host.
 curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/health/ready" >/dev/null
+API_HOST_SPEC=$(curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/openapi.json")
+if grep -q '"gateway-key"' <<<"$API_HOST_SPEC"; then
+  echo "::error title=API sem o Auth na frente::api.$DOMAIN serve o openapi da API: o Ingress precisa apontar para auth:3002." >&2
+  exit 1
+fi
 API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/api/tasks")
 test "$API_STATUS" = 401
 
