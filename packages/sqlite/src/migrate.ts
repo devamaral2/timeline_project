@@ -51,17 +51,30 @@ interface Applied {
   checksum: string;
 }
 
+function hasRegistry(db: DatabaseSync): boolean {
+  const found = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'schema_migrations'").get();
+  return found !== undefined;
+}
+
 function ensureRegistry(db: DatabaseSync): void {
-  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
-    name TEXT PRIMARY KEY NOT NULL,
-    checksum TEXT NOT NULL,
-    applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-  )`);
+  // Um banco que ja tem o registro nao disputa o lock de escrita so por ser aberto.
+  if (hasRegistry(db)) return;
+  beginImmediate(db);
+  try {
+    db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+      name TEXT PRIMARY KEY NOT NULL,
+      checksum TEXT NOT NULL,
+      applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    )`);
+    db.exec("COMMIT");
+  } catch (error) {
+    if (db.isTransaction) db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 function appliedOf(db: DatabaseSync): Applied[] {
-  const registry = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'schema_migrations'").get();
-  if (!registry) return [];
+  if (!hasRegistry(db)) return [];
   return db.prepare("SELECT name, checksum FROM schema_migrations ORDER BY name").all() as unknown as Applied[];
 }
 
@@ -139,7 +152,10 @@ function apply(db: DatabaseSync, migration: Migration): void {
   );
 }
 
-/** Quantas vezes o migrador espera o `busy_timeout` por outro processo que esta migrando: um minuto no total. */
+/**
+ * Quantas vezes o migrador espera o `busy_timeout` por outro processo que esta migrando: com os 5 s das conexoes do
+ * pacote, um minuto no total.
+ */
 const BEGIN_ATTEMPTS = 12;
 
 /** Uma migration pode levar mais que o `busy_timeout`, e quem espera por ela nao pode morrer na subida. */

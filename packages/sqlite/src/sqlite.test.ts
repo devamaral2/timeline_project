@@ -112,10 +112,24 @@ describe("SqliteDatabase", () => {
         return 1;
       }
     });
-    const probe = sql`SELECT write_locked() AS locked`;
+    // Uma escrita em autocommit tambem segura o lock: o que a separa e estar dentro de uma transacao aberta.
+    db.handle.function("explicit_transaction", () => (db.handle.isTransaction ? "yes" : "no"));
 
-    expect(await db.transaction((tx) => tx.get(probe))).toEqual({ locked: 1 });
-    expect((await db.execute(probe)).rows).toEqual([{ locked: 1 }]);
+    expect(await db.transaction((tx) => tx.get(sql`SELECT write_locked() AS locked`))).toEqual({ locked: 1 });
+    const written = await db.execute(sql`INSERT INTO t (v) VALUES (explicit_transaction()) RETURNING v`);
+    expect(written.rows).toEqual([{ v: "yes" }]);
+    other.close();
+  });
+
+  it("does not ask for the write lock to read through execute", async () => {
+    await db.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+    const other = new DatabaseSync(join(dir, "db.sqlite"));
+    other.exec("BEGIN IMMEDIATE");
+
+    expect((await db.execute(sql`
+      SELECT v FROM t`)).rows).toEqual([{ v: "a" }]);
+
+    other.exec("ROLLBACK");
     other.close();
   });
 

@@ -95,7 +95,10 @@ describe("openUpToDateDatabase", () => {
 
   const tables = () => {
     const db = new DatabaseSync(path, { readOnly: true });
-    const rows = db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").all();
+    // Sem as internas do SQLite: o `PRAGMA optimize` do fechamento cria a `sqlite_stat1`.
+    const rows = db
+      .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite@_%' ESCAPE '@' ORDER BY name")
+      .all();
     db.close();
     return rows.map((row) => String(row.name));
   };
@@ -116,8 +119,7 @@ describe("openUpToDateDatabase", () => {
     expect(() => openUpToDateDatabase(path, { migrations: [first, second] })).toThrow(
       /pending migrations \(0001_second\.sql\)/,
     );
-    expect(tables()).toContain("notes");
-    expect(tables()).not.toContain("tags");
+    expect(tables()).toEqual(["notes", "schema_migrations"]);
   });
 
   it("refuses a database nobody migrated, without writing a schema into it", () => {

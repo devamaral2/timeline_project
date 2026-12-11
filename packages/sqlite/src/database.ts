@@ -15,7 +15,7 @@ import type { SqlFragment } from "./sql";
  *   instrucao de outro request cairia no meio da transacao aberta;
  * - **leitores somente leitura**: o que se le fora de uma transacao vai por outra conexao, aberta `readOnly`. Com
  *   WAL, ela le o ultimo commit sem esperar o escritor, como uma conexao do pool lia no Postgres;
- * - **`BEGIN IMMEDIATE`** em toda transacao de escrita, inclusive na de uma instrucao so (`execute`): ela pega o
+ * - **`BEGIN IMMEDIATE`** em toda transacao de escrita, inclusive na de uma instrucao so (`execute`, menos `SELECT`): ela pega o
  *   lock de escrita ja no inicio, e nao falha com `SQLITE_BUSY_SNAPSHOT` quando passa de leitura a escrita;
  * - **mais de um processo** no mesmo arquivo: o `busy_timeout` faz um esperar o commit do outro. A espera do
  *   `node:sqlite` e sincrona (o event loop para junto) e, passado o tempo, a escrita falha com `SQLITE_BUSY`, sem
@@ -61,6 +61,8 @@ export class NestedTransactionError extends Error {
 const WAL_SIZE_LIMIT_BYTES = 64 * 1024 * 1024;
 const BUSY_TIMEOUT_MS = 5000;
 const STATEMENT_CACHE_LIMIT = 256;
+/** O que certamente nao grava. Comentario na frente ou `WITH` contam como escrita, por seguranca. */
+const READ_ONLY_STATEMENT = /^\s*SELECT\b/i;
 
 /** A fila de uma vaga do escritor. */
 class Mutex {
@@ -229,10 +231,19 @@ export class SqliteDatabase implements Db {
     return this.reader.query(query, decoder).rows[0];
   }
 
-  /** Uma instrucao so tambem e transacao de escrita: ela abre com `BEGIN IMMEDIATE`, como as outras. */
+  /**
+   * Uma instrucao que grava tambem e transacao de escrita: ela abre com `BEGIN IMMEDIATE`, como as outras. Um `SELECT`
+   * so espera a vez na fila: o auth le por aqui, e uma leitura nao disputa o lock com outro processo.
+   */
   async execute<T = Row>(query: SqlFragment, decoder?: RowDecoder<T>): Promise<QueryResult<T>> {
     this.outside("execute");
-    return this.transaction((tx) => tx.execute(query, decoder));
+    if (!READ_ONLY_STATEMENT.test(query.text)) return this.transaction((tx) => tx.execute(query, decoder));
+    const release = await this.lock.acquire();
+    try {
+      return this.writer.query(query, decoder);
+    } finally {
+      release();
+    }
   }
 
   async transaction<T>(run: (tx: Tx) => Promise<T> | T): Promise<T> {
