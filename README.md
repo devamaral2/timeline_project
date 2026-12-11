@@ -52,7 +52,7 @@ Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `us
 ### Regras de escrita
 
 - Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
-- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há duas exceções. A situação da tarefa (`PUT /api/tasks/:taskId/situation`) recusa `expectedRevision` com HTTP 400 e grava sem conferir a revisão. E um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa.
+- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há duas exceções. A situação da tarefa (`PUT /api/tasks/:taskId/situation`) recusa `expectedRevision` com HTTP 400 e grava sem conferir a revisão. E um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa. Para conferir a revisão do artefato, edite-o direto em `PATCH /api/artifacts/:artifactId`.
 - Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma tarefa `build_request` que calcula os nutrientes dentro do app. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
 
 ## Roteamento de pedidos
@@ -111,9 +111,9 @@ O app Android é nativo, em Kotlin e Jetpack Compose, e repete a experiência mo
 
 ### Como o app fala com a API
 
-Toda chamada do app à API passa antes pelo `apps/auth`, que funciona como proxy: ele valida o bearer do usuário e as permissões e só então repassa `/api/*` para a API com os headers do gateway. O auth só intermedeia a autenticação, e quem responde é a API. Por isso, no APK de release, o endereço da API (`MOBILE_API_BASE_URL`) é o host do auth, `https://auth.braidapp.site`, o mesmo de `MOBILE_AUTH_BASE_URL`. O host `api.braidapp.site` chega direto à API, que só aceita os headers do gateway e responde 401 ao bearer do app; o `release.sh` recusa esse endereço (detalhes em `docs/mobile-release.md`).
+Toda chamada do app à API passa antes pelo `apps/auth`, que funciona como proxy: ele valida o bearer do usuário e as permissões e só então repassa `/api/*` para a API com os headers do gateway. O auth só intermedeia a autenticação, e quem responde é a API. No APK de release, o endereço da API (`MOBILE_API_BASE_URL`) é `https://api.braidapp.site`, que chega ao auth. No build debug, `API_BASE_URL` e `AUTH_BASE_URL` são a porta local do auth (`localhost:3002`, ou `braid.authUrl` no `local.properties`), e o app nunca fala direto com a porta da API.
 
-No build debug, `API_BASE_URL` e `AUTH_BASE_URL` apontam para `localhost:3001` e `localhost:3002` (ou para `braid.apiUrl` e `braid.authUrl` no `local.properties`).
+Esse caminho depende do PR #357, que aponta o host `api.` para o auth e muda o build debug, então faça o merge dele antes deste. Até lá, `api.braidapp.site` chega direto à API, e o `release.sh` recusa esse endereço.
 
 ### Rodar em modo debug
 
@@ -123,7 +123,7 @@ Com um emulador ou aparelho visível em `adb devices` e a API e o auth no ar:
 pnpm dev:mobile
 ```
 
-O script faz `adb reverse` das portas da API e do auth, compila o APK debug (`./gradlew installDebug`) e abre o app. A preparação completa da máquina (JDK, Android SDK, `ANDROID_HOME`) está em `docs/runbook/mobile-local-development.md`.
+O script faz `adb reverse` da porta do auth, compila o APK debug (`./gradlew installDebug`) e abre o app. A preparação completa da máquina (JDK, Android SDK, `ANDROID_HOME`) está em `docs/runbook/mobile-local-development.md`.
 
 ### Gerar uma versão de release
 
