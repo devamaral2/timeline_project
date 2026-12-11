@@ -1,5 +1,5 @@
 import type { AgentCapability } from "./capability";
-import { loadPi, type Agent, type AgentMessage, type Api, type Model, type StreamFn } from "./pi";
+import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Model, type StreamFn } from "./pi";
 
 export interface AssembleAgentOptions {
   model: Model<Api>;
@@ -16,7 +16,7 @@ export interface AssembleAgentOptions {
   /** No maximo tantos turnos (uma chamada ao modelo e as ferramentas dela); o laco para ao atingir. */
   maxTurns?: number;
   /** Chamada antes de cada ferramenta; `block` impede a execucao. */
-  beforeToolCall?: NonNullable<ConstructorParameters<typeof Agent>[0]["beforeToolCall"]>;
+  beforeToolCall?: AgentOptions["beforeToolCall"];
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
   sessionId?: string;
   toolExecution?: "sequential" | "parallel";

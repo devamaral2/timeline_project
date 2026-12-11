@@ -18,7 +18,8 @@ afterEach(() => temp.cleanup());
 
 /** Um store sobre o mesmo banco; `fake` o poe num relogio que o teste move. */
 function openStore(options: { leaseMs: number; fake?: boolean }) {
-  const fake = options.fake ? (clock ??= { now: Date.UTC(2026, 11, 11, 12, 0, 0) }) : undefined;
+  if (options.fake && !clock) clock = { now: Date.UTC(2026, 11, 11, 12, 0, 0) };
+  const fake = options.fake ? clock : undefined;
   return new AgentsStore(temp.database, {
     leaseMs: options.leaseMs,
     retryDelayMs: () => 0,

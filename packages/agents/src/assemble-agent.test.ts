@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { assembleAgent } from "./assemble-agent";
 import type { AgentCapability } from "./capability";
-import type { AgentTool } from "./pi";
+import type { AnyAgentTool } from "./pi";
 import { createFauxModel, systemSeenBy } from "./testing/faux";
 
-const tool = (name: string, run: (params: { text: string }) => string = (params) => params.text): AgentTool<any> => ({
+const tool = (name: string, run: (params: { text: string }) => string = (params) => params.text): AnyAgentTool => ({
   name,
   label: name,
   description: `Ferramenta ${name}`,

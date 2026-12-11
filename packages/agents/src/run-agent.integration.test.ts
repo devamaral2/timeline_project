@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
 import type { AgentCapability } from "./capability";
 import { LeaseLostError, RunCancelledError, RunFailedError } from "./errors";
-import type { AgentTool } from "./pi";
+import type { AnyAgentTool } from "./pi";
 import { runAgent } from "./run-agent";
 import { createFauxModel } from "./testing/faux";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
@@ -48,7 +48,7 @@ async function takeOver() {
   return { job, fence: { jobId: job.id, fencingToken: job.fencingToken } };
 }
 
-function tool(name: string, execute: AgentTool<any>["execute"], extra: Partial<AgentTool<any>> = {}): AgentTool<any> {
+function tool(name: string, execute: AnyAgentTool["execute"], extra: Partial<AnyAgentTool> = {}): AnyAgentTool {
   return {
     name,
     label: name,
@@ -59,7 +59,7 @@ function tool(name: string, execute: AgentTool<any>["execute"], extra: Partial<A
   };
 }
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: null });
-const capabilityOf = (...tools: AgentTool<any>[]): AgentCapability => ({ name: "teste", tools });
+const capabilityOf = (...tools: AnyAgentTool[]): AgentCapability => ({ name: "teste", tools });
 
 const eventTypes = async (runId: string) => (await store.events.read(runId)).map((event) => event.type);
 

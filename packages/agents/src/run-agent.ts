@@ -47,7 +47,7 @@ export function findUnansweredToolCalls(messages: readonly AgentMessage[]): {
     if (message.toolCallId) answered.add(message.toolCallId);
   }
   const candidate = messages[index];
-  if (!candidate || candidate.role !== "assistant") return { assistant: undefined, calls: [] };
+  if (candidate?.role !== "assistant") return { assistant: undefined, calls: [] };
   const assistant = candidate as AssistantMessage;
   const calls = assistant.content.filter(
     (block): block is ToolCallBlock => block.type === "toolCall" && !answered.has(block.id),

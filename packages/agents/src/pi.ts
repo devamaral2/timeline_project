@@ -1,16 +1,17 @@
-import type * as PiAi from "@earendil-works/pi-ai" with { "resolution-mode": "import" };
-import type * as PiAgentCore from "@earendil-works/pi-agent-core" with { "resolution-mode": "import" };
-
 /**
- * O pi so existe em ESM e o repositorio e CommonJS: `require` nao o alcanca. Os tipos vem com `resolution-mode: "import"`
- * e o codigo, de um `import()` dinamico, feito uma vez e so quando alguem monta um agente. Quem importa apenas
- * `@repo/agents/store` nunca carrega o pi.
+ * O pi so existe em ESM e o repositorio e CommonJS: `require` nao o alcanca. Os tipos vem de `import()` com
+ * `resolution-mode: "import"` (uma importacao so de tipo nao aceita o atributo no Biome) e o codigo, de um `import()`
+ * dinamico, feito uma vez e so quando alguem monta um agente. Quem importa apenas `@repo/agents/store` nunca carrega
+ * o pi.
  */
+type PiAiModule = typeof import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } });
+type PiAgentCoreModule = typeof import("@earendil-works/pi-agent-core", { with: { "resolution-mode": "import" } });
+
 export interface Pi {
   /** `@earendil-works/pi-ai`: modelos, provedores e o provedor roteirizado dos testes. */
-  ai: typeof PiAi;
+  ai: PiAiModule;
   /** `@earendil-works/pi-agent-core`: o `Agent` e o laco de ferramentas. */
-  core: typeof PiAgentCore;
+  core: PiAgentCoreModule;
 }
 
 let loading: Promise<Pi> | undefined;
@@ -27,13 +28,22 @@ export function loadPi(): Promise<Pi> {
   return loading;
 }
 
-export type {
-  Agent,
-  AgentMessage,
-  AgentTool,
-  AgentToolResult,
-  StreamFn,
-} from "@earendil-works/pi-agent-core" with { "resolution-mode": "import" };
-export type { Api, AssistantMessage, Model, ToolCall, Usage } from "@earendil-works/pi-ai" with {
-  "resolution-mode": "import",
-};
+export type Agent = InstanceType<PiAgentCoreModule["Agent"]>;
+export type AgentMessage = import("@earendil-works/pi-agent-core", { with: { "resolution-mode": "import" } }).AgentMessage;
+export type AgentToolResult<T = unknown> = import(
+  "@earendil-works/pi-agent-core",
+  { with: { "resolution-mode": "import" } }
+).AgentToolResult<T>;
+export type StreamFn = import("@earendil-works/pi-agent-core", { with: { "resolution-mode": "import" } }).StreamFn;
+export type AgentTool<P extends object = object, D = unknown> = import(
+  "@earendil-works/pi-agent-core",
+  { with: { "resolution-mode": "import" } }
+).AgentTool<P, D>;
+// biome-ignore lint/suspicious/noExplicitAny: cada ferramenta tem o seu esquema de parametros; o pi tipa `AgentTool<any>`.
+export type AnyAgentTool = AgentTool<any>;
+export type Api = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Api;
+export type AssistantMessage = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).AssistantMessage;
+export type Model<A extends Api = Api> = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Model<A>;
+export type ToolCall = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).ToolCall;
+export type Usage = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Usage;
+export type AgentOptions = import("@earendil-works/pi-agent-core", { with: { "resolution-mode": "import" } }).AgentOptions;
