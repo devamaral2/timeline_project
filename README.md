@@ -1,91 +1,168 @@
 # Braid
 
-Monorepo Turborepo + pnpm workspace.
+Braid é o codinome interno do Candeia, um app pessoal de agenda em que pessoas e agentes de IA executam tarefas e guardam o que produzem como artefatos. Na tela o produto se chama Candeia; no código, no identificador do Android (`app.braid.mobile`) e na infraestrutura ele continua `braid` (ADR 0007 e 0008).
 
-```
-apps/web              Next.js 16 — frontend web (porta 3000)
-apps/mobile           Android nativo em Kotlin + Jetpack Compose
-apps/api              Fastify — backend (porta 3001, so loopback por padrao)
-apps/auth             Fastify — identidade, convite, login, sessao e RBAC
-packages/contracts    @repo/contracts — contratos de dados compartilhados
-packages/timeline     @repo/timeline — datas, janelas e agrupamento da timeline
-packages/theme        @repo/theme — os tokens de cor do design system
-```
+## Estrutura do monorepo
 
-O backend nao e exposto para fora do servidor: web e back rodam na mesma
-maquina, e o Next repassa `/api/*` para o backend via `rewrites`. Nenhum dos dois
-frontends tem regra de negocio — do backend eles importam apenas tipos
-(`@repo/contracts`). O dominio e a persistencia da API ficam em
-`apps/api/src/domain` e `apps/api/src/infrastructure/persistence`; controllers,
-use cases e services ficam em `apps/api/src/features`.
+O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). Os frontends não têm regra de negócio: do backend eles importam só tipos de `@repo/contracts`.
 
-O `apps/auth` é o provedor de identidade do web e da API.
-A documentação interativa do auth fica em `http://127.0.0.1:3002/docs`
-(OpenAPI JSON em `/openapi.json`) depois de subir `pnpm dev:auth`.
+| Pasta | O que é | Tecnologia |
+| --- | --- | --- |
+| `apps/web` | Frontend web (porta 3000). Repassa `/api/*` para a API por `rewrites`. | Next.js 16, React |
+| `apps/mobile` | App Android nativo (`app.braid.mobile`, minSdk 26, targetSdk 37). | Kotlin, Jetpack Compose, Gradle |
+| `apps/api` | Backend com casos de uso, regras de negócio, roteamento de pedidos e worker de jobs de IA (porta 3001, só loopback por padrão). | Fastify, SQLite (`node:sqlite`) |
+| `apps/auth` | Identidade: convite, login, sessão e permissões (porta 3002). | Fastify, SQLite |
+| `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
+| `apps/desktop` | App desktop do Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
+| `apps/extension` | Extensão do Chrome “Leitura diária”: guarda a página aberta em markdown ou pede a transcrição de um vídeo do YouTube. | Chrome MV3 |
+| `apps/transcriber` | Serviço local (systemd de usuário) que baixa e transcreve os vídeos pedidos. | Node, Python, yt-dlp |
+| `packages/contracts` | Contratos de dados compartilhados (`@repo/contracts`). | Zod |
+| `packages/timeline` | Datas, janelas, agrupamento e regras de agendamento (`@repo/timeline`). | TypeScript |
+| `packages/theme` | Tokens de cor do design system (`@repo/theme`). | TypeScript |
+| `packages/sqlite` | Cliente SQLite dividido entre API e auth: template `sql`, codecs, escritor único e migrador (`@repo/sqlite`). | TypeScript |
 
-O app Android repercute a experiência mobile do web; a implementação nativa
-fica em reescrita. A fonte de verdade da paridade está em
-`docs/runbook/mobile-rewrite.md`. Para preparar a máquina e rodar o app local,
-consulte `docs/runbook/mobile-local-development.md`.
+Os pacotes compilam antes dos apps (`dependsOn: ["^build"]`). O Android é compilado pelo Gradle e o desktop pelo CMake, fora do build TypeScript.
 
-## Desenvolvimento
+## Modelo de dados
 
-Requer Node 24+ e `pnpm` no PATH:
+O app tem uma única entidade de ação, a **tarefa**, e uma entidade de conteúdo, o **artefato** (ADR 0011 e 0015). Todo o resto é entrada, roteamento ou visão sobre essas duas.
+
+### Tarefa
+
+Uma tarefa carrega executor, tipo, status e tempo. O executor (`actor`) é uma pessoa (`human`) ou um agente (`agent`), e cada um tem o seu conjunto de status: lendo só o status, sabe-se quem executou.
+
+| Campo | Valores |
+| --- | --- |
+| Tipo de pessoa (`kind`) | `common`, `meal`, `sleep`, `training` |
+| Tipo de agente (`kind`) | `request`, `chat`, `save_content`, `save_content_with_transcription`, `search_request`, `build_request`, `inquiry_request`, `review_request`, `cron`, `cron_run`, `deploy`, `step` |
+| Status de pessoa | `todo`, `toDefine`, `doing`, `inHold`, `done`, `cancel`, `missed` |
+| Status de agente | `preparing`, `queued`, `starting`, `running`, `waiting`, `awaiting_transcription`, `completed`, `interrupted`, `failed`, `cancelled`, `rolled_back` |
+
+- **Agenda:** mostra as tarefas que têm início (`startedAt`) e não são longas. Uma tarefa sem status é só de referência e marca um horário.
+- **Tarefa longa:** tarefa de pessoa com status que fica fora da agenda; o trabalho nela aparece como subtarefas com horário.
+- **Tarefa agendada:** `cron` guarda a instrução e o agendamento (modo, horário e fuso IANA); cada vez que roda é uma subtarefa `cron_run` (ADR 0036).
+- **Lugar:** `location` guarda o endereço completo devolvido pela busca de lugares.
+
+### Artefato
+
+O artefato guarda conteúdo e não tem status, horário nem executor. Tipos de texto livre: `text`, `news`, `email_summary`, `whatsapp_summary`, `youtube_transcript`. Há também `router`, `food`, `sleep`, `training` e `workout`, e os treinos do relógio `walking_running`, `treadmill` e `free_training`.
+
+Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `uses` ou `deletes`, sempre no sentido de quem produz para o que foi produzido (ADR 0012). Uma tarefa anuncia em `artifactTypes` o artefato que produz.
+
+### Regras de escrita
+
+- Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
+- Toda edição leva a `revision` lida antes (`expectedRevision`), e é recusada se a entidade mudou desde a leitura.
+- Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma tarefa `build_request` que calcula os nutrientes dentro do app. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
+
+## Roteamento de pedidos
+
+Antes de qualquer escrita, o JEV decide para qual agente segue um pedido do chat com perguntas de sim ou não numa só chamada (ADR 0020). A configuração fica em `apps/api/src/api-core/requests/jev/dispatch.json`.
+
+Pedidos chegam pelo chat, pela interface do app, pela extensão do Chrome e por tarefas agendadas.
+
+- **Endpoint:** `https://api.typesafe.ai/v1/systemone`, modelo `jev-latest`, tempo limite de 8 s.
+- **Certeza mínima:** 0,7 num `yes`. Como a confiança de uma pergunta de sim ou não é `2p - 1`, isso pede probabilidade acima de 0,85.
+- **Regra:** um único `yes` certo escolhe o destino. Todas `no`, um `yes` incerto, mais de um `yes` ou o JEV fora do ar mandam o pedido ao Hermes.
+
+| Pergunta | Destino |
+| --- | --- |
+| `query` | Agente de consulta: só lê o banco para responder |
+| `write` | Agente de escrita: cria e altera tarefas, artefatos e séries numa chamada |
+| `config` | Modo modelo: configuração do app, do modelo e do provedor |
+| `schedule` | Agente que cria a tarefa agendada |
+| `conversation_project`, `conversation_review` | Ações sobre a própria conversa de chat, na API, sem modelo |
+| nenhuma | Hermes, o agente que executa tarefas de agente |
+
+O texto de cada agente, as skills e os parâmetros editáveis (passos, custo, timeouts e o limiar do roteador) vivem no banco, com versões e reversão, e só o dono edita (ADR 0001 a 0004). Hermes é o nome técnico do agente que roda por baixo; na tela ele também se chama Candeia.
+
+## Desenvolvimento local
+
+O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso a um Environment do 1Password. O Docker só é necessário para o Hermes e serviços auxiliares, porque API e auth usam arquivos SQLite.
+
+1. Ative o pnpm e instale as dependências:
 
 ```bash
 corepack enable pnpm
-```
-
-(num terminal com privilegio de administrador no Windows; alternativamente
-`npm i -g pnpm`.)
-
-Depois:
-
-```bash
 pnpm install
 ```
 
-Configure `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` no shell; as
-variáveis do `.env.example` são resolvidas automaticamente no 1Password.
-Consulte `docs/runbook/onepassword.md` para criar a Service Account e o
-Environment.
+2. Exporte `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID` no shell. As variáveis do `.env.example` são resolvidas no 1Password; o passo a passo está em `docs/runbook/onepassword.md`. `pnpm secrets:check` confere se estão todas lá.
+3. Suba os serviços:
 
 ```bash
-pnpm dev
+pnpm dev          # API, auth, web e MCP
+pnpm dev:api      # só a API
+pnpm dev:auth     # só o auth
+pnpm dev:web      # só o web
+pnpm dev:mcp      # só o servidor MCP
 ```
 
-Sobe a API em `http://127.0.0.1:3001` e o Next em `http://localhost:3000`.
-A referência interativa da API fica em `http://127.0.0.1:3001/docs`
-(OpenAPI JSON em `/openapi.json`).
+| Serviço | Endereço | Documentação interativa |
+| --- | --- | --- |
+| Web | `http://localhost:3000` | — |
+| API | `http://127.0.0.1:3001` | `/docs` (OpenAPI em `/openapi.json`) |
+| Auth | `http://127.0.0.1:3002` | `/docs` (OpenAPI em `/openapi.json`) |
 
-## App mobile
+Numa worktree isolada as portas podem mudar; o `.env.local` da worktree é a fonte de verdade. Worktrees são criadas com `pnpm worktree:new`. Os bancos ficam em `.data/api.sqlite` e `.data/auth.sqlite` na raiz de cada worktree.
 
-O app Android está em reescrita nativa com Kotlin e Jetpack Compose. Consulte o
-runbook em `docs/runbook/mobile-rewrite.md` para o plano e a arquitetura e
-`docs/runbook/mobile-local-development.md` para o procedimento completo de
-desenvolvimento local.
+## App Android
 
-## Testes
+O app Android é nativo, em Kotlin e Jetpack Compose, e repete a experiência mobile do web (paridade em `docs/mobile-parity.md`). Ele é compilado pelo Gradle com JDK 21 e alvo Java 17.
+
+### Rodar em modo debug
+
+Com um emulador ou aparelho visível em `adb devices` e a API e o auth no ar:
 
 ```bash
-npm run --silent test:ai
+pnpm dev:mobile
 ```
 
-Roda a suite inteira numa unica execucao do Vitest e lista cada teste (uma linha por teste, com o resumo
-de arquivos, testes e tempo no fim; o `console.log` dos testes e os avisos do Node ficam de fora). Para filtrar: `npm run --silent test:ai -- --project api`.
+O script faz `adb reverse` das portas da API e do auth, compila o APK debug (`./gradlew installDebug`) e abre o app. A preparação completa da máquina (JDK, Android SDK, `ANDROID_HOME`) está em `docs/runbook/mobile-local-development.md`.
 
-## Build e tipos
+### Gerar uma versão de release
 
 ```bash
+pnpm release:mobile                # testes do mobile, build assinado e conferência
+pnpm release:mobile --skip-tests   # sem os testes
+pnpm release:mobile --install      # e instala no aparelho visível no adb
+pnpm release:mobile --bump patch   # sobe a versão base (patch, minor ou major)
+pnpm release:mobile --drive        # e envia o APK para o Google Drive
+```
+
+O keystore e as senhas ficam no 1Password, e o script completa o que faltar com `apps/mobile/.secrets/release.env`, fora do Git. Depois do build ele confere a assinatura, a versão e as URLs de produção dentro do APK, e copia o resultado para `dist/mobile/braid-<versão>.apk` e `dist/mobile/braid-latest.apk`.
+
+- **Versão:** o `versionName` é a base de `apps/mobile/package.json` mais um patch por commit que mexeu no app ou nos pacotes, seguida da data (por exemplo `0.1.110-20261208.2110`).
+- **Atualização:** cada build recebe um `versionCode` maior que o anterior, então o APK novo instala por cima do que já está no aparelho.
+- **Release automático:** o serviço de usuário `braid-android-release` gera e publica um APK quando a `main` muda o app ou os pacotes (detalhes em `docs/mobile-release.md`).
+
+### Instalar o APK
+
+Com `--drive`, o release envia `braid-<versão>.apk` e `braid-latest.apk` para a pasta `Braid/APKs` do Google Drive, pelo rclone. Para instalar, baixe `braid-latest.apk` dessa pasta no aparelho, ou rode `pnpm release:mobile --install` com o aparelho conectado ao `adb`.
+
+## Testes e build
+
+```bash
+pnpm test                      # testes unitários (Vitest, todos os projetos)
+pnpm run --silent test:ai      # os mesmos, um teste por linha e resumo no fim
+pnpm run --silent test:ai -- --project api   # só um projeto
+pnpm test:integration          # testes de integração
+pnpm test:e2e                  # Playwright
+pnpm --filter @repo/mobile test   # testes do Android (Gradle)
 pnpm turbo run build
 pnpm turbo run typecheck
+pnpm lint
 ```
 
-## Autenticação
+O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Actions só confere lint, tipos, build e o APK de debug, e nenhum teste roda lá. O roteiro está em `docs/runbook/pipeline-local.md`.
 
-O `apps/auth` é o provedor de autenticação do web e da API, com sessão em
-cookies httpOnly e login por email e senha. O app Android usará os mesmos
-endpoints de autenticação durante a reescrita.
+## Documentação
 
-Os packages compilam antes dos apps (`dependsOn: ["^build"]`). O app Android
-será compilado pelo Gradle, fora do build TypeScript do monorepo.
+| Onde | O que tem |
+| --- | --- |
+| `CONTEXT.md` | O vocabulário do domínio: tarefa, artefato, agenda, executor, agentes |
+| `docs/adr/` | As decisões de arquitetura, numeradas (0001 a 0037) |
+| `docs/prd/` e `docs/tdd/` | Requisitos de produto e desenhos técnicos |
+| `docs/runbook/` | Procedimentos: 1Password, Android local, deploy no k3s, Hermes, pipeline local |
+| `docs/mobile-release.md` | Assinatura, versão e publicação do APK |
+| `apps/desktop/README.md`, `apps/extension/README.md`, `apps/transcriber/README.md` | Build e uso de cada um desses apps |
