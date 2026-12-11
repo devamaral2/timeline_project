@@ -52,7 +52,7 @@ Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `us
 ### Regras de escrita
 
 - Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
-- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. A exceção é a situação da tarefa (`PUT /api/tasks/:taskId/situation`): ela recusa `expectedRevision` com HTTP 400 e grava sem conferir a revisão.
+- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há duas exceções. A situação da tarefa (`PUT /api/tasks/:taskId/situation`) recusa `expectedRevision` com HTTP 400 e grava sem conferir a revisão. E um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa.
 - Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma tarefa `build_request` que calcula os nutrientes dentro do app. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
 
 ## Roteamento de pedidos
@@ -111,7 +111,7 @@ O app Android é nativo, em Kotlin e Jetpack Compose, e repete a experiência mo
 
 ### Como o app fala com a API
 
-Toda chamada do app à API passa antes pelo `apps/auth`, que funciona como proxy: ele confere a sessão e as permissões e só então repassa o pedido para a API, que fica interna (`api:3001`). O auth só intermedeia a autenticação, e quem responde é a API. Em produção o endereço da API no APK é `https://api.braidapp.site` (variável `MOBILE_API_BASE_URL` do build de release), que chega ao serviço do auth e não à API.
+Toda chamada do app à API passa antes pelo `apps/auth`, que funciona como proxy: ele valida o bearer do usuário e as permissões e só então repassa `/api/*` para a API com os headers do gateway. O auth só intermedeia a autenticação, e quem responde é a API. Por isso, no APK de release, o endereço da API (`MOBILE_API_BASE_URL`) é o host do auth, `https://auth.braidapp.site`, o mesmo de `MOBILE_AUTH_BASE_URL`. O host `api.braidapp.site` chega direto à API, que só aceita os headers do gateway e responde 401 ao bearer do app; o `release.sh` recusa esse endereço (detalhes em `docs/mobile-release.md`).
 
 No build debug, `API_BASE_URL` e `AUTH_BASE_URL` apontam para `localhost:3001` e `localhost:3002` (ou para `braid.apiUrl` e `braid.authUrl` no `local.properties`).
 
@@ -139,7 +139,7 @@ O keystore e as senhas ficam no 1Password, e o script completa o que faltar com 
 
 - **Versão:** o `versionName` é a base de `apps/mobile/package.json` mais um patch por commit que mexeu no app ou nos pacotes, seguida da data (por exemplo `0.1.110-20261208.2110`).
 - **Atualização:** cada build recebe um `versionCode` maior que o anterior, então o APK novo instala por cima do que já está no aparelho.
-- **Release automático:** o serviço de usuário `braid-android-release` roda quando a limpeza de worktrees remove alguma ou quando o settle do T3 Code pede, e só gera e publica um APK se a `origin/main` mudou `apps/mobile`, `packages/contracts`, `packages/theme` ou `packages/timeline` desde o último APK automático (detalhes em `docs/mobile-release.md`).
+- **Release automático:** o serviço de usuário `braid-android-release` roda quando uma rodada do timer de limpeza de worktrees remove alguma (a limpeza manual não o dispara) ou quando o settle do T3 Code pede, e só gera e publica um APK se a `origin/main` mudou `apps/mobile`, `packages/contracts`, `packages/theme` ou `packages/timeline` desde o último APK automático (detalhes em `docs/mobile-release.md`).
 
 ### Instalar o APK
 
