@@ -288,12 +288,12 @@ buildTypes {
 }
 ```
 
-> **Atenção (2026-12-03):** no release, `API_BASE_URL` deve ser o host do gateway
-> Auth, não o da API: a API só aceita os headers do gateway e rejeita o bearer do
-> app. Veja "Qual URL usar" em `docs/mobile-release.md`. O trecho acima é o
-> esboço original da fase 1.
+> **Atenção:** todo acesso do app à API passa antes pelo Auth (issue #356). No
+> release, `API_BASE_URL` é `https://api.<domínio>`, que chega ao Auth; no debug,
+> é a porta local do Auth, que repassa `/api/*` à API. Veja "Qual URL usar" em
+> `docs/mobile-release.md`. O trecho acima é o esboço original da fase 1.
 
-As portas reais vêm do `.env` da worktree (`API_PORT`, `AUTH_PORT`). O
+As portas reais vêm do `.env` da worktree (`AUTH_PORT`; o app de debug não usa `API_PORT`). O
 `local.properties` permite sobrescrever. No emulador, use `10.0.2.2` no lugar de
 `localhost`. No debug, libere HTTP em claro **só para localhost/10.0.2.2** via
 `network_security_config.xml`, nunca no release.

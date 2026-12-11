@@ -911,7 +911,7 @@ não configure redirecionamento HTTP→HTTPS no Traefik neste fluxo.
 
 ```bash
 source /opt/braid/env.sh
-for mapping in "timeline web 3000" "api api 3001" "auth auth 3002"; do
+for mapping in "timeline web 3000" "api auth 3002" "auth auth 3002"; do
   read -r sub service port <<< "$mapping"
   cat > "/opt/braid/k8s/ingress-$sub.yaml" <<EOF
 apiVersion: networking.k8s.io/v1
@@ -943,10 +943,14 @@ kubectl get ingress -A
 O laço cria três arquivos. O Ingress do Grafana foi criado pelo Helm no passo
 anterior. O campo ADDRESS pode ficar vazio com Traefik ClusterIP; isso não é erro.
 
+O host `api` aponta para o Service `auth`, não para `api`: todo acesso à API
+passa antes pelo Auth, que valida o token e repassa `/api/*` à API (veja
+`confirmar-roteamento-cloudflare-auth-api.md`).
+
 Depois da primeira instalação, os três Ingress são reaplicados a cada deploy a
 partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
-que uma cópia manual em `/opt/braid/k8s` não deixe o host da API apontando para
-outro serviço.
+que uma cópia manual em `/opt/braid/k8s` não deixe o host da API apontando direto
+para o Service da API.
 
 Teste o roteamento **antes** de envolver a Cloudflare:
 
