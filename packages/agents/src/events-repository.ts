@@ -67,6 +67,18 @@ export class RunEventsRepository {
     });
   }
 
+  /**
+   * A transcricao que a execucao gravou, em ordem: as mensagens do pi (sistema, usuario, assistente, resultado de
+   * ferramenta) das linhas de tipo `message`. E o que uma nova tentativa le para retomar de onde parou.
+   */
+  async transcript(runId: string): Promise<unknown[]> {
+    const rows = await this.context.database.all(
+      sql`SELECT payload AS "payload" FROM agent_run_events WHERE run_id = ${runId} AND type = 'message' ORDER BY seq`,
+      rowDecoder({ payload: eventsTable.columns.payload }),
+    );
+    return rows.map((row) => (row.payload as { message: unknown }).message);
+  }
+
   async read(runId: string, options: ReadEventsOptions = {}): Promise<AgentRunEvent[]> {
     const owner =
       options.userId === undefined
