@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
+import app.braid.mobile.domain.task.AgentOption
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduledTaskInput
 import app.braid.mobile.domain.task.ScheduledTaskRepository
@@ -60,6 +61,8 @@ sealed interface ScheduledFormUiState {
         val project: Project?,
         val schedule: Schedule,
         val saved: Schedule?,
+        /** O perfil de agente que executa a tarefa (pelo código); `null` é "Escolher pelo pedido". */
+        val agent: String? = null,
         /** O instante da última mudança: o problema e as próximas execuções contam dele. */
         val now: Instant,
         val nameError: String? = null,
@@ -107,8 +110,29 @@ class ScheduledTaskFormViewModel
         private var lastCreate: ScheduledTaskInput? = null
         private var idempotencyKey = UUID.randomUUID().toString()
 
+        private val mutableAgentOptions = MutableStateFlow<List<AgentOption>>(emptyList())
+
+        /**
+         * Os perfis de agente que a API deixa esta pessoa escolher. Sem a resposta (ou sem os agentes pi neste ambiente)
+         * a lista é vazia e o seletor não aparece; o agente já gravado na tarefa continua no formulário.
+         */
+        val agentOptions: StateFlow<List<AgentOption>> = mutableAgentOptions.asStateFlow()
+
         init {
             if (taskId == null) start(NewTaskCarry("", "", null)) else load(taskId)
+            loadAgentOptions()
+        }
+
+        private fun loadAgentOptions() {
+            viewModelScope.launch {
+                try {
+                    mutableAgentOptions.value = scheduledTasks.agentOptions()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    mutableAgentOptions.value = emptyList()
+                }
+            }
         }
 
         /**
@@ -152,6 +176,7 @@ class ScheduledTaskFormViewModel
                                 project = task.card.project,
                                 schedule = saved,
                                 saved = saved,
+                                agent = task.card.agent,
                                 now = clock.now(),
                             )
                         }
@@ -170,6 +195,9 @@ class ScheduledTaskFormViewModel
         fun changeDescription(description: String) = edit { it.copy(description = description.take(SCHEDULED_INSTRUCTION_MAX)) }
 
         fun openProjectPicker() = projectPicker.open { project -> edit { it.copy(project = project) } }
+
+        /** A escolha do agente: `null` volta a "Escolher pelo pedido", e o corpo vai sem o campo. */
+        fun changeAgent(agent: String?) = edit { it.copy(agent = agent) }
 
         /** Troca um campo do agendamento; na edição, o que muda passa a valer no fuso do aparelho. */
         fun changeSchedule(change: (Schedule) -> Schedule) =
@@ -194,7 +222,7 @@ class ScheduledTaskFormViewModel
                     now = now,
                 )
             }
-            val input = ScheduledTaskInput(name, description, form.project?.id?.ifEmpty { null }, form.schedule)
+            val input = ScheduledTaskInput(name, description, form.project?.id?.ifEmpty { null }, form.schedule, form.agent)
             // O corpo já enviado vai de novo mesmo com o horário passado: se a resposta se perdeu, a chave a devolve.
             val repeated = form.taskId == null && input == lastCreate
             // O problema do agendamento já está na tela, sob os campos dele.

@@ -6,6 +6,7 @@ import { type CSSProperties, useRef } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
+import { agentLabel } from "@/lib/agent-chat/agent-label";
 import { EXECUTION_PEEK, shownRowCount } from "@/lib/tasks/execution-runs";
 import { useExecutionClearance } from "@/lib/tasks/execution-clearance";
 import { useExecutionDrawerMode } from "@/lib/tasks/execution-drawer-mode";
@@ -31,6 +32,8 @@ function stepOf(index: number): number {
 function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; index: number; userId: string; total: number; hidden: boolean }) {
   const status = card.status as AgentTaskStatus;
   const lead = index === 0;
+  // Quem trabalha: o perfil do pi, ou o Hermes antigo, que ainda nao tem perfil.
+  const agent = agentLabel(card.agent, card.hermes ? "hermes" : undefined);
   return (
     <li
       className={styles.row}
@@ -48,6 +51,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; ind
         ) : null}
         <ProjectMark project={card.project} labelled />
         <span className={styles.title}>{card.name}</span>
+        {agent ? <span className={styles.agent}>{agent}</span> : null}
         {lead && total > 1 ? <span className={styles.count}>+{total - 1}</span> : null}
         <span className={styles.status} data-status={status}>
           {/* O ícone já diz o nome por inteiro ("Agente, trabalhando"); o texto é só para quem enxerga. */}

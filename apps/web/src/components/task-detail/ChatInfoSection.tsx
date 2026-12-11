@@ -6,6 +6,7 @@ import { ModelName } from "@/components/detail/model-facts";
 import { HermesAgentMark } from "@/components/hub/hermes-agent-mark";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
 import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
+import { agentLabelsOf } from "@/lib/agent-chat/agent-label";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { type ConversationModel, modelKey, modelsOf } from "@/lib/tasks/chat-conversation";
 import styles from "./chat-task-detail.module.css";
@@ -31,11 +32,19 @@ function UsedModel({ provider, model, hermes }: ConversationModel) {
  */
 export function ChatInfoSection({ userId, task, request }: { userId: string; task: TaskDto; request: RequestDto }) {
   const models = modelsOf(request);
+  const agents = agentLabelsOf(request.turns ?? []);
 
   return (
     <DetailSection title="Informações" labelId="chat-info">
       <DetailFacts label="Informações">
         {task.local ? <DetailFact label="Rota">{LOCAL_ROUTE_NAME}</DetailFact> : null}
+        {agents.length > 0 ? (
+          <DetailFact label="Agentes">
+            <ul className={styles.agents} aria-label="Agentes que responderam">
+              {agents.map((label) => <li key={label}>{label}</li>)}
+            </ul>
+          </DetailFact>
+        ) : null}
         {models.length > 0 ? (
           <DetailFact label="Modelos">
             <ul className={styles.models} aria-label="Modelos usados">

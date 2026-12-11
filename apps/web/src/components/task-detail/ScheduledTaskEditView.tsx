@@ -27,6 +27,7 @@ export function ScheduledTaskEditView({ task, schedule, onLeave }: ScheduledTask
       title="Editar tarefa"
       initial={{ name: task.name, description: task.description, project: task.project }}
       initialSchedule={schedule}
+      initialAgent={task.agent}
       saved={schedule}
       kindControl={() => <TaskKindMark kind="cron" tone="brand" />}
       onSubmit={update}

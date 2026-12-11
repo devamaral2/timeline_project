@@ -18,9 +18,9 @@ import app.braid.mobile.domain.request.ModelProvider
 
 /*
  * As marcas dos provedores do modo modelo, numa cor só, para os quadrados da folha da escolha. Os desenhos são os do web
- * (`provider-marks.tsx`: Anthropic e OpenAI do SVG Logos, CC0; OpenRouter do Simple Icons, CC0), com o `d` e a caixa de
- * cada um copiados; as marcas são dos seus donos e aqui só nomeiam quem atende o pedido. O Claude Code da assinatura (ADR
- * 0037) não usa marca: é o prompt de terminal, um desenho genérico, para não repetir o "A" da Anthropic ao lado.
+ * (`provider-marks.tsx`: Anthropic e OpenAI do SVG Logos, CC0; OpenRouter, Claude Code e OpenCode do Simple Icons, CC0),
+ * com o `d` e a caixa de cada um copiados; as marcas são dos seus donos e aqui só nomeiam quem atende o pedido. O Claude
+ * Code da assinatura (ADR 0037) usa o mascote em pixels e o OpenCode Go (ADR 0038), o bloco do OpenCode.
  */
 
 private class MarkPath(
@@ -94,8 +94,25 @@ private fun markOf(provider: ModelProvider): Mark =
                 24.dp,
                 24.dp,
                 listOf(
-                    MarkPath("M3.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4L8.58 12 3.3 6.7a1 1 0 0 1 0-1.4Z"),
-                    MarkPath("M12 17a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2h-7a1 1 0 0 1-1-1Z"),
+                    MarkPath(
+                        "M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z",
+                        evenOdd = true,
+                    ),
+                ),
+            )
+        ModelProvider.OpenCodeGo ->
+            Mark(
+                0f,
+                0f,
+                24f,
+                24f,
+                24.dp,
+                24.dp,
+                listOf(
+                    MarkPath(
+                        "M22 24H2V0h20zM17 4.8H7v14.4h10z",
+                        evenOdd = true,
+                    ),
                 ),
             )
     }

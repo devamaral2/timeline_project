@@ -9,6 +9,7 @@ import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.task.AgentOption
 import app.braid.mobile.domain.task.ScheduleFrequency
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.time.AppClock
@@ -50,6 +51,7 @@ import java.util.TimeZone
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScheduledTaskFormViewModelTest {
     private val createPath = "/api/requests/scheduled"
+    private val agentsPath = "/api/requests/agents"
     private val taskPath = "/api/tasks/task-cron"
     private val updatePath = "/api/requests/scheduled/task-cron"
     private val now = Instant.parse("2026-09-14T15:00:00.000Z")
@@ -342,6 +344,110 @@ class ScheduledTaskFormViewModelTest {
             assertTrue(viewModel.saveAndSettle().done)
 
             assertEquals(Fixtures.json("scheduled-task-update-body"), body(puts().single()))
+        }
+
+    @Test
+    fun `the owner chooses among every profile the API lists, with its labels`() =
+        runTest {
+            backend.route("GET", agentsPath, fixture("agent-options-owner"))
+
+            val options = newViewModel().agentOptions.first { it.isNotEmpty() }
+
+            assertEquals(listOf("Entidades", "Refeições", "E-mail e treinos", "WhatsApp", "Geral"), options.map { it.label })
+            assertEquals(listOf("entidades", "refeicoes", "email", "whatsapp", "geral"), options.map { it.name })
+        }
+
+    @Test
+    fun `someone who is not the owner only gets the profiles the API lists for them`() =
+        runTest {
+            backend.route("GET", agentsPath, fixture("agent-options-member"))
+
+            val options = newViewModel().agentOptions.first { it.isNotEmpty() }
+
+            assertEquals(listOf("entidades", "refeicoes", "geral"), options.map { it.name })
+        }
+
+    @Test
+    fun `without the list of profiles there is nothing to choose, and the task still saves`() =
+        runTest {
+            serveCreated()
+            val viewModel = filled()
+
+            assertEquals(emptyList<AgentOption>(), viewModel.agentOptions.value)
+            assertTrue(viewModel.saveAndSettle().done)
+            assertEquals(Fixtures.json("scheduled-task-create-body"), body(posts().single()))
+        }
+
+    @Test
+    fun `a new task starts with no agent, and the chosen one goes in the creation body`() =
+        runTest {
+            serveCreated()
+            val viewModel = filled()
+            assertNull(viewModel.current.agent)
+
+            viewModel.changeAgent("refeicoes")
+            viewModel.saveAndSettle()
+
+            assertEquals(Fixtures.json("scheduled-task-create-body-agent"), body(posts().single()))
+        }
+
+    @Test
+    fun `going back to choosing by the request takes the agent out of the body`() =
+        runTest {
+            serveCreated()
+            val viewModel = filled()
+
+            viewModel.changeAgent("refeicoes")
+            viewModel.changeAgent(null)
+            viewModel.saveAndSettle()
+
+            assertEquals(Fixtures.json("scheduled-task-create-body"), body(posts().single()))
+        }
+
+    @Test
+    fun `editing a task with an agent opens with it, and saving only the name keeps it`() =
+        runTest {
+            serveEdit("task-detail-scheduled-agent")
+            val viewModel = newViewModel("task-cron")
+            assertEquals("email", viewModel.until { true }.agent)
+
+            viewModel.changeName("Resumo da tarde")
+            viewModel.saveAndSettle()
+
+            assertEquals(Fixtures.json("scheduled-task-update-body-agent"), body(puts().single()))
+        }
+
+    @Test
+    fun `editing the agent to the request's choice removes it from the body`() =
+        runTest {
+            serveEdit("task-detail-scheduled-agent")
+            val viewModel = newViewModel("task-cron")
+            viewModel.until { true }
+
+            viewModel.changeName("Resumo da tarde")
+            viewModel.changeAgent(null)
+            viewModel.saveAndSettle()
+
+            assertEquals(Fixtures.json("scheduled-task-update-body"), body(puts().single()))
+        }
+
+    @Test
+    fun `what changes in the agent while saving does not get in`() =
+        runTest {
+            val gate = RequestGate()
+            backend.route("POST", createPath) {
+                gate.pass()
+                fixture("scheduled-task-created", code = 201)
+            }
+            val viewModel = filled()
+            gate.close()
+
+            viewModel.save()
+            viewModel.changeAgent("geral")
+
+            assertNull(viewModel.current.agent)
+            gate.open()
+            viewModel.until { it.done }
         }
 
     @Test

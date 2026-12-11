@@ -8,6 +8,10 @@ date: 2026-11-14
 > Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o item 5 (a sessão como relação `follow_up`) vale só para os pedidos
 > antigos; a conversa nova é a tarefa `chat`, e cada mensagem é um turno dela.
 
+> Alterada pela [ADR 0038](./0038-agentes-pi-no-lugar-do-openrouter-e-do-hermes.md): a sessão do agente pi mora em
+> entradas `session` da tarefa, e a regra "o texto do usuário só aparece em `message`, `thought` e `input`" ganha o quarto
+> tipo, `session`.
+
 ## Contexto
 
 A IA tem nove tabelas: `ai_jobs`, `ai_job_outbox`, `ai_processes`, `ai_process_steps`, `ai_process_entities`,

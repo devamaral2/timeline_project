@@ -37,6 +37,7 @@ afterEach(() => vi.unstubAllEnvs());
 test("POST /api/requests/model e 404 sem nenhuma chave de provedor, antes mesmo de ler o corpo", async () => {
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("OPENCODE_GO_API_KEY", "");
   vi.stubEnv("OPENROUTER_API_KEY", "");
   const { app, startModel } = setup();
 
@@ -57,6 +58,18 @@ test("aceita a mensagem com o modelo escolhido e responde 202", async () => {
   expect(response.status).toBe(202);
   expect(response.body).toEqual(accepted);
   expect(startModel).toHaveBeenCalledWith(expect.objectContaining(body), { userId: "owner-1" }, undefined);
+  await app.close();
+});
+
+test("aceita a escolha do OpenCode Go com OPENCODE_GO_API_KEY e recusa um modelo de fora da lista dele", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
+  vi.stubEnv("OPENCODE_GO_API_KEY", "go-test");
+  const { app, startModel } = setup();
+  const go = { ...body, model: { provider: "opencode_go", model: "deepseek-v4.1-flash", effort: "medium" } };
+
+  expect((await post(app, go)).status).toBe(202);
+  expect(startModel).toHaveBeenCalledWith(expect.objectContaining(go), { userId: "owner-1" }, undefined);
+  expect((await post(app, { ...go, model: { ...go.model, model: "gpt-6-luna" } })).status).toBe(400);
   await app.close();
 });
 
@@ -89,6 +102,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
   const noKeys = () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENCODE_GO_API_KEY", "");
     vi.stubEnv("OPENROUTER_API_KEY", "");
     vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   };

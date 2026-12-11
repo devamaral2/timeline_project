@@ -69,6 +69,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "POST", path: "/api/requests", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/edit", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/hermes", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/requests/agents", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/model/options", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/model/claude-code/commands", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/model", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
@@ -90,6 +91,8 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/config/backups", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/restore", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/edit-request", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/ai/whatsapp", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/ai/whatsapp/pairing", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
 ] as const;
 
 /** As duas rotas de documentação; nenhuma delas passa por autenticação. */

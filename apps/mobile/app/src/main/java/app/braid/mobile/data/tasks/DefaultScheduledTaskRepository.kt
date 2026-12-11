@@ -8,6 +8,7 @@ import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.HTTP_UNPROCESSABLE
 import app.braid.mobile.data.projects.ProjectDto
 import app.braid.mobile.data.projects.toDomain
+import app.braid.mobile.domain.task.AgentOption
 import app.braid.mobile.domain.task.InvalidInputException
 import app.braid.mobile.domain.task.RunAlreadyOpenException
 import app.braid.mobile.domain.task.Schedule
@@ -39,6 +40,7 @@ data class ScheduledTaskDto(
     val schedule: ScheduleDto,
     val runs: List<ScheduledRunDto> = emptyList(),
     val nextRunAt: String? = null,
+    val agent: String? = null,
 )
 
 @Serializable
@@ -67,7 +69,20 @@ data class ScheduledTaskInputDto(
     val name: String,
     val description: String,
     val projectId: String? = null,
+    val agent: String? = null,
     val schedule: ScheduleDto,
+)
+
+/** `agentOptionsSchema` (`GET /api/requests/agents`): os perfis que a pessoa pode escolher, com o rótulo de cada um. */
+@Serializable
+data class AgentOptionsDto(
+    val agents: List<AgentOptionDto> = emptyList(),
+)
+
+@Serializable
+data class AgentOptionDto(
+    val name: String,
+    val label: String,
 )
 
 @Serializable
@@ -105,11 +120,12 @@ fun ScheduledTaskDto.toDomain() =
         description = description,
         project = project.toDomain(),
         updatedAt = updatedAt?.let(::parseInstant),
+        agent = agent,
     )
 
 private fun Schedule.toDto() = ScheduleDto(mode.code, date, time, frequency.code, interval, weekdays, monthDay, expression, timeZone)
 
-private fun ScheduledTaskInput.toDto() = ScheduledTaskInputDto(name, description, projectId, schedule.toDto())
+private fun ScheduledTaskInput.toDto() = ScheduledTaskInputDto(name, description, projectId, agent, schedule.toDto())
 
 /** O que a recusa de uma gravação diz à tela; um status sem tradução segue como veio. */
 private fun refusal(failure: HttpException): Exception =
@@ -168,6 +184,8 @@ class DefaultScheduledTaskRepository
             taskId: String,
             schedule: Schedule,
         ) = write { api.updateSchedule(taskId, ScheduleChangeDto(schedule.toDto())) }
+
+        override suspend fun agentOptions(): List<AgentOption> = api.agents().agents.map { AgentOption(it.name, it.label) }
 
         override suspend fun delete(taskId: String) = write { api.delete(taskId) }
 

@@ -4,10 +4,11 @@
  */
 
 /**
- * Quem atende o modelo: a API da Anthropic, a da OpenAI, o OpenRouter ou o Claude Code da maquina da API com a
- * assinatura do Claude (`claude_code`, ADR 0037), que roda o turno inteiro com as ferramentas e os comandos dele.
+ * Quem atende o modelo: a API da Anthropic, a da OpenAI, o OpenRouter, o OpenCode Go (`opencode_go`, ADR 0038; no pi
+ * o provedor se chama `opencode-go`) ou o Claude Code da maquina da API com a assinatura do Claude (`claude_code`,
+ * ADR 0037), que roda o turno inteiro com as ferramentas e os comandos dele.
  */
-export type ModelProvider = "anthropic" | "openai" | "openrouter" | "claude_code";
+export type ModelProvider = "anthropic" | "openai" | "openrouter" | "claude_code" | "opencode_go";
 
 /** Quanto o modelo pensa: Baixo, Medio, Alto e Maximo. Cada provedor traduz para a propria escala. */
 export type ModelEffort = "low" | "medium" | "high" | "max";

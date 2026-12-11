@@ -135,6 +135,7 @@ class AgentStatusIconTest {
 
     @Test
     fun `the provider names are the web's`() {
-        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (assinatura)"), ModelProvider.entries.map { it.label })
+        val names = listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (assinatura)", "OpenCode Go")
+        assertEquals(names, ModelProvider.entries.map { it.label })
     }
 }

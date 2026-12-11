@@ -83,6 +83,7 @@ beforeAll(async () => {
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
+    OPENCODE_GO_API_KEY: "",
   });
 }, 180_000);
 

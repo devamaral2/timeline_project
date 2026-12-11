@@ -17,6 +17,11 @@ export interface RuntimeResources {
    * ADR 0032): comecam com o polling e param primeiro.
    */
   sweepers: readonly { start(): void; stop(): Promise<void> }[];
+  /**
+   * A ponte do WhatsApp (ADR 0038), quando `WHATSAPP_BRIDGE=on`. Comeca por ultimo e sem segurar o startup (abrir a
+   * conexao leva segundos e pode falhar: ela se recompoe sozinha), e para antes dos jobs e do banco.
+   */
+  whatsappBridge?: { start(): void; stop(): Promise<void> };
   database: { close(): void | Promise<void> };
 }
 
@@ -36,6 +41,8 @@ export function createRuntimeLifecycle(resources: RuntimeResources): RuntimeLife
   const close = (): Promise<void> => {
     closing ??= (async () => {
       try {
+        // A ponte para primeiro: ela grava mensagens no banco.
+        await resources.whatsappBridge?.stop();
         // Para as varreduras, esperando a que roda: ela escreve no banco.
         for (const sweeper of resources.sweepers) await sweeper.stop();
       } finally {
@@ -66,6 +73,7 @@ export function createRuntimeLifecycle(resources: RuntimeResources): RuntimeLife
       await resources.fastify.ready();
       resources.jobs.start();
       for (const sweeper of resources.sweepers) sweeper.start();
+      resources.whatsappBridge?.start();
     },
     close,
   };

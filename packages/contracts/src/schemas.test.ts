@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, deployLogAppendResultSchema, deployLogChunkInputSchema, deployRunReportResultSchema, deployRunSnapshotSchema, deployStepLogReadSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateProjectInputSchema, updateTaskInputSchema } from "./schemas";
+import { artifactSchema, createArtifactRequestSchema, createProjectInputSchema, createRecurrenceInputSchema, createTaskInputSchema, deployLogAppendResultSchema, deployLogChunkInputSchema, deployRunReportResultSchema, deployRunSnapshotSchema, deployStepLogReadSchema, modelSelectionSchema, projectSchema, requestSchema, setTaskSituationInputSchema, sleepNightInputSchema, sleepNightResultSchema, taskCardSchema, taskSchema, transcriptionDeliveryInputSchema, transcriptionLeaseInputSchema, updateArtifactRequestSchema, updateProjectInputSchema, updateTaskInputSchema } from "./schemas";
 
 const food = {
   description: "arroz", items: [],
@@ -150,6 +150,14 @@ test("a chat request carries its turns in order, and a card of kind chat passes"
   // Uma conversa com o Hermes diz que e dele; o valor so pode ser `true`.
   expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: true }).hermes).toBe(true);
   expect(taskCardSchema.safeParse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: false }).success).toBe(false);
+});
+
+test("a card of an agent task carries the profile that attended it, and only the five profiles are known", () => {
+  const running = { ...card, actor: "agent", kind: "chat", status: "running" };
+  for (const agent of ["entidades", "refeicoes", "email", "whatsapp", "geral"]) {
+    expect(taskCardSchema.parse({ ...running, agent }).agent).toBe(agent);
+  }
+  expect(taskCardSchema.safeParse({ ...running, agent: "hermes" }).success).toBe(false);
 });
 
 const agentCard = { ...card, actor: "agent", kind: "request", status: "completed" };
@@ -437,4 +445,13 @@ test("the deploy log chunk counts file bytes apart from its text, and the read c
   expect(deployStepLogReadSchema.safeParse({ ...read, cut: "sim" }).success).toBe(false);
   expect(deployStepLogReadSchema.safeParse({ ...read, removed: undefined }).success).toBe(false);
   expect(deployStepLogReadSchema.parse({ ...read, chunks: [], removed: true }).removed).toBe(true);
+});
+
+test.each(["anthropic", "claude_code", "openrouter", "opencode_go", "openai"])("a escolha de modelo aceita o provedor %s", (provider) => {
+  const selection = { provider, model: "um-modelo", effort: "medium" };
+  expect(modelSelectionSchema.parse(selection)).toEqual(selection);
+});
+
+test("a escolha de modelo recusa o id do pi (opencode-go): no contrato o provedor e opencode_go", () => {
+  expect(modelSelectionSchema.safeParse({ provider: "opencode-go", model: "deepseek-v4.1-flash", effort: "low" }).success).toBe(false);
 });

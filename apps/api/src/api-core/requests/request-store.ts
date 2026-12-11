@@ -1,4 +1,5 @@
 import type {
+  AgentProfileName,
   AgentRequestKind,
   ProjectDto,
   AgentTraceDto,
@@ -147,6 +148,10 @@ export interface RequestRecord {
   trace?: AgentTraceDto;
   /** So na execucao agendada: ela pode ter agido por fora do registro dela (ADR 0036); ver `setMayHaveActed`. */
   mayHaveActed?: boolean;
+  /** So na execucao agendada: a tarefa agendada de que ela e uma execucao, dona da sessao do pi (ADR 0038). */
+  scheduledTaskId?: string;
+  /** So na execucao agendada: o perfil de agente que a executa direto, sem o JEV (ADR 0038); ausente, o despacho de sempre. */
+  profile?: AgentProfileName;
 }
 
 /** A entidade da tela de detalhe: o id e o retrato completo que o agente de edicao recebe. */
@@ -171,6 +176,11 @@ export interface StepThought {
   model?: string;
 }
 
+/** O que o agente de perfil (pi) fez no passo alem de pensar: uma ferramenta que terminou, ou o historico resumido. */
+export type StepEvent =
+  | { type: "tool"; tool: string; failed: boolean; at: string }
+  | { type: "compaction"; at: string };
+
 import type { TokenUsage } from "../agent/gateways/structured-completion.gateway";
 
 export interface StepRecord {
@@ -190,8 +200,12 @@ export interface StepRecord {
   timings?: Record<string, number>;
   /** Um por chamada ao modelo que trouxe raciocinio, na ordem em que voltaram. */
   thoughts?: StepThought[];
+  /** As ferramentas que o agente de perfil usou e as compactacoes do historico, na ordem em que aconteceram. */
+  events?: StepEvent[];
   /** A soma dos tokens de todas as chamadas ao modelo do passo. */
   usage?: TokenUsage;
+  /** A resposta em texto do agente de perfil (pi): vira a mensagem do turno quando o pedido fecha. */
+  answer?: string;
 }
 
 /** Uma tarefa ou artefato que o pedido tocou: a relacao que parte do passo (ou do proprio pedido, na voz). */
@@ -334,7 +348,10 @@ export interface RequestStore {
    * ou o modo modelo vai rodar uma ferramenta que grava. A marcada nao e tentada de novo (ADR 0036).
    */
   setMayHaveActed(requestId: string, mayHaveActed: boolean): Promise<void>;
-  /** Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running`. */
+  /**
+   * Cria os passos e enfileira todos os jobs de uma vez; o pedido passa a `running` e a rota `steps` (o modo modelo
+   * entrega o turno ao agente geral por aqui).
+   */
   beginSteps(request: TurnRef, steps: readonly NewStep[], dispatch?: DispatchRecord): Promise<void>;
   /**
    * O servidor responde ele mesmo, sem passo: grava o despacho e encerra o turno como `completed` com a mensagem, numa
@@ -345,14 +362,23 @@ export interface RequestStore {
   markStepRunning(stepId: string): Promise<void>;
   /** Acrescenta ao passo o que o modelo pensou numa chamada. Vale assim que a chamada volta, com o passo em curso. */
   recordThought(stepId: string, thought: StepThought): Promise<void>;
+  /** Uma ferramenta que o agente de perfil terminou de usar, ou uma compactacao do historico, para a aba "Processo". */
+  recordStepEvent(stepId: string, event: StepEvent): Promise<void>;
   /** Soma ao passo os tokens de uma chamada ao modelo. */
   recordUsage(stepId: string, usage: TokenUsage): Promise<void>;
+  /** A resposta em texto de um agente de perfil, para o turno mostrar quando o pedido fechar. */
+  recordStepAnswer(stepId: string, text: string): Promise<void>;
   recordStepSuccess(tx: unknown, input: {
     requestId: string;
     stepId: string;
     entities: readonly NewEntity[];
     timings: Record<string, number>;
   }): Promise<void>;
+  /**
+   * Liga ao passo o que um lote gravou, na transacao do lote (`EntityBatch.afterWrite`), sem encerra-lo: o agente com
+   * ferramentas grava mais de um lote por passo e o passo termina uma vez so, com `recordStepSuccess`.
+   */
+  recordStepEntities(tx: unknown, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void>;
   /** O passo de consulta terminou: resultado guardado, passo concluido e finalizacao enfileirada, juntos. */
   recordQueryResult(input: { requestId: string; stepId: string; result: RequestQueryResult; timings: Record<string, number> }): Promise<void>;
   failStep(input: { requestId: string; stepId: string; errorCode: string; timings?: Record<string, number> }): Promise<void>;

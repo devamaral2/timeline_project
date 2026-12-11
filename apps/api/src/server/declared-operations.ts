@@ -20,12 +20,15 @@ import { deleteRecurrenceOperation } from "../features/delete-recurrence/delete-
 import { deleteTaskOperation } from "../features/delete-task/delete-task.route";
 import { getArtifactOperation } from "../features/get-artifact/get-artifact.route";
 import { getModelOptionsOperation } from "../features/get-model-options/get-model-options.route";
+import { listAgentOptionsOperation } from "../features/list-agent-options/list-agent-options.route";
 import { getClaudeCodeCommandsOperation } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceOperation } from "../features/get-recurrence/get-recurrence.route";
 import { getRequestOperation } from "../features/get-request/get-request.route";
 import { getTaskOperation } from "../features/get-task/get-task.route";
 import { listAgendaTasksOperation } from "../features/list-agenda-tasks/list-agenda-tasks.route";
 import { listAgentFileBackupsOperation } from "../features/list-agent-file-backups/list-agent-file-backups.route";
+import { getWhatsAppBridgeOperation } from "../features/get-whatsapp-bridge/get-whatsapp-bridge.route";
+import { restartWhatsAppPairingOperation } from "../features/restart-whatsapp-pairing/restart-whatsapp-pairing.route";
 import { listAgentFilesOperation } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsOperation } from "../features/list-artifacts/list-artifacts.route";
 import { listProjectsOperation } from "../features/list-projects/list-projects.route";
@@ -103,6 +106,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   getRecurrenceOperation,
   updateRecurrenceOperation,
   deleteRecurrenceOperation,
+  listAgentOptionsOperation,
   getModelOptionsOperation,
   getClaudeCodeCommandsOperation,
   listRequestsOperation,
@@ -126,6 +130,8 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listAgentFileBackupsOperation,
   restoreAgentFileOperation,
   requestAgentFileEditOperation,
+  getWhatsAppBridgeOperation,
+  restartWhatsAppPairingOperation,
 ];
 
 /**

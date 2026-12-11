@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGENT_PROFILE_NAMES } from "./agent/agent-profile-names";
 import { acceptsSituation } from "./tasks/agent-status-groups";
 
 /**
@@ -231,7 +232,7 @@ export const artifactTaskLinkSchema = z.object({
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
 }).strict();
 
-const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
+const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code", "opencode_go"]);
 const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
 
 const artifactBase = {
@@ -350,11 +351,23 @@ export const scheduleSchema = z.object({
   timeZone: z.string().max(100),
 }).strict();
 
-/** `POST /api/requests/scheduled`. A instrucao tem o teto do texto de um pedido ao assistente. */
+/** Os perfis de agente (`AgentProfileName`). */
+export const agentProfileSchema = z.enum(AGENT_PROFILE_NAMES);
+
+/** `GET /api/requests/agents` (`AgentOptionsDto`). */
+export const agentOptionsSchema = z.object({
+  agents: z.array(z.object({ name: agentProfileSchema, label: z.string().min(1) }).strict()),
+}).strict();
+
+/**
+ * `POST /api/requests/scheduled`. A instrucao tem o teto do texto de um pedido ao assistente. `agent` e o perfil que
+ * executa a tarefa direto, sem o roteador (ADR 0038); ausente, vale o despacho de sempre.
+ */
 export const createScheduledTaskInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(4000),
   projectId: z.string().min(1).max(128).optional(),
+  agent: agentProfileSchema.optional(),
   schedule: scheduleSchema,
 }).strict();
 
@@ -372,6 +385,7 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   model: modelSelectionSchema.optional(),
   hermes: z.literal(true).optional(),
+  agent: agentProfileSchema.optional(),
   local: z.literal(true).optional(),
   schedule: scheduleSchema.optional(),
   attempt: z.number().int().min(1).optional(),
@@ -439,6 +453,8 @@ export const taskSchema = z.object({
 export const scheduledTaskSchema = z.object({
   ...taskCardShape,
   schedule: scheduleSchema,
+  /** O perfil de agente que executa a tarefa direto; ausente, a execucao passa pelo roteador. */
+  agent: agentProfileSchema.optional(),
   nextRunAt: z.string().optional(),
   runs: z.array(z.object({
     id: z.string(), status: agentTaskStatusSchema, attempt: z.number().int().min(1),
@@ -749,6 +765,7 @@ const requestTurnSchema = z.object({
   finishedAt: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  agent: agentProfileSchema.optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -770,6 +787,7 @@ export const requestSchema = z.object({
   text: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  agent: agentProfileSchema.optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -784,6 +802,7 @@ export const requestSchema = z.object({
 
 export const contractSchemas = {
   modelOptions: modelOptionsSchema,
+  agentOptions: agentOptionsSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,
   projectInfo: projectInfoSchema,

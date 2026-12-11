@@ -84,6 +84,21 @@ describe("SqliteRequestStore", () => {
     expect(other.created).toBe(true);
   });
 
+  test("um passo de perfil grava o perfil no pedido quando nasce, e um passo dos agentes de uma chamada so nao grava nada", async () => {
+    const { requestId } = await start();
+    const dataOf = async () => (await rows<{ data: Record<string, unknown> }>("SELECT data FROM tasks WHERE id = $1", [requestId]))[0]?.data;
+
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "many" }]);
+    expect((await dataOf())?.stepAgent ?? null).toBeNull();
+
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "entidades", expected: "many" }]);
+    expect(await dataOf()).toMatchObject({ stepAgent: "entidades" });
+
+    // O proximo turno sem perfil limpa o perfil do anterior.
+    await store.beginSteps({ id: requestId }, [{ id: newOrderedId(), agent: "task-create", expected: "many" }]);
+    expect((await dataOf())?.stepAgent ?? null).toBeNull();
+  });
+
   test("os passos sao tarefas `step` ligados ao pedido por `step`, com o insumo numa entrada e um job por passo", async () => {
     const { requestId } = await start();
     const [first, second] = [newOrderedId(), newOrderedId()];
@@ -125,6 +140,22 @@ describe("SqliteRequestStore", () => {
     ]);
     expect(steps[0]?.input).toBeUndefined();
     expect(steps[1]?.input).toEqual({ candidates: [{ kind: "task", id: "e1", name: "Pagar o aluguel" }] });
+  });
+
+  test("o uso do passo soma os tokens e o custo que o agente informou, e sem custo o passo nao tem custo", async () => {
+    const { requestId } = await start();
+    const [withCost, withoutCost] = [newOrderedId(), newOrderedId()];
+    await store.beginSteps({ id: requestId }, [
+      { id: withCost, agent: "geral", expected: "many" }, { id: withoutCost, agent: "entidades", expected: "many" },
+    ]);
+    await store.recordUsage(withCost, { input: 100, output: 20, costUsd: 0.0123 });
+    await store.recordUsage(withCost, { input: 50, output: 5, costUsd: 0.002 });
+    await store.recordUsage(withoutCost, { input: 10, output: 1 });
+
+    const steps = await store.steps({ id: requestId });
+
+    expect(steps.find((step) => step.id === withCost)?.usage).toEqual({ input: 150, output: 25, costUsd: 0.0143 });
+    expect(steps.find((step) => step.id === withoutCost)?.usage).toEqual({ input: 10, output: 1 });
   });
 
   test("as entradas de um passo ficam na ordem em que foram acrescentadas e nao mexem na revisao da tarefa", async () => {

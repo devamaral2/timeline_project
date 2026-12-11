@@ -5,6 +5,7 @@ import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
 import type { ThemeChoice } from "./theme-choice";
+import { WhatsAppBridgeSetting } from "./whatsapp-bridge-setting";
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Claro", icon: Sun },
@@ -33,6 +34,7 @@ export function SettingsView({ theme, onThemeChange, onSignedOut }: { theme: The
         ))}
       </fieldset>
       {user && !user.readOnly ? <ShareLinkSetting /> : null}
+      {user && !user.readOnly ? <WhatsAppBridgeSetting /> : null}
       {user && (
         <button type="button" onClick={() => void handleSignOut()}>
           <LogOut aria-hidden />

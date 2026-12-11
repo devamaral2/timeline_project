@@ -185,6 +185,8 @@ data class AgentRequest(
     val skipReview: Boolean = true,
     /** Só na conversa (`chat`): "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` e [skipReview] fica desligado. */
     val bookmarked: Boolean = false,
+    /** O perfil de agente que atendeu o pedido; nos turnos de uma conversa, o do último (spec #321). Nulo sem perfil. */
+    val agent: String? = null,
 ) {
     /**
      * A escolha da conversa para os próximos turnos: Revisada ([TaskSituation.Reviewed], o padrão), Guardada ([TaskSituation.Bookmarked]) ou os
@@ -219,6 +221,8 @@ data class RequestTurn(
     val trace: AgentTrace? = null,
     /** Quem respondeu o turno; nulo quando nenhum modelo respondeu ou o turno ainda não tem destino. */
     val answeredBy: TurnResponder? = null,
+    /** O perfil de agente que atendeu o turno (spec #321), como texto para um perfil novo não derrubar a leitura; nulo sem perfil. */
+    val agent: String? = null,
 )
 
 /** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */

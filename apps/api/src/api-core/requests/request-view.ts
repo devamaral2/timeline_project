@@ -1,8 +1,9 @@
-import type { AgentTraceDto, AgentTraceStatus, ArtifactType, RequestDto, RequestStepDto, TurnResponderDto } from "@repo/contracts";
+import type { AgentProfileName, AgentTraceDto, AgentTraceStatus, ArtifactType, RequestDto, RequestStepDto, TurnResponderDto } from "@repo/contracts";
 import { isChatKind, isOpenAgentStatus } from "../../domain/agent-status";
 import { isModelProvider } from "../dto/task.dto";
 import { stepLabel, uiConfig } from "./request-config";
 import type { RequestEntityRecord, RequestRecord, StepRecord, StepStatus } from "./request-store";
+import { profileOf } from "./request-steps";
 import { toRequestTrace } from "./request-trace";
 
 const TRACE_STEP_STATUS: Record<AgentTraceStatus, StepStatus> = {
@@ -60,6 +61,11 @@ export function answeredBy(record: RequestRecord, steps: readonly StepRecord[]):
   return { provider: "openrouter", ...(model ? { model } : {}) };
 }
 
+/** O perfil de agente que atendeu o turno: o do passo que um perfil executou. */
+export function agentOf(steps: readonly Pick<StepRecord, "agent">[]): AgentProfileName | undefined {
+  return steps.flatMap((step) => profileOf(step.agent) ?? []).at(-1);
+}
+
 /**
  * O que o cliente mostra de um pedido: a caixa com os passos, toda com texto predefinido, o que foi tocado e a
  * resposta. O contrato e compartilhado. `withTrace: false` deixa o rastro de fora (a lista de pedidos).
@@ -82,6 +88,7 @@ export function toRequestDto(
       ...(step.errorCode ? { errorCode: step.errorCode } : {}),
       ...(step.result ? { result: step.result } : {}),
     }));
+  const agent = agentOf(steps);
   const current = open ? stepDtos.filter((step) => step.status === "running").at(-1)?.label : undefined;
   return {
     id: request.id,
@@ -106,6 +113,7 @@ export function toRequestDto(
       linkedTo: entity.links
         .map((link) => (link.from.id === entity.id ? link.to : link.from)),
     })),
+    ...(agent ? { agent } : {}),
     ...(message ? { message } : {}),
     ...(request.errorCode ? { errorCode: request.errorCode } : {}),
     ...(current ? { progress: current } : {}),

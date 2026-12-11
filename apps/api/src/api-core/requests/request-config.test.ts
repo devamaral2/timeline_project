@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import {
   dispatchConfig, loadAgentDefinition, parseAgentMarkdown, renderAgentPrompt, stepLabel, uiConfig,
 } from "./request-config";
-import { DISPATCH_ROUTES, LEGACY_STEP_AGENTS, STEP_AGENTS } from "./request-steps";
+import { DISPATCH_ROUTES, LEGACY_STEP_AGENTS, PROFILE_STEP_AGENTS, STEP_AGENTS } from "./request-steps";
 
 const valid = `---
 name: demo
@@ -67,8 +67,8 @@ describe("agentes em .md", () => {
 });
 
 describe("parametros do JEV e textos predefinidos em .json", () => {
-  test("o despacho tem so perguntas de sim ou nao, uma por destino: quatro e as duas da propria conversa", () => {
-    expect(Object.keys(dispatchConfig.questions)).toEqual(["query", "write", "config", "schedule", "conversation_project", "conversation_review"]);
+  test("o despacho tem so perguntas de sim ou nao, uma por destino: quatro, a das refeicoes e as duas da propria conversa", () => {
+    expect(Object.keys(dispatchConfig.questions)).toEqual(["query", "write", "config", "schedule", "meal", "conversation_project", "conversation_review"]);
     expect(Object.keys(dispatchConfig.questions).sort()).toEqual([...DISPATCH_ROUTES].sort());
     for (const [name, question] of Object.entries(dispatchConfig.questions)) {
       expect(Object.keys(question.criteria), name).toEqual(["yes", "no"]);
@@ -77,8 +77,8 @@ describe("parametros do JEV e textos predefinidos em .json", () => {
   });
 
   test("todo agente tem rotulo predefinido, e os que sairam tambem, para os pedidos antigos", () => {
-    for (const agent of [...STEP_AGENTS, ...LEGACY_STEP_AGENTS]) expect(uiConfig.steps[agent]).toBeTruthy();
+    for (const agent of [...STEP_AGENTS, ...PROFILE_STEP_AGENTS, ...LEGACY_STEP_AGENTS]) expect(uiConfig.steps[agent]).toBeTruthy();
     expect(stepLabel("entity")).toBe("Criando e atualizando registros");
-    expect(Object.keys(uiConfig.steps).sort()).toEqual([...STEP_AGENTS, ...LEGACY_STEP_AGENTS].sort());
+    expect(Object.keys(uiConfig.steps).sort()).toEqual([...STEP_AGENTS, ...PROFILE_STEP_AGENTS, ...LEGACY_STEP_AGENTS].sort());
   });
 });

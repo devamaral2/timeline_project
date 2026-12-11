@@ -10,7 +10,7 @@ import { stepLabel } from "../request-config";
 import { REQUEST_JOBS } from "../request-steps";
 import type {
   DispatchRecord, EntitySummary, LinkRecord, NewEntity, NewRequest, NewStep, RequestEntityRecord,
-  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepRecord, StepThought, PriorTurn, TurnRef,
+  RequestOutcome, RequestRecord, RequestStore, RequestTurn, StepEvent, StepRecord, StepThought, PriorTurn, TurnRef,
 } from "../request-store";
 
 /**
@@ -187,6 +187,8 @@ export class InMemoryRequestStore implements RequestStore {
     if (!request || !isOpenAgentStatus(request.status)) return;
     this.insertSteps(requestId, steps);
     if (dispatch) request.dispatch = dispatch;
+    // O modo modelo entrega o turno ao agente geral: dai em diante o turno anda por passos.
+    request.route = "steps";
     request.status = "running";
   }
 
@@ -232,9 +234,24 @@ export class InMemoryRequestStore implements RequestStore {
     if (step) step.thoughts = [...(step.thoughts ?? []), thought];
   }
 
+  async recordStepEvent(stepId: string, event: StepEvent): Promise<void> {
+    const step = this.stepRecords.find((candidate) => candidate.id === stepId);
+    if (step) step.events = [...(step.events ?? []), event];
+  }
+
+  async recordStepAnswer(stepId: string, text: string): Promise<void> {
+    const step = this.stepRecords.find((candidate) => candidate.id === stepId);
+    if (step) step.answer = text;
+  }
+
   async recordUsage(stepId: string, usage: TokenUsage): Promise<void> {
     const step = this.stepRecords.find((candidate) => candidate.id === stepId);
-    if (step) step.usage = { input: (step.usage?.input ?? 0) + usage.input, output: (step.usage?.output ?? 0) + usage.output };
+    if (!step) return;
+    const costUsd = (step.usage?.costUsd ?? 0) + (usage.costUsd ?? 0);
+    step.usage = {
+      input: (step.usage?.input ?? 0) + usage.input, output: (step.usage?.output ?? 0) + usage.output,
+      ...(costUsd > 0 ? { costUsd } : {}),
+    };
   }
 
   async recordStepSuccess(_tx: unknown, input: {
@@ -243,6 +260,11 @@ export class InMemoryRequestStore implements RequestStore {
     if (!this.closeStep(input.stepId, "completed", input.timings)) throw new Error("Step is no longer open");
     for (const entity of input.entities) this.touched.push({ ...entity, requestId: input.requestId, stepId: input.stepId });
     this.jobs.push({ kind: REQUEST_JOBS.finalize, requestId: input.requestId, stepId: input.stepId });
+  }
+
+  async recordStepEntities(_tx: unknown, input: { requestId: string; stepId: string; entities: readonly NewEntity[] }): Promise<void> {
+    if (!isInProgressAgentStatus(this.stepOf(input.stepId).status)) throw new Error("Step is no longer open");
+    for (const entity of input.entities) this.touched.push({ ...entity, requestId: input.requestId, stepId: input.stepId });
   }
 
   async recordQueryResult(input: {

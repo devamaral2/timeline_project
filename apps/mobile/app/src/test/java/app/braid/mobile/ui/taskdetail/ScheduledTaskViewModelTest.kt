@@ -8,6 +8,7 @@ import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.agentProfileLabel
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
@@ -128,6 +129,18 @@ class ScheduledTaskViewModelTest {
             )
             assertFalse(content.busy)
             assertNull(content.problem)
+        }
+
+    @Test
+    fun `the chosen agent is shown by its label, and a task without one shows none`() =
+        runTest {
+            serve("scheduled-task-agent")
+            val chosen = newViewModel().loaded()
+            assertEquals("email", chosen.agent)
+            assertEquals("E-mail e treinos", chosen.agent?.let(::agentProfileLabel))
+
+            serve()
+            assertNull(newViewModel().loaded().agent)
         }
 
     @Test

@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { RequestDto, Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { requestSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
 import { expect, vi } from "vitest";
+import { openRouterStream } from "../infrastructure/pi/testing/openrouter-stream";
+import type { PiHooks } from "../server/request-workers";
 import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
 import { createApiTestApp, type ApiTestApp } from "./create-api-test-app";
 
@@ -43,12 +45,26 @@ export type ScheduledApi = Awaited<ReturnType<typeof startScheduledApi>>;
  * da IA; sem ele, o pedido que chega ao Hermes falha com o aviso de desligado. `mcpOwner` e o `MCP_OWNER_USER_ID`, vazio
  * por padrao para o teste nao herdar o do ambiente.
  */
-export async function startScheduledApi(options: { clock?: () => Date; hermes?: boolean; mcpOwner?: string } = {}) {
+export async function startScheduledApi(
+  options: {
+    clock?: () => Date; hermes?: boolean; mcpOwner?: string;
+    /** Liga os agentes pi (`AGENT_RUNTIME=pi`) com os ganchos de teste: o provedor roteirizado e, se preciso, um perfil com outros tetos. */
+    pi?: PiHooks;
+    /** O runtime dos agentes; sem valor, `pi` com os ganchos do pi e `hermes` sem eles (a producao ate o ticket #334). */
+    runtime?: "pi" | "hermes";
+    /** Os jobs da fila: a validade do lease, em ms (`AI_JOBS_LEASE_MS`). */
+    leaseMs?: number;
+    /** O dono das integracoes (`AGENT_OWNER_USER_ID`): so ele usa os perfis e as ferramentas de e-mail e de WhatsApp. Vazio por padrao. */
+    agentOwner?: string;
+  } = {},
+) {
   /**
    * O que a IA simulada responde: o destino que o JEV escolhe, o que o agente de escrita devolve e como acaba a execucao
    * entregue ao Hermes.
    */
-  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown>; hermes: HermesEnd } = {
+  const ai: { route: "write" | "schedule" | "none"; entity: Record<string, unknown>; hermes: HermesEnd; jevCalls: number } = {
+    /** Quantas vezes o JEV de entrada foi consultado. */
+    jevCalls: 0,
     route: "write",
     entity: { ...NOTHING, tasks: [{ ...NEW_TASK, name: "Pagar o aluguel" }] },
     hermes: "failed",
@@ -68,6 +84,7 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
     if (url.hostname === "hermes.simulado") return simulatedHermes(url.pathname);
     const body = JSON.parse(String(init?.body ?? "{}")) as { questions?: Record<string, unknown> };
     if (body.questions) {
+      ai.jevCalls += 1;
       const answers = Object.fromEntries(Object.keys(body.questions).map((name) => {
         const choice = name === ai.route ? "yes" : "no";
         return [name, { type: "choice", choice, confidence: 0.99, probabilities: { [choice]: 0.99 } }];
@@ -75,7 +92,8 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
       return Response.json({ model: "jev-simulado", answers });
     }
     if (url.hostname === "openrouter.ai") {
-      return Response.json({ choices: [{ message: { content: JSON.stringify(ai.entity) } }] });
+      // O pi chama o OpenRouter em stream (SSE), nao em uma resposta so.
+      return openRouterStream(JSON.stringify(ai.entity));
     }
     throw new Error(`Chamada de rede nao simulada: ${url.hostname}`);
   }
@@ -96,7 +114,12 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
     OPENROUTER_MODEL: "simulado/modelo",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
+    OPENCODE_GO_API_KEY: "",
     MCP_OWNER_USER_ID: options.mcpOwner ?? "",
+    AGENT_OWNER_USER_ID: options.agentOwner ?? "",
+    // Explicito nos dois casos: outra API do mesmo processo de teste pode ter deixado o outro valor no ambiente.
+    AGENT_RUNTIME: options.runtime ?? (options.pi ? "pi" : "hermes"),
+    ...(options.leaseMs ? { AI_JOBS_LEASE_MS: String(options.leaseMs) } : {}),
   }, options);
   let app = await start();
 
@@ -174,6 +197,14 @@ export async function startScheduledApi(options: { clock?: () => Date; hermes?: 
     tracked,
     drain,
     pass,
+    /** Os pedidos como a API os recebe, sem passar pela rota (que consulta a lista de modelos pela rede). */
+    get operations() {
+      return app.runtime.requestOperations;
+    },
+    /** A fila unica da API em uso (muda quando o servidor reinicia). */
+    get jobs() {
+      return app.runtime.jobs;
+    },
     /** Leitura e escrita direta no banco, para o que a API nao mostra. */
     query: ctx.query,
     /** A nova tentativa que a tarefa agendada espera; `null` quando nao espera nenhuma. */

@@ -9,6 +9,9 @@ date: 2026-11-16
 > entrada passou a responder três perguntas de sim ou não, e o Hermes é também o destino de toda tarefa de agente, não
 > só o fallback.
 
+> Substituída na virada pela [ADR 0038](./0038-agentes-pi-no-lugar-do-openrouter-e-do-hermes.md): o destino de toda
+> tarefa de agente passa a ser o perfil `geral` do pi (com `AGENT_RUNTIME=pi`); com `hermes` o que está abaixo segue valendo.
+
 Substitui o "fallback que orquestra" da ADR 003 (`.agents/docs/ai-dialog/adr-003-rota-por-processo.md`) e muda o
 item 3 da ADR 004 (`.agents/docs/ai-dialog/adr-004-hermes-automacoes.md`): o Hermes deixa de receber só automações e
 passa a atender também todo pedido do chat que o roteador não encaminha a um agente da agenda.

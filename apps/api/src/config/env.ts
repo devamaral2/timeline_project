@@ -12,6 +12,9 @@ const serverSchema = z.object({
   AUTH_INTERNAL_SERVICE_KEY: z.string().min(32).optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   JEV_API_KEY: z.string().min(1).optional(),
+  // Busca na internet dos agentes pi (`web_search`, `fetch_page`; ADR 0038): a chave do Tavily. Sem ela a busca fica
+  // indisponivel e o agente le o motivo; nada mais deixa de funcionar.
+  TAVILY_API_KEY: z.string().min(1).optional(),
   OPENROUTER_MODEL: z.string().min(1).optional(),
   // Modelo dos agentes de entidade (ADR 003), em chamadas estruturadas. Sem valor, cai no OPENROUTER_MODEL.
   OPENROUTER_PROCESS_MODEL: z.string().min(1).optional(),
@@ -33,6 +36,8 @@ const serverSchema = z.object({
   // usa a `OPENROUTER_API_KEY` de cima); sem nenhuma, as rotas do modo respondem 404.
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   OPENAI_API_KEY: z.string().min(1).optional(),
+  // OpenCode Go (ADR 0038): liga o provedor `opencode_go`; no pi o provedor se chama `opencode-go`.
+  OPENCODE_GO_API_KEY: z.string().min(1).optional(),
   // O MCP da agenda (apps/mcp), pelo qual o modelo le, cria e edita as entidades do dono. Sem o token, o modelo so
   // conversa. Sem a URL, vale a porta local do MCP (`MCP_PORT`).
   MCP_URL: z.string().url().optional(),
@@ -52,6 +57,22 @@ const serverSchema = z.object({
   // `~/Documents/projects` quando existe, senao a pasta pessoal).
   BRAID_CLAUDE_EXECUTABLE: z.string().min(1).default("claude"),
   BRAID_CLAUDE_CWD: z.string().min(1).optional(),
+  // Quem atende os pedidos de chat (spec #321, ADR 0038): `pi` roda os agentes de perfil numa sessao do pi; `hermes` e o
+  // caminho de antes. Sem valor: `pi` so com `NODE_ENV=development` (o `pnpm dev` e as worktrees) e `hermes` no resto (producao e testes), ate a virada.
+  AGENT_RUNTIME: z.enum(["pi", "hermes"]).optional(),
+  // O dono das integracoes (e-mail, WhatsApp): so ele ve e pareia a ponte do WhatsApp e recebe o aviso da queda (ADR 0038).
+  AGENT_OWNER_USER_ID: z.string().min(1).optional(),
+  // O Gmail do dono, so de leitura (escopo `gmail.readonly`), para o perfil `email` (ADR 0038): o cliente OAuth e o token
+  // de longa duracao vem do 1Password. Sem os tres, as ferramentas de e-mail dizem que a caixa nao esta ligada.
+  GMAIL_CLIENT_ID: z.string().min(1).optional(),
+  GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
+  GMAIL_REFRESH_TOKEN: z.string().min(1).optional(),
+  // A ponte do WhatsApp (ADR 0038): uma conexao Baileys so de leitura, dentro da API, uma por ambiente. Desligada por
+  // padrao. Cada banco pareado e outro aparelho conectado ao WhatsApp do dono: ligue so no ambiente que precisa.
+  // Sem diferenciar maiusculas; um valor que nao e nenhum dos dois desliga, em vez de impedir a API de subir.
+  WHATSAPP_BRIDGE: z.preprocess((value) => (typeof value === "string" ? value.trim().toLowerCase() : value), z.enum(["off", "on"]).catch("off")).default("off"),
+  // Quantos dias o texto das mensagens recebidas fica guardado (1 a 30).
+  WHATSAPP_RETENTION_DAYS: z.coerce.number().int().min(1).max(30).catch(7).default(7),
   NODE_ENV: z.string().optional(),
 });
 
@@ -82,6 +103,7 @@ export function getServerEnv(
     AUTH_INTERNAL_SERVICE_KEY: read("AUTH_INTERNAL_SERVICE_KEY"),
     OPENROUTER_API_KEY: read("OPENROUTER_API_KEY"),
     JEV_API_KEY: read("JEV_API_KEY"),
+    TAVILY_API_KEY: read("TAVILY_API_KEY"),
     OPENROUTER_MODEL: read("OPENROUTER_MODEL"),
     OPENROUTER_PROCESS_MODEL: read("OPENROUTER_PROCESS_MODEL"),
     OPENROUTER_PROCESS_REASONING: read("OPENROUTER_PROCESS_REASONING"),
@@ -94,6 +116,7 @@ export function getServerEnv(
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
+    OPENCODE_GO_API_KEY: read("OPENCODE_GO_API_KEY"),
     MCP_URL: read("MCP_URL") ?? localMcpUrl(mcpPort),
     // `off` desliga a linha do MCP (o pedido volta ao MCP do `config.yaml` do Hermes) sem novo deploy.
     HERMES_MCP_URL: explicitHermesMcpUrl === HERMES_MCP_OFF ? undefined : explicitHermesMcpUrl ?? (productionHermes
@@ -104,8 +127,20 @@ export function getServerEnv(
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
+    AGENT_RUNTIME: read("AGENT_RUNTIME"),
+    AGENT_OWNER_USER_ID: read("AGENT_OWNER_USER_ID"),
+    GMAIL_CLIENT_ID: read("GMAIL_CLIENT_ID"),
+    GMAIL_CLIENT_SECRET: read("GMAIL_CLIENT_SECRET"),
+    GMAIL_REFRESH_TOKEN: read("GMAIL_REFRESH_TOKEN"),
+    WHATSAPP_BRIDGE: read("WHATSAPP_BRIDGE"),
+    WHATSAPP_RETENTION_DAYS: read("WHATSAPP_RETENTION_DAYS"),
     NODE_ENV: read("NODE_ENV"),
   });
+}
+
+/** O runtime dos agentes neste ambiente: o escolhido, ou o padrao de cada ambiente (`pi` so no desenvolvimento). */
+export function agentRuntimeOf(env: Pick<ServerEnv, "AGENT_RUNTIME" | "NODE_ENV">): "pi" | "hermes" {
+  return env.AGENT_RUNTIME ?? (env.NODE_ENV === "development" ? "pi" : "hermes");
 }
 
 /** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (`MCP_PORT`): a primeira da faixa 3900-3999. */

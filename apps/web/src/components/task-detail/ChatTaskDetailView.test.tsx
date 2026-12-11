@@ -157,6 +157,27 @@ test("informacoes: a linha Modelos com a marca do provedor e o nome do modelo, p
   expect(within(info).getByText("#treino")).toBeInTheDocument();
 });
 
+test("informacoes: a linha Agentes diz o rotulo de cada perfil que atendeu, uma vez, e le o turno antigo da rota hermes como Hermes", async () => {
+  view(seed({}, {
+    turns: [
+      turn({ id: "t1", route: "hermes", answeredBy: { provider: "openrouter", hermes: true } }),
+      turn({ id: "t2", agent: "refeicoes" }),
+      turn({ id: "t3", agent: "email" }),
+      turn({ id: "t4", agent: "refeicoes" }),
+      turn({ id: "t5", route: "model" }),
+    ],
+  }));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  const agents = within(info).getByRole("list", { name: "Agentes que responderam" });
+  expect(within(agents).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Hermes", "Refeições", "E-mail e treinos"]);
+});
+
+test("informacoes: sem turno atendido por agente a linha Agentes some", async () => {
+  view(seed({}, { turns: [turn({ id: "t1" })] }));
+  const info = await screen.findByRole("region", { name: "Informações" });
+  expect(within(info).queryByText("Agentes")).not.toBeInTheDocument();
+});
+
 test("o Registro fecha o detalhe com a criacao e a ultima alteracao", async () => {
   view(seed({}, {}));
   const record = await screen.findByRole("region", { name: "Registro" });

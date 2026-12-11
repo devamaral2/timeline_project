@@ -84,9 +84,11 @@ export class SqliteScheduledTasks implements ScheduledTasks {
         ? sql`name = ${edit.name}, description = ${edit.description},
             project_id = ${await resolveProjectId(tx, { userId, projectId: edit.projectId ?? null })},`
         : sql.empty;
+      // A edicao por inteiro substitui tudo: sem `agent`, a tarefa volta ao despacho de sempre (`null` apaga a chave).
+      const data = "name" in edit ? { ...patch, agent: edit.agent ?? null } : patch;
       await tx.execute(sql`
         UPDATE tasks SET ${fields}
-          ${patch ? sql`data = ${jsonMerge(sql.raw("data"), patch)},` : sql.empty}
+          ${data ? sql`data = ${jsonMerge(sql.raw("data"), data)},` : sql.empty}
           ${revived ? sql`status = 'queued', finished_at = NULL,` : sql.empty}
           revision = revision + 1, updated_at = ${NOW}
         WHERE id = ${taskId}`);

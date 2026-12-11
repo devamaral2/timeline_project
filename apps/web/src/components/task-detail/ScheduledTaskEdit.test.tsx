@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule, TaskDto } from "@repo/contracts";
-import { getField, pickDate, setField } from "@/components/edit/edit-test-helpers";
+import { chooseValue, fieldValue, getField, pickDate, setField } from "@/components/edit/edit-test-helpers";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { agentsArea, agentsFixture } from "@/test/fake-api/agents";
 import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 
@@ -126,4 +127,77 @@ describe("a edição da tarefa agendada", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+});
+
+describe("o agente na edição da tarefa agendada", () => {
+  /** A tarefa gravada com (ou sem) perfil, e os perfis que a API lista para quem está logado. */
+  async function openWith(agent: TaskDto["agent"], listed = agentsFixture("owner")) {
+    api = createFakeApi({
+      areas: [tasksArea, scheduledTasksArea, agentsArea(listed)],
+      seed: { tasks: [{ ...finished, ...(agent ? { agent } : {}) }] },
+    });
+    net.authedFetch.mockImplementation(api.authedFetch);
+    await open();
+    await screen.findByRole("combobox", { name: /^Agente/ });
+  }
+
+  it("abre com o agente gravado, e salvar só o nome o mantém", async () => {
+    await openWith("email");
+
+    expect(fieldValue("Agente")).toBe("email");
+    expect(getField("Agente")).toHaveTextContent("E-mail e treinos");
+    setField("Título", "Resumo da tarde");
+    save();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(puts()[0]?.body).toMatchObject({ name: "Resumo da tarde", agent: "email" });
+    expect(stored()?.agent).toBe("email");
+  });
+
+  it("trocar o agente grava o novo", async () => {
+    await openWith("email");
+
+    chooseValue("Agente", "geral");
+    save();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(puts()[0]?.body).toMatchObject({ agent: "geral" });
+    expect(stored()?.agent).toBe("geral");
+  });
+
+  it("\"Escolher pelo pedido\" tira o agente: o corpo vai sem o campo", async () => {
+    await openWith("email");
+
+    chooseValue("Agente", "auto");
+    save();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(puts()[0]?.body).not.toHaveProperty("agent");
+    expect(stored()?.agent).toBeUndefined();
+  });
+
+  it("a tarefa sem agente abre em \"Escolher pelo pedido\" e salva sem o campo", async () => {
+    await openWith(undefined);
+
+    expect(fieldValue("Agente")).toBe("auto");
+    save();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(puts()[0]?.body).not.toHaveProperty("agent");
+  });
+
+  it("com o agente gravado fora da lista da API, o seletor some mas salvar não o apaga", async () => {
+    const withAgent: TaskDto = { ...finished, agent: "email" };
+    api = createFakeApi({ areas: [tasksArea, scheduledTasksArea, agentsArea([])], seed: { tasks: [withAgent] } });
+    net.authedFetch.mockImplementation(api.authedFetch);
+    await open();
+    await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/agents")).toBe(true));
+
+    expect(screen.queryByRole("combobox", { name: /^Agente/ })).not.toBeInTheDocument();
+    setField("Título", "Resumo da tarde");
+    save();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(puts()[0]?.body).toMatchObject({ agent: "email" });
+  });
 });

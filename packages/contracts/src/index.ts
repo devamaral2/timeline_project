@@ -32,5 +32,7 @@ export type * from "./artifacts/types/workout-data";
 export type * from "./recurrences/recurrence-rule";
 export type * from "./recurrences/recurrence.dto";
 export type * from "./agent/agent-trace.dto";
+export * from "./agent/agent-profile-names";
 export type * from "./agent/request.dto";
 export type * from "./agent/model.dto";
+export type * from "./agent/whatsapp-bridge.dto";

@@ -1,5 +1,7 @@
 import type { AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus } from "@repo/contracts";
 import { isCancelledAgentStatus, isFinalAgentStatus, isInterruptedAgentStatus, isSuccessAgentStatus } from "../../domain/agent-status";
+import { agendaToolLabel } from "../../infrastructure/hermes/hermes-tool-labels";
+import { piToolLabel } from "../agents/tool-labels";
 import { dispatchConfig, stepLabel } from "./request-config";
 import { ENTITY_AGENT } from "./request-steps";
 import { askedAt, type DispatchRecord, type RequestEntityRecord, type RequestRecord, type StepRecord } from "./request-store";
@@ -150,13 +152,14 @@ function routingEntry(request: RequestRecord, steps: readonly StepRecord[]): Age
   };
 }
 
-function usageFields(usage: { input: number; output: number } | undefined): AgentTraceField[] {
+function usageFields(usage: { input: number; output: number; costUsd?: number } | undefined): AgentTraceField[] {
   if (!usage || usage.input + usage.output === 0) return [];
   const count = (value: number) => value.toLocaleString("pt-BR");
   return [
     { label: "Tokens de entrada", value: count(usage.input) },
     { label: "Tokens de saída", value: count(usage.output) },
     { label: "Tokens no total", value: count(usage.input + usage.output) },
+    ...(usage.costUsd ? [{ label: "Custo (USD)", value: usage.costUsd.toLocaleString("pt-BR", { maximumFractionDigits: 4 }) }] : []),
   ];
 }
 
@@ -252,6 +255,25 @@ function thoughtEntries(step: StepRecord): AgentTraceEntryDto[] {
   });
 }
 
+/** Cada ferramenta que o agente de perfil usou e cada compactacao do historico, na ordem em que aconteceram. */
+function eventEntries(step: StepRecord): AgentTraceEntryDto[] {
+  return (step.events ?? []).map((event, index) => {
+    const id = `${step.id}-event-${index + 1}`;
+    if (event.type === "compaction") {
+      return {
+        id, kind: "tool", label: "Resumiu o histórico", source: "compaction", status: "done", startedAt: event.at,
+        summary: "A conversa ficou longa; o começo virou um resumo.",
+        raw: { stepId: step.id, at: event.at },
+      } satisfies AgentTraceEntryDto;
+    }
+    return {
+      id, kind: "tool", label: piToolLabel(event.tool) ?? agendaToolLabel(event.tool), source: event.tool, status: event.failed ? "failed" : "done",
+      startedAt: event.at,
+      raw: { stepId: step.id, tool: event.tool, failed: event.failed, at: event.at },
+    } satisfies AgentTraceEntryDto;
+  });
+}
+
 function answerEntry(
   request: RequestRecord,
   entities: readonly RequestEntityRecord[],
@@ -299,7 +321,7 @@ export function toRequestTrace(
   const entries: AgentTraceEntryDto[] = [
     requestEntry(request),
     ...(routing ? [routing] : []),
-    ...steps.flatMap((step) => [stepEntry(step, entities), ...thoughtEntries(step)]),
+    ...steps.flatMap((step) => [stepEntry(step, entities), ...thoughtEntries(step), ...eventEntries(step)]),
     ...(answer ? [answer] : []),
   ];
   const durationMs = elapsed(askedAt(request), request.finishedAt);
@@ -308,8 +330,11 @@ export function toRequestTrace(
   fields.push({ label: "Agentes", value: String(steps.length) });
   fields.push({ label: "Registros", value: String(entities.length) });
   fields.push(...usageFields(steps.reduce(
-    (sum, step) => ({ input: sum.input + (step.usage?.input ?? 0), output: sum.output + (step.usage?.output ?? 0) }),
-    { input: 0, output: 0 },
+    (sum, step) => ({
+      input: sum.input + (step.usage?.input ?? 0), output: sum.output + (step.usage?.output ?? 0),
+      costUsd: sum.costUsd + (step.usage?.costUsd ?? 0),
+    }),
+    { input: 0, output: 0, costUsd: 0 },
   )));
   return {
     route: "steps",

@@ -1,19 +1,18 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
 import type { ClaudeCodeChat } from "../../infrastructure/claude-code/claude-code-agent";
-import type { ModelChat, ModelHistoryMessage, ModelReply } from "../../infrastructure/model-agent/model-agent";
+import type { ModelReply } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
+import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
 import { formatNow, isoNow, TIME_ZONE } from "../agent/time";
-import { conversationNote, SCHEDULED_RUN_NOTE, SCHEDULED_TASK_TOOL } from "./conversation-note";
+import { conversationNote, SCHEDULED_RUN_NOTE } from "./conversation-note";
 import { requestErrorCode } from "./request-errors";
-import type { RequestRecord, RequestStore } from "./request-store";
+import type { RequestStore } from "./request-store";
 import type { RequestProgress } from "./request-view";
 
 const PROGRESS_INTERVAL_MS = 400;
-/** Quantas trocas anteriores da sessao o modelo recebe: o bastante para seguir o assunto sem pagar a conversa toda. */
-const MAX_HISTORY_TURNS = 20;
 
-/** O que o pedido responde quando chega ao modo modelo sem nenhuma chave de provedor neste ambiente. */
+/** O que o pedido responde quando chega ao modo modelo sem o agente geral (ou o Claude Code) neste ambiente. */
 export const MODEL_OFF_MESSAGE = "O modo modelo está desligado neste ambiente.";
 
 /**
@@ -31,20 +30,27 @@ const CLAUDE_CODE_IDENTITY = (model: string) =>
   `Você é o Claude Code da máquina do dono, pela assinatura do Claude, com o modelo ${model === "default" ? "padrão do Claude Code" : model}.`;
 
 /**
- * Entrega a mensagem do pedido ao modelo escolhido (ADR 0019), como o `HermesTurnWorker` faz com o Hermes: enquanto
- * ele trabalha, o rastro vai para o progresso do job; quando termina, a resposta e o rastro viram entradas do pedido.
- * Nenhum provedor guarda a conversa, entao as trocas anteriores da sessao vao junto, so o texto: a pergunta e a
- * resposta de cada pedido, em qualquer modo e com qualquer modelo, porque para quem conversa e uma conversa so.
+ * O modo modelo (ADR 0019): o turno vai ao modelo que a pessoa escolheu. Com `anthropic`, `openai`, `openrouter` ou `opencode_go` ele e
+ * o agente geral (pi, ADR 0038) no provedor, no modelo e no esforco da conversa: o worker so entrega o turno a um passo
+ * `geral`, que a conversa acompanha como qualquer outro passo (a previa do que gravou, o rastro, a sessao do pi). O
+ * Claude Code da assinatura (ADR 0037) continua por aqui, pelo SDK dele: enquanto ele trabalha, o rastro vai para o
+ * progresso do job; quando termina, a resposta e o rastro viram entradas do pedido.
  */
 export class ModelTurnWorker {
+  private readonly clock: () => Date;
+
   constructor(
     private readonly store: RequestStore,
-    /** Ausente sem nenhuma chave de provedor: o pedido falha com o aviso, sem tentar de novo. */
-    private readonly agent?: ModelChat,
-    private readonly clock: () => Date = () => new Date(),
-    /** O Claude Code da assinatura (ADR 0037); ausente fora de desenvolvimento ou sem o `claude` com login. */
-    private readonly claudeCode?: ClaudeCodeChat,
-  ) {}
+    private readonly options: {
+      /** Os agentes de perfil (pi) estao ligados: o modo modelo dos provedores com chave e o agente geral. */
+      general?: boolean;
+      /** O Claude Code da assinatura (ADR 0037); ausente fora de desenvolvimento ou sem o `claude` com login. */
+      claudeCode?: ClaudeCodeChat;
+      clock?: () => Date;
+    } = {},
+  ) {
+    this.clock = options.clock ?? (() => new Date());
+  }
 
   async run(
     requestId: string,
@@ -52,33 +58,28 @@ export class ModelTurnWorker {
   ): Promise<void> {
     const request = await this.store.find(requestId);
     if (request?.route !== "model" || !isTurnAgentStatus(request.status)) return;
+    const selection = request.model;
+    // Os provedores do pi: o turno e do agente geral. Sem ele neste ambiente, ou sem escolha, o pedido termina com o aviso.
+    if (selection && selection.provider !== "claude_code" && this.options.general) {
+      await this.store.beginSteps(request, [{ id: newOrderedId(), agent: "geral", expected: "many" }]);
+      return;
+    }
     // Em `running` o Claude Code ja recebeu a mensagem e pode ter agido: o turno que volta da fila nao se repete.
-    if (request.model?.provider === "claude_code" && request.status === "running") {
+    if (selection?.provider === "claude_code" && request.status === "running") {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "internal", message: CLAUDE_CODE_INTERRUPTED_MESSAGE });
       return;
     }
-    // A execucao agendada ja marcada voltou ao worker (posse vencida): repetir o turno pode refazer o que ele ja
-    // gravou pelo MCP (ADR 0036). Termina interrompida, como no Hermes.
-    if (isScheduledRunKind(request.kind) && request.mayHaveActed) {
-      await this.store.markRunning(request);
-      await this.store.finish(request.id, "interrupted", { turnId: request.turnId, errorCode: "unavailable" });
-      return;
-    }
     await this.store.markStarting(request);
-    const claudeCode = request.model?.provider === "claude_code" ? this.claudeCode : undefined;
-    if (!request.model || (request.model.provider === "claude_code" ? !claudeCode : !this.agent)) {
+    const claudeCode = selection?.provider === "claude_code" ? this.options.claudeCode : undefined;
+    if (!selection || !claudeCode) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "unavailable", message: MODEL_OFF_MESSAGE });
       return;
     }
     // O `claude` roda com as permissoes do dono: o pedido de outra pessoa nao chega a ele, venha de que rota vier.
-    if (claudeCode && request.userId !== claudeCode.owner) {
+    if (request.userId !== claudeCode.owner) {
       await this.store.finish(request.id, "failed", { turnId: request.turnId, errorCode: "forbidden", message: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
       return;
     }
-    const agent = this.agent;
-    const selection = request.model;
-    // O Claude Code guarda a conversa na sessao dele: os turnos seguintes a retomam, sem mandar as trocas de novo.
-    const history = claudeCode ? [] : await this.historyOf(request);
     const now = this.clock();
     await this.store.markRunning(request);
 
@@ -99,34 +100,16 @@ export class ModelTurnWorker {
       ...(isScheduledRunKind(request.kind) ? [SCHEDULED_RUN_NOTE] : []),
     ].join("\n");
     try {
-      let reply: ModelReply;
-      if (claudeCode) {
-        reply = await claudeCode.chat({
-          selection,
-          text: request.prompt,
-          context: `${note}\n${CLAUDE_CODE_IDENTITY(selection.model)}`,
-          ...(request.claudeSessionId ? { resume: request.claudeSessionId } : {}),
-          signal: context.signal,
-          onTrace,
-          onSession: (sessionId) => this.store.setClaudeSession(request.id, sessionId),
-        });
-      } else if (agent) {
-        reply = await agent.chat({
-          selection,
-          text: request.prompt,
-          history,
-          context: note,
-          // Uma rotina nao cria rotinas (ADR 0036): a ferramenta de agendar sai do turno de uma execucao. E o que ela
-          // grava pelo MCP nao fica ligado a ela: marcada antes de agir, ela nao e tentada de novo.
-          ...(isScheduledRunKind(request.kind)
-            ? { withheldTools: [SCHEDULED_TASK_TOOL], onActing: () => this.store.setMayHaveActed(request.id, true) }
-            : {}),
-          signal: context.signal,
-          onTrace,
-        });
-      } else {
-        throw new Error(MODEL_OFF_MESSAGE);
-      }
+      // O Claude Code guarda a conversa na sessao dele: os turnos seguintes a retomam, sem mandar as trocas de novo.
+      const reply: ModelReply = await claudeCode.chat({
+        selection,
+        text: request.prompt,
+        context: `${note}\n${CLAUDE_CODE_IDENTITY(selection.model)}`,
+        ...(request.claudeSessionId ? { resume: request.claudeSessionId } : {}),
+        signal: context.signal,
+        onTrace,
+        onSession: (sessionId) => this.store.setClaudeSession(request.id, sessionId),
+      });
       await writes;
       await this.store.finish(request.id, "completed", { turnId: request.turnId, message: reply.text, trace: reply.trace });
     } catch (error) {
@@ -138,29 +121,5 @@ export class ModelTurnWorker {
       });
       throw error;
     }
-  }
-
-  /**
-   * As trocas que vieram antes deste pedido, so as que tiveram resposta: numa conversa, as dos turnos anteriores da
-   * propria tarefa; num pedido antigo, as da sessao ligada por `follow_up`.
-   */
-  private async historyOf(request: RequestRecord): Promise<ModelHistoryMessage[]> {
-    if (isChatKind(request.kind)) {
-      const priorTurns = await this.store.priorTurns(request, MAX_HISTORY_TURNS);
-      return priorTurns.flatMap((priorTurn): ModelHistoryMessage[] => [
-        { role: "user", text: priorTurn.prompt },
-        { role: "assistant", text: priorTurn.answer },
-      ]);
-    }
-    const sessionId = request.sessionId;
-    if (!sessionId) return [];
-    const turns = await this.store.sessionTurns(request.userId, sessionId, MAX_HISTORY_TURNS + 1);
-    return turns
-      .filter((turn) => turn.id < request.id && turn.prompt && turn.answer)
-      .slice(-MAX_HISTORY_TURNS)
-      .flatMap((turn): ModelHistoryMessage[] => [
-        { role: "user", text: turn.prompt },
-        { role: "assistant", text: turn.answer ?? "" },
-      ]);
   }
 }

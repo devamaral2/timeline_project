@@ -1,5 +1,7 @@
 import type { TokenUsage } from "../../../../api-core/agent/gateways/structured-completion.gateway";
+import { agentProfileSchema } from "@repo/contracts/schemas";
 import type {
+  AgentProfileName,
   AgentRequestKind,
   AgentTraceDto,
   AgentTraceEntryDto,
@@ -18,6 +20,7 @@ import type {
   RequestTarget,
   StepInput,
   StepRecord,
+  StepEvent,
   StepThought,
 } from "../../../../api-core/requests/request-store";
 import { isChatKind } from "../../../../domain/agent-status";
@@ -85,6 +88,9 @@ type RequestData = {
   sessionId?: string;
   /** So na execucao agendada (ADR 0036). */
   mayHaveActed?: boolean;
+  /** So na execucao agendada (ADR 0038): a tarefa agendada dona da sessao do pi e o perfil que a executa direto. */
+  scheduledTaskId?: string;
+  agent?: AgentProfileName;
   /** So na conversa com o Claude Code da assinatura (ADR 0037): a sessao dele, que o turno seguinte retoma. */
   claudeSessionId?: string;
 };
@@ -173,6 +179,8 @@ export function toRequestRecord(row: RequestRow, allEntries: readonly EntryRow[]
     ...(data.target ? { target: data.target } : {}),
     ...(data.forceFallback ? { forceFallback: true } : {}),
     ...(data.mayHaveActed ? { mayHaveActed: true } : {}),
+    ...(typeof rowData.scheduledTaskId === "string" ? { scheduledTaskId: rowData.scheduledTaskId } : {}),
+    ...(agentProfileSchema.safeParse(rowData.agent).success ? { profile: rowData.agent as AgentProfileName } : {}),
     ...(row.sessionId ? { sessionId: row.sessionId } : {}),
     ...(data.model ? { model: data.model } : {}),
     createdAt: row.createdAt,
@@ -196,11 +204,24 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
   const thoughts = entries.filter((entry) => entry.kind === "thought").map((entry): StepThought => ({
     text: entry.content ?? "", at: String(entry.data.at ?? ""), ...(entry.data.model ? { model: String(entry.data.model) } : {}),
   }));
+  const events = entries.flatMap((entry): StepEvent[] => {
+    if (entry.kind !== "trace") return [];
+    const at = String(entry.data.at ?? "");
+    if (entry.data.stage === "tool") return [{ type: "tool", tool: String(entry.data.tool ?? ""), failed: entry.data.failed === true, at }];
+    if (entry.data.stage === "compaction") return [{ type: "compaction", at }];
+    return [];
+  });
   const usages = entries.filter((entry) => entry.kind === "trace" && entry.data.stage === "usage");
+  const costUsd = usages.reduce((sum, entry) => sum + Number(entry.data.costUsd ?? 0), 0);
   const usage: TokenUsage | undefined = usages.length > 0
-    ? { input: usages.reduce((sum, entry) => sum + Number(entry.data.input ?? 0), 0), output: usages.reduce((sum, entry) => sum + Number(entry.data.output ?? 0), 0) }
+    ? {
+      input: usages.reduce((sum, entry) => sum + Number(entry.data.input ?? 0), 0),
+      output: usages.reduce((sum, entry) => sum + Number(entry.data.output ?? 0), 0),
+      ...(costUsd > 0 ? { costUsd: Math.round(costUsd * 1e8) / 1e8 } : {}),
+    }
     : undefined;
   const timings = entries.filter((entry) => entry.kind === "trace" && entry.data.timings).at(-1)?.data.timings as Record<string, number> | undefined;
+  const answer = entries.filter((entry) => entry.kind === "message" && entry.role === "agent").at(-1)?.content ?? undefined;
   const query = entries.find((entry) => entry.kind === "result" && entry.data.type === "query")?.data as
     | (RequestQueryResult & { type?: string })
     | undefined;
@@ -218,6 +239,8 @@ export function toStepRecord(requestId: string, row: StepRow, entries: readonly 
     ...(row.finishedAt ? { finishedAt: row.finishedAt } : {}),
     ...(timings ? { timings } : {}),
     ...(thoughts.length > 0 ? { thoughts } : {}),
+    ...(events.length > 0 ? { events } : {}),
     ...(usage ? { usage } : {}),
+    ...(answer ? { answer } : {}),
   };
 }

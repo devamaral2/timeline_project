@@ -3,6 +3,7 @@
  * preencher e `@repo/timeline`, para o servidor e os clientes chegarem aos mesmos instantes.
  */
 
+import type { AgentProfileName } from "../agent/agent-profile-names";
 import type { TaskCardDto } from "./task.dto";
 import type { AgentTaskStatus } from "./task-types";
 
@@ -43,6 +44,11 @@ export interface CreateScheduledTaskInput {
   description: string;
   /** Sem ele, a tarefa fica em `diario`. */
   projectId?: string;
+  /**
+   * O perfil de agente que executa a tarefa direto, sem o roteador (ADR 0038). Ausente, a execucao segue o despacho de
+   * sempre. Na edicao por inteiro, ausente apaga o que estava gravado.
+   */
+  agent?: AgentProfileName;
   schedule: Schedule;
 }
 
@@ -71,6 +77,8 @@ export interface ScheduledRunDto {
 /** `GET /api/requests/scheduled/:taskId`: a tarefa agendada com o agendamento, o proximo instante e o historico. */
 export interface ScheduledTaskDto extends TaskCardDto {
   schedule: Schedule;
+  /** O perfil de agente que a executa direto; ausente quando a execucao passa pelo roteador. */
+  agent?: AgentProfileName;
   /** O proximo instante devido (ISO 8601); ausente quando nao ha mais vez nenhuma. */
   nextRunAt?: string;
   /** As 50 execucoes mais recentes, da mais nova para a mais antiga. */

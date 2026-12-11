@@ -7,8 +7,9 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getAgentOptions, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
+import { getWhatsAppBridge, restartWhatsAppPairing, whatsappRoutes } from "./whatsapp";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { createScheduledTask, deleteScheduledTask, getScheduledTask, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 
@@ -42,6 +43,7 @@ const declaredRoutes: string[] = [
   ...Object.values(requestsRoutes),
   ...Object.values(scheduledTasksRoutes),
   ...Object.values(transcriptionRoutes),
+  ...Object.values(whatsappRoutes),
 ];
 
 /**
@@ -173,6 +175,7 @@ const cases: Case[] = [
     startEditRequest: () => startEditRequest(anyBody()),
     sendHermesMessage: () => sendHermesMessage(anyBody()),
     sendModelMessage: () => sendModelMessage(anyBody()),
+    getAgentOptions: () => getAgentOptions(),
     getModelOptions: () => getModelOptions(),
     getClaudeCommands: () => getClaudeCommands(),
     startVoiceRequest: () => startVoiceRequest(anyBody()),
@@ -190,6 +193,10 @@ const cases: Case[] = [
   }),
   ...casesOf("transcrição", transcriptionRoutes, {
     requestTranscription: () => requestTranscription("https://youtu.be/dQw4w9WgXcQ"),
+  }),
+  ...casesOf("ponte do WhatsApp", whatsappRoutes, {
+    getWhatsAppBridge: () => getWhatsAppBridge(),
+    restartWhatsAppPairing: () => restartWhatsAppPairing(),
   }),
   ...casesOf("arquivos do agente", agentFilesRoutes, {
     listAgentFiles: () => listAgentFiles(),

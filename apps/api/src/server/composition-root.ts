@@ -1,17 +1,18 @@
 import type { FastifyInstance } from "fastify";
 import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
-import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
 import { DEPLOY_SWEEP_INTERVAL_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
 import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
 import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
-import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { Logger, type LogSink } from "../common/logger";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import { loadAgentProfile, profileAllows } from "../api-core/agents/agent-profile";
+import { PROFILE_STEP_AGENTS } from "../api-core/requests/request-steps";
+import { SaveEmailSummaryUseCase } from "../api-core/email/save-email-summary.usecase";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
 import { CreateArtifactUseCase } from "../features/create-artifact/create-artifact.usecase";
@@ -24,7 +25,7 @@ import { CreateProjectUseCase } from "../features/create-project/create-project.
 import { createRecurrenceRoute } from "../features/create-recurrence/create-recurrence.route";
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
-import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
+import { CreateScheduledTaskUseCase, type ScheduledAgents } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
 import { RunDueScheduledTasksUseCase, SCHEDULE_SWEEP_INTERVAL_MS } from "../api-core/scheduled-tasks/scheduled-lifecycle";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
@@ -46,6 +47,7 @@ import { DeleteTaskUseCase } from "../features/delete-task/delete-task.usecase";
 import { deliverTranscriptionRoute } from "../features/deliver-transcription/deliver-transcription.route";
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
+import { listAgentOptionsRoute } from "../features/list-agent-options/list-agent-options.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
 import { getRecurrenceRoute } from "../features/get-recurrence/get-recurrence.route";
@@ -56,6 +58,8 @@ import { GetTaskUseCase } from "../features/get-task/get-task.usecase";
 import { listAgendaTasksRoute } from "../features/list-agenda-tasks/list-agenda-tasks.route";
 import { ListAgendaTasksUseCase } from "../features/list-agenda-tasks/list-agenda-tasks.usecase";
 import { listAgentFileBackupsRoute } from "../features/list-agent-file-backups/list-agent-file-backups.route";
+import { getWhatsAppBridgeRoute } from "../features/get-whatsapp-bridge/get-whatsapp-bridge.route";
+import { restartWhatsAppPairingRoute } from "../features/restart-whatsapp-pairing/restart-whatsapp-pairing.route";
 import { listAgentFilesRoute } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsRoute } from "../features/list-artifacts/list-artifacts.route";
 import { ListArtifactsUseCase } from "../features/list-artifacts/list-artifacts.usecase";
@@ -146,9 +150,13 @@ import {
   createAgentFiles,
   createDailyReading,
   createRequestOperations,
+  type PiHooks,
   registerFormatTranscriptionJob,
 } from "./request-workers";
 import { assertDeclaredOperations } from "./declared-operations";
+import { createWhatsApp } from "./whatsapp-bridge";
+import type { WhatsAppSocketFactory } from "../api-core/whatsapp/whatsapp-bridge";
+import type { WhatsAppReader } from "../api-core/whatsapp/whatsapp-reader";
 import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
 
@@ -167,6 +175,8 @@ export interface ApiRuntime {
   agentFiles: AgentFilesService;
   /** O bootstrap unico que inicia e encerra os watchers dos arquivos. */
   agentFilesBootstrap: AgentFilesBootstrap;
+  /** A leitura das conversas do WhatsApp que a ponte guardou (ADR 0038), para o agente de WhatsApp. */
+  whatsAppReader: WhatsAppReader;
   /** Registra os handlers, inicia os recursos, deixa o servidor pronto e comeca o polling. */
   start(): Promise<void>;
   /** Para o trabalho, espera o que roda e fecha os recursos na ordem inversa. */
@@ -186,6 +196,10 @@ export interface CreateApiRuntimeOptions {
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
+  /** O soquete da ponte do WhatsApp, controlado nos testes. Sem valor, o da Baileys (so com `WHATSAPP_BRIDGE=on`). */
+  whatsappSocketFactory?: WhatsAppSocketFactory;
+  /** Os ganchos do pi para os testes (provedor roteirizado, perfil com teto pequeno). Sem valor, o pi de verdade. */
+  pi?: PiHooks;
 }
 
 /**
@@ -230,14 +244,19 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const deleteTask = new DeleteTaskUseCase(taskRepository);
     const scheduledTasks = new SqliteScheduledTasks(database);
     // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
-    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock);
+    // Os perfis de agente que a tarefa agendada pode apontar: os que rodam como passo, e so com os agentes pi ligados.
+    const scheduledAgents: ScheduledAgents = {
+      available: agentRuntimeOf(serverEnv) === "pi" ? PROFILE_STEP_AGENTS : [],
+      allows: (name, userId) => profileAllows(loadAgentProfile(name), userId, serverEnv.AGENT_OWNER_USER_ID),
+    };
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock, scheduledAgents);
     // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
     const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
     const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
     const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
     const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
-    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
+    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock, scheduledAgents);
     const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -270,6 +289,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const jobStore = new SqliteJobStore(database, jobsEnv.AI_JOBS_LEASE_MS, jobsEnv.AI_JOBS_MAX_ATTEMPTS);
     const jobs = new JobsService(jobStore, jobsEnv);
     const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks, jobs);
+
+    // A ponte do WhatsApp (ADR 0038): so de leitura, ligada por `WHATSAPP_BRIDGE=on`; o aviso da queda e uma tarefa do dono.
+    const whatsApp = createWhatsApp({ database, env: serverEnv, createTask, logger: options.logger ?? new Logger("WhatsAppBridge"), socketFactory: options.whatsappSocketFactory });
 
     // A pasta de skills e agentes tem um servico e um watcher, compartilhados pelas rotas e pelo worker.
     const { files: agentFiles, bootstrap: agentFilesBootstrap } = createAgentFiles(serverEnv, artifactRepository);
@@ -305,7 +327,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const reportLocalChat = new ReportLocalChatUseCase(localChats);
     const localChatSweeper = new LifecycleSweeper(new SweepLocalChatsUseCase(localChats), options.logger ?? new Logger("LocalChatSweeper"), LOCAL_CHAT_SWEEP_INTERVAL_MS, "Local chat");
 
-    const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
     // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
     const setConversationProject = new SetConversationProjectUseCase(requestStore, projectQuery);
     const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestStore);
@@ -322,11 +343,18 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       projects: projectQuery,
       artifactBuilder,
       files: agentFiles,
-      food,
+      foods: artifactRepository,
       env: serverEnv,
       transcribe: requestTranscription,
       conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
+      ...(options.pi ? { pi: options.pi } : {}),
+      emailSummary: new SaveEmailSummaryUseCase(taskCardQuery, artifactRepository, artifactBuilder, createTask, entityBatchWriter),
+      whatsAppReader: whatsApp.reader,
+      agenda: {
+        getTask, getArtifact, getRecurrence, listAgendaTasks, listTrackedTasks, listArtifacts, listRecurrences, listProjects,
+        searchPlaces, saveWorkout, saveSleepNight, saveWhatsAppSummary, createScheduledTask,
+      },
     });
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
@@ -371,6 +399,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
+      listAgentOptionsRoute({ available: scheduledAgents.available, profile: (name) => loadAgentProfile(name), ownerUserId: serverEnv.AGENT_OWNER_USER_ID }),
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(requestOperations),
@@ -396,6 +425,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listAgentFileBackupsRoute(agentFiles),
       restoreAgentFileRoute(agentFiles),
       requestAgentFileEditRoute(agentFiles, requestOperations),
+      getWhatsAppBridgeRoute(whatsApp.bridge, whatsApp.renderQr),
+      restartWhatsAppPairingRoute(whatsApp.bridge),
     ];
 
     // Fora do loopback a API e alcancavel pela rede local: o CORS liga, como no Express.
@@ -417,6 +448,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       fastify,
       jobs,
       sweepers: [deploySweeper, localChatSweeper, scheduleSweeper],
+      whatsappBridge: whatsApp.resource,
       database,
     });
 
@@ -428,6 +460,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       dueScheduledTasks,
       agentFiles,
       agentFilesBootstrap,
+      whatsAppReader: whatsApp.reader,
       start: lifecycle.start,
       close: lifecycle.close,
     };

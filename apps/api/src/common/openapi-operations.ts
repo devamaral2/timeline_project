@@ -38,6 +38,7 @@ import {
   recurrenceSchema,
   requestSchema,
   modelOptionsSchema,
+  agentOptionsSchema,
   claudeCommandsSchema,
   placeSuggestionSchema,
   tagSuggestionSchema,
@@ -132,6 +133,7 @@ export const documentedSchemas = {
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   ClaudeCommands: claudeCommandsSchema,
+  AgentOptions: agentOptionsSchema,
   StartVoiceRequestInput: startVoiceRequestBody,
   SetConversationProjectInput: setConversationProjectBody,
   ConversationProjectResult: conversationProjectResultSchema,
@@ -142,6 +144,13 @@ export const documentedSchemas = {
   AgentFileText: z.object({ path: z.string(), text: z.string() }),
   AgentFileBackupList: z.object({
     backups: z.array(z.object({ id: z.string(), path: z.string(), createdAt: z.iso.datetime(), sizeBytes: z.number().int() })),
+  }),
+  WhatsAppBridge: z.object({
+    enabled: z.boolean(),
+    status: z.enum(["connected", "disconnected", "awaiting_qr"]).optional(),
+    since: z.iso.datetime().optional(),
+    reason: z.enum(["logged_out", "connection_lost", "other_instance"]).optional(),
+    qrSvg: z.string().optional(),
   }),
   AgentFileEditRequest: editRequestBody,
   RestoreAgentFileRequest: restoreBody,
@@ -167,6 +176,7 @@ export const documentedTags = [
     description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
   { name: "Configuração do agente", description: "Skills e agentes do Hermes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Ponte do WhatsApp", description: "O estado e o pareamento da ponte do WhatsApp (ADR 0038). Só o dono acessa." },
 ] as const;
 
 type TagName = (typeof documentedTags)[number]["name"];
@@ -211,7 +221,7 @@ const stale = "`expectedRevision` não é mais a revisão atual: alguém editou 
 const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda está em andamento.";
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
 const hermesOff = "O Hermes está desligado neste servidor (`AI_AUTOMATION`).";
-const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
+const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENCODE_GO_API_KEY` nem `OPENROUTER_API_KEY`).";
 const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
 
 /** Uma entrada por rota, na forma `METODO /caminho` do documento OpenAPI. */
@@ -571,6 +581,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
     errors: { 400: invalid, 404: `${hermesOff} Ou \`sessionId\` não é um pedido deste usuário.` },
   },
+  "GET /api/requests/agents": {
+    tag: "Pedidos ao agente",
+    summary: "Lista os perfis de agente que a pessoa pode escolher",
+    description: "Os perfis de agente (ADR 0038) que uma tarefa agendada pode executar direto, cada um com o rótulo que as telas mostram. Os perfis só do dono (`AGENT_OWNER_USER_ID`) vêm só para o dono; sem os agentes pi neste ambiente, a lista vem vazia.",
+    success: { status: 200, description: "Os perfis disponíveis.", schema: "AgentOptions" },
+  },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
     summary: "Lista os provedores e modelos do modo modelo",
@@ -699,6 +715,19 @@ export const documentedOperations: Record<string, OperationDoc> = {
     errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local, que só o desktop cancela." },
   },
 
+  "GET /api/ai/whatsapp": {
+    tag: "Ponte do WhatsApp",
+    summary: "O estado da ponte do WhatsApp",
+    description: `Conectada, desconectada ou pedindo o QR code; com o QR, \`qrSvg\` traz o desenho para ler em Aparelhos conectados (muda a cada ~20 s). Com a ponte desligada neste ambiente (\`WHATSAPP_BRIDGE\`), só \`enabled: false\`. Só o dono (\`AGENT_OWNER_USER_ID\`) acessa; os demais recebem 403.`,
+    success: { status: 200, description: "O estado da ponte.", schema: "WhatsAppBridge" },
+  },
+  "POST /api/ai/whatsapp/pairing": {
+    tag: "Ponte do WhatsApp",
+    summary: "Recomeça o pareamento",
+    description: "Apaga a sessão guardada e pede um QR novo; o QR chega em `GET /api/ai/whatsapp`. O aparelho antigo continua na lista de Aparelhos conectados do celular até a pessoa removê-lo. Só o dono acessa.",
+    success: { status: 200, description: "O estado da ponte, já sem sessão.", schema: "WhatsAppBridge" },
+    errors: { 409: "A ponte está desligada neste ambiente (`WHATSAPP_BRIDGE`)." },
+  },
   "GET /api/ai/config": {
     tag: "Configuração do agente",
     summary: "Lista as skills e os agentes",

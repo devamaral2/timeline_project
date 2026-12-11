@@ -168,6 +168,15 @@ const modelOptionsWithClaude = modelOptionsSchema.parse({
     { id: "claude_code", name: "Claude (assinatura)", models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "haiku", name: "Haiku" }], defaultModel: "default" },
   ],
 });
+// O OpenCode Go (ADR 0038): o provedor de modelos abertos, com a chave `OPENCODE_GO_API_KEY`; o rodape o escreve por extenso.
+const OPENCODE_GO_SELECTION = { provider: "opencode_go", model: "deepseek-v4.1-flash", effort: "medium" } as const;
+const modelOptionsWithOpenCodeGo = modelOptionsSchema.parse({
+  ...modelOptions,
+  providers: [
+    ...modelOptions.providers,
+    { id: "opencode_go", name: "OpenCode Go", models: [{ id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" }, { id: "glm-5.4", name: "GLM 5.4" }], defaultModel: "deepseek-v4.1-flash" },
+  ],
+});
 const claudeAccepted = request({ id: FIRST, route: "model", status: "running", title: "/context", text: "/context", model: CLAUDE_CODE_SELECTION, trace: modelTrace("running") });
 const claudeDone = request({ ...claudeAccepted, status: "completed", message: "Contexto: 12% usado.", trace: modelTrace("done") });
 // `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` e `hermes` tem o nome de um comando do app.
@@ -394,6 +403,7 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,
     "chat-model-options-claude": modelOptionsWithClaude,
+    "chat-model-options-opencode-go": modelOptionsWithOpenCodeGo,
     "chat-claude-accepted": claudeAccepted,
     "chat-claude-done": claudeDone,
     "chat-claude-commands": claudeCommands,
@@ -434,13 +444,14 @@ export function chatFixtures(): Record<string, unknown> {
         { args: [modelOptions, ANTHROPIC_OPUS], result: modelFooter(modelOptions, ANTHROPIC_OPUS) },
         { args: [null, { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" }], result: modelFooter(null, { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" }) },
         { args: [modelOptionsWithClaude, CLAUDE_CODE_SELECTION], result: modelFooter(modelOptionsWithClaude, CLAUDE_CODE_SELECTION) },
+        { args: [modelOptionsWithOpenCodeGo, OPENCODE_GO_SELECTION], result: modelFooter(modelOptionsWithOpenCodeGo, OPENCODE_GO_SELECTION) },
       ],
       modelName: [
         { args: [modelOptions, MODEL_SELECTION], result: modelName(modelOptions, MODEL_SELECTION) },
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },
         { args: [null, MODEL_SELECTION], result: modelName(null, MODEL_SELECTION) },
       ],
-      providerOffText: (["anthropic", "openai", "openrouter", "claude_code"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
+      providerOffText: (["anthropic", "openai", "openrouter", "claude_code", "opencode_go"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
       // Os comandos do Claude Code sao os de `chat-claude-commands`; o resultado e o nome de cada um, na ordem.
       parseClaudeCommand: CLAUDE_COMMAND_INPUTS.map((input) => ({ args: [input], result: parseClaudeCommand(input, claudeCommands.commands).map((command) => command.name) })),
       isWholeClaudeCommand: claudeCommands.commands.flatMap((command) =>

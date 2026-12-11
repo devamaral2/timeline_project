@@ -144,6 +144,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           id: turn.id,
           request: turn.text,
           route: agentOf(turn.route) ?? "steps",
+          ...(turn.agent ? { agent: turn.agent } : {}),
           running: isOpenRequest(turn.status),
           trace: turn.trace ?? null,
         })));

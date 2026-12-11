@@ -40,10 +40,12 @@ export class RequestFinalizer {
     const failed = steps.filter((step) => step.status === "failed");
     const failedSteps = failed.map((step) => ({ agent: step.agent, errorCode: step.errorCode ?? "internal" }));
     const explained = failed.length > 0 ? await this.explain(request, steps) : undefined;
+    // O agente de perfil responde em texto: a resposta do ultimo passo que a deu e a mensagem do turno.
+    const answered = failed.length === 0 ? steps.filter((step) => step.answer).at(-1)?.answer : undefined;
     await store.finish(request.id, failed.length === steps.length ? "failed" : "completed", {
       turnId: request.turnId,
       failedSteps,
-      ...(explained ? { message: explained.message } : {}),
+      ...(explained ? { message: explained.message } : answered ? { message: answered } : {}),
       ...(explained?.reasoning ? { thought: explained.reasoning } : {}),
     });
   }

@@ -53,6 +53,18 @@ test("aceita a mensagem e devolve 202 com o pedido, com a fala sem espacos das p
   await app.close();
 });
 
+test("com os agentes pi a rota segue aberta sem o Hermes: /hermes e apelido do agente geral", async () => {
+  vi.stubEnv("AI_AUTOMATION", "off");
+  vi.stubEnv("AGENT_RUNTIME", "pi");
+  const { app, startHermes } = setup();
+
+  const response = await post(app, { userId: "owner-1", text: "oi", clientMessageId: "m2" });
+
+  expect(response.status).toBe(202);
+  expect(startHermes).toHaveBeenCalledTimes(1);
+  await app.close();
+});
+
 test("aceita o projectId opcional", async () => {
   vi.stubEnv("AI_AUTOMATION", "on");
   const { app, startHermes } = setup();

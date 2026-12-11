@@ -3,9 +3,9 @@ import type { ReactNode, SVGProps } from "react";
 
 /**
  * As marcas dos provedores do modo modelo, numa cor só (a do texto), para os quadrados da folha da escolha. Os
- * desenhos são os oficiais: Anthropic e OpenAI vêm do SVG Logos (gilbarbara/logos, CC0) e o OpenRouter do Simple
- * Icons (CC0). As marcas são dos seus donos; aqui só nomeiam quem atende o pedido. O Claude Code da assinatura (ADR
- * 0036) não usa marca: é o prompt de terminal, um desenho genérico, para não repetir o "A" da Anthropic ao lado.
+ * desenhos são os oficiais: Anthropic e OpenAI vêm do SVG Logos (gilbarbara/logos, CC0); OpenRouter, Claude Code (o
+ * mascote em pixels, ADR 0037) e OpenCode (o bloco, para o OpenCode Go, ADR 0038) vêm do Simple Icons (CC0). As marcas
+ * são dos seus donos; aqui só nomeiam quem atende o pedido.
  */
 
 interface Mark {
@@ -48,12 +48,13 @@ const MARKS: Record<ModelProvider, Mark> = {
     viewBox: "0 0 24 24",
     width: 24,
     height: 24,
-    paths: (
-      <>
-        <path d="M3.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4L8.58 12 3.3 6.7a1 1 0 0 1 0-1.4Z" />
-        <path d="M12 17a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2h-7a1 1 0 0 1-1-1Z" />
-      </>
-    ),
+    paths: <path fillRule="evenodd" d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z" />,
+  },
+  opencode_go: {
+    viewBox: "0 0 24 24",
+    width: 24,
+    height: 24,
+    paths: <path fillRule="evenodd" d="M22 24H2V0h20zM17 4.8H7v14.4h10z" />,
   },
 };
 
@@ -63,6 +64,7 @@ export const providerNames: Record<ModelProvider, string> = {
   openai: "OpenAI",
   openrouter: "OpenRouter",
   claude_code: "Claude (assinatura)",
+  opencode_go: "OpenCode Go",
 };
 
 /** A marca de um provedor, na cor do texto de quem a contém. Quem a usa dá o nome acessível (o botão). */

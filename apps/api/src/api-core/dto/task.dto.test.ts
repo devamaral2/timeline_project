@@ -120,6 +120,16 @@ describe("toTaskCardDto", () => {
       expect(assistant.model).toEqual(choice);
     });
 
+    test("carries the profile a step of the conversation was dispatched to, and ignores a value that is not a profile", () => {
+      const profiled = toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "refeicoes" }), project, artifactTypes: [] });
+      expect(profiled.agent).toBe("refeicoes");
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: "hermes" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps" }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+      // O despacho grava `stepAgent: null` quando o passo nao e de perfil (e sempre sob `AGENT_RUNTIME=hermes`): o cartao
+      // nunca leva `null`, entao o web e o Android que so conhecem `agent?` seguem iguais.
+      expect(toTaskCardDto({ task: chatOf({ mode: "steps", route: "steps", stepAgent: null }), project, artifactTypes: [] })).not.toHaveProperty("agent");
+    });
+
     test("a model conversation keeps the choice of its first turn", () => {
       const card = toTaskCardDto({ task: chatOf({ mode: "model", route: "model", model: choice }), project, artifactTypes: [] });
       expect(card.model).toEqual(choice);

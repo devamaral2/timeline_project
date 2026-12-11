@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test, vi } from "vitest";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, hermesMcpTarget, isLoopbackHost } from "./env";
+import { agentRuntimeOf, getDatabaseEnv, getJobsEnv, getServerEnv, hermesMcpTarget, isLoopbackHost } from "./env";
 
 test("reads server env from process env by key", () => {
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
@@ -16,6 +16,18 @@ test("falls back to port 3001 when API_PORT is unset", () => {
   vi.stubEnv("API_PORT", "");
 
   expect(getServerEnv({ API_PORT: undefined }).API_PORT).toBe(3001);
+});
+
+test("a ponte do WhatsApp vem desligada, guarda 7 dias e nunca impede a API de subir", () => {
+  vi.stubEnv("WHATSAPP_BRIDGE", "");
+  vi.stubEnv("WHATSAPP_RETENTION_DAYS", "");
+
+  expect(getServerEnv({})).toMatchObject({ WHATSAPP_BRIDGE: "off", WHATSAPP_RETENTION_DAYS: 7 });
+  expect(getServerEnv({ WHATSAPP_BRIDGE: " ON " }).WHATSAPP_BRIDGE).toBe("on");
+  expect(getServerEnv({ WHATSAPP_BRIDGE: "talvez" }).WHATSAPP_BRIDGE).toBe("off");
+  expect(getServerEnv({ WHATSAPP_RETENTION_DAYS: "14" }).WHATSAPP_RETENTION_DAYS).toBe(14);
+  expect(getServerEnv({ WHATSAPP_RETENTION_DAYS: "9999" }).WHATSAPP_RETENTION_DAYS).toBe(7);
+  expect(getServerEnv({ AGENT_OWNER_USER_ID: "owner-1" }).AGENT_OWNER_USER_ID).toBe("owner-1");
 });
 
 test("binds to loopback unless API_HOST says otherwise", () => {
@@ -133,4 +145,13 @@ test("em produção o HERMES_TARGET é ignorado: nem túnel, nem erro", () => {
   const env = getServerEnv({ ...PRODUCTION_TARGET, NODE_ENV: "production" }, () => undefined);
   expect(env.HERMES_URL).toBe("http://127.0.0.1:8642");
   expect(hermesMcpTarget(env)).toBeUndefined();
+});
+
+test("AGENT_RUNTIME: o escolhido vale; sem ele, pi so no desenvolvimento e hermes no resto", () => {
+  expect(agentRuntimeOf(getServerEnv({ AGENT_RUNTIME: "pi", NODE_ENV: "production" }))).toBe("pi");
+  expect(agentRuntimeOf(getServerEnv({ AGENT_RUNTIME: "hermes", NODE_ENV: "development" }))).toBe("hermes");
+  expect(agentRuntimeOf(getServerEnv({ NODE_ENV: "development" }))).toBe("pi");
+  expect(agentRuntimeOf(getServerEnv({ NODE_ENV: "production" }))).toBe("hermes");
+  expect(agentRuntimeOf(getServerEnv({ NODE_ENV: "test" }))).toBe("hermes");
+  expect(() => getServerEnv({ AGENT_RUNTIME: "outro" })).toThrow();
 });

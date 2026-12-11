@@ -387,5 +387,57 @@
     "tool": "Ferramenta",
     "message": "Comentário",
     "answer": "Resposta"
-  }
+  },
+  "agentLabels": [
+    {
+      "agent": "entidades",
+      "route": "steps",
+      "label": "Entidades"
+    },
+    {
+      "agent": "refeicoes",
+      "route": "steps",
+      "label": "Refeições"
+    },
+    {
+      "agent": "email",
+      "route": "steps",
+      "label": "E-mail e treinos"
+    },
+    {
+      "agent": "whatsapp",
+      "route": "steps",
+      "label": "WhatsApp"
+    },
+    {
+      "agent": "geral",
+      "route": "hermes",
+      "label": "Geral"
+    },
+    {
+      "agent": null,
+      "route": "hermes",
+      "label": "Hermes"
+    },
+    {
+      "agent": "agente-novo",
+      "route": null,
+      "label": "agente-novo"
+    },
+    {
+      "agent": "task-create",
+      "route": null,
+      "label": "task-create"
+    },
+    {
+      "agent": null,
+      "route": "model",
+      "label": null
+    },
+    {
+      "agent": null,
+      "route": null,
+      "label": null
+    }
+  ]
 }

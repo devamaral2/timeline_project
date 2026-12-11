@@ -1,6 +1,7 @@
 import type { ArtifactType } from "../artifacts/artifact.dto";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { AgentTaskStatus, AgentRequestKind, TaskSituation } from "../tasks/task-types";
+import type { AgentProfileName } from "./agent-profile-names";
 import type { AgentTraceDto } from "./agent-trace.dto";
 import type { ModelProvider, ModelSelection } from "./model.dto";
 
@@ -12,6 +13,20 @@ import type { ModelProvider, ModelSelection } from "./model.dto";
  * maquina da pessoa (ADR 0032): a API nao a executa, so a registra pelo relato do desktop.
  */
 export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
+
+/** Um perfil que a pessoa pode escolher: o nome e o rotulo que as telas mostram ("E-mail e treinos"). */
+export interface AgentOptionDto {
+  name: AgentProfileName;
+  label: string;
+}
+
+/**
+ * `GET /api/requests/agents`: os perfis de agente disponiveis para quem pede, na ordem em que as telas os listam. Os
+ * perfis so do dono (e-mail, WhatsApp) so vem para o dono, e sem os agentes pi neste ambiente a lista vem vazia.
+ */
+export interface AgentOptionsDto {
+  agents: AgentOptionDto[];
+}
 
 /** Por que um pedido falhou. */
 export type RequestErrorCode =
@@ -39,7 +54,7 @@ export interface RequestQueryResult {
 /** Um passo do pedido; o `label` ja e o texto predefinido que a caixa mostra. */
 export interface RequestStepDto {
   id: string;
-  /** O agente interno que executa o passo. */
+  /** O agente interno que executa o passo; o nome de um perfil (`AgentProfileName`) quando o passo e de um agente pi. */
   agent: string;
   label: string;
   status: AgentTaskStatus;
@@ -85,6 +100,8 @@ export interface RequestTurnDto {
   finishedAt?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** O perfil de agente que atendeu o turno. */
+  agent?: AgentProfileName;
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   errorCode?: RequestErrorCode;
@@ -120,10 +137,12 @@ export interface RequestDto {
   text?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** O perfil de agente que atendeu o pedido; nos turnos de uma conversa, o do ultimo. */
+  agent?: AgentProfileName;
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   errorCode?: RequestErrorCode;
-  /** O que o agente esta fazendo agora; some quando o pedido termina. */
+  /** O que o agente esta fazendo agora; some quando o pedido termina.*/
   progress?: string;
   /** O rastro do pedido, para a aba "Processo". */
   trace?: AgentTraceDto;

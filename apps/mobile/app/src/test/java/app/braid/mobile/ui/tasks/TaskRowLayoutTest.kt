@@ -36,6 +36,7 @@ class TaskRowLayoutTest {
         model: ModelSelection? = null,
         hermes: Boolean = false,
         local: Boolean = false,
+        agent: String? = null,
         withTimes: Boolean = false,
     ) = TaskCard(
         id = "task",
@@ -53,6 +54,7 @@ class TaskRowLayoutTest {
         model = model,
         hermes = hermes,
         local = local,
+        agent = agent,
     )
 
     private fun agentCard(
@@ -117,6 +119,23 @@ class TaskRowLayoutTest {
 
         assertEquals("Claude (local)", local.routeName)
         assertNull(plain.routeName)
+    }
+
+    @Test
+    fun `a conversation row says the label of the profile that attends it, the old Hermes as Hermes and nothing otherwise`() {
+        val profiled = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat, agent = "refeicoes"), now)
+        val email = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat, agent = "email"), now)
+        val unknown = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat, agent = "agente-novo"), now)
+        val hermes = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat, hermes = true), now)
+        val plain = taskRowLayout(card(actor = TaskActor.Agent, kind = TaskKind.Chat), now)
+        val person = taskRowLayout(card(), now)
+
+        assertEquals("Refeições", profiled.agentName)
+        assertEquals("E-mail e treinos", email.agentName)
+        assertEquals("agente-novo", unknown.agentName)
+        assertEquals("Hermes", hermes.agentName)
+        assertNull(plain.agentName)
+        assertNull(person.agentName)
     }
 
     @Test

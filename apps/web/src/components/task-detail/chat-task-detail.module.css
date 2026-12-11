@@ -41,6 +41,7 @@
 .arrow { flex: none; color: var(--muted); }
 
 /* Os modelos da conversa: um par de marca e nome por linha, encostado à direita como os outros valores. */
+.agents { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .models { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .model { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .model svg { flex: none; width: 17px; height: 17px; }

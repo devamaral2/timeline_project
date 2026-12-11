@@ -48,6 +48,8 @@ export interface AgentChatTrace {
   id: string;
   request: string;
   route: "steps" | AnswerAgent;
+  /** O perfil de agente que atendeu o pedido (spec #321); ausente enquanto o servidor não o disse. */
+  agent?: string;
   running: boolean;
   trace: AgentTraceView | null;
 }
