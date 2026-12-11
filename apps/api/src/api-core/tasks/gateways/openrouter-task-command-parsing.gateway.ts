@@ -7,7 +7,7 @@ import type {
 import type { CreateTaskInput } from "@repo/contracts";
 import { TaskCommandPromptBuilderService } from "../services/task-command-prompt-builder.service";
 import type { ParsedTaskSchedule } from "../services/task-schedule.service";
-import type { WorkoutInput } from "../../../domain/index";
+import type { WorkoutInput } from "@repo/domain";
 
 const REQUEST_TIMEOUT_MS = 45_000;
 const MAX_ROUTINE_NAME_LENGTH = 60;

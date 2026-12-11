@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
-import { Artifact, calculateFoodTotals, type FoodData } from "../../domain";
-import type { FoodGenerationPayload, FoodGenerationRepository } from "../../domain/ports";
+import { Artifact, calculateFoodTotals, type FoodData } from "@repo/domain";
+import type { FoodGenerationPayload, FoodGenerationRepository } from "@repo/domain";
 import { GenerateFoodUseCase } from "./generate-food.usecase";
 
 function setup() {

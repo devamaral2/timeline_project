@@ -1,4 +1,4 @@
-import type { ProjectQuery, ScopedSqlQuery } from "../../domain/ports";
+import type { ProjectQuery, ScopedSqlQuery } from "@repo/domain";
 import { queryOutput } from "./request-agent-schemas";
 import { describeProjects, describeRequest, type RequestAgentRunner } from "./request-agent-runner";
 import { runStep, StepFailure, type StepPayload } from "./request-step-common";

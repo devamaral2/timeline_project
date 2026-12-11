@@ -1,6 +1,6 @@
 import type { TaskCardDto, TaskSituation } from "@repo/contracts";
-import { acceptsSituation, TaskNotFoundError, TaskSituationNotAllowedError } from "../../domain";
-import type { TaskCardQuery, TaskRepository } from "../../domain/ports";
+import { acceptsSituation, TaskNotFoundError, TaskSituationNotAllowedError } from "@repo/domain";
+import type { TaskCardQuery, TaskRepository } from "@repo/domain";
 import { toTaskCardDto } from "../../api-core/dto/task.dto";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 

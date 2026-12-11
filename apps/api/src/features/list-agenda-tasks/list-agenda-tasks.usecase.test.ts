@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, Task, Recurrence } from "../../domain/index";
+import { Artifact, Task, Recurrence } from "@repo/domain";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
-import type { AgendaQueryParams } from "../../domain/ports";
+import type { AgendaQueryParams } from "@repo/domain";
 import { ListAgendaTasksUseCase } from "./list-agenda-tasks.usecase";
 
 const actor = { userId: "auth-user-1" };

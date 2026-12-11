@@ -19,6 +19,10 @@ const packageAliases = {
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
+  "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
+  "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
+  "@repo/domain": resolve("./packages/domain/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -137,6 +141,16 @@ export default defineWorkspace([
     test: {
       name: "sqlite",
       root: "./packages/sqlite",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "domain",
+      root: "./packages/domain",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],

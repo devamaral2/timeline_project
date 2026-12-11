@@ -6,19 +6,19 @@ import {
   ProjectNotFoundError,
   Task,
   TaskRevisionConflictError,
-} from "../../../domain";
+} from "@repo/domain";
 import { ProjectPlan } from "../../../api-core/projects/project-plan";
-import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
-import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
-import { insertProject } from "../projects/insert-project";
-import { SqliteProjectQuery } from "../projects/sqlite-project.query";
-import { SqliteProjectRepository } from "../projects/sqlite-project.repository";
-import { ensurePersonalProject } from "../projects/resolve-project";
-import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-recurrence.repository";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import { insertProject } from "@repo/domain/persistence";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { SqliteProjectRepository } from "@repo/domain/persistence";
+import { ensurePersonalProject } from "@repo/domain/persistence";
+import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../requests/sqlite-request.store";
-import { newOrderedId } from "../requests/request-rows";
-import { SqliteTaskCardQuery } from "../tasks/queries/sqlite-task-card.query";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
+import { newOrderedId } from "@repo/domain/persistence";
+import { SqliteTaskCardQuery } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
 import {
   OTHER_USER,
   USER,
@@ -27,9 +27,9 @@ import {
   pendingFoodData,
   selectRows,
   trackedTask,
-} from "../testing/fixtures";
+} from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 
 interface ProjectRow extends Record<string, unknown> {
   id: string;

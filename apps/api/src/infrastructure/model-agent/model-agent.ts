@@ -1,5 +1,5 @@
 import type { AgentTraceDto, ModelEffort, ModelProvider, ModelSelection } from "@repo/contracts";
-import { artifactModelOf } from "../../domain/artifacts/value-objects/artifact-model";
+import { artifactModelOf } from "@repo/domain";
 import type { AgendaToolSession, AgendaToolSpec, AgendaTools, ToolOutcome } from "./agenda-tools";
 import { ModelTraceTracker, emptyUsage, type ModelUsage } from "./model-trace";
 

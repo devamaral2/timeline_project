@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { calculateFoodTotals, type FoodItem, type FoodTotals } from "../../../domain/index";
+import { calculateFoodTotals, type FoodItem, type FoodTotals } from "@repo/domain";
 import type { ParsedFoodItem } from "../gateways/food-parsing.gateway";
 
 export class FoodTotalsService {

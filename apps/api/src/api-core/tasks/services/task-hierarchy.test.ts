@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Task, TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "../../../domain/index";
+import { Task, TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "@repo/domain";
 import { InMemoryTaskDatabase } from "../testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../testing/in-memory-task.repository";
 import { planSubtasks } from "./task-hierarchy";

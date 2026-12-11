@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
 
 /**

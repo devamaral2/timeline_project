@@ -1,8 +1,8 @@
-import type { ProjectRef, Situation } from "../../../../domain";
-import { FINAL_AGENT_STATUSES, reviewFlagsOf, type ReviewChoice } from "../../../../domain/agent-status";
-import { sqlList } from "../../database/schema/sets";
+import type { ProjectRef, Situation } from "@repo/domain";
+import { FINAL_AGENT_STATUSES, reviewFlagsOf, type ReviewChoice } from "@repo/domain";
+import { sqlList } from "@repo/domain/persistence";
 import { type Db, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
-import { tasks } from "../../database/tables";
+import { tasks } from "@repo/domain/persistence";
 
 const situationRow = rowDecoder({ situation: tasks.columns.situation });
 

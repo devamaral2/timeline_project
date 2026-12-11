@@ -20,6 +20,10 @@ const packageAliases = {
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   // O cliente SQLite compartilhado (ADR 0024).
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
+  "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
+  "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
+  "@repo/domain": resolve("./packages/domain/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -31,6 +35,19 @@ export default defineWorkspace([
       root: "./packages/sqlite",
       environment: "node",
       include: ["src/**/*.integration.test.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "domain-integration",
+      root: "./packages/domain",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      // Cada arquivo de teste abre o proprio SQLite num diretorio temporario (ADR 0024): sem container.
+      setupFiles: ["../../test/integration/network-guard.ts"],
       hookTimeout: 30_000,
       testTimeout: 30_000,
     },

@@ -5,17 +5,17 @@ import {
   originOf, reschedule, scheduleOf, type CreatedFromChat, type ScheduledRun, type ScheduledTaskEdit, type ScheduledTasks,
   type StartDueRunResult, type StartRunResult, type UpdateScheduledTaskResult,
 } from "../../../api-core/scheduled-tasks/scheduled-tasks";
-import { isFinalAgentStatus } from "../../../domain/agent-status";
-import { SUBTASK_RELATION, type Task } from "../../../domain";
-import { AGENT_STATUSES } from "../../../domain/sets";
-import { cancelJobsInTransaction } from "../../jobs/job-context";
-import { tasks } from "../database/tables";
-import { resolveProjectId } from "../projects/resolve-project";
+import { isFinalAgentStatus } from "@repo/domain";
+import { SUBTASK_RELATION, type Task } from "@repo/domain";
+import { AGENT_STATUSES } from "@repo/domain";
+import { cancelJobsInTransaction } from "@repo/domain/persistence";
+import { tasks } from "@repo/domain/persistence";
+import { resolveProjectId } from "@repo/domain/persistence";
 import { OPEN_REQUEST } from "../requests/agent-status-sql";
 import { cancelRequest } from "../requests/request-store/request-close";
 import { isTurnOf } from "../requests/request-store/request-turns";
-import type { Db } from "../shared/tx";
-import { insertTaskAggregate } from "../tasks/repositories/sqlite-task.repository";
+import type { Db } from "@repo/domain/persistence";
+import { insertTaskAggregate } from "@repo/domain/persistence";
 import { activeCount, hasOpenRun, isDue, startDueRunIn, startRunIn } from "./scheduled-run";
 
 const idRow = rowDecoder({ id: c.text });

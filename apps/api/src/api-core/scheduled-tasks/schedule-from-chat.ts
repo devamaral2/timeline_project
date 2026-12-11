@@ -2,7 +2,7 @@ import type { Schedule } from "@repo/contracts";
 import { defaultSchedule, scheduleLabel } from "@repo/timeline";
 import { z } from "zod";
 import { ConflictError } from "../../common/http-errors";
-import type { ProjectQuery } from "../../domain/ports";
+import type { ProjectQuery } from "@repo/domain";
 import { AgentRunCancelledError, InvalidInputError } from "../agent/errors/agent.errors";
 import { formatNow, TIME_ZONE } from "../agent/time";
 import { describeProjects, describeRequest, type RequestAgentRunner } from "../requests/request-agent-runner";

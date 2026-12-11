@@ -1,6 +1,6 @@
 import type { DailyReadingResult } from "@repo/contracts";
 import { whatsappSummaryInputSchema } from "@repo/contracts/schemas";
-import { artifactModelOf } from "../../domain";
+import { artifactModelOf } from "@repo/domain";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";

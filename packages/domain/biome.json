@@ -1,0 +1,21 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+	"extends": "//",
+	"linter": {
+		"rules": {
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"patterns": [
+							{
+								"group": ["@repo/agents", "@repo/agents/*", "@repo/api", "@repo/api/*", "@repo/worker", "@repo/worker/*"],
+								"message": "@repo/domain nao conhece os agentes nem os apps (spec #346)."
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

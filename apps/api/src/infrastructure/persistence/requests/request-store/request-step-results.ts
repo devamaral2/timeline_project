@@ -2,8 +2,8 @@ import type { TokenUsage } from "../../../../api-core/agent/gateways/structured-
 import type { RequestQueryResult } from "@repo/contracts";
 import { finalizeConcurrencyKey, REQUEST_JOBS } from "../../../../api-core/requests/request-steps";
 import type { LinkRecord, NewEntity, RequestEntityRecord, StepThought } from "../../../../api-core/requests/request-store";
-import { enqueueJobInTransaction } from "../../../jobs/job-context";
-import { taskArtifactRelation, taskTaskRelation } from "../../database/tables";
+import { enqueueJobInTransaction } from "@repo/domain/persistence";
+import { taskArtifactRelation, taskTaskRelation } from "@repo/domain/persistence";
 import { type Db, jsonMerge, NOW, sql, type Tx } from "@repo/sqlite";
 import { before, IN_PROGRESS } from "../agent-status-sql";
 import { appendEntry } from "./request-entries";

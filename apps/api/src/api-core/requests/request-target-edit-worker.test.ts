@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, Task, type FoodData, type TrainingData } from "../../domain";
+import { Artifact, Task, type FoodData, type TrainingData } from "@repo/domain";
 import { loadAgentDefinition } from "./request-config";
 import { TARGET_EDIT_AGENTS, type StepAgent } from "./request-steps";
 import type { EditTarget } from "./request-store";

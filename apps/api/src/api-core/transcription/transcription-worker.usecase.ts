@@ -12,7 +12,7 @@ import {
   type TranscriptionRequestData,
   type TranscriptionRequests,
 } from "./transcription-requests";
-import type { EntityBatchWriter } from "../../domain/ports";
+import type { EntityBatchWriter } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { composeRequestArticle } from "./video-article";
 import type { DailyReadingGate } from "../tasks/daily-reading.gate";

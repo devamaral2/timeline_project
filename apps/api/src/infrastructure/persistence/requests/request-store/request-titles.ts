@@ -1,4 +1,4 @@
-import { chatTitleOf } from "../../../../domain";
+import { chatTitleOf } from "./chat-title";
 
 const TITLE_CHARS = 80;
 

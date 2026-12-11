@@ -9,15 +9,15 @@ import { FormatTranscriptionUseCase } from "../../../features/format-transcripti
 import { RequestTranscriptionUseCase } from "../../../features/request-transcription/request-transcription.usecase";
 import { DailyReadingGate } from "../../../api-core/tasks/daily-reading.gate";
 import { TranscriptionWorkerUseCase } from "../../../api-core/transcription/transcription-worker.usecase";
-import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
-import { SqliteWorkoutCatalog } from "../artifacts/sqlite-workout.catalog";
-import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
-import { SqliteTaskCardQuery } from "../tasks/queries/sqlite-task-card.query";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTaskRelations } from "../tasks/relations/sqlite-task-relations";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { OTHER_USER, USER, countRows, selectRows } from "../testing/fixtures";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { OTHER_USER, USER, countRows, selectRows } from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { SqliteTranscriptionRequests } from "./sqlite-transcription-requests";
 
 // 17/08/2026, 12:00 em Sao Paulo.

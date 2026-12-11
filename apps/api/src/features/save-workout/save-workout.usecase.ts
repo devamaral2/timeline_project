@@ -1,8 +1,8 @@
 import type { WorkoutSessionInput, WorkoutSessionResult } from "@repo/contracts";
 import { WORKOUT_SESSION_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
-import { Artifact, Task, type ArtifactModel } from "../../domain";
-import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "../../domain/ports";
-import { ProjectNameTakenError } from "../../domain/projects/errors/project.errors";
+import { Artifact, Task, type ArtifactModel } from "@repo/domain";
+import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "@repo/domain";
+import { ProjectNameTakenError } from "@repo/domain";
 import { TASK_TIME_ZONE } from "../../api-core/tasks/create-task.usecase";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 

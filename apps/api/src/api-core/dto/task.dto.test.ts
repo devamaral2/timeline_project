@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, Task, Recurrence } from "../../domain";
+import { Artifact, Task, Recurrence } from "@repo/domain";
 import { projectFixture } from "../projects/testing/project-fixture";
 import { toArtifactDto, toArtifactTaskLinkDto } from "./artifact.dto";
 import { toTaskCardDto, toTaskDto } from "./task.dto";

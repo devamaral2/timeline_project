@@ -1,15 +1,15 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import { Artifact, Task } from "../../../domain";
+import { Artifact, Task } from "@repo/domain";
 import { toRequestDto } from "../../../api-core/requests/request-view";
-import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { SqliteTaskRequestLinkQuery } from "../tasks/queries/sqlite-task-request-link.query";
-import { selectRows } from "../testing/fixtures";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteTaskRequestLinkQuery } from "@repo/domain/persistence";
+import { selectRows } from "@repo/domain/testing";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { SqliteCandidateQuery } from "./sqlite-candidate.query";
 import { SqliteRequestStore } from "./sqlite-request.store";
-import { newOrderedId } from "./request-rows";
+import { newOrderedId } from "@repo/domain/persistence";
 
 const USER = "user-1";
 

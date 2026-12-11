@@ -4,7 +4,7 @@ import {
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
-import { Task } from "../../domain";
+import { Task } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { TurnRef } from "../requests/request-store";

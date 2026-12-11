@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { TRANSCRIPTION_FORMAT_JOB, TRANSCRIPTION_JOB } from "../api-core/transcription/transcription-requests";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
 /**

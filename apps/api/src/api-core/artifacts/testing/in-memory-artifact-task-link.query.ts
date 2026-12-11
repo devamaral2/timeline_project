@@ -1,4 +1,4 @@
-import type { ArtifactTaskLink, ArtifactTaskLinkQuery } from "../../../domain/ports";
+import type { ArtifactTaskLink, ArtifactTaskLinkQuery } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 
 /** Onde cada artefato aparece, lido do banco em memoria com a mesma semantica de `SqliteArtifactTaskLinkQuery`. */

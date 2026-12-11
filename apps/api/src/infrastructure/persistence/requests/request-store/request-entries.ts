@@ -1,7 +1,7 @@
 import { sql, type SqlExecutor } from "@repo/sqlite";
-import type { EntryKind, EntryRole } from "../../../../domain";
-import { taskEntries, type TaskEntryRow } from "../../database/tables";
-import { newOrderedId } from "../request-rows";
+import type { EntryKind, EntryRole } from "@repo/domain";
+import { taskEntries, type TaskEntryRow } from "@repo/domain/persistence";
+import { newOrderedId } from "@repo/domain/persistence";
 import type { Executor, Row } from "./request-sql";
 
 export type EntryRow = TaskEntryRow;

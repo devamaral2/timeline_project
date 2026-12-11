@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { REQUEST_JOBS } from "../api-core/requests/request-steps";
 import { TRANSCRIPTION_FORMAT_JOB } from "../api-core/transcription/transcription-requests";
 import { documentedOperations } from "../common/openapi-operations";
-import { FOOD_GENERATION_JOB } from "../infrastructure/persistence/artifacts/repositories/food-generation";
+import { FOOD_GENERATION_JOB } from "@repo/domain/persistence";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiRuntime, type ApiRuntime } from "./composition-root";
 import { declaredOperationKey } from "./declared-operations";
 

@@ -8,7 +8,7 @@ import {
   Task,
   TaskNotFoundError,
   TaskOwnershipError,
-} from "../../domain";
+} from "@repo/domain";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { UpdateArtifactUseCase } from "./update-artifact.usecase";

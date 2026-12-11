@@ -1,5 +1,5 @@
 import { failureExplanationOutput } from "./request-agent-schemas";
-import { isInProgressAgentStatus } from "../../domain/agent-status";
+import { isInProgressAgentStatus } from "@repo/domain";
 import type { RequestAgentRunner } from "./request-agent-runner";
 import { stepLabel } from "./request-config";
 import type { StepPayload } from "./request-step-common";

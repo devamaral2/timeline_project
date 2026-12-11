@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { findProjectByName, normalizeProjectName, type ProjectRef } from "../../domain";
+import { findProjectByName, normalizeProjectName, type ProjectRef } from "@repo/domain";
 
 /** O que identifica um projeto na hora de acha-lo pelo nome. A marca do que ainda vai nascer e resolvida na gravacao. */
 type NamedProject = Pick<ProjectRef, "id" | "name" | "personal">;

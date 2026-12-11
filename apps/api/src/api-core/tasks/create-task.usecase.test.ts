@@ -8,7 +8,7 @@ import {
   TaskNotFoundError,
   TaskOwnershipError,
   TaskValidationError,
-} from "../../domain/index";
+} from "@repo/domain";
 import { parseInstant, toEntityBatch } from "./create-task.usecase";
 import { createTasksKit, type TasksKitOptions } from "./testing/in-memory-tasks-kit";
 

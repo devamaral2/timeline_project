@@ -1,4 +1,4 @@
-import type { ArtifactModel } from "../../domain";
+import type { ArtifactModel } from "@repo/domain";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, Task } from "../../domain";
+import { Artifact, Task } from "@repo/domain";
 import { uiConfig } from "./request-config";
 import { EDIT_TARGET_AGENTS, REQUEST_JOBS } from "./request-steps";
 import { foodData, setupRequest } from "./testing/request-test-kit";

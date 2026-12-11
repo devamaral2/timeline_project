@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { InMemoryTaskRelations } from "../../api-core/tasks/testing/in-memory-task-relations";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact, Task } from "../../domain";
+import { Artifact, Task } from "@repo/domain";
 import { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { SaveWhatsAppSummaryUseCase } from "./save-whatsapp-summary.usecase";
 

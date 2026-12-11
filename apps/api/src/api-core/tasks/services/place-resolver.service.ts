@@ -1,4 +1,4 @@
-import { MAX_TASK_LOCATION_LENGTH } from "../../../domain/index";
+import { MAX_TASK_LOCATION_LENGTH } from "@repo/domain";
 import type { FoundPlace, PlaceSearchGateway } from "../../../infrastructure/places/photon-place-search.gateway";
 
 const MIN_SAID_LENGTH = 3;

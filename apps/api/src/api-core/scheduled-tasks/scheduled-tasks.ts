@@ -1,9 +1,9 @@
 import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule, type UpdateScheduledTaskInput } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
-import { isScheduledTaskKind, isSuccessAgentStatus } from "../../domain/agent-status";
+import { isScheduledTaskKind, isSuccessAgentStatus } from "@repo/domain";
 import { InvalidInputError } from "../agent/errors/agent.errors";
-import type { AgentTaskStatus, Task } from "../../domain";
+import type { AgentTaskStatus, Task } from "@repo/domain";
 import type { TurnRef } from "../requests/request-store";
 
 /**

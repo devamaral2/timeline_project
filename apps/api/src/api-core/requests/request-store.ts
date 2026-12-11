@@ -9,8 +9,8 @@ import type {
   RequestRoute,
   RequestScreenContext,
 } from "@repo/contracts";
-import type { AgentTaskStatus, Situation } from "../../domain/sets";
-import type { ProjectRef, ReviewChoice } from "../../domain";
+import type { AgentTaskStatus, Situation } from "@repo/domain";
+import type { ProjectRef, ReviewChoice } from "@repo/domain";
 import type { EditCandidate } from "./request-candidates";
 import type { DispatchRoute, EntityKind, Expected, RequestAgent, RequestJobKind } from "./request-steps";
 

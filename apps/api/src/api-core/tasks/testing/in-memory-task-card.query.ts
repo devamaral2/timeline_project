@@ -1,4 +1,4 @@
-import { MAX_TASK_BLOCK_DAYS, OFF_AGENDA_KINDS, OFF_TASK_LIST_KINDS, type Task, type Recurrence } from "../../../domain/index";
+import { MAX_TASK_BLOCK_DAYS, OFF_AGENDA_KINDS, OFF_TASK_LIST_KINDS, type Task, type Recurrence } from "@repo/domain";
 import type {
   AgendaPage,
   AgendaQueryParams,
@@ -6,9 +6,9 @@ import type {
   TaskCardQuery,
   RecurrenceRepository,
   TrackedQueryParams,
-} from "../../../domain/ports";
+} from "@repo/domain";
 import { personalProjectOf } from "../../projects/testing/in-memory-project.query";
-import { decodeAgendaCursor, encodeAgendaCursor } from "../../../infrastructure/persistence/tasks/queries/agenda-cursor";
+import { decodeAgendaCursor, encodeAgendaCursor } from "@repo/domain/persistence";
 import type { InMemoryTaskDatabase } from "./in-memory-task-database";
 
 /** Os status de pessoa em que a tarefa ainda esta em aberto. */

@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { ArtifactOwnershipError, sleepNightsOf, type Artifact } from "../../domain";
-import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "../../domain/ports";
+import { ArtifactOwnershipError, sleepNightsOf, type Artifact } from "@repo/domain";
+import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "@repo/domain";
 import type { ArtifactDto, SleepData, SleepPreviousNight } from "@repo/contracts";
 import { shiftDayKey } from "@repo/timeline";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";

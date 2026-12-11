@@ -25,7 +25,7 @@ import {
   TaskRevisionConflictError,
   TaskSituationNotAllowedError,
   TaskValidationError,
-} from "../domain";
+} from "@repo/domain";
 import { HttpError } from "./http-errors";
 
 /**

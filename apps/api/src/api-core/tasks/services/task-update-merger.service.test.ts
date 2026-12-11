@@ -9,7 +9,7 @@ import {
   TaskOwnershipError,
   TaskValidationError,
   type FoodData,
-} from "../../../domain/index";
+} from "@repo/domain";
 import { taskWith, type TaskFixture } from "../testing/task-fixtures";
 import { createTasksKit } from "../testing/in-memory-tasks-kit";
 import { mergeTaskUpdate, toUpdateBatch } from "./task-update-merger.service";

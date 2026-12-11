@@ -1,5 +1,5 @@
-import { RecurrenceNotFoundError, RecurrenceOwnershipError } from "../../domain";
-import type { RecurrenceRepository } from "../../domain/ports";
+import { RecurrenceNotFoundError, RecurrenceOwnershipError } from "@repo/domain";
+import type { RecurrenceRepository } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { todayOf } from "../../api-core/recurrences/recurrence-templates";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Artifact } from "../../domain";
+import { Artifact } from "@repo/domain";
 import { RouterArtifactsReconciler, jevRouterArtifacts } from "./jev-router-artifacts";
 
 function setup(owner: string | null = "owner", specs = jevRouterArtifacts) {

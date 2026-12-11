@@ -1,6 +1,6 @@
 import type { ModelSelection } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { Artifact } from "../../domain";
+import { Artifact } from "@repo/domain";
 import { addStep, entityAnswer, foodData, setupRequest } from "./testing/request-test-kit";
 
 const CHOSEN: ModelSelection = { provider: "anthropic", model: "claude-haiku-5-5", effort: "high" };

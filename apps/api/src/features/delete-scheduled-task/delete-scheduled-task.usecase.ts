@@ -1,5 +1,5 @@
 import type { ScheduledTasks } from "../../api-core/scheduled-tasks/scheduled-tasks";
-import { TaskNotFoundError } from "../../domain";
+import { TaskNotFoundError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { JobsService } from "../../infrastructure/jobs/jobs.service";
 

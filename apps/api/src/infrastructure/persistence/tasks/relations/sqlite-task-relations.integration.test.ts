@@ -3,13 +3,13 @@ import { ArtifactBuilder } from "../../../../api-core/artifacts/services/artifac
 import { CreateTaskUseCase } from "../../../../api-core/tasks/create-task.usecase";
 import { DailyReadingGate } from "../../../../api-core/tasks/daily-reading.gate";
 import { SaveDailyReadingUseCase } from "../../../../features/save-daily-reading/save-daily-reading.usecase";
-import { SqliteEntityBatchWriter } from "../../agent-batch/sqlite-entity-batch-writer";
-import { SqliteWorkoutCatalog } from "../../artifacts/sqlite-workout.catalog";
-import { SqliteArtifactRepository } from "../../artifacts/repositories/sqlite-artifact.repository";
-import { USER, selectRows } from "../../testing/fixtures";
-import { createSqliteTestContext, type SqliteTestContext } from "../../testing/sqlite-test-context";
-import { SqliteTaskCardQuery } from "../queries/sqlite-task-card.query";
-import { SqliteTaskRepository } from "../repositories/sqlite-task.repository";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import { USER, selectRows } from "@repo/domain/testing";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { SqliteTaskCardQuery } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { SqliteTaskRelations } from "./sqlite-task-relations";
 
 // 17/08/2026, 12:00 em Sao Paulo.

@@ -6,7 +6,7 @@ import {
   TaskNotFoundError,
   TaskOwnershipError,
   TaskRevisionConflictError,
-} from "../../domain/index";
+} from "@repo/domain";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { UpdateTaskUseCase } from "./update-task.usecase";
 

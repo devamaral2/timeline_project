@@ -1,5 +1,5 @@
-import type { Artifact, ProjectRef } from "../../domain";
-import type { ArtifactTaskLink } from "../../domain/ports";
+import type { Artifact, ProjectRef } from "@repo/domain";
+import type { ArtifactTaskLink } from "@repo/domain";
 import type { ArtifactDto, ArtifactTaskLinkDto } from "@repo/contracts";
 import { toProjectDto } from "./project.dto";
 

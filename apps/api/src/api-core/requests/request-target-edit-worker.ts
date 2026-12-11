@@ -1,8 +1,8 @@
 import { ulid } from "ulid";
 import {
   ArtifactValidationError, sleepNightsOf, TaskValidationError, type Artifact, type FoodData, type SleepData, type TrainingData,
-} from "../../domain";
-import type { EntityBatchWriter } from "../../domain/ports";
+} from "@repo/domain";
+import type { EntityBatchWriter } from "@repo/domain";
 import { AgentRunCancelledError, InvalidInputError } from "../agent/errors/agent.errors";
 import { AgentChangeSession } from "../agent/services/agent-change-session";
 import type { AgentFilesService } from "../agent/config/agent-files.service";

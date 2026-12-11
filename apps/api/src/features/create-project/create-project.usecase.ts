@@ -1,7 +1,7 @@
 import type { ProjectDto } from "@repo/contracts";
 import { toProjectDto } from "../../api-core/dto/project.dto";
-import { normalizeProjectName } from "../../domain";
-import type { ProjectRepository } from "../../domain/ports";
+import { normalizeProjectName } from "@repo/domain";
+import type { ProjectRepository } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 export class CreateProjectUseCase {

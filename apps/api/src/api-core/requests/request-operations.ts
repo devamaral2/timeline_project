@@ -3,11 +3,11 @@ import type {
   StartRequestInput, StartVoiceRequestInput,
 } from "@repo/contracts";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
-import type { FoodGenerationPayload } from "../../domain/ports";
-import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus, isScheduledTaskKind} from "../../domain/agent-status";
+import type { FoodGenerationPayload } from "@repo/domain";
+import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus, isScheduledTaskKind} from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, type JobsService } from "../../infrastructure/jobs/jobs.service";
-import { FOOD_GENERATION_JOB } from "../../infrastructure/persistence/artifacts/repositories/food-generation";
+import { FOOD_GENERATION_JOB } from "@repo/domain/persistence";
 import { assertConfigOwner } from "../agent/config/agent-config-access";
 import type { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import type { ModelTurnWorker } from "./model-turn-worker";

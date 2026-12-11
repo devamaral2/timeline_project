@@ -1,4 +1,4 @@
-import type { Artifact, Recurrence, RecurrenceRule } from "../../domain";
+import type { Artifact, Recurrence, RecurrenceRule } from "@repo/domain";
 import type { RecurrenceTemplate } from "@repo/contracts";
 import { shiftDayKey } from "@repo/timeline";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";

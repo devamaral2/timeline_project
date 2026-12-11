@@ -1,4 +1,4 @@
-import { artifactModelOf, type ArtifactModel } from "../../domain/artifacts/value-objects/artifact-model";
+import { artifactModelOf, type ArtifactModel } from "@repo/domain";
 import { Logger } from "../../common/logger";
 import type { ModelSelection, TranscriptionResult } from "@repo/contracts";
 import { z } from "zod";

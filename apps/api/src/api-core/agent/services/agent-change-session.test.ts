@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, Task } from "../../../domain";
+import { Artifact, Task } from "@repo/domain";
 import { createTasksKit } from "../../tasks/testing/in-memory-tasks-kit";
 import { AgentChangeSession } from "./agent-change-session";
 

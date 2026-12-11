@@ -2,10 +2,10 @@ import { ulid } from "ulid";
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { REQUEST_JOBS } from "../../api-core/requests/request-steps";
-import { SqliteTaskRepository } from "../../infrastructure/persistence/tasks/repositories/sqlite-task.repository";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
-import { OTHER_USER, USER } from "../../infrastructure/persistence/testing/fixtures";
-import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
+import { OTHER_USER, USER } from "@repo/domain/testing";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { SetConversationSkipReviewUseCase } from "./set-conversation-skip-review.usecase";
 
 /** "Pular revisao" no SQLite de verdade: o fechamento do turno e a gravacao ao desligar passam pelo check do banco. */

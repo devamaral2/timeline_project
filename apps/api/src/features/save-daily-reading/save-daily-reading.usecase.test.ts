@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { InMemoryTaskRelations } from "../../api-core/tasks/testing/in-memory-task-relations";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact, Task, TaskValidationError } from "../../domain";
+import { Artifact, Task, TaskValidationError } from "@repo/domain";
 import { composeReadingArticle, isDailyReadingName, readingSourceOf, readingSourceUrl } from "../../api-core/tasks/daily-reading-article";
 import { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { SaveDailyReadingUseCase } from "./save-daily-reading.usecase";

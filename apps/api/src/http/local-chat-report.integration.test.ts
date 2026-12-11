@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { LOCAL_CHAT_STALE_AFTER_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
 import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
 /**

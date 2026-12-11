@@ -1,12 +1,12 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { isScheduledRunKind, isScheduledTaskKind, TaskOwnershipError } from "../../domain/index";
+import { isScheduledRunKind, isScheduledTaskKind, TaskOwnershipError } from "@repo/domain";
 import type {
   ArtifactRepository,
   ProjectQuery,
   TaskRepository,
   TaskRequestLinkQuery,
   RecurrenceRepository,
-} from "../../domain/ports";
+} from "@repo/domain";
 import type { TaskDto } from "@repo/contracts";
 import { toTaskDto } from "../../api-core/dto/task.dto";
 import { isSharedArtifactType, isSharedTask, withoutRoute } from "../../api-core/shared-visibility";

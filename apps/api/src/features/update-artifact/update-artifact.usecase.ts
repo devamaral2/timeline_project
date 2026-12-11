@@ -6,8 +6,8 @@ import {
   ArtifactValidationError,
   isAgentFileArtifactType,
   isRouterArtifactType,
-} from "../../domain";
-import type { ArtifactTaskLinkQuery, ArtifactRepository, EntityBatchWriter, TaskRepository } from "../../domain/ports";
+} from "@repo/domain";
+import type { ArtifactTaskLinkQuery, ArtifactRepository, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import type { UpdateArtifactRequest } from "@repo/contracts";
 import { planArtifactLinks, uniqueIds } from "../../api-core/artifacts/artifact-targets";
 import type { ArtifactBuilder } from "../../api-core/artifacts/services/artifact-builder.service";

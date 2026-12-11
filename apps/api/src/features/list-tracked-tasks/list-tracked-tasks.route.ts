@@ -2,7 +2,7 @@ import type { TaskCardDto } from "@repo/contracts";
 import { BadRequestError } from "../../common/http-errors";
 import { parseLimit } from "../../api-core/http-input-validation";
 import { normalizeSearch, parseEnum, parseEnumList, parseInstant } from "../../api-core/list-filters";
-import { ACTORS, PRIORITIES, TASK_STATUSES, type Actor, type TaskPriority, type TaskStatus } from "../../domain/index";
+import { ACTORS, PRIORITIES, TASK_STATUSES, type Actor, type TaskPriority, type TaskStatus } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { ListTrackedTasksUseCase } from "./list-tracked-tasks.usecase";
 

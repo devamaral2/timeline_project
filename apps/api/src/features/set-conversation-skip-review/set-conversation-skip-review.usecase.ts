@@ -1,5 +1,5 @@
 import { NotFoundError } from "../../common/http-errors";
-import type { ReviewChoice, Situation } from "../../domain";
+import type { ReviewChoice, Situation } from "@repo/domain";
 import type { RequestStore } from "../../api-core/requests/request-store";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 

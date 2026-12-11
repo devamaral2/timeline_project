@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { sql, type SqliteDatabase } from "@repo/sqlite";
 import type { JobsEnv } from "../../config/env";
-import { SqliteTaskRepository } from "../persistence/tasks/repositories/sqlite-task.repository";
-import { Task } from "../../domain";
-import { SqliteJobStore, type Job } from "../persistence/jobs/sqlite-job.store";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { Task } from "@repo/domain";
+import { SqliteJobStore, type Job } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../persistence/requests/sqlite-request.store";
-import { OTHER_USER, USER, agentTask, countRows, selectRows } from "../persistence/testing/fixtures";
-import { createSqliteTestContext, type SqliteTestContext } from "../persistence/testing/sqlite-test-context";
-import { completeCurrentJob, getCurrentJob, jobContext, type EnqueueJobInput } from "./job-context";
+import { OTHER_USER, USER, agentTask, countRows, selectRows } from "@repo/domain/testing";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { completeCurrentJob, getCurrentJob, jobContext, type EnqueueJobInput } from "@repo/domain/persistence";
 import { JobsService, RetryableJobError, type JobHandlerContext } from "./jobs.service";
 
 const ENV: JobsEnv = { AI_JOBS_CONCURRENCY: 4, AI_JOBS_LEASE_MS: 3000, AI_JOBS_MAX_ATTEMPTS: 3, AI_JOBS_POLL_MS: 50 };

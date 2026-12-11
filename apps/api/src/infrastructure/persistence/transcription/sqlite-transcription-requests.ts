@@ -16,12 +16,12 @@ import {
   type TranscriptionRequestData,
   type TranscriptionRequests,
 } from "../../../api-core/transcription/transcription-requests";
-import type { AgentTaskStatus } from "../../../domain";
-import { enqueueJobInTransaction, type JobTransaction } from "../../jobs/job-context";
+import type { AgentTaskStatus } from "@repo/domain";
+import { enqueueJobInTransaction, type JobTransaction } from "@repo/domain/persistence";
 import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { IN_PROGRESS, onCloseSituation, STOPPED_STATUS } from "../requests/agent-status-sql";
-import { appendEntry } from "../requests/request-rows";
-import type { Db, Tx } from "../shared/tx";
+import { appendEntry } from "@repo/domain/persistence";
+import type { Db, Tx } from "@repo/domain/persistence";
 
 const openRequestRow = rowDecoder({ id: c.text, data: c.json<Partial<TranscriptionRequestData>>() });
 const claimedRow = rowDecoder({ requestId: c.text, leaseToken: c.text, leaseUntil: c.timestamp });

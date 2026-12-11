@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "@repo/domain";
 import { hermesSessionId, HermesRunInterruptedError, isNotDelivered, type HermesChat } from "../../infrastructure/hermes/hermes.client";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";
 import { conversationNote, SCHEDULED_RUN_NOTE } from "./conversation-note";

@@ -1,6 +1,6 @@
 import { Logger } from "../../common/logger";
-import { Artifact } from "../../domain";
-import type { ArtifactRepository } from "../../domain/ports";
+import { Artifact } from "@repo/domain";
+import type { ArtifactRepository } from "@repo/domain";
 import { dispatchConfig } from "./request-config";
 
 export interface RouterArtifactSpec {

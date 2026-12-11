@@ -6,7 +6,7 @@ import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-ta
 import { InMemoryTaskRelations } from "../../api-core/tasks/testing/in-memory-task-relations";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { InMemoryTranscriptionRequests } from "../../api-core/transcription/testing/in-memory-transcription-requests";
-import { Task } from "../../domain";
+import { Task } from "@repo/domain";
 import { RequestTranscriptionUseCase } from "../request-transcription/request-transcription.usecase";
 import { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";

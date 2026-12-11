@@ -1,6 +1,6 @@
 import type { CreateTaskInput } from "@repo/contracts";
-import type { EntityBatchWriter } from "../../domain/ports";
-import { isTurnAgentStatus } from "../../domain/agent-status";
+import type { EntityBatchWriter } from "@repo/domain";
+import { isTurnAgentStatus } from "@repo/domain";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "../tasks/create-task.usecase";
 import type { TaskCommandParsingGateway } from "../tasks/gateways/task-command-parsing.gateway";
 import { resolveTaskSchedule } from "../tasks/services/task-schedule.service";

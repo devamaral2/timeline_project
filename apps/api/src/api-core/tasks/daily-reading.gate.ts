@@ -2,8 +2,8 @@ import { dayKeyOf, zonedDayEnd, zonedDayStart, zonedTimeAt } from "@repo/timelin
 import type { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { NO_RECURRENCES, type RecurrenceMaterializer } from "../recurrences/materialize-recurrences.usecase";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "./create-task.usecase";
-import type { Artifact, ArtifactModel, Task, TaskReviseChanges } from "../../domain";
-import type { ArtifactRepository, EntityBatchWriter, StagedChange, TaskCardQuery } from "../../domain/ports";
+import type { Artifact, ArtifactModel, Task, TaskReviseChanges } from "@repo/domain";
+import type { ArtifactRepository, EntityBatchWriter, StagedChange, TaskCardQuery } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { DAILY_READING_TASK_NAME, isDailyReadingName, readingSourceOf, type ReadingArticle } from "./daily-reading-article";
 

@@ -20,11 +20,11 @@ import type {
   StepRecord,
   StepThought,
 } from "../../../../api-core/requests/request-store";
-import { isChatKind } from "../../../../domain/agent-status";
-import type { Situation } from "../../../../domain";
+import { isChatKind } from "@repo/domain";
+import type { Situation } from "@repo/domain";
 import { c, rowDecoder, sql } from "@repo/sqlite";
-import { tasks } from "../../database/tables";
-import { toProjectRef } from "../../projects/sqlite-project.query";
+import { tasks } from "@repo/domain/persistence";
+import { toProjectRef } from "@repo/domain/persistence";
 import { type EntryRow } from "./request-entries";
 import { turnsOf } from "./request-turns";
 

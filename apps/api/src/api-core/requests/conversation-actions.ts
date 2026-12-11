@@ -1,5 +1,5 @@
-import type { ProjectRef, ReviewChoice } from "../../domain";
-import type { ProjectQuery } from "../../domain/ports";
+import type { ProjectRef, ReviewChoice } from "@repo/domain";
+import type { ProjectQuery } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /**

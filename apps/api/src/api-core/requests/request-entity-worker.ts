@@ -1,5 +1,5 @@
-import { artifactModelOf, type ArtifactModel } from "../../domain";
-import type { ArtifactRepository, EntityBatchWriter, ProjectQuery, RecurrenceRepository, ScopedSqlQuery, TaskRepository } from "../../domain/ports";
+import { artifactModelOf, type ArtifactModel } from "@repo/domain";
+import type { ArtifactRepository, EntityBatchWriter, ProjectQuery, RecurrenceRepository, ScopedSqlQuery, TaskRepository } from "@repo/domain";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import { AgentChangeSession, type StagedRef } from "../agent/services/agent-change-session";
 import type { CreateTaskUseCase } from "../tasks/create-task.usecase";

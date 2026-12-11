@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { TagRepository } from "../../domain/ports";
+import type { TagRepository } from "@repo/domain";
 import type { TagSuggestionDto } from "@repo/contracts";
 
 export class SuggestTagsUseCase {

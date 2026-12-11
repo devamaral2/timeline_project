@@ -1,5 +1,5 @@
 import type { TranscriptionFailureCode, TranscriptionResult, TranscriptionStage } from "@repo/contracts";
-import { isInProgressAgentStatus, stoppedStatusOf, Task, type AgentTaskStatus } from "../../../domain";
+import { isInProgressAgentStatus, stoppedStatusOf, Task, type AgentTaskStatus } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 import type {
   AbandonedTranscription,

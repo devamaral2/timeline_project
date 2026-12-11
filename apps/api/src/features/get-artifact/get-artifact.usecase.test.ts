@@ -1,6 +1,6 @@
 import { InMemoryProjectQuery } from "../../api-core/projects/testing/in-memory-project.query";
 import { expect, test } from "vitest";
-import { Artifact, ArtifactOwnershipError, Task } from "../../domain";
+import { Artifact, ArtifactOwnershipError, Task } from "@repo/domain";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { InMemoryArtifactRepository } from "../../api-core/artifacts/testing/in-memory-artifact.repository";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";

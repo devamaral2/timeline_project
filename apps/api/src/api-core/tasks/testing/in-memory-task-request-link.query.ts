@@ -1,4 +1,4 @@
-import type { TaskRequestLink, TaskRequestLinkQuery } from "../../../domain/ports";
+import type { TaskRequestLink, TaskRequestLinkQuery } from "@repo/domain";
 
 /** Os pedidos de cada tarefa, informados pelo teste, com a ordem de `SqliteTaskRequestLinkQuery` (do mais antigo ao mais novo). */
 export class InMemoryTaskRequestLinkQuery implements TaskRequestLinkQuery {

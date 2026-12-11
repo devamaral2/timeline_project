@@ -1,6 +1,6 @@
 import { weekdayIndexOf } from "@repo/timeline";
 import type { CreateRecurrenceInput, RecurrenceFrequency, RecurrenceRule, RecurrenceTemplate } from "@repo/contracts";
-import type { Recurrence } from "../../domain";
+import type { Recurrence } from "@repo/domain";
 import { storedTemplateOf } from "../recurrences/recurrence-templates";
 import type { RecurrenceRevision } from "../recurrences/revise-recurrence";
 import type { NewSeries, SeriesEdit } from "./request-agent-schemas";

@@ -1,4 +1,4 @@
-import type { TaskRepository } from "../../../domain/ports";
+import type { TaskRepository } from "@repo/domain";
 import {
   TaskNotFoundError,
   TaskOwnershipError,
@@ -7,7 +7,7 @@ import {
   type ArtifactWrites,
   type Situation,
   type Task,
-} from "../../../domain/index";
+} from "@repo/domain";
 import type { InMemoryTaskDatabase } from "./in-memory-task-database";
 
 export class InMemoryTaskRepository implements TaskRepository {

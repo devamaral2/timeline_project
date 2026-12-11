@@ -1,4 +1,4 @@
-import type { EntityBatchWriter } from "../../domain/ports";
+import type { EntityBatchWriter } from "@repo/domain";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import { AgentChangeSession } from "../agent/services/agent-change-session";
 import type { CreateTaskUseCase } from "../tasks/create-task.usecase";

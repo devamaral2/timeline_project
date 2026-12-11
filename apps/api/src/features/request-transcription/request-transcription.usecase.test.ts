@@ -4,7 +4,7 @@ import { TRANSCRIPTION_JOB } from "../../api-core/transcription/transcription-re
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { InMemoryTaskRelations } from "../../api-core/tasks/testing/in-memory-task-relations";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact, Task, TaskValidationError } from "../../domain";
+import { Artifact, Task, TaskValidationError } from "@repo/domain";
 import { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { RequestTranscriptionUseCase } from "./request-transcription.usecase";
 

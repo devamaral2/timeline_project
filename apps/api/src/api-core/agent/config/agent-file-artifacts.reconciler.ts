@@ -1,6 +1,6 @@
 import { Logger } from "../../../common/logger";
-import { Artifact, isAgentFileArtifactType, type AgentFileData } from "../../../domain";
-import type { ArtifactRepository } from "../../../domain/ports";
+import { Artifact, isAgentFileArtifactType, type AgentFileData } from "@repo/domain";
+import type { ArtifactRepository } from "@repo/domain";
 import type { AgentFileEntry, AgentFilesService } from "./agent-files.service";
 
 /** O nome do artefato: a skill leva o nome da pasta, o agente o nome do arquivo. */

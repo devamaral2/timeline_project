@@ -24,7 +24,7 @@ import {
   TaskRevisionConflictError,
   TaskSituationNotAllowedError,
   TaskValidationError,
-} from "../domain";
+} from "@repo/domain";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./http-errors";
 import { httpStatusFor } from "./http-status";
 

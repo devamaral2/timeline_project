@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RequestDto, Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { requestSchema, scheduledTaskSchema } from "@repo/contracts/schemas";
 import { expect, vi } from "vitest";
-import { createSqliteTestContext, type SqliteTestContext } from "../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "./create-api-test-app";
 
 /**

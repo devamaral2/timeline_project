@@ -1,5 +1,5 @@
 import type { AgentTraceDto } from "@repo/contracts";
-import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isScheduledRunKind, isTurnAgentStatus } from "@repo/domain";
 import type { ClaudeCodeChat } from "../../infrastructure/claude-code/claude-code-agent";
 import type { ModelChat, ModelHistoryMessage, ModelReply } from "../../infrastructure/model-agent/model-agent";
 import { isRetryableJobError, jobErrorCode } from "../../infrastructure/jobs/jobs.service";

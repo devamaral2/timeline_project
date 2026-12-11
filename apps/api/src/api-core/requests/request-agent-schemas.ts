@@ -1,7 +1,7 @@
 import type { SleepData } from "@repo/contracts";
 import { sleepDateSchema, sleepWallClockSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
-import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES } from "../../domain";
+import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES } from "@repo/domain";
 
 /**
  * O que cada agente devolve. Sem campo de esclarecimento, de proposito: o que o usuario nao disse

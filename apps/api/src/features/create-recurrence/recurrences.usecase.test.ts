@@ -8,7 +8,7 @@ import {
   RecurrenceOwnershipError,
   RecurrenceRevisionConflictError,
   RecurrenceValidationError,
-} from "../../domain";
+} from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { MaterializeRecurrencesUseCase } from "../../api-core/recurrences/materialize-recurrences.usecase";

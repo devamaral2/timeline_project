@@ -1,7 +1,7 @@
 import type { RequestEditEntityType } from "@repo/contracts";
-import type { Artifact, FoodData, SleepData, TrainingData } from "../../domain";
-import type { ArtifactRepository, TaskRepository } from "../../domain/ports";
-import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
+import type { Artifact, FoodData, SleepData, TrainingData } from "@repo/domain";
+import type { ArtifactRepository, TaskRepository } from "@repo/domain";
+import { newOrderedId } from "@repo/domain/persistence";
 import { AgentFileNotFoundError, type AgentFilesService } from "../agent/config/agent-files.service";
 import { EDIT_TARGET_AGENTS } from "./request-steps";
 import type { EditTarget, RequestStore } from "./request-store";

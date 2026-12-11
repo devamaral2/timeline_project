@@ -1,5 +1,5 @@
 import type { AgentTraceDto, AgentTraceStatus, ArtifactType, RequestDto, RequestStepDto, TurnResponderDto } from "@repo/contracts";
-import { isChatKind, isOpenAgentStatus } from "../../domain/agent-status";
+import { isChatKind, isOpenAgentStatus } from "@repo/domain";
 import { isModelProvider } from "../dto/task.dto";
 import { stepLabel, uiConfig } from "./request-config";
 import type { RequestEntityRecord, RequestRecord, StepRecord, StepStatus } from "./request-store";

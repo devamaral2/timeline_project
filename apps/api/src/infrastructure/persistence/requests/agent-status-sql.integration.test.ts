@@ -1,8 +1,8 @@
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { FINAL_AGENT_STATUSES, situationOnClose } from "../../../domain/agent-status";
-import { AGENT_KINDS } from "../../../domain/sets";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { FINAL_AGENT_STATUSES, situationOnClose } from "@repo/domain";
+import { AGENT_KINDS } from "@repo/domain";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { onCloseSituation } from "./agent-status-sql";
 
 const situationRow = rowDecoder({ situation: c.text.nullable() });

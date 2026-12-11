@@ -1,4 +1,4 @@
-import type { FoodRecipe } from "../../../domain/index";
+import type { FoodRecipe } from "@repo/domain";
 
 export interface ParsedFoodItem {
   food: string;

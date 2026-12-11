@@ -76,6 +76,9 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@repo/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
@@ -292,6 +295,25 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/domain:
+    dependencies:
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@repo/sqlite':
+        specifier: workspace:*
+        version: link:../sqlite
+      ulid:
+        specifier: ^3.0.1
+        version: 3.0.2
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
       typescript:
         specifier: ^5.7.0
         version: 5.9.3

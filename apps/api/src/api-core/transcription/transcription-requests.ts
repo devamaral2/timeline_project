@@ -1,5 +1,5 @@
 import type { TranscriptionFailureCode, TranscriptionResult, TranscriptionStage } from "@repo/contracts";
-import type { AgentTaskStatus } from "../../domain";
+import type { AgentTaskStatus } from "@repo/domain";
 
 /**
  * O job do pedido de transcrição (ADR 0013). O worker interno da API só pega

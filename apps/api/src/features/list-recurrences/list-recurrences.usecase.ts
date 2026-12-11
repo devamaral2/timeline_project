@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { RecurrenceRepository } from "../../domain/ports";
+import type { RecurrenceRepository } from "@repo/domain";
 import type { RecurrenceDto } from "@repo/contracts";
 import { toRecurrenceDto } from "../../api-core/recurrences/recurrence.dto";
 

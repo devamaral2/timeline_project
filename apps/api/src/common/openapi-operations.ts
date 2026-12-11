@@ -46,7 +46,7 @@ import {
   updateRecurrenceInputSchema,
 } from "@repo/contracts/schemas";
 import { z } from "zod";
-import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "../domain";
+import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "@repo/domain";
 import { editRequestBody } from "../features/request-agent-file-edit/request-agent-file-edit.route";
 import {
   conversationProjectResultSchema, setConversationProjectBody,

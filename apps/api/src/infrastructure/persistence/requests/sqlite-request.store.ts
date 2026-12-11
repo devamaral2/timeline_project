@@ -16,7 +16,7 @@ import type {
   StepThought,
   TurnRef,
 } from "../../../api-core/requests/request-store";
-import type { ProjectRef, ReviewChoice, Situation } from "../../../domain";
+import type { ProjectRef, ReviewChoice, Situation } from "@repo/domain";
 import type { Db } from "@repo/sqlite";
 import { cancelRequest, closeRequest, completeVoice } from "./request-store/request-close";
 import { beginSteps, handToHermes, handToModel, markRunning, markStarting, setMayHaveActed } from "./request-store/request-dispatch";

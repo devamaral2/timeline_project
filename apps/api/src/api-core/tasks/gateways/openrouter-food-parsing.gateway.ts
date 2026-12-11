@@ -1,6 +1,6 @@
 import { getServerEnv } from "../../../config/env";
 import { LlmHttpError } from "../../agent/errors/agent.errors";
-import { parseFoodItem, type FoodRecipe } from "../../../domain/index";
+import { parseFoodItem, type FoodRecipe } from "@repo/domain";
 import type { FoodParsingGateway, ParsedFoodItem } from "./food-parsing.gateway";
 import { FoodPromptBuilderService } from "../services/food-prompt-builder.service";
 

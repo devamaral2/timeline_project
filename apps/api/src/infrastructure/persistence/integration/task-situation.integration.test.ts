@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { TaskNotFoundError, TaskSituationNotAllowedError, type Task, type TaskCreateProps } from "../../../domain";
+import { TaskNotFoundError, TaskSituationNotAllowedError, type Task, type TaskCreateProps } from "@repo/domain";
 import { SetTaskSituationUseCase } from "../../../features/set-task-situation/set-task-situation.usecase";
-import { SqliteTaskCardQuery } from "../tasks/queries/sqlite-task-card.query";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { OTHER_USER, USER, agentTask, trackedTask } from "../testing/fixtures";
+import { SqliteTaskCardQuery } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { OTHER_USER, USER, agentTask, trackedTask } from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 
 describe("definir a situacao de um pedido de agente, no SQLite", () => {
   let ctx: SqliteTestContext;

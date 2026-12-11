@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { Actor } from "../../domain/index";
-import type { TaskCardQuery } from "../../domain/ports";
+import type { Actor } from "@repo/domain";
+import type { TaskCardQuery } from "@repo/domain";
 import type { AgendaPageDto } from "@repo/contracts";
 import { toTaskCardDto } from "../../api-core/dto/task.dto";
 import {

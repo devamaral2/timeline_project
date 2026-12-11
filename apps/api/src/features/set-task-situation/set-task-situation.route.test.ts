@@ -4,7 +4,7 @@ import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-ta
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../../api-core/tasks/testing/in-memory-task.repository";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { Task, type TaskCreateProps } from "../../domain";
+import { Task, type TaskCreateProps } from "@repo/domain";
 import { SetTaskSituationUseCase } from "./set-task-situation.usecase";
 import { setTaskSituationRoute } from "./set-task-situation.route";
 

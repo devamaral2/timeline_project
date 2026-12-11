@@ -4,9 +4,9 @@ import { ulid } from "ulid";
 import { DeployRunInterruptedError, interruptedSnapshot } from "../../../api-core/deploy/deploy-lifecycle";
 import { DEPLOY_LOG_CAPS, DeployLogIncompleteError, type DeployLogCaps, type DeployRuns } from "../../../api-core/deploy/deploy-runs";
 import { before, onCloseSituation } from "../requests/agent-status-sql";
-import { deployLogChunks, deployRuns, tasks } from "../database/tables";
-import { resolveProjectId } from "../projects/resolve-project";
-import type { Db, Tx } from "../shared/tx";
+import { deployLogChunks, deployRuns, tasks } from "@repo/domain/persistence";
+import { resolveProjectId } from "@repo/domain/persistence";
+import type { Db, Tx } from "@repo/domain/persistence";
 
 const existingRow = rowDecoder({ taskId: c.text });
 const ownedRow = rowDecoder({ userId: c.text, snapshot: c.json<DeployRunSnapshot>() });

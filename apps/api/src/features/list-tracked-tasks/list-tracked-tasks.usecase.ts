@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { TaskCardQuery, TrackedQueryParams } from "../../domain/ports";
+import type { TaskCardQuery, TrackedQueryParams } from "@repo/domain";
 import type { TaskCardDto } from "@repo/contracts";
 import { toTaskCardDto } from "../../api-core/dto/task.dto";
 import {

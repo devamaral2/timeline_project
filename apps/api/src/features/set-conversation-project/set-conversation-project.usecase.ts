@@ -1,6 +1,6 @@
 import { NotFoundError } from "../../common/http-errors";
-import { findProjectByName, isChatKind, type ProjectRef } from "../../domain";
-import type { ProjectQuery } from "../../domain/ports";
+import { findProjectByName, isChatKind, type ProjectRef } from "@repo/domain";
+import type { ProjectQuery } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { RequestStore } from "../../api-core/requests/request-store";
 

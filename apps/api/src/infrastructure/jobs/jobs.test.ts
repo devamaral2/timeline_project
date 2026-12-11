@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
-import { EntityBatchConflictError } from "../../domain";
-import { retryDelay } from "../persistence/jobs/sqlite-job.store";
-import { completeCurrentJob, enqueueJobInTransaction, getCurrentJob, jobContext, type CurrentJob } from "./job-context";
+import { EntityBatchConflictError } from "@repo/domain";
+import { retryDelay } from "@repo/domain/persistence";
+import { completeCurrentJob, enqueueJobInTransaction, getCurrentJob, jobContext, type CurrentJob } from "@repo/domain/persistence";
 import { RetryableJobError, isRetryableJobError, jobErrorCode } from "./jobs.service";
 
 describe("classificacao de erros de job", () => {

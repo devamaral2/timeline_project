@@ -1,8 +1,8 @@
 import type { ScheduledTaskDto } from "@repo/contracts";
 import { toTaskCardDto } from "../../api-core/dto/task.dto";
 import { scheduleOf, type ScheduledTasks } from "../../api-core/scheduled-tasks/scheduled-tasks";
-import { TaskNotFoundError } from "../../domain";
-import type { TaskCardQuery } from "../../domain/ports";
+import { TaskNotFoundError } from "@repo/domain";
+import type { TaskCardQuery } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 /** Quantas execucoes o detalhe traz. */

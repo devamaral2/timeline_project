@@ -1,6 +1,6 @@
 import { assertAgendaCursor, parseLimit } from "../../api-core/http-input-validation";
 import { parseEnum, parseInstant } from "../../api-core/list-filters";
-import { ACTORS, AGENDA_KINDS, type Actor, type TaskKind } from "../../domain/index";
+import { ACTORS, AGENDA_KINDS, type Actor, type TaskKind } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { ListAgendaTasksUseCase } from "./list-agenda-tasks.usecase";
 

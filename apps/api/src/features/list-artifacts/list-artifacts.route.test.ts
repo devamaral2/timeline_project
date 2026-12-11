@@ -2,7 +2,7 @@ import { InMemoryProjectQuery } from "../../api-core/projects/testing/in-memory-
 import { expect, test } from "vitest";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact } from "../../domain";
+import { Artifact } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { listArtifactsRoute } from "./list-artifacts.route";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { Task } from "../../domain/index";
-import type { TrackedQueryParams } from "../../domain/ports";
+import { Task } from "@repo/domain";
+import type { TrackedQueryParams } from "@repo/domain";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { ListTrackedTasksUseCase, type ListTrackedTasksFilter } from "./list-tracked-tasks.usecase";

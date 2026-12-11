@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Recurrence } from "../../domain";
+import { Recurrence } from "@repo/domain";
 import { buildRule, changesNothing, DEFAULT_TIME_OF_DAY, planSeriesEdit, RuleError, seriesInput } from "./request-recurrence";
 import { addStep, entityAnswer, setupRequest } from "./testing/request-test-kit";
 

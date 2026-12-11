@@ -2,7 +2,7 @@ import type { TranscriptionRequestInput, TranscriptionRequestResult } from "@rep
 import { youtubeVideoLinkOf } from "@repo/contracts/youtube";
 import type { TaskRelations } from "../../api-core/tasks/task-relations";
 import type { TranscriptionRequestData, TranscriptionRequests } from "../../api-core/transcription/transcription-requests";
-import { Task, TaskValidationError } from "../../domain";
+import { Task, TaskValidationError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 import { composeVideoArticle } from "../../api-core/transcription/video-article";

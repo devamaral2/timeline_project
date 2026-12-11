@@ -5,9 +5,9 @@ import type {
   StepRecord,
   TurnRef,
 } from "../../../../api-core/requests/request-store";
-import { isChatKind } from "../../../../domain/agent-status";
-import { OFF_REQUEST_LIST_KINDS } from "../../../../domain/sets";
-import { sqlList } from "../../database/schema/sets";
+import { isChatKind } from "@repo/domain";
+import { OFF_REQUEST_LIST_KINDS } from "@repo/domain";
+import { sqlList } from "@repo/domain/persistence";
 import { sql, type SqlExecutor } from "@repo/sqlite";
 import { readEntities } from "./request-entities";
 import { entriesOf } from "./request-entries";

@@ -1,6 +1,6 @@
 import { InMemoryProjectQuery } from "../../projects/testing/in-memory-project.query";
 import { vi } from "vitest";
-import type { ScopedSqlOutcome } from "../../../domain/ports";
+import type { ScopedSqlOutcome } from "@repo/domain";
 import { AgentFileNotFoundError } from "../../agent/config/agent-files.service";
 import type { StructuredCompletionGateway, StructuredCompletionInput } from "../../agent/gateways/structured-completion.gateway";
 import { StubScopedSqlQuery } from "../../agent/testing/stub-scoped-sql-query";

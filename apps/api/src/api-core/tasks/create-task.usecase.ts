@@ -1,5 +1,5 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { ArtifactRepository, EntityBatch, EntityBatchWriter, TaskRepository, SubtaskChange } from "../../domain/ports";
+import type { ArtifactRepository, EntityBatch, EntityBatchWriter, TaskRepository, SubtaskChange } from "@repo/domain";
 import type { CreateTaskArtifactInput, CreateTaskInput } from "@repo/contracts";
 import {
   ArtifactNotFoundError,
@@ -13,7 +13,7 @@ import {
   type ArtifactLink,
   type HumanTaskKind,
   type HumanTaskStatus,
-} from "../../domain/index";
+} from "@repo/domain";
 import type { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import { planSubtasks } from "./services/task-hierarchy";
 import type { ResolvedTaskSchedule } from "./services/task-schedule.service";

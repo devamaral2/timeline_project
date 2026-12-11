@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, defaultTaskDurationMinutesFor, Task } from "../../domain";
+import { Artifact, defaultTaskDurationMinutesFor, Task } from "@repo/domain";
 import { FastStageError } from "../agent/errors/agent.errors";
 import type { EditCandidate } from "./request-candidates";
 import { addStep, entityAnswer, setupRequest } from "./testing/request-test-kit";

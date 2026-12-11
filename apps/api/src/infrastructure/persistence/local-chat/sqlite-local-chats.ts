@@ -2,16 +2,16 @@ import type { AgentTraceEntryDto, LocalChatReport, LocalChatReportResult, LocalC
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
 import { InvalidInputError } from "../../../api-core/agent/errors/agent.errors";
 import type { LocalChats } from "../../../api-core/local-chat/local-chats";
-import { canReportLocalTurn, isFinalAgentStatus, isOpenAgentStatus } from "../../../domain/agent-status";
-import { TaskNotFoundError } from "../../../domain";
-import type { AgentTaskStatus } from "../../../domain/sets";
-import { localChats } from "../database/tables";
-import { insertAgentTask } from "../requests/request-rows";
+import { canReportLocalTurn, isFinalAgentStatus, isOpenAgentStatus } from "@repo/domain";
+import { TaskNotFoundError } from "@repo/domain";
+import type { AgentTaskStatus } from "@repo/domain";
+import { localChats } from "@repo/domain/persistence";
+import { insertAgentTask } from "@repo/domain/persistence";
 import { onCloseSituation, OPEN_REQUEST } from "../requests/agent-status-sql";
 import { appendEntry } from "../requests/request-store/request-entries";
 import { chatRequestTitleOf } from "../requests/request-store/request-titles";
 import { turnMarks } from "../requests/request-store/request-turns";
-import type { Db, Tx } from "../shared/tx";
+import type { Db, Tx } from "@repo/domain/persistence";
 import { ulid } from "ulid";
 
 const linkRow = rowDecoder({ taskId: c.text, deletedAt: c.timestamp.nullable() });

@@ -7,8 +7,8 @@ import {
   type ArtifactWrites,
   type OccurrenceLink,
   type Recurrence,
-} from "../../../domain";
-import type { RecurrenceRepository } from "../../../domain/ports";
+} from "@repo/domain";
+import type { RecurrenceRepository } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 
 /**

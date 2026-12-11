@@ -1,6 +1,6 @@
 import { c, rowDecoder, sql } from "@repo/sqlite";
 import { OPEN_REQUEST } from "../requests/agent-status-sql";
-import type { Db } from "../shared/tx";
+import type { Db } from "@repo/domain/persistence";
 
 const idRow = rowDecoder({ id: c.text });
 

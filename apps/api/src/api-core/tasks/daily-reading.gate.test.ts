@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { InMemoryTaskCardQuery } from "./testing/in-memory-task-card.query";
 import { createTasksKit } from "./testing/in-memory-tasks-kit";
-import { Task } from "../../domain";
+import { Task } from "@repo/domain";
 import { composeReadingArticle } from "./daily-reading-article";
 import { DailyReadingGate } from "./daily-reading.gate";
 

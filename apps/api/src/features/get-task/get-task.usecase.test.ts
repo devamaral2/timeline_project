@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Task, TaskOwnershipError, Recurrence } from "../../domain/index";
+import { Task, TaskOwnershipError, Recurrence } from "@repo/domain";
 import { databaseOf, taskWith } from "../../api-core/tasks/testing/task-fixtures";
 import { InMemoryArtifactRepository } from "../../api-core/artifacts/testing/in-memory-artifact.repository";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";

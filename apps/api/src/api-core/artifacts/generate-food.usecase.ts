@@ -1,5 +1,5 @@
-import { artifactModelOf, calculateFoodTotals, parseFoodData, type FoodData } from "../../domain";
-import type { FoodGenerationOutcome, FoodGenerationPayload, FoodGenerationRepository } from "../../domain/ports";
+import { artifactModelOf, calculateFoodTotals, parseFoodData, type FoodData } from "@repo/domain";
+import type { FoodGenerationOutcome, FoodGenerationPayload, FoodGenerationRepository } from "@repo/domain";
 import type { FoodParsingGateway } from "../tasks/gateways/food-parsing.gateway";
 import { FoodTotalsService } from "../tasks/services/food-totals.service";
 

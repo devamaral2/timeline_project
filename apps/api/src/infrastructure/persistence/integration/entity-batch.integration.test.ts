@@ -1,15 +1,15 @@
 import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { EntityBatchConflictError, TaskValidationError, type ArtifactLink, type Task } from "../../../domain";
-import type { EntityBatch } from "../../../domain/ports";
-import { jobContext, type CurrentJob } from "../../jobs/job-context";
-import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
-import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { SqliteJobStore } from "../jobs/sqlite-job.store";
-import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-recurrence.repository";
-import { insertAgentTask } from "../requests/request-rows";
-import type { Tx } from "../shared/tx";
+import { EntityBatchConflictError, TaskValidationError, type ArtifactLink, type Task } from "@repo/domain";
+import type { EntityBatch } from "@repo/domain";
+import { jobContext, type CurrentJob } from "@repo/domain/persistence";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteJobStore } from "@repo/domain/persistence";
+import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
+import { insertAgentTask } from "@repo/domain/persistence";
+import type { Tx } from "@repo/domain/persistence";
 import {
   OTHER_USER,
   USER,
@@ -21,9 +21,9 @@ import {
   selectRows,
   textArtifact,
   trackedTask,
-} from "../testing/fixtures";
+} from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 
 const link = (artifactId: string, relation: ArtifactLink["relation"] = "uses"): ArtifactLink => ({
   artifactId,

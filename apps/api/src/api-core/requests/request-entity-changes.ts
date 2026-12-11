@@ -1,4 +1,4 @@
-import { ProjectValidationError, type ArtifactModel } from "../../domain";
+import { ProjectValidationError, type ArtifactModel } from "@repo/domain";
 import type { AgentChangeSession } from "../agent/services/agent-change-session";
 import { TIME_ZONE } from "../agent/time";
 import type { PlaceResolver } from "../tasks/services/place-resolver.service";

@@ -1,10 +1,10 @@
-import type { ArtifactRepository } from "../../../domain/ports";
+import type { ArtifactRepository } from "@repo/domain";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,
   ArtifactRevisionConflictError,
   type Artifact,
-} from "../../../domain";
+} from "@repo/domain";
 
 /** `artifacts` pode ser a lista do `InMemoryTaskDatabase`, para que os dois enxerguem os mesmos artefatos. */
 export class InMemoryArtifactRepository implements ArtifactRepository {

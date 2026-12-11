@@ -1,5 +1,5 @@
-import { Task, TaskValidationError, type Artifact } from "../../../domain/index";
-import type { SubtaskChange } from "../../../domain/ports";
+import { Task, TaskValidationError, type Artifact } from "@repo/domain";
+import type { SubtaskChange } from "@repo/domain";
 
 /**
  * Estado compartilhado entre os repositorios e as consultas em memoria, para

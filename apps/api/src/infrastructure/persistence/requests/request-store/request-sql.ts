@@ -1,5 +1,5 @@
 import { c, type Db, rowDecoder, type SqlExecutor, type Tx } from "@repo/sqlite";
-import { tasks } from "../../database/tables";
+import { tasks } from "@repo/domain/persistence";
 
 export type Row = Record<string, unknown>;
 

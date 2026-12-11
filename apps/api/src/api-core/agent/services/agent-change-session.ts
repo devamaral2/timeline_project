@@ -1,11 +1,11 @@
-import type { ArtifactModel } from "../../../domain";
+import type { ArtifactModel } from "@repo/domain";
 import {
   Artifact,
   type Task,
   type TaskArtifactRelationKind,
   type OccurrenceLink,
   type Recurrence,
-} from "../../../domain";
+} from "@repo/domain";
 import type {
   ArtifactRepository,
   EntityBatch,
@@ -14,7 +14,7 @@ import type {
   RecurrenceChange,
   RecurrenceRepository,
   StagedChange,
-} from "../../../domain/ports";
+} from "@repo/domain";
 import type { CreateArtifactInput, CreateTaskInput, CreateRecurrenceInput } from "@repo/contracts";
 import { dayKeyOf, expandOccurrences, shiftDayKey } from "@repo/timeline";
 import type { CreateTaskUseCase, PrepareTaskOptions } from "../../tasks/create-task.usecase";

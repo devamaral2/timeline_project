@@ -1,6 +1,6 @@
 import type { ScheduledTasks } from "../../api-core/scheduled-tasks/scheduled-tasks";
 import { ConflictError } from "../../common/http-errors";
-import { TaskNotFoundError } from "../../domain";
+import { TaskNotFoundError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 export class RunScheduledTaskUseCase {

@@ -3,7 +3,7 @@ import { dayKeyOf } from "@repo/timeline";
 import { describeRecurrenceRule } from "../../../api-core/recurrences/describe-recurrence-rule";
 import type { CandidateQuery, EditCandidate } from "../../../api-core/requests/request-candidates";
 import type { CandidateKind } from "../../../api-core/requests/request-steps";
-import { artifacts, recurrences, tasks } from "../database/tables";
+import { artifacts, recurrences, tasks } from "@repo/domain/persistence";
 import { c, type Db, rowDecoder, sql } from "@repo/sqlite";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,4 +1,4 @@
-import type { TagRepository, TagSuggestionDto } from "../../../domain/ports";
+import type { TagRepository, TagSuggestionDto } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "./in-memory-task-database";
 
 export class InMemoryTagRepository implements TagRepository {

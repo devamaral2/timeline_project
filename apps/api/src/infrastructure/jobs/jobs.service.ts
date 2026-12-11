@@ -1,10 +1,10 @@
 import { Logger } from "../../common/logger";
 import { setTimeout as delay } from "node:timers/promises";
 import { getJobsEnv, type JobsEnv } from "../../config/env";
-import { SqliteJobStore, retryDelay, type Job } from "../persistence/jobs/sqlite-job.store";
-import { completeCurrentJob, jobContext, type EnqueueJobInput } from "./job-context";
+import { SqliteJobStore, retryDelay, type Job } from "@repo/domain/persistence";
+import { completeCurrentJob, jobContext, type EnqueueJobInput } from "@repo/domain/persistence";
 
-export type { Job } from "../persistence/jobs/sqlite-job.store";
+export type { Job } from "@repo/domain/persistence";
 
 export class RetryableJobError extends Error {}
 

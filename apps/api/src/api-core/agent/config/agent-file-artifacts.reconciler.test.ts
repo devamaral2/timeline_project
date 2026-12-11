@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Artifact, type AgentFileData } from "../../../domain";
+import { Artifact, type AgentFileData } from "@repo/domain";
 import type { AgentFileEntry } from "./agent-files.service";
 import { AgentFileArtifactsReconciler, agentFileArtifactName } from "./agent-file-artifacts.reconciler";
 

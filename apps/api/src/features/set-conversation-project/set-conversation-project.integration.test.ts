@@ -2,11 +2,11 @@ import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { projectFixture } from "../../api-core/projects/testing/project-fixture";
 import { REQUEST_JOBS } from "../../api-core/requests/request-steps";
-import { insertProject } from "../../infrastructure/persistence/projects/insert-project";
-import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
+import { insertProject } from "@repo/domain/persistence";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
-import { OTHER_USER, USER } from "../../infrastructure/persistence/testing/fixtures";
-import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
+import { OTHER_USER, USER } from "@repo/domain/testing";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { SetConversationProjectUseCase } from "./set-conversation-project.usecase";
 
 /** A conversa no SQLite de verdade: nasce no `diario` e so muda quando a pessoa pede um projeto que e dela. */

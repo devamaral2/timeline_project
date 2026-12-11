@@ -1,5 +1,5 @@
-import type { WorkoutCatalog, WorkoutDefinition } from "../../../domain/ports";
-import type { WorkoutCode } from "../../../domain/index";
+import type { WorkoutCatalog, WorkoutDefinition } from "@repo/domain";
+import type { WorkoutCode } from "@repo/domain";
 
 const DEFAULT_DEFINITIONS: WorkoutDefinition[] = [
   { code: "walking", name: "Caminhada", category: "cardio", active: true },

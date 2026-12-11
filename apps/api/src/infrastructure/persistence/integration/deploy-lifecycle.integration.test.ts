@@ -6,7 +6,7 @@ import {
   SweepDeployRunsUseCase,
 } from "../../../api-core/deploy/deploy-lifecycle";
 import { SqliteDeployRuns } from "../deploy/sqlite-deploy-runs";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 
 /**
  * Os dois prazos da tarefa de deploy (spec #249, ticket #255), com SQLite de verdade e o relogio injetado no caso de

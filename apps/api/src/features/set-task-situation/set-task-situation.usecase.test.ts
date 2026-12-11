@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Task, TaskNotFoundError, TaskSituationNotAllowedError, type TaskCreateProps } from "../../domain";
+import { Task, TaskNotFoundError, TaskSituationNotAllowedError, type TaskCreateProps } from "@repo/domain";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../../api-core/tasks/testing/in-memory-task.repository";

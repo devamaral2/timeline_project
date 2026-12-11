@@ -1,7 +1,7 @@
 import type { SleepData, SleepNightInput, SleepNightResult } from "@repo/contracts";
 import { shiftDayKey, zonedTimeAt } from "@repo/timeline";
-import { sleepNightsOf, Task, type Artifact, type ArtifactModel } from "../../domain";
-import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, TaskRepository } from "../../domain/ports";
+import { sleepNightsOf, Task, type Artifact, type ArtifactModel } from "@repo/domain";
+import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 

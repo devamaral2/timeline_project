@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { SqliteProjectQuery } from "../../infrastructure/persistence/projects/sqlite-project.query";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../../infrastructure/persistence/requests/sqlite-request.store";
 import { SqliteScheduledTasks } from "../../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
-import { createSqliteTestContext, type SqliteTestContext } from "../../infrastructure/persistence/testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { AgentRunCancelledError } from "../agent/errors/agent.errors";
 import type { RequestAgentRunner } from "../requests/request-agent-runner";
 import { RequestDispatcher } from "../requests/request-dispatcher";

@@ -3,7 +3,7 @@ import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
 import { Logger, type LogSink } from "../common/logger";
-import type { IdempotencyStore } from "../domain/ports";
+import type { IdempotencyStore } from "@repo/domain";
 import type { ApiRoute, ApiRouteOperation } from "../http/api-route";
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { authenticateRequest } from "../http/request-identity/gateway-identity";

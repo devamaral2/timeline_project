@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { NotFoundError } from "../../common/http-errors";
-import type { ProjectQuery } from "../../domain/ports";
+import type { ProjectQuery } from "@repo/domain";
 import { projectFixture } from "../../api-core/projects/testing/project-fixture";
 import { InMemoryRequestStore } from "../../api-core/requests/testing/in-memory-request-store";
 import { SetConversationProjectUseCase } from "./set-conversation-project.usecase";

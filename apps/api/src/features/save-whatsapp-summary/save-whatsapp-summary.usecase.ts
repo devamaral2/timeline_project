@@ -1,5 +1,5 @@
 import type { DailyReadingResult, WhatsAppSummaryInput } from "@repo/contracts";
-import { Task, type ArtifactModel } from "../../domain";
+import { Task, type ArtifactModel } from "@repo/domain";
 import type { TaskRelations } from "../../api-core/tasks/task-relations";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";

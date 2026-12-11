@@ -1,12 +1,12 @@
 import { Logger } from "../../common/logger";
 import type { ModelSelection } from "@repo/contracts";
-import { isChatKind, isScheduledRunKind } from "../../domain";
+import { isChatKind, isScheduledRunKind } from "@repo/domain";
 import { isAccepted, JevUnavailableError, type JevClient, type JevResult } from "./jev.client";
 import type { CandidateQuery } from "./request-candidates";
 import type { ConversationActions } from "./conversation-actions";
 import { dispatchConfig, type ChoiceQuestion } from "./request-config";
 import { askedAt, type DispatchRecord, type NewStep, type RequestRecord, type RequestStore } from "./request-store";
-import { newOrderedId } from "../../infrastructure/persistence/requests/request-rows";
+import { newOrderedId } from "@repo/domain/persistence";
 import { CANDIDATE_KINDS, DISPATCH_ROUTES, ENTITY_AGENT, isConversationRoute, type ConversationRoute, type DispatchRoute } from "./request-steps";
 import { formatNow } from "../agent/time";
 import { namesScheduledTask, type SchedulingActions, type SchedulingReply } from "../scheduled-tasks/schedule-from-chat";
