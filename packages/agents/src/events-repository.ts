@@ -1,0 +1,82 @@
+import { rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
+import { LeaseLostError } from "./errors";
+import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
+import type { StoreContext } from "./store-context";
+import { eventsTable } from "./tables";
+
+const projection = eventsTable.select();
+const decoder = rowDecoder(eventsTable.columns);
+
+/**
+ * Confere, na transacao que grava, que o worker ainda e o dono do job da execucao: o numero do claim e o lease valido.
+ * O worker atrasado, de um lease que expirou e foi dado a outro, e recusado aqui.
+ */
+export async function assertFence(tx: SqlExecutor, fence: JobFence, runId: string, now: Date): Promise<void> {
+  const held = await tx.get(
+    sql`SELECT 1 AS held FROM agent_jobs
+      WHERE id = ${fence.jobId} AND run_id = ${runId} AND fencing_token = ${fence.fencingToken}
+        AND status = 'running' AND lease_until > ${now}`,
+  );
+  if (!held) throw new LeaseLostError(fence.jobId);
+}
+
+/** Acrescenta ao log, na transacao de quem chama. Dentro de `BEGIN IMMEDIATE` o `max(seq)` nao muda entre ler e gravar. */
+export async function appendInTransaction(
+  tx: Tx,
+  runId: string,
+  entries: readonly NewRunEvent[],
+  at: Date,
+): Promise<AgentRunEvent[]> {
+  if (entries.length === 0) return [];
+  const last = await tx.get<{ seq: number }>(
+    sql`SELECT coalesce(max(seq), 0) AS seq FROM agent_run_events WHERE run_id = ${runId}`,
+  );
+  const first = (last?.seq ?? 0) + 1;
+  const rows = entries.map((entry, index) => ({
+    runId,
+    seq: first + index,
+    type: entry.type,
+    payload: entry.payload ?? null,
+    createdAt: at,
+  }));
+  await tx.execute(eventsTable.insert(rows));
+  return rows.map((row) => ({ ...row }));
+}
+
+export interface ReadEventsOptions {
+  /** O cursor: so o que tem `seq` maior. */
+  afterSeq?: number;
+  limit?: number;
+  /** Quando dado, so devolve o log de uma execucao deste usuario. */
+  userId?: string;
+}
+
+export class RunEventsRepository {
+  constructor(private readonly context: StoreContext) {}
+
+  /**
+   * Acrescenta linhas ao log, em ordem, numa transacao so. Com `fence`, o worker precisa ainda ser o dono do job
+   * (`LeaseLostError` se nao for) e nada e gravado.
+   */
+  async append(runId: string, entries: readonly NewRunEvent[], fence?: JobFence): Promise<AgentRunEvent[]> {
+    const { database, now } = this.context;
+    return database.transaction(async (tx) => {
+      const at = now();
+      if (fence) await assertFence(tx, fence, runId, at);
+      return appendInTransaction(tx, runId, entries, at);
+    });
+  }
+
+  async read(runId: string, options: ReadEventsOptions = {}): Promise<AgentRunEvent[]> {
+    const owner =
+      options.userId === undefined
+        ? sql.empty
+        : sql` AND EXISTS (SELECT 1 FROM agent_runs WHERE id = ${runId} AND user_id = ${options.userId})`;
+    return this.context.database.all(
+      sql`SELECT ${projection} FROM agent_run_events
+        WHERE run_id = ${runId} AND seq > ${options.afterSeq ?? 0}${owner}
+        ORDER BY seq LIMIT ${options.limit ?? 500}`,
+      decoder,
+    );
+  }
+}

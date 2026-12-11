@@ -19,6 +19,9 @@ const packageAliases = {
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // O subcaminho do banco dos agentes vem antes do pacote: o alias casa por prefixo.
+  "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
+  "@repo/agents": resolve("./packages/agents/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -137,6 +140,16 @@ export default defineWorkspace([
     test: {
       name: "sqlite",
       root: "./packages/sqlite",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "agents",
+      root: "./packages/agents",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],

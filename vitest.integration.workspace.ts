@@ -20,6 +20,9 @@ const packageAliases = {
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   // O cliente SQLite compartilhado (ADR 0024).
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // O subcaminho do banco dos agentes vem antes do pacote: o alias casa por prefixo.
+  "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
+  "@repo/agents": resolve("./packages/agents/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -33,6 +36,19 @@ export default defineWorkspace([
       include: ["src/**/*.integration.test.ts"],
       hookTimeout: 30_000,
       testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // O agents.db de verdade num arquivo temporario, com o provedor de LLM roteirizado do pi.
+      name: "agents-integration",
+      root: "./packages/agents",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
     },
   },
   {
