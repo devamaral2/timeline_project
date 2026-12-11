@@ -75,8 +75,8 @@ SED_ARGS=()
 for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$svc:${TAG[$svc]}|"); done
 sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
-# Os Ingress tambem vem do checkout: a copia manual de /opt/braid/k8s ja apontou o host da API para o auth. O deploy
-# substitui o dominio e reaplica os tres, sem depender do que estiver no arquivo antigo.
+# Os Ingress tambem vem do checkout: o deploy substitui o dominio e reaplica os tres, sem depender do que estiver numa
+# copia manual em /opt/braid/k8s. O host da API chega ao Auth, que repassa /api/* a API (issue #356).
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
 kubectl apply -f /opt/braid/k8s/ingresses.yaml
 # Se um rollout nao assenta, mostra por que antes de falhar: status dos pods,
@@ -137,6 +137,14 @@ TRAEFIK_IP=$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterI
 SMOKE_RETRY=(--retry 10 --retry-delay 3 --retry-all-errors)
 curl -fsS "${SMOKE_RETRY[@]}" -o /dev/null -w 'web=%{http_code}\n' -H "Host: web.$DOMAIN" "http://$TRAEFIK_IP"
 curl -fsS "${SMOKE_RETRY[@]}" -H "Host: auth.$DOMAIN" "http://$TRAEFIK_IP/health/ready" >/dev/null
+# O host da API chega ao Auth, e nao direto ao Service da API (issue #356): /health/ready so existe no Auth, e o
+# openapi da API (o unico que anuncia o esquema `gateway-key`) nao pode aparecer nesse host.
+curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/health/ready" >/dev/null
+API_HOST_SPEC=$(curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/openapi.json")
+if grep -q '"gateway-key"' <<<"$API_HOST_SPEC"; then
+  echo "::error title=API sem o Auth na frente::api.$DOMAIN serve o openapi da API: o Ingress precisa apontar para auth:3002." >&2
+  exit 1
+fi
 API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/api/tasks")
 test "$API_STATUS" = 401
 

@@ -25,8 +25,12 @@ O fluxo local usa estas portas por padrão:
 | Serviço | Porta padrão | Uso pelo app |
 |---|---:|---|
 | Web | `3000` | Opcional; usado para comparar a experiência mobile |
-| API | `3001` | Eventos, tags e chat |
-| Auth | `3002` | Login, sessão, refresh e logout |
+| API | `3001` | Não é acessada pelo app; o Auth repassa `/api/*` a ela |
+| Auth | `3002` | Login, sessão, refresh, logout e proxy de `/api/*` para a API |
+
+Todo acesso do app à API passa antes pelo Auth (issue #356): o app fala só com
+a porta do Auth, que valida o token e repassa `/api/*` à API. A API precisa
+estar no ar, mas a porta dela não vai para o aparelho.
 
 As portas da API e do Auth podem ser diferentes em uma worktree isolada. Nesse
 caso, o arquivo `.env.local` é a fonte de verdade.
@@ -495,10 +499,10 @@ continuam sendo executados a partir da raiz pelo pnpm.
 
 ## 6. Configurar o ambiente local do backend
 
-O app Kotlin debug aponta, por padrão, para:
+O app Kotlin debug aponta, por padrão, para o Auth, que também atende `/api/*`:
 
 ```text
-API:  http://localhost:3001
+API:  http://localhost:3002   (o Auth, que repassa à API)
 Auth: http://localhost:3002
 ```
 
@@ -702,11 +706,10 @@ Se os comandos retornarem erro de conexão:
 
 ### 9.1 Usando as portas padrão
 
-Se API e Auth usam `3001` e `3002`, nenhuma alteração é necessária. O build
-debug usa estes fallbacks:
+Se o Auth usa `3002`, nenhuma alteração é necessária. O build debug usa este
+fallback, tanto para o Auth quanto para as chamadas `/api/*`:
 
 ```text
-braid.apiUrl=http://localhost:3001
 braid.authUrl=http://localhost:3002
 ```
 
@@ -715,16 +718,17 @@ braid.authUrl=http://localhost:3002
 Crie ou edite `apps/mobile/local.properties` e adicione:
 
 ```properties
-braid.apiUrl=http://localhost:PORTA_DA_API
 braid.authUrl=http://localhost:PORTA_DO_AUTH
 ```
 
-Exemplo, se `.env.local` usa API `3101` e Auth `3102`:
+Exemplo, se `.env.local` usa Auth `3102`:
 
 ```properties
-braid.apiUrl=http://localhost:3101
 braid.authUrl=http://localhost:3102
 ```
+
+Não existe mais `braid.apiUrl`: o build ignora essa linha, se ela ainda estiver
+no arquivo, porque o app de debug nunca fala direto com a porta da API.
 
 Esse arquivo também pode conter `sdk.dir`. Não substitua uma linha `sdk.dir`
 existente; apenas acrescente as propriedades `braid.*`.
@@ -786,8 +790,8 @@ pnpm dev:mobile
 
 O script faz, nesta ordem:
 
-1. lê `API_PORT` e `AUTH_PORT` de `.env.local` ou `.env`;
-2. executa `adb reverse` para API e Auth;
+1. lê `AUTH_PORT` de `.env.local` ou `.env`;
+2. executa `adb reverse` para o Auth (o app não fala direto com a API);
 3. executa `installDebug` pelo Gradle;
 4. abre `app.braid.mobile/.MainActivity`.
 
@@ -800,21 +804,19 @@ Confirme os encaminhamentos:
 adb reverse --list
 ```
 
-Você deve ver as portas da API e do Auth encaminhadas para o host.
+Você deve ver a porta do Auth encaminhada para o host.
 
 ### 11.2 Caminho manual
 
 Se precisar executar cada etapa separadamente:
 
 ```bash
-API_PORT=3001
 AUTH_PORT=3002
-adb reverse "tcp:${API_PORT}" "tcp:${API_PORT}"
 adb reverse "tcp:${AUTH_PORT}" "tcp:${AUTH_PORT}"
 pnpm --filter @repo/mobile run android
 ```
 
-Troque os números pelas portas reais. O comando `android` instala o debug e
+Troque o número pela porta real do Auth. O comando `android` instala o debug e
 abre a Activity principal, mas não configura `adb reverse` sozinho.
 
 ### 11.3 Caminho pelo Android Studio
@@ -828,13 +830,11 @@ abre a Activity principal, mas não configura `adb reverse` sozinho.
 Antes de usar o botão **Run**, execute manualmente:
 
 ```bash
-adb reverse tcp:3001 tcp:3001
 adb reverse tcp:3002 tcp:3002
 ```
 
-Se usar portas diferentes, substitua os números. O botão do Android Studio
-instala e abre o app, mas não lê automaticamente `API_PORT` e `AUTH_PORT` do
-`.env.local`.
+Se usar outra porta, substitua o número. O botão do Android Studio instala e
+abre o app, mas não lê automaticamente `AUTH_PORT` do `.env.local`.
 
 ## 12. Fazer login no primeiro uso
 
@@ -1007,7 +1007,6 @@ Não substitua uma chave ausente por valor aleatório.
 4. Refaça os encaminhamentos:
 
    ```bash
-   adb reverse tcp:3001 tcp:3001
    adb reverse tcp:3002 tcp:3002
    ```
 

@@ -99,8 +99,10 @@ render_sites() {
     # Alias curto do app: <slug>.braid.local (resolvido via /etc/hosts por hosts.sh).
     printf 'https://%s.braid.local:%s {\n\ttls internal\n\treverse_proxy 127.0.0.1:%s\n}\n' "$slug" "$CADDY_HTTPS_PORT" "$web"
     printf 'http://%s.braid.local:%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$slug" "$CADDY_PORT" "$web"
+    # Como em producao, api.<slug>.localhost chega ao Auth, que repassa /api/* a API (issue #356): nenhum host publica
+    # a porta da API direto.
     for svc in web api auth; do
-      case "$svc" in web) port="$web" ;; api) port="$api" ;; auth) port="$auth" ;; esac
+      case "$svc" in web) port="$web" ;; api) port="$auth" ;; auth) port="$auth" ;; esac
       printf 'http://%s.%s.localhost:%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$svc" "$slug" "$CADDY_PORT" "$port"
     done
     printf '\n'

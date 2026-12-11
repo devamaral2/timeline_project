@@ -23,7 +23,7 @@ read_env() {
   printf '%s\n' "$fallback"
 }
 
-API_PORT="$(read_env API_PORT 3001)"
+# O app de debug só fala com o Auth, que repassa /api/* à API (issue #356): só a porta do Auth vai para o aparelho.
 AUTH_PORT="$(read_env AUTH_PORT 3002)"
 
 command -v adb >/dev/null 2>&1 || {
@@ -31,7 +31,6 @@ command -v adb >/dev/null 2>&1 || {
   exit 1
 }
 
-adb reverse "tcp:${API_PORT}" "tcp:${API_PORT}"
 adb reverse "tcp:${AUTH_PORT}" "tcp:${AUTH_PORT}"
 
 pnpm --filter @repo/mobile run android

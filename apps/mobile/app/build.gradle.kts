@@ -76,8 +76,11 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"${localProp("braid.apiUrl", "http://localhost:3001")}\"")
-            buildConfigField("String", "AUTH_BASE_URL", "\"${localProp("braid.authUrl", "http://localhost:3002")}\"")
+            // Todo acesso à API passa antes pelo Auth (issue #356): no debug a API é a porta local do Auth, que valida o
+            // bearer e repassa /api/* à API. Não há `braid.apiUrl`: o app de debug nunca fala direto com a porta da API.
+            val debugAuthUrl = localProp("braid.authUrl", "http://localhost:3002")
+            buildConfigField("String", "API_BASE_URL", buildConfigString(debugAuthUrl))
+            buildConfigField("String", "AUTH_BASE_URL", buildConfigString(debugAuthUrl))
         }
         release {
             isMinifyEnabled = false

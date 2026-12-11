@@ -1,6 +1,9 @@
 # Os Ingress que ligam cada hostname publico ao seu Service (o Traefik recebe o tunel da Cloudflare na porta web). O
-# deploy troca REPLACE_DOMAIN pelo DOMAIN do /opt/braid/env.sh e aplica este arquivo; assim o host publico da API nao
-# volta a apontar para o auth, como aconteceu na copia manual de /opt/braid/k8s/ingress-api.yaml.
+# deploy troca REPLACE_DOMAIN pelo DOMAIN do /opt/braid/env.sh e aplica este arquivo a cada release.
+#
+# Regra: todo acesso a API passa antes pelo Auth (issue #356). O host publico da API chega ao Service `auth`, que valida
+# o bearer e so entao repassa /api/* ao Service `api` com a identidade do gateway. Nenhum Ingress aponta para `api:3001`;
+# veja docs/runbook/confirmar-roteamento-cloudflare-auth-api.md.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -18,9 +21,9 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: api
+                name: auth
                 port:
-                  number: 3001
+                  number: 3002
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
