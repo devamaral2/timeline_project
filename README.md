@@ -11,7 +11,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `apps/web` | Frontend web (porta 3000). Repassa `/api/*` para a API por `rewrites`. | Next.js 16, React |
 | `apps/mobile` | App Android nativo (`app.braid.mobile`, minSdk 26, targetSdk 37). | Kotlin, Jetpack Compose, Gradle |
 | `apps/api` | Backend com casos de uso, regras de negócio, roteamento de pedidos e worker de jobs de IA (porta 3001, só loopback por padrão). | Fastify, SQLite (`node:sqlite`) |
-| `apps/auth` | Identidade: convite, login, sessão e permissões (porta 3002). | Fastify, SQLite |
+| `apps/auth` | Identidade: convite, login, sessão e permissões, e proxy de autenticação na frente da API (porta 3002). | Fastify, SQLite |
 | `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
 | `apps/desktop` | App desktop do Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
 | `apps/extension` | Extensão do Chrome “Leitura diária”: guarda a página aberta em markdown ou pede a transcrição de um vídeo do YouTube. | Chrome MV3 |
@@ -108,6 +108,12 @@ Numa worktree isolada as portas podem mudar; o `.env.local` da worktree é a fon
 ## App Android
 
 O app Android é nativo, em Kotlin e Jetpack Compose, e repete a experiência mobile do web (paridade em `docs/mobile-parity.md`). Ele é compilado pelo Gradle com JDK 21 e alvo Java 17.
+
+### Como o app fala com a API
+
+Toda chamada do app à API passa antes pelo `apps/auth`, que funciona como proxy: ele confere a sessão e as permissões e só então repassa o pedido para a API, que fica interna (`api:3001`). O auth só intermedeia a autenticação, e quem responde é a API. Em produção o endereço da API no APK é `https://api.braidapp.site` (variável `MOBILE_API_BASE_URL` do build de release), que chega ao serviço do auth e não à API.
+
+No build debug, `API_BASE_URL` e `AUTH_BASE_URL` apontam para `localhost:3001` e `localhost:3002` (ou para `braid.apiUrl` e `braid.authUrl` no `local.properties`).
 
 ### Rodar em modo debug
 
