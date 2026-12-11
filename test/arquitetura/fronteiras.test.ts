@@ -38,6 +38,8 @@ describe("regras de fronteira", () => {
 
   it.each([
     ["packages/domain", "@repo/agents"],
+    ["packages/domain", "@repo/api"],
+    ["packages/domain", "@repo/worker"],
     ["packages/agents", "@repo/domain"],
     ["apps/api", "@repo/worker"],
     ["apps/worker", "@repo/api"],

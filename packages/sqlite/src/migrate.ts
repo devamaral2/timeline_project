@@ -16,7 +16,7 @@ import type { DatabaseSync } from "./node-sqlite";
  * - **recusa um banco de versao mais nova**: uma migration registrada que este build nao conhece para tudo;
  * - **recusa uma migration editada** depois de aplicada (checksum diferente).
  *
- * Os arquivos `NNNN_nome.sql` de cada app (`apps/api/migrations`, `apps/auth/migrations`) sao imutaveis depois de
+ * Os arquivos `NNNN_nome.sql` de cada app (`packages/domain/migrations`, `apps/auth/migrations`) sao imutaveis depois de
  * mergeados: a correcao e um arquivo novo.
  */
 

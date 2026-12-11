@@ -6,8 +6,7 @@
 import { projectMarkCatalogSchema } from "../../../packages/contracts/src/schemas";
 import { blackTheme, darkTheme, lightTheme, oklchToCss, type Theme } from "../../../packages/theme/src/index";
 import { GetProjectMarkCatalogUseCase } from "../../../apps/api/src/features/get-project-mark-catalog/get-project-mark-catalog.usecase";
-import { openApiDatabase } from "../../../apps/api/src/infrastructure/persistence/database/api-database";
-import { SqliteProjectMarkCatalogQuery } from "@repo/domain/persistence";
+import { SqliteProjectMarkCatalogQuery, openAppDatabase } from "@repo/domain/persistence";
 
 /** Os matizes dos projetos e das cores dos fixtures; `null` é a marca neutra. */
 const HUES = [null, 4, 22, 140, 185, 210, 227, 245, 338, 345];
@@ -23,7 +22,7 @@ function tones(theme: Theme) {
 }
 
 export async function projectMarkFixtures(): Promise<Record<string, unknown>> {
-  const database = openApiDatabase(":memory:", { memory: true });
+  const database = openAppDatabase(":memory:", { memory: true });
   try {
     const catalog = projectMarkCatalogSchema.parse(
       await new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database)).execute(),

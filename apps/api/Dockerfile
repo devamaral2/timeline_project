@@ -3,7 +3,7 @@
 # Imagem da API (Fastify).
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API importa
-# @repo/contracts e @repo/timeline, que sao workspaces irmaos.
+# @repo/contracts, @repo/domain, @repo/sqlite e @repo/timeline, que sao workspaces irmaos.
 #
 #   docker build -f apps/api/Dockerfile -t timeline-api .
 #
@@ -65,9 +65,11 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 COPY --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --from=builder /app/packages/timeline/dist ./packages/timeline/dist
 COPY --from=builder /app/packages/sqlite/dist ./packages/sqlite/dist
+COPY --from=builder /app/packages/domain/dist ./packages/domain/dist
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
-# As migrations rodam na subida (ADR 0024): o migrador as le de apps/api/migrations.
-COPY --from=pruner /app/apps/api/migrations ./apps/api/migrations
+# As migrations rodam na subida (ADR 0024): o migrador as le de packages/domain/migrations (a pasta fica ao lado do
+# dist do pacote, que a resolve por caminho relativo a __dirname).
+COPY --from=pruner /app/packages/domain/migrations ./packages/domain/migrations
 COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword
 COPY --from=pruner /app/.env.example ./.env.example
 

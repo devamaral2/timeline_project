@@ -9,7 +9,7 @@ This monorepo has two independent SQLite databases, on the shared client in
 `packages/sqlite` (ADR 0024 and 0025):
 
 - API database: `apps/api`, `API_DATABASE_PATH`, default `.data/api.sqlite`
-  at the repository root; migrations in `apps/api/migrations/`.
+  at the repository root; migrations in `packages/domain/migrations/`.
 - Auth database: `apps/auth`, `AUTH_DATABASE_PATH`, default `.data/auth.sqlite`;
   migrations in `apps/auth/migrations/`. Read `docs/runbook/auth-database.md`.
 
@@ -17,10 +17,10 @@ Run commands from the repository root.
 
 ## API database (SQLite)
 
-There is no ORM. Migrations are hand-written SQL files in `apps/api/migrations/`
+There is no ORM. Migrations are hand-written SQL files in `packages/domain/migrations/`
 named `NNNN_nome.sql` (four digits, lowercase snake case). The row shapes the
 code reads and writes are in
-`apps/api/src/infrastructure/persistence/database/tables.ts`; update it in the
+`packages/domain/src/persistence/database/tables.ts`; update it in the
 same change as the migration.
 
 ```bash

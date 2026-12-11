@@ -22,7 +22,7 @@ SHARED_INPUTS=(
 )
 
 declare -A SERVICE_INPUTS=(
-  [api]="apps/api packages/contracts packages/sqlite packages/timeline"
+  [api]="apps/api packages/contracts packages/domain packages/sqlite packages/timeline"
   [auth]="apps/auth packages/contracts packages/sqlite"
   [mcp]="apps/mcp"
   [web]="apps/web packages/contracts packages/theme packages/timeline"

@@ -33,7 +33,7 @@ onde ele não tem efeito.
    `BEGIN IMMEDIATE`. Isso substitui o `FOR UPDATE SKIP LOCKED` da fila, o `FOR SHARE` e os advisory locks por usuário.
 5. **Tipos.** Data e hora em texto ISO-8601 UTC com milissegundos (a forma de `toISOString`, que compara como texto);
    dia e hora do dia em texto; JSON em texto com CHECK de `json_valid`/`json_type`; booleano 0/1.
-6. **Migrations em SQL à mão** (`apps/api/migrations/NNNN_nome.sql`), aplicadas por um migrador próprio na subida da
+6. **Migrations em SQL à mão** (`packages/domain/migrations/NNNN_nome.sql`, antes em `apps/api/migrations`), aplicadas por um migrador próprio na subida da
    API, depois de uma cópia do arquivo: registro por nome e checksum, uma transação `BEGIN IMMEDIATE` por arquivo,
    chaves estrangeiras desligadas em volta do runner e conferidas antes de cada commit, recusa de banco migrado por um
    build mais novo e de migration editada.

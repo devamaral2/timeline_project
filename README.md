@@ -8,6 +8,7 @@ apps/mobile           Android nativo em Kotlin + Jetpack Compose
 apps/api              Fastify — backend (porta 3001, so loopback por padrao)
 apps/auth             Fastify — identidade, convite, login, sessao e RBAC
 packages/contracts    @repo/contracts — contratos de dados compartilhados
+packages/domain       @repo/domain — entidades, regras, migrations e SQLite de app.db
 packages/timeline     @repo/timeline — datas, janelas e agrupamento da timeline
 packages/theme        @repo/theme — os tokens de cor do design system
 ```
@@ -15,9 +16,9 @@ packages/theme        @repo/theme — os tokens de cor do design system
 O backend nao e exposto para fora do servidor: web e back rodam na mesma
 maquina, e o Next repassa `/api/*` para o backend via `rewrites`. Nenhum dos dois
 frontends tem regra de negocio — do backend eles importam apenas tipos
-(`@repo/contracts`). O dominio e a persistencia da API ficam em
-`apps/api/src/domain` e `apps/api/src/infrastructure/persistence`; controllers,
-use cases e services ficam em `apps/api/src/features`.
+(`@repo/contracts`). O dominio e a persistencia de `app.db` (o
+`api.sqlite`) ficam em `packages/domain`; controllers, use cases e services ficam
+em `apps/api/src/features`.
 
 O `apps/auth` é o provedor de identidade do web e da API.
 A documentação interativa do auth fica em `http://127.0.0.1:3002/docs`

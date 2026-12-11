@@ -34,7 +34,8 @@ const NOMES: Record<string, string> = {
 };
 
 const REGRAS: readonly Regra[] = [
-  { area: "packages/domain", areas: ["packages/agents"] },
+  // O dominio nao conhece os agentes nem os apps que o consomem: a dependencia vai so de fora para dentro.
+  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker"] },
   { area: "packages/agents", areas: ["packages/domain"] },
   { area: "apps/api", areas: ["apps/worker"] },
   { area: "apps/worker", areas: ["apps/api"] },
