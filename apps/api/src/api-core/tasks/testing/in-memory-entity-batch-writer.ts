@@ -11,7 +11,7 @@ import type {
 } from "@repo/domain";
 
 interface Store<T> {
-  save(entity: T): Promise<void>;
+  save(entity: T): Promise<T | void>;
   update(entity: T, actorUserId: string, expectedRevision: number): Promise<void>;
   delete(id: string, actorUserId: string): Promise<void>;
   findById(id: string): Promise<(T & { userId: string | undefined; revision: number }) | null>;

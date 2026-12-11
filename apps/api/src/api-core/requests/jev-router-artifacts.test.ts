@@ -5,7 +5,7 @@ import { RouterArtifactsReconciler, jevRouterArtifacts } from "./jev-router-arti
 function setup(owner: string | null = "owner", specs = jevRouterArtifacts) {
   const stored: Artifact[] = [];
   const artifacts = {
-    async save(artifact: Artifact) { stored.push(artifact); },
+    async save(artifact: Artifact) { stored.push(artifact); return artifact; },
     async update(artifact: Artifact) { stored.splice(stored.findIndex((item) => item.id === artifact.id), 1, artifact); },
     async listByUserId(userId: string) { return stored.filter((artifact) => artifact.userId === userId); },
   };

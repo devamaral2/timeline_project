@@ -13,9 +13,15 @@ import type { InMemoryTaskDatabase } from "./in-memory-task-database";
 export class InMemoryTaskRepository implements TaskRepository {
   constructor(private readonly database: InMemoryTaskDatabase) {}
 
-  async save(task: Task, artifacts?: ArtifactWrites): Promise<void> {
+  async save(task: Task, artifacts?: ArtifactWrites): Promise<Task> {
+    const created =
+      task.idempotencyKey === undefined
+        ? undefined
+        : this.database.tasks.find((stored) => stored.userId === task.userId && stored.idempotencyKey === task.idempotencyKey);
+    if (created) return created;
     this.database.writeArtifacts(artifacts);
     this.database.tasks.push(task);
+    return task;
   }
 
   async update(task: Task, actorUserId: string, expectedRevision: number, artifacts?: ArtifactWrites): Promise<void> {

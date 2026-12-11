@@ -8,8 +8,12 @@ import type { Task } from "../entities/task.entity";
  * subtarefas, bloqueios) sao gravadas com ela.
  */
 export interface TaskRepository {
-  /** `artifacts`: os artefatos que nascem com a tarefa, gravados antes e na mesma transacao dela. */
-  save(task: Task, artifacts?: ArtifactWrites): Promise<void>;
+  /**
+   * `artifacts`: os artefatos que nascem com a tarefa, gravados antes e na mesma transacao dela. Devolve a tarefa
+   * gravada. Com `idempotencyKey`, reenviar a mesma chave do mesmo dono devolve a tarefa que ja existe e nao grava
+   * nada: nem a tarefa, nem as etiquetas e os artefatos que viajavam com ela.
+   */
+  save(task: Task, artifacts?: ArtifactWrites): Promise<Task>;
   update(task: Task, actorUserId: string, expectedRevision: number, artifacts?: ArtifactWrites): Promise<void>;
   delete(taskId: string, actorUserId: string): Promise<void>;
   findById(taskId: string): Promise<Task | null>;

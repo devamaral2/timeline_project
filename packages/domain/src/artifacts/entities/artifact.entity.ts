@@ -2,6 +2,7 @@ import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 import { ArtifactId } from "../value-objects/artifact-id";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import { ArtifactValidationError } from "../errors/artifact.errors";
+import { assertProvenanceText } from "../../provenance";
 import { TagList } from "../../tasks/value-objects/tag-list";
 import {
   DEFAULT_ARTIFACT_TYPE,
@@ -29,6 +30,16 @@ export interface ArtifactCreateProps {
    * nasce, o pedido que o cria e, por fim, `diario`) e `null` pede o `diario`. O global nao tem.
    */
   projectId?: string | null;
+  /**
+   * A execucao de agente que criou o artefato: um id logico, de outro banco (`agents.db`), sem chave estrangeira.
+   * Ausente no que uma pessoa ou o servidor criou.
+   */
+  createdByRunId?: string;
+  /**
+   * A chave com que o agente criou o artefato: gravar de novo com a mesma chave, do mesmo dono, devolve o que ja
+   * existe. So o artefato com dono tem: a unicidade e por usuario.
+   */
+  idempotencyKey?: string;
 }
 
 export interface ArtifactRehydrateProps extends ArtifactCreateProps {
@@ -61,6 +72,8 @@ interface ArtifactBuildProps {
   derived: boolean;
   model: ArtifactModel | undefined;
   projectId: string | null | undefined;
+  createdByRunId: string | undefined;
+  idempotencyKey: string | undefined;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -94,6 +107,10 @@ export class Artifact {
   readonly derived: boolean;
   readonly model: ArtifactModel | undefined;
   readonly projectId: string | null | undefined;
+  /** A execucao de agente que criou o artefato; ausente nos demais. */
+  readonly createdByRunId: string | undefined;
+  /** A chave de idempotencia da criacao; ausente nos demais. */
+  readonly idempotencyKey: string | undefined;
   readonly revision: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -111,6 +128,8 @@ export class Artifact {
     this.derived = props.derived;
     this.model = props.model;
     this.projectId = props.projectId;
+    this.createdByRunId = props.createdByRunId;
+    this.idempotencyKey = props.idempotencyKey;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -131,6 +150,11 @@ export class Artifact {
     }
     if (props.userId === undefined && !isGlobalArtifactType(props.type)) {
       throw new ArtifactValidationError("Only foods and workouts can be global artifacts");
+    }
+    assertProvenanceText("createdByRunId", props.createdByRunId, (message) => new ArtifactValidationError(message));
+    assertProvenanceText("idempotencyKey", props.idempotencyKey, (message) => new ArtifactValidationError(message));
+    if (props.idempotencyKey !== undefined && props.userId === undefined) {
+      throw new ArtifactValidationError("A global artifact has no idempotency key: the key is unique per user");
     }
     const { schemaVersion, data } = registry.parse(props.type, props.data, props.schemaVersion);
     const name = props.name ?? deriveArtifactName(props.type, data);
@@ -162,6 +186,8 @@ export class Artifact {
         derived: props.derived ?? false,
         model: props.model,
         projectId: props.projectId,
+        createdByRunId: props.createdByRunId,
+        idempotencyKey: props.idempotencyKey,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -186,6 +212,8 @@ export class Artifact {
         derived: props.derived ?? false,
         model: props.model,
         projectId: props.projectId,
+        createdByRunId: props.createdByRunId,
+        idempotencyKey: props.idempotencyKey,
         revision: props.revision,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
@@ -258,7 +286,7 @@ export class Artifact {
       {
         id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
         data: this.data, tags: this.tags, derived: this.derived, model: Object.freeze({ ...model }),
-        projectId: this.projectId,
+        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey,
         revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
       },
       this.registry,
@@ -283,6 +311,8 @@ export class Artifact {
         derived: this.derived,
         model: this.model,
         projectId: changes.projectId === undefined ? this.projectId : changes.projectId,
+        createdByRunId: this.createdByRunId,
+        idempotencyKey: this.idempotencyKey,
         revision: this.revision + 1,
         createdAt: this.createdAt,
         updatedAt: new Date(),

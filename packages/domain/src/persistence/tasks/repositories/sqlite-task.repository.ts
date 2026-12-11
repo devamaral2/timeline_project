@@ -79,6 +79,8 @@ export async function insertTaskAggregate(
       data: task.data,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
+      createdByRunId: task.createdByRunId ?? null,
+      idempotencyKey: task.idempotencyKey ?? null,
       ...occurrenceColumnsOf(task.occurrence),
     })}
     ON CONFLICT (recurrence_id, occurrence_on) WHERE recurrence_id IS NOT NULL DO NOTHING
@@ -89,6 +91,23 @@ export async function insertTaskAggregate(
   await insertChildren(tx, task);
   await inheritTaskProject(tx, artifacts?.created ?? []);
   return true;
+}
+
+/**
+ * A tarefa que o usuario ja criou com esta chave, se houver. Vale mesmo apagada: a chave nao volta a ser livre, ou o
+ * retry de um agente recriaria o que a pessoa apagou. Como a transacao e a do escritor unico (`BEGIN IMMEDIATE`), quem
+ * olha aqui e depois grava nao disputa a chave com ninguem; o indice unico e a rede de seguranca.
+ */
+export async function findTaskByIdempotencyKey(
+  db: Pick<Db | Tx, "all" | "get">,
+  userId: string,
+  key: string,
+): Promise<Task | undefined> {
+  const row = await db.get(
+    sql`SELECT ${tasks.select()} FROM tasks WHERE user_id = ${userId} AND idempotency_key = ${key}`,
+    tasks,
+  );
+  return row ? (await hydrateTasks(db, [row]))[0] : undefined;
 }
 
 /**
@@ -249,9 +268,15 @@ export async function hydrateTasks(db: Pick<Db | Tx, "all">, rows: readonly Task
 export class SqliteTaskRepository implements TaskRepository {
   constructor(private readonly db: Db) {}
 
-  async save(task: Task, artifacts?: ArtifactWrites): Promise<void> {
-    await this.db.transaction(async (tx) => {
+  async save(task: Task, artifacts?: ArtifactWrites): Promise<Task> {
+    return this.db.transaction(async (tx) => {
+      if (task.idempotencyKey !== undefined) {
+        const created = await findTaskByIdempotencyKey(tx, task.userId, task.idempotencyKey);
+        // Repeticao: nada do que viajava com a tarefa (etiquetas, artefatos) e gravado de novo.
+        if (created) return created;
+      }
       await insertTaskAggregate(tx, task, artifacts);
+      return task;
     });
   }
 

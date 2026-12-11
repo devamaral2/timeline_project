@@ -1,4 +1,6 @@
 import {
+  type Artifact,
+  type Task,
   EntityBatchConflictError,
   TaskValidationError,
   RecurrenceNotFoundError,
@@ -16,6 +18,7 @@ import { completeCurrentJob } from "../jobs/job-context";
 import { insertProject } from "../projects/insert-project";
 import { ensurePersonalProject } from "../projects/resolve-project";
 import {
+  findArtifactByIdempotencyKey,
   insertArtifact,
   inheritTaskProject,
   insertDerivations,
@@ -24,6 +27,7 @@ import {
 } from "../artifacts/repositories/sqlite-artifact.repository";
 import { applySubtaskChanges } from "../tasks/repositories/task-relations";
 import {
+  findTaskByIdempotencyKey,
   insertTaskAggregate,
   softDeleteTask,
   updateTaskAggregate,
@@ -47,6 +51,13 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
     // O que nasce de um pedido fica no projeto dele.
     const scope = batch.requestId ? { requestId: batch.requestId } : undefined;
     return this.db.transaction(async (tx): Promise<EntityBatchResult> => {
+      // Um lote reenviado nao grava nada: o que ele trazia ja foi gravado, inteiro, pela primeira vez.
+      const replayed = await findReplayed(tx, batch);
+      if (replayed) {
+        await completeCurrentJob(tx);
+        return { replayed };
+      }
+
       await lockTargets(tx, "tasks", batch.userId, batch.tasks);
       await lockTargets(tx, "artifacts", batch.userId, batch.artifacts);
 
@@ -109,6 +120,46 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       return {};
     });
   }
+}
+
+/**
+ * As entidades novas do lote que trazem `idempotencyKey` e que o usuario ja criou. Nenhuma existe: o lote e novo
+ * (`undefined`). Todas existem: o lote e uma repeticao, e estas sao as que ja estavam gravadas. So parte existe (ou a
+ * mesma chave aparece duas vezes no lote): o lote nao e a repeticao de nada, e e recusado inteiro. A transacao e a do
+ * escritor unico, entao nenhuma outra grava a chave entre esta conferencia e o commit.
+ */
+async function findReplayed(
+  tx: Tx,
+  batch: EntityBatch,
+): Promise<{ tasks: Task[]; artifacts: Artifact[] } | undefined> {
+  const newTasks = created(batch.tasks).filter((task) => task.idempotencyKey !== undefined);
+  const newArtifacts = created(batch.artifacts).filter(
+    (artifact) => artifact.idempotencyKey !== undefined && artifact.userId !== undefined,
+  );
+  if (newTasks.length + newArtifacts.length === 0) return undefined;
+
+  const keys = [...newTasks, ...newArtifacts].map((entity) => entity.idempotencyKey);
+  if (new Set(keys).size !== keys.length) {
+    throw new EntityBatchConflictError("A chave de idempotência aparece mais de uma vez no lote");
+  }
+
+  const tasks: Task[] = [];
+  for (const task of newTasks) {
+    const existing = await findTaskByIdempotencyKey(tx, batch.userId, task.idempotencyKey as string);
+    if (existing) tasks.push(existing);
+  }
+  const artifacts: Artifact[] = [];
+  for (const artifact of newArtifacts) {
+    const existing = await findArtifactByIdempotencyKey(tx, batch.userId, artifact.idempotencyKey as string);
+    if (existing) artifacts.push(existing);
+  }
+
+  const found = tasks.length + artifacts.length;
+  if (found === 0) return undefined;
+  if (found < newTasks.length + newArtifacts.length) {
+    throw new EntityBatchConflictError("Só parte das chaves de idempotência do lote já foi usada");
+  }
+  return { tasks, artifacts };
 }
 
 /**

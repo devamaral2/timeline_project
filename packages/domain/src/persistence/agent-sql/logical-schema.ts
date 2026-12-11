@@ -110,11 +110,16 @@ const TABLES: readonly LogicalTable[] = [
       { name: "occurrence_on", type: "date" },
       { name: "created_at", type: "timestamp" },
       { name: "updated_at", type: "timestamp" },
+      {
+        name: "created_by_run_id",
+        type: "text",
+        description: "a execucao de agente que criou a tarefa; nulo no que uma pessoa ou o servidor criou",
+      },
     ],
     select: (userId) => sql`
       SELECT e.id, e.name, pr.name AS project, e.description, e.location, e.kind, e.status, e.priority,
              e.started_at, date(e.started_at, '-3 hours') AS started_on, e.estimated_finish_at, e.finished_at,
-             e.long_running, e.recurrence_id, e.occurrence_on, e.created_at, e.updated_at
+             e.long_running, e.recurrence_id, e.occurrence_on, e.created_at, e.updated_at, e.created_by_run_id
       FROM tasks e JOIN projects pr ON pr.id = e.project_id
       WHERE ${visibleTask("e", userId)}`,
   },
@@ -197,10 +202,15 @@ const TABLES: readonly LogicalTable[] = [
       { name: "derived", type: "boolean", description: "copia de um alimento, feita para a tarefa em que foi comido" },
       { name: "created_at", type: "timestamp" },
       { name: "updated_at", type: "timestamp" },
+      {
+        name: "created_by_run_id",
+        type: "text",
+        description: "a execucao de agente que criou o artefato; nulo no que uma pessoa ou o servidor criou",
+      },
     ],
     select: (userId) => sql`
       SELECT a.id, a.name, a.type, a.data, pr.name AS project, a.user_id IS NULL AS global, a.derived, a.created_at,
-             a.updated_at
+             a.updated_at, a.created_by_run_id
       FROM artifacts a LEFT JOIN projects pr ON pr.id = a.project_id
       WHERE ${visibleArtifact(userId)}`,
   },

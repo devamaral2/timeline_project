@@ -57,6 +57,6 @@ test("a migration do tipo cron_run mantem as tarefas e os indices, e a execucao 
 
   const indexes = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%' ORDER BY name").all() as { name: string }[])
     .map((row) => row.name);
-  expect(indexes).toEqual(["tasks_agenda_idx", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]);
+  expect(indexes).toEqual(["tasks_agenda_idx", "tasks_created_by_run_idx", "tasks_idempotency_key_unique", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]);
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
 });

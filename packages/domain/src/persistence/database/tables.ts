@@ -17,7 +17,7 @@ import {
 } from "../../sets";
 
 /**
- * As tabelas da API como o codigo as le e grava. O DDL mora nas migrations (`apps/api/migrations`); aqui fica so a
+ * As tabelas da API como o codigo as le e grava. O DDL mora nas migrations (`packages/domain/migrations`); aqui fica so a
  * forma de cada linha: a chave do dominio (o nome da coluna e o `snake_case` dela) e o codec do tipo.
  */
 
@@ -113,6 +113,10 @@ export const tasks = defineTable("tasks", {
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
   deletedAt: c.timestamp.nullable(),
+  /** A execucao de agente que criou a tarefa: id logico de outro banco (`agents.db`), sem chave estrangeira. */
+  createdByRunId: c.text.nullable(),
+  /** A chave de idempotencia da criacao, unica por usuario onde existe. */
+  idempotencyKey: c.text.nullable(),
 });
 
 /** O estado mais recente que o pipeline local relatou de uma execucao de deploy (ADR 0031), uma linha por tarefa de deploy. */
@@ -186,6 +190,10 @@ export const artifacts = defineTable("artifacts", {
   model: c.json<{ provider: string; model: string }>().nullable(),
   /** Nulo so no artefato global (ADR 0028). */
   projectId: c.text.nullable(),
+  /** A execucao de agente que criou o artefato: id logico de outro banco (`agents.db`), sem chave estrangeira. */
+  createdByRunId: c.text.nullable(),
+  /** A chave de idempotencia da criacao, unica por usuario onde existe; o artefato global nao tem. */
+  idempotencyKey: c.text.nullable(),
 });
 
 export const tags = defineTable("tags", {

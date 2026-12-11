@@ -45,6 +45,8 @@ export async function insertArtifact(tx: Tx, artifact: Artifact, scope?: Project
       projectId,
       createdAt: artifact.createdAt,
       updatedAt: artifact.updatedAt,
+      createdByRunId: artifact.createdByRunId ?? null,
+      idempotencyKey: artifact.idempotencyKey ?? null,
     }),
   );
   await insertArtifactTags(tx, artifact);
@@ -56,6 +58,37 @@ async function insertArtifactTags(tx: Tx, artifact: Artifact): Promise<void> {
 
   const tagIds = await upsertTagIds(tx, artifact.userId, artifact.tags);
   await tx.execute(artifactTags.insert(tagIds.map((tagId) => ({ artifactId: artifact.id, tagId }))));
+}
+
+/**
+ * O artefato que o usuario ja criou com esta chave, se houver; vale mesmo apagado (ver `findTaskByIdempotencyKey`).
+ * Quem le a etiqueta de volta e o repositorio; aqui so a linha, que e o que o lote precisa.
+ */
+export async function findArtifactByIdempotencyKey(
+  db: Pick<Db | Tx, "all" | "get">,
+  userId: string,
+  key: string,
+): Promise<Artifact | undefined> {
+  const row = await db.get(
+    sql`SELECT ${artifacts.select()} FROM artifacts WHERE user_id = ${userId} AND idempotency_key = ${key}`,
+    artifacts,
+  );
+  return row ? (await hydrateArtifacts(db, [row]))[0] : undefined;
+}
+
+/** Os artefatos de linhas ja lidas, com as etiquetas. */
+export async function hydrateArtifacts(db: Pick<Db | Tx, "all">, rows: readonly ArtifactRow[]): Promise<Artifact[]> {
+  if (rows.length === 0) return [];
+
+  const tagRows = await db.all<{ artifactId: string; name: string }>(sql`
+    SELECT atg.artifact_id AS "artifactId", t.name AS "name"
+    FROM artifact_tags atg JOIN tags t ON t.id = atg.tag_id
+    WHERE atg.artifact_id IN ${sql.in(rows.map((row) => row.id))}`);
+  const tagsByArtifact = new Map<string, string[]>();
+  for (const { artifactId, name } of tagRows) {
+    tagsByArtifact.set(artifactId, [...(tagsByArtifact.get(artifactId) ?? []), name]);
+  }
+  return rows.map((row) => mapArtifactRow(row, tagsByArtifact.get(row.id) ?? []));
 }
 
 /** Artefato apagado conta como inexistente; artefato global nao e de ninguem, entao ninguem o edita. */
@@ -246,9 +279,14 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
     });
   }
 
-  async save(artifact: Artifact): Promise<void> {
-    await this.db.transaction(async (tx) => {
+  async save(artifact: Artifact): Promise<Artifact> {
+    return this.db.transaction(async (tx) => {
+      if (artifact.userId !== undefined && artifact.idempotencyKey !== undefined) {
+        const created = await findArtifactByIdempotencyKey(tx, artifact.userId, artifact.idempotencyKey);
+        if (created) return created;
+      }
       await insertArtifact(tx, artifact);
+      return artifact;
     });
   }
 
@@ -300,17 +338,7 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
     return this.hydrate(rows);
   }
 
-  private async hydrate(rows: readonly ArtifactRow[]): Promise<Artifact[]> {
-    if (rows.length === 0) return [];
-
-    const tagRows = await this.db.all<{ artifactId: string; name: string }>(sql`
-      SELECT atg.artifact_id AS "artifactId", t.name AS "name"
-      FROM artifact_tags atg JOIN tags t ON t.id = atg.tag_id
-      WHERE atg.artifact_id IN ${sql.in(rows.map((row) => row.id))}`);
-    const tagsByArtifact = new Map<string, string[]>();
-    for (const { artifactId, name } of tagRows) {
-      tagsByArtifact.set(artifactId, [...(tagsByArtifact.get(artifactId) ?? []), name]);
-    }
-    return rows.map((row) => mapArtifactRow(row, tagsByArtifact.get(row.id) ?? []));
+  private hydrate(rows: readonly ArtifactRow[]): Promise<Artifact[]> {
+    return hydrateArtifacts(this.db, rows);
   }
 }

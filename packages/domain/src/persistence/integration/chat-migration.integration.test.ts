@@ -34,7 +34,7 @@ test("a migration do tipo chat mantem as tarefas, as entradas, as relacoes, os j
 
   const indexes = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%' ORDER BY name").all() as { name: string }[])
     .map((row) => row.name);
-  expect(indexes).toEqual(["tasks_agenda_idx", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]);
+  expect(indexes).toEqual(["tasks_agenda_idx", "tasks_created_by_run_idx", "tasks_idempotency_key_unique", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]);
   // As chaves estrangeiras seguem apontando para `tasks`: apagar a tarefa leva as entradas junto.
   db.exec("PRAGMA foreign_keys = ON");
   db.exec("DELETE FROM tasks WHERE id = 't1'");

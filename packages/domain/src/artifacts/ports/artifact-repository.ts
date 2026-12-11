@@ -1,7 +1,8 @@
 import type { Artifact } from "../entities/artifact.entity";
 
 export interface ArtifactRepository {
-  save(artifact: Artifact): Promise<void>;
+  /** Devolve o artefato gravado; com `idempotencyKey`, a mesma chave do mesmo dono devolve o que ja existe. */
+  save(artifact: Artifact): Promise<Artifact>;
   update(artifact: Artifact, actorUserId: string, expectedRevision: number): Promise<void>;
   delete(artifactId: string, actorUserId: string): Promise<void>;
   findById(artifactId: string): Promise<Artifact | null>;

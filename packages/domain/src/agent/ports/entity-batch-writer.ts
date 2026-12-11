@@ -63,12 +63,21 @@ export interface EntityBatch {
   afterWrite?: (tx: unknown) => Promise<void>;
 }
 
-/** O que o escritor devolve ao confirmar o lote; hoje nada alem do sucesso. */
-export type EntityBatchResult = Record<string, never>;
+/**
+ * O que o escritor devolve ao confirmar o lote. `replayed` so existe quando o lote foi reenviado: as entidades novas
+ * dele traziam `idempotencyKey` de um lote que ja tinha sido gravado, entao nada foi gravado de novo e aqui vao as que
+ * ja existiam.
+ */
+export interface EntityBatchResult {
+  replayed?: { tasks: Task[]; artifacts: Artifact[] };
+}
 
 /**
  * Grava o lote inteiro numa transacao so. Se qualquer alvo sumiu, mudou de
  * revisao ou nao e do usuario, nada e gravado (`EntityBatchConflictError`).
+ *
+ * Reenvio: se todas as entidades novas que trazem `idempotencyKey` ja existem para o usuario, o lote e uma repeticao
+ * e vira um no-op (`EntityBatchResult.replayed`); se so parte delas existe, o lote e recusado inteiro.
  */
 export interface EntityBatchWriter {
   commit(batch: EntityBatch): Promise<EntityBatchResult>;

@@ -21,6 +21,7 @@ import { normalizeArtifactLinks, type ArtifactLink } from "../types/artifact-lin
 import { TagList } from "../value-objects/tag-list";
 import { TaskId } from "../value-objects/task-id";
 import { TaskValidationError } from "../errors/task.errors";
+import { assertProvenanceText } from "../../provenance";
 import { detachOccurrence, type OccurrenceLink } from "../../recurrences/types/occurrence-link";
 
 export const MAX_TASK_LOCATION_LENGTH = 300;
@@ -70,6 +71,16 @@ export interface TaskCreateProps {
   projectId?: string | null;
   /** Ausente, e o agora. */
   now?: Date;
+  /**
+   * A execucao de agente que criou a tarefa: um id logico, de outro banco (`agents.db`), sem chave estrangeira.
+   * Ausente no que uma pessoa ou o servidor criou.
+   */
+  createdByRunId?: string;
+  /**
+   * A chave com que o agente criou a tarefa: gravar de novo com a mesma chave, do mesmo dono, devolve a que ja existe
+   * em vez de duplicar.
+   */
+  idempotencyKey?: string;
 }
 
 export interface TaskRehydrateProps extends Omit<TaskCreateProps, "now"> {
@@ -127,6 +138,8 @@ interface TaskBuildProps {
   subtaskIds: string[];
   occurrence: OccurrenceLink | undefined;
   projectId: string | null | undefined;
+  createdByRunId: string | undefined;
+  idempotencyKey: string | undefined;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -186,6 +199,10 @@ export class Task {
    * resolve); `null` numa tarefa revisada para voltar a `diario`.
    */
   readonly projectId: string | null | undefined;
+  /** A execucao de agente que criou a tarefa; ausente nas demais. */
+  readonly createdByRunId: string | undefined;
+  /** A chave de idempotencia da criacao; ausente nas demais. */
+  readonly idempotencyKey: string | undefined;
   readonly revision: number;
   readonly createdAt: Date;
   /** A ultima gravacao: cada revisao a avanca. */
@@ -214,6 +231,8 @@ export class Task {
     this.subtaskIds = props.subtaskIds;
     this.occurrence = props.occurrence;
     this.projectId = props.projectId;
+    this.createdByRunId = props.createdByRunId;
+    this.idempotencyKey = props.idempotencyKey;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -291,6 +310,8 @@ export class Task {
     if (props.updatedAt.getTime() < props.createdAt.getTime()) {
       throw new TaskValidationError("updatedAt must be equal to or after createdAt");
     }
+    assertProvenanceText("createdByRunId", props.createdByRunId, (message) => new TaskValidationError(message));
+    assertProvenanceText("idempotencyKey", props.idempotencyKey, (message) => new TaskValidationError(message));
 
     return new Task({
       ...props,
@@ -341,6 +362,8 @@ export class Task {
       subtaskIds: [],
       occurrence: props.occurrence,
       projectId: props.projectId,
+      createdByRunId: props.createdByRunId,
+      idempotencyKey: props.idempotencyKey,
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -372,6 +395,8 @@ export class Task {
       subtaskIds: props.subtaskIds ?? [],
       occurrence: props.occurrence,
       projectId: props.projectId,
+      createdByRunId: props.createdByRunId,
+      idempotencyKey: props.idempotencyKey,
       revision: props.revision,
       createdAt: props.createdAt,
       updatedAt: props.updatedAt,
@@ -406,6 +431,8 @@ export class Task {
       subtaskIds: [...this.subtaskIds],
       occurrence: this.occurrence,
       projectId: this.projectId,
+      createdByRunId: this.createdByRunId,
+      idempotencyKey: this.idempotencyKey,
       revision: this.revision + 1,
       createdAt: this.createdAt,
       updatedAt: now.getTime() < this.createdAt.getTime() ? this.createdAt : now,
@@ -445,6 +472,8 @@ export class Task {
       subtaskIds: [...this.subtaskIds],
       occurrence: detachOccurrence(this.occurrence),
       projectId: changes.projectId === undefined ? this.projectId : changes.projectId,
+      createdByRunId: this.createdByRunId,
+      idempotencyKey: this.idempotencyKey,
       revision: this.revision + 1,
       createdAt: this.createdAt,
       // Um relogio que volta nao faz a edicao parecer anterior a criacao.

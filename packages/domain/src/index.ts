@@ -39,3 +39,4 @@ export * from "./recurrences/errors/recurrence.errors";
 export * from "./recurrences/types/occurrence-link";
 
 export type * from "./ports";
+export * from "./provenance";
