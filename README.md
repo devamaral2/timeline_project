@@ -15,7 +15,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
 | `apps/desktop` | App desktop do Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
 | `apps/extension` | Extensão do Chrome “Leitura diária”: guarda a página aberta em markdown ou pede a transcrição de um vídeo do YouTube. | Chrome MV3 |
-| `apps/transcriber` | Serviço local (systemd de usuário) que baixa e transcreve os vídeos pedidos. | Node, Python, yt-dlp |
+| `apps/transcriber` | Serviço local (systemd de usuário) que baixa e transcreve os vídeos pedidos. | Node, Python, yt-dlp, whisper.cpp, pyannote |
 | `packages/contracts` | Contratos de dados compartilhados (`@repo/contracts`). | Zod |
 | `packages/timeline` | Datas, janelas, agrupamento e regras de agendamento (`@repo/timeline`). | TypeScript |
 | `packages/theme` | Tokens de cor do design system (`@repo/theme`). | TypeScript |
@@ -47,23 +47,22 @@ Uma tarefa carrega executor, tipo, status e tempo. O executor (`actor`) é uma p
 
 O artefato guarda conteúdo e não tem status, horário nem executor. Tipos de texto livre: `text`, `news`, `email_summary`, `whatsapp_summary`, `youtube_transcript`. Há também `router`, `food`, `sleep`, `training` e `workout`, e os treinos do relógio `walking_running`, `treadmill` e `free_training`.
 
-Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `uses` ou `deletes`, sempre no sentido de quem produz para o que foi produzido (ADR 0012). Uma tarefa anuncia em `artifactTypes` o artefato que produz.
+Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `uses` ou `deletes`, sempre no sentido de quem produz para o que foi produzido (ADR 0012). O campo `artifactTypes` da tarefa lista os tipos dos artefatos ligados a ela, de qualquer relação; `artifacts[].relation` diz qual é a relação.
 
 ### Regras de escrita
 
 - Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
-- Toda edição leva a `revision` lida antes (`expectedRevision`), e é recusada se a entidade mudou desde a leitura.
+- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. A exceção é a situação da tarefa (`PUT /api/tasks/:taskId/situation`): ela recusa `expectedRevision` com HTTP 400 e grava sem conferir a revisão.
 - Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma tarefa `build_request` que calcula os nutrientes dentro do app. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
 
 ## Roteamento de pedidos
 
-Antes de qualquer escrita, o JEV decide para qual agente segue um pedido do chat com perguntas de sim ou não numa só chamada (ADR 0020). A configuração fica em `apps/api/src/api-core/requests/jev/dispatch.json`.
-
-Pedidos chegam pelo chat, pela interface do app, pela extensão do Chrome e por tarefas agendadas.
+Antes de qualquer escrita, o JEV decide para qual agente segue cada pedido feito pelo chat, com perguntas de sim ou não numa só chamada (ADR 0020). As execuções de tarefas agendadas também passam por ele, mas sem a pergunta `schedule`. A configuração fica em `apps/api/src/api-core/requests/jev/dispatch.json`.
 
 - **Endpoint:** `https://api.typesafe.ai/v1/systemone`, modelo `jev-latest`, tempo limite de 8 s.
 - **Certeza mínima:** 0,7 num `yes`. Como a confiança de uma pergunta de sim ou não é `2p - 1`, isso pede probabilidade acima de 0,85.
-- **Regra:** um único `yes` certo escolhe o destino. Todas `no`, um `yes` incerto, mais de um `yes` ou o JEV fora do ar mandam o pedido ao Hermes.
+- **Regra:** um único `yes` certo, entre todas as perguntas feitas (as de conversa incluídas), escolhe o destino. Todas `no`, um `yes` incerto, dois ou mais `yes` ou o JEV fora do ar mandam o pedido ao Hermes.
+- **Perguntas de conversa:** `conversation_project` e `conversation_review` só são feitas numa conversa de chat.
 
 | Pergunta | Destino |
 | --- | --- |
@@ -134,7 +133,7 @@ O keystore e as senhas ficam no 1Password, e o script completa o que faltar com 
 
 - **Versão:** o `versionName` é a base de `apps/mobile/package.json` mais um patch por commit que mexeu no app ou nos pacotes, seguida da data (por exemplo `0.1.110-20261208.2110`).
 - **Atualização:** cada build recebe um `versionCode` maior que o anterior, então o APK novo instala por cima do que já está no aparelho.
-- **Release automático:** o serviço de usuário `braid-android-release` gera e publica um APK quando a `main` muda o app ou os pacotes (detalhes em `docs/mobile-release.md`).
+- **Release automático:** o serviço de usuário `braid-android-release` roda quando a limpeza de worktrees remove alguma ou quando o settle do T3 Code pede, e só gera e publica um APK se a `origin/main` mudou `apps/mobile`, `packages/contracts`, `packages/theme` ou `packages/timeline` desde o último APK automático (detalhes em `docs/mobile-release.md`).
 
 ### Instalar o APK
 
@@ -161,7 +160,7 @@ O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Action
 | Onde | O que tem |
 | --- | --- |
 | `CONTEXT.md` | O vocabulário do domínio: tarefa, artefato, agenda, executor, agentes |
-| `docs/adr/` | As decisões de arquitetura, numeradas (0001 a 0037) |
+| `docs/adr/` | As decisões de arquitetura, numeradas |
 | `docs/prd/` e `docs/tdd/` | Requisitos de produto e desenhos técnicos |
 | `docs/runbook/` | Procedimentos: 1Password, Android local, deploy no k3s, Hermes, pipeline local |
 | `docs/mobile-release.md` | Assinatura, versão e publicação do APK |
