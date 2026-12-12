@@ -306,11 +306,11 @@ test("the scheduled tasks live inside the runs area: create, open the detail and
   await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
 });
 
-test("the Execuções screen links to the scheduled tasks, and a list the API does not serve yet warns instead of saying there is none", async ({ page, owner }) => {
+test("the Execuções screen links to the scheduled tasks, and the list is served by the API (no warning)", async ({ page, owner }) => {
   await page.goto(webUrl(`/${owner.id}/execucoes`));
   await page.getByRole("link", { name: "Tarefas agendadas" }).click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes/agendadas`));
-  // GET /api/requests/scheduled ainda nao existe (S26): a tela avisa, e o resto (Nova agendada) continua a mao.
-  await expect(page.locator("main").getByRole("alert")).toContainText("Não foi possível carregar as tarefas agendadas.");
+  // GET /api/requests/scheduled existe desde o S26: a tela lista sem avisar que nao carregou.
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Nova agendada" })).toBeVisible();
 });
