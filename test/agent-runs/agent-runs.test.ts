@@ -259,7 +259,6 @@ describe("sem o runtime", () => {
       AI_AUTOMATION: "off",
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: seam.dir,
-      AI_JOBS_POLL_MS: "60000",
     });
     try {
       const response = await fetch(`${bare.url}/api/agent-runs`, { headers: headers("seam-user-6") });

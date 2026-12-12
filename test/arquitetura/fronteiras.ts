@@ -85,8 +85,8 @@ const REGRAS: readonly Regra[] = [
     areas: ["packages/domain", "packages/agents", "packages/contracts", "packages/sqlite", "packages/routing", "packages/voice", "apps/api", "apps/worker"],
     modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
   },
-  // A API le o `agents.db` so pelo store sem o pi: o resto de `@repo/agents` (runtime, testing, catalogo) e do worker.
-  { area: "apps/api", areas: ["packages/agents"], exceto: ["@repo/agents/store"], semManifesto: true },
+  // A API le o `agents.db` so pelo store e serve o seletor pelo catalogo, os dois sem o pi: o resto de `@repo/agents` (runtime, testing) e do worker.
+  { area: "apps/api", areas: ["packages/agents"], exceto: ["@repo/agents/store", "@repo/agents/catalog"], semManifesto: true },
   {
     area: "packages/contracts",
     // O dominio e os agentes guardam em SQLite: importar um deles traz o banco junto.

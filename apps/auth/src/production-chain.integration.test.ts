@@ -2,7 +2,7 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer, type AddressInfo } from "node:net";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -196,7 +196,6 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
       AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       API_HOST: "127.0.0.1",
       API_PORT: String(apiPort),
-      AI_JOBS_POLL_MS: "50",
       WEB_PORT: "0",
     });
 
@@ -251,11 +250,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     expect(html.toLowerCase()).toContain("scalar");
   });
 
-  it("a API compilada traz as definições de agente e serve a documentação", async () => {
-    const agents = (dir: string) => readdirSync(resolve(apiRoot, dir, "api-core/requests/agents")).filter((name) => name.endsWith(".md")).sort();
-    expect(agents("dist")).toEqual(agents("src"));
-    expect(agents("dist").length).toBeGreaterThan(0);
-
+  it("a API compilada serve a documentação", async () => {
     const document = await fetch(`${apiUrl}/openapi.json`);
     expect(document.status).toBe(200);
     expect(await document.json()).toHaveProperty("paths");

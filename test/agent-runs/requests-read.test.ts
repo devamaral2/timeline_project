@@ -4,23 +4,19 @@ import type { ConversationProjectResult, RequestDto } from "@repo/contracts";
 import { sql } from "@repo/sqlite";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { REQUEST_JOBS } from "../../apps/api/src/api-core/requests/request-steps";
-import { SqliteRequestStore } from "../../apps/api/src/infrastructure/persistence/requests/sqlite-request.store";
 import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worker-seam";
 
 /**
- * As rotas de leitura e de acao por id de `/api/requests` com a leitura dupla (S22a, spec #346): o `agents.db` primeiro, o
- * armazenamento antigo para o id que ele nao conhece. A API e de verdade (Fastify no loopback, `app.db` e `agents.db`
- * temporarios); o que a escrita antiga faria (a criacao ainda e legada) e o que o worker faria sao escritos aqui, pelas
- * duas portas de armazenamento. Todo `RequestDto` passa pelo `requestSchema` estrito: o mesmo contrato dos fixtures do Android.
+ * As rotas de leitura e de acao por id de `/api/requests`, lendo so o `agents.db` (S28, spec #346): o id que ele nao conhece
+ * responde 404, inclusive o de um pedido do armazenamento antigo. A API e de verdade (Fastify no loopback, `app.db` e
+ * `agents.db` temporarios); o que o worker faria e escrito aqui, pela porta do `agents.db`. Todo `RequestDto` passa pelo
+ * `requestSchema` estrito: o mesmo contrato dos fixtures do Android.
  */
 let seam: ApiWorkerSeam;
-let legacy: SqliteRequestStore;
 let agents: AgentsStore;
 
 beforeAll(async () => {
   seam = await startApiWorkerSeam();
-  legacy = new SqliteRequestStore(seam.appDb.database);
   agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
 }, 120_000);
 afterAll(async () => {
@@ -61,12 +57,8 @@ async function claim(runId: string): Promise<void> {
   await agents.database.execute(sql`UPDATE agent_runs SET status = 'running', started_at = ${at}, updated_at = ${at} WHERE id = ${runId}`);
 }
 
-async function legacyChat(user: string, text = "oi do antigo"): Promise<string> {
-  const { requestId } = await legacyStart(user, text);
-  return requestId;
-}
-const legacyStart = (user: string, text: string) =>
-  legacy.start({ userId: user, kind: "chat", route: "hermes", text, clientMessageId: randomUUID(), job: REQUEST_JOBS.hermes });
+/** O id de um pedido do armazenamento antigo (`app.db`): a API nao o le mais, entao para ela ele nao existe. */
+const OLD_ID = "01KDVDNC0000000000000000AA";
 
 describe("GET /api/requests/:id", () => {
   test("a conversa do agents.db sai com o contrato do pedido, com os turnos e o projeto pessoal", async () => {
@@ -107,39 +99,19 @@ describe("GET /api/requests/:id", () => {
     expect(dto.turns).toBeUndefined();
   });
 
-  test("o pedido do armazenamento antigo continua saindo, com o mesmo contrato", async () => {
-    const user = newUser();
-    const id = await legacyChat(user);
+  test("o id de um pedido do armazenamento antigo responde 404: a API nao o le mais", async () => {
+    const response = await get(newUser(), OLD_ID);
 
-    const response = await get(user, id);
-
-    expect(response.status).toBe(200);
-    expect(contract(response.json)).toMatchObject({ id, kind: "chat", route: "hermes", turns: [{ text: "oi do antigo" }] });
+    expect(response.status).toBe(404);
+    expect(response.json).toEqual({ error: "Request not found" });
   });
 
-  test("a conversa e a do antigo tem as mesmas chaves de primeiro nivel", async () => {
-    const user = newUser();
-    const { conversation } = await chat(user);
-    const id = await legacyChat(user);
-
-    const fresh = (await get(user, conversation.id)).json;
-    const old = (await get(user, id)).json;
-
-    // O que so um lado guarda e opcional no contrato (`sessionId`, `trace`, `model`...); o que os dois mostram e igual.
-    const required = Object.keys(requestSchema.shape).filter((key) => !requestSchema.shape[key as keyof typeof requestSchema.shape].isOptional());
-    for (const key of required) {
-      expect(Object.hasOwn(fresh, key), `agents.db: ${key}`).toBe(true);
-      expect(Object.hasOwn(old, key), `antigo: ${key}`).toBe(true);
-    }
-  });
-
-  test("o pedido de outra pessoa e um id que nao existe respondem 404 igual, dos dois armazenamentos", async () => {
+  test("o pedido de outra pessoa e um id que nao existe respondem 404 igual", async () => {
     const owner = newUser();
     const stranger = newUser();
     const { conversation } = await chat(owner);
-    const id = await legacyChat(owner);
 
-    for (const target of [conversation.id, id, "nao-existe"]) {
+    for (const target of [conversation.id, OLD_ID, "nao-existe"]) {
       const response = await get(stranger, target);
       expect(response.status, target).toBe(404);
       expect(response.json).toEqual({ error: "Request not found" });
@@ -148,20 +120,16 @@ describe("GET /api/requests/:id", () => {
 });
 
 describe("GET /api/requests", () => {
-  test("junta os dois armazenamentos do mais novo para o mais antigo, intercalados, sem os turnos", async () => {
+  test("lista do mais novo para o mais antigo, sem os turnos", async () => {
     const user = newUser();
-    const first = await legacyChat(user, "antigo 1");
+    const first = (await chat(user, ["novo 1"])).conversation.id;
     await pause();
-    const second = (await chat(user, ["novo 1"])).conversation.id;
-    await pause();
-    const third = await legacyChat(user, "antigo 2");
-    await pause();
-    const fourth = (await chat(user, ["novo 2"])).conversation.id;
+    const second = (await chat(user, ["novo 2"])).conversation.id;
 
     const response = await seam.call<RequestDto[]>(user, "GET", "/api/requests");
 
     expect(response.status).toBe(200);
-    expect(response.json.map((item) => item.id)).toEqual([fourth, third, second, first]);
+    expect(response.json.map((item) => item.id)).toEqual([second, first]);
     for (const item of response.json) {
       contract(item);
       expect(item.turns).toBeUndefined();
@@ -172,8 +140,7 @@ describe("GET /api/requests", () => {
     const user = newUser();
     const other = newUser();
     await chat(other);
-    await legacyChat(other);
-    await legacyChat(user);
+    await chat(user);
     await pause();
     const newest = (await chat(user)).conversation.id;
 
@@ -263,25 +230,13 @@ describe("POST /api/requests/:id/cancel", () => {
     expect((await agents.runs.get(food.id))?.status).toBe("queued");
   });
 
-  test("o pedido do armazenamento antigo continua se cancelando", async () => {
-    const user = newUser();
-    const id = await legacyChat(user);
-
-    const response = await cancel(user, id);
-
-    expect(response.status).toBe(200);
-    expect(contract(response.json)).toMatchObject({ id, status: "cancelled" });
-  });
-
   test("o pedido de outra pessoa e o id que nao existe respondem 404 e nada muda", async () => {
     const owner = newUser();
     const stranger = newUser();
     const { conversation, turns } = await chat(owner);
-    const id = await legacyChat(owner);
 
-    for (const target of [conversation.id, turns[0]!.id, id, "nao-existe"]) expect((await cancel(stranger, target)).status, target).toBe(404);
+    for (const target of [conversation.id, turns[0]!.id, OLD_ID, "nao-existe"]) expect((await cancel(stranger, target)).status, target).toBe(404);
     expect((await agents.runs.get(turns[0]!.id))?.status).toBe("queued");
-    expect((await get(owner, id)).json.status).not.toBe("cancelled");
   });
 });
 
@@ -336,25 +291,13 @@ describe("PUT /api/requests/:id/project", () => {
     expect((await putProject(user, voice.id, "casa")).status).toBe(404);
   });
 
-  test("a conversa do armazenamento antigo continua mudando de projeto", async () => {
-    const user = newUser();
-    const projectId = await newProject(user, "estudo");
-    const id = await legacyChat(user);
-
-    const response = await putProject(user, id, "estudo");
-
-    expect(response.json).toMatchObject({ moved: true, project: { id: projectId } });
-    expect((await get(user, id)).json.project.id).toBe(projectId);
-  });
-
   test("o pedido de outra pessoa, e um id que nao existe, respondem 404", async () => {
     const owner = newUser();
     const stranger = newUser();
     await newProject(stranger, "casa");
     const { conversation } = await chat(owner);
-    const id = await legacyChat(owner);
 
-    for (const target of [conversation.id, id, "nao-existe"]) expect((await putProject(stranger, target, "casa")).status, target).toBe(404);
+    for (const target of [conversation.id, OLD_ID, "nao-existe"]) expect((await putProject(stranger, target, "casa")).status, target).toBe(404);
     expect((await agents.conversations.get(conversation.id, owner))?.projectId).toBeNull();
   });
 });
@@ -411,24 +354,12 @@ describe("PUT /api/requests/:id/skip-review", () => {
     expect((await putSkipReview(user, voice.id, { choice: "reviewed" })).status).toBe(404);
   });
 
-  test("a conversa do armazenamento antigo continua gravando a escolha", async () => {
-    const user = newUser();
-    const id = await legacyChat(user);
-
-    const result = await putSkipReview(user, id, { choice: "bookmarked" });
-
-    expect(result.json).toMatchObject({ skipReview: false, bookmarked: true, choice: "bookmarked" });
-    expect((await get(user, id)).json).toMatchObject({ bookmarked: true });
-  });
-
   test("o pedido de outra pessoa, e um id que nao existe, respondem 404 e a escolha nao muda", async () => {
     const owner = newUser();
     const stranger = newUser();
     const { conversation } = await chat(owner);
-    const id = await legacyChat(owner);
 
-    for (const target of [conversation.id, id, "nao-existe"]) expect((await putSkipReview(stranger, target, { choice: "to_review" })).status, target).toBe(404);
+    for (const target of [conversation.id, OLD_ID, "nao-existe"]) expect((await putSkipReview(stranger, target, { choice: "to_review" })).status, target).toBe(404);
     expect((await get(owner, conversation.id)).json.skipReview).toBe(true);
-    expect((await get(owner, id)).json.skipReview).toBe(true);
   });
 });
