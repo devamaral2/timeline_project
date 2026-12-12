@@ -30,6 +30,9 @@ const packageAliases = {
   "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
   "@repo/agents": resolve("./packages/agents/src/index.ts"),
+  // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
+  "@repo/routing": resolve("./packages/routing/src/index.ts"),
+  "@repo/voice": resolve("./packages/voice/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -69,6 +72,32 @@ export default defineWorkspace([
       setupFiles: ["../../test/integration/network-guard.ts"],
       hookTimeout: 60_000,
       testTimeout: 60_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // Sem banco e sem rede (o guarda de rede barra): as portas do roteamento entram por injecao. Ainda sem testes.
+      name: "routing-integration",
+      root: "./packages/routing",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // Idem: a voz so ganha integracao se a fatia dela precisar.
+      name: "voice-integration",
+      root: "./packages/voice",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
     },
   },
   {
