@@ -12,6 +12,7 @@ import type {
   ReadUpdatesResult,
 } from "../../api-core/agent-runs/agent-runtime-client";
 import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-core/agent-runs/conversation-runtime-client";
+import type { StandaloneRun, StandaloneRunClient, StandaloneRunKind, StandaloneRunRequest } from "../../api-core/agent-runs/standalone-run-client";
 
 /**
  * O `AgentRuntimeClient` sobre o `agents.db`: cria a execucao e o job na mesma transacao, e o worker, outro processo, os
@@ -19,7 +20,7 @@ import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-co
  * consulta do cancelamento (`cancelPollMs`, 2 s por padrao, independente do lease): a resposta do cancelamento diz
  * essa espera.
  */
-export class AgentsStoreRuntimeClient implements AgentRuntimeClient, ConversationRuntimeClient {
+export class AgentsStoreRuntimeClient implements AgentRuntimeClient, ConversationRuntimeClient, StandaloneRunClient {
   constructor(
     private readonly store: AgentsStore,
     /** O tipo das execucoes que ela cria: o que escolhe o handler do worker. */
@@ -54,6 +55,21 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
       if (error instanceof ConversationNotFoundError) return undefined;
       throw error;
     }
+  }
+
+  /**
+   * A execucao avulsa de um pedido (`entity-edit`, `voice`, `agent-file-edit`, `food-generation`): o job tem o tipo dela, que
+   * escolhe o handler do worker, e a chave de deduplicacao e a identidade que o cliente deu.
+   */
+  async enqueueStandaloneRun<K extends StandaloneRunKind>(request: StandaloneRunRequest<K>): Promise<StandaloneRun> {
+    const { run, created } = await this.store.enqueueRun({
+      userId: request.userId,
+      kind: request.kind,
+      projectId: request.projectId,
+      payload: request.payload,
+      dedupeKey: request.dedupeKey,
+    });
+    return { run: toRecord(run), created };
   }
 
   async getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined> {
