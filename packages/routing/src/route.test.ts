@@ -26,6 +26,13 @@ function scripted(respond: (request: StructuredRequest<never>) => { answers: Ans
   return { complete, port: complete as unknown as StructuredCompletion };
 }
 
+/** O pedido que a porta recebeu na primeira chamada. */
+function firstRequest(complete: { mock: { calls: unknown[][] } }): StructuredRequest<never> {
+  const request = complete.mock.calls[0]?.[0];
+  if (!request) throw new Error("a porta nao foi chamada");
+  return request as StructuredRequest<never>;
+}
+
 /** Um relogio que anda `step` ms a cada leitura. */
 function ticking(step = 5, start = Date.parse("2026-12-12T12:00:00Z")) {
   let at = start - step;
@@ -148,7 +155,7 @@ describe("decideRoute: o que a roteadora recebe", () => {
       { complete: port, clock: ticking() },
     );
     expect(complete).toHaveBeenCalledTimes(1);
-    const request = complete.mock.calls[0]?.[0] as StructuredRequest<never>;
+    const request = firstRequest(complete);
     for (const name of QUESTIONS) expect(request.system).toContain(`## ${name}`);
     expect(request.system).not.toContain("## schedule");
     expect(JSON.parse(request.prompt)).toEqual({
@@ -163,7 +170,7 @@ describe("decideRoute: o que a roteadora recebe", () => {
   it("a hora do pedido, quando dada, vale mais que a do relogio", async () => {
     const { port, complete } = scripted(() => answers());
     await decideRoute({ message: "x", askedAt: new Date("2026-01-02T03:04:05Z") }, { complete: port, clock: ticking() });
-    const request = complete.mock.calls[0]?.[0] as StructuredRequest<never>;
+    const request = firstRequest(complete);
     expect(JSON.parse(request.prompt)).toMatchObject({ now: "2026-01-02T03:04:05.000Z", screen: null });
   });
 
@@ -171,7 +178,7 @@ describe("decideRoute: o que a roteadora recebe", () => {
     const controller = new AbortController();
     const { port, complete } = scripted(() => answers());
     await decideRoute(input, { complete: port, clock: ticking(), signal: controller.signal });
-    expect((complete.mock.calls[0]?.[0] as StructuredRequest<never>).signal).toBe(controller.signal);
+    expect(firstRequest(complete).signal).toBe(controller.signal);
   });
 
   it("mede a latencia com o relogio injetado", async () => {
