@@ -133,9 +133,16 @@ function firstUserText(messages) {
   return "";
 }
 
+/** O titulo que o modelo simulado da a toda conversa (a chamada estruturada `chat_title` do worker). */
+export const CHAT_TITLE_ANSWER = "Titulo simulado";
+
 const agentStep = (body) => {
   const prompt = firstUserText(body.messages ?? []);
   if (prompt.includes(FAILURE_WORD)) return { status: 400, error: FAILURE_ERROR };
+  // O titulo da conversa: uma chamada com a ferramenta `chat_title` e a unica que o roteiro do pedido nao responde.
+  if ((body.tools ?? []).some((tool) => tool?.function?.name === "chat_title")) {
+    return { toolCalls: [{ id: "call_title", name: "chat_title", arguments: { title: CHAT_TITLE_ANSWER } }] };
+  }
   const script = AGENT_SCRIPTS.find((candidate) => candidate.match.test(prompt));
   const round = (body.messages ?? []).filter((message) => message.role === "assistant").length;
   const step = script?.steps[round] ?? { text: AGENT_DEFAULT_ANSWER };

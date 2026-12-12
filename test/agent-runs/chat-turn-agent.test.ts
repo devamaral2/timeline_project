@@ -1,6 +1,7 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
+import { CHAT_TITLE_ANSWER } from "../e2e/model-mocks.mjs";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { namedDestination } from "../../apps/worker/src/agents/chat-turn/test-host";
 import { agentDestination } from "../../apps/worker/src/agents/chat-turn/destinations/agent";
@@ -189,4 +190,19 @@ test("cancelar pela API enquanto o agente pensa fecha o turno como cancelado", a
   const detail: DetailDto = await seam.finished(user, runs[0]?.id ?? "");
 
   expect(detail.status).toBe("cancelled");
+});
+
+test("com o modelo por HTTP (o mock do e2e): resposta do roteiro, titulo pela ferramenta chat_title, quem respondeu e o uso", async () => {
+  const user = "ct-user-9";
+  const { store, conversation, runs } = await chat(user, ["agente-rapido uma pergunta curta"]);
+  await seam.startWorker({ http: true });
+
+  const detail = await seam.finished(user, runs[0]?.id ?? "");
+
+  expect(detail.status).toBe("succeeded");
+  expect((await store.runs.get(runs[0]?.id ?? ""))?.result).toMatchObject({ text: "Feito." });
+  expect((await store.conversations.get(conversation.id, user))?.title).toBe(CHAT_TITLE_ANSWER);
+  const types = (await updatesOf(user, runs[0]?.id ?? "")).map((update) => update.type);
+  expect(types).toEqual(expect.arrayContaining(["routing.decision", "title", "answered.by", "usage"]));
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ source: "jev", model: "jev-e2e" });
 });

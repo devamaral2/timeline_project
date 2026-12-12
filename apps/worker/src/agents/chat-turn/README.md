@@ -45,7 +45,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 
 | Fatia | Arquivo | O que e |
 | --- | --- | --- |
-| S09 | `route.ts`, `destinations/agent.ts` | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
+| S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `jev/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
 | S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
 | S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
@@ -55,3 +55,38 @@ Testes: `registry.test.ts` (registro), `updates.integration.test.ts` e `context.
 sobre `agents.db` e `app.db` de verdade), `chat-turn.integration.test.ts` (o handler no laco do worker) e
 `test/agent-runs/chat-turn.test.ts` (a costura API + worker). `testing.ts` tem o destino `echo`, **so para testes**: nao
 esta em `DEFAULT_DESTINATIONS`; os testes o registram por `createAgentsContext({ chatTurn })`.
+
+## A roteadora, o titulo e o agente geral (S09)
+
+**Roteamento (`route.ts`, `createResolveDestination`; o padrao de producao e `defaultResolveDestination`).** O que o handler chama
+para escolher o destino:
+
+- rota `model` do payload: destino `model`, sem roteadora e **sem** `routing.decision` (o contrato da decisao so tem
+  `query|write|config|agent`);
+- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o JEV nao e chamado;
+- senao `decideRoute` (`@repo/routing`) com o JEV como porta (`jev/jev-completion.ts`): um unico `yes` certo escolhe
+  `query`, `write` ou `config`; nenhum `yes`, `yes` incerto, mais de um `yes` ou JEV fora do ar vao ao `agent`;
+- `config` sem modo modelo (sem escolha do usuario nem `AGENT_LLM_*`, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
+  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda as respostas e o modelo do JEV;
+- grava **uma** `routing.decision` por turno (`toRunUpdate`), com a fase `routing` enquanto decide e `null` depois.
+
+O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12). **Quem le o texto do usuario usa
+`promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
+deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
+
+**JEV (`jev/jev-completion.ts`).** E HTTP, nao um provedor do pi: POST `https://api.typesafe.ai/v1/systemone` com
+`{ model: "jev-latest", state, questions }` (as perguntas `choice` de `ROUTING_CONFIG`) e `Authorization: Bearer JEV_API_KEY`,
+8000 ms. `JEV_API_KEY` e lida do ambiente do **worker** a cada chamada; sem ela a roteadora responde `agent` com
+`reason: "jev_no_api_key"`. O `fetch` global tambem e lido a cada chamada, e e assim que o MSW dos testes o intercepta.
+
+**Titulo (`title/chat-title.ts`, `ensureChatTitle`).** Roda junto com a escolha do destino, para qualquer destino (inclusive
+`model`), no turno em que a conversa ainda tem so o titulo por codigo da primeira mensagem (`chatTitleOf`) ou nenhum: o modelo
+do ambiente (`ctx.model.fallback`, nunca a escolha do usuario) da um nome curto a partir da primeira mensagem; vai para
+`agent_conversations.title` (`store.conversations.update`) e para o log (`title`). Um nome que a pessoa escolheu nao se troca; erro
+do modelo nao falha o turno. O prompt esta em `prompts/chat-title.ts` (copia do `.md` da API: o `tsc` nao copia `.md` para o `dist`).
+
+**Agente geral (`destinations/agent.ts`).** Capability de dominio (`ctx.domain.capability()`), `web-access` (sem buscador
+configurado, so le pagina) e `sub-agent` (so com `web-access`). Modelo: a escolha do usuario no turno, ou o padrao do ambiente
+(`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) entra nas instrucoes de sistema, para a
+primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
+`answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
