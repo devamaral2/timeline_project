@@ -3,6 +3,8 @@
 - `apps/web`: browser interface for the timeline and task management.
 - `apps/mobile`: Android native app (Kotlin + Compose) that mirrors the web experience.
 - `apps/api`: the HTTP API and the AI request machinery over the domain.
+- `apps/worker`: the second process of the API container (sibling of `apps/api`, neither imports the other): `agents` context (AI flows over `packages/agents`) and `domain` context (deterministic jobs over `packages/domain`), one folder per feature. `scripts/supervisor` migrates `app.db` and `agents.db` once and runs both apps with fail-fast; see `docs/runbook/worker.md`.
+- `packages/runtime`: logger, root `.env` loading and the lifecycle sweeper clock, shared by `apps/api` and `apps/worker`.
 - `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks, artifacts, job queue). It never imports `apps/api` or an agents package.
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
 - `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
