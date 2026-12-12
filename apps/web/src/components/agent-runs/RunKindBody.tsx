@@ -2,14 +2,9 @@
 
 import type { AgentRunDetailDto, AgentRunStatus } from "@repo/contracts";
 import Link from "next/link";
-import { DetailFact, DetailFacts, DetailMessage, DetailSection } from "@/components/detail/detail-parts";
-import { DeployFailureSection } from "@/components/deploy-detail/DeployFailureSection";
-import { DeployInfoSection } from "@/components/deploy-detail/DeployInfoSection";
-import { DeployProgressSection } from "@/components/deploy-detail/DeployProgressSection";
-import { DeploySessionsSection } from "@/components/deploy-detail/DeploySessionsSection";
-import { useDeployRun } from "@/components/deploy-detail/use-deploy-run";
+import { DeployRunBody } from "@/components/deploy-detail/DeployRunBody";
+import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/detail-parts";
 import { runMeta } from "@/lib/agent-runs/run-extras";
-import { getAgentRunDeploy, getAgentRunDeployStepLog } from "@/lib/api/agent-runs";
 import styles from "./agent-runs.module.css";
 
 /**
@@ -27,7 +22,7 @@ export function RunKindBody({ userId, run, status, phase, onChanged }: {
 }) {
   switch (run.kind) {
     case "deploy":
-      return <DeployBody runId={run.id} onChanged={onChanged} />;
+      return <DeployRunBody runId={run.id} onChanged={onChanged} />;
     case "scheduled-run":
       return <ScheduledRunNote userId={userId} run={run} />;
     case "transcription":
@@ -39,24 +34,6 @@ export function RunKindBody({ userId, run, status, phase, onChanged }: {
     default:
       return null;
   }
-}
-
-/** O deploy que o pipeline relatou: o andamento, as informações, as sessões com o log de cada etapa e a falha. */
-function DeployBody({ runId, onChanged }: { runId: string; onChanged: () => Promise<void> }) {
-  const { run, load } = useDeployRun(runId, onChanged, getAgentRunDeploy);
-  if (!run) {
-    return load === "missing" ? <DetailMessage alert>Execução de deploy não encontrada.</DetailMessage>
-      : load === "error" ? <DetailMessage alert>Não foi possível carregar o deploy desta execução. Tente novamente.</DetailMessage>
-      : <DetailMessage>Carregando deploy…</DetailMessage>;
-  }
-  return (
-    <>
-      <DeployProgressSection run={run} />
-      <DeployInfoSection run={run} />
-      <DeploySessionsSection key={runId} taskId={runId} run={run} readLog={(stepId, offset) => getAgentRunDeployStepLog(runId, stepId, offset)} />
-      <DeployFailureSection run={run} />
-    </>
-  );
 }
 
 /** A execução de uma tarefa agendada: de qual agendamento veio, com o caminho para gerenciá-lo e ver as outras execuções. */

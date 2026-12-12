@@ -1,18 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DeployRunSnapshot, DeploySession, DeployStepState, TaskDto } from "@repo/contracts";
+import type { DeployRunSnapshot, DeploySession, DeployStepState } from "@repo/contracts";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { advanceDeployRun, deployArea, deployRunFixture, deployRunRow, deployStepFixture } from "@/test/fake-api/deploy";
-import { taskFixture } from "@/test/fake-api/tasks";
+import { advanceDeployRun, agentRunDeployArea, deployRunFixture, deployRunRow, deployStepFixture } from "@/test/fake-api/deploy";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }), usePathname: () => "/user-1/tarefas/deploy-1" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }), usePathname: () => "/user-1/execucoes/deploy-1" }));
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
   ...(await original<typeof import("@/lib/api/authed-fetch")>()),
   authedFetch: net.authedFetch,
 }));
 
-const { DeployTaskDetailView } = await import("./DeployTaskDetailView");
+const { DeployRunBody } = await import("./DeployRunBody");
 
 let api: FakeApi;
 
@@ -55,20 +54,17 @@ function failedRun(): DeployRunSnapshot {
   });
 }
 
-function seed(snapshot: DeployRunSnapshot, task: Partial<TaskDto> = {}) {
-  api = createFakeApi({ areas: [deployArea], seed: { deployRuns: [deployRunRow("deploy-1", snapshot)] } });
+function seed(snapshot: DeployRunSnapshot) {
+  api = createFakeApi({ areas: [agentRunDeployArea], seed: { deployRuns: [deployRunRow("deploy-1", snapshot)] } });
   net.authedFetch.mockImplementation(api.authedFetch);
-  return taskFixture({
-    id: "deploy-1", actor: "agent", kind: "deploy", status: snapshot.status, name: "Deploy braid 04/12/2026 10:00:05",
-    createdAt: at("13:00:05"), updatedAt: at("13:00:05"), startedAt: at("13:00:05"), ...task,
-  });
+  return "deploy-1";
 }
 
-function view(task: TaskDto, onChanged: () => Promise<void> = async () => {}) {
-  return render(<DeployTaskDetailView userId="user-1" task={task} onChanged={onChanged} onPull={async () => {}} />);
+function view(runId: string, onChanged: () => Promise<void> = async () => {}) {
+  return render(<DeployRunBody runId={runId} onChanged={onChanged} />);
 }
 
-const deployReads = () => api.calls.filter((call) => call.pathname === "/api/tasks/deploy-1/deploy").length;
+const deployReads = () => api.calls.filter((call) => call.pathname === "/api/agent-runs/deploy-1/deploy").length;
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -79,13 +75,7 @@ afterEach(() => vi.useRealTimers());
 test("a execução em curso: topo sem situação, andamento com contagem e barra, informações, sessões e registro", async () => {
   view(seed(runningRun()));
 
-  expect(await screen.findByRole("heading", { level: 1, name: "Deploy braid 04/12/2026 10:00:05" })).toBeInTheDocument();
-  expect(screen.getByText("deploy")).toBeInTheDocument();
-  expect(screen.getByText("Executando")).toBeInTheDocument();
-  expect(screen.getByText("Merge pull request #248")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Mudar situação/ })).not.toBeInTheDocument();
-
-  const progress = screen.getByRole("region", { name: "Andamento do deploy" });
+  const progress = await screen.findByRole("region", { name: "Andamento do deploy" });
   expect(within(progress).getByText("2 de 6 etapas")).toBeInTheDocument();
   expect(within(progress).getByText("3 min 00 s")).toBeInTheDocument();
   expect(within(progress).getByRole("progressbar", { name: "2 de 6 etapas" })).toHaveAttribute("aria-valuenow", "2");
@@ -97,13 +87,13 @@ test("a execução em curso: topo sem situação, andamento com contagem e barra
 
   const info = screen.getByRole("region", { name: "Informações" });
   expect(within(info).getByText("09a2a336f")).toBeInTheDocument();
+  expect(within(info).getByText("Merge pull request #248")).toBeInTheDocument();
   expect(within(info).getByText("automático, a cada 2 minutos")).toBeInTheDocument();
   expect(within(info).getByText("braid-deploy")).toBeInTheDocument();
   expect(within(info).getByText("não")).toBeInTheDocument();
 
   expect(screen.getByRole("heading", { name: "Sessões" })).toBeInTheDocument();
   expect(screen.getByText("1/3")).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Registro" })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Falha" })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
@@ -141,7 +131,6 @@ test("a sessão que falhou vem aberta e a etapa que falhou vem escolhida, com a 
   expect(unit).toHaveTextContent("3 testes falharam");
   expect(unit).toHaveTextContent("6 min 00 s");
   expect(within(steps).getByRole("button", { name: /build/ })).toHaveTextContent("interrompida");
-  expect(screen.getByText("Falhou")).toBeInTheDocument();
 });
 
 test("abre uma sessão por vez, e escolher outra etapa move o destaque", async () => {
@@ -205,7 +194,7 @@ test("o deploy concluído não tem Falha e nenhuma sessão vem aberta", async ()
     sessions: [session("checks", "Verificações", [step("biome", "passed", { startedAt: at("13:00:10"), finishedAt: at("13:00:40") })])],
   })));
 
-  expect(await screen.findByText("Concluído")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: /Verificações/ })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Falha" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Verificações/ })).toHaveAttribute("aria-expanded", "false");
 });
@@ -232,8 +221,7 @@ test("acompanha a execução sem recarregar e para de reler quando ela termina",
 
   advanceDeployRun(api, "deploy-1", { status: "completed", finishedAt: at("13:09:00"), conclusion: "Deploy concluído." });
   await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
-  expect(await screen.findByText("Concluído")).toBeInTheDocument();
-  expect(deployReads()).toBe(3);
+  await waitFor(() => expect(deployReads()).toBe(3));
 
   await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
   expect(deployReads()).toBe(3);
@@ -258,24 +246,24 @@ test("a sessão que o pipeline abre depois não tira a que a pessoa escolheu", a
 
 test("uma execução que não se acha (403 ou 404) diz que não há execução; erro de rede diz que não carregou", async () => {
   const task = seed(runningRun());
-  api.failNext("GET", "/api/tasks/deploy-1/deploy", 404);
+  api.failNext("GET", "/api/agent-runs/deploy-1/deploy", 404);
   const first = view(task);
   expect(await screen.findByText("Execução de deploy não encontrada.")).toBeInTheDocument();
   first.unmount();
 
-  api.failNext("GET", "/api/tasks/deploy-1/deploy", 403);
+  api.failNext("GET", "/api/agent-runs/deploy-1/deploy", 403);
   const second = view(task);
   expect(await screen.findByText("Execução de deploy não encontrada.")).toBeInTheDocument();
   second.unmount();
 
-  api.failNext("GET", "/api/tasks/deploy-1/deploy", 500);
+  api.failNext("GET", "/api/agent-runs/deploy-1/deploy", 500);
   view(task);
-  expect(await screen.findByText("Não foi possível carregar a execução de deploy. Tente novamente.")).toBeInTheDocument();
+  expect(await screen.findByText("Não foi possível carregar o deploy desta execução. Tente novamente.")).toBeInTheDocument();
 });
 
 test("enquanto carrega, diz que carrega", async () => {
   view(seed(runningRun()));
-  expect(screen.getByText("Carregando execução de deploy…")).toBeInTheDocument();
+  expect(screen.getByText("Carregando deploy…")).toBeInTheDocument();
   await screen.findByRole("progressbar", { name: "2 de 6 etapas" });
 });
 

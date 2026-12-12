@@ -2,7 +2,6 @@
 
 import type { DeployStep, DeployStepLogRead } from "@repo/contracts";
 import { useEffect, useRef, useState } from "react";
-import { getDeployStepLog } from "@/lib/api/tasks";
 import { DEPLOY_LOG_POLL_MS, type DeployLogState, EMPTY_DEPLOY_LOG, keepsReadingDeployLog, mergeDeployLog } from "@/lib/deploy/deploy-log-model";
 
 export interface DeployStepLogView extends DeployLogState {
@@ -23,11 +22,11 @@ const START: DeployStepLogView = { ...EMPTY_DEPLOY_LOG, loaded: false, failed: f
  */
 export type ReadDeployStepLog = (stepId: string, offset: number) => Promise<DeployStepLogRead>;
 
-export function useDeployStepLog(taskId: string, step: DeployStep, readLog?: ReadDeployStepLog): DeployStepLogView {
+export function useDeployStepLog(runId: string, step: DeployStep, readLog: ReadDeployStepLog): DeployStepLogView {
   const [view, setView] = useState<{ key: string; value: DeployStepLogView }>({ key: "", value: START });
   const stepRef = useRef(step);
   const readRef = useRef(readLog);
-  const key = `${taskId}/${step.id}`;
+  const key = `${runId}/${step.id}`;
 
   useEffect(() => {
     stepRef.current = step;
@@ -46,7 +45,7 @@ export function useDeployStepLog(taskId: string, step: DeployStep, readLog?: Rea
       if (busy) return;
       busy = true;
       try {
-        const read = await (readRef.current ?? ((stepId: string, offset: number) => getDeployStepLog(taskId, stepId, offset)))(stepRef.current.id, state.nextOffset);
+        const read = await readRef.current(stepRef.current.id, state.nextOffset);
         if (cancelled) return;
         state = mergeDeployLog(state, read);
         running = read.running;
@@ -69,7 +68,7 @@ export function useDeployStepLog(taskId: string, step: DeployStep, readLog?: Rea
       cancelled = true;
       clearInterval(timer);
     };
-  }, [taskId, key]);
+  }, [runId, key]);
 
   return view.key === key ? view.value : START;
 }

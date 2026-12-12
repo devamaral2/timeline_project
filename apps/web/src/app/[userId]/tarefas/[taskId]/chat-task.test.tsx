@@ -60,3 +60,25 @@ test("o pedido que nao e conversa (a tarefa responde 404) tambem nao vira detalh
   open("run-voice");
   expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
 });
+
+test("a tarefa de agente que nao e conversa (agendada, execucao agendada, deploy, pedido) nao tem mais detalhe de tarefa: diz que nao ha tarefa", async () => {
+  api = createFakeApi({
+    areas: [tasksArea, requestsArea()],
+    seed: {
+      tasks: [
+        taskFixture({ id: "cron-1", actor: "agent", kind: "cron", status: "waiting", name: "Resumo da manha" }),
+        taskFixture({ id: "cron-run-1", actor: "agent", kind: "cron_run", status: "completed", name: "Resumo da manha" }),
+        taskFixture({ id: "deploy-1", actor: "agent", kind: "deploy", status: "completed", name: "Deploy braid" }),
+        taskFixture({ id: "req-1", actor: "agent", kind: "request", status: "running", name: "Pesquisar voos" }),
+      ],
+      requests: [requestFixture({ id: "req-1", kind: "request", status: "running", title: "Pesquisar voos" })],
+    },
+  });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  for (const id of ["cron-1", "cron-run-1", "deploy-1", "req-1"]) {
+    const view = open(id);
+    expect(await screen.findByText("Tarefa não encontrada.")).toBeInTheDocument();
+    view.unmount();
+  }
+  expect(api.calls.filter((call) => /\/deploy(\/|$)|\/api\/requests\/scheduled/.test(call.pathname))).toEqual([]);
+});

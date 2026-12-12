@@ -27,9 +27,8 @@ function logMessage(step: DeployStep, log: DeployStepLogView, lines: readonly De
  * com o cabeçalho (nome e "Ao vivo"), o corpo em mono (cores do terminal no tom do tema e a hora de cada pedaço) e o
  * rodapé com "Seguir automaticamente" e "Ir para o final". A região tem o nome da etapa para o leitor de tela.
  */
-/** `readLog` troca a rota de leitura (o deploy que vive numa execução do agente); sem ele o log é o da tarefa. */
-export function DeployLogPanel({ taskId, step, readLog }: { taskId: string; step: DeployStep; readLog?: ReadDeployStepLog }) {
-  const log = useDeployStepLog(taskId, step, readLog);
+export function DeployLogPanel({ runId, step, readLog }: { runId: string; step: DeployStep; readLog: ReadDeployStepLog }) {
+  const log = useDeployStepLog(runId, step, readLog);
   const lines = useMemo(() => deployLogLines(log.chunks, formatTime), [log.chunks]);
   const follow = useLogFollow(lines);
 

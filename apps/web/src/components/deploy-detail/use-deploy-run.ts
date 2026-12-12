@@ -3,24 +3,22 @@
 import type { DeployRunSnapshot } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { getDeployRun } from "@/lib/api/tasks";
 import { isDeployRunning } from "@/lib/deploy/deploy-run-model";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 
 export type DeployRunLoad = "loading" | "ready" | "missing" | "error";
 
 /**
- * Lê o detalhe de deploy da tarefa e, enquanto o pipeline roda, o relê no compasso do detalhe de agente
- * (`AGENT_REQUEST_POLL_MS`), chamando `onTick` a cada batida para reler a tarefa (o status e o fim vêm dela). Para
+ * Lê o detalhe de deploy da execução e, enquanto o pipeline roda, o relê no compasso do detalhe de agente
+ * (`AGENT_REQUEST_POLL_MS`), chamando `onTick` a cada batida para reler a execução (o status e o fim vêm dela). Para
  * quando a execução termina, depois da última batida. Falha numa releitura mantém a última versão na tela; a próxima
  * tenta de novo. `reload` é o puxão na tela: a falha mantém o que está na tela e volta para quem pediu, que avisa.
- * Não passa por `getRequest`: a tarefa de deploy não é um pedido.
+ * O deploy não é um pedido: a leitura é a da execução do tipo `deploy`.
  */
 export function useDeployRun(
-  taskId: string,
+  runId: string,
   onTick: () => Promise<void>,
-  /** Troca a rota da leitura (o deploy que vive numa execução do agente); sem ela é a da tarefa. */
-  readRun: (id: string) => Promise<DeployRunSnapshot> = getDeployRun,
+  readRun: (id: string) => Promise<DeployRunSnapshot>,
 ): { run: DeployRunSnapshot | null; load: DeployRunLoad; reload: () => Promise<void> } {
   const [run, setRun] = useState<DeployRunSnapshot | null>(null);
   const [load, setLoad] = useState<DeployRunLoad>("loading");
@@ -33,7 +31,7 @@ export function useDeployRun(
   useEffect(() => {
     let cancelled = false;
     setLoad("loading");
-    readRun(taskId).then(
+    readRun(runId).then(
       (loaded) => {
         if (cancelled) return;
         setRun(loaded);
@@ -44,7 +42,7 @@ export function useDeployRun(
       },
     );
     return () => { cancelled = true; };
-  }, [taskId, readRun]);
+  }, [runId, readRun]);
 
   const running = run !== null && isDeployRunning(run);
 
@@ -57,7 +55,7 @@ export function useDeployRun(
       busy = true;
       void (async () => {
         try {
-          const next = await readRun(taskId);
+          const next = await readRun(runId);
           if (cancelled) return;
           setRun(next);
           await tickRef.current();
@@ -72,17 +70,17 @@ export function useDeployRun(
       cancelled = true;
       clearInterval(timer);
     };
-  }, [running, taskId, readRun]);
+  }, [running, runId, readRun]);
 
   const reload = useCallback(async () => {
-    setRun(await readRun(taskId));
+    setRun(await readRun(runId));
     setLoad("ready");
-  }, [taskId, readRun]);
+  }, [runId, readRun]);
 
   return { run, load, reload };
 }
 
-/** A tarefa de outro usuário responde 403 e a que não é de deploy 404: a tela diz só que não há execução. */
+/** A execução de outro usuário responde 404 (ou 403) e a que não é de deploy 404: a tela diz só que não há execução. */
 function isMissing(error: unknown): boolean {
   return error instanceof ApiRequestError && (error.kind === "not_found" || error.kind === "forbidden");
 }

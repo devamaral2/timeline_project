@@ -7,7 +7,7 @@ import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileTe
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
+import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
@@ -65,6 +65,11 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
+  // Rotas de tarefa que o web deixou de chamar (S29b): o deploy e a situação do agente vivem em `agent-runs`. Ficam no catálogo
+  // até a S28 (rotas antigas do deploy) e a S33 (situação da tarefa de agente) as apagarem.
+  "GET /api/tasks/{taskId}/deploy",
+  "GET /api/tasks/{taskId}/deploy/steps/{stepId}/log",
+  "PUT /api/tasks/{taskId}/situation",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -144,11 +149,8 @@ const cases: Case[] = [
     listTrackedTasks: () => listTrackedTasks(),
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
-    getDeployRun: () => getDeployRun("ID"),
-    getDeployStepLog: () => getDeployStepLog("ID", "ID", 0),
     updateTask: () => updateTask("ID", anyBody()),
     deleteTask: () => deleteTask("ID"),
-    setTaskSituation: () => setTaskSituation("ID", "reviewed"),
     suggestTags: () => suggestTags("a"),
   }),
   ...casesOf("locais", placesRoutes, {

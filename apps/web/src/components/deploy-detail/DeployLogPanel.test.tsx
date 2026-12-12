@@ -2,13 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DeployRunSnapshot, DeploySession, DeployStepState, TaskDto } from "@repo/contracts";
+import type { DeployRunSnapshot, DeploySession, DeployStepState } from "@repo/contracts";
 import { DEPLOY_LOG_CUT_MARK } from "@/lib/deploy/deploy-log-model";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import {
-  advanceDeployRun, appendDeployLog, deployArea, deployLogRow, deployLogSize, deployRunFixture, deployRunRow, deployStepFixture,
+  advanceDeployRun, agentRunDeployArea, appendDeployLog, deployLogRow, deployLogSize, deployRunFixture, deployRunRow, deployStepFixture,
 } from "@/test/fake-api/deploy";
-import { taskFixture } from "@/test/fake-api/tasks";
 
 /**
  * O painel de log da etapa escolhida (spec #249, tickets #253 e #254): o texto em mono com as cores do terminal no tom do
@@ -16,14 +15,14 @@ import { taskFixture } from "@/test/fake-api/tasks";
  * dentro da gaveta aberta, abaixo da lista de etapas. Os tons saem em `data-tone` (a cor em si vem do CSS e dos tokens).
  */
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }), usePathname: () => "/user-1/tarefas/deploy-1" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }), usePathname: () => "/user-1/execucoes/deploy-1" }));
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
   ...(await original<typeof import("@/lib/api/authed-fetch")>()),
   authedFetch: net.authedFetch,
 }));
 
-const { DeployTaskDetailView } = await import("./DeployTaskDetailView");
+const { DeployRunBody } = await import("./DeployRunBody");
 
 let api: FakeApi;
 const at = (time: string) => `2026-12-04T${time}.000Z`;
@@ -44,16 +43,13 @@ function runningRun(logBytes = 0): DeployRunSnapshot {
 }
 
 function seed(snapshot: DeployRunSnapshot, logs: ReturnType<typeof deployLogRow>[]) {
-  api = createFakeApi({ areas: [deployArea], seed: { deployRuns: [deployRunRow("deploy-1", snapshot)], deployLogs: logs } });
+  api = createFakeApi({ areas: [agentRunDeployArea], seed: { deployRuns: [deployRunRow("deploy-1", snapshot)], deployLogs: logs } });
   net.authedFetch.mockImplementation(api.authedFetch);
-  return taskFixture({
-    id: "deploy-1", actor: "agent", kind: "deploy", status: snapshot.status, name: "Deploy braid 04/12/2026 10:00:05",
-    createdAt: at("13:00:05"), updatedAt: at("13:00:05"), startedAt: at("13:00:05"), ...({} as Partial<TaskDto>),
-  });
+  return "deploy-1";
 }
 
-const view = (task: TaskDto) => render(<DeployTaskDetailView userId="user-1" task={task} onChanged={async () => {}} onPull={async () => {}} />);
-const logReads = (stepId: string) => api.calls.filter((call) => call.pathname === `/api/tasks/deploy-1/deploy/steps/${stepId}/log`);
+const view = (runId: string) => render(<DeployRunBody runId={runId} onChanged={async () => {}} />);
+const logReads = (stepId: string) => api.calls.filter((call) => call.pathname === `/api/agent-runs/deploy-1/deploy/steps/${stepId}/log`);
 const bodyOf = (region: HTMLElement) => region.querySelector<HTMLElement>("[data-log-body]") as HTMLElement;
 /** As linhas do log da região, como `[hora, texto]` (a hora é vazia fora da primeira linha de cada pedaço). */
 const rowsOf = (region: HTMLElement) =>
@@ -202,7 +198,7 @@ test("a etapa sem log ainda diz que não há log, e a falha numa leitura mantém
   const region = await screen.findByRole("region", { name: "Log de unit" });
   await waitFor(() => expect(region).toHaveTextContent("linha 1"));
 
-  api.failNext("GET", "/api/tasks/deploy-1/deploy/steps/unit/log", 500);
+  api.failNext("GET", "/api/agent-runs/deploy-1/deploy/steps/unit/log", 500);
   await tick(2000);
   expect(await within(region).findByText(/Não foi possível ler o log/)).toBeInTheDocument();
   expect(region).toHaveTextContent("linha 1");
@@ -219,7 +215,7 @@ test("a etapa terminada sem texto (logBytes 0) cuja primeira leitura falha conti
     sessions: [session("unit-build", "Unit e build", [step("unit", "passed", { startedAt: at("13:01:20"), finishedAt: at("13:02:20"), logBytes: 0 })])],
   });
   const task = seed(done, []);
-  api.failNext("GET", "/api/tasks/deploy-1/deploy/steps/unit/log", 500);
+  api.failNext("GET", "/api/agent-runs/deploy-1/deploy/steps/unit/log", 500);
   view(task);
   fireEvent.click(await screen.findByRole("button", { name: /Unit e build/ }));
   const region = await screen.findByRole("region", { name: "Log de unit" });

@@ -215,24 +215,6 @@ test("revisão velha: relê a tarefa e avisa, sem gravar a troca", async () => {
   expect(await screen.findByRole("button", { name: `Prioridade: Alta. Trocar prioridade de ${NAME}` })).toBeInTheDocument();
 });
 
-test("tarefa de agente: só o status aparece, sem prioridade nem seletor", async () => {
-  // A tarefa de agente abre na forma do agente (ticket 45), que lê o pedido de mesmo id.
-  api = createFakeApi({
-    areas: [tasksArea, requestsArea()],
-    seed: {
-      tasks: [taskFixture({ id: "ev-1", actor: "agent", kind: "request", status: "running", priority: "medium", name: "Pesquisar voos" })],
-      requests: [requestFixture({ id: "ev-1", title: "Pesquisar voos", status: "running" })],
-    },
-  });
-  net.authedFetch.mockImplementation(api.authedFetch);
-  renderPage();
-
-  expect(await screen.findByRole("heading", { level: 1, name: "Pesquisar voos" })).toBeInTheDocument();
-  expect(screen.getByText("Trabalhando")).toBeInTheDocument();
-  expect(screen.queryByText("Média")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Trocar/ })).not.toBeInTheDocument();
-});
-
 test("tarefa inexistente mostra a tela de não encontrado", async () => {
   install([]);
   renderPage();

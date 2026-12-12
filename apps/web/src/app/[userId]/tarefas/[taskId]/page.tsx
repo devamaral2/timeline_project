@@ -4,11 +4,7 @@ import type { TaskDto } from "@repo/contracts";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { BackButton, DetailFrame, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
-import { DeployTaskDetailView } from "@/components/deploy-detail/DeployTaskDetailView";
-import { AgentTaskDetailView } from "@/components/task-detail/AgentTaskDetailView";
 import { ChatTaskDetailView } from "@/components/task-detail/ChatTaskDetailView";
-import { ScheduledTaskDetailView } from "@/components/task-detail/ScheduledTaskDetailView";
-import { isScheduledTask } from "@/lib/tasks/scheduled-task";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { getRequest } from "@/lib/api/requests";
@@ -84,11 +80,10 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }, [taskId]);
 
   /**
-   * A releitura de fundo da execução de deploy em andamento (a cada batida): a falha NÃO troca a tela pela de erro, que
-   * desmontaria o detalhe e pararia a leitura. Fica a tarefa que está na tela, com o aviso não bloqueante, e a próxima
-   * batida tenta de novo. Só a tarefa que deixou de existir troca a tela.
+   * Puxar a tela para baixo relê a tarefa. A falha não joga fora o que está na tela: fica o aviso. Só a tarefa que
+   * deixou de existir troca a tela. Na tela de erro, é o jeito de tentar de novo.
    */
-  const refresh = useCallback(async () => {
+  const pull = useCallback(async () => {
     if (!taskId) return;
     try {
       setTask(await getTask(taskId));
@@ -96,32 +91,15 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
       setRefreshNotice(null);
     } catch (error) {
       if (isMissing(error)) setState("missing");
-      else setRefreshNotice(REFRESH_FAILURE_MESSAGE);
+      else {
+        setState((current) => (current === "ready" ? current : "error"));
+        setRefreshNotice(REFRESH_FAILURE_MESSAGE);
+      }
     }
   }, [taskId]);
 
-  /**
-   * Puxar a tela para baixo relê a tarefa e, na tarefa de agente, o pedido (`alsoRead`). A falha não joga fora o
-   * que está na tela: fica o aviso, e o que foi digitado continua lá. Só a tarefa que deixou de existir troca a
-   * tela. Na tela de erro, é o jeito de tentar de novo.
-   */
-  const pull = useCallback(async (alsoRead?: () => Promise<void>) => {
-    if (!taskId) return;
-    const [read, extra] = await Promise.allSettled([getTask(taskId), alsoRead?.()]);
-    if (read.status === "fulfilled") {
-      setTask(read.value);
-      setState("ready");
-    } else if (isMissing(read.reason)) {
-      setState("missing");
-      return;
-    } else {
-      setState((current) => (current === "ready" ? current : "error"));
-    }
-    setRefreshNotice(read.status === "rejected" || extra.status === "rejected" ? REFRESH_FAILURE_MESSAGE : null);
-  }, [taskId]);
-
-  // A tarefa de agente publica o puxão dela, que traz também o pedido.
-  usePullRefresh(() => pull(), Boolean(taskId) && task?.actor !== "agent" && !conversationOnly);
+  // A conversa publica o puxão dela (lê o pedido).
+  usePullRefresh(pull, Boolean(taskId) && task?.actor !== "agent" && !conversationOnly);
 
   function frame(children: ReactNode) {
     return (
@@ -142,12 +120,13 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }
   if (state === "loading" || !task || !userId) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
 
-  // A conversa (`chat`) tem o detalhe próprio, que lê só o pedido: o mesmo da rota `conversas/[conversationId]`.
-  if (isScheduledTask(task)) return <ScheduledTaskDetailView userId={userId} task={task} onPull={pull} notice={refreshNotice} />;
-  if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} conversationId={task.id} />;
-  // O deploy não é um pedido: o detalhe dele lê o instantâneo do pipeline, antes do ramo genérico de agente.
-  if (task.actor === "agent" && task.kind === "deploy") return <DeployTaskDetailView userId={userId} task={task} onChanged={refresh} onPull={pull} notice={refreshNotice} />;
-  if (task.actor === "agent") return <AgentTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
+  // A tarefa de agente deixou de ser tarefa (S29b): a conversa abre no detalhe próprio, que lê só o pedido, e o resto
+  // (agendada, execução, deploy, pedido) é execução de agente, na área das execuções. Sobra a tarefa de pessoa.
+  if (task.actor === "agent") {
+    return task.kind === "chat"
+      ? <ChatTaskDetailView userId={userId} conversationId={task.id} />
+      : frame(<DetailMessage alert>Tarefa não encontrada.</DetailMessage>);
+  }
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }
 
