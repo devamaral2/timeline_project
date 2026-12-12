@@ -12,20 +12,15 @@ export interface FoodGenerationPayload {
   name: string;
 }
 
-export type FoodGenerationOutcome = "completed" | "skipped" | "failed";
-
 export interface FoodGenerationRepository {
   findById(artifactId: string): Promise<Artifact | null>;
   /**
    * Grava os nutrientes calculados se o alimento ainda esta na revisao em que
-   * a geracao foi pedida; `data` nulo so registra que a geracao foi pulada.
-   * A escrita e o encerramento do pedido de construcao acontecem na mesma
-   * transacao. Devolve se o alimento foi alterado.
+   * a geracao foi pedida; `data` nulo nao grava nada. Devolve se o alimento foi alterado.
    */
   finishFoodGeneration(
     payload: FoodGenerationPayload,
     data: FoodData | null,
-    outcome: FoodGenerationOutcome,
     /** A IA que calculou; sem ela, fica a que o alimento ja tinha. */
     model?: ArtifactModel,
   ): Promise<boolean>;

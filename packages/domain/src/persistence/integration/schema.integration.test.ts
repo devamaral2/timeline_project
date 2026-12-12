@@ -1,7 +1,6 @@
 import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { Task, TaskValidationError } from "../..";
-import { SqliteJobStore } from "../jobs/sqlite-job.store";
 import { sql } from "@repo/sqlite";
 import { createSqliteTestContext, type SqliteTestContext } from "../../testing/sqlite-test-context";
 
@@ -609,27 +608,12 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
       expect(await count("jobs")).toBe(0);
     });
-
-    // No Postgres isto era `FOR UPDATE SKIP LOCKED` em duas conexoes. No SQLite o escritor e um so e a escolha com
-    // a marca do lease e uma instrucao so: duas chamadas ao mesmo tempo esperam na fila e nao pegam o mesmo job.
-    test("dois workers nao pegam o mesmo job", async () => {
-      await job();
-      await job();
-      const store = new SqliteJobStore(ctx.database, 3000, 3);
-
-      const [first, second] = await Promise.all([store.claim(["step"], 1), store.claim(["step"], 1)]);
-
-      expect(first).toHaveLength(1);
-      expect(second).toHaveLength(1);
-      expect(first[0]?.id).not.toBe(second[0]?.id);
-      expect(await store.claim(["step"], 1)).toEqual([]);
-    });
   });
 
   // O SQLite so usa um indice parcial quando o filtro da consulta implica o do indice, e com `?` no lugar de uma
   // lista de tipos nao prova isso. `EXPLAIN QUERY PLAN` mostra se a consulta de cada tela casa com o indice feito
   // para ela. O SQL abaixo e o dos repositorios portados (a agenda e a lista de tarefas, de `SqliteTaskCardQuery`;
-  // os artefatos, de `SqliteArtifactRepository`; a fila, de `SqliteJobStore`), com os mesmos literais.
+  // os artefatos, de `SqliteArtifactRepository`; a fila, do `jobs` que fica ate a S33), com os mesmos literais.
   describe("a consulta de cada tela usa o indice feito para ela", () => {
     async function planOf(query: string, params: unknown[] = []): Promise<string> {
       const rows = await rowsOf(`EXPLAIN QUERY PLAN ${query}`, params);
