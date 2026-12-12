@@ -30,6 +30,8 @@ export const RAIZES = [
   // Roteamento e voz (#352) usam "update", nunca "event": so `packages/agents` fica de fora, onde a palavra e do log.
   "packages/routing",
   "packages/voice",
+  // O Claude Code da assinatura (#352): usa "update", nunca "event".
+  "packages/claude-code",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",
