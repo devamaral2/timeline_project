@@ -483,7 +483,7 @@ describe("entregar o resultado", () => {
     await kit.worker.deliver({ requestId: opened.requestId, leaseToken: reservation.leaseToken, outcome: "completed", result: RESULT }, actor);
 
     const format = await kit.store.runs.findByExternalKey(actor.userId, TRANSCRIPTION_FORMAT_RUN_KIND, opened.requestId);
-    const artifactId = (format?.payload as { artifactId: string }).artifactId;
+    const artifactId = ((format?.payload ?? {}) as { artifactId: string }).artifactId;
     expect(await bodyOf(kit, artifactId)).toBe(QUEUE_BODY);
     expect((await kit.artifactRepository.findById(artifactId))?.createdByRunId).toBe(opened.requestId);
   });

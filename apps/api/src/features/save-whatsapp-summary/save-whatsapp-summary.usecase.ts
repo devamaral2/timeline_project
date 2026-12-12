@@ -1,3 +1,4 @@
+import type { PlacedArticle } from "../../api-core/tasks/daily-reading.gate";
 import type { DailyReadingResult, WhatsAppSummaryInput } from "@repo/contracts";
 import type { ArtifactModel } from "@repo/domain";
 import { SAVE_FAILED_MESSAGE, type SavedContentRuns } from "../../api-core/saved-content/saved-content-runs";
@@ -32,7 +33,7 @@ export class SaveWhatsAppSummaryUseCase {
     const markdown = input.markdown.trim();
 
     const { runId } = await this.runs.begin(actor.userId, { source: "whatsapp-summary", title: name });
-    let placed;
+    let placed: PlacedArticle;
     try {
       placed = await this.gate.place({
         actor,

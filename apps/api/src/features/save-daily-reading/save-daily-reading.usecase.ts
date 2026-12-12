@@ -1,3 +1,4 @@
+import type { PlacedArticle } from "../../api-core/tasks/daily-reading.gate";
 import type { DailyReadingInput, DailyReadingResult } from "@repo/contracts";
 import { TaskValidationError } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
@@ -35,7 +36,7 @@ export class SaveDailyReadingUseCase {
     if (!article) throw new TaskValidationError("Invalid url");
 
     const { runId } = await this.runs.begin(actor.userId, { source: "daily-reading", title: article.name, url: article.sourceUrl });
-    let placed;
+    let placed: PlacedArticle;
     try {
       placed = await this.gate.place({ actor, article, createdByRunId: runId });
     } catch (error) {
