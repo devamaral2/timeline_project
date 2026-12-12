@@ -56,6 +56,24 @@ test("a conversation that only exists in agents.db opens on its page, shows its 
   expect(taskReads).toEqual([]);
 });
 
+test("an open conversation that only exists in agents.db shows in the execution drawer and opens its conversation page", async ({ page, owner }) => {
+  const title = `Conversa aberta na gaveta ${Date.now()}`;
+  // O turno fica na fila (o job nasce segurado): a conversa esta em andamento e nao e tarefa.
+  const conversationId = await seedChatConversation(owner.id, { title, text: "Resuma meus emails", finished: false });
+
+  await page.goto(webUrl(`/${owner.id}/tarefas`));
+
+  const drawer = page.getByRole("region", { name: "Em andamento" });
+  // A gaveta abre em uma linha; tocar nela mostra as linhas com o link.
+  await drawer.getByRole("button", { name: new RegExp(title) }).click();
+  const row = drawer.getByRole("link", { name: new RegExp(title) });
+  await expect(row).toHaveAttribute("href", `/${owner.id}/conversas/${conversationId}`);
+  await row.click();
+
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/${conversationId}$`));
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+});
+
 test("the old task address of a conversation id still opens the conversation", async ({ page, owner }) => {
   const title = `Conversa pelo endereco antigo ${Date.now()}`;
   const conversationId = await seedChatConversation(owner.id, { title, text: "Oi", finished: true });
