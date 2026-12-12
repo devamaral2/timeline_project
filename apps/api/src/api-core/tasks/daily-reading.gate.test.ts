@@ -99,3 +99,25 @@ test("o documento de vídeo que ainda é nota passa a transcrição quando o ped
   expect(again.artifactId).toBe(saved.artifactId);
   expect((await artifactRepository.findById(saved.artifactId))?.type).toBe("youtube_transcript");
 });
+
+test("com a execucao que grava, o que nasce leva created_by_run_id e o que ja existia o conserva", async () => {
+  const { gate, taskRepository, artifactRepository } = setup();
+
+  const first = await gate.place({ actor, article, createdByRunId: "run-1" });
+  expect((await taskRepository.findById(first.readingTaskId))?.createdByRunId).toBe("run-1");
+  expect((await artifactRepository.findById(first.artifactId))?.createdByRunId).toBe("run-1");
+
+  // A mesma pagina de novo atualiza o artefato no lugar: a proveniencia e a de quem o criou.
+  const again = await gate.place({ actor, article: { ...article, body: `${article.body}mais\n` }, createdByRunId: "run-2" });
+  expect(again.artifactId).toBe(first.artifactId);
+  expect((await artifactRepository.findById(first.artifactId))?.createdByRunId).toBe("run-1");
+
+  // Outra pagina na leitura que ja existe: o artefato novo e da execucao nova, a leitura segue de quem a criou.
+  const other = await gate.place({
+    actor,
+    article: { ...article, sourceUrl: "https://outro.example/b", body: "Fonte: [x](https://outro.example/b)\n\nB\n" },
+    createdByRunId: "run-3",
+  });
+  expect((await artifactRepository.findById(other.artifactId))?.createdByRunId).toBe("run-3");
+  expect((await taskRepository.findById(other.readingTaskId))?.createdByRunId).toBe("run-1");
+});

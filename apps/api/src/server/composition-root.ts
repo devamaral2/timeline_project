@@ -71,6 +71,7 @@ import { listRecurrencesRoute } from "../features/list-recurrences/list-recurren
 import { ListRecurrencesUseCase } from "../features/list-recurrences/list-recurrences.usecase";
 import { noConversationRuntimeClient } from "../api-core/agent-runs/conversation-runtime-client";
 import { DomainRequestAppData } from "../api-core/requests/app-request-data";
+import { AgentsStoreSavedContentRuns, unavailableSavedContentRuns } from "../api-core/saved-content/agents-store-saved-content-runs";
 import { AgentsStoreDeployRunReports } from "../api-core/deploy-reports/agents-store-deploy-run-reports";
 import { unavailableDeployRunReports } from "../api-core/deploy-reports/unavailable-deploy-run-reports";
 import { AgentsStoreRequestSource } from "../api-core/requests/compat";
@@ -326,8 +327,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     // A Leitura diaria e o servico local compartilham a porta da leitura e as
     // relacoes de tarefa montadas uma vez aqui.
     const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRequests, taskRelations);
-    const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, taskRelations, requestTranscription);
-    const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, taskRelations);
+    // Guardar conteudo e uma execucao `save-content` do `agents.db` (#354, D11): sem ele, as rotas respondem 503.
+    const savedContentRuns = agents ? new AgentsStoreSavedContentRuns(agents) : unavailableSavedContentRuns;
+    const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, savedContentRuns, requestTranscription);
+    const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, savedContentRuns);
     const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
     const saveWorkout = new SaveWorkoutUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, entityBatchWriter, projectQuery, projectRepository);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);

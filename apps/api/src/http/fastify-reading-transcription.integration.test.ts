@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { TRANSCRIPTION_FORMAT_JOB, TRANSCRIPTION_JOB } from "../api-core/transcription/transcription-requests";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
@@ -15,6 +19,8 @@ const GATEWAY_KEY = "reading-transcription-gateway-key-32";
 const ORIGIN = "https://app.example.com";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
+let agentsDir: string;
+let agentsStore: AgentsStore;
 
 const session = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
@@ -73,6 +79,10 @@ const transcriptionResult = {
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  agentsDir = mkdtempSync(join(tmpdir(), "reading-transcription-agents-"));
+  const agentsPath = join(agentsDir, "agents.sqlite");
+  openAgentsDatabase(agentsPath).close();
+  agentsStore = new AgentsStore(openUpToDateAgentsDatabase(agentsPath));
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
@@ -83,11 +93,13 @@ beforeAll(async () => {
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
-  });
+  }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
+  agentsStore?.database.close();
+  rmSync(agentsDir, { recursive: true, force: true });
   await ctx?.stop();
 });
 
@@ -98,6 +110,28 @@ const jobOf = async (taskId: string, kind: string) =>
   )).rows[0];
 
 describe("Leitura diária pela extensão", () => {
+  test("guardar a página registra a execução save-content no agents.db, sem tarefa de agente em app.db", async () => {
+    const user = newUser();
+    const headers = session(user);
+
+    const saved = await call("POST", "/api/tasks/daily-reading", { headers, body: page });
+    expect(saved.status).toBe(200);
+    const { taskId, artifactId } = saved.json as { taskId: string; artifactId: string };
+
+    const runs = await agentsStore.runs.list(user, { kind: "save-content" });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      status: "succeeded",
+      payload: { source: "daily-reading", title: "Uma página", url: "https://example.com/uma-pagina" },
+      result: { taskId, artifactId },
+    });
+    // O artefato e a leitura nasceram da execucao; nenhuma tarefa de agente foi gravada.
+    const created = await ctx.query<{ created_by_run_id: string | null }>("SELECT created_by_run_id FROM artifacts WHERE id = $1", [artifactId]);
+    expect(created.rows[0]?.created_by_run_id).toBe(runs[0]?.id);
+    const agentTasks = await ctx.query<{ count: number }>("SELECT count(*) AS count FROM tasks WHERE user_id = $1 AND actor = 'agent'", [user]);
+    expect(agentTasks.rows[0]?.count).toBe(0);
+  });
+
   test("a página entra na leitura do dia, e guardar de novo atualiza o mesmo artefato", async () => {
     const headers = session(newUser());
 

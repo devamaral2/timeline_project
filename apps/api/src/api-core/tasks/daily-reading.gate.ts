@@ -61,6 +61,11 @@ export interface PlaceArticleInput {
   artifactId?: string;
   /** A IA que escreveu o artigo (o documento de uma transcrição); a página guardada não tem. */
   writer?: ArtifactModel;
+  /**
+   * A execucao do `agents.db` que grava o artigo (D11 da #354: a execucao nasce antes do que ela grava): o que nasce
+   * leva o id dela em `created_by_run_id`; o que ja existia e atualizado no lugar e conserva a proveniencia de quem o criou.
+   */
+  createdByRunId?: string;
   /** Recebe onde o artigo caiu, antes de gravar, e devolve o que entra no mesmo lote. */
   companion?: (placed: PlacedArticle) => Companion;
 }
@@ -123,8 +128,9 @@ export class DailyReadingGate {
     return result;
   }
 
-  private async placeNow({ actor, article, day, artifactId, writer, companion }: PlaceArticleInput): Promise<PlacedArticle> {
+  private async placeNow({ actor, article, day, artifactId, writer, createdByRunId, companion }: PlaceArticleInput): Promise<PlacedArticle> {
     const signed = (artifact: Artifact) => (writer ? artifact.writtenBy(writer) : artifact);
+    const born = (artifact: Artifact) => (createdByRunId ? signed(artifact).createdBy(createdByRunId) : signed(artifact));
     const now = this.clock();
     const readingDay = day ?? dayKeyOf(now, TASK_TIME_ZONE);
     const artifactInput = { type: article.type ?? ("text" as const), name: article.name, data: { body: article.body } };
@@ -140,11 +146,13 @@ export class DailyReadingGate {
           artifacts: [artifactInput],
         },
         actor,
+        undefined,
+        createdByRunId ? { createdByRunId } : {},
       );
       const [artifact] = prepared.artifacts;
       if (!artifact) throw new Error("Daily reading task was prepared without its artifact");
       const placed = new PlacedArticle({ readingTaskId: prepared.task.id, readingCreated: true, artifactId: artifact.id, artifactCreated: true });
-      const batch = toEntityBatch({ ...prepared, artifacts: prepared.artifacts.map(signed) });
+      const batch = toEntityBatch({ ...prepared, artifacts: prepared.artifacts.map(born) });
       await this.commit(batch, companion?.(placed));
       return placed;
     }
@@ -164,7 +172,7 @@ export class DailyReadingGate {
       return placed;
     }
 
-    const artifact = signed(await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, now));
+    const artifact = born(await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, now));
     const artifactLinks = [...reading.artifactLinks, { artifactId: artifact.id, relation: "creates" as const, fromRecurrence: false }];
     const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: artifact.id, artifactCreated: true });
     await this.commit(

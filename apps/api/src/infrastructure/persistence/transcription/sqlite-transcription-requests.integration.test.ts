@@ -10,6 +10,7 @@ import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTaskRelations } from "../tasks/relations/sqlite-task-relations";
+import { RecordingSavedContentRuns } from "../../../api-core/saved-content/testing/recording-saved-content-runs";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { USER, countRows, selectRows } from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
@@ -35,7 +36,7 @@ describe("pedido de transcricao no SQLite", () => {
     const createTask = new CreateTaskUseCase(tasks, artifacts, builder, writer, () => now);
     const gate = new DailyReadingGate(new SqliteTaskCardQuery(ctx.db), artifacts, builder, createTask, writer, undefined, () => now);
     useCase = new RequestTranscriptionUseCase(gate, new SqliteTranscriptionRequests(ctx.db), new SqliteTaskRelations());
-    saveReading = new SaveDailyReadingUseCase(gate, new SqliteTaskRelations());
+    saveReading = new SaveDailyReadingUseCase(gate, new RecordingSavedContentRuns());
   }, 60000);
 
   /** SQL de escrita dos testes, com `$1`, `$2`... no lugar dos valores. */
@@ -82,7 +83,7 @@ describe("pedido de transcricao no SQLite", () => {
     expect(projects).toHaveLength(1);
     expect(projects[0]).toMatchObject({ name: "diario", personal: 1 });
     const owned = await selectRows(ctx.db, "SELECT kind, project_id, situation FROM tasks WHERE user_id = $1 ORDER BY kind", [USER]);
-    expect(owned.map((row) => row.kind)).toEqual(["common", "save_content", "save_content_with_transcription"]);
+    expect(owned.map((row) => row.kind)).toEqual(["common", "save_content_with_transcription"]);
     for (const row of owned) {
       expect(row.project_id, String(row.kind)).toBe(projects[0].id);
       expect(row.situation, String(row.kind)).toBeNull();

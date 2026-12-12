@@ -23,6 +23,7 @@ import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } fr
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createReportedRunsFeature } from "./reported-runs/reported-runs";
+import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
@@ -94,6 +95,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         concurrency: options.concurrency,
       }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
+      createSavedContentFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],
   };

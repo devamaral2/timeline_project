@@ -82,6 +82,8 @@ export class InMemoryTaskDatabase {
       subtaskIds: this.edges.filter((edge) => edge.parentId === task.id && live(edge.subtaskId)).map((edge) => edge.subtaskId),
       occurrence: task.occurrence,
       projectId: task.projectId,
+      createdByRunId: task.createdByRunId,
+      idempotencyKey: task.idempotencyKey,
       revision: task.revision,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,

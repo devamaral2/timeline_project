@@ -10,7 +10,7 @@ import { USER, selectRows } from "@repo/domain/testing";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteTaskRelations } from "./sqlite-task-relations";
+import { RecordingSavedContentRuns } from "../../../../api-core/saved-content/testing/recording-saved-content-runs";
 
 // 17/08/2026, 12:00 em Sao Paulo.
 const now = new Date("2026-08-17T15:00:00.000Z");
@@ -29,7 +29,7 @@ describe("guardar página na Leitura diária no SQLite", () => {
     const writer = new SqliteEntityBatchWriter(ctx.db);
     const createTask = new CreateTaskUseCase(tasks, artifacts, builder, writer, () => now);
     const gate = new DailyReadingGate(new SqliteTaskCardQuery(ctx.db), artifacts, builder, createTask, writer, undefined, () => now);
-    useCase = new SaveDailyReadingUseCase(gate, new SqliteTaskRelations());
+    useCase = new SaveDailyReadingUseCase(gate, new RecordingSavedContentRuns());
   }, 60000);
 
   beforeEach(async () => {
@@ -40,24 +40,17 @@ describe("guardar página na Leitura diária no SQLite", () => {
     await ctx?.stop();
   });
 
-  test("o save_content, o artefato, a leitura e a relação entram juntos, e guardar de novo atualiza", async () => {
+  test("o artefato e a leitura entram juntos, com a execução como origem, e guardar de novo atualiza sem tarefa de agente", async () => {
     const first = await useCase.execute(page, { userId: USER });
 
-    const saves = await selectRows<{ id: string }>(ctx.db, "SELECT id FROM tasks WHERE kind = 'save_content'");
-    expect(saves).toHaveLength(1);
-    expect(await tasks.findById(saves[0]?.id as string)).toMatchObject({
-      actor: "agent",
-      status: "completed",
-      artifactLinks: [{ artifactId: first.artifactId, relation: "creates" }],
-    });
-    expect(await selectRows(ctx.db, "SELECT from_task_id, to_task_id, relation FROM task_task_relation")).toEqual([
-      { from_task_id: saves[0]?.id, to_task_id: first.taskId, relation: "generates" },
-    ]);
+    expect(await selectRows(ctx.db, "SELECT id FROM tasks WHERE actor = 'agent'")).toEqual([]);
+    expect(await tasks.findById(first.taskId)).toMatchObject({ artifactLinks: [{ artifactId: first.artifactId, relation: "creates" }], createdByRunId: "run-1" });
+    expect(await selectRows(ctx.db, "SELECT created_by_run_id FROM artifacts WHERE id = $1", [first.artifactId])).toEqual([{ created_by_run_id: "run-1" }]);
 
     const second = await useCase.execute({ ...page, markdown: "Texto atualizado." }, { userId: USER });
 
     expect(second).toMatchObject({ taskId: first.taskId, artifactId: first.artifactId, artifactCreated: false });
-    const relations = await selectRows(ctx.db, "SELECT relation FROM task_task_relation ORDER BY relation");
-    expect(relations).toEqual([{ relation: "generates" }, { relation: "updates" }]);
+    expect(await selectRows(ctx.db, "SELECT id FROM tasks WHERE actor = 'agent'")).toEqual([]);
+    expect(await selectRows(ctx.db, "SELECT created_by_run_id FROM artifacts WHERE id = $1", [first.artifactId])).toEqual([{ created_by_run_id: "run-1" }]);
   });
 });
