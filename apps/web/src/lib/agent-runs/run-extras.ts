@@ -18,9 +18,13 @@ function firstLine(text: string): string {
   return line.trim();
 }
 
-/** O titulo curto de um pedido: o que o agente deu a execucao, senao a primeira linha do pedido, cortada. */
-export function runTitle(run: Pick<AgentRunDto, "prompt">, extras: { title?: string | null; meta?: AgentRunMeta } = {}): string {
-  const given = extras.title || (typeof extras.meta?.title === "string" ? extras.meta.title : "");
+/**
+ * O titulo curto de uma execucao: o que o agente deu a ela, senao o `meta.title` que o servidor guardou (a execucao sem
+ * pedido, como o deploy, so tem esse), senao a primeira linha do pedido, cortada.
+ */
+export function runTitle(run: Pick<AgentRunDto, "prompt"> & { meta?: AgentRunMeta }, extras: { title?: string | null; meta?: AgentRunMeta } = {}): string {
+  const meta = extras.meta ?? run.meta;
+  const given = extras.title || (typeof meta?.title === "string" ? meta.title : "");
   const base = given || firstLine(run.prompt) || "Execução";
   return base.length > TITLE_LIMIT ? `${base.slice(0, TITLE_LIMIT).trimEnd()}…` : base;
 }

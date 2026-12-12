@@ -210,3 +210,28 @@ test("lista que nao carrega mostra o erro e 'Tentar de novo' recarrega", async (
   fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
   await screen.findByRole("region", { name: "Para revisão" });
 });
+
+test("a execucao sem pedido (deploy, agendada, transcricao) ganha o titulo que o servidor guardou em meta.title, na gaveta e na faixa em andamento", async () => {
+  install([
+    agentRunFixture({ id: "dep-1", kind: "deploy", prompt: "", status: "failed", meta: { title: "Deploy braid 12/12/2026 09:00:05" }, createdAt: "2026-12-11T12:00:00.000Z" }),
+    agentRunFixture({ id: "dep-2", kind: "deploy", prompt: "", status: "running", meta: { title: "Deploy braid 12/12/2026 10:00:05" }, createdAt: "2026-12-11T13:00:00.000Z" }),
+  ]);
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Para revisão" });
+
+  expect(titles(drawer("Para revisão"))).toEqual(["Deploy braid 12/12/2026 09:00:05"]);
+  expect(screen.getByRole("link", { name: /Deploy braid 12\/12\/2026 10:00:05/ })).toHaveAttribute("href", "/user-1/execucoes/dep-2");
+});
+
+test("os pedidos avulsos (voz, edicao, edicao de entidade, arquivo do agente, alimento) nao tem gaveta de tarefa: aparecem aqui pelo tipo e abrem a execucao", async () => {
+  const kinds = ["voice", "entity-edit", "agent-file-edit", "food-generation"];
+  install(kinds.map((kind, index) => agentRunFixture({ id: `k-${kind}`, kind, prompt: `pedido ${kind}`, status: "succeeded", createdAt: `2026-12-11T0${index + 1}:00:00.000Z` })));
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Para revisão" });
+
+  for (const [label, kind] of [["Voz", "voice"], ["Edição", "entity-edit"], ["Arquivo do agente", "agent-file-edit"], ["Alimento", "food-generation"]]) {
+    const row = within(drawer("Para revisão")).getByRole("link", { name: new RegExp(`pedido ${kind}`) });
+    expect(row).toHaveAttribute("href", `/user-1/execucoes/k-${kind}`);
+    expect(within(row).getByText(label)).toBeInTheDocument();
+  }
+});

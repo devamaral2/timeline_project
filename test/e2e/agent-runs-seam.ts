@@ -85,3 +85,60 @@ export async function seedChatConversation(
     return conversation.id;
   });
 }
+
+/** Uma etapa do deploy plantado: o texto do log, quando ha, vira o `logBytes` que o instantaneo declara. */
+export interface PlantedDeployStep {
+  id: string;
+  state: "pending" | "running" | "passed" | "failed" | "stopped" | "warning" | "skipped";
+  note?: string;
+  log?: string;
+}
+
+/**
+ * Uma execucao `deploy` no `agents.db`, como o pipeline a relata (`AgentsStoreDeployRunReports`): `external_key` e o id do
+ * relato, o instantaneo e o `payload`, o log de cada etapa entra pelo `runLogs` antes de a execucao fechar. Serve ao cenario
+ * que le o deploy pela tela (`/execucoes/<id>`): nenhum codigo de producao ganha um desvio. Devolve o id da execucao.
+ */
+export async function plantDeployRun(
+  userId: string,
+  options: { reportId: string; steps: PlantedDeployStep[]; status: "completed" | "failed"; conclusion: string },
+): Promise<string> {
+  const startedAt = new Date(Date.now() - 600_000);
+  const finishedAt = new Date(Date.now() - 60_000);
+  const snapshot = {
+    commit: "09a2a336f1c0d5e8b7a6f5e4d3c2b1a098765432",
+    message: "Merge pull request #248",
+    trigger: "timer",
+    startedAt: startedAt.toISOString(),
+    finishedAt: finishedAt.toISOString(),
+    status: options.status,
+    conclusion: options.conclusion,
+    sessions: [{
+      id: "unit-build",
+      title: "Unit e build",
+      steps: options.steps.map((step) => ({
+        id: step.id, name: step.id, state: step.state, light: false, note: step.note ?? null,
+        startedAt: startedAt.toISOString(), finishedAt: finishedAt.toISOString(),
+        logBytes: step.log ? new TextEncoder().encode(step.log).length : 0,
+      })),
+    }],
+  };
+  return withAgentsStore(async (store) => {
+    const { run } = await store.recordRun({
+      userId, kind: "deploy", externalKey: options.reportId, status: "running", phase: "running", payload: snapshot,
+      meta: { title: `Deploy braid ${options.reportId}`, commit: snapshot.commit }, startedAt,
+    });
+    for (const step of options.steps) {
+      if (!step.log) continue;
+      await store.runLogs.append({
+        userId, runId: run.id, stream: step.id, offset: 0, bytes: new TextEncoder().encode(step.log).length, text: step.log, receivedAt: startedAt,
+      });
+    }
+    await store.settleRun(
+      run.id,
+      { status: options.status === "completed" ? "succeeded" : "failed", phase: options.status, ...(options.status === "failed" ? { error: options.conclusion } : {}), payload: snapshot, finishedAt },
+      { userId },
+    );
+    return run.id;
+  });
+}
