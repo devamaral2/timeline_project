@@ -1,30 +1,14 @@
-import type { AgentRunDto } from "@repo/contracts";
+import type { AgentRunDto, AgentRunMeta } from "@repo/contracts";
 import type { Timeline } from "./timeline";
 
-/**
- * O que a API de execucoes vai acrescentar a `AgentRunDto` (planos #352/#354: `phase`, `conversation_id`, `meta`):
- * campos opcionais, lidos sem confiar que existam. Enquanto o backend nao os manda, o resto da tela funciona sem eles.
- * Nada daqui entra em `packages/contracts`: o contrato e do backend e o dele chega por outra slice.
- */
-export interface AgentRunExtras {
-  /** O refinamento do status (`awaiting_transcription`, `interrupted`, `routing`...). */
-  phase?: string | null;
-  /** A conversa a que o turno pertence. */
-  conversationId?: string | null;
-  /** Livre: o titulo calculado (`title`), a situacao de revisao (`situation`) e o que mais o tipo precisar. */
-  meta?: Record<string, unknown> | null;
-}
-
-export type AgentRunWire = AgentRunDto & AgentRunExtras;
-
+/** O refinamento do status (`awaiting_transcription`, `interrupted`, `routing`...); `null` quando a execucao nao tem. */
 export function runPhase(run: AgentRunDto): string | null {
-  const phase = (run as AgentRunWire).phase;
-  return typeof phase === "string" && phase !== "" ? phase : null;
+  return typeof run.phase === "string" && run.phase !== "" ? run.phase : null;
 }
 
-export function runMeta(run: AgentRunDto): Record<string, unknown> {
-  const meta = (run as AgentRunWire).meta;
-  return meta && typeof meta === "object" ? meta : {};
+/** Os metadados tipados da execucao (`title`, `situation`, `url`...); vazios quando a API nao os manda. */
+export function runMeta(run: AgentRunDto): AgentRunMeta {
+  return run.meta && typeof run.meta === "object" ? run.meta : {};
 }
 
 const TITLE_LIMIT = 90;
@@ -35,7 +19,7 @@ function firstLine(text: string): string {
 }
 
 /** O titulo curto de um pedido: o que o agente deu a execucao, senao a primeira linha do pedido, cortada. */
-export function runTitle(run: Pick<AgentRunDto, "prompt">, extras: { title?: string | null; meta?: Record<string, unknown> } = {}): string {
+export function runTitle(run: Pick<AgentRunDto, "prompt">, extras: { title?: string | null; meta?: AgentRunMeta } = {}): string {
   const given = extras.title || (typeof extras.meta?.title === "string" ? extras.meta.title : "");
   const base = given || firstLine(run.prompt) || "Execução";
   return base.length > TITLE_LIMIT ? `${base.slice(0, TITLE_LIMIT).trimEnd()}…` : base;

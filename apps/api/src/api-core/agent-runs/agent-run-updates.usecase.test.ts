@@ -19,6 +19,15 @@ class FakeRuntime implements AgentRuntimeClient {
   async createRun(): Promise<AgentRunRecord> {
     throw new Error("n/a");
   }
+  async createTurn(): Promise<AgentRunRecord | undefined> {
+    throw new Error("n/a");
+  }
+  async getConversation() {
+    return undefined;
+  }
+  async setRunMeta(): Promise<AgentRunRecord | undefined> {
+    return undefined;
+  }
   async listRuns(): Promise<AgentRunRecord[]> {
     return [];
   }
@@ -26,7 +35,7 @@ class FakeRuntime implements AgentRuntimeClient {
     if (userId !== "u1" || runId !== "run-1") return undefined;
     return {
       id: "run-1", userId, kind: "general-agent", status: this.status, prompt: "oi", projectId: null, result: null,
-      error: null, createdAt: new Date(0), startedAt: null, finishedAt: null,
+      error: null, createdAt: new Date(0), startedAt: null, finishedAt: null, phase: null, conversationId: null, meta: {},
     };
   }
   async cancelRun() {
