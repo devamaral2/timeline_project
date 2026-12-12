@@ -24,8 +24,8 @@ Navegador → HTTPS :443 Cloudflare → túnel cifrado → Traefik :80 interno
 ```
 
 SSH continua pela porta 22, como você já configurou. PostgreSQL :5432 fica
-interno: é protocolo de banco, não página HTTP. A fila de jobs de IA é uma
-tabela desse mesmo banco, sem serviço próprio. Não publicaremos a administração
+interno: é protocolo de banco, não página HTTP. A fila de jobs de IA fica no `agents.db`
+(um arquivo SQLite no volume da API), sem serviço próprio. Não publicaremos a administração
 do Kubernetes, o dashboard do Traefik ou o Prometheus.
 
 Escolhemos imagens construídas na própria VPS e importadas no k3s. Isso dispensa
@@ -510,9 +510,10 @@ API_SERVICE_URL=http://api.braid.svc.cluster.local:3001
 BACKEND_URL=http://api.braid.svc.cluster.local:3001
 ```
 
-Se a aplicação usar IA, configure também `OPENROUTER_API_KEY`. Sem essa chave,
-os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende
-dela.
+Se a aplicação usar IA, configure também as chaves de IA (no mínimo a do provedor do modelo padrão, por exemplo
+`OPENROUTER_API_KEY`, e `AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`; a lista completa está em
+[worker.md](./worker.md) e os pré-requisitos de produção em [agent-runs.md](./agent-runs.md)). Sem elas,
+os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende delas.
 
 ## 9. Criar namespaces e Secrets
 
@@ -600,7 +601,7 @@ kubectl -n observability get secrets
 A chave PEM é extraída pelo `jq` com quebras de linha reais. Isso evita copiar
 aspas de um `.env` para dentro da chave. A API aceita esse formato.
 
-Se optou por IA, adicione `OPENROUTER_API_KEY` ao scope `api-runtime` do Environment de produção no
+Se optou por IA, adicione as chaves de IA (veja o passo 8) ao scope `api-runtime` do Environment de produção no
 1Password. Não use mais um patch de Secret Kubernetes: o loader da API resolve
 essas variáveis no boot.
 
@@ -1309,8 +1310,10 @@ acima deliberadamente ignora donos/permissões para verificar os dados em bases
 temporárias; não é um comando para substituir produção.
 
 Este backup não inclui os volumes de Prometheus/Grafana.
-É proteção dos dados da aplicação e de sua configuração. A fila de jobs de IA
-é uma tabela do banco da API e entra no dump junto com ele.
+É proteção dos dados da aplicação e de sua configuração. O `agents.db` (os jobs e
+as execuções de IA) é o arquivo `agents.sqlite` do volume da API: o `backup.sh` o copia junto do `api.sqlite`, e a pasta
+`AGENT_FILES_DIR` (as skills e os agentes) precisa estar no backup também (ver "What changed for operators" em
+[agent-runs.md](./agent-runs.md)).
 Exporte dashboards personalizados do Grafana se criar algum.
 
 ## 21. Atualizar o código e voltar à imagem anterior
