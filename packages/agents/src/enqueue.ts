@@ -12,6 +12,8 @@ export interface EnqueueRunInput {
   kind: string;
   /** O projeto logico do dominio. */
   projectId?: string;
+  /** O projeto padrao da pessoa, ja resolvido (o `AgentsStore` o resolve): so vale para a thread nova que nao tem projeto. */
+  fallbackProjectId?: string;
   /** A conversa de que a execucao e um turno (ver `enqueueTurn`). */
   conversationId?: string;
   /** A thread em que a execucao entra (a da mesma pessoa): sem ela, a da conversa, a da execucao de origem, a rotina ou uma nova. */
@@ -55,6 +57,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
     agentId: input.agentId,
     kind: input.kind,
     projectId: input.projectId,
+    fallbackProjectId: input.fallbackProjectId,
     conversationId: input.conversationId,
     threadId: input.threadId,
     originRunId: input.originRunId,

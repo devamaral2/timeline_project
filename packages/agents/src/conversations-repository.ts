@@ -37,6 +37,8 @@ export class ConversationsRepository {
   /** Cria a conversa; com `externalKey` ja usada (mesmo usuario e tipo), devolve a que existe, sem muda-la. */
   async create(input: NewConversation): Promise<{ conversation: AgentConversation; created: boolean }> {
     const { database, now, newId } = this.context;
+    // A conversa nasce com um projeto: o dado ou o padrao da pessoa (resolvido antes da transacao).
+    const projectId = input.projectId ?? (await this.context.defaultProject?.(input.userId));
     return database.transaction(async (tx) => {
       const kind = input.kind ?? "chat";
       if (input.externalKey !== undefined) {
@@ -55,7 +57,7 @@ export class ConversationsRepository {
           userId: input.userId,
           kind,
           title: input.title ?? null,
-          projectId: input.projectId ?? null,
+          projectId: projectId ?? null,
           externalKey: input.externalKey ?? null,
           meta: input.meta ?? {},
           createdAt: at,
@@ -63,7 +65,7 @@ export class ConversationsRepository {
         }),
       );
       // A conversa e uma thread de mesmo id: o titulo e o projeto moram nas duas (a escrita de uma leva a outra, abaixo).
-      await insertThreadIn(tx, { id, userId: input.userId, kind, title: input.title ?? null, projectId: input.projectId ?? null, at });
+      await insertThreadIn(tx, { id, userId: input.userId, kind, title: input.title ?? null, projectId: projectId ?? null, at });
       const conversation = await tx.get(sql`SELECT ${projection} FROM agent_conversations WHERE id = ${id}`, decoder);
       if (!conversation) throw new Error(`Conversation ${id} vanished after insert`);
       return { conversation, created: true };

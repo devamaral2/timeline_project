@@ -32,6 +32,8 @@ export interface RecordRunInput {
   /** A thread em que a execucao entra; ver `NewRunRow.threadId` e `originRunId`. */
   threadId?: string;
   originRunId?: string;
+  /** Ver `EnqueueRunInput.fallbackProjectId`. */
+  fallbackProjectId?: string;
   /** `running` por padrao; uma execucao que so registra um fato nasce `succeeded`. */
   status?: RunStatus;
   phase?: string;

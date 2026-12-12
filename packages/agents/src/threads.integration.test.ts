@@ -183,3 +183,33 @@ describe("a situacao e o status da thread", () => {
     expect(await store.threads.assignProject(legacy.run.threadId, "geral", "u2")).toBeUndefined();
   });
 });
+
+describe("o projeto padrao", () => {
+  beforeEach(() => {
+    store = new AgentsStore(temp.database, { now: () => new Date(clock), defaultProject: async (userId) => `geral-${userId}` });
+  });
+
+  it("toda thread nova sem projeto recebe o padrao da pessoa, na thread e na execucao", async () => {
+    const queued = await store.enqueueRun({ userId: "u1", kind: "voice", payload: { transcript: "oi" } });
+    const reported = await store.recordRun({ userId: "u2", kind: "deploy", externalKey: "d1" });
+    const { conversation } = await store.conversations.create({ userId: "u1" });
+    const scheduled = await store.schedules.createLimited({ userId: "u1", agent: { name: "rotina" }, schedule: {}, maxActive: 5 });
+
+    expect(await store.threads.get(queued.run.threadId, "u1")).toMatchObject({ projectId: "geral-u1" });
+    expect(queued.run.projectId).toBe("geral-u1");
+    expect(reported.run.projectId).toBe("geral-u2");
+    expect(conversation.projectId).toBe("geral-u1");
+    expect(await store.threads.get(conversation.id, "u1")).toMatchObject({ projectId: "geral-u1" });
+    const agentId = (scheduled as { schedule: { agentId: string; projectId: string | null } }).schedule;
+    expect(agentId.projectId).toBe("geral-u1");
+    expect(await store.threads.get(agentId.agentId, "u1")).toMatchObject({ projectId: "geral-u1" });
+  });
+
+  it("o projeto dado vale, e a execucao que entra numa thread fica no projeto dela", async () => {
+    const first = await store.enqueueRun({ userId: "u1", kind: "voice", projectId: "p1", payload: {} });
+    const second = await store.enqueueRun({ userId: "u1", kind: "food-generation", originRunId: first.run.id, payload: {} });
+
+    expect(first.run.projectId).toBe("p1");
+    expect(second.run.projectId).toBe("p1");
+  });
+});

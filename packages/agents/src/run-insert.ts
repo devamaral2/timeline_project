@@ -14,6 +14,8 @@ export interface NewRunRow {
   agentId?: string;
   kind: string;
   projectId?: string;
+  /** O projeto padrao da pessoa, resolvido antes da transacao: so vale para a thread nova que nao tem projeto (ver `StoreOptions.defaultProject`). */
+  fallbackProjectId?: string;
   conversationId?: string;
   /** A thread em que a execucao entra (a da mesma pessoa); vale sobre a conversa e sobre a execucao de origem. */
   threadId?: string;
@@ -74,10 +76,10 @@ async function resolveThread(tx: SqlExecutor, row: NewRunRow): Promise<ResolvedT
     userId: row.userId,
     kind: "run",
     title: titleOfRun(row.payload, row.meta, row.kind),
-    projectId: row.projectId ?? null,
+    projectId: row.projectId ?? row.fallbackProjectId ?? null,
     at: row.at,
   });
-  return { id: row.id, projectId: row.projectId ?? null };
+  return { id: row.id, projectId: row.projectId ?? row.fallbackProjectId ?? null };
 }
 
 /**
@@ -92,7 +94,7 @@ export async function insertRun(tx: SqlExecutor, row: NewRunRow): Promise<void> 
       userId: row.userId,
       agentId: row.agentId ?? null,
       kind: row.kind,
-      projectId: row.projectId ?? thread.projectId,
+      projectId: row.projectId ?? thread.projectId ?? row.fallbackProjectId ?? null,
       conversationId: row.conversationId ?? null,
       threadId: thread.id,
       externalKey: row.externalKey ?? null,

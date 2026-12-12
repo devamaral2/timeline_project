@@ -79,7 +79,8 @@ export class AgentsStore {
    * existe.
    */
   async enqueueRun(input: EnqueueRunInput): Promise<EnqueuedRun> {
-    return this.database.transaction((tx) => enqueueInTransaction(tx, this.context, input));
+    const fallbackProjectId = await this.fallbackProject(input);
+    return this.database.transaction((tx) => enqueueInTransaction(tx, this.context, { ...input, fallbackProjectId }));
   }
 
   /**
@@ -120,8 +121,14 @@ export class AgentsStore {
   }
 
   /** Grava uma execucao relatada de fora, sem job; idempotente por `externalKey` (ver `RunsRepository.record`). */
-  recordRun(input: RecordRunInput): Promise<RecordedRun> {
-    return this.runs.record(input);
+  async recordRun(input: RecordRunInput): Promise<RecordedRun> {
+    return this.runs.record({ ...input, fallbackProjectId: await this.fallbackProject(input) });
+  }
+
+  /** O projeto padrao, so quando a execucao pode abrir uma thread sem projeto (nao tem projeto, thread nem conversa). */
+  private async fallbackProject(input: { userId: string; projectId?: string; threadId?: string; conversationId?: string }): Promise<string | undefined> {
+    const needed = input.projectId === undefined && input.threadId === undefined && input.conversationId === undefined;
+    return needed ? await this.context.defaultProject?.(input.userId) : undefined;
   }
 
   /** Fecha uma execucao sem job, uma vez (ver `RunsRepository.settle`). */

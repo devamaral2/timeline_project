@@ -10,6 +10,12 @@ export interface StoreOptions {
   leaseMs?: number;
   /** De quanto em quanto tempo o worker olha o pedido de cancelamento dos jobs que roda (ms); 0 desliga. */
   cancelPollMs?: number;
+  /**
+   * O projeto padrao da pessoa (ADR 0045): toda thread nova tem um projeto, e o que nao veio com um recebe este. O `agents.db`
+   * nao enxerga o `app.db`, entao quem o abre injeta a resolucao (a API e o worker, sobre o dominio). Sem ela, a thread sem
+   * projeto fica com o nulo que o teste do store aceita.
+   */
+  defaultProject?: (userId: string) => Promise<string>;
   /** Os tetos do log por fluxo; o que faltar fica com o padrao (1 MiB por fluxo, 8 MiB por execucao). */
   logCaps?: Partial<LogCaps>;
 }
@@ -41,6 +47,7 @@ export interface StoreContext {
   readonly leaseMs: number;
   readonly cancelPollMs: number;
   readonly logCaps: LogCaps;
+  readonly defaultProject: ((userId: string) => Promise<string>) | undefined;
 }
 
 export const DEFAULT_LEASE_MS = 60_000;
@@ -61,5 +68,6 @@ export function createStoreContext(database: SqliteDatabase, options: StoreOptio
     leaseMs: options.leaseMs ?? DEFAULT_LEASE_MS,
     cancelPollMs: options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS,
     logCaps: { ...DEFAULT_LOG_CAPS, ...options.logCaps },
+    defaultProject: options.defaultProject,
   };
 }

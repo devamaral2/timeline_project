@@ -176,7 +176,8 @@ export class SchedulesRepository {
   constructor(private readonly context: StoreContext) {}
 
   async create(input: NewSchedule): Promise<AgentSchedule> {
-    return this.context.database.transaction((tx) => this.insert(tx, input));
+    const projectId = input.projectId ?? (await this.context.defaultProject?.(input.userId));
+    return this.context.database.transaction((tx) => this.insert(tx, { ...input, projectId }));
   }
 
   /**
@@ -185,8 +186,10 @@ export class SchedulesRepository {
    * teto cheio. Com `guard`, quem cria e um turno: sem a posse do job, `LeaseLostError`; com o cancelamento pedido,
    * `RunCancelledError`, e nada e gravado.
    */
-  async createLimited(input: NewLimitedSchedule): Promise<CreateLimitedResult> {
+  async createLimited(rawInput: NewLimitedSchedule): Promise<CreateLimitedResult> {
     const { database, now } = this.context;
+    // A tarefa agendada (a rotina) nasce com um projeto: o dado ou o padrao da pessoa.
+    const input = { ...rawInput, projectId: rawInput.projectId ?? (await this.context.defaultProject?.(rawInput.userId)) };
     return database.transaction(async (tx) => {
       if (input.guard) {
         await assertFence(tx, input.guard.fence, input.guard.runId, now());
