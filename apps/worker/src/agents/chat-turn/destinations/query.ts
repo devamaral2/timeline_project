@@ -34,7 +34,7 @@ export const queryDestination: Destination = {
         maxTurns: MAX_TURNS,
       });
       // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.
-      const result = lastQueryResult(await ctx.store.events.transcript(ctx.run.id));
+      const result = lastQueryResult(await ctx.store.log.transcript(ctx.run.id));
       if (!result) {
         await step.finish("failed", { errorCode: "query_rejected" });
         throw new RunFailedError("query_rejected: no query ran successfully", false);

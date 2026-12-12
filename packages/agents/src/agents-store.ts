@@ -40,10 +40,9 @@ export interface EnqueueTurnInput {
 export class AgentsStore {
   readonly agents: AgentsRepository;
   readonly runs: RunsRepository;
-  readonly events: RunEventsRepository;
   /**
-   * O mesmo log da execucao com o nome neutro que quem esta fora de `packages/agents` usa: a API e os contratos dizem
-   * "atualizacao", e a palavra do log fica so aqui dentro.
+   * O log da execucao. O nome e neutro de proposito: a API e os contratos dizem "atualizacao", e a palavra do log (o tipo
+   * do repositorio) fica so dentro de `packages/agents`.
    */
   readonly log: RunEventsRepository;
   readonly jobs: JobsRepository;
@@ -64,8 +63,7 @@ export class AgentsStore {
     this.cancelPollMs = this.context.cancelPollMs;
     this.agents = new AgentsRepository(this.context);
     this.runs = new RunsRepository(this.context);
-    this.events = new RunEventsRepository(this.context);
-    this.log = this.events;
+    this.log = new RunEventsRepository(this.context);
     this.jobs = new JobsRepository(this.context);
     this.conversations = new ConversationsRepository(this.context);
     this.runLogs = new RunLogsRepository(this.context);

@@ -34,7 +34,7 @@ export async function recordAnsweredBy(ctx: TurnContext, choice: ModelChoice): P
  * vezes; so as que gastaram token entram, como em `completeStructured`.
  */
 export async function recordTurnUsage(ctx: TurnContext, choice: ModelChoice): Promise<void> {
-  const messages = (await ctx.store.events.transcript(ctx.run.id)) as SpentMessage[];
+  const messages = (await ctx.store.log.transcript(ctx.run.id)) as SpentMessage[];
   const spent = messages.flatMap((message) => {
     const usage = message.role === "assistant" ? message.usage : undefined;
     return usage && usage.input + usage.output + usage.cacheRead + usage.cacheWrite > 0 ? [usage] : [];

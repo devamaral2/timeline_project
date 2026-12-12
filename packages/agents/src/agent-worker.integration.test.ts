@@ -286,7 +286,7 @@ describe("worker atrasado", () => {
     await workerA.idle();
 
     expect(await storeA.runs.get(run.id)).toMatchObject({ status: "succeeded", result: "do B" });
-    const finished = (await storeA.events.read(run.id)).filter((event) => event.type === "run.finished");
+    const finished = (await storeA.log.read(run.id)).filter((event) => event.type === "run.finished");
     expect(finished).toHaveLength(1);
   });
 });
@@ -333,7 +333,7 @@ describe("ciclo completo pelo worker", () => {
       status: "succeeded",
       result: { text: "Anotei: comprar leite.", turns: 2, resumed: false },
     });
-    const types = (await store.events.read(run.id)).map((event) => event.type);
+    const types = (await store.log.read(run.id)).map((event) => event.type);
     expect(types[0]).toBe("run.queued");
     expect(types.at(-1)).toBe("run.finished");
     expect(types).toContain("tool.finished");

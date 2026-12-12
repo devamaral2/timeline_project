@@ -76,7 +76,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
 
   if (signal?.aborted) throw abortReason(signal);
 
-  const stored = (await store.events.transcript(runId)) as AgentMessage[];
+  const stored = (await store.log.transcript(runId)) as AgentMessage[];
   const resumed = stored.length > 0;
 
   const controller = new AbortController();
@@ -111,7 +111,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const emit = async (entries: readonly NewRunEvent[]) => {
     const all = pendingText === "" ? entries : [{ type: "text", payload: { delta: pendingText } }, ...entries];
     pendingText = "";
-    if (all.length > 0) await store.events.append(runId, all, fence);
+    if (all.length > 0) await store.log.append(runId, all, fence);
   };
 
   /** Grava as mensagens novas da transcricao, na ordem; para na primeira que nao deve ser guardada. */

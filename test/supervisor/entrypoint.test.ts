@@ -229,7 +229,7 @@ describe("os dois processos nos dois bancos ao mesmo tempo", () => {
       while (Date.now() < deadline && !(interrupted && requeued)) {
         const swept = await queue.runs.get(stale.id);
         interrupted = swept?.status === "failed" && swept.phase === "interrupted";
-        requeued = (await queue.runs.get(run.id))?.status === "queued" && (await queue.events.read(run.id)).some((event) => event.type === "job.lease_expired");
+        requeued = (await queue.runs.get(run.id))?.status === "queued" && (await queue.log.read(run.id)).some((event) => event.type === "job.lease_expired");
         if (!(interrupted && requeued)) await new Promise((resolveWait) => setTimeout(resolveWait, 50));
       }
 

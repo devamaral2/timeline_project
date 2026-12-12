@@ -61,7 +61,7 @@ function tool(name: string, execute: AnyAgentTool["execute"], extra: Partial<Any
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: null });
 const capabilityOf = (...tools: AnyAgentTool[]): AgentCapability => ({ name: "teste", tools });
 
-const eventTypes = async (runId: string) => (await store.events.read(runId)).map((event) => event.type);
+const eventTypes = async (runId: string) => (await store.log.read(runId)).map((event) => event.type);
 
 describe("execucao de um agente", () => {
   it("roda o ciclo completo e grava o log em ordem, com a mensagem do assistente antes da ferramenta", async () => {
@@ -89,7 +89,7 @@ describe("execucao de um agente", () => {
     });
 
     expect(result).toMatchObject({ text: "Reuniao encontrada.", turns: 2, resumed: false });
-    const events = await store.events.read(run.id);
+    const events = await store.log.read(run.id);
     expect(events.map((event) => event.seq)).toEqual(events.map((_, index) => index + 1));
     const types = events.map((event) => event.type);
     expect(types.filter((type) => type !== "text")).toEqual([
@@ -103,7 +103,7 @@ describe("execucao de um agente", () => {
       "message", // assistente, a resposta
     ]);
     expect(seenByTool[0]).toEqual(["run.queued", "message", "message", "message", "tool.started"]);
-    expect(await store.events.transcript(run.id)).toHaveLength(5);
+    expect(await store.log.transcript(run.id)).toHaveLength(5);
   });
 
   it("junta os deltas de texto em poucas linhas, que somadas dao a resposta", async () => {
@@ -114,7 +114,7 @@ describe("execucao de um agente", () => {
 
     await runAgent({ store, runId: run.id, fence, prompt: "fale", model, streamFn, deltaFlushChars: 500 });
 
-    const deltas = (await store.events.read(run.id)).filter((event) => event.type === "text");
+    const deltas = (await store.log.read(run.id)).filter((event) => event.type === "text");
     expect(deltas.map((event) => (event.payload as { delta: string }).delta).join("")).toBe(answer);
     expect(deltas.length).toBeLessThan(10);
   });
@@ -128,10 +128,10 @@ describe("execucao de um agente", () => {
       new RunFailedError("provedor fora"),
     );
 
-    const events = await store.events.read(run.id);
+    const events = await store.log.read(run.id);
     expect(events.map((event) => event.type)).toContain("message.discarded");
     // So a transcricao boa: sem prompt de sistema nem ferramentas nao ha mensagem de sistema, so a do usuario.
-    expect(await store.events.transcript(run.id)).toHaveLength(1);
+    expect(await store.log.transcript(run.id)).toHaveLength(1);
   });
 
   it("o teto de turnos falha a execucao sem nova tentativa", async () => {
@@ -182,16 +182,16 @@ describe("retomada depois de uma queda", () => {
 
     expect(calls).toEqual(["call-1", "call-1"]);
     expect(resultB).toMatchObject({ text: "Tudo certo.", resumed: true });
-    const transcript = (await store.events.transcript(run.id)) as { role: string; toolCallId?: string }[];
+    const transcript = (await store.log.transcript(run.id)) as { role: string; toolCallId?: string }[];
     expect(transcript.map((message) => message.role)).toEqual(["system", "user", "assistant", "toolResult", "assistant"]);
     expect(transcript[3]?.toolCallId).toBe("call-1");
     expect(await eventTypes(run.id)).toContain("run.resumed");
 
     // O worker A acorda tarde: o que ele tenta gravar e recusado e a execucao dele termina com a perda do lease.
-    const before = await store.events.read(run.id);
+    const before = await store.log.read(run.id);
     hang.resolve();
     expect(await lostA).toBeInstanceOf(LeaseLostError);
-    expect(await store.events.read(run.id)).toEqual(before);
+    expect(await store.log.read(run.id)).toEqual(before);
     expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded" });
   });
 
@@ -246,7 +246,7 @@ describe("retomada depois de uma queda", () => {
     const result = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "oi", model, streamFn });
 
     expect(result).toMatchObject({ text: "oi de volta", resumed: true });
-    const roles = ((await store.events.transcript(run.id)) as { role: string }[]).map((message) => message.role);
+    const roles = ((await store.log.transcript(run.id)) as { role: string }[]).map((message) => message.role);
     expect(roles).toEqual(["user", "assistant"]);
   });
 
@@ -336,13 +336,13 @@ describe("cancelamento", () => {
       (error: unknown) => error,
     );
     await waitFor(() => started);
-    const before = await store.events.read(run.id);
+    const before = await store.log.read(run.id);
 
     controller.abort(new RunCancelledError());
 
     expect(await outcome).toBeInstanceOf(RunCancelledError);
     expect(toolSignal?.aborted).toBe(true);
-    const types = (await store.events.read(run.id)).slice(before.length).map((event) => event.type);
+    const types = (await store.log.read(run.id)).slice(before.length).map((event) => event.type);
     expect(types).not.toContain("message");
   });
 

@@ -453,7 +453,7 @@ describe("falhas e limites", () => {
 
     expect(run.status).toBe("succeeded");
     expect((await human("name")).rows).toHaveLength(1);
-    const transcript = await store.events.transcript(run.id);
+    const transcript = await store.log.transcript(run.id);
     expect(JSON.stringify(transcript)).toContain("already saved");
   });
 });

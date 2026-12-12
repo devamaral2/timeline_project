@@ -46,14 +46,14 @@ describe("log da execucao", () => {
     const run = await newRun();
     const other = await newRun();
 
-    await store.events.append(run.id, [{ type: "run.started", payload: { attempt: 1 } }]);
-    await store.events.append(run.id, [
+    await store.log.append(run.id, [{ type: "run.started", payload: { attempt: 1 } }]);
+    await store.log.append(run.id, [
       { type: "routing.decision", payload: { destination: "agenda", confidence: 0.9 } },
       { type: "text", payload: { delta: "ola" } },
     ]);
-    await store.events.append(other.id, [{ type: "run.started", payload: {} }]);
+    await store.log.append(other.id, [{ type: "run.started", payload: {} }]);
 
-    const all = await store.events.read(run.id);
+    const all = await store.log.read(run.id);
     expect(all.map((event) => [event.seq, event.type])).toEqual([
       [1, "run.queued"],
       [2, "run.started"],
@@ -62,18 +62,18 @@ describe("log da execucao", () => {
     ]);
     expect(all[2]?.payload).toEqual({ destination: "agenda", confidence: 0.9 });
 
-    const afterThird = await store.events.read(run.id, { afterSeq: 3 });
+    const afterThird = await store.log.read(run.id, { afterSeq: 3 });
     expect(afterThird.map((event) => event.seq)).toEqual([4]);
-    expect(await store.events.read(run.id, { afterSeq: 4 })).toEqual([]);
-    expect((await store.events.read(other.id)).map((event) => event.seq)).toEqual([1, 2]);
+    expect(await store.log.read(run.id, { afterSeq: 4 })).toEqual([]);
+    expect((await store.log.read(other.id)).map((event) => event.seq)).toEqual([1, 2]);
   });
 
   it("o limite de uma leitura devolve as primeiras e o cursor continua dali", async () => {
     const run = await newRun();
-    await store.events.append(run.id, [1, 2, 3, 4, 5].map((n) => ({ type: "n", payload: { n } })));
+    await store.log.append(run.id, [1, 2, 3, 4, 5].map((n) => ({ type: "n", payload: { n } })));
 
-    const first = await store.events.read(run.id, { afterSeq: 1, limit: 2 });
-    const next = await store.events.read(run.id, { afterSeq: first.at(-1)?.seq ?? 0, limit: 2 });
+    const first = await store.log.read(run.id, { afterSeq: 1, limit: 2 });
+    const next = await store.log.read(run.id, { afterSeq: first.at(-1)?.seq ?? 0, limit: 2 });
 
     expect(first.map((event) => event.seq)).toEqual([2, 3]);
     expect(next.map((event) => event.seq)).toEqual([4, 5]);
@@ -81,9 +81,9 @@ describe("log da execucao", () => {
 
   it("so o dono le o log pelo usuario", async () => {
     const run = await newRun();
-    await store.events.append(run.id, [{ type: "run.started", payload: {} }]);
+    await store.log.append(run.id, [{ type: "run.started", payload: {} }]);
 
-    expect(await store.events.read(run.id, { userId: "u1" })).toHaveLength(2);
-    expect(await store.events.read(run.id, { userId: "u2" })).toEqual([]);
+    expect(await store.log.read(run.id, { userId: "u1" })).toHaveLength(2);
+    expect(await store.log.read(run.id, { userId: "u2" })).toEqual([]);
   });
 });

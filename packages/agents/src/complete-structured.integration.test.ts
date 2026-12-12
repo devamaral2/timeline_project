@@ -40,7 +40,7 @@ describe("completeStructured com uma execucao", () => {
       run: { store, runId: run.id, fence },
     });
 
-    const usages = (await store.events.read(run.id)).filter((entry) => entry.type === "usage");
+    const usages = (await store.log.read(run.id)).filter((entry) => entry.type === "usage");
     expect(usages).toHaveLength(2);
     const payloads = usages.map((entry) => entry.payload as Record<string, unknown>);
     for (const payload of payloads) {
@@ -64,11 +64,11 @@ describe("completeStructured com uma execucao", () => {
       completeStructured({ model: { model, streamFn }, system: "x", messages: [{ role: "user", content: "y" }], schema: Answer, ...extra });
 
     await call({});
-    expect((await store.events.read(run.id)).some((entry) => entry.type === "usage")).toBe(false);
+    expect((await store.log.read(run.id)).some((entry) => entry.type === "usage")).toBe(false);
 
     await expect(call({ run: { store, runId: run.id, fence: { ...fence, fencingToken: fence.fencingToken + 1 } } })).rejects.toBeInstanceOf(
       LeaseLostError,
     );
-    expect((await store.events.read(run.id)).some((entry) => entry.type === "usage")).toBe(false);
+    expect((await store.log.read(run.id)).some((entry) => entry.type === "usage")).toBe(false);
   });
 });

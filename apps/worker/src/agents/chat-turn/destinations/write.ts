@@ -28,7 +28,7 @@ async function run(ctx: TurnContext) {
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua do turno, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
-  const already = appliedCalls(await ctx.store.events.transcript(ctx.run.id));
+  const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
   const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already);
   const extras = chatCapabilities(ctx, { scheduling: false });
 
@@ -43,7 +43,7 @@ async function run(ctx: TurnContext) {
       maxTurns: MAX_TURNS,
     });
     // A transcricao, nao uma variavel: numa retomada a escrita ja pode ter rodado na tentativa anterior.
-    if (appliedCalls(await ctx.store.events.transcript(ctx.run.id)).length === 0) {
+    if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
       await step.finish("failed", { errorCode: "empty" });
       throw new RunFailedError(`empty: the model saved nothing (no ${APPLY_CHANGES_TOOL} call succeeded)`, false);
     }

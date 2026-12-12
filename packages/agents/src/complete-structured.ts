@@ -53,7 +53,7 @@ export interface RetryPolicy {
   maxAgentDelayMs?: number;
 }
 
-/** O log da execucao que recebe a atualizacao `usage` de cada chamada: `store.events` do `AgentsStore`. */
+/** O log da execucao que recebe a atualizacao `usage` de cada chamada: `store.log` do `AgentsStore`. */
 export interface UsageLog {
   append(runId: string, entries: { type: string; payload?: unknown }[], fence?: JobFence): Promise<unknown>;
 }
@@ -79,7 +79,7 @@ export interface CompleteStructuredInput<S extends z.ZodType> {
   maxAttempts?: number;
   maxTokens?: number;
   /** Com a execucao, cada chamada ao modelo grava uma atualizacao `usage` no log dela. */
-  run?: { store: { events: UsageLog }; runId: string; fence?: JobFence };
+  run?: { store: { log: UsageLog }; runId: string; fence?: JobFence };
 }
 
 export interface CompleteStructuredResult<T> {
@@ -292,7 +292,7 @@ async function recordUsage(
   if (!run) return;
   const inputTokens = spent.input + spent.cacheRead + spent.cacheWrite;
   if (inputTokens + spent.output === 0) return;
-  await run.store.events.append(
+  await run.store.log.append(
     run.runId,
     [
       {

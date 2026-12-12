@@ -25,6 +25,8 @@ export const RAIZES = [
   "apps/api",
   "apps/auth",
   "apps/mcp",
+  // O worker (ADR 0039) fala "update" como a API: so `packages/agents` fica de fora, onde a palavra e do log.
+  "apps/worker",
   // O dominio de app.db saiu de apps/api: continua varrido como quando morava la.
   "packages/domain",
   // Roteamento e voz (#352) usam "update", nunca "event": so `packages/agents` fica de fora, onde a palavra e do log.
@@ -158,7 +160,7 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
   },
   {
     motivo: "palavra da pessoa nos prompts: o pedido do chat diz \"evento\", e as instrucoes do JEV e do agente de escrita precisam citar a palavra para tratar o pedido como tarefa da agenda (ADR 0020)",
-    linha: /O que a pessoa chama de \*\*evento\*\*|Um evento ou um compromisso é uma tarefa da agenda do próprio app/,
+    linha: /O que a pessoa chama de \*\*evento\*\*|Um evento ou um compromisso é uma tarefa da agenda do próprio app|o que a pessoa chame de evento\)/,
     palavras: /^eventos?$/,
   },
 ];
