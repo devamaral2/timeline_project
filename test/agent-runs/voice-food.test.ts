@@ -164,7 +164,8 @@ describe("voz", () => {
 
     expect(detail.status).toBe("succeeded");
     const [filled] = (await query<{ revision: number; data: string }>("SELECT revision, data FROM artifacts WHERE id = $1", [food?.id])).rows;
-    expect(filled?.revision).toBe((food?.revision ?? 0) + 1);
+    // Nasceu na revisao 1 e a geracao a subiu para 2 (o alimento lido antes pode ja ser o preenchido: nao se compara com ele).
+    expect(filled?.revision).toBe(2);
     expect(JSON.parse(filled?.data ?? "{}")).toMatchObject({
       generation: { status: "completed" },
       nutritionSource: "model-estimate",
