@@ -3,7 +3,7 @@ import { taskCardSchema } from "@repo/contracts/schemas";
 import { expect, test } from "vitest";
 import { agentCardFixture } from "@/test/agent-card-fixture";
 import { projectFixture } from "@/test/project-fixture";
-import type { AgentCard, AgentKind, AgentStatus } from "./agent-card";
+import type { AgentCard, AgentStatus } from "./agent-card";
 import { nestSubtasks } from "./task-groups";
 import { drawerOf, drawersOf, listedCards, toNowLabel } from "./task-drawers";
 

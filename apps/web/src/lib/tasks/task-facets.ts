@@ -4,7 +4,7 @@ import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { humanStatusNames, REFERENCE_STATUS_NAME } from "@/components/tasks/human-status-names";
 import { taskPriorityLabels } from "@/components/tasks/task-priority-mark";
 import type { FacetDef } from "@/lib/filters/facets";
-import { type AgentKind, type AgentStatus, isAgentCard, type ListCard } from "./agent-card";
+import type { AgentKind, AgentStatus, ListCard } from "./agent-card";
 import { cardIsOverdue } from "./card-text";
 import { PRIORITY_ORDER } from "./task-filters";
 

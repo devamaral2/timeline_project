@@ -9,7 +9,6 @@ import {
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
-import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visualForItemType } from "@/components/tasks/task-visuals";

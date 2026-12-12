@@ -272,11 +272,6 @@ test("a refused status change shows the retry message and keeps the row as it wa
   expect(within(dayOf(TODAY)).getByRole("button", { name: "Só agenda. Mudar status de “Almoço no escritório”" })).toBeInTheDocument();
 });
 
-/** Quantas leituras da agenda saíram para a rede até agora. */
-function agendaReads(api: ReturnType<typeof installApi>) {
-  return () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/tasks").length;
-}
-
 test("uma releitura que falha mantém a agenda na tela, sem o aviso de erro", async () => {
   const api = installApi();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);

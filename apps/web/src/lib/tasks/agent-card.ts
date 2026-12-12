@@ -1,4 +1,4 @@
-import { isOpenRequestStatus, type ModelSelection, RequestStatus, Schedule, ScheduledTaskStatus, TaskCardDto, TaskSituation } from "@repo/contracts";
+import { isOpenRequestStatus, type ModelSelection, type RequestStatus, type Schedule, type ScheduledTaskStatus, type TaskCardDto, type TaskSituation } from "@repo/contracts";
 
 /**
  * Os status que a linha de agente da lista mostra: os de um pedido (`RequestStatus`, a conversa) e os da tarefa agendada
