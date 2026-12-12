@@ -1,0 +1,194 @@
+import type {
+  AgentRunSetup,
+  AgentCapability,
+  CompleteStructuredInput,
+  CompleteStructuredResult,
+  ModelChoice,
+  ResolvedChoice,
+  RunAgentResult,
+} from "@repo/agents";
+import type { AgentRun, AgentsStore } from "@repo/agents/store";
+import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
+import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
+import type { SqliteDatabase } from "@repo/sqlite";
+import type { z } from "zod";
+
+/**
+ * O contrato dos destinos de um turno de conversa (kind `chat-turn`, D4 do plano da #352). Um turno e uma execucao; o
+ * handler (`chat-turn.ts`) valida o payload, monta o `TurnContext`, escolhe o destino e roda `Destination.run`. Cada fatia
+ * (S09 a S13) implementa so um arquivo contra estas formas: ver o `README.md` desta pasta para quem e dono de quê.
+ */
+
+/** O payload do turno, ja validado por `@repo/contracts/agent-runs`. */
+export type ChatTurnPayload = AgentRunPayload<"chat-turn">;
+
+/** Os provedores que o seletor de modelo conhece (`anthropic`, `openai`, `openrouter`, `claude_code`). */
+export type ModelProvider = AgentRunUpdateData<"answered.by">["provider"];
+
+/**
+ * O que o destino devolve: o texto final da resposta. Vai inteiro para `agent_runs.result` (o mesmo formato do agente
+ * geral) e e o que o proximo turno le como a resposta deste (`TurnContext.history`). Um `RunAgentResult` ja serve.
+ */
+export interface TurnOutcome {
+  text: string;
+}
+
+/** Uma troca anterior da conversa: so o texto (ADR 0019, item 8). */
+export interface HistoryEntry {
+  role: "user" | "assistant";
+  text: string;
+}
+
+/** Os tipos de atualizacao que um destino escreve: o vocabulario do produto. O ciclo da execucao e a conversa do pi sao do runtime. */
+export const TURN_UPDATE_TYPES = [
+  "routing.decision",
+  "step.started",
+  "step.finished",
+  "entity.touched",
+  "usage",
+  "progress",
+  "title",
+  "answered.by",
+  "voice.parsed",
+] as const satisfies readonly AgentRunUpdateType[];
+
+export type TurnUpdateType = (typeof TURN_UPDATE_TYPES)[number];
+
+export type StepStatus = AgentRunUpdateData<"step.finished">["status"];
+
+/** O passo (`RequestStepDto`) de um pedido: `id` abre e fecha o mesmo passo. */
+export interface StepInit {
+  id: string;
+  /** Quem faz o passo (`router`, `query`, `entity`, `agent`...). */
+  agent: string;
+  label: string;
+}
+
+/** Um passo aberto: fecha uma vez; fechar de novo nao grava nada. */
+export interface TurnStep {
+  readonly id: string;
+  /** Fecha o passo. `result` e o resultado de uma consulta (colunas e linhas) quando o passo e uma. */
+  finish(status: Exclude<StepStatus, "queued" | "running">, extra?: { errorCode?: string; result?: AgentRunUpdateData<"step.finished">["result"] }): Promise<void>;
+}
+
+/** Uma tarefa ou artefato tocado; o `name` e opcional: a leitura o resolve no `app.db` de agora. */
+export type TouchedEntity = AgentRunUpdateData<"entity.touched">;
+
+/**
+ * A escrita do log de atualizacoes da execucao. A posse do job (o fence) fica dentro: um worker atrasado, de um lease que
+ * venceu, e recusado (`LeaseLostError`) e nada e gravado. Cada escrita e conferida contra o esquema do tipo; um dado
+ * invalido e erro de programacao do destino e falha a execucao.
+ */
+export interface TurnUpdates {
+  /** Acrescenta uma atualizacao do produto. */
+  write<T extends TurnUpdateType>(type: T, data: AgentRunUpdateData<T>): Promise<void>;
+  /** Abre um passo (`step.started`, status `running`). */
+  startStep(init: StepInit): Promise<TurnStep>;
+  /**
+   * Abre o passo, roda `fn` e o fecha: `completed` se voltou, `cancelled` se a execucao foi cancelada, `failed` se lancou
+   * (o erro sobe). Com o lease perdido ou o worker desligando nada e gravado.
+   */
+  withStep<T>(init: StepInit, fn: (step: TurnStep) => Promise<T>): Promise<T>;
+  /**
+   * Registra uma tarefa ou artefato tocado (`entity.touched`), uma vez por `(kind, id, operation)` na execucao: repetir a
+   * chamada (nova tentativa, ferramenta repetida na retomada) nao duplica. Devolve se gravou.
+   */
+  touched(entity: TouchedEntity): Promise<boolean>;
+}
+
+/** Onde a capability de dominio registra o que tocou; e o que `TurnDomain.capability` liga ao log da execucao. */
+export interface TouchedRecorder {
+  recordTouched(input: { runId: string; toolCallId: string; entities: readonly TouchedEntity[] }): Promise<void>;
+}
+
+/** O que o destino pode fazer em `app.db`: o espaco de trabalho do dominio e a capability de ferramentas ja ligada a execucao. */
+export interface TurnDomain {
+  readonly workspace: AgentWorkspace;
+  /** O `app.db` (so o destino que precisa de SQL direto, como a consulta, o usa). */
+  readonly database: SqliteDatabase;
+  /**
+   * A capability de dominio ligada ao usuario, ao projeto e a execucao deste turno, que registra o que toca como
+   * `entity.touched`. `model` marca os artefatos que a IA escreve (por padrao, a escolha do turno).
+   */
+  capability(options?: { model?: ArtifactModel }): AgentCapability;
+}
+
+/** A escolha de modelo do turno, como dado; resolver no pi e `resolve`. O `claude_code` nao passa pelo pi. */
+export interface TurnModel {
+  /** O que o usuario escolheu no turno (`payload.model`). */
+  readonly requested: ModelChoice | undefined;
+  /** O padrao do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`, esforco `DEFAULT_EFFORT`); ausente se nao configurado. */
+  readonly fallback: ModelChoice | undefined;
+  /** `requested ?? fallback`. */
+  readonly choice: ModelChoice | undefined;
+  /**
+   * O modelo do pi para a escolha dada (por padrao `choice`). Sem escolha, ou um modelo que o pi nao tem, ou sem
+   * credencial: `RunFailedError` sem nova tentativa, com a razao.
+   */
+  resolve(choice?: ModelChoice): Promise<ResolvedChoice>;
+}
+
+/** O pedido ao turno de um provedor: o que o destino de modelo (S12) entrega. */
+export interface ProviderTurnRequest {
+  choice: ModelChoice;
+  /** O texto do usuario neste turno. */
+  prompt: string;
+  /** As trocas anteriores da conversa (`TurnContext.history`). */
+  history: readonly HistoryEntry[];
+}
+
+/**
+ * O gancho do ramo de modelo: como UM jeito de falar com o modelo roda o turno. O destino de modelo escolhe pelo provedor
+ * da escolha. `pi.ts` (S12) serve `anthropic`, `openai` e `openrouter`; `claude-code.ts` (S13) serve `claude_code`. Cada um
+ * escreve as atualizacoes (`usage`, `answered.by`, o rastro das ferramentas) pelo `ctx`.
+ */
+export interface ProviderTurn {
+  readonly providers: readonly ModelProvider[];
+  run(ctx: TurnContext, request: ProviderTurnRequest): Promise<TurnOutcome>;
+}
+
+export interface ProviderTurns {
+  /** `undefined` quando nenhum turno serve o provedor. */
+  get(provider: ModelProvider): ProviderTurn | undefined;
+  /** O turno do provedor, ou `RunFailedError` sem nova tentativa. */
+  require(provider: ModelProvider): ProviderTurn;
+  providers(): ModelProvider[];
+}
+
+/** Tudo o que um destino recebe. Nada aqui expoe o fence: as escritas do turno passam por `updates`, `runAgent` e `completeStructured`. */
+export interface TurnContext {
+  /** A execucao do turno (`kind` `chat-turn`): dono, projeto, conversa. */
+  readonly run: AgentRun;
+  /** O payload validado. */
+  readonly turn: ChatTurnPayload;
+  readonly store: AgentsStore;
+  /** Aborta no cancelamento, na perda do lease e no desligamento do worker. */
+  readonly signal: AbortSignal;
+  readonly updates: TurnUpdates;
+  readonly domain: TurnDomain;
+  readonly model: TurnModel;
+  readonly providers: ProviderTurns;
+  /**
+   * As ultimas trocas da conversa, da mais antiga a mais nova: o texto do usuario e a resposta de cada turno que
+   * terminou antes deste (ultimas `HISTORY_TURNS`). Vazio fora de uma conversa.
+   */
+  history(): Promise<readonly HistoryEntry[]>;
+  /** O estado fino da execucao (`routing`, `waiting`...): o `phase` que a leitura compat mapeia. */
+  setPhase(phase: string | null): Promise<void>;
+  /** Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). */
+  runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
+  /** `completeStructured` ligado a este turno: cada chamada grava a atualizacao `usage` e respeita o cancelamento. */
+  completeStructured<S extends z.ZodType>(
+    input: Omit<CompleteStructuredInput<S>, "run">,
+  ): Promise<CompleteStructuredResult<z.output<S>>>;
+}
+
+/** Um destino do turno: para onde o pedido vai (`query`, `write`, `config`, `agent`, `model`). */
+export interface Destination {
+  /** Unico no registro; os nomes reais sao os de `routing.decision.destination` mais `model`. */
+  readonly name: string;
+  run(ctx: TurnContext): Promise<TurnOutcome>;
+}
+
+/** Quantas trocas anteriores a conversa devolve (ADR 0019, item 8). */
+export const HISTORY_TURNS = 20;

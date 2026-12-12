@@ -300,6 +300,9 @@ importers:
       '@repo/agents':
         specifier: workspace:*
         version: link:../../packages/agents
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@repo/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -315,6 +318,9 @@ importers:
       '@repo/voice':
         specifier: workspace:*
         version: link:../../packages/voice
+      zod:
+        specifier: ^4.0.0
+        version: 4.4.3
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
