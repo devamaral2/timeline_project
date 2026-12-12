@@ -80,6 +80,8 @@ export interface StartWorkerOptions {
   warnings?: string[];
   /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
   handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
+  /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
+  chatTurn?: Parameters<typeof createAgentsContext>[0]["chatTurn"];
   pollMs?: number;
 }
 
@@ -230,6 +232,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         pollMs: workerOptions.pollMs ?? 15,
         agent,
         handlers: workerOptions.handlers,
+        chatTurn: workerOptions.chatTurn,
       });
       for (const feature of context.features) await feature.start();
       let down = false;
