@@ -3,7 +3,7 @@
  * `RequestTurnDto` a partir de conversas e execucoes de agente. Sem Nest, sem rotas: S20, S21 e S22a a usam.
  */
 export { AgentsStoreRequestSource, toCompatUpdate } from "./agents-store-request-source";
-export { newestFirst } from "./ordering";
+export { mostActive, mostRecentlyActive } from "./ordering";
 export type {
   CompatAgent, CompatConversation, CompatRun, CompatUpdate, EntityDescription, EntityRef, RequestAppData, RequestSource,
 } from "./ports";

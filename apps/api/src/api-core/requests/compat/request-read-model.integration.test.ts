@@ -7,7 +7,7 @@ import { requestSchema } from "@repo/contracts/schemas";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { AgentsStoreRequestSource } from "./agents-store-request-source";
 import { entityKey, type EntityDescription, type RequestAppData } from "./ports";
-import { RequestReadModel } from "./request-read-model";
+import { DETAIL_TURN_LIMIT, LIST_UPDATE_LIMIT, RequestReadModel } from "./request-read-model";
 
 /**
  * O modelo de leitura sobre um `agents.db` de verdade (as conversas, as execucoes e o log escritos como o worker os
@@ -1371,19 +1371,86 @@ describe("a lista", () => {
     const newer = await store.conversations.create({ userId: USER, title: "Conversa nova" });
     name(newer.conversation.id, "NEW");
     await startTurn(newer.conversation.id, "m-3", { text: "bom dia", route: "model" }, "NEWRUN");
-    // A conversa antiga recebe mensagem depois: a ordem da lista e a de criacao, nao a de atividade.
+    // A conversa antiga recebe mensagem depois: a ordem da lista e a da atividade mais recente, nao a de criacao.
     tick();
     await startTurn(older.conversation.id, "m-2", { text: "voltei", route: "model" }, "OLDRUN2");
 
     const list = await model.list(USER, {});
 
-    expect(list.map((item) => ids.get(item.id))).toEqual(["NEW", "VOICE", "OLD"]);
+    expect(list.map((item) => ids.get(item.id))).toEqual(["OLD", "NEW", "VOICE"]);
     expect(list.every((item) => item.turns === undefined && item.trace === undefined)).toBe(true);
     list.forEach(contract);
     // A lista traz o turno mais recente de cada conversa.
-    expect(list.map((item) => item.text)).toEqual(["bom dia", "lembrar de ligar", "voltei"]);
+    expect(list.map((item) => item.text)).toEqual(["voltei", "bom dia", "lembrar de ligar"]);
     expect(await model.list(USER, { limit: 2 })).toHaveLength(2);
     expect(await model.list("outro-usuario", {})).toEqual([]);
+  });
+
+  test("a conversa antiga com um turno novo continua na janela da lista mesmo com muitas conversas mais novas", async () => {
+    const old = await store.conversations.create({ userId: USER, title: "Antiga" });
+    name(old.conversation.id, "OLD");
+    await startTurn(old.conversation.id, "old-1", { text: "oi", route: "model" }, "OLDRUN");
+    for (let index = 0; index < 5; index += 1) {
+      tick();
+      const { conversation } = await store.conversations.create({ userId: USER, title: `c${index}` });
+      await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+    }
+    tick();
+    await startTurn(old.conversation.id, "old-2", { text: "voltei", route: "model" }, "OLDRUN2");
+
+    const list = await model.list(USER, { limit: 3 });
+
+    expect(list.map((item) => item.title)).toEqual(["Antiga", "c4", "c3"]);
+  });
+
+  test("a lista le no maximo o teto de atualizacoes do ultimo turno e so monta as conversas da janela", async () => {
+    // O turno com 3000 linhas no log: a conversa dele e a de atividade mais recente.
+    const big = await store.conversations.create({ userId: USER, title: "Grande" });
+    const bigTurn = await startTurn(big.conversation.id, "big-1", { text: "muito log", route: "model" }, "BIG");
+    await work(bigTurn.id, "chat-turn", Array.from({ length: 3000 }, (_, index) => ({ type: "text", payload: { delta: `${index} ` } })));
+    for (let index = 0; index < 30; index += 1) {
+      tick();
+      const { conversation } = await store.conversations.create({ userId: USER, title: `c${index}` });
+      await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+    }
+    tick();
+    await store.conversations.update(big.conversation.id, { title: "Grande" }, USER);
+    let entriesRead = 0;
+    const read = store.log.read.bind(store.log);
+    store.log.read = async (...args: Parameters<typeof read>) => {
+      const entries = await read(...args);
+      entriesRead += entries.length;
+      return entries;
+    };
+    const source = new AgentsStoreRequestSource(store);
+    let lastTurnCalls = 0;
+    const lastTurnOf = source.lastTurnOf.bind(source);
+    source.lastTurnOf = (...args) => {
+      lastTurnCalls += 1;
+      return lastTurnOf(...args);
+    };
+
+    const list = await new RequestReadModel(source, app).list(USER, { limit: 5 });
+
+    expect(list).toHaveLength(5);
+    expect(list[0]?.title).toBe("Grande");
+    expect(lastTurnCalls).toBe(5);
+    expect(entriesRead).toBeGreaterThanOrEqual(LIST_UPDATE_LIMIT);
+    expect(entriesRead).toBeLessThan(LIST_UPDATE_LIMIT + 5 * 10);
+  });
+
+  test("o detalhe da conversa devolve so os turnos mais recentes, ate o teto", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Longa" });
+    for (let index = 0; index < DETAIL_TURN_LIMIT + 5; index += 1) {
+      tick();
+      await store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${index}`, payload: { text: `m${index}`, route: "model" } });
+    }
+
+    const lookup = await model.get(USER, conversation.id);
+
+    expect(lookup.found && lookup.request.turns).toHaveLength(DETAIL_TURN_LIMIT);
+    expect(lookup.found && lookup.request.turns?.at(-1)?.text).toBe(`m${DETAIL_TURN_LIMIT + 4}`);
+    expect(lookup.found && lookup.request.turns?.[0]?.text).toBe("m5");
   });
 });
 

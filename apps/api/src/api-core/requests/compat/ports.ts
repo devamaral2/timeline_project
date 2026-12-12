@@ -68,15 +68,15 @@ export interface CompatAgent {
 export interface RequestSource {
   getConversation(userId: string, id: string): Promise<CompatConversation | undefined>;
   getRun(userId: string, id: string): Promise<CompatRun | undefined>;
-  /** Os turnos da conversa, na ordem em que foram feitos. */
-  turnsOf(userId: string, conversationId: string): Promise<CompatRun[]>;
+  /** Os turnos da conversa, na ordem em que foram feitos; com `limit`, so os `limit` mais recentes. */
+  turnsOf(userId: string, conversationId: string, limit?: number): Promise<CompatRun[]>;
   lastTurnOf(userId: string, conversationId: string): Promise<CompatRun | undefined>;
   /** As conversas do usuario, as de atividade mais recente primeiro; no maximo `limit`. */
   listConversations(userId: string, limit: number): Promise<CompatConversation[]>;
   /** As execucoes avulsas (sem conversa) dos `kinds`, a mais nova primeiro; no maximo `limit` de cada tipo. */
   listStandaloneRuns(userId: string, kinds: readonly string[], limit: number): Promise<CompatRun[]>;
-  /** O log inteiro da execucao, em ordem de `seq`. */
-  readUpdates(userId: string, runId: string): Promise<CompatUpdate[]>;
+  /** O log da execucao, em ordem de `seq`: inteiro, ou as primeiras `maxEntries` linhas (o custo da leitura nao cresce com o log). */
+  readUpdates(userId: string, runId: string, options?: { maxEntries?: number }): Promise<CompatUpdate[]>;
   getAgent(userId: string, agentId: string): Promise<CompatAgent | undefined>;
 }
 

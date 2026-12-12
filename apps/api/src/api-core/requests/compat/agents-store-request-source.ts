@@ -65,9 +65,9 @@ export class AgentsStoreRequestSource implements RequestSource {
     return run ? this.toRun(run) : undefined;
   }
 
-  async turnsOf(userId: string, conversationId: string): Promise<CompatRun[]> {
-    const runs = await this.store.runs.list(userId, { conversationId, order: "asc", limit: 1000 });
-    return Promise.all(runs.map((run) => this.toRun(run)));
+  async turnsOf(userId: string, conversationId: string, limit = 1000): Promise<CompatRun[]> {
+    const recent = await this.store.runs.list(userId, { conversationId, order: "desc", limit });
+    return Promise.all(recent.reverse().map((run) => this.toRun(run)));
   }
 
   async lastTurnOf(userId: string, conversationId: string): Promise<CompatRun | undefined> {
@@ -85,16 +85,21 @@ export class AgentsStoreRequestSource implements RequestSource {
     return Promise.all(runs.map((run) => this.toRun(run)));
   }
 
-  async readUpdates(userId: string, runId: string): Promise<CompatUpdate[]> {
+  async readUpdates(userId: string, runId: string, options: { maxEntries?: number } = {}): Promise<CompatUpdate[]> {
     const updates: CompatUpdate[] = [];
+    const max = options.maxEntries ?? Number.POSITIVE_INFINITY;
+    let read = 0;
     let afterSeq = 0;
     for (;;) {
-      const entries = await this.store.log.read(runId, { afterSeq, limit: PAGE, userId });
+      const page = Math.min(PAGE, max - read);
+      if (page <= 0) return updates;
+      const entries = await this.store.log.read(runId, { afterSeq, limit: page, userId });
+      read += entries.length;
       for (const entry of entries) {
         const update = toCompatUpdate(entry);
         if (update) updates.push(update);
       }
-      if (entries.length < PAGE) return updates;
+      if (entries.length < page) return updates;
       afterSeq = entries[entries.length - 1]?.seq ?? afterSeq;
     }
   }

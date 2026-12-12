@@ -1,14 +1,18 @@
 import type { RequestDto, RequestTurnDto, TaskSituation } from "@repo/contracts";
 import type { CompatAgent, CompatConversation, CompatRun, RequestAppData, RequestSource } from "./ports";
-import { newestFirst } from "./ordering";
+import { mostActive, mostRecentlyActive } from "./ordering";
 import { LISTED_STANDALONE_RUN_KINDS, readMeta, type ConversationMeta } from "./request-shape";
 import { isFinalRequestStatus } from "./status-map";
 import { buildTurn, type TurnView } from "./turn-view";
 
 export const DEFAULT_REQUEST_LIST_LIMIT = 20;
 export const MAX_REQUEST_LIST_LIMIT = 50;
-/** Quantas conversas a lista olha (as de atividade mais recente) antes de ordenar por criacao e cortar em `limit`. */
-const CONVERSATION_SCAN_LIMIT = 200;
+/** Quantas linhas do log a lista le do ultimo turno de cada pedido (o suficiente para o resumo; o detalhe le mais). */
+export const LIST_UPDATE_LIMIT = 1000;
+/** Quantos turnos (os mais recentes) o detalhe de uma conversa devolve. */
+export const DETAIL_TURN_LIMIT = 200;
+/** Quantas linhas do log o detalhe le de cada turno. */
+export const DETAIL_UPDATE_LIMIT = 10_000;
 const TITLE_CHARS = 80;
 
 /**
@@ -96,20 +100,23 @@ export class RequestReadModel {
   }
 
   /**
-   * Os pedidos do usuario, do mais novo (criado) para o mais antigo, sem `turns` nem `trace`: as conversas e as execucoes
-   * avulsas de voz, edicao e alimento. A execucao agendada fica fora (so aparece dentro da tarefa agendada, ADR 0036).
+   * Os pedidos do usuario, do de atividade mais recente para o mais antigo, sem `turns` nem `trace`: as conversas e as
+   * execucoes avulsas de voz, edicao e alimento. A conversa velha com um turno novo fica na janela. A execucao agendada
+   * fica fora (so aparece dentro da tarefa agendada, ADR 0036). So os `limit` pedidos mais ativos sao montados, e de cada
+   * um a lista le ate `LIST_UPDATE_LIMIT` linhas do log do ultimo turno.
    */
   async list(userId: string, options: { limit?: number } = {}): Promise<RequestDto[]> {
     const limit = Math.min(Math.max(1, options.limit ?? DEFAULT_REQUEST_LIST_LIMIT), MAX_REQUEST_LIST_LIMIT);
     const [conversations, runs] = await Promise.all([
-      this.source.listConversations(userId, CONVERSATION_SCAN_LIMIT),
+      this.source.listConversations(userId, limit),
       this.source.listStandaloneRuns(userId, LISTED_STANDALONE_RUN_KINDS, limit),
     ]);
-    const items = await Promise.all([
-      ...conversations.map((conversation) => this.conversationDto(conversation, false)),
-      ...runs.map((run) => this.runDto(run, false)),
-    ]);
-    return items.filter((item): item is RequestDto => item !== undefined).sort(newestFirst).slice(0, limit);
+    const window = [
+      ...conversations.map((conversation) => ({ updatedAt: conversation.updatedAt, id: conversation.id, build: () => this.conversationDto(conversation, false) })),
+      ...runs.map((run) => ({ updatedAt: run.updatedAt, id: run.id, build: () => this.runDto(run, false) })),
+    ].sort(mostActive).slice(0, limit);
+    const items = await Promise.all(window.map((entry) => entry.build()));
+    return items.filter((item): item is RequestDto => item !== undefined).sort(mostRecentlyActive).slice(0, limit);
   }
 
   private async agentOf(run: CompatRun): Promise<CompatAgent | undefined> {
@@ -117,13 +124,14 @@ export class RequestReadModel {
   }
 
   private async viewOf(run: CompatRun, withTrace: boolean): Promise<TurnView | undefined> {
-    const [updates, agent] = await Promise.all([this.source.readUpdates(run.userId, run.id), this.agentOf(run)]);
+    const maxEntries = withTrace ? DETAIL_UPDATE_LIMIT : LIST_UPDATE_LIMIT;
+    const [updates, agent] = await Promise.all([this.source.readUpdates(run.userId, run.id, { maxEntries }), this.agentOf(run)]);
     return buildTurn({ run, updates, ...(agent ? { agent } : {}), withTrace }, this.app);
   }
 
   private async conversationDto(conversation: CompatConversation, detailed: boolean): Promise<RequestDto> {
     const runs = detailed
-      ? await this.source.turnsOf(conversation.userId, conversation.id)
+      ? await this.source.turnsOf(conversation.userId, conversation.id, DETAIL_TURN_LIMIT)
       : [await this.source.lastTurnOf(conversation.userId, conversation.id)].filter((run): run is CompatRun => run !== undefined);
     const views = (await Promise.all(runs.map((run) => this.viewOf(run, detailed)))).filter((view): view is TurnView => view !== undefined);
     const last = views.at(-1);
