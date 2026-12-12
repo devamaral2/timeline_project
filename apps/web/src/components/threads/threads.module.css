@@ -20,7 +20,7 @@
 .noStatus { color: var(--faint); font-size: 12px; font-weight: 500; }
 
 /* A thread aberta: o cabecalho com a decisao e a lista das execucoes. */
-.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
 .control { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .control[aria-pressed="true"] { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 12%, var(--card)); color: var(--brand); }
 .control:disabled { opacity: .5; cursor: default; }

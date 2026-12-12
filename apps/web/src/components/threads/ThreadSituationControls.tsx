@@ -20,7 +20,7 @@ export function ThreadSituationControls({ situation, kind, disabled, onChoose }:
 }) {
   const clearable = situation !== null && !(kind === "routine" && situation === "routines");
   return (
-    <div className={styles.controls} role="group" aria-label="Decisão sobre a thread">
+    <fieldset className={styles.controls} aria-label="Decisão sobre a thread">
       {THREAD_CHOICES.map(({ situation: choice, label }) => {
         const Icon = ICONS[choice];
         const on = situation === choice;
@@ -35,6 +35,6 @@ export function ThreadSituationControls({ situation, kind, disabled, onChoose }:
         <Eraser aria-hidden />
         Limpar
       </button>
-    </div>
+    </fieldset>
   );
 }
