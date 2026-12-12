@@ -23,15 +23,16 @@ test("when the model fails the chat shows a clear message and trying again shows
   await expect(log.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
 
-test("the chat creates a chat task and the conversation stays linked to it", async ({ page, owner }) => {
+test("the chat creates a conversation and Ver conversa opens its summary page, which stays linked to the chat", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Planeje minha semana de estudos");
 
   const log = page.getByRole("log");
   await expect(log.getByText("Resposta simulada do Hermes.")).toBeVisible();
 
-  // Aceita a primeira mensagem, a conversa e uma tarefa: "Ver tarefa" leva ao detalhe dela.
-  await chat(page).getByRole("link", { name: "Ver tarefa" }).click();
-  await expect(page).toHaveURL(new RegExp(`/${owner.id}/tarefas/[^/]+$`));
+  // Aceita a primeira mensagem, a conversa existe (ainda uma tarefa no armazenamento antigo): "Ver conversa" leva ao
+  // resumo dela, na rota de conversa, que le so `GET /api/requests/:id`.
+  await chat(page).getByRole("link", { name: "Ver conversa" }).click();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/[^/]+$`));
   await expect(page.getByRole("heading", { name: "Planeje minha semana de estudos" })).toBeVisible();
   await expect(page.getByText("1 turno")).toBeVisible();
 
