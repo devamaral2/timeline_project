@@ -8,6 +8,9 @@ const unavailable = (): never => {
 /** O que a API usa quando nao abriu o `agents.db`: as rotas existem e respondem 503, em vez de sumirem do documento. */
 export const unavailableAgentRuntimeClient: AgentRuntimeClient = {
   createRun: unavailable,
+  createTurn: unavailable,
+  getConversation: unavailable,
+  setRunMeta: unavailable,
   listRuns: unavailable,
   getRun: unavailable,
   cancelRun: unavailable,

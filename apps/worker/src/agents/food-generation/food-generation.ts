@@ -1,0 +1,163 @@
+import { randomUUID } from "node:crypto";
+import {
+  type JobContext,
+  type JobHandler,
+  LeaseLostError,
+  RunCancelledError,
+  RunFailedError,
+  WorkerShutdownError,
+} from "@repo/agents";
+import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
+import {
+  artifactModelOf,
+  calculateFoodTotals,
+  type FoodData,
+  type FoodGenerationOutcome,
+  type FoodGenerationPayload,
+  type FoodItem,
+  parseFoodData,
+} from "@repo/domain";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import type { SqliteDatabase } from "@repo/sqlite";
+import { parseFoodDescription } from "@repo/voice";
+import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import { type AgentModelConfig, resolveConfiguredModel, structuredCompletionFor } from "../structured-completion/structured-completion";
+
+/** O tipo de execucao e de job da geracao dos nutrientes de um alimento: e por ele que o worker acha este handler. */
+export const FOOD_GENERATION_KIND = "food-generation";
+
+/** O orcamento da chamada ao modelo que estima a refeicao (com as repeticoes do runtime): a receita e mais longa que um comando. */
+const ESTIMATE_TIMEOUT_MS = 120_000;
+
+export interface FoodGenerationHandlerOptions {
+  /** O `app.db`: o alimento pendente mora nele. */
+  appDatabase: SqliteDatabase;
+  /** O modelo do ambiente do worker (o mesmo do agente geral). */
+  agent?: AgentModelConfig;
+  timeoutMs?: number;
+}
+
+type FinalOutcome = "completed" | "skipped" | "failed";
+
+/** O que a execucao devolve: o que aconteceu com o alimento. */
+interface FoodGenerationResult {
+  outcome: FinalOutcome;
+  artifactId: string;
+}
+
+/**
+ * A falha ja e definitiva? O cancelamento, o erro que repetir nao resolve e a ultima tentativa fecham o alimento como falho.
+ * Um worker que perdeu o lease ou esta desligando nao decide nada: outro worker retoma a execucao do ponto em que ela esta.
+ */
+function isFinal(error: unknown, context: JobContext): boolean {
+  const reason = context.signal.aborted ? context.signal.reason : undefined;
+  if (error instanceof LeaseLostError || error instanceof WorkerShutdownError) return false;
+  if (reason instanceof LeaseLostError || reason instanceof WorkerShutdownError) return false;
+  if (error instanceof RunCancelledError || reason instanceof RunCancelledError) return true;
+  if (error instanceof RunFailedError && !error.retryable) return true;
+  return context.job.attempts >= context.job.maxAttempts;
+}
+
+/**
+ * O handler da geracao dos nutrientes (`food-generation`): le o alimento que nasceu pendente (conferindo dono, tipo, revisao,
+ * descricao e nome), pede ao modelo os itens com calorias e a receita da descricao que o usuario escreveu, soma os totais e
+ * grava o resultado no artefato so se ele ainda e o que foi pedido (`finishFoodGeneration`: a escrita confere tudo de novo
+ * na transacao). O cancelamento e a falha definitiva fecham o alimento como `failed`: um alimento `pending` nao pode ser
+ * editado, entao deixa-lo assim para sempre o trava.
+ *
+ * Cancelar: no legado o pedido de alimento recusava o cancelamento (409, `FoodCancelConflictError` na web), porque nada
+ * mais calcularia o alimento. Aqui o handler suporta o cancelamento (o alimento fica `failed` e o usuario o edita), e a
+ * recusa fica como regra da rota de compatibilidade (S21), que preserva o 409.
+ */
+export function createFoodGenerationHandler(options: FoodGenerationHandlerOptions): JobHandler {
+  const foods = new SqliteArtifactRepository(options.appDatabase);
+
+  async function finish(payload: FoodGenerationPayload, data: FoodData | null, outcome: FoodGenerationOutcome, model?: ReturnType<typeof artifactModelOf>) {
+    return foods.finishFoodGeneration(payload, data, outcome, model);
+  }
+
+  const failedData = (description: string) =>
+    parseFoodData({ description, items: [], totals: calculateFoodTotals([]), generation: { status: "failed" } }, 1);
+
+  return async (context) => {
+    const { store, run, fence, signal } = context;
+    const parsed = parseAgentRunPayload(FOOD_GENERATION_KIND, run.payload);
+    if (!parsed?.success) {
+      throw new RunFailedError(`The food-generation payload is invalid: ${parsed ? parsed.error.message : "unknown kind"}`, false);
+    }
+    const request = parsed.data as { artifactId: string; expectedRevision: number; name: string; description: string };
+    const payload: FoodGenerationPayload = { ...request, userId: run.userId };
+    const done = (outcome: FinalOutcome): FoodGenerationResult => ({ outcome, artifactId: payload.artifactId });
+    // O alimento tocado fica ligado a execucao; repetir a chamada (a retomada) nao acrescenta outra atualizacao.
+    const recordTouched = () =>
+      storeRunUpdates({ store, runId: run.id, fence }).recordTouched({
+        runId: run.id,
+        toolCallId: "food-generation",
+        entities: [{ kind: "artifact", id: payload.artifactId, artifactType: "food", operation: "update", linkedTo: [] }],
+      });
+
+    const artifact = await foods.findById(payload.artifactId);
+    const data = artifact?.data as FoodData | undefined;
+    if (!artifact || artifact.userId !== payload.userId || artifact.type !== "food") return done("skipped");
+
+    // A repeticao depois de a escrita ter acontecido (o retry, o worker que retoma): o alimento ja e o resultado desta execucao,
+    // e a queda pode ter vindo antes de a execucao registrar o que tocou.
+    if (
+      artifact.revision === payload.expectedRevision + 1 &&
+      data?.generation?.status === "completed" &&
+      data.description === payload.description &&
+      artifact.name === payload.name
+    ) {
+      await recordTouched();
+      return done("completed");
+    }
+    if (artifact.revision !== payload.expectedRevision || data?.generation?.status !== "pending" || data.description !== payload.description || artifact.name !== payload.name) {
+      // Ninguem espera nada deste alimento: o resultado diz que foi pulado, e nao se gasta uma chamada ao modelo.
+      await finish(payload, null, "skipped");
+      return done("skipped");
+    }
+
+    try {
+      const model = await resolveConfiguredModel(options.agent ?? {});
+      const complete = structuredCompletionFor({
+        model,
+        store,
+        runId: run.id,
+        fence,
+        signal,
+        timeoutMs: options.timeoutMs ?? ESTIMATE_TIMEOUT_MS,
+      });
+      const estimate = await parseFoodDescription(payload.description, { complete });
+      const items: FoodItem[] = estimate.items.map((item) => ({
+        id: randomUUID(),
+        name: item.food,
+        portion: item.portion,
+        approximateWeightGrams: item.approximateWeightGrams,
+        caloriesKcal: item.caloriesKcal,
+        macronutrients: { ...item.macronutrients },
+      }));
+      const generated = parseFoodData(
+        {
+          description: payload.description,
+          ...(data.quantity ? { quantity: data.quantity } : {}),
+          items,
+          totals: calculateFoodTotals(items),
+          recipe: estimate.recipe,
+          nutritionSource: "model-estimate",
+          generation: { status: "completed" },
+        },
+        1,
+      );
+      if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : new RunCancelledError();
+
+      const applied = await finish(payload, generated, "completed", artifactModelOf(estimate.modelProvider, estimate.modelName));
+      if (!applied) return done("skipped");
+      await recordTouched();
+      return done("completed");
+    } catch (error) {
+      // So na falha definitiva; o erro original sobe sempre, e a gravacao que falhar aqui nao o esconde.
+      if (isFinal(error, context)) await finish(payload, failedData(payload.description), "failed").catch(() => undefined);
+      throw error;
+    }
+  };
+}

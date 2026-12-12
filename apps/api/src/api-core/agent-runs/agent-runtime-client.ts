@@ -13,6 +13,20 @@ export interface AgentRunRecord {
   createdAt: Date;
   startedAt: Date | null;
   finishedAt: Date | null;
+  /** O estado fino dentro do `status` (`awaiting_transcription`...); `null` quando nao ha. */
+  phase: string | null;
+  /** A conversa de que a execucao e um turno; `null` quando esta solta. */
+  conversationId: string | null;
+  /** Como esta no banco: livre. Quem o devolve ao cliente o reduz as chaves tipadas (`toAgentRunDto`). */
+  meta: Record<string, unknown>;
+}
+
+/** Uma conversa como a API a ve: so o que decide se um turno pode entrar nela. */
+export interface AgentConversationRecord {
+  id: string;
+  /** `chat` aceita turnos pela API; `local` e o chat do desktop, relatado de fora. */
+  kind: string;
+  projectId: string | null;
 }
 
 /** Uma atualizacao da execucao: uma linha do que ela fez, na ordem. `seq` e o cursor. */
@@ -27,6 +41,18 @@ export interface CreateAgentRunRequest {
   userId: string;
   prompt: string;
   projectId?: string;
+}
+
+/** Mais um turno de uma conversa que ja existe. */
+export interface CreateAgentTurnRequest {
+  userId: string;
+  conversationId: string;
+  prompt: string;
+  /**
+   * A identidade do turno (o `Idempotency-Key` do cliente): repetir a mesma devolve o turno que ja existe. Sem ela, cada
+   * chamada e um turno novo.
+   */
+  idempotencyKey?: string;
 }
 
 export interface CancelAgentRunOutcome {
@@ -50,8 +76,20 @@ export interface ReadUpdatesResult {
  */
 export interface AgentRuntimeClient {
   createRun(request: CreateAgentRunRequest): Promise<AgentRunRecord>;
+  /**
+   * Cria a execucao como o proximo turno da conversa: os turnos dela rodam um por vez, na ordem, e o projeto e o dela.
+   * `undefined`: a conversa nao existe (ou e de outro usuario).
+   */
+  createTurn(request: CreateAgentTurnRequest): Promise<AgentRunRecord | undefined>;
+  /** `undefined`: a conversa nao existe (ou e de outro usuario). */
+  getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined>;
   listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]>;
   getRun(userId: string, runId: string): Promise<AgentRunRecord | undefined>;
+  /**
+   * Mescla `patch` nos metadados da execucao, tambem na que ja acabou. `undefined`: a execucao nao existe (ou e de outro
+   * usuario).
+   */
+  setRunMeta(userId: string, runId: string, patch: Record<string, unknown>): Promise<AgentRunRecord | undefined>;
   /** `undefined`: a execucao nao existe (ou e de outro usuario). */
   cancelRun(userId: string, runId: string): Promise<CancelAgentRunOutcome | undefined>;
   /** As atualizacoes com `seq` maior que `afterSeq`, em ordem. Nao entram as linhas que so existem para o runtime. */

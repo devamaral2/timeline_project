@@ -797,6 +797,19 @@ export const requestSchema = z.object({
 
 const agentRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed", "cancelled"]);
 
+/**
+ * `AgentRunMeta`: o que a execucao guarda alem do pedido. Tipado, nao livre: as chaves conhecidas, todas opcionais. Uma
+ * chave que o contrato ainda nao conhece e ignorada na leitura (nao e recusada), para os metadados crescerem por tipo de
+ * execucao sem quebrar quem le; um valor de tipo errado numa chave conhecida e recusado.
+ */
+export const agentRunMetaSchema = z.object({
+  title: z.string().optional(),
+  situation: taskSituationSchema.optional(),
+  url: z.string().optional(),
+  scheduledTaskId: z.string().optional(),
+  attempt: z.number().int().min(0).optional(),
+});
+
 /** `AgentRunDto`. */
 export const agentRunSchema = z.object({
   id: z.string(),
@@ -809,6 +822,9 @@ export const agentRunSchema = z.object({
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
+  phase: z.string().nullable(),
+  conversationId: z.string().nullable(),
+  meta: agentRunMetaSchema,
 }).strict();
 
 /** `GET /api/agent-runs/:runId` (`AgentRunDetailDto`). */
@@ -823,6 +839,7 @@ export const agentRunDetailSchema = z.object({
 export const createAgentRunInputSchema = z.object({
   prompt: z.string().trim().min(1).max(20_000),
   projectId: z.string().min(1).max(128).optional(),
+  conversationId: z.string().min(1).max(128).optional(),
 }).strict();
 
 /** `AgentRunUpdateDto`. */
@@ -848,6 +865,7 @@ export const cancelAgentRunResultSchema = z.object({
 
 export const contractSchemas = {
   agentRun: agentRunSchema,
+  agentRunMeta: agentRunMetaSchema,
   agentRunDetail: agentRunDetailSchema,
   createAgentRunInput: createAgentRunInputSchema,
   agentRunUpdate: agentRunUpdateSchema,

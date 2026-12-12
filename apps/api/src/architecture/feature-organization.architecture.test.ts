@@ -71,6 +71,7 @@ const MIGRATED = [
   "list-agent-runs",
   "get-agent-run",
   "cancel-agent-run",
+  "set-agent-run-situation",
   "list-agent-run-updates",
   "stream-agent-run-updates",
 ];
