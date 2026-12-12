@@ -12,6 +12,8 @@ import {
 } from "@repo/agents";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import {
   type ChatTurnPayload,
@@ -76,6 +78,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const { store, run, fence, signal } = input.job;
   const updates = createTurnUpdates({ store, runId: run.id, fence, signal });
   const model = createTurnModel(input);
+  const projects = new SqliteProjectQuery(input.appDatabase);
 
   return {
     run,
@@ -99,6 +102,17 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
           updates,
         });
       },
+    },
+    scheduling: {
+      capability: () =>
+        createSchedulingCapability({
+          store,
+          userId: run.userId,
+          runId: run.id,
+          fence,
+          projectId: run.projectId ?? undefined,
+          projectExists: async (userId, projectId) => (await projects.find(userId, projectId)) !== undefined,
+        }),
     },
     async history() {
       if (!run.conversationId) return [];

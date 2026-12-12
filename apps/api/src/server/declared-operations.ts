@@ -31,6 +31,7 @@ import { listArtifactsOperation } from "../features/list-artifacts/list-artifact
 import { listProjectsOperation } from "../features/list-projects/list-projects.route";
 import { listRecurrencesOperation } from "../features/list-recurrences/list-recurrences.route";
 import { listRequestsOperation } from "../features/list-requests/list-requests.route";
+import { listScheduledTasksOperation } from "../features/list-scheduled-tasks/list-scheduled-tasks.route";
 import { createScheduledTaskOperation } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { deleteScheduledTaskOperation } from "../features/delete-scheduled-task/delete-scheduled-task.route";
 import { getScheduledTaskOperation } from "../features/get-scheduled-task/get-scheduled-task.route";
@@ -120,6 +121,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   startHermesRequestOperation,
   startModelRequestOperation,
   startVoiceRequestOperation,
+  listScheduledTasksOperation,
   createScheduledTaskOperation,
   getScheduledTaskOperation,
   updateScheduledTaskOperation,

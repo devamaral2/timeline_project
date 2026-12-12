@@ -112,6 +112,12 @@ export interface TurnDomain {
   capability(options?: { model?: ArtifactModel }): AgentCapability;
 }
 
+/** A criacao de tarefas agendadas do chat (S26): so o turno de conversa a tem, a execucao agendada nao. */
+export interface TurnScheduling {
+  /** A capability `scheduling` (`create_scheduled_task`) ligada ao usuario, ao projeto e a execucao deste turno, com a posse do job. */
+  capability(): AgentCapability;
+}
+
 /** A escolha de modelo do turno, como dado; resolver no pi e `resolve`. O `claude_code` nao passa pelo pi. */
 export interface TurnModel {
   /** O que o usuario escolheu no turno (`payload.model`). */
@@ -165,6 +171,7 @@ export interface TurnContext {
   readonly signal: AbortSignal;
   readonly updates: TurnUpdates;
   readonly domain: TurnDomain;
+  readonly scheduling: TurnScheduling;
   readonly model: TurnModel;
   readonly providers: ProviderTurns;
   /**

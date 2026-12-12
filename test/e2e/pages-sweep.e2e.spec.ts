@@ -131,6 +131,12 @@ const CASES: PageCase[] = [
     ready: (page) => expect(page.getByLabel("Mensagem para o assistente")).toBeVisible(),
   },
   {
+    route: "/[userId]/execucoes/agendadas",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/execucoes/agendadas`,
+    ready: (page, { seed }) => expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByText(seed.scheduledName)).toBeVisible(),
+  },
+  {
     route: "/[userId]/execucoes/agendadas/nova",
     as: "owner",
     open: ({ userId }) => `/${userId}/execucoes/agendadas/nova`,
@@ -175,10 +181,7 @@ const CASES: PageCase[] = [
 ];
 
 /** Páginas que não entram na varredura, cada uma com o motivo. Página nova entra em `CASES`; só entra aqui com motivo. */
-const EXCEPTIONS: Record<string, string> = {
-  "/[userId]/execucoes/agendadas":
-    "A lista chama GET /api/requests/scheduled, que a API ainda não tem (S26): o 404 vira console.error. Coberta por agent-runs.e2e.spec.ts (o aviso) e por scheduled.test.tsx (a lista, contra a API falsa).",
-};
+const EXCEPTIONS: Record<string, string> = {};
 
 /**
  * Um dado só de cada tipo por usuário, criado pela API na primeira página que precisa. A chave é o usuário: com a ordem

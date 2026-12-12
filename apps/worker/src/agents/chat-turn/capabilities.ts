@@ -15,5 +15,5 @@ export function chatCapabilities(ctx: TurnContext): AgentCapability[] {
     projects: new SqliteProjectQuery(ctx.domain.database),
     run: ctx.run,
   });
-  return conversationActions ? [conversationActions] : [];
+  return [ctx.scheduling.capability(), ...(conversationActions ? [conversationActions] : [])];
 }

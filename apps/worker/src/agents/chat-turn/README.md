@@ -29,6 +29,13 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
+- `ctx.scheduling` (S26): `capability()` devolve a capability `scheduling` (`create_scheduled_task`, em `../scheduling-capability/`), ligada
+  a usuario, projeto e execucao do turno e com a posse do job (a tarefa so e gravada se o worker ainda tem o job e o cancelamento
+  nao foi pedido, na mesma transacao). **Quem monta o chat a monta** (o agente geral em `destinations/agent.ts` e o modo modelo
+  do pi em `model/pi-turn.ts`); a execucao agendada (`scheduled-tasks/scheduled-run.ts`) **nao**: uma tarefa agendada nao cria
+  outra por dentro (teste de invariante em `scheduled-run.integration.test.ts`). O prompt vem da propria capability
+  (`instruction`), nao de `GENERAL_AGENT_INSTRUCTIONS`, que a execucao agendada tambem usa. Idempotente por `runId:toolCallId`
+  (`agent_schedules.meta.createdFrom`); o teto de 20 ativas e o intervalo de 15 minutos voltam como texto para o modelo explicar.
 - `ctx.model`: `requested` (`payload.model`), `fallback` (ambiente + esforco padrao), `choice` e `resolve(choice?)`, que
   entrega o modelo do pi (`RunFailedError` sem nova tentativa se indisponivel). `claude_code` nao passa pelo pi.
 - `ctx.history()`: a pergunta e a resposta dos ultimos 20 turnos que terminaram antes deste, na ordem.

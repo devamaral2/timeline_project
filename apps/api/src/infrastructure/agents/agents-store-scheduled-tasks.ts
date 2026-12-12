@@ -1,0 +1,132 @@
+import { type AgentRun, type AgentsStore, type ScheduledState, SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import type { AgentTaskStatus } from "@repo/contracts";
+import { scheduleSchema } from "@repo/contracts/schemas";
+import { scheduledTaskStatus } from "../../api-core/scheduled-tasks/scheduled-task.dto";
+import type {
+  CreateScheduledResult,
+  EditScheduledResult,
+  NewScheduledTask,
+  ScheduledRun,
+  ScheduledTaskEdit,
+  ScheduledTaskRecord,
+  ScheduledTaskStore,
+  StartRunResult,
+} from "../../api-core/scheduled-tasks/scheduled-task-store";
+
+/** O vocabulario do historico da tarefa agendada: a execucao do `agents.db` tem cinco estados, e `succeeded` e `completed`. */
+function runStatusOf(run: AgentRun): AgentTaskStatus {
+  switch (run.status) {
+    case "succeeded":
+      return "completed";
+    case "failed":
+      return run.phase === "interrupted" ? "interrupted" : "failed";
+    default:
+      return run.status;
+  }
+}
+
+function attemptOf(run: AgentRun): number {
+  const attempt = run.meta.attempt;
+  return typeof attempt === "number" && Number.isInteger(attempt) && attempt >= 1 ? attempt : 1;
+}
+
+function toRun(run: AgentRun): ScheduledRun {
+  return {
+    id: run.id,
+    status: runStatusOf(run),
+    attempt: attemptOf(run),
+    ...(run.startedAt ? { startedAt: run.startedAt } : {}),
+    ...(run.finishedAt ? { finishedAt: run.finishedAt } : {}),
+  };
+}
+
+/** A instrucao mora em `agents.config.instruction`; sem ela (agente que nao e de tarefa agendada), vazia. */
+function instructionOf(config: unknown): string {
+  const instruction = (config as { instruction?: unknown } | null)?.instruction;
+  return typeof instruction === "string" ? instruction : "";
+}
+
+/** `undefined` quando o agendamento gravado nao e um agendamento que o app entende: a tarefa nao e mostrada. */
+function toRecord(state: ScheduledState): ScheduledTaskRecord | undefined {
+  const schedule = scheduleSchema.safeParse(state.schedule.schedule);
+  if (!schedule.success) return undefined;
+  const { agent, schedule: row, open, last, finished } = state;
+  return {
+    id: agent.id,
+    userId: agent.userId,
+    name: agent.name,
+    instruction: instructionOf(agent.config),
+    projectId: row.projectId,
+    schedule: schedule.data,
+    nextRunAt: row.nextRunAt,
+    status: scheduledTaskStatus({ open: open !== null, finished, ran: row.lastRunId !== null, lastSucceeded: last?.status === "succeeded" }),
+    ...(finished && last?.finishedAt ? { finishedAt: last.finishedAt } : {}),
+    createdAt: agent.createdAt,
+    updatedAt: new Date(Math.max(agent.updatedAt.getTime(), row.updatedAt.getTime())),
+  };
+}
+
+/** A tarefa agendada sobre o `agents.db` (S26): o agente, o agendamento e as execucoes `scheduled-run`. */
+export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
+  constructor(private readonly store: AgentsStore) {}
+
+  async create(task: NewScheduledTask, maxActive: number): Promise<CreateScheduledResult> {
+    const result = await this.store.schedules.createLimited({
+      userId: task.userId,
+      agent: { name: task.name, config: { instruction: task.instruction } },
+      projectId: task.projectId,
+      schedule: task.schedule,
+      nextRunAt: task.nextRunAt,
+      maxActive,
+      createdFrom: task.createdFrom,
+    });
+    return result.outcome === "limit" ? result : { outcome: result.outcome, taskId: result.schedule.agentId };
+  }
+
+  async createdFrom(userId: string, origin: string): Promise<ScheduledTaskRecord | undefined> {
+    for (const state of await this.store.schedules.states(userId)) {
+      if (state.schedule.meta.createdFrom === origin) return toRecord(state);
+    }
+    return undefined;
+  }
+
+  async get(userId: string, taskId: string): Promise<ScheduledTaskRecord | undefined> {
+    const [state] = await this.store.schedules.states(userId, taskId);
+    return state && toRecord(state);
+  }
+
+  async list(userId: string): Promise<ScheduledTaskRecord[]> {
+    const records: ScheduledTaskRecord[] = [];
+    for (const state of (await this.store.schedules.states(userId)).reverse()) {
+      const record = toRecord(state);
+      if (record) records.push(record);
+    }
+    return records;
+  }
+
+  async runsOf(userId: string, taskId: string, limit: number): Promise<ScheduledRun[]> {
+    const runs = await this.store.runs.list(userId, { agentId: taskId, kind: SCHEDULED_RUN_KIND, order: "desc", limit });
+    return runs.map(toRun);
+  }
+
+  edit(userId: string, taskId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<EditScheduledResult> {
+    return this.store.schedules.edit(
+      taskId,
+      userId,
+      {
+        ...(edit.fields ? { name: edit.fields.name, instruction: edit.fields.instruction, projectId: edit.fields.projectId } : {}),
+        ...(edit.reschedule ? { reschedule: edit.reschedule } : {}),
+      },
+      { maxActive },
+    );
+  }
+
+  remove(userId: string, taskId: string): Promise<boolean> {
+    return this.store.schedules.remove(taskId, userId);
+  }
+
+  async startRun(userId: string, taskId: string, maxActive: number): Promise<StartRunResult> {
+    const result = await this.store.schedules.startExecution(taskId, userId, { maxActive });
+    return result.outcome === "started" ? { outcome: "started", runId: result.run.id } : { outcome: result.outcome };
+  }
+}

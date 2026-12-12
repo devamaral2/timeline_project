@@ -110,9 +110,9 @@ describe("o modo modelo", () => {
     expect(usage[0]).toMatchObject({ provider, model: "faux-model" });
     expect(usage[0]?.inputTokens).toBeGreaterThan(0);
     expect(usage[0]?.outputTokens).toBeGreaterThan(0);
-    // O prompt fixo e as ferramentas de dominio; quem responde e a mensagem vao junto do pedido.
+    // O prompt fixo e as ferramentas de dominio; quem responde e a mensagem vao junto do pedido. A tarefa agendada (S26) é a ferramenta `create_scheduled_task` da capability de agendamento.
     expect(seen?.text).toContain("Braid");
-    expect(seen?.tools).toEqual(["apply_changes", "create_artifact", "create_task", "list_artifacts", "list_tasks", "update_artifact", "update_task"]);
+    expect(seen?.tools).toEqual(["apply_changes", "create_artifact", "create_scheduled_task", "create_task", "list_artifacts", "list_tasks", "update_artifact", "update_task"]);
     expect(seen?.user).toContain(`Você é o modelo faux-model, servido por`);
     expect(seen?.user).toContain("esforço alto");
     expect(seen?.user).toContain("Mensagem:\\noi");

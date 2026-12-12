@@ -9,7 +9,8 @@ import { describeProjects, describeRequest, type RequestAgentRunner } from "../r
 import { askedAt, type PriorTurn, type RequestRecord, type RequestStore } from "../requests/request-store";
 import { requestClock } from "../tasks/request-clock";
 import type { CreateScheduledTaskUseCase } from "./create-scheduled-task.usecase";
-import { originOf, type CreatedFromChat, type ScheduledTasks } from "./scheduled-tasks";
+import type { ScheduledTaskStore } from "./scheduled-task-store";
+import { originOf, type CreatedFromChat } from "./scheduled-tasks";
 
 /** Quantas trocas anteriores da conversa o agente de agendamento le. */
 const HISTORY_TURNS = 5;
@@ -135,14 +136,14 @@ export class ScheduleFromChat implements SchedulingActions {
       store: Pick<RequestStore, "priorTurns">;
       projects: Pick<ProjectQuery, "list">;
       create: Pick<CreateScheduledTaskUseCase, "execute">;
-      scheduled: Pick<ScheduledTasks, "createdFrom">;
+      scheduled: Pick<ScheduledTaskStore, "createdFrom">;
       clock?: () => Date;
     },
   ) {}
 
   async created(request: RequestRecord): Promise<SchedulingReply | undefined> {
     const task = await this.deps.scheduled.createdFrom(request.userId, originOf(request));
-    return task && confirmation(task);
+    return task && confirmation({ name: task.name, schedule: task.schedule, ...(task.nextRunAt ? { nextRunAt: task.nextRunAt.toISOString() } : {}) });
   }
 
   async reply(request: RequestRecord, signal?: AbortSignal): Promise<SchedulingReply | undefined> {
