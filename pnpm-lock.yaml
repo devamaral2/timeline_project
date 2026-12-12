@@ -303,12 +303,18 @@ importers:
       '@repo/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@repo/routing':
+        specifier: workspace:*
+        version: link:../../packages/routing
       '@repo/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
+      '@repo/voice':
+        specifier: workspace:*
+        version: link:../../packages/voice
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -334,6 +340,9 @@ importers:
       ulid:
         specifier: ^3.0.2
         version: 3.0.2
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -371,6 +380,15 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  packages/routing:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   packages/runtime:
     devDependencies:
       '@types/node':
@@ -400,6 +418,15 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../contracts
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/voice:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
