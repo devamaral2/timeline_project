@@ -12,6 +12,7 @@ import type {
   FoodGenerationOutcome,
   FoodGenerationPayload,
   FoodGenerationRepository,
+  PendingFoodQuery,
 } from "../../../ports";
 import { artifactArtifactRelation, artifacts, artifactTags } from "../../database/tables";
 import { sqlList } from "../../database/schema/sets";
@@ -222,7 +223,7 @@ export async function softDeleteArtifact(tx: Tx, artifactId: string, actorUserId
   await tx.execute(sql`UPDATE artifacts SET deleted_at = ${NOW}, updated_at = ${NOW} WHERE id = ${artifactId}`);
 }
 
-export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerationRepository {
+export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerationRepository, PendingFoodQuery {
   constructor(private readonly db: Db) {}
 
   listPendingFoods(options: { updatedBefore: Date; afterId?: string; limit: number }) {

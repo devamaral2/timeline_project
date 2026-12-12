@@ -780,11 +780,11 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "POST /api/ai/config/edit-request": {
     tag: "Configuração do agente",
-    summary: "Pede ao Hermes uma edição num arquivo",
-    description: `O Hermes avalia o impacto antes de editar. Acompanhe em \`GET /api/requests/{requestId}\`. ${ownerOnly}`,
+    summary: "Pede ao agente uma edição num arquivo",
+    description: `O agente avalia o impacto antes de editar: se a mudança comprometer o fluxo dos pedidos, não edita e explica o risco. É uma execução \`agent-file-edit\`; acompanhe em \`GET /api/requests/{requestId}\`. ${ownerOnly}`,
     body: "AgentFileEditRequest",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: invalid, 404: hermesOff },
+    errors: { 400: invalid, 404: "O arquivo não existe na pasta de skills e agentes, ou a edição não está disponível neste servidor." },
   },
 
   "GET /api/agent-runs": {

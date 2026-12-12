@@ -17,11 +17,6 @@ export type FoodGenerationOutcome = "completed" | "skipped" | "failed";
 export interface FoodGenerationRepository {
   findById(artifactId: string): Promise<Artifact | null>;
   /**
-   * Os alimentos vivos de usuario que ainda esperam os nutrientes, gravados ate `updatedBefore` (a carencia que deixa
-   * a abertura direta da execucao chegar primeiro), em ordem de id, depois de `afterId`. A varredura do worker pagina por aqui.
-   */
-  listPendingFoods(options: { updatedBefore: Date; afterId?: string; limit: number }): Promise<PendingFood[]>;
-  /**
    * Grava os nutrientes calculados se o alimento ainda esta na revisao em que
    * a geracao foi pedida; `data` nulo so registra que a geracao foi pulada.
    * A escrita e o encerramento do pedido de construcao acontecem na mesma
@@ -34,4 +29,13 @@ export interface FoodGenerationRepository {
     /** A IA que calculou; sem ela, fica a que o alimento ja tinha. */
     model?: ArtifactModel,
   ): Promise<boolean>;
+}
+
+/** A consulta dos alimentos que ainda esperam os nutrientes: a varredura do worker repara os que ficaram sem execucao. */
+export interface PendingFoodQuery {
+  /**
+   * Os alimentos vivos de usuario que ainda esperam os nutrientes, gravados ate `updatedBefore` (a carencia que deixa
+   * a abertura direta da execucao chegar primeiro), em ordem de id, depois de `afterId`. A varredura do worker pagina por aqui.
+   */
+  listPendingFoods(options: { updatedBefore: Date; afterId?: string; limit: number }): Promise<PendingFood[]>;
 }

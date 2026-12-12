@@ -1,4 +1,4 @@
-import type { FoodGenerationRepository, FoodGenerationRunsPort } from "@repo/domain";
+import type { FoodGenerationRunsPort, PendingFoodQuery } from "@repo/domain";
 
 /** Quanto tempo o alimento pendente espera pela abertura direta (depois do commit) antes de a varredura abrir a execucao. */
 export const PENDING_FOOD_GRACE_MS = 60 * 1000;
@@ -7,7 +7,7 @@ const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 
 export interface SweepPendingFoodsOptions {
-  foods: Pick<FoodGenerationRepository, "listPendingFoods">;
+  foods: PendingFoodQuery;
   runs: FoodGenerationRunsPort;
   /** Quantos alimentos por pagina. */
   pageSize?: number;

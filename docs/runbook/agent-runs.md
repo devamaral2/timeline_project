@@ -238,32 +238,39 @@ needs `agentsDatabasePath` (without it the routes answer 503).
 
 ### Food generation trigger
 
-The legacy trigger (`startFoodGeneration`, inside the `app.db` transaction of the artifact repository) still opens a legacy
-build request and job for every food born `pending`; nothing in `agents.db` is created for it by default. The run-first trigger is
-`startFoodGenerationRun(runs, food)` in `apps/api/src/api-core/requests/food-generation-trigger.ts` (with `pendingFoodOf(artifact)`,
-the same test as the legacy one): it enqueues a `food-generation` run `{ artifactId, expectedRevision, name, description }` with
-`dedupeKey = artifactId`, so calling it again (a retry, a sweep of the pending foods) returns the same run.
+Every food born `pending` opens ONE `food-generation` run `{ artifactId, expectedRevision, name, description }` in `agents.db`
+(`dedupeKey = artifactId`, so a retry, a replay or a sweep returns the same run) AFTER the `app.db` commit that wrote it (S14b).
+The legacy build request and `app.db` job are no longer created.
 
-- Call it AFTER the food is committed in `app.db`, not before: the handler ends `skipped` when the food is not there yet (a run
-  claimed before the commit would leave the food `pending` forever). The gap this leaves (a crash between the commit and the
-  enqueue) is repaired by calling the trigger again for the pending foods without a run.
-- NOT delivered here (for S22b): the swap at the call sites. The legacy trigger is called inside the `app.db` transaction of
-  `SqliteArtifactRepository.insert` (`packages/domain`), which every writer reaches: the API (`POST /api/artifacts`, the artifact
-  builder, the batch writer behind `apply_changes`) and the worker (the batch writer of `agents/index.ts`, `voice.ts` for the spoken
-  meal, `entity-edit.ts`). `afterWrite` of the batch runs inside the transaction too, so there is no after-commit hook yet. S22b
-  must add one (a port on the repository or the batch writer that is called after the commit, with the committed food), wire it to
-  this function in the API and in the worker (the function lives in `apps/api`; the worker needs its own copy or the function moves
-  to a package both import: it only needs `AgentsStore.enqueueRun`), add a sweep that calls it for the pending foods with no run
-  (the repository already selects them by `generation.status = 'pending'`), and stop registering the legacy `FOOD_GENERATION_JOB`.
-  D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
+- Where: `insertArtifact` (`packages/domain`, reached by `SqliteArtifactRepository.save`, the task and recurrence repositories and
+  `SqliteEntityBatchWriter`) calls `scheduleFoodGeneration(tx, artifact)`, which registers a `tx.afterCommit` callback
+  (`packages/sqlite`: runs after COMMIT, with the writer already free). The callback re-reads the committed row (revision, project
+  and description are the stored ones, so a food that inherits the task project is not skipped for a revision mismatch) and calls the
+  `FoodGenerationRunsPort` registered for that database with `useFoodGenerationRuns(db, port)`. A replayed batch / idempotent save
+  schedules it again for the stored foods, so a crash between the commit and the enqueue is also repaired by the retry.
+- Who registers: the API in `composition-root.ts` (`createFoodGenerationRuns(agents)`; without `agents.db`, only tests, the port
+  throws and the failure is logged) and the worker in `createAgentsContext` (covers `apply_changes`, `voice.ts`, `entity-edit.ts`,
+  the S11 write destination). The adapter and the shared enqueue are `createFoodGenerationRuns` / `startFoodGenerationRun` in
+  `@repo/agents/store` (`packages/agents/src/food-generation-run.ts`). A database with no registered port writes normally (the sweep
+  covers it): a new construction site on a registered `SqliteDatabase` is covered without changes, a wrapper/proxy of the database is not.
+- Failing to enqueue never fails the write: the error goes to the registered reporter (the worker logger / `console.warn`).
+- Sweep: the worker feature `agents/reported-runs/food/` (`SweepPendingFoodsUseCase`, runs at start and every
+  `reportedRunsSweepMs`, default 1 min) pages through the pending foods of `app.db` that are older than 60 s
+  (`PENDING_FOOD_GRACE_MS`, so the direct enqueue wins), at most 5000 per tick, and calls the same idempotent port for each. A pending
+  food whose run is already terminal gets that run back (same `dedupeKey`) and stays pending: nothing recovers it yet (S28).
+- D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
   when the artifact is not committed yet.
 - `POST /api/requests/:id/cancel` of a `food-generation` run is 409 `Delete the food artifact to stop its generation`, queued or
   running, and the run does not get a cancel request (a cancelled queued run would never reach the worker and would leave the
   food `pending`). `POST /api/agent-runs/:id/cancel` still cancels for real: the worker then closes the food as `failed`.
+- Legacy leftovers (S28): the API still registers the `FOOD_GENERATION_JOB` consumer (`request-operations.ts`, `GenerateFoodUseCase`,
+  `OpenRouterFoodParsingGateway`) only to drain jobs queued at deploy time; `finishFoodGeneration` still closes a legacy `build_request`
+  if one exists.
 
-Tests: `apps/api/src/api-core/requests/start-standalone-requests.integration.test.ts`, the `*.on-agents.integration.test.ts` files of
-the three features, `food-generation-trigger.integration.test.ts`, and the seam suite `test/agent-runs/requests-standalone-create.test.ts`
-(create, worker, `GET /api/requests/:id`, with `requestCreation: "agents"`).
+Tests: `test/agent-runs/food-generation-trigger.test.ts` (API routes, `apply_changes`, voice meal, crash window with the sweep, no
+legacy rows), `packages/domain/src/persistence/integration/food-generation-runs.integration.test.ts`,
+`apps/worker/src/agents/reported-runs/food/sweep-pending-foods.integration.test.ts`, `packages/agents/src/food-generation-run.integration.test.ts`,
+and `test/agent-runs/requests-standalone-create.test.ts` (read model `route: food`, the 409 cancel).
 
 ## Through the proxies
 
