@@ -1,7 +1,6 @@
 import type { ClaudeCommandDto, ModelOptionDto } from "@repo/contracts";
-import { getServerEnv, type ServerEnv } from "../../config/env";
 import { offeredCommands } from "./claude-code-commands";
-import { claudeChildEnv, claudeCodeCwd, claudeCodeEnabled } from "./claude-code-env";
+import { type ClaudeCodeEnv, DEFAULT_CLAUDE_EXECUTABLE, claudeChildEnv, claudeCodeCwd, claudeCodeEnabled, claudeCodeEnvFrom } from "./claude-code-env";
 import { loadClaudeAgentSdk, type ClaudeAgentSdk } from "./claude-code-sdk";
 
 /** O que o `claude` desta maquina diz de si sem gastar nada: a conta, os modelos e os comandos `/`. */
@@ -32,7 +31,7 @@ export class ClaudeCodeProbe implements ClaudeCodeStatusSource {
   private loading?: Promise<ClaudeCodeStatus>;
 
   constructor(
-    private readonly env: () => ServerEnv = () => getServerEnv(),
+    private readonly env: () => ClaudeCodeEnv = () => claudeCodeEnvFrom(),
     private readonly sdk: () => Promise<ClaudeAgentSdk> = loadClaudeAgentSdk,
     private readonly clock: () => number = Date.now,
   ) {}
@@ -47,7 +46,7 @@ export class ClaudeCodeProbe implements ClaudeCodeStatusSource {
     return this.loading;
   }
 
-  private async probe(env: ServerEnv): Promise<ClaudeCodeStatus> {
+  private async probe(env: ClaudeCodeEnv): Promise<ClaudeCodeStatus> {
     let status: ClaudeCodeStatus;
     try {
       status = await this.read(env);
@@ -58,7 +57,7 @@ export class ClaudeCodeProbe implements ClaudeCodeStatusSource {
     return status;
   }
 
-  private async read(env: ServerEnv): Promise<ClaudeCodeStatus> {
+  private async read(env: ClaudeCodeEnv): Promise<ClaudeCodeStatus> {
     const { query } = await this.sdk();
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
@@ -70,7 +69,7 @@ export class ClaudeCodeProbe implements ClaudeCodeStatusSource {
       options: {
         cwd: claudeCodeCwd(env),
         env: claudeChildEnv(),
-        pathToClaudeCodeExecutable: env.BRAID_CLAUDE_EXECUTABLE,
+        pathToClaudeCodeExecutable: env.BRAID_CLAUDE_EXECUTABLE ?? DEFAULT_CLAUDE_EXECUTABLE,
         abortController: abort,
         persistSession: false,
         allowedTools: [],
@@ -103,5 +102,5 @@ export class ClaudeCodeProbe implements ClaudeCodeStatusSource {
   }
 }
 
-/** Um so para a API: a lista do seletor, os comandos `/` e o turno leem o mesmo cache. */
+/** Um so por processo: a lista do seletor, os comandos `/` e o turno leem o mesmo cache. */
 export const claudeCodeProbe = new ClaudeCodeProbe();

@@ -2,8 +2,7 @@ import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { getServerEnv } from "../../config/env";
-import { claudeChildEnv, claudeCodeCwd, claudeCodeEnabled, claudeCodeOwner } from "./claude-code-env";
+import { claudeChildEnv, claudeCodeCwd, claudeCodeEnabled, claudeCodeEnvFrom, claudeCodeOwner } from "./claude-code-env";
 
 describe("o ambiente do claude que a API abre (ADR 0037)", () => {
   test("sai sem credencial da Anthropic, sem a sessao do Claude Code que abriu a API e sem os segredos da API", () => {
@@ -38,7 +37,7 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
 
   test("liga sozinho so em desenvolvimento; a variavel manda em qualquer ambiente", () => {
     const env = (values: Record<string, string>) =>
-      getServerEnv({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: "", MCP_OWNER_USER_ID: "dono", ...values });
+      claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: "", MCP_OWNER_USER_ID: "dono", ...values });
     expect(claudeCodeEnabled(env({ NODE_ENV: "development" }))).toBe(true);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production" }))).toBe(false);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production", BRAID_CLAUDE_CODE: "on" }))).toBe(true);
@@ -46,7 +45,7 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
   });
 
   test("sem o dono da maquina nunca liga: nao haveria a quem restringir os comandos", () => {
-    const env = (values: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", MCP_OWNER_USER_ID: "", ...values });
+    const env = (values: Record<string, string>) => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", MCP_OWNER_USER_ID: "", ...values });
     expect(claudeCodeEnabled(env({ NODE_ENV: "development" }))).toBe(false);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production", BRAID_CLAUDE_CODE: "on" }))).toBe(false);
     expect(claudeCodeOwner(env({}))).toBeUndefined();
@@ -54,7 +53,7 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
   });
 
   test("BRAID_CLAUDE_CODE sem diferenciar maiusculas; um valor estranho desliga em vez de derrubar a API", () => {
-    const flag = (value: string) => getServerEnv({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: value }).BRAID_CLAUDE_CODE;
+    const flag = (value: string) => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: value }).BRAID_CLAUDE_CODE;
     expect(flag("")).toBeUndefined();
     expect(flag(" ON ")).toBe("on");
     expect(flag("Off")).toBe("off");
@@ -64,10 +63,26 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
 
   test("a pasta da conversa: a configurada, senao ~/Documents/projects quando existe, senao a pasta pessoal", () => {
     const home = mkdtempSync(join(tmpdir(), "claude-cwd-"));
-    const env = (values: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CWD: "", ...values });
+    const env = (values: Record<string, string>) => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CWD: "", ...values });
     expect(claudeCodeCwd(env({}), home)).toBe(home);
     mkdirSync(join(home, "Documents", "projects"), { recursive: true });
     expect(claudeCodeCwd(env({}), home)).toBe(join(home, "Documents", "projects"));
     expect(claudeCodeCwd(env({ BRAID_CLAUDE_CWD: "/srv/codigo" }), home)).toBe("/srv/codigo");
+  });
+});
+
+describe("a leitura do ambiente do processo (o worker nao tem a configuracao da API)", () => {
+  test("o executavel e o `claude` do PATH quando nada diz outro; chave vazia vale como ausente", () => {
+    expect(claudeCodeEnvFrom({}).BRAID_CLAUDE_EXECUTABLE).toBe("claude");
+    expect(claudeCodeEnvFrom({ BRAID_CLAUDE_EXECUTABLE: "" }).BRAID_CLAUDE_EXECUTABLE).toBe("claude");
+    expect(claudeCodeEnvFrom({ BRAID_CLAUDE_EXECUTABLE: "/opt/claude" }).BRAID_CLAUDE_EXECUTABLE).toBe("/opt/claude");
+  });
+
+  test("le o dono, a pasta e o ambiente de execucao", () => {
+    expect(claudeCodeEnvFrom({ MCP_OWNER_USER_ID: "dono", BRAID_CLAUDE_CWD: "/srv", NODE_ENV: "development" })).toMatchObject({
+      MCP_OWNER_USER_ID: "dono",
+      BRAID_CLAUDE_CWD: "/srv",
+      NODE_ENV: "development",
+    });
   });
 });

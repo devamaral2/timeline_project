@@ -1,13 +1,60 @@
 import { randomUUID } from "node:crypto";
 import type { AgentTraceDto, AgentTraceField, ModelEffort, ModelSelection } from "@repo/contracts";
 import { Logger } from "@repo/runtime";
-import { getServerEnv, type ServerEnv } from "../../config/env";
-import { agendaToolLabel } from "../hermes/hermes-tool-labels";
-import { ModelRequestError, type ModelReply } from "../model-agent/model-agent";
-import { ModelTraceTracker, emptyUsage } from "../model-agent/model-trace";
-import { claudeChildEnv, claudeCodeCwd } from "./claude-code-env";
+import { type ClaudeCodeEnv, DEFAULT_CLAUDE_EXECUTABLE, claudeChildEnv, claudeCodeCwd, claudeCodeEnvFrom } from "./claude-code-env";
+import { agendaToolLabel } from "./claude-code-labels";
+import { type ClaudeCodeUsage, ClaudeCodeTrace, emptyUsage } from "./claude-code-trace";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeProbe, type ClaudeCodeStatusSource } from "./claude-code-probe";
 import { loadClaudeAgentSdk, type ClaudeAgentSdk, type ClaudeMessage, type ClaudeQueryOptions } from "./claude-code-sdk";
+
+/** Recusa, configuracao ou falha do `claude`: o turno nao deu certo e a mensagem diz por que, em portugues, para a pessoa. */
+export class ClaudeCodeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ClaudeCodeError";
+  }
+}
+
+/** O que o turno devolve: a resposta, o rastro pronto para o chat e, estruturados, o modelo e o consumo. */
+export interface ClaudeCodeReply {
+  text: string;
+  trace: AgentTraceDto;
+  /** O modelo que respondeu, como o `claude` o diz. */
+  model?: string;
+  usage: ClaudeCodeUsage;
+  /** O custo estimado que o Claude Code calcula (nao e cobranca: o uso entra no limite da assinatura). */
+  costUsd: number;
+}
+
+/** Uma ferramenta que o Claude Code chamou na conversa principal (as dos subagentes ficam fora). */
+export interface ClaudeToolCall {
+  id: string;
+  /** `Bash`, `Read`, `mcp__braid__create_task`... */
+  name: string;
+  /** O nome que o chat mostra. */
+  label: string;
+  input: unknown;
+}
+
+export interface ClaudeToolResult extends Omit<ClaudeToolCall, "input"> {
+  isError: boolean;
+}
+
+/** Uma mensagem do assistente na conversa principal: o texto e as ferramentas que ele chamou nela. */
+export interface ClaudeAssistantMessage {
+  text: string;
+  toolCalls: Pick<ClaudeToolCall, "id" | "name">[];
+}
+
+/**
+ * Quem acompanha o turno em dados, nao em rastro formatado: o worker grava cada passo no log da execucao. Cada metodo e
+ * esperado antes de o turno seguir, entao uma recusa de quem observa (o lease perdido, por exemplo) para o turno.
+ */
+export interface ClaudeCodeObserver {
+  assistantMessage?(message: ClaudeAssistantMessage): void | Promise<void>;
+  toolStarted?(call: ClaudeToolCall): void | Promise<void>;
+  toolFinished?(result: ClaudeToolResult): void | Promise<void>;
+}
 
 export interface ClaudeCodeTurnInput {
   selection: ModelSelection;
@@ -19,6 +66,7 @@ export interface ClaudeCodeTurnInput {
   resume?: string;
   signal: AbortSignal;
   onTrace?(trace: AgentTraceDto): void;
+  observer?: ClaudeCodeObserver;
   /** Chamado assim que o Claude Code diz o id da sessao, para o turno seguinte a retomar. */
   onSession?(sessionId: string): Promise<void>;
 }
@@ -27,7 +75,7 @@ export interface ClaudeCodeTurnInput {
 export interface ClaudeCodeChat {
   /** O dono desta maquina: o `claude` roda com as permissoes dele, entao so os pedidos dele chegam aqui. */
   readonly owner: string;
-  chat(input: ClaudeCodeTurnInput): Promise<ModelReply>;
+  chat(input: ClaudeCodeTurnInput): Promise<ClaudeCodeReply>;
 }
 
 export interface ClaudeCodeAgentConfig {
@@ -39,7 +87,7 @@ export interface ClaudeCodeAgentConfig {
   agenda?: { url: string; token: string };
   /** Teto do turno inteiro: o Claude Code trabalha por muito mais tempo que uma resposta do modo modelo. */
   timeoutMs?: number;
-  env?: () => ServerEnv;
+  env?: () => ClaudeCodeEnv;
   sdk?: () => Promise<ClaudeAgentSdk>;
   status?: ClaudeCodeStatusSource;
 }
@@ -104,7 +152,7 @@ const NOT_FOUND_SESSION = /no conversation found|session .*not found/i;
  * ferramenta viram o rastro do modo modelo; o fim traz a resposta, o modelo, os tokens e o custo estimado.
  */
 export class ClaudeCodeAgent implements ClaudeCodeChat {
-  private readonly env: () => ServerEnv;
+  private readonly env: () => ClaudeCodeEnv;
   private readonly sdk: () => Promise<ClaudeAgentSdk>;
   private readonly status: ClaudeCodeStatusSource;
   private readonly logger = new Logger(ClaudeCodeAgent.name);
@@ -112,26 +160,26 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
 
   constructor(private readonly config: ClaudeCodeAgentConfig) {
     this.owner = config.owner;
-    this.env = config.env ?? (() => getServerEnv());
+    this.env = config.env ?? (() => claudeCodeEnvFrom());
     this.sdk = config.sdk ?? loadClaudeAgentSdk;
     this.status = config.status ?? claudeCodeProbe;
   }
 
-  async chat(input: ClaudeCodeTurnInput): Promise<ModelReply> {
+  async chat(input: ClaudeCodeTurnInput): Promise<ClaudeCodeReply> {
     const status = await this.status.status();
-    if (!status.available) throw new ModelRequestError(status.reason);
+    if (!status.available) throw new ClaudeCodeError(status.reason);
     try {
       return await this.turn(input, input.resume);
     } catch (error) {
       // A sessao sumiu do disco (apagada, outra conta): o turno comeca outra, em vez de falhar a conversa para sempre.
-      if (input.resume && !input.signal.aborted && error instanceof ModelRequestError && NOT_FOUND_SESSION.test(error.message)) {
+      if (input.resume && !input.signal.aborted && error instanceof ClaudeCodeError && NOT_FOUND_SESSION.test(error.message)) {
         return this.turn(input, undefined);
       }
       throw error;
     }
   }
 
-  private async turn(input: ClaudeCodeTurnInput, resume: string | undefined): Promise<ModelReply> {
+  private async turn(input: ClaudeCodeTurnInput, resume: string | undefined): Promise<ClaudeCodeReply> {
     const { selection, text, signal, onTrace } = input;
     const env = this.env();
     const { query } = await this.sdk();
@@ -145,19 +193,21 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
     if (signal.aborted) abort.abort();
     signal.addEventListener("abort", stop, { once: true });
 
-    const trace = new ModelTraceTracker(text, PROVIDER_NAME);
+    const trace = new ClaudeCodeTrace(text, PROVIDER_NAME);
+    const observer = input.observer;
     const effort = EFFORT_NAMES[selection.effort];
     let model: string | undefined;
     let lastText = "";
     const commandOutput: string[] = [];
     let result: Extract<ClaudeMessage, { type: "result" }> | undefined;
     const sessions: Promise<void>[] = [];
+    const started = new Map<string, ClaudeToolCall>();
 
     const agenda = this.config.agenda;
     const options: ClaudeQueryOptions = {
       cwd: claudeCodeCwd(env),
       env: claudeChildEnv(),
-      pathToClaudeCodeExecutable: env.BRAID_CLAUDE_EXECUTABLE,
+      pathToClaudeCodeExecutable: env.BRAID_CLAUDE_EXECUTABLE ?? DEFAULT_CLAUDE_EXECUTABLE,
       abortController: abort,
       ...(selection.model !== CLAUDE_CODE_DEFAULT_MODEL ? { model: selection.model } : {}),
       effort: EFFORTS[selection.effort],
@@ -192,7 +242,7 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
 
     const fail = (reason: string): never => {
       onTrace?.(trace.finish({ error: reason }, { model, effort }));
-      throw new ModelRequestError(reason);
+      throw new ClaudeCodeError(reason);
     };
 
     try {
@@ -217,6 +267,7 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
           if (message.parent_tool_use_id) continue;
           let changed = false;
           const texts: string[] = [];
+          const calls: ClaudeToolCall[] = [];
           for (const block of message.message.content) {
             if (block.type === "thinking") {
               if (trace.thought(block.thinking)) changed = true;
@@ -224,23 +275,35 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
               if (block.text.trim()) texts.push(block.text);
             } else if (block.type === "tool_use" || block.type === "server_tool_use" || block.type === "mcp_tool_use") {
               const name = "server_name" in block ? `mcp__${String(block.server_name)}__${block.name}` : block.name;
-              trace.toolStarted(block.id, name, block.input, toolLabel(name));
+              const label = toolLabel(name);
+              trace.toolStarted(block.id, name, block.input, label);
+              const call: ClaudeToolCall = { id: block.id, name, label, input: block.input };
+              calls.push(call);
+              started.set(call.id, call);
               changed = true;
             }
           }
           if (texts.length > 0) lastText = texts.join("\n\n");
           if (changed) onTrace?.(trace.snapshot());
+          if (texts.length > 0 || calls.length > 0) {
+            await observer?.assistantMessage?.({ text: texts.join("\n\n"), toolCalls: calls.map(({ id, name }) => ({ id, name })) });
+          }
+          for (const call of calls) await observer?.toolStarted?.(call);
           continue;
         }
         if (message.type === "user") {
           if (message.parent_tool_use_id || typeof message.message.content === "string") continue;
           let changed = false;
+          const finished: ClaudeToolResult[] = [];
           for (const block of message.message.content) {
             if (block.type !== "tool_result") continue;
             trace.toolCompleted(block.tool_use_id, { content: resultText(block.content), isError: block.is_error === true });
+            const known = started.get(block.tool_use_id);
+            if (known) finished.push({ id: known.id, name: known.name, label: known.label, isError: block.is_error === true });
             changed = true;
           }
           if (changed) onTrace?.(trace.snapshot());
+          for (const result of finished) await observer?.toolFinished?.(result);
           continue;
         }
         if (message.type === "result") result = message;
@@ -274,9 +337,15 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
       const reason = (result.subtype === "success" ? result.result : result.errors.join("\n")).trim()
         || "O Claude Code não terminou o pedido.";
       onTrace?.(trace.finish({ error: reason }, { model, effort, usage, extra }));
-      throw new ModelRequestError(reason);
+      throw new ClaudeCodeError(reason);
     }
     const answer = result.result.trim() || lastText.trim() || commandOutput.join("\n\n") || "Feito.";
-    return { text: answer, trace: trace.finish({ output: answer }, { model, effort, usage, extra }) };
+    return {
+      text: answer,
+      trace: trace.finish({ output: answer }, { model, effort, usage, extra }),
+      ...(model ? { model } : {}),
+      usage,
+      costUsd: result.total_cost_usd,
+    };
   }
 }

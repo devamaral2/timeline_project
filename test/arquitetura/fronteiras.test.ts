@@ -17,6 +17,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/routing").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
@@ -149,6 +150,72 @@ describe("regras de fronteira", () => {
 
       expect(violacoes(raiz)).toEqual([]);
     });
+  });
+
+  describe("packages/claude-code (so o Agent SDK, os contratos e o runtime)", () => {
+    const area = "packages/claude-code";
+
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/sqlite",
+      "@repo/routing",
+      "@repo/voice",
+      "node:sqlite",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+    });
+
+    it.each(["../../../apps/api/src/config/env", "../../domain/src/index", "../../agents/src/index"])(
+      "nao importa %s pelo caminho relativo",
+      (caminho) => {
+        escrever(`${area}/src/a.ts`, `export * from "${caminho}";`);
+
+        expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${caminho}`]);
+      },
+    );
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@repo/domain": "workspace:*", "@repo/agents": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual([`${area}/package.json -> @repo/domain`, `${area}/package.json -> @repo/agents`]);
+    });
+
+    it("aceita o que e dele: o Agent SDK, o contrato, o runtime e o node", () => {
+      escrever(
+        `${area}/src/a.ts`,
+        `import { query } from "@anthropic-ai/claude-agent-sdk";\nimport type { C } from "@repo/contracts";\nimport { Logger } from "@repo/runtime";\nimport { randomUUID } from "node:crypto";\nimport "./b";`,
+      );
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@anthropic-ai/claude-agent-sdk": "^0.3.337", "@repo/contracts": "workspace:*", "@repo/runtime": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["packages/domain", "@repo/claude-code"],
+    ["packages/agents", "@repo/claude-code"],
+  ])("%s nao importa %s", (area, proibido) => {
+    escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
+
+    expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`]);
+  });
+
+  it("a API e o worker usam o Claude Code da assinatura", () => {
+    escrever("apps/api/src/a.ts", `import { claudeCodeProbe } from "@repo/claude-code";`);
+    escrever("apps/worker/src/a.ts", `import { ClaudeCodeAgent } from "@repo/claude-code";`);
+    escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
+    escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/claude-code": "workspace:*" } }));
+
+    expect(violacoes(raiz)).toEqual([]);
   });
 
   it.each([

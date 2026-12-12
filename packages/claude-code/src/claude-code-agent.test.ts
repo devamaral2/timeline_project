@@ -1,8 +1,7 @@
 import type { AgentTraceDto } from "@repo/contracts";
 import { expect, test, vi } from "vitest";
-import { getServerEnv } from "../../config/env";
-import { ModelRequestError } from "../model-agent/model-agent";
-import { ClaudeCodeAgent, type ClaudeCodeTurnInput } from "./claude-code-agent";
+import { claudeCodeEnvFrom } from "./claude-code-env";
+import { ClaudeCodeAgent, ClaudeCodeError, type ClaudeCodeTurnInput } from "./claude-code-agent";
 import type { ClaudeCodeStatus } from "./claude-code-probe";
 import type { ClaudeAgentSdk } from "./claude-code-sdk";
 
@@ -33,7 +32,7 @@ function agent(sdk: () => Promise<ClaudeAgentSdk>, status: ClaudeCodeStatus = SU
     owner: "dono",
     system: "Prompt do app.",
     agenda: { url: "http://localhost:3010/mcp", token: "mcp-token" },
-    env: () => getServerEnv({ ANTHROPIC_API_KEY: "", NODE_ENV: "development" }),
+    env: () => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", NODE_ENV: "development" }),
     sdk,
     status: { status: async () => status },
   });
@@ -123,9 +122,57 @@ test("o turno seguinte retoma a sessao; se ela sumiu, comeca outra em vez de fal
 
 test("o erro do Claude Code ou a falta de login viram falha do pedido com o motivo", async () => {
   const failed = fakeSdk([{ ...success(""), subtype: "error_during_execution", is_error: true, errors: ["Rate limit"] }]);
-  await expect(agent(failed.sdk).chat(input())).rejects.toThrow(new ModelRequestError("Rate limit"));
+  await expect(agent(failed.sdk).chat(input())).rejects.toThrow(new ClaudeCodeError("Rate limit"));
 
   const off = fakeSdk([]);
   await expect(agent(off.sdk, { available: false, reason: "Sem login." }).chat(input())).rejects.toThrow("Sem login.");
   expect(off.query).not.toHaveBeenCalled();
+});
+
+test("quem observa recebe, em dados e na ordem, a mensagem do assistente, cada ferramenta que comecou e terminou, e a resposta traz o modelo e o consumo", async () => {
+  const { sdk } = fakeSdk([
+    { type: "system", subtype: "init", session_id: "sess-3", model: "claude-haiku-5-5" },
+    { type: "assistant", parent_tool_use_id: null, message: { content: [
+      { type: "text", text: "Vou ver a agenda." },
+      { type: "tool_use", id: "toolu_1", name: "mcp__braid__list_agenda_tasks", input: { day: "amanhã" } },
+    ] } },
+    { type: "user", parent_tool_use_id: null, message: { content: [{ type: "tool_result", tool_use_id: "toolu_1", is_error: true, content: "falhou" }] } },
+    // Subagente: fora do que se observa.
+    { type: "assistant", parent_tool_use_id: "toolu_9", message: { content: [{ type: "tool_use", id: "toolu_sub", name: "Bash", input: {} }] } },
+    { type: "user", parent_tool_use_id: "toolu_9", message: { content: [{ type: "tool_result", tool_use_id: "toolu_sub", content: "x" }] } },
+    { type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "text", text: "Nada amanhã." }] } },
+    success("Nada amanhã."),
+  ]);
+  const seen: unknown[] = [];
+
+  const reply = await agent(sdk).chat(input({
+    observer: {
+      assistantMessage: (message) => void seen.push(["message", message]),
+      toolStarted: (call) => void seen.push(["started", call]),
+      toolFinished: (result) => void seen.push(["finished", result]),
+    },
+  }));
+
+  expect(seen).toEqual([
+    ["message", { text: "Vou ver a agenda.", toolCalls: [{ id: "toolu_1", name: "mcp__braid__list_agenda_tasks" }] }],
+    ["started", { id: "toolu_1", name: "mcp__braid__list_agenda_tasks", label: "Listou a agenda", input: { day: "amanhã" } }],
+    ["finished", { id: "toolu_1", name: "mcp__braid__list_agenda_tasks", label: "Listou a agenda", isError: true }],
+    ["message", { text: "Nada amanhã.", toolCalls: [] }],
+  ]);
+  expect(reply).toMatchObject({ model: "claude-haiku-5-5", costUsd: 0.0123, usage: { calls: 2, input: 100, output: 20 } });
+});
+
+test("a recusa de quem observa (o lease perdido) para o turno: o erro dele sobe, sem virar falha do Claude Code", async () => {
+  const { sdk } = fakeSdk([
+    { type: "system", subtype: "init", session_id: "sess-4", model: "m" },
+    { type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id: "toolu_1", name: "Bash", input: {} }] } },
+    success("nunca chega"),
+  ]);
+  const controller = new AbortController();
+  const lost = new Error("lease perdido");
+
+  await expect(agent(sdk).chat(input({
+    signal: controller.signal,
+    observer: { toolStarted: () => { controller.abort(lost); throw lost; } },
+  }))).rejects.toBe(lost);
 });
