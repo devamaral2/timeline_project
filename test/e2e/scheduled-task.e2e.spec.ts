@@ -55,7 +55,9 @@ test("a scheduled task is created on the form, listed, run now, edited and delet
   await expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByRole("link", { name })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   await expect(page.getByRole("link", { name })).toHaveCount(0);
-  // A lista de tarefas leva as agendadas: o atalho do cabeçalho abre a lista delas.
+  // A lista de tarefas nao leva as agendadas: o atalho esta em Execucoes, que abre a lista delas.
+  await expect(page.getByRole("link", { name: "Tarefas agendadas" })).toHaveCount(0);
+  await page.goto(webUrl(`/${owner.id}/execucoes`));
   await page.getByRole("link", { name: "Tarefas agendadas" }).click();
   await expect(page).toHaveURL(listUrl);
 

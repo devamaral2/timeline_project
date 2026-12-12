@@ -44,9 +44,10 @@ test("the chat creates a conversation and Ver conversa opens its summary page, w
   await expect(log.getByText("Planeje minha semana de estudos")).toBeVisible();
   await expect(log.getByText(AGENT_DEFAULT_ANSWER)).toBeVisible();
 
-  // E a conversa esta na lista de tarefas, na gaveta das finalizadas (a conversa nasce revisada).
+  // A conversa nao e linha da lista de tarefas: ela esta no historico de Execucoes, e o detalhe da execucao leva a ela.
   await page.goto(webUrl(`/${owner.id}/tarefas`));
-  await page.getByRole("button", { name: /^Finalizadas/ }).click();
-  // (o usuario deste arquivo tem a conversa do cenario anterior, que falhou, com o mesmo titulo: o link e o desta conversa)
-  await expect(page.locator(`a[href$="/conversas/${conversationId}"]`)).toBeVisible();
+  await expect(page.locator(`a[href$="/conversas/${conversationId}"]`)).toHaveCount(0);
+  await page.goto(webUrl(`/${owner.id}/execucoes`));
+  await page.getByRole("link", { name: /Planeje minha semana de estudos/ }).first().click();
+  await expect(page.getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", `/${owner.id}/conversas/${conversationId}`);
 });
