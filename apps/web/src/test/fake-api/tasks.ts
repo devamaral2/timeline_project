@@ -365,6 +365,14 @@ export function taskCardsOfProject(store: FakeStore, projectId: string): TaskCar
     .map(toCard);
 }
 
+/** Os cartões das tarefas que uma execução de agente criou, da mais nova para a mais antiga. */
+export function taskCardsCreatedByRun(store: FakeStore, runId: string): TaskCardDto[] {
+  return [...table(store).values()]
+    .filter((task) => task.createdByRunId === runId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(toCard);
+}
+
 export const tasksArea: FakeArea = {
   name: "tarefas",
   routes: [
