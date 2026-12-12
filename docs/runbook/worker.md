@@ -67,7 +67,7 @@ context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHED
    waits and runs once after it ends.
 
 The `scheduled-run` handler runs the instruction with the general agent profile (domain capability, web access and the
-research sub-agent; no MCP, no Hermes, no tool that creates or edits scheduled tasks). It acts on the account of the task's
+research sub-agent; no MCP, no tool that creates or edits scheduled tasks). It acts on the account of the task's
 user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
 run with no instruction or no configured model fails at once and is not retried. The old API sweep and the `app.db` rows
 of `cron` tasks still exist until the cutover removes them.

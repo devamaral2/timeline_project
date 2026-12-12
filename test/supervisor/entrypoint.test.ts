@@ -56,7 +56,6 @@ const processEnv = (extra: Record<string, string> = {}): Record<string, string |
   OPENROUTER_API_KEY: "",
   ANTHROPIC_API_KEY: "",
   OPENAI_API_KEY: "",
-  HERMES_API_KEY: "",
   JEV_API_KEY: "",
   MCP_TOKEN: "",
   WORKER_AGENTS_POLL_MS: "50",

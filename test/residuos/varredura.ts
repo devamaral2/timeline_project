@@ -64,10 +64,6 @@ export const ARQUIVOS_COM_OUTRO_EVENTO: { motivo: string; arquivo: RegExp }[] = 
     arquivo: /^apps\/auth\/src\/(audit\/|common\/logger\.ts$|features\/login-with-password\/postgres-login\.repository\.ts$|auth-core\/persistence\/postgres-session\.repository\.ts$|cleanup\/cleanup-auth-data\.ts$|testing\/(create-test-app|in-memory-audit-log)\.ts$)/,
   },
   {
-    motivo: "eventos do stream de execucao do Hermes (`GET /v1/runs/{id}/events`): protocolo do Hermes, nao a entidade",
-    arquivo: /^apps\/api\/src\/infrastructure\/hermes\/(hermes-trace|hermes\.client)[\w.-]*\.ts$/,
-  },
-  {
     motivo: "licencas das fontes (texto em ingles: \"IN NO EVENT SHALL\")",
     arquivo: /^apps\/web\/src\/fonts\//,
   },
@@ -151,7 +147,7 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     palavras: /^(Event|CustomEvent)$/,
   },
   {
-    motivo: "eventos de protocolos externos e da plataforma: campo `event` do stream do Hermes (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName` da resposta de um hook do Claude Code",
+    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName` da resposta de um hook do Claude Code",
     linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']/,
     palavras: /^(event|events|Events|hookEventName)$/,
   },

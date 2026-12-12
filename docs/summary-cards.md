@@ -26,12 +26,11 @@ Nada novo é guardado: as fichas são uma leitura do texto. Quem escreve é o ag
   Todo caminho que "guarda um vídeo" vira esse pedido: a extensão e o "Adicionar vídeo"; o link sozinho
   no chat; a página de um vídeo mandada a `POST /api/tasks/daily-reading`; e um artefato novo que é só o
   link de um vídeo (`youtube_transcript` sem trechos marcados, ou `text` com o link e no máximo uma linha
-  em volta), venha da API, do Hermes pelo MCP ou do agente do chat. A regra é `youtubeSaveOf`
+  em volta), venha da API, de um agente pelo MCP ou do agente do chat. A regra é `youtubeSaveOf`
   (`apps/api/src/api-core/transcription/youtube-save.ts`). Enquanto a transcrição não chega, o documento
   diz "Transcrição na fila" (ou "cancelada", "indisponível") e segue como nota.
-- **Notícias, resumo de e-mail e resumo do WhatsApp**: quem escreve é o Hermes. O MCP recusa o texto sem
-  títulos `##` (`assertCardBody`, `apps/mcp/src/tools.ts`), e o skill `personal-tasks-and-timeline` traz o
-  formato. A edição por IA (`artifact-edit.md`) mantém a estrutura.
+- **Notícias, resumo de e-mail e resumo do WhatsApp**: quem escreve é um agente. O MCP recusa o texto sem
+  títulos `##` (`assertCardBody`, `apps/mcp/src/tools.ts`), e o formato das fichas é o descrito neste documento. A edição por IA (`artifact-edit.md`) mantém a estrutura.
 
 ## Formato
 
@@ -93,7 +92,7 @@ contato ou o grupo, e o último parágrafo só de links vira os botões do pé �
 ao chat com `https://wa.me/<número>`, que abre o app no telefone e o WhatsApp Web no computador. As
 mensagens mais importantes viram o corpo da ficha, com `Prazo:` quando alguma delas vence.
 
-Quem escreve é o Hermes, por iniciativa dele: ele lê as conversas no WhatsApp e chama
+Quem escreve é um agente, por iniciativa dele: ele lê as conversas no WhatsApp e chama
 `save_whatsapp_summary` pelo MCP. O resumo não nasce solto: entra na "Leitura diária" do dia como
 artefato `whatsapp_summary`, e a leitura volta para a fazer (a porta é a mesma das páginas lidas). Ele
 tem um por dia; salvar de novo atualiza o mesmo.
