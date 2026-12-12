@@ -510,10 +510,9 @@ API_SERVICE_URL=http://api.braid.svc.cluster.local:3001
 BACKEND_URL=http://api.braid.svc.cluster.local:3001
 ```
 
-Se a aplicação usar IA, configure também `OPENROUTER_API_KEY`,
-`OPENROUTER_MODEL` e `OPENROUTER_AGENT_MODEL`. Sem essas chaves, os
-recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende
-delas.
+Se a aplicação usar IA, configure também `OPENROUTER_API_KEY`. Sem essa chave,
+os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende
+dela.
 
 ## 9. Criar namespaces e Secrets
 
@@ -601,8 +600,7 @@ kubectl -n observability get secrets
 A chave PEM é extraída pelo `jq` com quebras de linha reais. Isso evita copiar
 aspas de um `.env` para dentro da chave. A API aceita esse formato.
 
-Se optou por IA, adicione `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` e
-`OPENROUTER_AGENT_MODEL` ao scope `api-runtime` do Environment de produção no
+Se optou por IA, adicione `OPENROUTER_API_KEY` ao scope `api-runtime` do Environment de produção no
 1Password. Não use mais um patch de Secret Kubernetes: o loader da API resolve
 essas variáveis no boot.
 
@@ -714,13 +712,11 @@ isso pode apagar o banco.
 
 ## 11. Fila de jobs de IA: nada a subir
 
-Os jobs de IA da API ficam na tabela `jobs` do banco da API, um arquivo SQLite
-no volume `api-data` do pod ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md)),
-criada pelas migrations que a API aplica ao subir. O worker roda dentro do próprio pod da API e lê essa
-tabela; não há broker, Service, Secret nem variável obrigatória para a fila. Os
-ajustes opcionais (`AI_JOBS_CONCURRENCY`, `AI_JOBS_LEASE_MS`,
-`AI_JOBS_MAX_ATTEMPTS`, `AI_JOBS_POLL_MS`) e as consultas de diagnóstico estão
-no [runbook da fila](./ai-jobs.md).
+As execuções de IA ficam no `agents.db`, um arquivo SQLite no volume `api-data`
+do pod ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md)), criado pelas
+migrations que o entrypoint aplica ao subir. O worker roda dentro do próprio pod
+da API e lê esse banco; não há broker, Service, Secret nem variável obrigatória
+para a fila. O runbook das execuções é [agent-runs.md](./agent-runs.md).
 
 Se esta VPS já recebeu uma versão anterior deste roteiro, ela ainda tem o
 broker que a API deixou de usar: um StatefulSet com o volume dele, um Service,

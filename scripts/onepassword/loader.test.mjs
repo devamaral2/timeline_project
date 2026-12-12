@@ -204,8 +204,6 @@ test("defines minimal production scopes without requiring mobile or test variabl
     "AUTH_SERVICE_URL",
     "AUTH_INTERNAL_SERVICE_KEY",
   ]);
-  // A fila de jobs de IA e uma tabela do SQLite da API: so ajustes opcionais, nenhum broker.
-  assert.ok(scopeKeys("api-runtime").optional.includes("AI_JOBS_POLL_MS"));
   assert.ok(scopeKeys("auth-runtime").required.includes("AUTH_KEY_ENCRYPTION_KEY"));
   // O auth guarda tudo num arquivo SQLite (ADR 0025): a URL do Postgres nao e mais segredo de execucao.
   assert.ok(!scopeKeys("auth-runtime").required.includes("AUTH_DATABASE_URL"));

@@ -11,11 +11,6 @@ const INITIAL_VALUES = {
   API_SERVICE_URL: "http://127.0.0.1:3001",
   AUTH_SERVICE_URL: "http://127.0.0.1:3002",
   WEB_PORT: "3000",
-  // Valores padrão dos jobs de IA; sobrescrevíveis pelo Environment ou .env.local.
-  AI_JOBS_CONCURRENCY: "8",
-  AI_JOBS_LEASE_MS: "60000",
-  AI_JOBS_MAX_ATTEMPTS: "4",
-  AI_JOBS_POLL_MS: "500",
   // Rota do Hermes (ADR 004): desligada, e o Hermes local no loopback.
   AI_AUTOMATION: "off",
   HERMES_URL: "http://127.0.0.1:8642",
@@ -38,13 +33,11 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
 ]);
 const SCOPES = Object.freeze({
   "api-runtime": {
-    // A fila de jobs de IA e a tabela `jobs` do proprio banco (ADR 0013): nao
-    // ha broker nem prefixo de fila para configurar. O banco e um arquivo SQLite
+    // O banco e um arquivo SQLite
     // no volume do pod (API_DATABASE_PATH, no manifesto), sem segredo (ADR 0024).
     required: ["AUTH_SERVICE_URL", "AUTH_INTERNAL_SERVICE_KEY"],
     optional: [
       "OPENROUTER_API_KEY",
-      "OPENROUTER_MODEL",
       "AI_AUTOMATION",
       "HERMES_URL",
       "HERMES_API_KEY",
@@ -57,10 +50,6 @@ const SCOPES = Object.freeze({
       "MCP_URL",
       "MCP_TOKEN",
       "MCP_OWNER_USER_ID",
-      "AI_JOBS_CONCURRENCY",
-      "AI_JOBS_LEASE_MS",
-      "AI_JOBS_MAX_ATTEMPTS",
-      "AI_JOBS_POLL_MS",
     ],
   },
   "auth-runtime": {
@@ -151,10 +140,6 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   "API_SERVICE_URL",
   "AUTH_INTERNAL_SERVICE_KEY",
   "COMPOSE_PROJECT_NAME",
-  "AI_JOBS_CONCURRENCY",
-  "AI_JOBS_LEASE_MS",
-  "AI_JOBS_MAX_ATTEMPTS",
-  "AI_JOBS_POLL_MS",
 ]);
 
 function error(message) {
