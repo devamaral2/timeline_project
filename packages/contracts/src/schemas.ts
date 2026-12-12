@@ -406,7 +406,11 @@ export const taskSchema = z.object({
   subtaskIds: z.array(z.string()),
 }).strict();
 
-/** `GET /api/requests/scheduled/:taskId` (`ScheduledTaskDto`). */
+/**
+ * `GET /api/requests/scheduled/:taskId` (`ScheduledTaskDto`). `actor: "agent"` e `kind: "cron"` ficam como constantes de
+ * compatibilidade do fio: web e Android decodificam estes campos (a marca do tipo e o rotulo da linha) e a tarefa agendada
+ * continua sendo uma tarefa do agente; nao dizem mais nada de `app.db`, onde `actor` deixou de existir (0020).
+ */
 export const scheduledTaskStatusSchema = z.enum(["preparing", "queued", "running", "completed", "failed"]);
 export const scheduledRunStatusSchema = z.enum(["queued", "running", "completed", "failed", "cancelled", "interrupted"]);
 export const scheduledTaskSchema = z.object({

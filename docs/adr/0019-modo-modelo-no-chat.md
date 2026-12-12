@@ -1,11 +1,13 @@
 ---
-status: accepted
+status: parcialmente substituída
 date: 2026-11-19
 ---
 
 # O modo modelo no chat
 
 > Parcialmente substituída pela [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md): o modo modelo roda no worker, sobre o pi; o seletor, o catálogo, a restrição ao dono e os comandos seguem. Saem o `ModelAgent` com três SDKs, a conexão da API com o MCP por turno e a NetworkPolicy do item 10 ([ADR 0044](./0044-o-hermes-sai-do-repositorio.md)).
+>
+> Substituída por: [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md) nos itens 5, 6, 8 e 9 (o loop, o MCP por turno, o histórico e a repetição agora são do worker sobre o pi) e [ADR 0044](./0044-o-hermes-sai-do-repositorio.md) no item 10 (a NetworkPolicy). Seguem em vigor os itens 1 a 4 e o 7: o modo, o seletor, a rota de opções, o catálogo de modelos e a restrição ao dono; por isso a ADR é só parcialmente substituída.
 
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): a assinatura pelo Claude Agent SDK,
 > rejeitada aqui, entra como o provedor `claude_code`, só na máquina do dono e em desenvolvimento.

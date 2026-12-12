@@ -80,7 +80,7 @@ export interface ScheduledRunDto {
 /**
  * `GET /api/requests/scheduled/:taskId`: a tarefa agendada com o agendamento, o proximo instante e o historico. A
  * tarefa agendada nao e uma tarefa de `app.db` (ela mora no `agents.db`, ADR 0036): o fio guarda o desenho que os
- * clientes ja leem (`actor: "agent"`, `kind: "cron"`), por isso nao e um `TaskCardDto`.
+ * clientes ja leem (`actor: "agent"`, `kind: "cron"`, constantes de compatibilidade do fio), por isso nao e um `TaskCardDto`.
  */
 export interface ScheduledTaskDto {
   id: string;

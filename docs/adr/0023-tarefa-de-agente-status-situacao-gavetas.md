@@ -1,11 +1,13 @@
 ---
-status: accepted
+status: substituída
 date: 2026-11-27
 ---
 
 # Tarefa de agente: status próprios, situação, gavetas e gaveta de execução
 
-> Parcialmente substituída pela [ADR 0042](./0042-conversa-turnos-e-escolha-de-revisao-no-agents-db.md): os onze status de agente, a situação como campo da tarefa, a linha da tarefa de agente e as gavetas que contavam tarefas de agente não existem mais; a execução tem cinco status e uma fase, e a escolha de revisão é metadado da conversa. Os tipos de tarefa de agente são histórico: a migration 0020 do `app.db` apaga as linhas.
+> Substituída pela [ADR 0042](./0042-conversa-turnos-e-escolha-de-revisao-no-agents-db.md): os onze status de agente, a situação como campo da tarefa, a linha da tarefa de agente e as gavetas que contavam tarefas de agente não existem mais; a execução tem cinco status e uma fase, e a escolha de revisão é metadado da conversa. A gaveta de execução voltou, lendo conversas (ADR 0042, item 8). Os tipos de tarefa de agente são histórico: a migration 0020 do `app.db` apaga as linhas.
+>
+> Substituída por: [ADR 0042](./0042-conversa-turnos-e-escolha-de-revisao-no-agents-db.md) (status, situação, gavetas) e [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md) (a execução como unidade).
 
 > Emendada pela [ADR 0026](./0026-tarefa-de-chat.md): o status final que não volta a ficar aberto tem a exceção da tarefa
 > `chat`, que reabre para o turno seguinte (`CHAT_REOPENABLE_AGENT_STATUSES`).
