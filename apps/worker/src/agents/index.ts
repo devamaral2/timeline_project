@@ -65,6 +65,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     workouts: new SqliteWorkoutCatalog(options.appDatabase),
     transcriptions: new SqliteTranscriptionRequestPlanner({ db: options.appDatabase, taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
+    places: createPlaceResolver({ search: photonPlaceSearch() }),
   });
   if (!options.agent?.provider || !options.agent.model) {
     options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");
