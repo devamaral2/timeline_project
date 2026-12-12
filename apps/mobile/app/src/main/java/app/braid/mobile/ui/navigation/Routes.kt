@@ -2,6 +2,8 @@ package app.braid.mobile.ui.navigation
 
 import app.braid.mobile.domain.execution.ExecutionRun
 import app.braid.mobile.domain.execution.ExecutionTarget
+import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.TaskKind
 import kotlinx.serialization.Serializable
 
 /** Rotas tipadas do Navigation Compose; cada ticket de tela acrescenta as suas aqui. */
@@ -89,3 +91,9 @@ fun executionRunRoute(run: ExecutionRun): Any =
         ExecutionTarget.Conversation -> ConversationRoute(run.id)
         ExecutionTarget.Task -> TaskDetailRoute(run.id)
     }
+
+/**
+ * Aonde a linha da lista de Tarefas leva: a conversa (tipo `chat`) abre o resumo dela pelo id ([ConversationRoute]); as demais
+ * linhas, o detalhe da tarefa.
+ */
+fun taskCardRoute(card: TaskCard): Any = if (card.kind == TaskKind.Chat) ConversationRoute(card.id) else TaskDetailRoute(card.id)

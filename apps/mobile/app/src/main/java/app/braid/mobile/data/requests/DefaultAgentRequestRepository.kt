@@ -15,6 +15,7 @@ import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestCancelRefusedException
 import app.braid.mobile.domain.request.RequestNotFoundException
 import app.braid.mobile.domain.request.RequestStarted
+import app.braid.mobile.domain.task.TaskSituation
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -44,6 +45,13 @@ class DefaultAgentRequestRepository
             }
 
         override suspend fun list(limit: Int): List<AgentRequest> = api.list(limit).map { it.toDomain() }
+
+        override suspend fun setReviewChoice(
+            id: String,
+            choice: TaskSituation,
+        ) {
+            api.setReviewChoice(id, ReviewChoiceBody(choice.code))
+        }
 
         override suspend fun start(
             userId: String,

@@ -2,6 +2,7 @@ package app.braid.mobile.ui.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.execution.EXECUTION_REQUEST_LIMIT
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.executor.ViewModeRepository
 import app.braid.mobile.domain.filters.FacetSelection
@@ -11,12 +12,16 @@ import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.filterByFacets
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
+import app.braid.mobile.domain.reminder.attempt
+import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.AgentRequestRepository
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDrawer
 import app.braid.mobile.domain.task.TaskDrawerKey
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
@@ -28,11 +33,14 @@ import app.braid.mobile.domain.task.listedCards
 import app.braid.mobile.domain.task.nestSubtasks
 import app.braid.mobile.domain.task.oneRowPerSeries
 import app.braid.mobile.domain.task.statusPatch
+import app.braid.mobile.domain.task.withConversations
 import app.braid.mobile.domain.task.taskFacetDefs
 import app.braid.mobile.domain.time.AppClock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -125,6 +133,7 @@ class TasksViewModel
     @Inject
     constructor(
         private val tasks: TaskRepository,
+        private val requests: AgentRequestRepository,
         private val modes: ViewModeRepository,
         private val clock: AppClock,
     ) : ViewModel() {
@@ -137,6 +146,9 @@ class TasksViewModel
         private val busyPolling = PollingLoop(viewModelScope)
         private val idlePolling = PollingLoop(viewModelScope, SCHEDULED_IDLE_POLL_MS)
         private var visible = false
+
+        /** A última leitura boa da lista de pedidos: a que falha numa batida não apaga as conversas que a tela já mostra. */
+        private var conversations: List<AgentRequest> = emptyList()
 
         init {
             // A escolha guardada chega antes da primeira leitura; trocá-la depois relê a lista com o novo executor.
@@ -258,7 +270,8 @@ class TasksViewModel
             showSituation(card.id, situation)
             viewModelScope.launch {
                 try {
-                    tasks.setSituation(card.id, situation)
+                    // A conversa não é tarefa: a situação dela se grava pela escolha da conversa, como no chat e no resumo.
+                    if (card.kind == TaskKind.Chat) requests.setReviewChoice(card.id, situation) else tasks.setSituation(card.id, situation)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
@@ -314,7 +327,19 @@ class TasksViewModel
             val request = ++latestRequest
             val current = mutableState.value
             try {
-                val list = tasks.tracked(current.query, current.viewMode.actor)
+                val list =
+                    coroutineScope {
+                        // As conversas não são tarefa: vêm da lista de pedidos, que não falha a tela (só some a leitura nova).
+                        val fromRequests =
+                            if (current.viewMode.actor == TaskActor.Human) {
+                                null
+                            } else {
+                                async { attempt { requests.list(EXECUTION_REQUEST_LIMIT) } }
+                            }
+                        val tracked = tasks.tracked(current.query, current.viewMode.actor)
+                        fromRequests?.await()?.let { conversations = it }
+                        if (fromRequests == null) tracked else withConversations(tracked, conversations, current.query)
+                    }
                 if (request != latestRequest) return
                 mutableState.update {
                     it.copy(

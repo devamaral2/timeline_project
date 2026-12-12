@@ -278,6 +278,15 @@ interface AgentRequestRepository {
      */
     suspend fun list(limit: Int): List<AgentRequest>
 
+    /**
+     * Grava a escolha da conversa (`PUT /api/requests/{id}/skip-review`): Revisada, Guardada ou os dois desligados. Com o turno
+     * terminado a situação muda no servidor na hora; quem chama já mostrou isso e desfaz se a chamada falhar.
+     */
+    suspend fun setReviewChoice(
+        id: String,
+        choice: TaskSituation,
+    )
+
     /** Cancela o que o agente não terminou e devolve o pedido. O 409 sobe como [RequestCancelRefusedException]: [FoodRequestCancelException] (alimento), [LocalChatCancelException] (chat local) ou o genérico. */
     suspend fun cancel(id: String): AgentRequest
 }

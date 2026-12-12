@@ -3,7 +3,7 @@
  * saídas das funções do web que a tela usa (`oneRowPerSeries`, `showsSeriesRule`,
  * `recurrenceRuleLabel`, `cardWhenLabel` com a regra no lugar do horário) e a gaveta de subtarefas (`nestSubtasks`, ticket 08).
  */
-import { taskCardSchema } from "../../../packages/contracts/src/schemas";
+import { requestSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
 import { cardIsOverdue, cardWhenLabel, recurrenceRuleLabel } from "../../../apps/web/src/lib/tasks/card-text";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "../../../apps/web/src/lib/tasks/task-groups";
@@ -153,6 +153,40 @@ function nestingOf(input: ReturnType<typeof card>[]) {
   };
 }
 
+/** Uma conversa da lista `GET /api/requests` (S31c, spec 346): as do `agents.db` já não são tarefa, e a lista de Tarefas as lê daqui. */
+function conversation(input: Record<string, unknown> & { id: string; title: string }) {
+  return requestSchema.parse({
+    kind: "chat",
+    route: "steps",
+    status: "completed",
+    project: PERSONAL_PROJECT,
+    createdAt: "2026-09-14T14:00:00.000Z",
+    updatedAt: "2026-09-14T14:10:00.000Z",
+    steps: [],
+    entities: [],
+    ...input,
+  });
+}
+
+/**
+ * A lista de pedidos com as conversas que a lista de Tarefas mostra: uma só do `agents.db` para revisar, a local já revisada, uma
+ * guardada que também é cartão de `tracked`, uma ainda em andamento e um pedido avulso (que a lista de tarefas não lê daqui).
+ */
+const requestsWithConversations = [
+  conversation({ id: "conv-review", title: "Conversa só no agents.db", situation: "to_review", createdAt: "2026-09-14T14:20:00.000Z" }),
+  conversation({ id: "conv-local", title: "No Claude Code", route: "local", situation: "reviewed", createdAt: "2026-09-14T14:15:00.000Z" }),
+  conversation({ id: "conv-both", title: "Conversa nas duas fontes", situation: "bookmarked", createdAt: "2026-09-14T14:12:00.000Z" }),
+  conversation({ id: "conv-running", title: "Conversa rodando", status: "running", situation: undefined, createdAt: "2026-09-14T14:30:00.000Z" }),
+  conversation({ id: "req-plain", title: "Buscar passagens", kind: "request", situation: "to_review", createdAt: "2026-09-14T14:05:00.000Z" }),
+];
+
+/** O que `tracked` devolve junto: o cartão antigo de `conv-both` (o pedido vence), um cartão de chat que nenhum pedido da lista confirma e uma tarefa de pessoa. */
+const trackedWithChats = [
+  card({ id: "conv-both", name: "Cartão antigo da mesma conversa", actor: "agent", kind: "chat", status: "completed", situation: "reviewed", startedAt: "2026-09-14T14:12:00.000Z" }),
+  card({ id: "chat-card-only", name: "Conversa antiga só com cartão", actor: "agent", kind: "chat", status: "completed", situation: "to_review", startedAt: "2026-09-01T10:00:00.000Z" }),
+  card({ id: "human-1", name: "Revisar contrato", actor: "human", kind: "common", status: "todo", startedAt: "2026-09-14T16:00:00.000Z" }),
+];
+
 export function taskListFixtures(): Record<string, unknown> {
   const rows = oneRowPerSeries(cards);
   return {
@@ -160,6 +194,8 @@ export function taskListFixtures(): Record<string, unknown> {
     /** A resposta do servidor à busca por "contrato" (`q`): só a tarefa que casa. */
     "task-list-contrato": cards.filter((item) => item.id === "task-2"),
     "task-list-empty": [],
+    "task-list-requests-conversations": requestsWithConversations,
+    "task-list-tracked-with-chats": trackedWithChats,
     "task-list-human": cards.filter((item) => item.actor === "human"),
     "task-list-agents": cards.filter((item) => item.actor === "agent"),
     /** A lista depois que os três pedidos abertos do agente terminaram. */

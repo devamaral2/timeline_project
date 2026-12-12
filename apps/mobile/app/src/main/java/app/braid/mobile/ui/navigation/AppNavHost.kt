@@ -365,6 +365,8 @@ fun AppNavHost(
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                        // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
+                        onOpenCard = { navController.navigate(taskCardRoute(it)) },
                     )
                 }
                 composable<DocumentsRoute> { DocumentsScreen(onOpenDocument = { navController.navigate(DocumentDetailRoute(it)) }) }

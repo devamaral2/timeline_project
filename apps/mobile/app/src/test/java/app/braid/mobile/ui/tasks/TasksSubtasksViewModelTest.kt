@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.tasks
 
+import app.braid.mobile.data.requests.DefaultAgentRequestRepository
+import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.tasks.DefaultTaskRepository
 import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.executor.ViewMode
@@ -77,6 +79,7 @@ class TasksSubtasksViewModelTest {
     private fun newViewModel(): TasksViewModel =
         TasksViewModel(
             DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
+            DefaultAgentRequestRepository(graph.apis.create(RequestsApi::class.java)),
             viewModes.repository,
             AppClock { now },
         ).also(created::add)
