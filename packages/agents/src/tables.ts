@@ -8,6 +8,13 @@ export type JobStatus = RunStatus;
 export const CONVERSATION_KINDS = ["chat", "local"] as const;
 export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
 
+export const THREAD_KINDS = ["chat", "local", "run", "routine"] as const;
+export type ThreadKind = (typeof THREAD_KINDS)[number];
+
+/** A decisao da pessoa sobre a thread; a thread comum nao tem nenhuma (nulo). */
+export const THREAD_SITUATIONS = ["awaiting_review", "reserved", "routines", "finished"] as const;
+export type ThreadSituation = (typeof THREAD_SITUATIONS)[number];
+
 export const agentsTable = defineTable("agents", {
   id: c.text,
   userId: c.text,
@@ -26,6 +33,7 @@ export const runsTable = defineTable("agent_runs", {
   status: c.oneOf(RUN_STATUSES),
   phase: c.text.nullable(),
   conversationId: c.text.nullable(),
+  threadId: c.text,
   externalKey: c.text.nullable(),
   payload: c.json(),
   meta: c.json<Record<string, unknown>>(),
@@ -110,6 +118,18 @@ export const schedulesTable = defineTable("agent_schedules", {
   lastRunId: c.text.nullable(),
   lastRunAt: c.timestamp.nullable(),
   meta: c.json<Record<string, unknown>>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+export const threadsTable = defineTable("agent_threads", {
+  id: c.text,
+  userId: c.text,
+  kind: c.oneOf(THREAD_KINDS),
+  title: c.text.nullable(),
+  projectId: c.text.nullable(),
+  situation: c.oneOf(THREAD_SITUATIONS).nullable(),
+  routineAgentId: c.text.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

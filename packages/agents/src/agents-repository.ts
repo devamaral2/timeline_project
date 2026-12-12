@@ -88,6 +88,11 @@ export async function deleteAgentIn(tx: Tx, id: string, userId: string, at: Date
   for (const run of open) await requestCancelIn(tx, run.id, userId, at);
   if (options.runs === "remove") {
     await tx.execute(sql`DELETE FROM agent_runs WHERE agent_id = ${id} AND status NOT IN ('queued', 'running')`);
+    // A rotina vai junto; a que ainda tem uma execucao em andamento fica ate ela acabar (o worker ainda a le).
+    await tx.execute(
+      sql`DELETE FROM agent_threads WHERE routine_agent_id = ${id} AND user_id = ${userId}
+        AND NOT EXISTS (SELECT 1 FROM agent_runs WHERE thread_id = agent_threads.id)`,
+    );
   }
   await tx.execute(sql`DELETE FROM agents WHERE id = ${id}`);
   return true;

@@ -1,6 +1,7 @@
 import { jsonMerge, rowDecoder, sql, type SqlFragment } from "@repo/sqlite";
 import type { AgentConversation } from "./records";
 import type { StoreContext } from "./store-context";
+import { insertThreadIn } from "./threads-repository";
 import { type ConversationKind, conversationsTable } from "./tables";
 
 const projection = conversationsTable.select();
@@ -61,6 +62,8 @@ export class ConversationsRepository {
           updatedAt: at,
         }),
       );
+      // A conversa e uma thread de mesmo id: o titulo e o projeto moram nas duas (a escrita de uma leva a outra, abaixo).
+      await insertThreadIn(tx, { id, userId: input.userId, kind, title: input.title ?? null, projectId: input.projectId ?? null, at });
       const conversation = await tx.get(sql`SELECT ${projection} FROM agent_conversations WHERE id = ${id}`, decoder);
       if (!conversation) throw new Error(`Conversation ${id} vanished after insert`);
       return { conversation, created: true };
@@ -104,16 +107,25 @@ export class ConversationsRepository {
       if (patch.projectId !== undefined) assignments.push(sql`project_id = ${patch.projectId}`);
       if (patch.meta !== undefined) assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), patch.meta)}`);
       await tx.execute(sql`UPDATE agent_conversations SET ${sql.join(assignments)} WHERE id = ${id} AND user_id = ${userId}`);
+      // O espelho na thread de mesmo id: o titulo e o projeto da conversa sao os da thread, e o projeto vale tambem para os turnos.
+      if (patch.title !== undefined) {
+        await tx.execute(sql`UPDATE agent_threads SET title = ${patch.title}, updated_at = ${now()} WHERE id = ${id} AND user_id = ${userId}`);
+      }
+      if (patch.projectId !== undefined) {
+        await tx.execute(sql`UPDATE agent_threads SET project_id = ${patch.projectId}, updated_at = ${now()} WHERE id = ${id} AND user_id = ${userId}`);
+        await tx.execute(sql`UPDATE agent_runs SET project_id = ${patch.projectId} WHERE thread_id = ${id} AND user_id = ${userId}`);
+      }
       return tx.get(sql`SELECT ${projection} FROM agent_conversations WHERE id = ${id} AND user_id = ${userId}`, decoder);
     });
   }
 
-  /** Apaga a conversa, e com ela os turnos (as execucoes), o log e os jobs deles. */
+  /** Apaga a conversa e a thread dela, e com elas os turnos (as execucoes), o log e os jobs deles. */
   async delete(id: string, userId: string): Promise<boolean> {
-    const result = await this.context.database.execute(
-      sql`DELETE FROM agent_conversations WHERE id = ${id} AND user_id = ${userId}`,
-    );
-    return result.rowCount > 0;
+    return this.context.database.transaction(async (tx) => {
+      const result = await tx.execute(sql`DELETE FROM agent_conversations WHERE id = ${id} AND user_id = ${userId}`);
+      await tx.execute(sql`DELETE FROM agent_threads WHERE id = ${id} AND user_id = ${userId}`);
+      return result.rowCount > 0;
+    });
   }
 }
 

@@ -1,6 +1,7 @@
 import { rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
 import { ConversationsRepository } from "./conversations-repository";
+import { ThreadsRepository } from "./threads-repository";
 import { type EnqueuedRun, type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
 import { ConversationNotFoundError } from "./errors";
 import { RunEventsRepository } from "./events-repository";
@@ -47,6 +48,8 @@ export class AgentsStore {
   readonly log: RunEventsRepository;
   readonly jobs: JobsRepository;
   readonly conversations: ConversationsRepository;
+  /** As threads: o fio de execucoes que a pessoa revisa, reserva ou finaliza (ADR 0045). */
+  readonly threads: ThreadsRepository;
   /** O log por fluxo de bytes (o das etapas do deploy), distinto do log de atualizacoes (`log`). */
   readonly runLogs: RunLogsRepository;
   /** As tarefas agendadas: o agendamento de um agente e a execucao de cada vez. */
@@ -66,6 +69,7 @@ export class AgentsStore {
     this.log = new RunEventsRepository(this.context);
     this.jobs = new JobsRepository(this.context);
     this.conversations = new ConversationsRepository(this.context);
+    this.threads = new ThreadsRepository(this.context);
     this.runLogs = new RunLogsRepository(this.context);
     this.schedules = new SchedulesRepository(this.context);
   }
@@ -105,6 +109,11 @@ export class AgentsStore {
       });
       if (enqueued.created) {
         await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
+        // Uma mensagem nova tira a thread da revisao, da reserva e da fila de finalizadas: a pessoa voltou a ela. A rotina fica.
+        await tx.execute(
+          sql`UPDATE agent_threads SET situation = NULL, updated_at = ${now()}
+            WHERE id = ${conversationId} AND user_id = ${input.userId} AND situation IN ('awaiting_review', 'reserved', 'finished')`,
+        );
       }
       return enqueued;
     });

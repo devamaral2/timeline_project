@@ -45,3 +45,11 @@ export class ConversationNotFoundError extends Error {
     this.name = "ConversationNotFoundError";
   }
 }
+
+/** A thread nao existe, ou e de outro usuario: para quem pergunta, e a mesma coisa. */
+export class ThreadNotFoundError extends Error {
+  constructor(threadId: string) {
+    super(`Thread ${threadId} not found`);
+    this.name = "ThreadNotFoundError";
+  }
+}

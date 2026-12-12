@@ -14,6 +14,10 @@ export interface EnqueueRunInput {
   projectId?: string;
   /** A conversa de que a execucao e um turno (ver `enqueueTurn`). */
   conversationId?: string;
+  /** A thread em que a execucao entra (a da mesma pessoa): sem ela, a da conversa, a da execucao de origem, a rotina ou uma nova. */
+  threadId?: string;
+  /** A execucao que causou esta (o calculo do alimento que um turno criou): a nova entra na thread dela. */
+  originRunId?: string;
   /** A identidade externa da execucao: unica por usuario e tipo; enfileirar de novo devolve a que ja existe. */
   externalKey?: string;
   /** O estado fino inicial (`awaiting_transcription`...). */
@@ -52,6 +56,8 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
     kind: input.kind,
     projectId: input.projectId,
     conversationId: input.conversationId,
+    threadId: input.threadId,
+    originRunId: input.originRunId,
     externalKey: input.externalKey,
     phase: input.phase,
     payload: input.payload,

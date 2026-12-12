@@ -1,5 +1,7 @@
 import { rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import type { AgentRun } from "./records";
+import { ThreadNotFoundError } from "./errors";
+import { insertThreadIn, titleOfRun } from "./threads-repository";
 import { runsTable, type RunStatus } from "./tables";
 
 const runDecoder = rowDecoder(runsTable.columns);
@@ -13,6 +15,10 @@ export interface NewRunRow {
   kind: string;
   projectId?: string;
   conversationId?: string;
+  /** A thread em que a execucao entra (a da mesma pessoa); vale sobre a conversa e sobre a execucao de origem. */
+  threadId?: string;
+  /** A execucao que causou esta: a nova entra na thread dela (o calculo do alimento que um turno de chat criou). */
+  originRunId?: string;
   externalKey?: string;
   status?: RunStatus;
   phase?: string;
@@ -25,16 +31,70 @@ export interface NewRunRow {
   finishedAt?: Date;
 }
 
-/** Insere a linha da execucao, na transacao de quem chama (a execucao com job e a relatada de fora compartilham). */
+interface ResolvedThread {
+  id: string;
+  projectId: string | null;
+}
+
+/**
+ * A thread da execucao que nasce, na ordem: a dada (`threadId`), a da conversa de que e turno (mesmo id), a da execucao que a
+ * causou (`originRunId`, so a da mesma pessoa), a rotina do agente (uma por tarefa agendada) e, por fim, uma thread nova com
+ * o id da propria execucao. E por aqui que toda execucao passa: ninguem cria uma execucao sem thread, e a thread nova nasce na
+ * transacao da execucao (a que o `dedupeKey` ja tinha nao deixa uma thread vazia para tras).
+ */
+async function resolveThread(tx: SqlExecutor, row: NewRunRow): Promise<ResolvedThread> {
+  const owned = (id: string) =>
+    tx.get<{ id: string; projectId: string | null }>(
+      sql`SELECT id, project_id AS "projectId" FROM agent_threads WHERE id = ${id} AND user_id = ${row.userId}`,
+    );
+  if (row.threadId !== undefined) {
+    const found = await owned(row.threadId);
+    if (!found) throw new ThreadNotFoundError(row.threadId);
+    return found;
+  }
+  if (row.conversationId !== undefined) {
+    const found = await owned(row.conversationId);
+    if (found) return found;
+  }
+  if (row.originRunId !== undefined) {
+    const origin = await tx.get<{ threadId: string }>(
+      sql`SELECT thread_id AS "threadId" FROM agent_runs WHERE id = ${row.originRunId} AND user_id = ${row.userId}`,
+    );
+    const found = origin ? await owned(origin.threadId) : undefined;
+    if (found) return found;
+  }
+  if (row.agentId !== undefined) {
+    const routine = await tx.get<{ id: string; projectId: string | null }>(
+      sql`SELECT id, project_id AS "projectId" FROM agent_threads WHERE user_id = ${row.userId} AND routine_agent_id = ${row.agentId}`,
+    );
+    if (routine) return routine;
+  }
+  await insertThreadIn(tx, {
+    id: row.id,
+    userId: row.userId,
+    kind: "run",
+    title: titleOfRun(row.payload, row.meta, row.kind),
+    projectId: row.projectId ?? null,
+    at: row.at,
+  });
+  return { id: row.id, projectId: row.projectId ?? null };
+}
+
+/**
+ * Insere a linha da execucao, na transacao de quem chama (a execucao com job e a relatada de fora compartilham). O projeto
+ * dela e o dado ou o da thread; sem nenhum dos dois, fica nulo (so o store dos testes faz isso: a API manda sempre um).
+ */
 export async function insertRun(tx: SqlExecutor, row: NewRunRow): Promise<void> {
+  const thread = await resolveThread(tx, row);
   await tx.execute(
     runsTable.insert({
       id: row.id,
       userId: row.userId,
       agentId: row.agentId ?? null,
       kind: row.kind,
-      projectId: row.projectId ?? null,
+      projectId: row.projectId ?? thread.projectId,
       conversationId: row.conversationId ?? null,
+      threadId: thread.id,
       externalKey: row.externalKey ?? null,
       status: row.status,
       phase: row.phase ?? null,

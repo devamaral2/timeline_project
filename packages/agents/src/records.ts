@@ -1,6 +1,6 @@
-import type { ConversationKind, JobStatus, RunStatus } from "./tables";
+import type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation } from "./tables";
 
-export type { ConversationKind, JobStatus, RunStatus };
+export type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation };
 
 export interface Agent {
   id: string;
@@ -24,6 +24,8 @@ export interface AgentRun {
   phase: string | null;
   /** A conversa a que a execucao e um turno, ou nulo. */
   conversationId: string | null;
+  /** A thread a que a execucao pertence: sempre uma (a conversa do turno, a rotina, a que a causou ou a propria). */
+  threadId: string;
   /** A identidade que quem relata de fora escolheu: unica por usuario e tipo. */
   externalKey: string | null;
   /** A entrada da execucao: livre. */
@@ -123,4 +125,31 @@ export interface AgentSchedule {
   meta: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * A thread (ADR 0045): o fio a que toda execucao pertence. O status que ela mostra e o da ultima execucao (`ThreadSummary`),
+ * nunca uma copia. `situation` e a decisao da pessoa (nulo: a thread comum); o projeto e logico e so as linhas antigas o
+ * trazem nulo (a API resolve o padrao ao ler).
+ */
+export interface AgentThread {
+  id: string;
+  userId: string;
+  kind: ThreadKind;
+  title: string | null;
+  projectId: string | null;
+  situation: ThreadSituation | null;
+  /** O agente da rotina, quando a thread e a tarefa agendada dele. */
+  routineAgentId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** A thread com o que a lista mostra: a ultima execucao, quantas ha e o instante da ultima atividade. */
+export interface ThreadSummary {
+  thread: AgentThread;
+  lastRun: AgentRun | null;
+  runCount: number;
+  /** A atividade mais recente (a thread ou qualquer execucao dela): por ele a lista ordena. */
+  lastActivityAt: Date;
 }

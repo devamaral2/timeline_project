@@ -13,6 +13,7 @@ export interface RunListFilter {
   projectId?: string;
   agentId?: string;
   conversationId?: string;
+  threadId?: string;
   kind?: string;
   limit?: number;
   /** `desc` (o padrao): a mais nova primeiro; `asc`: na ordem em que foram criadas. */
@@ -28,6 +29,9 @@ export interface RecordRunInput {
   agentId?: string;
   projectId?: string;
   conversationId?: string;
+  /** A thread em que a execucao entra; ver `NewRunRow.threadId` e `originRunId`. */
+  threadId?: string;
+  originRunId?: string;
   /** `running` por padrao; uma execucao que so registra um fato nasce `succeeded`. */
   status?: RunStatus;
   phase?: string;
@@ -122,6 +126,7 @@ export class RunsRepository {
     if (filter.projectId !== undefined) where.push(sql`project_id = ${filter.projectId}`);
     if (filter.agentId !== undefined) where.push(sql`agent_id = ${filter.agentId}`);
     if (filter.conversationId !== undefined) where.push(sql`conversation_id = ${filter.conversationId}`);
+    if (filter.threadId !== undefined) where.push(sql`thread_id = ${filter.threadId}`);
     if (filter.kind !== undefined) where.push(sql`kind = ${filter.kind}`);
     const order = filter.order === "asc" ? sql.raw("created_at, id") : sql.raw("created_at DESC, id DESC");
     return this.context.database.all(

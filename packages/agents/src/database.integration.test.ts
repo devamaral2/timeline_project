@@ -1,13 +1,19 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openMigratedDatabase, sql } from "@repo/sqlite";
+import { type Migration, openMigratedDatabase, type SqliteDatabase, sql } from "@repo/sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentsMigrations, openAgentsDatabase, openUpToDateAgentsDatabase } from "./database";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
 
 let temp: TempAgentsDatabase | undefined;
 afterEach(() => temp?.cleanup());
+
+/** Uma execucao crua com a thread de mesmo id: depois da 0002 a execucao sem thread e recusada. */
+async function insertRawRun(database: TempAgentsDatabase["database"], id: string, userId: string, kind: string, externalKey?: string) {
+  await database.execute(sql`INSERT INTO agent_threads (id, user_id) VALUES (${id}, ${userId})`);
+  await database.execute(sql`INSERT INTO agent_runs (id, thread_id, user_id, kind, external_key) VALUES (${id}, ${id}, ${userId}, ${kind}, ${externalKey ?? null})`);
+}
 
 const columnsOf = (db: TempAgentsDatabase, table: string) =>
   (db.database.handle.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((row) => row.name);
@@ -29,6 +35,7 @@ describe("agents.db", () => {
       "agent_run_logs",
       "agent_runs",
       "agent_schedules",
+      "agent_threads",
       "agents",
     ]);
     expect(columnsOf(temp, "agents")).toContain("user_id");
@@ -41,7 +48,7 @@ describe("agents.db", () => {
   it("o log de uma execucao so cresce: a linha gravada nao muda", async () => {
     temp = openTempAgentsDatabase();
     const { database } = temp;
-    await database.execute(sql`INSERT INTO agent_runs (id, user_id, kind) VALUES ('r1', 'u1', 'agent')`);
+    await insertRawRun(database, "r1", "u1", "agent");
     await database.execute(sql`INSERT INTO agent_run_events (run_id, seq, type, payload) VALUES ('r1', 1, 'a', '{}')`);
 
     await expect(database.execute(sql`UPDATE agent_run_events SET payload = '{"x":1}' WHERE run_id = 'r1'`)).rejects.toThrow(
@@ -70,7 +77,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
       const path = join(dir, "agents.sqlite");
       const [initial, ...rest] = agentsMigrations();
       expect(initial?.name).toBe("0000_inicial.sql");
-      expect(rest.map((migration) => migration.name)).toEqual(["0001_conversas_logs_agendamentos.sql"]);
+      expect(rest.map((migration) => migration.name)).toEqual(["0001_conversas_logs_agendamentos.sql", "0002_threads.sql"]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
       await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES ('a1', 'u1', 'agenda')`);
@@ -82,11 +89,11 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
       const upgraded = openAgentsDatabase(path);
       try {
         const run = await upgraded.get<Record<string, unknown>>(sql`SELECT * FROM agent_runs WHERE id = 'r1'`);
-        expect(run).toMatchObject({ payload: '{"prompt":"oi"}', phase: null, conversation_id: null, external_key: null, meta: "{}" });
+        expect(run).toMatchObject({ payload: '{"prompt":"oi"}', phase: null, conversation_id: null, external_key: null, meta: "{}", thread_id: "r1" });
         expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_run_events`)).toEqual({ n: 1 });
         expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_jobs`)).toEqual({ n: 1 });
         const applied = (await upgraded.all<{ name: string }>(sql`SELECT name FROM schema_migrations ORDER BY name`)).map((row) => row.name);
-        expect(applied).toEqual(["0000_inicial.sql", "0001_conversas_logs_agendamentos.sql"]);
+        expect(applied).toEqual(["0000_inicial.sql", "0001_conversas_logs_agendamentos.sql", "0002_threads.sql"]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
         openUpToDateAgentsDatabase(path).close();
@@ -101,14 +108,89 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
   it("a identidade externa de uma execucao e unica por usuario e tipo, e execucoes sem chave nao colidem", async () => {
     temp = openTempAgentsDatabase();
     const { database } = temp;
-    await database.execute(sql`INSERT INTO agent_runs (id, user_id, kind, external_key) VALUES ('r1', 'u1', 'deploy', 'k')`);
+    await insertRawRun(database, "r1", "u1", "deploy", "k");
 
     await expect(
-      database.execute(sql`INSERT INTO agent_runs (id, user_id, kind, external_key) VALUES ('r2', 'u1', 'deploy', 'k')`),
+      insertRawRun(database, "r2", "u1", "deploy", "k"),
     ).rejects.toThrow(/UNIQUE/);
-    await database.execute(sql`INSERT INTO agent_runs (id, user_id, kind, external_key) VALUES ('r3', 'u2', 'deploy', 'k')`);
-    await database.execute(sql`INSERT INTO agent_runs (id, user_id, kind, external_key) VALUES ('r4', 'u1', 'voice', 'k')`);
-    await database.execute(sql`INSERT INTO agent_runs (id, user_id, kind) VALUES ('r5', 'u1', 'deploy')`);
-    await database.execute(sql`INSERT INTO agent_runs (id, user_id, kind) VALUES ('r6', 'u1', 'deploy')`);
+    await insertRawRun(database, "r3", "u2", "deploy", "k");
+    await insertRawRun(database, "r4", "u1", "voice", "k");
+    await insertRawRun(database, "r5", "u1", "deploy");
+    await insertRawRun(database, "r6", "u1", "deploy");
+  });
+});
+
+describe("a migration 0002 (threads) sobre um agents.db que ja tem a 0001", () => {
+  async function upgradeFrom0001(seed: (old: SqliteDatabase) => Promise<void>) {
+    const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
+    const path = join(dir, "agents.sqlite");
+    const [initial, second] = agentsMigrations();
+    const old = openMigratedDatabase(path, { migrations: [initial, second] as Migration[] });
+    await seed(old);
+    old.close();
+    return { upgraded: openAgentsDatabase(path), dir };
+  }
+
+  it("leva a conversa, a rotina e a execucao avulsa para a thread certa, com a escolha de revisao como situacao", async () => {
+    const { upgraded, dir } = await upgradeFrom0001(async (old) => {
+      await old.execute(sql`INSERT INTO agent_conversations (id, user_id, kind, title, project_id, meta) VALUES
+        ('c-plain', 'u1', 'chat', 'Comum', 'p1', '{"skipReview":true}'),
+        ('c-later', 'u1', 'chat', 'Depois', NULL, '{"bookmarked":true,"skipReview":false}'),
+        ('c-review', 'u1', 'chat', 'Revisar', 'p1', '{"skipReview":false}'),
+        ('c-done', 'u1', 'local', 'Feita', NULL, '{"situation":"reviewed"}'),
+        ('c-explicit', 'u1', 'chat', NULL, NULL, '{"situation":"to_review","skipReview":true}')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, user_id, kind, conversation_id) VALUES ('turn-1', 'u1', 'chat-turn', 'c-plain'), ('turn-2', 'u1', 'chat-turn', 'c-plain')`);
+      await old.execute(sql`INSERT INTO agents (id, user_id, name) VALUES ('ag1', 'u1', 'Resumo da manha'), ('ag2', 'u1', 'Outro agente')`);
+      await old.execute(sql`INSERT INTO agent_schedules (agent_id, user_id, project_id, schedule) VALUES ('ag1', 'u1', 'p2', '{}')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, user_id, kind, agent_id, project_id) VALUES ('fire-1', 'u1', 'scheduled-task', 'ag1', 'p2'), ('fire-2', 'u1', 'scheduled-task', 'ag1', 'p2')`);
+      await old.execute(sql`INSERT INTO agent_runs (id, user_id, kind, payload, project_id, meta) VALUES
+        ('voice-1', 'u1', 'voice', '{"transcript":"  criar tarefa dentista  "}', 'p1', '{"situation":"bookmarked"}'),
+        ('edit-1', 'u2', 'entity-edit', '{"text":"mudar titulo"}', NULL, '{"situation":"reviewed"}'),
+        ('deploy-1', 'u1', 'deploy', '{}', NULL, '{"title":"Deploy 12"}'),
+        ('general-1', 'u1', 'general-agent', '{"prompt":"pinte a sala"}', NULL, '{"situation":"to_review"}')`);
+    });
+    try {
+      const threads = await upgraded.all<Record<string, unknown>>(
+        sql`SELECT id, user_id, kind, title, project_id, situation, routine_agent_id FROM agent_threads ORDER BY id`,
+      );
+      expect(threads).toEqual([
+        { id: "ag1", user_id: "u1", kind: "routine", title: "Resumo da manha", project_id: "p2", situation: "routines", routine_agent_id: "ag1" },
+        { id: "c-done", user_id: "u1", kind: "local", title: "Feita", project_id: null, situation: null, routine_agent_id: null },
+        { id: "c-explicit", user_id: "u1", kind: "chat", title: null, project_id: null, situation: "awaiting_review", routine_agent_id: null },
+        { id: "c-later", user_id: "u1", kind: "chat", title: "Depois", project_id: null, situation: "reserved", routine_agent_id: null },
+        { id: "c-plain", user_id: "u1", kind: "chat", title: "Comum", project_id: "p1", situation: null, routine_agent_id: null },
+        { id: "c-review", user_id: "u1", kind: "chat", title: "Revisar", project_id: "p1", situation: "awaiting_review", routine_agent_id: null },
+        { id: "deploy-1", user_id: "u1", kind: "run", title: "Deploy 12", project_id: null, situation: null, routine_agent_id: null },
+        { id: "edit-1", user_id: "u2", kind: "run", title: "mudar titulo", project_id: null, situation: null, routine_agent_id: null },
+        { id: "general-1", user_id: "u1", kind: "run", title: "pinte a sala", project_id: null, situation: "awaiting_review", routine_agent_id: null },
+        { id: "voice-1", user_id: "u1", kind: "run", title: "criar tarefa dentista", project_id: "p1", situation: "reserved", routine_agent_id: null },
+      ]);
+      const owners = await upgraded.all<{ id: string; thread_id: string }>(sql`SELECT id, thread_id FROM agent_runs ORDER BY id`);
+      expect(Object.fromEntries(owners.map((run) => [run.id, run.thread_id]))).toEqual({
+        "turn-1": "c-plain", "turn-2": "c-plain", "fire-1": "ag1", "fire-2": "ag1",
+        "voice-1": "voice-1", "edit-1": "edit-1", "deploy-1": "deploy-1", "general-1": "general-1",
+      });
+      // Uma execucao sem thread e recusada de agora em diante, no insert e na troca.
+      await expect(upgraded.execute(sql`INSERT INTO agent_runs (id, user_id, kind) VALUES ('orphan', 'u1', 'voice')`)).rejects.toThrow(/thread_id is required/);
+      await expect(upgraded.execute(sql`UPDATE agent_runs SET thread_id = NULL WHERE id = 'voice-1'`)).rejects.toThrow(/thread_id is required/);
+      // Apagar a thread apaga as execucoes dela.
+      await upgraded.execute(sql`PRAGMA foreign_keys = ON`);
+      await upgraded.execute(sql`DELETE FROM agent_threads WHERE id = 'c-plain'`);
+      expect(await upgraded.get(sql`SELECT count(*) AS n FROM agent_runs WHERE thread_id = 'c-plain'`)).toEqual({ n: 0 });
+    } finally {
+      upgraded.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a rotina e unica por agente e usuario", async () => {
+    temp = openTempAgentsDatabase();
+    await temp.database.execute(sql`INSERT INTO agent_threads (id, user_id, kind, routine_agent_id) VALUES ('t1', 'u1', 'routine', 'ag1')`);
+    await expect(
+      temp.database.execute(sql`INSERT INTO agent_threads (id, user_id, kind, routine_agent_id) VALUES ('t2', 'u1', 'routine', 'ag1')`),
+    ).rejects.toThrow(/UNIQUE/);
+    await expect(
+      temp.database.execute(sql`INSERT INTO agent_threads (id, user_id, situation) VALUES ('t3', 'u1', 'archived')`),
+    ).rejects.toThrow(/CHECK/);
   });
 });

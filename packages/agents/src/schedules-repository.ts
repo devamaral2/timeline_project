@@ -266,6 +266,11 @@ export class SchedulesRepository {
         if (state.open) assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), { noRetryRunId: state.open.id })}`);
       }
       await tx.execute(sql`UPDATE agent_schedules SET ${sql.join(assignments)} WHERE agent_id = ${agentId}`);
+      // A rotina espelha o nome e o projeto da tarefa (a thread de mesmo id).
+      if (edit.name !== undefined) await tx.execute(sql`UPDATE agent_threads SET title = ${edit.name}, updated_at = ${at} WHERE id = ${agentId} AND user_id = ${userId}`);
+      if (typeof edit.projectId === "string") {
+        await tx.execute(sql`UPDATE agent_threads SET project_id = ${edit.projectId}, updated_at = ${at} WHERE id = ${agentId} AND user_id = ${userId}`);
+      }
       return "updated";
     });
   }
@@ -483,6 +488,12 @@ export class SchedulesRepository {
         createdAt: at,
         updatedAt: at,
       }),
+    );
+    // A tarefa agendada e a rotina: uma thread com o id do agente, onde cada disparo entra como uma execucao.
+    const agent = await tx.get(sql`SELECT name FROM agents WHERE id = ${agentId ?? ""}`, rowDecoder({ name: agentsTable.columns.name }));
+    await tx.execute(
+      sql`INSERT OR IGNORE INTO agent_threads (id, user_id, kind, title, project_id, situation, routine_agent_id, created_at, updated_at)
+        VALUES (${agentId ?? ""}, ${input.userId}, 'routine', ${agent?.name ?? null}, ${input.projectId ?? null}, 'routines', ${agentId ?? ""}, ${at}, ${at})`,
     );
     return this.require(tx, agentId ?? "");
   }
