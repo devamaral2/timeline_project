@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.taskdetail
+package app.braid.mobile.ui.agentruns
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,23 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,21 +37,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
-import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.deploy.DeployRun
-import app.braid.mobile.domain.deploy.DeployRunStatus
 import app.braid.mobile.domain.deploy.DeploySession
 import app.braid.mobile.domain.deploy.DeploySessionState
 import app.braid.mobile.domain.deploy.DeployStep
@@ -78,139 +63,64 @@ import app.braid.mobile.domain.deploy.deploySessionState
 import app.braid.mobile.domain.deploy.deployStartedLine
 import app.braid.mobile.domain.deploy.deployStepAccessibleName
 import app.braid.mobile.domain.deploy.deployStepDurationMs
-import app.braid.mobile.domain.deploy.isDeployRunning
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.timeline.formatTime
+import app.braid.mobile.ui.taskdetail.FactRow
+import app.braid.mobile.ui.taskdetail.FactText
+import app.braid.mobile.ui.taskdetail.Message
+import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.tasks.AgentStatusIcon
-import app.braid.mobile.ui.tasks.TaskKindMark
 import java.time.Instant
 
-/** O detalhe da tarefa de deploy: o andamento do pipeline, as informações, as sessões com as etapas e, se falhou, a falha. */
+/**
+ * O corpo da execução do tipo `deploy` (S29b, spec 346): o andamento do pipeline, as informações, as sessões com as etapas e, se
+ * falhou, a falha. É o miolo da tela da execução; o título, o status e o tempo são dela, que também o puxa para recarregar
+ * ([DeployRunViewModel.pull]).
+ */
 @Composable
-fun DeployTaskPage(
-    onBack: () -> Unit,
-    viewModel: DeployTaskViewModel = hiltViewModel(),
-) {
+fun DeployRunBody(viewModel: DeployRunViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val log by viewModel.log.collectAsStateWithLifecycle()
     // A releitura do instantâneo só anda com a tela à vista.
-    LifecycleResumeEffect(Unit) {
+    LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
         onPauseOrDispose { viewModel.setVisible(false) }
     }
-    DeployTaskScreen(
-        state = state,
-        log = log,
-        onBack = onBack,
+    DeployRunSections(
+        state,
+        log,
         onRetry = viewModel::retry,
-        onRefresh = viewModel::pull,
         onToggleSession = viewModel::toggleSession,
         onSelectStep = viewModel::selectStep,
     )
 }
 
 @Composable
-fun DeployTaskScreen(
-    state: DeployTaskUiState,
+internal fun DeployRunSections(
+    state: DeployRunUiState,
     log: DeployLogView?,
-    onBack: () -> Unit,
     onRetry: () -> Unit,
-    onRefresh: () -> Unit,
     onToggleSession: (String) -> Unit,
     onSelectStep: (sessionId: String, stepId: String) -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.statusBars),
-    ) {
-        TopBar(onBack = onBack, onEdit = null, onDelete = null)
-        BraidPullToRefresh(
-            refreshing = (state as? DeployTaskUiState.Content)?.refreshing == true,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            enabled = state is DeployTaskUiState.Content,
-        ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                when (state) {
-                    DeployTaskUiState.Loading -> Message(DEPLOY_LOADING_TEXT)
-                    is DeployTaskUiState.Missing -> Message(state.message, alert = true)
-                    is DeployTaskUiState.Failed -> {
-                        Message(state.message, alert = true)
-                        BraidPill(text = "Tentar de novo", onClick = onRetry)
-                    }
-                    is DeployTaskUiState.Content -> Body(state, log, onToggleSession, onSelectStep)
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        when (state) {
+            DeployRunUiState.Loading -> Message(DEPLOY_LOADING_TEXT)
+            is DeployRunUiState.Missing -> Message(state.message, alert = true)
+            is DeployRunUiState.Failed -> {
+                Message(state.message, alert = true)
+                BraidPill(text = "Tentar de novo", onClick = onRetry)
+            }
+            is DeployRunUiState.Content -> {
+                state.pullNotice?.let { Alert(it) }
+                ProgressSection(state.run, state.now)
+                InfoSection(state.run)
+                SessionsSection(state, log, onToggleSession, onSelectStep)
+                FailureSection(state.run)
             }
         }
     }
 }
-
-@Composable
-private fun Body(
-    content: DeployTaskUiState.Content,
-    log: DeployLogView?,
-    onToggleSession: (String) -> Unit,
-    onSelectStep: (sessionId: String, stepId: String) -> Unit,
-) {
-    val run = content.run
-    content.pullNotice?.let { Alert(it) }
-    Header(content)
-    ProgressSection(run, content.now)
-    InfoSection(run)
-    SessionsSection(content, log, onToggleSession, onSelectStep)
-    FailureSection(run)
-    TaskRecordSection(content.task.createdAt, content.task.updatedAt, content.now, changing = isDeployRunning(run))
-}
-
-/**
- * O topo: o código do tipo, o título serifado, a linha mono do commit e o status do agente solto à direita. Sem a
- * pílula de situação: a tarefa de deploy não tem situação (ADR 0023).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Header(content: DeployTaskUiState.Content) {
-    val facts = deployRunFacts(content.run)
-    val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TaskKindMark(content.task.card.kind, brand = true)
-        Text(
-            text = content.task.card.name,
-            color = scheme.onBackground,
-            fontFamily = BraidDisplayFont,
-            fontSize = 32.sp,
-            lineHeight = 36.sp,
-            letterSpacing = (-0.015).em,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(facts.commit, color = scheme.onBackground, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 18.sp)
-            if (facts.message.isNotEmpty()) {
-                Text(facts.message, color = scheme.onSurfaceVariant, fontFamily = BraidMonoFont, fontSize = 12.sp, lineHeight = 18.sp)
-            }
-        }
-        Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
-            Text(content.run.status.label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
-            Spacer(Modifier.width(8.dp))
-            AgentStatusIcon(status = content.run.status.taskStatus(), size = 16.dp, decorative = true)
-        }
-    }
-}
-
-private fun DeployRunStatus.taskStatus(): TaskStatus =
-    when (this) {
-        DeployRunStatus.Running -> TaskStatus.Running
-        DeployRunStatus.Completed -> TaskStatus.Completed
-        DeployRunStatus.Failed -> TaskStatus.Failed
-        DeployRunStatus.Interrupted -> TaskStatus.Interrupted
-    }
 
 /**
  * "Andamento", sem título de seção como no desenho: "N de M etapas", o tempo decorrido (mono), a barra com uma fatia
@@ -286,7 +196,7 @@ private fun sliceColor(state: DeployStepState): Pair<Color, Float> {
 
 private const val SKIPPED_SLICE_ALPHA = 0.4f
 
-/** "Informações": o commit, o disparo, o destino e se os testes do mobile rodaram. */
+/** "Informações": o commit, a mensagem dele (quando há), o disparo, o destino e se os testes do mobile rodaram. */
 @Composable
 private fun InfoSection(run: DeployRun) {
     val facts = deployRunFacts(run)
@@ -294,6 +204,7 @@ private fun InfoSection(run: DeployRun) {
         Column {
             HorizontalDivider(color = hairlineColor())
             FactRow("Commit") { MonoFact(facts.commit) }
+            if (facts.message.isNotEmpty()) FactRow("Mensagem") { FactText(facts.message) }
             FactRow("Disparo") { FactText(facts.trigger) }
             FactRow("Destino") { MonoFact(facts.destination) }
             FactRow("Testes do mobile") { FactText(facts.mobileTests) }
@@ -321,7 +232,7 @@ private fun MonoFact(text: String) {
  */
 @Composable
 private fun SessionsSection(
-    content: DeployTaskUiState.Content,
+    content: DeployRunUiState.Content,
     log: DeployLogView?,
     onToggleSession: (String) -> Unit,
     onSelectStep: (sessionId: String, stepId: String) -> Unit,

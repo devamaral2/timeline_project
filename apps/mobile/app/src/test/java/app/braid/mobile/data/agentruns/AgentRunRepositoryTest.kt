@@ -1,0 +1,94 @@
+package app.braid.mobile.data.agentruns
+
+import app.braid.mobile.domain.agentrun.AgentRunNotFoundException
+import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.support.TestBackend
+import app.braid.mobile.support.TestBackend.Companion.fixture
+import app.braid.mobile.support.TestBackend.Companion.status
+import app.braid.mobile.support.TestGraph
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Test
+
+/** As execuções de agente lidas por `GET /api/agent-runs` e `GET /api/agent-runs/{id}` (S31b, spec 346). */
+class AgentRunRepositoryTest {
+    private lateinit var backend: TestBackend
+    private lateinit var repository: DefaultAgentRunRepository
+
+    @Before
+    fun setUp() {
+        backend = TestBackend()
+        repository = DefaultAgentRunRepository(TestGraph(backend).apis.create(AgentRunsApi::class.java))
+    }
+
+    @After
+    fun tearDown() = backend.close()
+
+    @Test
+    fun `the list is read as sent, newest first, with the limit asked for`() =
+        runBlocking {
+            backend.route("GET", "/api/agent-runs", fixture("agent-runs-list"))
+
+            val runs = repository.list(limit = 50)
+
+            assertEquals(listOf("run-deploy", "run-scheduled", "run-chat", "run-queued", "run-future"), runs.map { it.id })
+            assertEquals(
+                "50",
+                backend
+                    .requestsTo("GET", "/api/agent-runs")
+                    .single()
+                    .requestUrl!!
+                    .queryParameter("limit"),
+            )
+            val scheduled = runs.first { it.id == "run-scheduled" }
+            assertEquals(AgentRunStatus.Failed, scheduled.status)
+            assertEquals("sched-1", scheduled.meta.scheduledTaskId)
+            assertEquals(2, scheduled.meta.attempt)
+            assertEquals("interrupted", scheduled.phase)
+            assertNotNull(scheduled.finishedAt)
+            assertNull(runs.first { it.id == "run-queued" }.startedAt)
+        }
+
+    @Test
+    fun `an empty list is empty`() =
+        runBlocking {
+            backend.route("GET", "/api/agent-runs", fixture("agent-runs-empty"))
+
+            assertEquals(emptyList<String>(), repository.list(limit = 50).map { it.id })
+        }
+
+    @Test
+    fun `the detail reads the run and its project`() =
+        runBlocking {
+            backend.route("GET", "/api/agent-runs/run-deploy", fixture("agent-run-deploy"))
+
+            val detail = repository.get("run-deploy")
+
+            assertEquals("run-deploy", detail.run.id)
+            assertEquals("deploy", detail.run.kind)
+            assertEquals("Deploy 09a2a33", detail.run.meta.title)
+            assertEquals("diario", detail.project?.name)
+        }
+
+    @Test
+    fun `a run without project reads with no project`() =
+        runBlocking {
+            backend.route("GET", "/api/agent-runs/run-chat", fixture("agent-run-chat"))
+
+            assertNull(repository.get("run-chat").project)
+        }
+
+    @Test
+    fun `a run that is not there, or is someone else's, is not found`() {
+        backend.route("GET", "/api/agent-runs/gone", status(404))
+        backend.route("GET", "/api/agent-runs/other", status(403))
+
+        assertThrows(AgentRunNotFoundException::class.java) { runBlocking { repository.get("gone") } }
+        assertThrows(AgentRunNotFoundException::class.java) { runBlocking { repository.get("other") } }
+    }
+}

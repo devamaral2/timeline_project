@@ -108,45 +108,15 @@ fun TaskDetailPage(
     onOpenChat: (conversationId: String) -> Unit = { _ -> },
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
-    /** "Editar" da tarefa agendada, que tem o próprio formulário. */
-    onEditScheduled: (String) -> Unit,
-    /** A tarefa agendada excluída: para a lista de tarefas. */
-    onScheduledDeleted: () -> Unit,
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (detailPageOf(state)) {
-        // A tarefa de deploy não é um pedido: o detalhe dela lê o instantâneo que o pipeline relatou, antes do ramo de agente.
-        DetailPage.Deploy -> {
-            DeployTaskPage(onBack = onBack)
-            return
-        }
-        // A tarefa agendada não é um pedido: o detalhe dela lê o agendamento e as execuções, antes do ramo de agente.
-        DetailPage.Scheduled -> {
-            ScheduledTaskPage(
-                onBack = onBack,
-                onOpenTask = onOpenTask,
-                onOpenProject = onOpenProject,
-                onEdit = onEditScheduled,
-                onDeleted = onScheduledDeleted,
-            )
-            return
-        }
         // A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê só o pedido.
         DetailPage.Conversation -> {
             ChatTaskPage(
                 onBack = onBack,
                 onOpenChat = onOpenChat,
-                onOpenProject = onOpenProject,
-            )
-            return
-        }
-        // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
-        DetailPage.Agent -> {
-            AgentTaskPage(
-                onBack = onBack,
-                onOpenTask = onOpenTask,
-                onOpenArtifact = onOpenArtifact,
                 onOpenProject = onOpenProject,
             )
             return

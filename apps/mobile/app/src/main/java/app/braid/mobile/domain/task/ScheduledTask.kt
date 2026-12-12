@@ -83,8 +83,9 @@ data class ScheduledRun(
     val finishedAt: Instant?,
 )
 
-/** A leitura da tarefa agendada: o status, o agendamento e as execuções recentes, da mais nova para a mais antiga. */
+/** A leitura da tarefa agendada: o id, o status, o agendamento e as execuções recentes, da mais nova para a mais antiga. */
 data class ScheduledTask(
+    val id: String,
     val status: TaskStatus?,
     /** `null` quando o app não entende o agendamento que a API mandou. */
     val schedule: Schedule?,
@@ -121,6 +122,9 @@ interface ScheduledTaskRepository {
     /** A tarefa agendada pelo id. Sem agendamento (404) sobe como [ScheduleNotFoundException]. */
     suspend fun scheduled(taskId: String): ScheduledTask
 
+    /** As tarefas agendadas do usuário (`GET /api/requests/scheduled`), com o agendamento e o próximo horário de cada uma. */
+    suspend fun list(): List<ScheduledTask>
+
     /**
      * "Executar agora". Com uma execução já aberta sobe [RunAlreadyOpenException]; repetir a mesma [idempotencyKey]
      * não abre outra.
@@ -128,16 +132,16 @@ interface ScheduledTaskRepository {
     suspend fun runNow(
         taskId: String,
         idempotencyKey: String,
-    )
+    ): String
 
     /**
-     * Cria a tarefa agendada. A recusa sobe como [ScheduledLimitException], [ScheduledSendPendingException],
+     * Cria a tarefa agendada e devolve o id dela (a tela abre o detalhe). A recusa sobe como [ScheduledLimitException], [ScheduledSendPendingException],
      * [ScheduledForbiddenException] ou [InvalidInputException]; a edição e a exclusão também.
      */
     suspend fun create(
         input: ScheduledTaskInput,
         idempotencyKey: String,
-    )
+    ): String
 
     /** Edita por inteiro. A tarefa que já não existe sobe como [ScheduleNotFoundException]. */
     suspend fun update(

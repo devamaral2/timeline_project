@@ -1,0 +1,28 @@
+{
+  "id": "run-scheduled",
+  "kind": "scheduled-run",
+  "status": "failed",
+  "prompt": "Resumir os e-mails da noite",
+  "projectId": null,
+  "result": null,
+  "error": "Sem resposta do modelo",
+  "createdAt": "2026-12-04T13:00:00.000Z",
+  "startedAt": "2026-12-04T13:00:05.000Z",
+  "finishedAt": "2026-12-04T13:01:05.000Z",
+  "phase": null,
+  "conversationId": null,
+  "meta": {
+    "scheduledTaskId": "sched-1",
+    "attempt": 2
+  },
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "tasks": [],
+  "artifacts": []
+}

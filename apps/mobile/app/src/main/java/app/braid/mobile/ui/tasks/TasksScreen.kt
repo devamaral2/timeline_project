@@ -52,6 +52,7 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.task.SubtaskTree
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
@@ -68,6 +69,7 @@ import app.braid.mobile.ui.shell.PublishSectionMenu
 import app.braid.mobile.ui.shell.SectionMenuModel
 import app.braid.mobile.ui.shell.SectionSearch
 import app.braid.mobile.ui.shell.sectionFacets
+import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import java.time.Instant
 
 /**
@@ -79,6 +81,10 @@ fun TasksScreen(
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit = {},
     onOpenCard: (TaskCard) -> Unit = { onOpenTask(it.id) },
+    /** O atalho "Tarefas agendadas" (S31b, spec 346): a tarefa agendada vive no `agents.db` e não é linha da lista. */
+    onOpenScheduled: () -> Unit = {},
+    /** O atalho "Execuções": a lista das execuções de agente. */
+    onOpenRuns: () -> Unit = {},
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -111,6 +117,8 @@ fun TasksScreen(
             onNewTask = onNewTask,
             onOpenTask = onOpenTask,
             onOpenCard = onOpenCard,
+            onOpenScheduled = onOpenScheduled,
+            onOpenRuns = onOpenRuns,
         )
     }
     state.statusPicker?.let { card ->
@@ -156,6 +164,8 @@ fun TasksContent(
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit = {},
     onOpenCard: (TaskCard) -> Unit = { onOpenTask(it.id) },
+    onOpenScheduled: () -> Unit = {},
+    onOpenRuns: () -> Unit = {},
 ) {
     val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     Column(
@@ -173,6 +183,13 @@ fun TasksContent(
             lineHeight = 16.sp,
             letterSpacing = 0.08.em,
         )
+        // As tarefas do agente (a agendada e as execuções) vivem fora da lista: os modos Todas e Agentes levam a elas.
+        if (state.viewMode != ViewMode.Human) {
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                UnderlinedAction("Tarefas agendadas", onClick = onOpenScheduled)
+                UnderlinedAction("Execuções", onClick = onOpenRuns)
+            }
+        }
         state.notice?.let { notice ->
             Text(
                 text = notice,

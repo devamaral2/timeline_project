@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.taskdetail
+package app.braid.mobile.ui.scheduled
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,9 +50,18 @@ import app.braid.mobile.domain.task.scheduledTaskStatusName
 import app.braid.mobile.domain.timeline.scheduleError
 import app.braid.mobile.domain.timeline.scheduleLabel
 import app.braid.mobile.ui.project.ProjectDetailLink
+import app.braid.mobile.ui.taskdetail.ClampedText
+import app.braid.mobile.ui.taskdetail.DeleteTaskDialog
+import app.braid.mobile.ui.taskdetail.DetailIcons
+import app.braid.mobile.ui.taskdetail.FactRow
+import app.braid.mobile.ui.taskdetail.FactText
+import app.braid.mobile.ui.taskdetail.Message
+import app.braid.mobile.ui.taskdetail.NoticeLine
+import app.braid.mobile.ui.taskdetail.Section
+import app.braid.mobile.ui.taskdetail.TopBar
+import app.braid.mobile.ui.taskdetail.UnderlinedAction
 import app.braid.mobile.ui.taskedit.ScheduleFields
 import app.braid.mobile.ui.tasks.AgentStatusIcon
-import app.braid.mobile.ui.tasks.TaskKindMark
 import java.time.Instant
 
 private const val DISABLED_ALPHA = 0.6f
@@ -61,11 +70,12 @@ private const val DISABLED_ALPHA = 0.6f
 @Composable
 fun ScheduledTaskPage(
     onBack: () -> Unit,
-    onOpenTask: (String) -> Unit,
+    /** Tocar numa execução abre a tela dela (`AgentRunRoute`). */
+    onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
     /** "Editar" do menu: o formulário da tarefa agendada. */
     onEdit: (String) -> Unit,
-    /** Excluída: para a lista de tarefas, porque voltar poderia cair numa execução que foi junto. */
+    /** Excluída: para a lista de tarefas agendadas, porque voltar poderia cair numa execução que foi junto. */
     onDeleted: () -> Unit,
     viewModel: ScheduledTaskViewModel = hiltViewModel(),
 ) {
@@ -83,7 +93,7 @@ fun ScheduledTaskPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onRunNow = viewModel::runNow,
-        onOpenTask = onOpenTask,
+        onOpenRun = onOpenRun,
         onOpenProject = onOpenProject,
         actions =
             ScheduledTaskActions(
@@ -95,7 +105,7 @@ fun ScheduledTaskPage(
                     (state as? ScheduledTaskUiState.Content)?.let {
                         // O formulário grava por cima: o editor aberto aqui ficaria velho.
                         viewModel.cancelScheduleEdit()
-                        onEdit(it.task.id)
+                        onEdit(it.id)
                     }
                 },
                 askDelete = viewModel::askDelete,
@@ -127,7 +137,7 @@ fun ScheduledTaskScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onRunNow: () -> Unit,
-    onOpenTask: (String) -> Unit,
+    onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
     actions: ScheduledTaskActions,
 ) {
@@ -159,13 +169,13 @@ fun ScheduledTaskScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 when (state) {
-                    ScheduledTaskUiState.Loading -> Message("Carregando tarefa…")
-                    ScheduledTaskUiState.Missing -> Message("Tarefa não encontrada.", alert = true)
+                    ScheduledTaskUiState.Loading -> Message("Carregando tarefa agendada…")
+                    ScheduledTaskUiState.Missing -> Message("Tarefa agendada não encontrada.", alert = true)
                     ScheduledTaskUiState.Failed -> {
-                        Message("Não foi possível carregar a tarefa. Tente novamente.", alert = true)
+                        Message("Não foi possível carregar a tarefa agendada. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is ScheduledTaskUiState.Content -> Body(state, onRunNow, onOpenTask, onOpenProject, actions)
+                    is ScheduledTaskUiState.Content -> Body(state, onRunNow, onOpenRun, onOpenProject, actions)
                 }
             }
         }
@@ -187,11 +197,10 @@ fun ScheduledTaskScreen(
 private fun Body(
     content: ScheduledTaskUiState.Content,
     onRunNow: () -> Unit,
-    onOpenTask: (String) -> Unit,
+    onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
     actions: ScheduledTaskActions,
 ) {
-    val task = content.task
     Header(content)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RunNowButton(busy = content.busy, onClick = onRunNow)
@@ -200,8 +209,6 @@ private fun Body(
     content.pullNotice?.let { NoticeLine(it) }
     content.outdatedNotice?.let { NoticeLine(it) }
     ScheduleSection(content, actions)
-    if (content.problem == ScheduleProblem.Missing) Message(SCHEDULE_MISSING_TEXT)
-    if (content.problem == ScheduleProblem.Failed) Message(SCHEDULE_LOAD_FAILED_TEXT, alert = true)
     Section("O que executa") {
         Column {
             HorizontalDivider(color = hairlineColor())
@@ -209,14 +216,13 @@ private fun Body(
         }
         if (content.description.isNotEmpty()) ClampedText(content.description) else Message("Sem instrução.")
     }
-    if (content.showsRuns) RunsSection(content, onOpenTask)
+    RunsSection(content, onOpenRun)
     Section("Informações") {
         Column {
             HorizontalDivider(color = hairlineColor())
             FactRow("Projeto") { ProjectDetailLink(content.project, onOpenProject) }
         }
     }
-    TaskRecordSection(task.createdAt, content.updatedAt, content.now)
 }
 
 /** O topo: o código do tipo, o título e, embaixo, o estado do agendamento por extenso. */
@@ -224,7 +230,6 @@ private fun Body(
 private fun Header(content: ScheduledTaskUiState.Content) {
     val status = scheduledTaskStatusName(content.status)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TaskKindMark(content.task.card.kind, brand = true)
         Text(
             text = content.name,
             color = MaterialTheme.colorScheme.onBackground,
@@ -327,22 +332,21 @@ internal fun ScheduleFacts(
     }
 }
 
-/** "Execuções": da mais recente para a mais antiga; tocar abre o detalhe da execução. */
+/** "Execuções": da mais recente para a mais antiga; tocar abre a tela da execução. */
 @Composable
 private fun RunsSection(
     content: ScheduledTaskUiState.Content,
-    onOpenTask: (String) -> Unit,
+    onOpenRun: (String) -> Unit,
 ) {
     val runs = content.runs
-    Section("Execuções", count = if (content.loadingSchedule) null else runs.size.toString()) {
+    Section("Execuções", count = runs.size.toString()) {
         when {
-            content.loadingSchedule -> Message("Carregando execuções…")
             runs.isEmpty() -> Message("Nenhuma execução ainda.")
             else ->
                 Column {
                     runs.forEachIndexed { index, run ->
                         if (index > 0) HorizontalDivider(color = hairlineColor())
-                        RunRow(run) { onOpenTask(run.id) }
+                        RunRow(run) { onOpenRun(run.id) }
                     }
                 }
         }

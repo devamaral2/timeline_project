@@ -91,11 +91,11 @@ class ConversationDetailRoutingTest {
         }
 
     @Test
-    fun `an agent task of another kind keeps the agent detail`() =
+    fun `an agent task of another kind is not found, its screens are the run and the scheduled ones`() =
         runTest {
             backend.route("GET", "/api/tasks/task-agent", fixture("task-detail-agent"))
 
-            assertEquals(DetailPage.Agent, detailPageOf(newViewModel("task-agent").settled()))
+            assertEquals(TaskDetailUiState.Missing, newViewModel("task-agent").settled())
         }
 
     @Test

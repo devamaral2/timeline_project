@@ -1,11 +1,9 @@
-package app.braid.mobile.ui.taskdetail
+package app.braid.mobile.ui.scheduled
 
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
-import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.ScheduledTasksApi
-import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
@@ -49,7 +47,6 @@ import java.util.concurrent.atomic.AtomicInteger
 /** O detalhe da tarefa agendada pela rede: o agendamento, o histórico, "Executar agora" e a releitura a cada 3 s. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScheduledTaskViewModelTest {
-    private val taskPath = "/api/tasks/task-cron"
     private val schedulePath = "/api/requests/scheduled/task-cron"
     private val runsPath = "/api/requests/scheduled/task-cron/runs"
     private val now = Instant.parse("2026-09-14T15:00:00.000Z")
@@ -74,15 +71,13 @@ class ScheduledTaskViewModelTest {
     }
 
     private fun serve(schedule: String = "scheduled-task") {
-        backend.route("GET", taskPath, fixture("task-detail-scheduled"))
         backend.route("GET", schedulePath, fixture(schedule))
     }
 
     private suspend fun newViewModel(): ScheduledTaskViewModel {
         graph.sessionRepository.restore()
         return ScheduledTaskViewModel(
-            SavedStateHandle(mapOf("taskId" to "task-cron")),
-            DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java)),
+            SavedStateHandle(mapOf("scheduleId" to "task-cron")),
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             AppClock { now },
         ).also(created::add)
@@ -91,7 +86,7 @@ class ScheduledTaskViewModelTest {
     private suspend fun ScheduledTaskViewModel.until(condition: (ScheduledTaskUiState.Content) -> Boolean): ScheduledTaskUiState.Content =
         state.first { it is ScheduledTaskUiState.Content && condition(it) } as ScheduledTaskUiState.Content
 
-    private suspend fun ScheduledTaskViewModel.loaded() = until { !it.loadingSchedule }
+    private suspend fun ScheduledTaskViewModel.loaded() = until { true }
 
     private fun reads(path: String): Int = backend.requestsTo("GET", path).size
 
@@ -114,9 +109,10 @@ class ScheduledTaskViewModelTest {
 
             val content = newViewModel().loaded()
 
-            assertEquals("Resumo da manhã", content.task.card.name)
+            assertEquals("Resumo da manhã", content.name)
+            assertEquals("task-cron", content.id)
             assertEquals(TaskStatus.Queued, content.status)
-            assertEquals("Todo dia · 07:00", scheduleLabel(checkNotNull(content.scheduled?.schedule)))
+            assertEquals("Todo dia · 07:00", scheduleLabel(checkNotNull(content.scheduled.schedule)))
             assertEquals(
                 listOf("2026-09-15T10:00:00Z", "2026-09-16T10:00:00Z", "2026-09-17T10:00:00Z").map(Instant::parse),
                 content.nextRuns,
@@ -127,7 +123,6 @@ class ScheduledTaskViewModelTest {
                 content.runs.map { scheduledRunAttemptLabel(it.attempt) },
             )
             assertFalse(content.busy)
-            assertNull(content.problem)
         }
 
     @Test
@@ -146,49 +141,36 @@ class ScheduledTaskViewModelTest {
         }
 
     @Test
-    fun `a task without a schedule says so and still shows the instruction`() =
+    fun `a scheduled task that does not exist is not found`() =
         runTest {
-            backend.route("GET", taskPath, fixture("task-detail-scheduled"))
             backend.route("GET", schedulePath, status(404))
-
-            val content = newViewModel().loaded()
-
-            assertEquals(ScheduleProblem.Missing, content.problem)
-            assertFalse("no history to claim", content.showsRuns)
-            assertTrue(content.task.description.isNotEmpty())
-        }
-
-    @Test
-    fun `a schedule that does not load is a failure of its own`() =
-        runTest {
-            backend.route("GET", taskPath, fixture("task-detail-scheduled"))
-            backend.route("GET", schedulePath, status(500))
-
-            val content = newViewModel().loaded()
-
-            assertEquals(ScheduleProblem.Failed, content.problem)
-            assertFalse(content.showsRuns)
-        }
-
-    @Test
-    fun `a task that does not exist is not found`() =
-        runTest {
-            backend.route("GET", taskPath, status(404))
 
             newViewModel().state.first { it == ScheduledTaskUiState.Missing }
         }
 
     @Test
-    fun `a task that does not load can be tried again`() =
+    fun `a scheduled task that does not load can be tried again`() =
         runTest {
-            backend.route("GET", taskPath, status(500), fixture("task-detail-scheduled"))
-            backend.route("GET", schedulePath, fixture("scheduled-task"))
+            backend.route("GET", schedulePath, status(500), fixture("scheduled-task"))
             val viewModel = newViewModel()
             viewModel.state.first { it == ScheduledTaskUiState.Failed }
 
             viewModel.retry()
 
-            assertEquals("task-cron", viewModel.loaded().task.id)
+            assertEquals("task-cron", viewModel.loaded().id)
+        }
+
+    @Test
+    fun `a scheduled task that was deleted elsewhere is not found on the next read`() =
+        runTest {
+            serve()
+            val viewModel = newViewModel()
+            viewModel.loaded()
+            backend.route("GET", schedulePath, status(404))
+
+            viewModel.pull()
+
+            viewModel.state.first { it == ScheduledTaskUiState.Missing }
         }
 
     @Test
@@ -343,7 +325,7 @@ class ScheduledTaskViewModelTest {
         }
 
     @Test
-    fun `coming back to the screen reads the task and the schedule again`() =
+    fun `coming back to the screen reads the schedule again`() =
         runTest {
             serve()
             val viewModel = newViewModel()
@@ -357,9 +339,8 @@ class ScheduledTaskViewModelTest {
             val content = viewModel.until { it.status == TaskStatus.Preparing }
 
             assertTrue(content.runs.isEmpty())
-            assertTrue(content.showsRuns)
-            assertEquals(before + 1, reads(schedulePath))
-            awaitReads(taskPath, 2)
+            // O relógio virtual anda enquanto a E/S responde: pode ter havido também uma releitura da espera.
+            assertTrue(reads(schedulePath) >= before + 1)
         }
 
     private fun deletes() = backend.requestsTo("DELETE", schedulePath).size
@@ -426,7 +407,7 @@ class ScheduledTaskViewModelTest {
             viewModel.confirmDelete()
             val content = viewModel.until { it.delete.error != null }
 
-            assertEquals("Não foi possível excluir a tarefa. Tente novamente.", content.delete.error)
+            assertEquals("Não foi possível excluir a tarefa agendada. Tente novamente.", content.delete.error)
             assertFalse(content.delete.running)
             assertFalse(content.deleted)
         }
@@ -496,7 +477,6 @@ class ScheduledTaskViewModelTest {
 
     /** A de uma vez que já rodou: nada nela se relê sozinho. */
     private fun serveEnded(vararg reads: MockResponse) {
-        backend.route("GET", taskPath, fixture("task-detail-scheduled-ended"))
         backend.route("GET", schedulePath, *reads)
     }
 
@@ -542,23 +522,27 @@ class ScheduledTaskViewModelTest {
             assertEquals(1, puts().size)
         }
 
-    /** A primeira leitura do agendamento só responde [late] depois de outra, mais nova, já estar na tela. */
+    /** Uma leitura (ao voltar à tela) só responde [late] depois de outra, mais nova (a do "Executar agora"), já estar na tela. */
     private suspend fun assertLateReadIsDropped(late: MockResponse) {
         val gate = RequestGate().apply { close() }
         val calls = AtomicInteger()
-        backend.route("GET", taskPath, fixture("task-detail-scheduled-ended"))
         backend.route("GET", schedulePath) {
-            if (calls.incrementAndGet() == 1) {
-                gate.pass()
-                late
-            } else {
-                fixture("scheduled-task-running")
+            when (calls.incrementAndGet()) {
+                1 -> fixture("scheduled-task-ended")
+                2 -> {
+                    gate.pass()
+                    late
+                }
+                else -> fixture("scheduled-task-running")
             }
         }
         backend.route("POST", runsPath, accepted())
         val viewModel = newViewModel()
-        viewModel.until { true }
-        awaitReads(schedulePath, 1)
+        viewModel.loaded()
+        viewModel.setVisible(true)
+        viewModel.setVisible(false)
+        viewModel.setVisible(true)
+        awaitReads(schedulePath, 2)
         viewModel.runNow()
         val newer = viewModel.until { !it.starting && it.status == TaskStatus.Running }
 
@@ -643,9 +627,8 @@ class ScheduledTaskViewModelTest {
             viewModel.pull()
             val failed = viewModel.until { !it.refreshing && it.pullNotice != null }
 
-            assertEquals(FAILED_TASK_PULL_NOTICE, failed.pullNotice)
+            assertEquals(SCHEDULED_PULL_FAILED_TEXT, failed.pullNotice)
             assertEquals(3, failed.runs.size)
-            assertNull(failed.problem)
 
             backend.route("GET", schedulePath, fixture("scheduled-task-new"))
             viewModel.pull()

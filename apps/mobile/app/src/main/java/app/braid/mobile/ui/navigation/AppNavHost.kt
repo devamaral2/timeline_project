@@ -41,6 +41,8 @@ import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.ui.agenda.AgendaScreen
+import app.braid.mobile.ui.agentruns.AgentRunPage
+import app.braid.mobile.ui.agentruns.AgentRunsPage
 import app.braid.mobile.ui.auth.LoginScreen
 import app.braid.mobile.ui.chat.ChatCommandHandlers
 import app.braid.mobile.ui.chat.ChatEntityLinks
@@ -59,6 +61,8 @@ import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.reminders.ReminderPrompts
+import app.braid.mobile.ui.scheduled.ScheduledTaskPage
+import app.braid.mobile.ui.scheduled.ScheduledTasksPage
 import app.braid.mobile.ui.search.SearchResult
 import app.braid.mobile.ui.search.SearchScreen
 import app.braid.mobile.ui.search.SearchViewModel
@@ -337,9 +341,6 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
-                        onEditScheduled = { navController.navigate(ScheduledTaskEditRoute(it)) },
-                        // Excluída, as execuções vão junto: voltar poderia cair numa delas.
-                        onScheduledDeleted = { navController.openTab(MainTab.Tasks) },
                         // A prévia da conversa abre o chat com ela carregada, como o web; "Ver conversa" volta a este resumo.
                         onOpenChat = { conversationId ->
                             menuOpen = false
@@ -359,14 +360,79 @@ fun AppNavHost(
                         },
                     )
                 }
-                composable<TaskEditRoute> { TaskEditPage(onLeave = { navController.popBackStack() }) }
+                composable<TaskEditRoute> {
+                    TaskEditPage(
+                        onLeave = { navController.popBackStack() },
+                        // A tarefa agendada criada pelo formulário de tarefa abre o detalhe dela no lugar do formulário.
+                        onScheduledCreated = { id ->
+                            navController.navigate(ScheduledTaskRoute(id)) {
+                                popUpTo<TaskEditRoute> {
+                                    inclusive =
+                                        true
+                                }
+                            }
+                        },
+                    )
+                }
                 composable<ScheduledTaskEditRoute> { ScheduledTaskFormPage(onLeave = { navController.popBackStack() }) }
+                composable<ScheduledTaskNewRoute> {
+                    ScheduledTaskFormPage(
+                        onLeave = { navController.popBackStack() },
+                        // Criada, a tela abre o detalhe dela no lugar do formulário.
+                        onCreated = { id ->
+                            navController.navigate(ScheduledTaskRoute(id)) {
+                                popUpTo<ScheduledTaskNewRoute> {
+                                    inclusive =
+                                        true
+                                }
+                            }
+                        },
+                    )
+                }
+                composable<ScheduledTasksRoute> {
+                    ScheduledTasksPage(
+                        onBack = { navController.popBackStack() },
+                        onOpen = { navController.navigate(ScheduledTaskRoute(it)) },
+                        onNew = { navController.navigate(ScheduledTaskNewRoute) },
+                    )
+                }
+                composable<ScheduledTaskRoute> {
+                    ScheduledTaskPage(
+                        onBack = { navController.popBackStack() },
+                        onOpenRun = { navController.navigate(AgentRunRoute(it)) },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
+                        onEdit = { navController.navigate(ScheduledTaskEditRoute(it)) },
+                        // Excluída, as execuções vão junto: voltar poderia cair numa delas.
+                        onDeleted = {
+                            if (!navController.popBackStack<ScheduledTasksRoute>(inclusive = false)) {
+                                navController.navigate(ScheduledTasksRoute) { popUpTo<ScheduledTaskRoute> { inclusive = true } }
+                            }
+                        },
+                    )
+                }
+                composable<AgentRunsRoute> {
+                    AgentRunsPage(
+                        onBack = { navController.popBackStack() },
+                        onOpen = { navController.navigate(AgentRunRoute(it)) },
+                        onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
+                    )
+                }
+                composable<AgentRunRoute> {
+                    AgentRunPage(
+                        onBack = { navController.popBackStack() },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
+                        onOpenConversation = { navController.navigate(ConversationRoute(it)) },
+                        onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                    )
+                }
                 composable<TasksRoute> {
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
                         onOpenCard = { navController.navigate(taskCardRoute(it)) },
+                        onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
+                        onOpenRuns = { navController.navigate(AgentRunsRoute) },
                     )
                 }
                 composable<DocumentsRoute> { DocumentsScreen(onOpenDocument = { navController.navigate(DocumentDetailRoute(it)) }) }

@@ -95,23 +95,17 @@ sealed interface TaskDetailUiState {
     ) : TaskDetailUiState
 }
 
-/** Qual detalhe o id aberto mostra; cada um tem a própria tela e o próprio ViewModel, menos o da pessoa, que é este. */
-enum class DetailPage { Deploy, Scheduled, Conversation, Agent, Person }
+/** Qual detalhe o id aberto mostra: o resumo da conversa, ou o da tarefa de pessoa, que é este ViewModel. */
+enum class DetailPage { Conversation, Person }
 
 /**
- * A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê o pedido; a tarefa de
- * deploy e a agendada não são pedidos e têm o detalhe próprio; as outras de agente, o detalhe de agente.
+ * A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê o pedido. A tarefa de
+ * agente que não é conversa (deploy, agendada, pedido) já não é tarefa (S31b, spec 346): o ViewModel a lê como "não encontrada".
  */
 fun detailPageOf(state: TaskDetailUiState): DetailPage {
     if (state is TaskDetailUiState.Conversation) return DetailPage.Conversation
     val task = (state as? TaskDetailUiState.Content)?.task ?: return DetailPage.Person
-    return when {
-        task.card.kind == TaskKind.Deploy -> DetailPage.Deploy
-        task.card.kind == TaskKind.Cron -> DetailPage.Scheduled
-        task.actor == TaskActor.Agent && task.card.kind == TaskKind.Chat -> DetailPage.Conversation
-        task.actor == TaskActor.Agent -> DetailPage.Agent
-        else -> DetailPage.Person
-    }
+    return if (task.actor == TaskActor.Agent && task.card.kind == TaskKind.Chat) DetailPage.Conversation else DetailPage.Person
 }
 
 /** O detalhe de uma tarefa: lê `GET /api/tasks/{id}`, troca status e prioridade com a revisão lida e exclui. */
@@ -190,15 +184,21 @@ class TaskDetailViewModel
         private suspend fun readTask(keepOnFailure: Boolean = false): Boolean =
             try {
                 val task = tasks.task(taskId)
-                val readAt = clock.now()
-                mutableState.update { current ->
-                    if (current is TaskDetailUiState.Content) {
-                        current.copy(task = task, now = readAt)
-                    } else {
-                        TaskDetailUiState.Content(task = task, now = readAt)
+                if (task.actor == TaskActor.Agent && task.card.kind != TaskKind.Chat) {
+                    // A tarefa de agente que não é conversa (deploy, agendada, pedido) já não é tarefa: o id dela é de uma execução.
+                    mutableState.value = TaskDetailUiState.Missing
+                    false
+                } else {
+                    val readAt = clock.now()
+                    mutableState.update { current ->
+                        if (current is TaskDetailUiState.Content) {
+                            current.copy(task = task, now = readAt)
+                        } else {
+                            TaskDetailUiState.Content(task = task, now = readAt)
+                        }
                     }
+                    true
                 }
-                true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (missing: TaskNotFoundException) {

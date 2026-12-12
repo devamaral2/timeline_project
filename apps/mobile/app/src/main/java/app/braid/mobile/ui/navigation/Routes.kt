@@ -71,6 +71,33 @@ data class TaskEditRoute(
     val name: String? = null,
 )
 
+/** A lista das execuções de agente (S31b, spec 346), aberta pelo atalho "Execuções" da lista de Tarefas. */
+@Serializable
+data object AgentRunsRoute
+
+/**
+ * Uma execução de agente: o deploy, a agendada, o turno de conversa... O ViewModel lê o [runId] do argumento, e o corpo próprio
+ * do tipo (`kind`) é escolhido pela tela.
+ */
+@Serializable
+data class AgentRunRoute(
+    val runId: String,
+)
+
+/** A lista das tarefas agendadas, aberta pelo atalho "Tarefas agendadas" da lista de Tarefas e da de Execuções. */
+@Serializable
+data object ScheduledTasksRoute
+
+/** O formulário de uma tarefa agendada nova; criar abre o detalhe dela. */
+@Serializable
+data object ScheduledTaskNewRoute
+
+/** O detalhe de uma tarefa agendada; o ViewModel lê o [scheduleId] do argumento. */
+@Serializable
+data class ScheduledTaskRoute(
+    val scheduleId: String,
+)
+
 /** A edição da tarefa agendada, aberta pelo detalhe dela; o ViewModel lê o [taskId] do argumento. */
 @Serializable
 data class ScheduledTaskEditRoute(

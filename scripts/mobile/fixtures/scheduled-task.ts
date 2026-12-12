@@ -317,6 +317,13 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     "task-detail-scheduled-run": scheduledRunTask,
     "scheduled-task": scheduled({}),
     "scheduled-task-new": scheduled({ status: "preparing", runs: [] }),
+    /** `GET /api/requests/scheduled`: a lista, com o agendamento e o próximo horário de cada uma. */
+    "scheduled-tasks-list": [
+      scheduled({}),
+      scheduled({ id: "task-cron-2", name: "Backup da noite", status: "running", nextRunAt: "2026-09-15T02:00:00.000Z", runs: [OPEN_RUN] }),
+      scheduled({ id: "task-once", name: "Lembrete de uma vez", status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [] }),
+    ],
+    "scheduled-tasks-empty": [],
     "scheduled-task-running": scheduled({ status: "running", runs: [OPEN_RUN, ...runs] }),
     // A de uma única vez que já disparou: sem próximo horário.
     "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),

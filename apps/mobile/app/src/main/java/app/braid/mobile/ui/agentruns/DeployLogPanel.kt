@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.taskdetail
+package app.braid.mobile.ui.agentruns
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
