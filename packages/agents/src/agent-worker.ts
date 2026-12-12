@@ -1,7 +1,6 @@
 import type { AgentsStore } from "./agents-store";
 import { LeaseLostError, RunCancelledError, RunFailedError, WorkerShutdownError } from "./errors";
 import type { AgentJob, AgentRun, JobFence } from "./records";
-import { DEFAULT_LEASE_MS } from "./store-context";
 
 /** Tudo o que um handler recebe do job que o worker pegou. */
 export interface JobContext {
@@ -45,7 +44,8 @@ export class AgentWorker {
 
   constructor(private readonly options: AgentWorkerOptions) {
     this.concurrency = options.concurrency ?? 4;
-    this.heartbeatMs = options.heartbeatMs ?? Math.floor(DEFAULT_LEASE_MS / 3);
+    // Um terco do lease do proprio store: tres renovacoes perdidas antes de o lease vencer.
+    this.heartbeatMs = options.heartbeatMs ?? Math.floor(options.store.leaseMs / 3);
   }
 
   /** Recupera, pega e comeca os jobs que cabem; devolve quantos comecou. Nao espera os handlers. */
@@ -85,7 +85,10 @@ export class AgentWorker {
 
   private start(job: AgentJob): void {
     const controller = new AbortController();
-    const done = this.runJob(job, controller).finally(() => this.running.delete(job.id));
+    const done = this.runJob(job, controller)
+      // Nada que um job faca derruba o worker: um erro que sobra aqui so e registrado.
+      .catch((error: unknown) => this.options.log?.(`Job ${job.id} crashed the runner`, error))
+      .finally(() => this.running.delete(job.id));
     this.running.set(job.id, { runId: job.runId, controller, done });
   }
 
@@ -141,7 +144,8 @@ export class AgentWorker {
       await this.options.store.jobs.complete(fence, outcome);
     } catch (error) {
       if (error instanceof LeaseLostError) this.options.log?.(`Job ${fence.jobId} lost its lease before closing`);
-      else throw error;
+      // O banco ocupado alem do busy_timeout: o job fica `running`, o lease vence e o `recover` o devolve a fila.
+      else this.options.log?.(`Job ${fence.jobId} could not be closed`, error);
     }
   }
 }

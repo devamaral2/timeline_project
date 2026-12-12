@@ -86,6 +86,20 @@ describe("worker de agentes", () => {
     expect((await store.jobs.get(job.id))?.attempts).toBe(1);
   });
 
+  it("sem heartbeatMs, renova o lease no ritmo do lease do store", async () => {
+    const store = openStore({ leaseMs: 300 });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "slow" });
+    const worker = new AgentWorker({ store, handlers: { slow: () => sleep(800).then(() => "ok") } });
+
+    await worker.tick();
+    await sleep(600);
+    expect(await store.jobs.recover()).toEqual([]);
+    await worker.idle();
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded" });
+    expect((await store.jobs.get(job.id))?.attempts).toBe(1);
+  });
+
   it("uma falha que pode ser repetida roda de novo; a que nao pode termina falhando", async () => {
     const store = openStore({ leaseMs: 5000 });
     const flaky = await store.enqueueRun({ userId: "u1", kind: "flaky" });
@@ -113,6 +127,28 @@ describe("worker de agentes", () => {
     await worker.tick();
     await worker.idle();
     expect(await store.runs.get(flaky.run.id)).toMatchObject({ status: "succeeded", result: "agora foi" });
+  });
+});
+
+describe("falhas do proprio banco", () => {
+  it("se nem fechar o job funciona, o worker registra o erro e segue de pe", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    await store.enqueueRun({ userId: "u1", kind: "echo" });
+    const logged: string[] = [];
+    // O banco ficou ocupado alem do busy_timeout: nem o fechamento, nem o registro da falha entram.
+    store.jobs.complete = async () => {
+      throw new Error("database is locked");
+    };
+    const worker = new AgentWorker({
+      store,
+      handlers: { echo: async () => "ok" },
+      log: (message) => logged.push(message),
+    });
+
+    await worker.tick();
+    await expect(worker.idle()).resolves.toBeUndefined();
+
+    expect(logged.join("\n")).toContain("could not be closed");
   });
 });
 

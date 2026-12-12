@@ -37,13 +37,15 @@ const NOMES: Record<string, string> = {
 const PI = "@earendil-works";
 
 const REGRAS: readonly Regra[] = [
-  // O dominio nao conhece os agentes nem o pi: ele e puro.
-  { area: "packages/domain", areas: ["packages/agents"], modulos: [PI] },
-  // Os agentes nao conhecem o dominio do produto nem os contratos dele, e um pacote nao importa um app.
-  { area: "packages/agents", areas: ["packages/domain", "packages/contracts", "apps/api", "apps/worker"] },
-  // A API e CommonJS e so le o `agents.db` por `@repo/agents/store`: o pi (so ESM) nao e dela.
-  { area: "apps/api", areas: ["apps/worker"], modulos: [PI] },
+  { area: "packages/domain", areas: ["packages/agents"] },
+  { area: "packages/agents", areas: ["packages/domain"] },
+  { area: "apps/api", areas: ["apps/worker"] },
   { area: "apps/worker", areas: ["apps/api"] },
+  // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
+  { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker"] },
+  // O pi e so ESM e o dominio e puro: a API e o dominio nao o carregam (a API le o `agents.db` por `@repo/agents/store`).
+  { area: "apps/api", areas: [], modulos: [PI] },
+  { area: "packages/domain", areas: [], modulos: [PI] },
   {
     area: "packages/contracts",
     // O dominio e os agentes guardam em SQLite: importar um deles traz o banco junto.

@@ -40,9 +40,12 @@ export class AgentsStore {
   readonly events: RunEventsRepository;
   readonly jobs: JobsRepository;
   private readonly context: StoreContext;
+  /** Quanto dura o lease de um claim e de cada heartbeat. */
+  readonly leaseMs: number;
 
   constructor(readonly database: SqliteDatabase, options: StoreOptions = {}) {
     this.context = createStoreContext(database, options);
+    this.leaseMs = this.context.leaseMs;
     this.agents = new AgentsRepository(this.context);
     this.runs = new RunsRepository(this.context);
     this.events = new RunEventsRepository(this.context);
