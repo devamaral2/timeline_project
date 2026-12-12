@@ -179,6 +179,44 @@ describe("o estado de uma execucao aberta", () => {
   });
 });
 
+describe("a varredura das execucoes relatadas que pararam de falar", () => {
+  const HOUR = 3600_000;
+
+  it("listIdle lista, de qualquer usuario, as abertas do tipo sem sinal desde o corte, e so elas", async () => {
+    const stale = await store.recordRun({ userId: "u1", kind: "deploy", externalKey: "a" });
+    const staleOther = await store.recordRun({ userId: "u2", kind: "deploy", externalKey: "a" });
+    const otherKind = await store.recordRun({ userId: "u1", kind: "save-content", externalKey: "a" });
+    const finished = await store.recordRun({ userId: "u1", kind: "deploy", externalKey: "done" });
+    await store.settleRun(finished.run.id, { status: "succeeded" });
+    const alive = await store.recordRun({ userId: "u1", kind: "deploy", externalKey: "alive" });
+    const cutoff = new Date(clock + HOUR / 2);
+    clock += HOUR;
+    await store.runs.setPayload(alive.run.id, { beat: 1 });
+    const fresh = await store.recordRun({ userId: "u1", kind: "deploy", externalKey: "fresh" });
+
+    const idle = await store.runs.listIdle({ kind: "deploy", idleSince: cutoff });
+
+    expect(idle.map((run) => run.id).sort()).toEqual([stale.run.id, staleOther.run.id].sort());
+    expect(idle.map((run) => run.id)).not.toContain(alive.run.id);
+    expect(idle.map((run) => run.id)).not.toContain(otherKind.run.id);
+    expect(idle.map((run) => run.id)).not.toContain(fresh.run.id);
+  });
+
+  it("settle com ifIdleSince so fecha a que continua parada: o sinal que chegou depois da lista a salva", async () => {
+    const { run } = await store.recordRun({ userId: "u1", kind: "deploy", externalKey: "d1" });
+    const cutoff = new Date(clock + 1000);
+    clock += 2000;
+    await store.runs.setPayload(run.id, { beat: 1 });
+
+    const saved = await store.settleRun(run.id, { status: "failed", phase: "interrupted", ifIdleSince: cutoff });
+
+    expect(saved).toMatchObject({ settled: false, run: { status: "running", phase: null } });
+    clock += 5000;
+    const closed = await store.settleRun(run.id, { status: "failed", phase: "interrupted", ifIdleSince: new Date(clock - 1000) });
+    expect(closed).toMatchObject({ settled: true, run: { status: "failed", phase: "interrupted" } });
+  });
+});
+
 describe("enqueueRun com a identidade externa", () => {
   it("a mesma chave externa devolve a execucao e o job que ja existem", async () => {
     const first = await store.enqueueRun({ userId: "u1", kind: "transcription", externalKey: "yt:abc", phase: "awaiting_transcription" });

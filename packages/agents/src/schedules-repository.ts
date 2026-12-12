@@ -12,6 +12,12 @@ const decoder = rowDecoder(schedulesTable.columns);
 /** O tipo da execucao de uma tarefa agendada (e do job): uma por vez que o agendamento roda. */
 export const SCHEDULED_RUN_KIND = "scheduled-run";
 
+/** Uma execucao encerrada com falha que o agendamento ainda nao viu (ver `SchedulesRepository.unsettled`). */
+export interface UnsettledExecution {
+  schedule: AgentSchedule;
+  run: AgentRun;
+}
+
 export type ExecutionTrigger = "schedule" | "retry" | "manual";
 
 export interface NewSchedule {
@@ -227,6 +233,49 @@ export class SchedulesRepository {
     });
   }
 
+  /**
+   * As tarefas cuja ultima execucao terminou com falha (`failed`) e que o agendamento ainda nao assentou: sem nova tentativa
+   * pendente e sem `meta.settledRunId` igual a ela. E o que o varredor olha para decidir a nova tentativa (a que foi
+   * cancelada ou deu certo nao tem o que decidir). De qualquer usuario, e tambem do agendamento desligado.
+   */
+  async unsettled(limit = 50): Promise<UnsettledExecution[]> {
+    const { database } = this.context;
+    const schedules = await database.all(
+      sql`SELECT ${schedulesTable.select("s")} FROM agent_schedules s
+        JOIN agent_runs r ON r.id = s.last_run_id
+        WHERE r.status = 'failed' AND s.retry_at IS NULL
+          AND coalesce(json_extract(s.meta, '$.settledRunId'), '') <> r.id
+        ORDER BY r.finished_at, s.agent_id LIMIT ${limit}`,
+      decoder,
+    );
+    const found: UnsettledExecution[] = [];
+    for (const schedule of schedules) {
+      const run = schedule.lastRunId ? await database.get(sql`SELECT ${runsTable.select()} FROM agent_runs WHERE id = ${schedule.lastRunId}`, runDecoder) : undefined;
+      if (run) found.push({ schedule, run });
+    }
+    return found;
+  }
+
+  /**
+   * Assenta o fim da execucao `runId`: arma a nova tentativa (`retry`: o instante e o numero dela) ou, com `null`, so a
+   * marca como vista. Uma vez so por execucao, e so se ela ainda e a ultima da tarefa e nao ha nova tentativa pendente:
+   * o horario marcado ou o "Executar agora" que tomaram o lugar dela, e uma edicao que a descartou, vencem. Devolve se
+   * assentou.
+   */
+  async settle(agentId: string, runId: string, retry: { at: Date; attempt: number } | null): Promise<boolean> {
+    const { database, now } = this.context;
+    return database.transaction(async (tx) => {
+      const settled = await tx.execute(
+        sql`UPDATE agent_schedules SET retry_at = ${retry?.at ?? null}, attempt = ${retry?.attempt ?? 0},
+            meta = ${jsonMerge(sql.raw("meta"), { settledRunId: runId })}, updated_at = ${now()}
+          WHERE agent_id = ${agentId} AND last_run_id = ${runId} AND retry_at IS NULL
+            AND coalesce(json_extract(meta, '$.settledRunId'), '') <> ${runId}
+          RETURNING agent_id`,
+      );
+      return settled.rows.length > 0;
+    });
+  }
+
   private enqueue(
     tx: Tx,
     schedule: AgentSchedule,
@@ -239,6 +288,8 @@ export class SchedulesRepository {
       agentId: schedule.agentId,
       kind: SCHEDULED_RUN_KIND,
       projectId: schedule.projectId ?? undefined,
+      // O que a tela da execucao le (`AgentRunDto.meta`): a que tarefa agendada ela pertence e qual tentativa e.
+      meta: { scheduledTaskId: schedule.agentId, attempt: entry.attempt },
       payload: {
         ...options.payload,
         trigger: entry.trigger,

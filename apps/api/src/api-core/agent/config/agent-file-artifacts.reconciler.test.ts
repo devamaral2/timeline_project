@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Artifact, type AgentFileData } from "@repo/domain";
-import type { AgentFileEntry } from "./agent-files.service";
+import type { AgentFileEntry } from "@repo/agent-files";
 import { AgentFileArtifactsReconciler, agentFileArtifactName } from "./agent-file-artifacts.reconciler";
 
 const hash = (char: string) => char.repeat(64);
