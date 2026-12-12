@@ -78,6 +78,7 @@ import java.time.Instant
 fun TasksScreen(
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit = {},
+    onOpenCard: (TaskCard) -> Unit = { onOpenTask(it.id) },
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -109,6 +110,7 @@ fun TasksScreen(
             onClearFilters = viewModel::clearFilters,
             onNewTask = onNewTask,
             onOpenTask = onOpenTask,
+            onOpenCard = onOpenCard,
         )
     }
     state.statusPicker?.let { card ->
@@ -153,6 +155,7 @@ fun TasksContent(
     onClearFilters: () -> Unit,
     onNewTask: () -> Unit,
     onOpenTask: (String) -> Unit = {},
+    onOpenCard: (TaskCard) -> Unit = { onOpenTask(it.id) },
 ) {
     val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     Column(
@@ -221,6 +224,7 @@ fun TasksContent(
                             onStatusClick = onStatusClick,
                             onSituationPick = onSituationPick,
                             onOpenTask = onOpenTask,
+                            onOpenCard = onOpenCard,
                         )
                     }
             }
@@ -245,6 +249,7 @@ private fun DrawerSection(
     onStatusClick: (TaskCard) -> Unit,
     onSituationPick: (TaskCard, TaskSituation) -> Unit,
     onOpenTask: (String) -> Unit,
+    onOpenCard: (TaskCard) -> Unit,
 ) {
     DrawerHead(drawer, expanded, onToggle)
     if (expanded) {
@@ -258,7 +263,7 @@ private fun DrawerSection(
             TaskRow(
                 card = card,
                 now = now,
-                onClick = { onOpenTask(card.id) },
+                onClick = { onOpenCard(card) },
                 onStatusClick = if (opensPicker) ({ onStatusClick(card) }) else null,
                 onSituationClick = { situationSheetOpen = true },
                 ruleInPlaceOfTime = showsSeriesRule(card),

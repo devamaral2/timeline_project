@@ -1,9 +1,10 @@
 /**
  * Fixtures da gaveta de execução (ticket 67): as respostas de `GET /api/tasks/tracked` com tarefas de agente em
- * andamento, validadas pelo schema do contrato, e as saídas das funções do web que decidem o que a gaveta mostra
- * (`executionRunsOf`, `shownRowCount`, `drawerGrows`).
+ * andamento e, desde o S31c (spec 346), as de `GET /api/requests` com as conversas, validadas pelos schemas do contrato, e
+ * as saídas das funções do web que decidem o que a gaveta mostra (`executionRunsOf(cards, requests)`, `shownRowCount`,
+ * `drawerGrows`).
  */
-import { taskCardSchema } from "../../../packages/contracts/src/schemas";
+import { requestSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { drawerGrows, executionRunsOf, shownRowCount, EXECUTION_PEEK, type ExecutionDrawerMode } from "../../../apps/web/src/lib/tasks/execution-runs";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
 
@@ -84,6 +85,45 @@ const chats = [
   card({ id: "run-mixed", name: "Resumir a semana", kind: "request", status: "starting", startedAt: "2026-09-14T14:10:00.000Z" }),
 ];
 
+/** Uma conversa (ou outro pedido) da lista `GET /api/requests`: o que a gaveta lê para as conversas do `agents.db`. */
+function conversation(input: Record<string, unknown> & { id: string; title: string }) {
+  return requestSchema.parse({
+    kind: "chat",
+    route: "steps",
+    status: "running",
+    project: PERSONAL_PROJECT,
+    createdAt: "2026-09-14T14:00:00.000Z",
+    updatedAt: "2026-09-14T14:00:00.000Z",
+    steps: [],
+    entities: [],
+    ...input,
+  });
+}
+
+/**
+ * Os pedidos da lista: duas conversas em andamento (uma na fila), a local, e o que a gaveta não mostra (a que terminou, a que
+ * falhou, a que espera a pessoa, um pedido avulso e uma execução agendada). `chat-dup` também é um cartão de `tracked`.
+ */
+const requests = [
+  conversation({ id: "conv-new", title: "Treinos da semana", status: "running", createdAt: "2026-09-14T14:55:00.000Z" }),
+  conversation({ id: "conv-queued", title: "E-mails da manhã", status: "queued", createdAt: "2026-09-14T14:20:00.000Z" }),
+  conversation({ id: "conv-local", title: "No Claude Code", status: "running", route: "local", createdAt: "2026-09-14T14:40:00.000Z" }),
+  conversation({ id: "conv-done", title: "Viagem de maio", status: "completed", createdAt: "2026-09-14T14:30:00.000Z" }),
+  conversation({ id: "conv-failed", title: "Deu erro", status: "failed", createdAt: "2026-09-14T14:35:00.000Z" }),
+  conversation({ id: "conv-waiting", title: "Qual hotel prefere?", status: "waiting", createdAt: "2026-09-14T14:38:00.000Z" }),
+  conversation({ id: "req-plain", title: "Buscar passagens", kind: "request", status: "running", createdAt: "2026-09-14T14:50:00.000Z" }),
+  conversation({ id: "cron-run-1", title: "Backup diário", kind: "cron_run", status: "running", createdAt: "2026-09-14T14:31:00.000Z" }),
+  conversation({ id: "chat-dup", title: "Conversa nas duas fontes", status: "running", createdAt: "2026-09-14T14:45:00.000Z" }),
+];
+
+/** O que `tracked` devolve junto: o mesmo id da conversa como cartão (a conversa que ainda é tarefa), uma execução e o que não conta. */
+const trackedWithConversations = [
+  card({ id: "chat-dup", name: "Conversa nas duas fontes (cartão)", kind: "chat", status: "running", startedAt: "2026-09-14T14:44:00.000Z" }),
+  card({ id: "chat-legacy", name: "Conversa que só o cartão conhece", kind: "chat", status: "running", startedAt: "2026-09-14T14:10:00.000Z" }),
+  card({ id: "run-task", name: "Resumir a semana", kind: "request", status: "starting", startedAt: "2026-09-14T14:42:00.000Z" }),
+  card({ id: "deploy-1", name: "Deploy braid", kind: "deploy", status: "running", startedAt: "2026-09-14T14:05:00.000Z" }),
+];
+
 const MODES: ExecutionDrawerMode[] = ["one", "three", "all"];
 
 export function executionFixtures(): Record<string, unknown> {
@@ -95,6 +135,10 @@ export function executionFixtures(): Record<string, unknown> {
     "execution-list-saved": saved,
     "execution-list-chat": chats,
     "execution-list-deploy": deploys,
+    /** A lista de pedidos (`GET /api/requests`) com as conversas, e o `tracked` que a acompanha. */
+    "execution-requests-mixed": requests,
+    "execution-requests-empty": [],
+    "execution-list-with-conversations": trackedWithConversations,
     /** As regras da gaveta, calculadas pelas funções do web sobre as listas acima. */
     "execution-rules": {
       peek: EXECUTION_PEEK,
@@ -106,6 +150,13 @@ export function executionFixtures(): Record<string, unknown> {
         saved: { input: "execution-list-saved", runs: executionRunsOf(saved).map((item) => item.id) },
         chat: { input: "execution-list-chat", runs: executionRunsOf(chats).map((item) => item.id) },
         deploy: { input: "execution-list-deploy", runs: executionRunsOf(deploys).map((item) => item.id) },
+      },
+      /** As duas fontes juntas (S22d): a conversa vem do pedido e abre a conversa; o cartão `chat` não conta; um id nas duas vira uma linha. */
+      conversations: {
+        cards: "execution-list-with-conversations",
+        requests: "execution-requests-mixed",
+        runs: executionRunsOf(trackedWithConversations, requests).map((item) => ({ id: item.id, name: item.name, target: item.target })),
+        withoutRequests: executionRunsOf(trackedWithConversations, []).map((item) => ({ id: item.id, name: item.name, target: item.target })),
       },
       shown: [0, 1, 2, 3, 4, 5, 9].flatMap((total) => MODES.map((mode) => ({ mode, total, shown: shownRowCount(mode, total) }))),
       grows: MODES.flatMap((from) => MODES.map((to) => ({ from, to, grows: drawerGrows(from, to) }))),

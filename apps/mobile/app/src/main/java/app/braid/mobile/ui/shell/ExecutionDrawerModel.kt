@@ -2,14 +2,14 @@ package app.braid.mobile.ui.shell
 
 import app.braid.mobile.domain.execution.EXECUTION_PEEK
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
+import app.braid.mobile.domain.execution.ExecutionRun
 import app.braid.mobile.domain.execution.shownRowCount
-import app.braid.mobile.domain.task.TaskCard
 
 /** Em que grupo de entrada a linha está: a primeira fica sempre; a 2ª e a 3ª somem numa linha só; as demais só entram com tudo aberto. */
 enum class RowTier { First, Peek, More }
 
 class ExecutionRowModel(
-    val card: TaskCard,
+    val run: ExecutionRun,
     val tier: RowTier,
     /** Em que ordem as linhas que entram chegam, uma depois da outra: 1, 2 e 3 (a primeira não entra). */
     val step: Int?,
@@ -47,12 +47,12 @@ class ExecutionDrawerModel(
     /** O botão que cobre a linha recolhida: volta a três. */
     val expandTarget: ExecutionDrawerMode get() = ExecutionDrawerMode.Three
 
-    val expandLabel: String get() = "$countLabel, a mais recente é “${rows.first().card.name}”. Mostrar três"
+    val expandLabel: String get() = "$countLabel, a mais recente é “${rows.first().run.name}”. Mostrar três"
 }
 
 /** `null` sem execução: a gaveta não existe. [runs] já vêm da mais recente para a mais antiga. */
 fun executionDrawerModel(
-    runs: List<TaskCard>,
+    runs: List<ExecutionRun>,
     mode: ExecutionDrawerMode,
 ): ExecutionDrawerModel? {
     if (runs.isEmpty()) return null
@@ -60,9 +60,9 @@ fun executionDrawerModel(
     val shown = shownRowCount(mode, total)
     val one = mode == ExecutionDrawerMode.One
     val rows =
-        runs.mapIndexed { index, card ->
+        runs.mapIndexed { index, run ->
             ExecutionRowModel(
-                card = card,
+                run = run,
                 tier = tierOf(index),
                 step = if (index == 0) null else stepOf(index),
                 hidden = index >= shown || (one && index == 0),

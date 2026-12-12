@@ -1,8 +1,11 @@
 package app.braid.mobile.ui.shell
 
+import app.braid.mobile.data.requests.DefaultAgentRequestRepository
+import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.tasks.DefaultTaskRepository
 import app.braid.mobile.data.tasks.TasksApi
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
+import app.braid.mobile.domain.execution.ExecutionTarget
 import app.braid.mobile.domain.request.RequestStarted
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -35,6 +38,7 @@ import org.junit.rules.TemporaryFolder
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExecutionDrawerViewModelTest {
     private val listPath = "/api/tasks/tracked"
+    private val requestsPath = "/api/requests"
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -64,6 +68,7 @@ class ExecutionDrawerViewModelTest {
     private fun newViewModel(): ExecutionDrawerViewModel =
         ExecutionDrawerViewModel(
             DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
+            DefaultAgentRequestRepository(graph.apis.create(RequestsApi::class.java)),
             viewModes.executionDrawer,
             started,
         ).also(created::add)
@@ -114,6 +119,127 @@ class ExecutionDrawerViewModelTest {
                 setOf("preparing", "queued", "starting", "running", "awaiting_transcription"),
                 url.queryParameter("status")!!.split(",").toSet(),
             )
+        }
+
+    private fun requestReads(): Int = backend.requestsTo("GET", requestsPath).size
+
+    @Test
+    fun `a conversation that exists only as a request enters the drawer through the requests list and opens by its conversation id`() =
+        runTest {
+            backend.route("GET", listPath, fixture("execution-list-empty"))
+            backend.route("GET", requestsPath, fixture("execution-requests-mixed"))
+            val viewModel = newViewModel()
+            viewModel.show()
+
+            assertEquals(listOf("conv-new", "chat-dup", "conv-local", "conv-queued"), viewModel.ids())
+            val runs = viewModel.state.value.runs
+            assertTrue(runs.all { it.target == ExecutionTarget.Conversation })
+            // A lista de pedidos pede o teto da API.
+            assertEquals(
+                "50",
+                backend
+                    .requestsTo("GET", requestsPath)
+                    .first()
+                    .requestUrl!!
+                    .queryParameter("limit"),
+            )
+            // Não há tarefa nenhuma por trás dessas conversas: nada foi lido de `/api/tasks/<id>`.
+            assertTrue(
+                backend.requests.none {
+                    it.requestUrl!!.encodedPath.startsWith("/api/tasks/") &&
+                        it.requestUrl!!.encodedPath != listPath
+                },
+            )
+        }
+
+    @Test
+    fun `turns that ended are not listed, a legacy chat card is not read as a run, and a task and a conversation of one id are one row`() =
+        runTest {
+            backend.route("GET", listPath, fixture("execution-list-with-conversations"))
+            backend.route("GET", requestsPath, fixture("execution-requests-mixed"))
+            val viewModel = newViewModel()
+            viewModel.show()
+
+            val ids = viewModel.ids()
+            assertEquals(listOf("conv-new", "chat-dup", "run-task", "conv-local", "conv-queued", "deploy-1"), ids)
+            val targets =
+                viewModel.state.value.runs
+                    .associate { it.id to it.target }
+            assertEquals(ExecutionTarget.Conversation, targets["chat-dup"])
+            assertEquals(ExecutionTarget.Task, targets["run-task"])
+            assertEquals(ExecutionTarget.Task, targets["deploy-1"])
+        }
+
+    @Test
+    fun `the requests list that fails keeps the task rows, and the one that comes back adds the conversations`() =
+        runTest {
+            var broken = true
+            backend.route("GET", listPath, fixture("execution-list-single"))
+            backend.route("GET", requestsPath) { if (broken) status(500) else fixture("execution-requests-mixed") }
+            val viewModel = newViewModel()
+            viewModel.show()
+            assertEquals(listOf("run-only"), viewModel.ids())
+
+            broken = false
+            advanceTimeBy(3_000)
+            runCurrent()
+            viewModel.state.first { it.runs.size == 5 }
+            assertEquals(
+                ExecutionTarget.Task,
+                viewModel.state.value.runs
+                    .first { it.id == "run-only" }
+                    .target,
+            )
+        }
+
+    @Test
+    fun `a source that fails on one beat keeps its last good read and does not wipe the other`() =
+        runTest {
+            var tasksBroken = false
+            var requestsBroken = false
+            backend.route("GET", listPath) { if (tasksBroken) status(500) else fixture("execution-list-single") }
+            backend.route("GET", requestsPath) { if (requestsBroken) status(500) else fixture("execution-requests-mixed") }
+            val viewModel = newViewModel()
+            viewModel.show()
+            viewModel.state.first { it.runs.size == 5 }
+            val before = requestReads()
+
+            tasksBroken = true
+            advanceTimeBy(3_000)
+            runCurrent()
+            awaitRequestReads(before + 1)
+            assertEquals(5, viewModel.state.value.runs.size)
+
+            tasksBroken = false
+            requestsBroken = true
+            advanceTimeBy(3_000)
+            runCurrent()
+            awaitRequestReads(before + 2)
+            withContext(Dispatchers.Default) { delay(100) }
+            assertEquals(5, viewModel.state.value.runs.size)
+        }
+
+    @Test
+    fun `a conversation that finishes leaves the drawer on the next read`() =
+        runTest {
+            var finished = false
+            backend.route("GET", listPath, fixture("execution-list-empty"))
+            backend.route("GET", requestsPath) {
+                if (finished) fixture("execution-requests-empty") else fixture("execution-requests-mixed")
+            }
+            val viewModel = newViewModel()
+            viewModel.show()
+            viewModel.state.first { it.runs.size == 4 }
+            finished = true
+
+            advanceTimeBy(3_000)
+            runCurrent()
+            viewModel.state.first { it.runs.isEmpty() }
+        }
+
+    private suspend fun awaitRequestReads(count: Int) =
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { while (requestReads() < count) delay(5) }
         }
 
     @Test

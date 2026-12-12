@@ -365,6 +365,8 @@ fun AppNavHost(
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                        // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
+                        onOpenCard = { navController.navigate(taskCardRoute(it)) },
                     )
                 }
                 composable<DocumentsRoute> { DocumentsScreen(onOpenDocument = { navController.navigate(DocumentDetailRoute(it)) }) }
@@ -499,7 +501,7 @@ fun AppNavHost(
                 shown = executionDrawerShown(barTab, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
                 reserve = executionReserve,
                 onSetMode = execution::setMode,
-                onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                onOpenRun = { navController.navigate(executionRunRoute(it)) },
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)

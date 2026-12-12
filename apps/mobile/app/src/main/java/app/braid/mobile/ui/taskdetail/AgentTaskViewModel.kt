@@ -6,11 +6,10 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentRequestRepository
-import app.braid.mobile.domain.request.FOOD_CANCEL_TEXT
-import app.braid.mobile.domain.request.FoodRequestCancelException
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.PreviousRequest
 import app.braid.mobile.domain.request.QueryTable
+import app.braid.mobile.domain.request.RequestCancelRefusedException
 import app.braid.mobile.domain.request.RequestNotFoundException
 import app.braid.mobile.domain.request.agentFailureText
 import app.braid.mobile.domain.request.appendTranscript
@@ -347,7 +346,7 @@ class AgentTaskViewModel
 
         /**
          * Cancela o pedido que o rodapé acompanha (na execução agendada, ela mesma, sem desligar a agendada); o de
-         * alimento (409) pede para apagar o alimento.
+         * alimento (409) pede para apagar o alimento e o de chat local (409) diz que só o computador o cancela.
          */
         fun cancel() {
             val content = current() ?: return
@@ -371,8 +370,8 @@ class AgentTaskViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (food: FoodRequestCancelException) {
-                    updateComposer { it.copy(cancelling = false, error = if (content.isScheduledRun) failureText else FOOD_CANCEL_TEXT) }
+                } catch (refused: RequestCancelRefusedException) {
+                    updateComposer { it.copy(cancelling = false, error = if (content.isScheduledRun) failureText else refused.message) }
                 } catch (failure: Exception) {
                     updateComposer { it.copy(cancelling = false, error = failureText) }
                 }

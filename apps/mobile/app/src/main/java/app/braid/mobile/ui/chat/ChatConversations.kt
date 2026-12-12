@@ -13,7 +13,6 @@ import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.asTurn
 import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
-import app.braid.mobile.domain.task.TaskDetailRepository
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.isOpenAgentStatus
@@ -31,7 +30,6 @@ internal class ChatConversations(
     private val store: ChatStore,
     private val follower: ChatFollower,
     private val repository: ChatRepository,
-    private val tasks: TaskDetailRepository,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = store.mutableState
@@ -49,7 +47,8 @@ internal class ChatConversations(
      * Abre no chat uma conversa que já existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): lê os turnos e
      * os mostra em ordem, no modo que a conversa fixou, de modo que a próxima mensagem é mais um turno dela. Um turno em
      * andamento é acompanhado como um recém-enviado. A conversa que estava na tela, se rodava, segue por trás. [hermes] diz
-     * se a conversa é do Hermes (o cartão da tarefa sabe; a rota do turno não distingue o fallback do assistente da agenda).
+     * se a conversa é do Hermes quando quem chama sabe (o resumo da conversa sabe; a rota do turno não distingue o fallback do
+     * assistente da agenda); sem isso vale a rota do primeiro turno.
      * Sem a conversa, o chat avisa e fica como estava.
      */
     fun openConversation(
@@ -288,19 +287,8 @@ internal class ChatConversations(
 
     /**
      * Tocar numa linha da faixa "Em andamento": abre a conversa no chat, o mesmo caminho do "Continuar de onde parou" do
-     * detalhe, com a regra do modo Hermes pelo campo `hermes` do cartão da tarefa. Sem o cartão, vale a rota do primeiro turno.
+     * detalhe. A rota (assistente, Hermes ou modelo) vem do próprio pedido, o primeiro turno dela; nenhuma tarefa é lida, porque
+     * depois do corte a conversa não é de tarefa nenhuma.
      */
-    fun openOther(id: String) {
-        scope.launch {
-            val hermes =
-                try {
-                    tasks.task(id).card.hermes
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
-                }
-            openConversation(id, hermes)
-        }
-    }
+    fun openOther(id: String) = openConversation(id)
 }
