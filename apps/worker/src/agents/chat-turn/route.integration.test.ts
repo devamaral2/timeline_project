@@ -182,7 +182,7 @@ test("a roteadora recebe o pedido sem prefixo, a tela do pedido e a hora em que 
   const run = await host.runTurn(id, options(complete as unknown as StructuredCompletion));
 
   const [call] = complete.mock.calls;
-  const state = JSON.parse((call?.[0] as { prompt: string }).prompt);
+  const state = JSON.parse(((call?.[0] ?? { prompt: "" }) as { prompt: string }).prompt);
   expect(state).toMatchObject({ message: "o que tenho amanha?", screen: { screen: "agenda", entityId: "abc" }, now: run.createdAt.toISOString() });
   expect(typeof state.nowLocal).toBe("string");
 });
