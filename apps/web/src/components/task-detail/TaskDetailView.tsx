@@ -118,7 +118,7 @@ export function TaskDetailView({ userId, task, onChanged, notice }: TaskDetailVi
         onAddArtifact={readOnly ? undefined : (artifact) => void addArtifact(artifact)}
         onVideoRequested={readOnly ? undefined : videoRequested}
       />
-      <RecordSection createdAt={task.createdAt} updatedAt={task.updatedAt} />
+      <RecordSection userId={userId} createdByRunId={task.createdByRunId} createdAt={task.createdAt} updatedAt={task.updatedAt} />
       {error ? <DetailMessage alert>{error}</DetailMessage> : null}
       {readOnly ? null : (
         <EntityAiEditBar
