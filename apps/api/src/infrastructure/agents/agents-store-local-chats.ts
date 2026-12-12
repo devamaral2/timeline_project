@@ -4,7 +4,7 @@ import { canReportLocalTurn, isFinalAgentStatus, ProjectNotFoundError, type Agen
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { localTurnStateOf, localTurnStatusOf } from "../../api-core/local-chat/local-turn-state";
 import type { LocalChats } from "../../api-core/local-chat/local-chats";
-import { chatRequestTitleOf } from "../persistence/requests/request-store/request-titles";
+import { localChatTitleOf } from "../../api-core/local-chat/local-chat-title";
 
 /** O tipo da execucao de um turno local, o do contrato (`agentRunPayloadSchemas`). */
 const TURN_KIND = "local-chat-turn";
@@ -60,7 +60,7 @@ export class AgentsStoreLocalChats implements LocalChats {
     const first = report.turns[0] as LocalChatTurnReport;
     return this.store.conversations.create({
       userId, kind: CONVERSATION_KIND, externalKey: sessionId, projectId: report.projectId,
-      title: report.title?.trim() || chatRequestTitleOf(first.message),
+      title: report.title?.trim() || localChatTitleOf(first.message),
     });
   }
 
@@ -137,8 +137,8 @@ export class AgentsStoreLocalChats implements LocalChats {
     context.written.add(run.id);
     const first = await this.firstTurn(context);
     if (first?.id !== run.id || typeof payload.message !== "string") return;
-    if (context.title !== chatRequestTitleOf(payload.message)) return;
-    context.title = chatRequestTitleOf(message);
+    if (context.title !== localChatTitleOf(payload.message)) return;
+    context.title = localChatTitleOf(message);
     await this.store.conversations.update(context.conversationId, { title: context.title }, context.userId);
   }
 
@@ -152,7 +152,7 @@ export class AgentsStoreLocalChats implements LocalChats {
     const trimmed = title.trim();
     const first = await this.firstTurn(context);
     const message = (first?.payload as { message?: unknown } | undefined)?.message;
-    if (!trimmed || typeof message !== "string" || context.title !== chatRequestTitleOf(message)) return;
+    if (!trimmed || typeof message !== "string" || context.title !== localChatTitleOf(message)) return;
     context.title = trimmed;
     await this.store.conversations.update(context.conversationId, { title: trimmed }, context.userId);
   }

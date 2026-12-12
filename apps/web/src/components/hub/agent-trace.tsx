@@ -45,7 +45,7 @@ const STATUS_TEXT: Record<AgentTraceStatus, string> = {
   failed: "falhou",
 };
 
-const ROUTE_NAMES: Record<AgentChatTrace["route"], string> = { steps: "Assistente", hermes: "Hermes", model: "Modelo", local: LOCAL_ROUTE_NAME };
+const ROUTE_NAMES: Record<AgentChatTrace["route"], string> = { steps: "Assistente", model: "Modelo", local: LOCAL_ROUTE_NAME };
 
 /** As raias da linha do tempo: a conversa (o que entrou e o que saiu), o modelo e as ferramentas. */
 const LANES = ["talk", "model", "tool"] as const;

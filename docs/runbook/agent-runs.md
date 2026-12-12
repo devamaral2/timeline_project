@@ -129,20 +129,20 @@ State after the cutover:
   reports, local chat and scheduled runs are all `agents.db` runs. `test/agent-runs/cutover-sem-linhas-antigas.test.ts` drives
   every creation route and the worker and asserts that `app.db` holds no agent task and no job; `food-generation-trigger.test.ts`
   asserts it for the food.
-- Reads stay dual (`GET /api/requests`, `/:id`, `PUT :id/project`, `PUT :id/skip-review`, `POST :id/cancel`): `agents.db` first,
-  then the legacy rows of `app.db`. Those rows are not touched by the cutover; deleting them is the app.db migration of S33.
-- The legacy job handlers (`request-dispatch`, `request-step`, `model-turn`, `voice-task`, `food-generation`...)
-  are still registered in the API (`RequestOperations.startHandlers`) only so that a request that was open in `app.db` when the
-  new build started finishes. Nothing enqueues new jobs for them (S28 deletes them with `JobsService`).
+- Reads are `agents.db` only (`GET /api/requests`, `/:id`, `PUT :id/project`, `PUT :id/skip-review`, `POST :id/cancel`): an id
+  it does not know answers 404, including the id of a request that lived in `app.db`. The legacy rows are still in `app.db`,
+  untouched; deleting them is the app.db migration of S33.
+- The legacy job handlers and the `app.db` job queue (`JobsService`) are gone (S28): the API no longer runs any LLM pipeline and
+  registers no job handler. A request that was still open in `app.db` when the S28 build started does not finish.
 - The turn status of a queued chat is `queued` (the legacy store said `preparing`); the requests of the new path are
   `route: "steps"` (chat-turn on the routing destinations) or `model`, and their `id` is the conversation id.
 
 ### Rollback
 
 `agents.db` is the new source of truth for everything created after the cutover. Rolling back is redeploying the previous image:
-it comes up with its own creation path (legacy `app.db` rows and queue), and the legacy rows were never touched by the cutover, so
-they keep working. What was created in `agents.db` after the cutover stays there: a previous build that already has the
-dual-read of S22a (every build of the integration branch before this slice) still lists and opens those requests and
+it comes up with its own creation path (legacy `app.db` rows and queue). Since S28 the previous image is the one before the
+deletion of that path: the legacy rows were never touched, so they keep working there. What was created in `agents.db` after
+the cutover stays there: a previous build that already has the dual-read of S22a (every build of the integration branch before this slice) still lists and opens those requests and
 conversations; a build older than S22a does not show them, but loses nothing (the file is not rewritten). Nothing needs to be
 copied or deleted, and there is no schema rollback: `agents.db` 0001 is additive and this slice adds no migration.
 
@@ -162,14 +162,10 @@ copied or deleted, and there is no schema rollback: `agents.db` 0001 is additive
 
 ### What is still legacy (kept on purpose, with the slice that deletes it)
 
-- S27 (Hermes) is done: see "Hermes removal (S27)" below. What it left on purpose: the legacy request pipeline files of S28
-  (dispatcher, `RequestStore` and its `handToHermes`, `REQUEST_JOBS.hermes`, `request-view`/`request-trace` reading `route: "hermes"`
-  of old rows) and the `hermes` flag/route values of `packages/contracts` (S33).
-- S28 (legacy LLM pipelines and `JobsService`): `RequestOperations` (handlers, view/cancel of legacy rows), the dispatcher, steps
-  and workers (`request-*-worker`, `model-turn-worker`, `chat-title-worker`, `voice-task-worker`), `ConversationActionsFromUseCases`
-  and the `conversation` option of the dispatcher, `RequestStore`/`SqliteRequestStore` (its `start` is now used only by tests, through
-  `testing/legacy-request-starts.ts`), `GenerateFoodUseCase` + the `FOOD_GENERATION_JOB` consumer, the dual-read fallback and the
-  `request-flow.integration.test.ts` of the old machine.
+- S27 (Hermes) is done: see "Hermes removal (S27)" below. What it left on purpose: the `hermes` flag/route values of
+  `packages/contracts` (S33).
+- S28 (done): the legacy LLM pipelines, `JobsService`, the `app.db` job queue code (`SqliteJobStore`, `job-context`), the dual-read
+  fallback and `RequestStore`. The `jobs` table itself stays until S33.
 - S33: the app.db migration that deletes the legacy agent rows, the `RequestKind`/`RequestStatus` shrink in `packages/contracts`.
 
 ## Writes to `app.db` and late workers
@@ -309,15 +305,14 @@ The legacy build request and `app.db` job are no longer created.
 - Sweep: the worker feature `agents/reported-runs/food/` (`SweepPendingFoodsUseCase`, runs at start and every
   `reportedRunsSweepMs`, default 1 min) pages through the pending foods of `app.db` that are older than 60 s
   (`PENDING_FOOD_GRACE_MS`, so the direct enqueue wins), at most 5000 per tick, and calls the same idempotent port for each. A pending
-  food whose run is already terminal gets that run back (same `dedupeKey`) and stays pending: nothing recovers it yet (S28).
+  food whose run is already terminal gets that run back (same `dedupeKey`) and stays pending: nothing recovers it yet.
 - D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
   when the artifact is not committed yet.
 - `POST /api/requests/:id/cancel` of a `food-generation` run is 409 `Delete the food artifact to stop its generation`, queued or
   running, and the run does not get a cancel request (a cancelled queued run would never reach the worker and would leave the
   food `pending`). `POST /api/agent-runs/:id/cancel` still cancels for real: the worker then closes the food as `failed`.
-- Legacy leftovers (S28): the API still registers the `FOOD_GENERATION_JOB` consumer (`request-operations.ts`, `GenerateFoodUseCase`,
-  `OpenRouterFoodParsingGateway`) only to drain jobs queued at deploy time; `finishFoodGeneration` still closes a legacy `build_request`
-  if one exists.
+- The legacy consumer of the `app.db` food job (`GenerateFoodUseCase`, `OpenRouterFoodParsingGateway`) is gone (S28), and
+  `finishFoodGeneration` no longer closes a legacy `build_request`: it only writes the nutrients.
 
 Tests: `test/agent-runs/food-generation-trigger.test.ts` (API routes, `apply_changes`, voice meal, crash window with the sweep, no
 legacy rows), `packages/domain/src/persistence/integration/food-generation-runs.integration.test.ts`,

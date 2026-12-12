@@ -5,7 +5,6 @@ import type {
   ModelOptionsDto,
   RequestDto,
   StartEditRequestInput,
-  StartHermesRequestInput,
   StartModelRequestInput,
   StartRequestInput,
   StartRequestResponse,
@@ -18,7 +17,6 @@ import { ApiRequestError, apiRequest } from "./client-request";
 export const requestsRoutes = {
   startRequest: "POST /api/requests",
   startEditRequest: "POST /api/requests/edit",
-  sendHermesMessage: "POST /api/requests/hermes",
   sendModelMessage: "POST /api/requests/model",
   getModelOptions: "GET /api/requests/model/options",
   getClaudeCommands: "GET /api/requests/model/claude-code/commands",
@@ -31,20 +29,12 @@ export const requestsRoutes = {
 
 /**
  * Aviso da mesma aba de que o cliente acabou de abrir um pedido: a gaveta de execução se relê na hora, em vez de
- * esperar a batida de 30 s. Quem abre um pedido (chat, edição, voz, Hermes, modo modelo) passa por uma destas funções.
+ * esperar a batida de 30 s. Quem abre um pedido (chat, edição, voz, modo modelo) passa por uma destas funções.
  */
 export const REQUEST_STARTED_SIGNAL = "braid:request-started";
 
 function announceRequestStarted(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(REQUEST_STARTED_SIGNAL));
-}
-
-/** O Hermes está desligado nesta API (`AI_AUTOMATION`): a rota dele responde não encontrado. */
-export class HermesOffError extends Error {
-  constructor() {
-    super("O Hermes está desligado nesta API.");
-    this.name = "HermesOffError";
-  }
 }
 
 /** O modo modelo está desligado nesta API (nenhum provedor com chave): as rotas dele respondem não encontrado. */
@@ -78,22 +68,7 @@ export async function startEditRequest(input: StartEditRequestInput): Promise<st
 }
 
 /**
- * Manda uma mensagem ao Hermes. Devolve o pedido inteiro, não só o id. Com o Hermes desligado, a API responde
- * 404 antes de ler o corpo, e isso vira `HermesOffError`.
- */
-export async function sendHermesMessage(input: StartHermesRequestInput): Promise<RequestDto> {
-  try {
-    const request = await apiRequest<RequestDto>("POST", "/api/requests/hermes", { body: input });
-    announceRequestStarted();
-    return request;
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.kind === "not_found") throw new HermesOffError();
-    throw error;
-  }
-}
-
-/**
- * Manda uma mensagem ao modelo que o usuario escolheu (ADR 0019). Devolve o pedido inteiro, como o Hermes. Sem
+ * Manda uma mensagem ao modelo que o usuario escolheu (ADR 0019). Devolve o pedido inteiro, não só o id. Sem
  * nenhum provedor com chave, a API responde 404 antes de ler o corpo, e isso vira `ModelOffError`.
  */
 export async function sendModelMessage(input: StartModelRequestInput): Promise<RequestDto> {

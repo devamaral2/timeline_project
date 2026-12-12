@@ -1,7 +1,7 @@
 /**
  * Fixtures do chat com o agente: as respostas de `POST/GET /api/requests*` validadas pelo `requestSchema` do
  * contrato e as saídas das funções do web que o chat usa (`answerChoices`, `choiceLabel`, `shortUrl`,
- * `remarkAnswer`, `parseChatCommand`, `parseCommand`, `hermesStepsOf`, `traceDuration`, `timelineBars`,
+ * `remarkAnswer`, `parseChatCommand`, `parseCommand`, `agentChatStepsOf`, `traceDuration`, `timelineBars`,
  * `requestWithWindow`, `requestEntityRef`, os textos de erro, `parseClaudeCommand`, `isWholeClaudeCommand`).
  *
  * O `css-stub` vem primeiro: os componentes do chat importam módulos CSS, que o Node não lê.
@@ -13,7 +13,7 @@ import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode
 import {
   type StoredModelSelection, modelFooter, modelName, providerOffText, resolveSelection, withEffort, withModel, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
-import { hermesStepsOf } from "../../../apps/web/src/lib/agent-chat/hermes-steps";
+import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
 import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
@@ -101,8 +101,8 @@ const failed = request({
 
 const cancelled = request({ ...queued, status: "cancelled", errorCode: "cancelled", steps: [{ id: "s1", agent: "router", label: "Entendendo o pedido", status: "cancelled" }] });
 
-const hermesTrace = (status: "running" | "done", withAnswer: boolean) => ({
-  route: "hermes",
+const agentTrace = (status: "running" | "done", withAnswer: boolean) => ({
+  route: "model",
   status,
   startedAt: "2026-09-14T14:48:00.000Z",
   durationMs: withAnswer ? 4200 : undefined,
@@ -116,14 +116,7 @@ const hermesTrace = (status: "running" | "done", withAnswer: boolean) => ({
   ],
 });
 
-const hermesAccepted = request({ id: FIRST, route: "hermes", status: "running", title: "Oi Hermes", text: "Oi Hermes", trace: hermesTrace("running", false) });
-const hermesDone = request({
-  ...hermesAccepted,
-  status: "completed",
-  message: 'Quer o resumo completo? Diga "só gmail" ou "com calendar e drive".',
-  trace: hermesTrace("done", true),
-});
-// O modo modelo (ADR 0019): o mesmo formato do Hermes, com as ferramentas da agenda no rastro e a escolha no pedido.
+// O modo modelo (ADR 0019): as ferramentas da agenda no rastro e a escolha no pedido.
 const MODEL_SELECTION = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } as const;
 const modelTrace = (status: "running" | "done") => ({
   route: "model",
@@ -170,7 +163,7 @@ const modelOptionsWithClaude = modelOptionsSchema.parse({
 });
 const claudeAccepted = request({ id: FIRST, route: "model", status: "running", title: "/context", text: "/context", model: CLAUDE_CODE_SELECTION, trace: modelTrace("running") });
 const claudeDone = request({ ...claudeAccepted, status: "completed", message: "Contexto: 12% usado.", trace: modelTrace("done") });
-// `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` e `hermes` tem o nome de um comando do app.
+// `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` tem o nome de um comando do app.
 const claudeCommands = claudeCommandsSchema.parse({
   commands: [
     { name: "compact", description: "Clear conversation history but keep a summary in context", argumentHint: "<optional custom summarization instructions>", source: "builtin" },
@@ -179,23 +172,19 @@ const claudeCommands = claudeCommandsSchema.parse({
     { name: "engineering:code-review", description: "Review code changes for security, performance, and correctness", argumentHint: "<PR URL or diff>", source: "custom" },
     { name: "Review", description: "Review a pull request", argumentHint: "", source: "custom" },
     { name: "tarefa", description: "Uma skill com o nome de um comando do app", argumentHint: "", source: "custom" },
-    { name: "hermes", description: "", argumentHint: "", source: "custom" },
   ],
 });
 const CLAUDE_COMMAND_INPUTS = [
   "/", "/co", "/con", "/cont", "/context", "/CONTEXT", "/usa", "/usage", "/cost", "/code", "/eng", "/engineering:code-review", "/rev", "/review",
-  "/tarefa", "/hermes", "/h", "/compact keep the plan", "/context ", "/context\u00a0", "compact", "/x", "",
+  "/tarefa", "/h", "/compact keep the plan", "/context ", "/context\u00a0", "compact", "/x", "",
 ];
 const WHOLE_INPUTS = ["/cost", "/usage", "/USAGE", " /cost ", "/co", "/cost x", "cost", "/review", "/Review", "/engineering:code-review", "/code-review"];
-
-const hermesOff = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", message: "O Hermes está desligado nesta API." });
-const hermesFailed = request({ id: FIRST, route: "hermes", status: "failed", errorCode: "unavailable", title: "Oi", text: "Oi", message: "O Hermes não respondeu a tempo." });
 
 // A lista de pedidos abertos do servidor: as conversas (`chat`) com turno aberto vao para a faixa "Em andamento"; o pedido de
 // voz e o que terminou ficam de fora.
 const listed = [
   request({ id: "R00000000000000000000000C3", kind: "chat", status: "running", title: "Criar nota de compras", text: "Criar nota de compras", steps: [{ id: "c1", agent: "note", label: "Criando a nota", status: "running" }] }),
-  request({ id: "R00000000000000000000000C2", kind: "chat", route: "hermes", status: "running", title: "Resumir meu e-mail", text: "Resumir meu e-mail" }),
+  request({ id: "R00000000000000000000000C2", kind: "chat", route: "model", status: "running", title: "Resumir meu e-mail", text: "Resumir meu e-mail" }),
   request({ id: "R00000000000000000000000C1", kind: "chat", status: "completed", title: "Já terminou", text: "Já terminou" }),
   request({ id: "R00000000000000000000000C0", route: "voice", status: "running", title: "Voz aberta" }),
   request({ id: "R00000000000000000000000B9", kind: "chat", route: "steps", status: "waiting", title: "Sem texto" }),
@@ -237,7 +226,8 @@ const URLS = [
 ];
 
 const CHAT_COMMANDS = [
-  "/hermes", "/hermes  oi tudo bem", "/HERMES\nlinha dois", "/app", "/assistente", "/sair", " /sair ", "/appx", "oi /hermes", "/hermesx", "hermes", "/hermes   ",
+  // `/hermes` deixou de ser comando: vira pedido comum (resultado `null`).
+  "/hermes", "/hermes  oi tudo bem", "/app", "/assistente", "/sair", " /sair ", "/appx", "oi /hermes", "hermes",
   "/claude", "/Claude o que tenho amanhã?", "/claudes oi", "claude",
   "/modelo", "/MODELO  qual a previsão?", "/openai", "/OpenAI resuma o dia", "/openrouter", "/openrouter\nlinha dois", "/modelos", "/modelo   ", "oi /claude",
 ];
@@ -260,7 +250,7 @@ const SERVER_OPTIONS = { ...modelOptions, efforts: ["low", "medium", "high"] as 
 
 const COMMAND_INPUTS = ["/", "/t", "/tar", "/tarefa", "/tarefa comprar pão", "/N", "/nota", "/notificacoes", "/notif", "/config", "/configuracoes", "/ta", "/criar", "/lista", "/pesq", "/buscar", "/x", "oi", "/Tarefa  ", "/nota    texto\ncom linha", "/ajustar", "/tema", "/avisos", "/tipo"];
 
-const HERMES_ENTRIES = [
+const AGENT_ENTRIES = [
   { id: "a", kind: "thought", label: "Pensou", status: "done", summary: "Resumo do pensamento", sections: [{ title: "Raciocínio", text: "Primeiro bloco" }, { title: "Mais", text: "Segundo bloco" }] },
   { id: "b", kind: "tool", label: "Executou um comando", status: "running", summary: "ls /opt/data" },
   { id: "c", kind: "tool", label: "Falhou", status: "failed" },
@@ -274,8 +264,8 @@ const HERMES_ENTRIES = [
 const TRACE_NOW = Date.parse("2026-09-14T14:48:10.000Z");
 
 const TRACE_CASES = [
-  hermesTrace("done", true),
-  hermesTrace("running", false),
+  agentTrace("done", true),
+  agentTrace("running", false),
   { route: "steps", status: "done", fields: [], entries: [{ id: "x", kind: "agent", label: "Agente", status: "done" }] },
   {
     route: "steps",
@@ -338,14 +328,14 @@ function polish(text: string, nextIsList: boolean) {
 
 /**
  * O que a linha de status diz de um pedido em andamento (`pendingStepLabel`): o passo do pedido por passos, a ferramenta
- * ou o pensamento do Hermes, senão o rótulo do pedido. Só contam as mensagens do pedido em andamento (`m1`).
+ * ou o pensamento do modelo, senão o rótulo do pedido. Só contam as mensagens do pedido em andamento (`m1`).
  */
 const STEP = (id: string, label: string, status: string) => ({ id, agent: "task-create", label, status });
 const stepsProcess = (steps: ReturnType<typeof STEP>[]): AgentChatMessage =>
   ({ id: "m1-process", role: "process", request: request({ ...queued, status: "running", steps }) }) as AgentChatMessage;
-const hermesSteps = (id: string, last: "running" | "done"): AgentChatMessage => ({
+const agentSteps = (id: string, last: "running" | "done"): AgentChatMessage => ({
   id,
-  role: "hermes-steps",
+  role: "agent-steps",
   running: true,
   steps: [
     { id: "a", kind: "thought", label: "Pensou", status: "done" },
@@ -363,13 +353,13 @@ const PENDING_STEP_CASES: { messages: AgentChatMessage[]; pending: AgentChatPend
   { messages: [stepsProcess([STEP("1", "Criando tarefas", "completed"), STEP("3", "Editando tarefas", "queued")])], pending: STEP_PENDING },
   { messages: [stepsProcess([STEP("1", "Criando tarefas", "completed"), STEP("3", "Esperando o agente", "waiting")])], pending: STEP_PENDING },
   { messages: [stepsProcess([STEP("1", "Criando tarefas", "completed")])], pending: STEP_PENDING },
-  { messages: [hermesSteps("m1-steps", "running")], pending: { id: "m1", label: "Hermes" } },
-  { messages: [hermesSteps("m1-steps", "done")], pending: { id: "m1", label: "Hermes" } },
-  { messages: [{ id: "m1-steps", role: "hermes-steps", running: true, steps: [] }], pending: { id: "m1", label: "Hermes" } },
+  { messages: [agentSteps("m1-steps", "running")], pending: { id: "m1", label: "Haiku 5.5" } },
+  { messages: [agentSteps("m1-steps", "done")], pending: { id: "m1", label: "Haiku 5.5" } },
+  { messages: [{ id: "m1-steps", role: "agent-steps", running: true, steps: [] }], pending: { id: "m1", label: "Haiku 5.5" } },
   {
     messages: [
       { id: "m0", role: "user", text: "que horas são?" },
-      hermesSteps("m0-steps", "done"),
+      agentSteps("m0-steps", "done"),
       { ...stepsProcess([STEP("9", "De outro pedido", "running")]), id: "m0-process" },
     ],
     pending: { id: "m1", label: "Haiku 5.5" },
@@ -386,10 +376,6 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-request-query": queryDone,
     "chat-request-failed": failed,
     "chat-request-cancelled": cancelled,
-    "chat-hermes-accepted": hermesAccepted,
-    "chat-hermes-done": hermesDone,
-    "chat-hermes-off": hermesOff,
-    "chat-hermes-failed": hermesFailed,
     "chat-model-accepted": modelAccepted,
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,
@@ -408,7 +394,7 @@ export function chatFixtures(): Record<string, unknown> {
         const query = parseCommand(input);
         return { args: [input], result: query ? { slugs: query.matches.map((match) => match.slug), argument: query.argument } : null };
       }),
-      hermesStepsOf: [{ args: [HERMES_ENTRIES], result: hermesStepsOf(HERMES_ENTRIES as never) }, { args: [[]], result: [] }],
+      agentChatStepsOf: [{ args: [AGENT_ENTRIES], result: agentChatStepsOf(AGENT_ENTRIES as never) }, { args: [[]], result: [] }],
       traceDuration: DURATIONS.map((ms) => ({ args: [ms], result: traceDuration(ms) })),
       timelineBars: TRACE_CASES.map((trace) => {
         const { bars, totalMs } = timelineBars(trace as never, TRACE_NOW);

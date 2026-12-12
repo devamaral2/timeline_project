@@ -30,13 +30,13 @@ function turn(overrides: Partial<RequestTurnDto> & { id: string }): RequestTurnD
 }
 
 /** A conversa como a API de pedidos a devolve (com os turnos): é a única coisa que a tela lê. */
-function seed(request: Partial<RequestDto>, hermes: "on" | "off" = "off", model: "on" | "off" = "off") {
+function seed(request: Partial<RequestDto>, model: "on" | "off" = "off") {
   const turns = request.turns ?? [
     turn({ id: "t1", text: "Monte meus treinos da semana: força na terça e na quinta." }),
     turn({ id: "t2", text: "Troque a quinta", createdAt: "2026-11-28T08:00:00-03:00", finishedAt: "2026-11-28T08:04:00-03:00" }),
   ];
   api = createFakeApi({
-    areas: [requestsArea({ hermes, model })],
+    areas: [requestsArea({ model })],
     seed: {
       requests: [requestFixture({
         id: "chat-1", kind: "chat", status: "completed", situation: "reviewed", title: "Treinos da semana",
@@ -92,17 +92,17 @@ test("a previa abre o chat com a conversa desta tarefa carregada", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
   window.removeEventListener(hubOpenEvent, opened);
   expect(opened).toHaveBeenCalledTimes(1);
-  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1", hermes: false } });
+  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1" } });
 });
 
-test("a conversa do Hermes pede o chat no modo dele", async () => {
+test("a conversa antiga de rota hermes abre no chat como qualquer outra, sem modo", async () => {
   const opened = vi.fn();
   window.addEventListener(hubOpenEvent, opened);
-  seed({ route: "hermes" }, "on");
+  seed({ route: "hermes" });
   view();
   fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
   window.removeEventListener(hubOpenEvent, opened);
-  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1", hermes: true } });
+  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1" } });
 });
 
 test("o turno rodando: sem controle de situacao, com o passo em curso e 'agora' na previa", async () => {
@@ -135,7 +135,7 @@ test("o passo em curso acompanha a releitura e some quando o turno termina", asy
 
 const SONNET = { provider: "anthropic", model: "claude-sonnet-5-5" } as const;
 
-/** As linhas dos modelos, na ordem: as marcas (o Hermes, quando foi ele, e o provedor), pelo nome acessivel, e o nome do modelo. */
+/** As linhas dos modelos, na ordem: a marca do provedor, pelo nome acessivel, e o nome do modelo. */
 function modelsIn(info: HTMLElement) {
   return within(within(info).getByRole("list", { name: "Modelos usados" })).getAllByRole("listitem").map((item) => [
     within(item).getAllByRole("img").map((mark) => mark.getAttribute("aria-label") ?? mark.getAttribute("alt")).join(" + "),
@@ -144,7 +144,7 @@ function modelsIn(info: HTMLElement) {
 }
 
 test("informacoes: a linha Modelos com a marca do provedor e o nome do modelo, projeto, sem as datas", async () => {
-  seed({ turns: [turn({ id: "t1", answeredBy: SONNET })] }, "off", "on");
+  seed({ turns: [turn({ id: "t1", answeredBy: SONNET })] }, "on");
   view();
   const info = await screen.findByRole("region", { name: "Informações" });
   await waitFor(() => expect(modelsIn(info)).toEqual([["Anthropic", "Sonnet 5.5"]]));
@@ -178,30 +178,28 @@ test("com o turno rodando, a ultima alteracao no Registro e 'agora'", async () =
   expect(within(record).getByText("agora")).toBeInTheDocument();
 });
 
-test("a conversa com varios modelos lista cada um uma vez, na ordem em que apareceu, com o Hermes antes do provedor", async () => {
-  const hermes = { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true } as const;
+test("a conversa com varios modelos lista cada um uma vez, na ordem em que apareceu", async () => {
   seed({
     turns: [
       turn({ id: "t1", answeredBy: SONNET }),
-      turn({ id: "t2", route: "hermes", answeredBy: hermes }),
+      turn({ id: "t2", route: "model", answeredBy: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash" } }),
       turn({ id: "t3", answeredBy: SONNET }),
       // O mesmo modelo por outro provedor e outro par.
       turn({ id: "t4", route: "model", answeredBy: { provider: "openrouter", model: "claude-sonnet-5-5" } }),
       turn({ id: "t5", route: "model", answeredBy: { provider: "openai", model: "gpt-6.2-sol" } }),
-      // Sem o nome do modelo (o Hermes pode nao dizer) nao ha o que listar: o provedor nao e um modelo.
-      turn({ id: "t6", route: "hermes", answeredBy: { provider: "openrouter", hermes: true } }),
-      // O mesmo modelo, pelo mesmo provedor, sem o Hermes e outra linha.
-      turn({ id: "t7", route: "model", answeredBy: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash" } }),
+      // Sem o nome do modelo nao ha o que listar: o provedor nao e um modelo.
+      turn({ id: "t6", route: "model", answeredBy: { provider: "openrouter" } }),
+      // Uma resposta antiga com a marca `hermes`: o campo e ignorado, e o mesmo par de antes nao repete a linha.
+      turn({ id: "t7", route: "hermes", answeredBy: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true } }),
     ],
-  }, "off", "on");
+  }, "on");
   view();
   const info = await screen.findByRole("region", { name: "Informações" });
   await waitFor(() => expect(modelsIn(info)).toEqual([
     ["Anthropic", "Sonnet 5.5"],
-    ["Hermes + OpenRouter", "deepseek/deepseek-v4.1-flash"],
+    ["OpenRouter", "deepseek/deepseek-v4.1-flash"],
     ["OpenRouter", "claude-sonnet-5-5"],
     ["OpenAI", "GPT 6.2 Sol"],
-    ["OpenRouter", "deepseek/deepseek-v4.1-flash"],
   ]));
 });
 
@@ -212,13 +210,12 @@ test("um modelo que o servidor nao oferece mais aparece pelo id", async () => {
   expect(within(info).getByText("vendor/modelo-antigo")).toBeInTheDocument();
 });
 
-test("a conversa do Hermes que nao diz o modelo fica sem a linha Modelos, e nunca mostra o provedor no lugar", async () => {
-  seed({ route: "hermes", model: { ...SONNET, effort: "medium" }, turns: [turn({ id: "t1", route: "hermes", answeredBy: { provider: "openrouter" } })] });
+test("a conversa que nao diz o modelo fica sem a linha Modelos, e nunca mostra o provedor no lugar", async () => {
+  seed({ route: "model", model: { ...SONNET, effort: "medium" }, turns: [turn({ id: "t1", route: "model", answeredBy: { provider: "openrouter" } })] });
   view();
   const info = await screen.findByRole("region", { name: "Informações" });
   expect(within(info).queryByText("Modelos")).not.toBeInTheDocument();
   expect(within(info).queryByText("OpenRouter")).not.toBeInTheDocument();
-  expect(within(info).queryByRole("img", { name: "Conversa com o Hermes" })).not.toBeInTheDocument();
   expect(within(info).getByText("diario")).toBeInTheDocument();
 });
 
@@ -282,7 +279,7 @@ test("o chat local e so leitura: a faixa leva a ler a conversa e explica que so 
   expect(within(conversation).getByText(/Só o computador de origem continua esta conversa/)).toBeInTheDocument();
   fireEvent.click(within(conversation).getByRole("button", { name: "Ler a conversa" }));
   window.removeEventListener(hubOpenEvent, opened);
-  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1", hermes: false } });
+  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1" } });
 });
 
 test("a situacao do chat local continua mudando no topo do detalhe", async () => {

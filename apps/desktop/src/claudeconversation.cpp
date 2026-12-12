@@ -473,7 +473,7 @@ void ClaudeConversation::applyAssistant(const QJsonObject &line) {
         startTurn({}, {});
     touch(at);
     if (!model.isEmpty() && model != "<synthetic>")
-        last()->turn.answeredBy = AnsweredBy{"anthropic", model, false};
+        last()->turn.answeredBy = AnsweredBy{"anthropic", model};
     const QString error = str(line.value("error"));
     if (line.value("isApiErrorMessage").toBool() || line.value("is_api_error_message").toBool() || !error.isEmpty()) {
         last()->turn.status = "failed";

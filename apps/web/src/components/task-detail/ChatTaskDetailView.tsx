@@ -46,7 +46,7 @@ export function ChatTaskDetailView({ userId, conversationId }: ChatTaskDetailVie
     <DetailFrame type="chat" leadLabel="Resumo da tarefa" bodyLabel="Conteúdo da tarefa" lead={lead}>
       {request ? (
         <>
-          <ChatConversationSection request={request} hermes={request.route === "hermes"} local={request.route === "local"} />
+          <ChatConversationSection request={request} local={request.route === "local"} />
           <ChatInfoSection userId={userId} request={request} />
           <RecordSection createdAt={request.createdAt} updatedAt={request.updatedAt} changing={isOpenRequest(request.status)} />
         </>

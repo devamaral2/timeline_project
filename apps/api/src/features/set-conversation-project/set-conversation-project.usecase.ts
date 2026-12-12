@@ -1,8 +1,8 @@
+import { findProjectByName, type ProjectQuery, type ProjectRef } from "@repo/domain";
+import type { ConversationRuntimeClient } from "../../api-core/agent-runs/conversation-runtime-client";
+import type { RequestTargets } from "../../api-core/requests/request-targets";
 import { NotFoundError } from "../../common/http-errors";
-import { findProjectByName, isChatKind, type ProjectRef } from "@repo/domain";
-import type { ProjectQuery } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { RequestStore } from "../../api-core/requests/request-store";
 
 /** O que a ferramenta devolve ao agente: o fato e a frase pronta, para ele so repetir. */
 export type ConversationProjectResult =
@@ -26,25 +26,24 @@ export function chooseProject(catalog: ProjectRef[], said: string): ProjectRef |
 export const movedMessage = (project: ProjectRef): string => `A conversa está no projeto ${project.name}.`;
 
 /**
- * A conversa nasce no projeto `diario` e so passa a outro quando a pessoa pede no chat (ADR 0026). O agente entende
- * o pedido e chama isto com o que a pessoa disse; o servidor acha o projeto entre os dela. Um nome que nao existe nao
- * muda nada: a resposta lista os que existem.
+ * `PUT /api/requests/:id/project`: a conversa do `agents.db` (o id dela ou o de um turno) muda o `projectId` dela. A conversa
+ * nasce no projeto `diario` e so passa a outro quando a pessoa pede no chat (ADR 0026); o servidor acha o projeto entre os
+ * dela, e um nome que nao existe nao muda nada: a resposta lista os que existem. So conversa de chat (do assistente ou
+ * local) tem projeto: o id de uma execucao avulsa (voz, edicao, alimento) responde o mesmo 404 do que nao existe.
  */
 export class SetConversationProjectUseCase {
   constructor(
-    private readonly requests: Pick<RequestStore, "find" | "setProject">,
+    private readonly targets: Pick<RequestTargets, "resolve">,
+    private readonly runtime: Pick<ConversationRuntimeClient, "updateConversation">,
     private readonly projects: Pick<ProjectQuery, "list">,
   ) {}
 
   async execute(input: { conversationId: string; project: string }, actor: AuthenticatedUser): Promise<ConversationProjectResult> {
-    const conversation = await this.requests.find(input.conversationId);
-    if (conversation?.userId !== actor.userId || !isChatKind(conversation.kind)) {
-      throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
-    }
-    const catalog = await this.projects.list(actor.userId);
-    const project = chooseProject(catalog, input.project);
+    const target = await this.targets.resolve(actor.userId, input.conversationId);
+    if (target?.kind !== "conversation") throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
+    const project = chooseProject(await this.projects.list(actor.userId), input.project);
     if ("moved" in project) return project;
-    if (!(await this.requests.setProject(conversation.id, actor.userId, project))) {
+    if (!(await this.runtime.updateConversation(actor.userId, target.conversation.id, { projectId: project.id }))) {
       throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
     }
     return { moved: true, project, message: movedMessage(project) };

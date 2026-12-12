@@ -10,19 +10,17 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.10.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
     "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
     "@repo/claude-code": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
+    "@repo/routing": "workspace:*",
     "@repo/runtime": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "@repo/timeline": "workspace:*",
     "@scalar/client-side-rendering": "^0.3.10",
     "fastify": "^5.12.8",
-    "openai": "^7.59.0",
     "ulid": "^3.0.1",
     "zod": "^4.0.0"
   },

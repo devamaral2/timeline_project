@@ -88,10 +88,9 @@ public:
 
     // ---- Chat (ticket 263) ----
 
-    // POST /api/requests, /api/requests/hermes or /api/requests/model by
-    // `request.route`. The answer carries the conversation's id (the steps
-    // route answers with nothing else); 404 on Hermes or the model route means
-    // the route is off on this server.
+    // POST /api/requests or /api/requests/model by `request.route`. The answer
+    // carries the conversation's id (the steps route answers with nothing
+    // else); 404 on the model route means the route is off on this server.
     virtual void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) = 0;
     // GET /api/requests?limit=N (S32a): the conversations and standalone requests of the user, newest first, each
     // without turns (the server caps `limit` at 50). The ids are the conversations', which `getRequest`, `cancelRequest`

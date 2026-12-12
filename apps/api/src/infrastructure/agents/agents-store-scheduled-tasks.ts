@@ -78,16 +78,8 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
       schedule: task.schedule,
       nextRunAt: task.nextRunAt,
       maxActive,
-      createdFrom: task.createdFrom,
     });
-    return result.outcome === "limit" ? result : { outcome: result.outcome, taskId: result.schedule.agentId };
-  }
-
-  async createdFrom(userId: string, origin: string): Promise<ScheduledTaskRecord | undefined> {
-    for (const state of await this.store.schedules.states(userId)) {
-      if (state.schedule.meta.createdFrom === origin) return toRecord(state);
-    }
-    return undefined;
+    return result.outcome === "limit" ? result : { outcome: "created", taskId: result.schedule.agentId };
   }
 
   async get(userId: string, taskId: string): Promise<ScheduledTaskRecord | undefined> {

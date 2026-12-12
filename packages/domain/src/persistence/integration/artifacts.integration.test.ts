@@ -10,16 +10,10 @@ import {
   type WorkoutCode,
 } from "../..";
 import type { FoodGenerationPayload } from "../../ports";
-import { jobContext } from "../jobs/job-context";
 import { SqliteWorkoutCatalog } from "../artifacts/sqlite-workout.catalog";
 import { SqliteArtifactTaskLinkQuery } from "../artifacts/queries/sqlite-artifact-task-link.query";
-import { FOOD_GENERATION_JOB } from "../artifacts/repositories/food-generation";
-import { taskArtifactRelation } from "../database/tables";
-import { enqueueJobInTransaction } from "../jobs/job-context";
-import { insertAgentTask } from "../tasks/agent-task-rows";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
 import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { SqliteJobStore } from "../jobs/sqlite-job.store";
 import {
   GLOBAL_WORKOUT_ID,
   OTHER_USER,
@@ -306,38 +300,11 @@ describe("SqliteArtifactRepository (SQLite)", () => {
   });
 
   describe("alimento a espera dos nutrientes", () => {
-    /**
-     * O alimento pendente com o pedido de construcao e o job que o pipeline antigo abria (ja nao os abre: so o que estava na
-     * fila no deploy os tem): a escrita do resultado ainda os fecha, e e isso que estes testes cobrem.
-     */
-    async function pendingFood(): Promise<{ food: Artifact; payload: FoodGenerationPayload; requestId: string }> {
+    async function pendingFood(): Promise<{ food: Artifact; payload: FoodGenerationPayload }> {
       const food = await saved(Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") }));
-      const requestId = "01KDVDNC0000000000000000AA";
       const payload: FoodGenerationPayload = { artifactId: food.id, userId: USER, expectedRevision: 1, description: "feijoada completa", name: "Feijoada" };
-      await ctx.db.transaction(async (tx) => {
-        await insertAgentTask(tx, { id: requestId, userId: USER, kind: "build_request", status: "queued", name: "Calcular os nutrientes de Feijoada", data: { route: "food" } });
-        await tx.execute(taskArtifactRelation.insert({ taskId: requestId, artifactId: food.id, relation: "updates" }));
-        await enqueueJobInTransaction(tx, { kind: FOOD_GENERATION_JOB, userId: USER, actorId: USER, taskId: requestId, dedupeKey: food.id, payload });
-      });
-      return { food, payload, requestId };
+      return { food, payload };
     }
-
-    /** O job pegou o pedido e o handler o marcou `running`: so de la ele conclui (ticket 56). */
-    const running = (requestId: string) => ctx.db.execute(sql`UPDATE tasks SET status = 'running' WHERE id = ${requestId}`);
-    const requestOf = async (requestId: string) =>
-      (await selectRows<{ status: string; situation: string | null; finished_at: string | null }>(
-        ctx.db,
-        "SELECT status, situation, finished_at FROM tasks WHERE id = $1",
-        [requestId],
-      ))[0];
-    const resultsOf = async (requestId: string) =>
-      (
-        await selectRows<{ kind: string; role: string | null; content: string | null; data: string }>(
-          ctx.db,
-          "SELECT kind, role, content, data FROM task_entries WHERE task_id = $1 AND kind = 'result'",
-          [requestId],
-        )
-      ).map((row) => ({ ...row, data: JSON.parse(row.data) as unknown }));
 
     test("inserir nao abre pedido de construcao nem job no app.db: a execucao food-generation nasce no agents.db", async () => {
       await saved(Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") }));
@@ -387,11 +354,10 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       expect(await artifacts.listPendingFoods({ updatedBefore: new Date(Date.now() - 60_000), limit: 10 })).toEqual([]);
     });
 
-    test("concluir grava os nutrientes, encerra o pedido como done e acrescenta o resultado", async () => {
-      const { food, payload, requestId } = await pendingFood();
-      await running(requestId);
+    test("concluir grava os nutrientes e sobe a revisao", async () => {
+      const { food, payload } = await pendingFood();
 
-      const applied = await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"), "completed");
+      const applied = await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"));
 
       expect(applied).toBe(true);
       const read = await found(food.id);
@@ -401,24 +367,15 @@ describe("SqliteArtifactRepository (SQLite)", () => {
         nutritionSource: "model-estimate",
         totals: { totalCaloriesKcal: 640 },
       });
-      const request = await requestOf(requestId);
-      expect(request.status).toBe("completed");
-      expect(request.situation).toBe("to_review");
-      expect(new Date(request.finished_at as string).getTime()).not.toBeNaN();
-      expect(await resultsOf(requestId)).toEqual([
-        { kind: "result", role: null, content: null, data: { outcome: "completed", artifactId: food.id } },
-      ]);
     });
 
-    test("uma geracao que falhou marca o alimento e encerra o pedido como failed", async () => {
-      const { food, payload, requestId } = await pendingFood();
+    test("uma geracao que falhou marca o alimento como failed", async () => {
+      const { food, payload } = await pendingFood();
 
-      const applied = await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa", "failed"), "failed");
+      const applied = await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa", "failed"));
 
       expect(applied).toBe(true);
       expect((await found(food.id)).data).toMatchObject({ generation: { status: "failed" } });
-      expect(await requestOf(requestId)).toMatchObject({ status: "failed", situation: "to_review" });
-      expect((await resultsOf(requestId)).map((entry) => entry.data)).toEqual([{ outcome: "failed", artifactId: food.id }]);
     });
 
     test("nao aplica se a revisao, a descricao ou o nome mudaram desde o pedido", async () => {
@@ -429,70 +386,28 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       ];
       for (const [what, change] of stale) {
         await ctx.reset();
-        const { food, payload, requestId } = await pendingFood();
-      await running(requestId);
+        const { food, payload } = await pendingFood();
 
-        const applied = await artifacts.finishFoodGeneration(change(payload), generatedFood("feijoada completa"), "completed");
+        const applied = await artifacts.finishFoodGeneration(change(payload), generatedFood("feijoada completa"));
 
         expect(applied, what).toBe(false);
         expect(await found(food.id), what).toMatchObject({ revision: 1, data: { generation: { status: "pending" } } });
-        // O pedido termina mesmo assim: ninguem fica esperando, e o resultado diz que foi pulado.
-        expect((await requestOf(requestId)).status, what).toBe("completed");
-        expect((await resultsOf(requestId)).map((entry) => entry.data), what).toEqual([
-          { outcome: "skipped", artifactId: food.id },
-        ]);
       }
     });
 
-    test("sem data, so registra que a geracao foi pulada", async () => {
-      const { food, payload, requestId } = await pendingFood();
-      await running(requestId);
+    test("sem data, nao grava nada", async () => {
+      const { food, payload } = await pendingFood();
 
-      expect(await artifacts.finishFoodGeneration(payload, null, "skipped")).toBe(false);
+      expect(await artifacts.finishFoodGeneration(payload, null)).toBe(false);
 
       expect((await found(food.id)).revision).toBe(1);
-      expect((await requestOf(requestId)).status).toBe("completed");
-      expect((await resultsOf(requestId)).map((entry) => entry.data)).toEqual([{ outcome: "skipped", artifactId: food.id }]);
     });
 
-    test("um pedido ja encerrado nao ganha um segundo resultado", async () => {
-      const { payload, requestId } = await pendingFood();
-      await running(requestId);
-      await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"), "completed");
+    test("uma segunda gravacao do mesmo resultado nao se aplica", async () => {
+      const { payload } = await pendingFood();
+      await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"));
 
-      expect(await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"), "completed")).toBe(false);
-
-      expect(await resultsOf(requestId)).toHaveLength(1);
-    });
-
-    test("dentro do job, a escrita encerra o job na mesma transacao", async () => {
-      const { requestId, payload } = await pendingFood();
-      await running(requestId);
-      const store = new SqliteJobStore(ctx.database, 3000, 3);
-      const [job] = await store.claim([FOOD_GENERATION_JOB], 1);
-
-      await jobContext.run({ id: job.id, token: job.leaseToken as string }, () =>
-        artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"), "completed"),
-      );
-
-      expect(await store.get(job.id)).toMatchObject({ status: "succeeded" });
-    });
-
-    test("com o lease perdido, nem o alimento nem o pedido mudam", async () => {
-      const { food, payload, requestId } = await pendingFood();
-      const store = new SqliteJobStore(ctx.database, 3000, 3);
-      const [job] = await store.claim([FOOD_GENERATION_JOB], 1);
-      await ctx.db.execute(sql`UPDATE jobs SET lease_token = 'outro-worker' WHERE id = ${job.id}`);
-
-      await expect(
-        jobContext.run({ id: job.id, token: job.leaseToken as string }, () =>
-          artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"), "completed"),
-        ),
-      ).rejects.toThrow(/lease lost/);
-
-      expect(await found(food.id)).toMatchObject({ revision: 1, data: { generation: { status: "pending" } } });
-      expect((await requestOf(requestId)).status).toBe("queued");
-      expect(await resultsOf(requestId)).toEqual([]);
+      expect(await artifacts.finishFoodGeneration(payload, generatedFood("feijoada completa"))).toBe(false);
     });
   });
 

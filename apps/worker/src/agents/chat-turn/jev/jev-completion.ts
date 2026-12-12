@@ -1,7 +1,7 @@
 import { ROUTING_CONFIG, RoutingUnavailableError, type StructuredCompletion } from "@repo/routing";
 import { z } from "zod";
 
-/** Onde o JEV mora: o mesmo endereco e modelo do cliente antigo (`jev/dispatch.json`). Nao e um provedor do pi. */
+/** Onde o JEV mora: o endereco e o modelo da roteadora. Nao e um provedor do pi. */
 export const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 export const JEV_MODEL = "jev-latest";
 

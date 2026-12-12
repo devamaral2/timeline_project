@@ -76,11 +76,10 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
    * Abre no chat uma conversa que ja existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): le os turnos e
    * os mostra em ordem, no modo e no modelo que a conversa fixou, de modo que a proxima mensagem e mais um turno dela.
    * Um turno em andamento e acompanhado como um recem-enviado. A conversa que estava na tela, se roda, segue por tras.
-   * `hermes` diz se a conversa e do Hermes (o cartao da tarefa sabe; a rota do turno nao distingue o fallback do
-   * assistente da agenda). Sem a conversa, o chat avisa e fica como estava.
+   * Sem a conversa, o chat avisa e fica como estava.
    */
   const openConversation = useCallback(
-    async (id: string, hint: { hermes?: boolean } = {}): Promise<void> => {
+    async (id: string): Promise<void> => {
       if (!userId) return;
       // Já está na tela: não há o que carregar.
       if (sessionRef.current === id) return;
@@ -111,7 +110,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       // O chat local (ADR 0032) so se le aqui: a rota do primeiro turno e a da conversa inteira e nao e um modo em que se escreve.
       const local = answerer === "local";
       const mode = answerer === "local" ? null : answerer;
-      commitAgentMode(mode === "hermes" && hint.hermes === false ? null : mode);
+      commitAgentMode(mode);
       commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}) });
       commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);

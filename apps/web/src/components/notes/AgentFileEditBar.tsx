@@ -9,14 +9,14 @@ import { useHermesDock } from "@/components/ui/hermes-flight";
 import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { agentEndLabel, agentEndText, agentFailureText, startFailureCode } from "@/lib/agent-chat/use-agent-chat";
-import { requestAgentFileEdit } from "@/lib/api/agent-files";
+import { AgentFileNotFoundError, requestAgentFileEdit } from "@/lib/api/agent-files";
 import { operationId } from "@/lib/api/operation-id";
-import { HermesOffError, getRequest } from "@/lib/api/requests";
+import { getRequest } from "@/lib/api/requests";
 import { AGENT_REQUEST_POLL_MS, isOpenRequest, runningStepLabel } from "@/lib/tasks/agent-request-model";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 
 interface AgentFileEditBarProps {
-  /** Caminho do arquivo na pasta do Hermes: é o que o pedido edita. */
+  /** Caminho do arquivo na pasta do agente: é o que o pedido edita. */
   path: string;
   /** O pedido terminou: a tela relê o texto do arquivo. */
   onDone: () => void;
@@ -26,23 +26,23 @@ interface AgentFileEditBarProps {
 /** Falhas seguidas ao consultar o pedido antes de desistir de acompanhá-lo. */
 const POLL_FAILURES = 5;
 const LOST_TEXT = "Perdi a conexão antes da resposta. Confira o arquivo antes de repetir.";
-const HERMES_OFF_TEXT = "O Hermes está desligado neste servidor.";
+const NOT_FOUND_TEXT = "Este arquivo não foi encontrado neste servidor.";
 
 /**
- * O campo do Hermes no pé do detalhe de um arquivo de skill ou agente (ticket 39). O que se escreve vira um pedido de
- * edição do arquivo (`POST /api/ai/config/edit-request`): o Hermes avalia o pedido antes de editar. O campo acompanha
+ * O campo do agente no pé do detalhe de um arquivo de skill ou agente (ticket 39). O que se escreve vira um pedido de
+ * edição do arquivo (`POST /api/ai/config/edit-request`): o agente avalia o pedido antes de editar. O campo acompanha
  * o pedido com `getRequest` até o estado final, mostra a resposta e avisa a tela para reler o texto.
- * Com o Hermes desligado no servidor (a API responde 404), o campo some e a tela diz isso.
+ * Sem o arquivo na pasta do servidor (a API responde 404), o campo some e a tela diz isso.
  */
 export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS }: AgentFileEditBarProps) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hermesOff, setHermesOff] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   // O pedido que o campo abriu nesta tela; `null` enquanto nenhum foi aberto ou depois de "Fechar".
   const [followed, setFollowed] = useState<RequestDto | null>(null);
   const [lost, setLost] = useState(false);
-  // No celular, o botão do Hermes da barra inferior pousa no status deste campo.
+  // No celular, o botão do agente da barra inferior pousa no status deste campo.
   const barRef = useRef<HTMLElement>(null);
   useHermesDock(barRef);
   const speech = useSpeechRecognition({
@@ -109,7 +109,7 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
       setText("");
       setFollowed(accepted);
     } catch (failure) {
-      if (failure instanceof HermesOffError) setHermesOff(true);
+      if (failure instanceof AgentFileNotFoundError) setNotFound(true);
       else setError(agentFailureText(startFailureCode(failure)));
     } finally {
       setSending(false);
@@ -130,10 +130,10 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
     setError(null);
   }
 
-  if (hermesOff) {
+  if (notFound) {
     return (
       <section className={styles.bar} data-agent-file-bar>
-        <p className={styles.reason} role="status">{HERMES_OFF_TEXT}</p>
+        <p className={styles.reason} role="status">{NOT_FOUND_TEXT}</p>
       </section>
     );
   }
@@ -160,7 +160,7 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
   const canDismiss = finished || lost;
 
   return (
-    <section ref={barRef} className={styles.bar} data-agent-file-bar aria-label="Pedir ao Hermes uma edição neste arquivo">
+    <section ref={barRef} className={styles.bar} data-agent-file-bar aria-label="Pedir ao agente uma edição neste arquivo">
       {shown ? (
         <div className={styles.result}>
           <p className={styles.message} data-failed={hasFailure} role={error ? "alert" : undefined}>{shown}</p>
@@ -173,7 +173,7 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
           <button type="button" className={styles.dismiss} onClick={dismiss} aria-label="Fechar resultado"><X aria-hidden /></button>
         ) : null}
       </p>
-      <form className={styles.form} aria-label="Pedido ao Hermes" onSubmit={(event) => void send(event)}>
+      <form className={styles.form} aria-label="Pedido ao agente" onSubmit={(event) => void send(event)}>
         <div className={styles.context}>
           <span className={styles.contextIcon} aria-hidden><FileText /></span>
           <span className={styles.contextText}>
@@ -189,7 +189,7 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Peça uma mudança neste arquivo"
-            aria-label="Pedir ao Hermes uma edição neste arquivo"
+            aria-label="Pedir ao agente uma edição neste arquivo"
             maxLength={4000}
             disabled={busy}
             autoComplete="off"

@@ -88,8 +88,7 @@ Codifique caracteres reservados das senhas nas URLs PostgreSQL. A
 `AUTH_INTERNAL_SERVICE_KEY` precisa ter pelo menos 32 caracteres e ser **a
 mesma** para API e Auth. A `AUTH_KEY_ENCRYPTION_KEY` existente deve ser
 preservada: trocá-la pode impedir a leitura das chaves de assinatura atuais.
-Se usar OpenRouter, copie também `OPENROUTER_API_KEY`,
-`OPENROUTER_MODEL` e `OPENROUTER_AGENT_MODEL`; os limites
+Se usar OpenRouter, copie também `OPENROUTER_API_KEY`; os limites
 `AUTH_PASSWORD_*` são opcionais. Não inclua `ADMIN_PASSWORD` nem
 `AUTH_TEST_DATABASE_URL`. `AUTH_SERVICE_URL` ainda consta no contrato do
 loader da API, embora a API não faça requisições ao Auth.

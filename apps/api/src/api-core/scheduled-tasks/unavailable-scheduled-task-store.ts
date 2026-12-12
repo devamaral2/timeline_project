@@ -8,7 +8,6 @@ const unavailable = (): never => {
 /** O que a API usa quando nao abriu o `agents.db`: as rotas das tarefas agendadas existem e respondem 503. */
 export const unavailableScheduledTaskStore: ScheduledTaskStore = {
   create: unavailable,
-  createdFrom: unavailable,
   get: unavailable,
   list: unavailable,
   runsOf: unavailable,

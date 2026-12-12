@@ -8,7 +8,7 @@ import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifact
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
 import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
 import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
@@ -180,7 +180,6 @@ const cases: Case[] = [
   ...casesOf("pedidos", requestsRoutes, {
     startRequest: () => startRequest(anyBody()),
     startEditRequest: () => startEditRequest(anyBody()),
-    sendHermesMessage: () => sendHermesMessage(anyBody()),
     sendModelMessage: () => sendModelMessage(anyBody()),
     getModelOptions: () => getModelOptions(),
     getClaudeCommands: () => getClaudeCommands(),

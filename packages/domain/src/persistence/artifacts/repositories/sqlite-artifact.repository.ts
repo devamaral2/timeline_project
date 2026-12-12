@@ -9,18 +9,13 @@ import {
 } from "../../..";
 import type {
   ArtifactRepository,
-  FoodGenerationOutcome,
   FoodGenerationPayload,
   FoodGenerationRepository,
   PendingFoodQuery,
 } from "../../../ports";
 import { artifactArtifactRelation, artifacts, artifactTags } from "../../database/tables";
-import { sqlList } from "../../database/schema/sets";
 import { NOW, sql, type SqlFragment } from "@repo/sqlite";
-import { agentStatusesBefore, REVIEW_SITUATION_ON_CLOSE } from "../../../agent-status";
-import { completeCurrentJob } from "../../jobs/job-context";
 import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
-import { appendEntry } from "../../tasks/agent-task-rows";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
 import { upsertTagIds } from "../../shared/upsert-tag-ids";
@@ -234,7 +229,6 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
   async finishFoodGeneration(
     payload: FoodGenerationPayload,
     data: FoodData | null,
-    outcome: FoodGenerationOutcome,
     model?: ArtifactModel,
   ): Promise<boolean> {
     return this.db.transaction(async (tx) => {
@@ -258,29 +252,6 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
         `);
         applied = updated.rows.length > 0;
       }
-      const final = applied ? outcome : "skipped";
-
-      // O pedido de construcao que altera este alimento termina junto com a escrita, so de onde a tabela deixa.
-      const closing = final === "failed" ? "failed" : "completed";
-      const requests = await tx.execute<{ id: string }>(sql`
-        UPDATE tasks AS e
-        SET status = ${closing}, situation = ${REVIEW_SITUATION_ON_CLOSE},
-            finished_at = ${NOW}, updated_at = ${NOW}
-        FROM task_artifact_relation r
-        WHERE r.artifact_id = ${payload.artifactId} AND r.task_id = e.id
-          AND e.actor = 'agent' AND e.kind = 'build_request' AND e.status IN (${sqlList(agentStatusesBefore(closing))})
-          AND e.data->>'route' = 'food'
-        RETURNING id
-      `);
-      for (const request of requests.rows) {
-        await appendEntry(tx, {
-          taskId: request.id,
-          userId: payload.userId,
-          kind: "result",
-          data: { outcome: final, artifactId: payload.artifactId },
-        });
-      }
-      await completeCurrentJob(tx);
       return applied;
     });
   }

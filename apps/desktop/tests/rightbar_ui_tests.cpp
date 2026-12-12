@@ -11,19 +11,19 @@ using testsupport::Harness;
 
 namespace {
 
-// A finished Hermes conversation with an artifact, a finished and a running
+// A finished model conversation with an artifact, a finished and a running
 // subagent, and token usage: 12.345 + 80.000 of 200.000 is 46 %.
 const QByteArray kConversation = R"json({
-  "id": "01CHAT", "kind": "chat", "route": "hermes", "status": "completed", "title": "Planejar",
+  "id": "01CHAT", "kind": "chat", "route": "model", "status": "completed", "title": "Planejar",
   "project": {"id": "01PROJ", "name": "timeline_project", "personal": false}, "turnId": "t1",
   "turns": [{
-    "id": "t1", "route": "hermes", "status": "completed", "text": "pesquise", "message": "feito",
+    "id": "t1", "route": "model", "status": "completed", "text": "pesquise", "message": "feito",
     "entities": [{"kind": "artifact", "id": "01ART", "name": "Resumo da semana", "artifactType": "text", "operation": "create"},
                  {"kind": "artifact", "id": "01ART2", "name": "Plano", "artifactType": "news", "operation": "create"}],
     "trace": {"status": "done", "fields": [{"label": "Tokens de entrada", "value": "12.345"}, {"label": "Tokens lidos do cache", "value": "80.000"}, {"label": "Tokens de saída", "value": "1.500"}],
       "entries": [{"id": "e2", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Procurar o changelog", "status": "done", "durationMs": 4200},
                   {"id": "e3", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Ler os testes", "status": "running"}]},
-    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5", "hermes": false}
+    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5"}
   }]
 })json";
 

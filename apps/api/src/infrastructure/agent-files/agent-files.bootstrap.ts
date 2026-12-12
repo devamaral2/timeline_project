@@ -1,6 +1,6 @@
 import { AgentFileArtifactsReconciler } from "../../api-core/agent/config/agent-file-artifacts.reconciler";
 import { AgentFilesService } from "@repo/agent-files";
-import { RouterArtifactsReconciler } from "../../api-core/requests/jev-router-artifacts";
+import { RouterArtifactsReconciler } from "../../api-core/agent/config/router-artifacts.reconciler";
 import { getServerEnv } from "../../config/env";
 
 /**

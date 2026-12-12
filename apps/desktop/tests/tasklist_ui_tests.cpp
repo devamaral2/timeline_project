@@ -25,12 +25,12 @@ TaskItem task(const QString &id, const QString &name, const QString &status, con
 }
 
 QList<TaskItem> sample() {
-    TaskItem hermes = task("H", "Ask Hermes about the router", "completed", "to_review", "omarchy-notes");
-    hermes.hermes = true;
+    TaskItem local = task("H", "Ask the local Claude about the router", "completed", "to_review", "omarchy-notes");
+    local.local = true;
     TaskItem model = task("M", "Compare Qt styles", "completed", "bookmarked", "omarchy-notes");
     model.modelProvider = "anthropic";
     return {task("A", "Plan the database move", "completed", "to_review"),
-            hermes,
+            local,
             model,
             task("C", "Morning summary", "completed", "reviewed", "diario"),
             task("D", "Old release notes", "completed", "reviewed"),
@@ -114,14 +114,14 @@ private slots:
     void aCardShowsTheGlyphTheTitleTheRouteAndTheProject() {
         Open o(sample());
         QTRY_VERIFY(laidOut(o.h, "taskRow-A"));
-        QStringList plain, hermes;
+        QStringList plain, local;
         collectTexts(o.h.find("taskRow-A"), &plain);
-        collectTexts(o.h.find("taskRow-H"), &hermes);
+        collectTexts(o.h.find("taskRow-H"), &local);
         // Exactly the title, the status, the route and the project: nothing else, in particular no time.
         plain.sort();
-        hermes.sort();
+        local.sort();
         QCOMPARE(plain, QStringList({"Assistant", "Completed", "Plan the database move", "timeline_project"}));
-        QCOMPARE(hermes, QStringList({"Ask Hermes about the router", "Completed", "Hermes", "omarchy-notes"}));
+        QCOMPARE(local, QStringList({"Ask the local Claude about the router", "Claude (local)", "Completed", "omarchy-notes"}));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskGlyph"));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskProject"));
     }

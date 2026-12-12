@@ -281,16 +281,15 @@ describe("regras de fronteira", () => {
   it.each([
     ["@repo/agents", "@repo/agents"],
     ["@repo/agents/testing", "@repo/agents/testing"],
-    ["@repo/agents/catalog", "@repo/agents/catalog"],
     ["../../../packages/agents/src/index", "../../../packages/agents/src/index"],
-  ])("a API so importa @repo/agents/store: %s e recusado", (importado, alvo) => {
+  ])("a API so importa @repo/agents/store e /catalog: %s e recusado", (importado, alvo) => {
     escrever("apps/api/src/a.ts", `import { x } from "${importado}";`);
 
     expect(atravessadas()).toEqual([`apps/api/src/a.ts -> ${alvo}`]);
   });
 
-  it("a API importa @repo/agents/store e declara @repo/agents no package.json", () => {
-    escrever("apps/api/src/a.ts", `import { AgentsStore } from "@repo/agents/store";\nimport type { R } from "@repo/agents/store";`);
+  it("a API importa @repo/agents/store e @repo/agents/catalog e declara @repo/agents no package.json", () => {
+    escrever("apps/api/src/a.ts", `import { AgentsStore } from "@repo/agents/store";\nimport { modelOptions } from "@repo/agents/catalog";\nimport type { R } from "@repo/agents/store";`);
     escrever("apps/api/package.json", JSON.stringify({ dependencies: { "@repo/agents": "workspace:*" } }));
 
     expect(violacoes(raiz)).toEqual([]);

@@ -12,7 +12,6 @@ import {
   artifactModelOf,
   calculateFoodTotals,
   type FoodData,
-  type FoodGenerationOutcome,
   type FoodGenerationPayload,
   type FoodItem,
   parseFoodData,
@@ -72,8 +71,8 @@ function isFinal(error: unknown, context: JobContext): boolean {
 export function createFoodGenerationHandler(options: FoodGenerationHandlerOptions): JobHandler {
   const foods = new SqliteArtifactRepository(options.appDatabase);
 
-  async function finish(payload: FoodGenerationPayload, data: FoodData | null, outcome: FoodGenerationOutcome, model?: ReturnType<typeof artifactModelOf>) {
-    return foods.finishFoodGeneration(payload, data, outcome, model);
+  async function finish(payload: FoodGenerationPayload, data: FoodData | null, model?: ReturnType<typeof artifactModelOf>) {
+    return foods.finishFoodGeneration(payload, data, model);
   }
 
   const failedData = (description: string) =>
@@ -113,7 +112,7 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     }
     if (artifact.revision !== payload.expectedRevision || data?.generation?.status !== "pending" || data.description !== payload.description || artifact.name !== payload.name) {
       // Ninguem espera nada deste alimento: o resultado diz que foi pulado, e nao se gasta uma chamada ao modelo.
-      await finish(payload, null, "skipped");
+      await finish(payload, null);
       return done("skipped");
     }
 
@@ -150,13 +149,13 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
       );
       if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : new RunCancelledError();
 
-      const applied = await finish(payload, generated, "completed", artifactModelOf(estimate.modelProvider, estimate.modelName));
+      const applied = await finish(payload, generated, artifactModelOf(estimate.modelProvider, estimate.modelName));
       if (!applied) return done("skipped");
       await recordTouched();
       return done("completed");
     } catch (error) {
       // So na falha definitiva; o erro original sobe sempre, e a gravacao que falhar aqui nao o esconde.
-      if (isFinal(error, context)) await finish(payload, failedData(payload.description), "failed").catch(() => undefined);
+      if (isFinal(error, context)) await finish(payload, failedData(payload.description)).catch(() => undefined);
       throw error;
     }
   };

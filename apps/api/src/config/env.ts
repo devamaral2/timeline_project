@@ -10,13 +10,6 @@ const serverSchema = z.object({
   API_HOST: z.string().min(1).default("127.0.0.1"),
   AUTH_INTERNAL_SERVICE_KEY: z.string().min(32).optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
-  JEV_API_KEY: z.string().min(1).optional(),
-  OPENROUTER_MODEL: z.string().min(1).optional(),
-  // Modelo dos agentes de entidade (ADR 003), em chamadas estruturadas. Sem valor, cai no OPENROUTER_MODEL.
-  OPENROUTER_PROCESS_MODEL: z.string().min(1).optional(),
-  // Raciocinio do fallback escolhido (`fallback: <pedido>`), mostrado na aba "Processo" do chat. `off`
-  // desliga. Os outros agentes nunca pensam: cada chamada leva ~1 s.
-  OPENROUTER_PROCESS_REASONING: z.enum(["off", "low", "medium", "high"]).default("low"),
   // Dono da configuracao editavel do agente (ADR 0004). Sem valor, ninguem altera a configuracao.
   AGENT_CONFIG_OWNER_USER_ID: z.string().min(1).optional(),
   // Pasta de skills e agentes que o agente le e edita (ADR 0005). Sem valor, vale o padrao de fabrica.
@@ -64,10 +57,6 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     API_HOST: read("API_HOST"),
     AUTH_INTERNAL_SERVICE_KEY: read("AUTH_INTERNAL_SERVICE_KEY"),
     OPENROUTER_API_KEY: read("OPENROUTER_API_KEY"),
-    JEV_API_KEY: read("JEV_API_KEY"),
-    OPENROUTER_MODEL: read("OPENROUTER_MODEL"),
-    OPENROUTER_PROCESS_MODEL: read("OPENROUTER_PROCESS_MODEL"),
-    OPENROUTER_PROCESS_REASONING: read("OPENROUTER_PROCESS_REASONING"),
     AGENT_CONFIG_OWNER_USER_ID: read("AGENT_CONFIG_OWNER_USER_ID"),
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
@@ -106,20 +95,4 @@ export interface DatabaseEnv {
 /** O arquivo SQLite da API (ADR 0024, `app.db`): o default e a resolucao sao de `packages/domain`, que o worker tambem usa. */
 export function getDatabaseEnv(source?: Record<string, string | undefined>): DatabaseEnv {
   return { API_DATABASE_PATH: appDatabasePath({ API_DATABASE_PATH: orUndefined(source?.API_DATABASE_PATH ?? process.env.API_DATABASE_PATH) }) };
-}
-
-const jobsSchema = z.object({
-  // Os jobs passam quase todo o tempo esperando o provedor de IA: oito em paralelo deixam varias conversas e um
-  // turno longo do Hermes rodarem juntos sem pesar na maquina.
-  AI_JOBS_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(8),
-  AI_JOBS_LEASE_MS: z.coerce.number().int().min(3000).max(3600000).default(60000),
-  AI_JOBS_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(4),
-  // De quanto em quanto tempo o worker olha a fila no banco.
-  AI_JOBS_POLL_MS: z.coerce.number().int().min(50).max(60000).default(500),
-});
-export type JobsEnv = z.infer<typeof jobsSchema>;
-export function getJobsEnv(source: Record<string, string | undefined> = process.env): JobsEnv {
-  return jobsSchema.parse(Object.fromEntries(
-    Object.keys(jobsSchema.shape).map((key) => [key, orUndefined(source[key])]),
-  ));
 }

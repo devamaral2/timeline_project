@@ -1,75 +1,28 @@
-import type {
-  ModelEffort, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection,
-} from "@repo/contracts";
-import { getServerEnv, type ServerEnv } from "../../config/env";
+import type { ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
+import {
+  CatalogModelLists as SharedModelLists, modelOptions as sharedModelOptions, providerKeysFromEnv, selectionProblem as sharedSelectionProblem,
+  type CatalogHttp,
+} from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
+import { getServerEnv, type ServerEnv } from "../../config/env";
 
 /**
- * Os modelos que o seletor do modo modelo oferece (ADR 0019), por provedor, na ordem em que aparecem. Na Anthropic e
- * na OpenAI a lista e fechada: o pedido so aceita um modelo daqui. No OpenRouter ela vem da API dele (todo modelo que
- * usa ferramentas), e esta lista curta so vale quando a dele nao responde.
+ * Os modelos que o seletor do modo modelo oferece (ADR 0019). A Anthropic, a OpenAI e o OpenRouter sao do catalogo do
+ * `@repo/agents/catalog` (o mesmo que o worker usa para escolher o modelo do turno); o Claude Code da assinatura entra
+ * por cima, com a lista que o proprio `claude` anuncia (ADR 0037): sem ele com login, o provedor nao aparece.
  */
-const CATALOG: Record<ModelProvider, Omit<ModelProviderOptionDto, "id">> = {
-  anthropic: {
-    name: "Anthropic",
-    defaultModel: "claude-haiku-5-5",
-    models: [
-      { id: "claude-fable-5-2", name: "Fable 5.2" },
-      { id: "claude-opus-5-5", name: "Opus 5.5" },
-      { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
-      { id: "claude-haiku-5-5", name: "Haiku 5.5" },
-    ],
-  },
-  openai: {
-    name: "OpenAI",
-    defaultModel: "gpt-6.2-sol",
-    models: [
-      { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
-      { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
-      { id: "gpt-6.1-terra", name: "GPT-6.1 Terra" },
-      { id: "gpt-6-luna", name: "GPT-6 Luna" },
-    ],
-  },
-  openrouter: {
-    name: "OpenRouter",
-    defaultModel: "google/gemini-4-neon",
-    models: [
-      { id: "google/gemini-4-neon", name: "Gemini 4 Neon" },
-      { id: "x-ai/grok-4.7", name: "Grok 4.7" },
-      { id: "deepseek/deepseek-v4-pro", name: "DeepSeek V4 Pro" },
-      { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
-      { id: "qwen/qwen4-max", name: "Qwen4 Max" },
-      { id: "z-ai/glm-5.3", name: "GLM 5.3" },
-    ],
-  },
-  // Os modelos sao os que o proprio `claude` anuncia (ADR 0037); sem ele com login, o provedor nao aparece.
-  claude_code: {
-    name: "Claude (assinatura)",
-    defaultModel: CLAUDE_CODE_DEFAULT_MODEL,
-    models: [],
-  },
-};
+const CLAUDE_CODE_NAME = "Claude (assinatura)";
 
-const PROVIDER_ORDER: ModelProvider[] = ["anthropic", "openai", "openrouter", "claude_code"];
-const EFFORTS: ModelEffort[] = ["low", "medium", "high", "max"];
-const DEFAULT_EFFORT: ModelEffort = "medium";
-
-/** A chave de cada provedor. O OpenRouter usa a mesma chave da rota por passos. */
-export function providerKeys(env: ServerEnv = getServerEnv()): Partial<Record<ModelProvider, string>> {
-  return {
-    ...(env.ANTHROPIC_API_KEY ? { anthropic: env.ANTHROPIC_API_KEY } : {}),
-    ...(env.OPENAI_API_KEY ? { openai: env.OPENAI_API_KEY } : {}),
-    ...(env.OPENROUTER_API_KEY ? { openrouter: env.OPENROUTER_API_KEY } : {}),
-  };
-}
+const keysOf = (env: ServerEnv) =>
+  providerKeysFromEnv({ ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, OPENAI_API_KEY: env.OPENAI_API_KEY, OPENROUTER_API_KEY: env.OPENROUTER_API_KEY });
 
 /**
  * Os provedores ligados neste ambiente, na ordem do seletor: os que tem chave e o Claude Code da assinatura onde ele
  * esta ligado. Se o `claude` tem login so a lista de modelos dele sabe (vazia, o provedor sai das opcoes).
  */
 export function enabledProviders(env: ServerEnv = getServerEnv()): ModelProvider[] {
-  const keys = providerKeys(env);
-  return PROVIDER_ORDER.filter((provider) => (provider === "claude_code" ? claudeCodeEnabled(env) : keys[provider] !== undefined));
+  const withKeys = (["anthropic", "openai", "openrouter"] as const).filter((provider) => keysOf(env)[provider] !== undefined);
+  return claudeCodeEnabled(env) ? [...withKeys, "claude_code"] : withKeys;
 }
 
 /** O modo modelo existe neste ambiente: sem nenhum provedor ligado, as rotas do modo respondem 404. */
@@ -82,66 +35,22 @@ export interface ModelLists {
   models(provider: ModelProvider): Promise<ModelOptionDto[]>;
 }
 
-const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
-/** A lista do OpenRouter muda devagar: uma consulta por hora basta. Sem resposta, tenta de novo em um minuto. */
-const OPENROUTER_TTL_MS = 60 * 60 * 1000;
-const OPENROUTER_RETRY_MS = 60 * 1000;
-const OPENROUTER_TIMEOUT_MS = 5_000;
-
-interface OpenRouterModel {
-  id?: unknown;
-  name?: unknown;
-  supported_parameters?: unknown;
-}
-
-/**
- * A Anthropic e a OpenAI pela lista curada; o OpenRouter pela API publica de modelos dele, filtrada aos que aceitam
- * ferramentas (o modo usa as da agenda), sem as variantes `:batch`, que nao conversam. Em ordem alfabetica do nome.
- */
+/** O catalogo compartilhado, mais o Claude Code da assinatura, que e do `claude` desta maquina. */
 export class CatalogModelLists implements ModelLists {
-  private cached?: { models: ModelOptionDto[]; until: number };
-  private loading?: Promise<ModelOptionDto[]>;
+  private readonly shared: SharedModelLists;
 
   constructor(
-    private readonly request: typeof fetch = fetch,
-    private readonly clock: () => number = Date.now,
+    request: typeof fetch = fetch,
+    clock: () => number = Date.now,
     private readonly claudeCode: ClaudeCodeStatusSource = claudeCodeProbe,
-  ) {}
-
-  async models(provider: ModelProvider): Promise<ModelOptionDto[]> {
-    if (provider === "claude_code") {
-      const status = await this.claudeCode.status();
-      return status.available ? status.models.map((model) => ({ ...model })) : [];
-    }
-    if (provider !== "openrouter") return CATALOG[provider].models.map((model) => ({ ...model }));
-    if (this.cached && this.cached.until > this.clock()) return this.cached.models;
-    this.loading ??= this.loadOpenRouter().finally(() => {
-      this.loading = undefined;
-    });
-    return this.loading;
+  ) {
+    this.shared = new SharedModelLists(request as CatalogHttp, clock);
   }
 
-  private async loadOpenRouter(): Promise<ModelOptionDto[]> {
-    try {
-      const response = await this.request(OPENROUTER_MODELS_URL, { signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) });
-      if (!response.ok) throw new Error(`OpenRouter ${response.status}`);
-      const payload = (await response.json()) as { data?: OpenRouterModel[] };
-      const models = (payload.data ?? [])
-        .flatMap((model): ModelOptionDto[] => {
-          if (typeof model.id !== "string" || model.id.endsWith(":batch")) return [];
-          const parameters = Array.isArray(model.supported_parameters) ? model.supported_parameters : [];
-          if (!parameters.includes("tools")) return [];
-          return [{ id: model.id, name: typeof model.name === "string" && model.name.trim() ? model.name.trim() : model.id }];
-        })
-        .sort((left, right) => left.name.localeCompare(right.name, "pt-BR"));
-      if (models.length === 0) throw new Error("OpenRouter sem modelos com ferramentas");
-      this.cached = { models, until: this.clock() + OPENROUTER_TTL_MS };
-      return models;
-    } catch {
-      const fallback = CATALOG.openrouter.models.map((model) => ({ ...model }));
-      this.cached = { models: fallback, until: this.clock() + OPENROUTER_RETRY_MS };
-      return fallback;
-    }
+  async models(provider: ModelProvider): Promise<ModelOptionDto[]> {
+    if (provider !== "claude_code") return this.shared.models(provider);
+    const status = await this.claudeCode.status();
+    return status.available ? status.models.map((model) => ({ ...model })) : [];
   }
 }
 
@@ -156,19 +65,20 @@ export async function modelOptions(
   lists: ModelLists = sharedLists,
   viewer?: string,
 ): Promise<ModelOptionsDto | undefined> {
-  const offered = enabledProviders(env).filter((provider) => provider !== "claude_code" || viewer === undefined || viewer === claudeCodeOwner());
-  const listed = await Promise.all(offered.map(async (id): Promise<ModelProviderOptionDto | undefined> => {
-    const models = await lists.models(id);
+  const base = await sharedModelOptions(keysOf(env), lists);
+  const providers: ModelProviderOptionDto[] = [...(base?.providers ?? [])];
+  if (claudeCodeEnabled(env) && (viewer === undefined || viewer === claudeCodeOwner())) {
+    const models = await lists.models("claude_code");
     // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
-    if (models.length === 0) return undefined;
-    const preferred = CATALOG[id].defaultModel;
-    const defaultModel = models.some((model) => model.id === preferred) ? preferred : (models[0]?.id ?? preferred);
-    return { id, name: CATALOG[id].name, defaultModel, models };
-  }));
-  const providers = listed.filter((provider): provider is ModelProviderOptionDto => provider !== undefined);
+    if (models.length > 0) {
+      const defaultModel = models.some((model) => model.id === CLAUDE_CODE_DEFAULT_MODEL) ? CLAUDE_CODE_DEFAULT_MODEL : (models[0]?.id ?? CLAUDE_CODE_DEFAULT_MODEL);
+      providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models });
+    }
+  }
   const first = providers[0];
   if (!first) return undefined;
-  return { providers, efforts: [...EFFORTS], default: { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT } };
+  const efforts = base?.efforts ?? ["low", "medium", "high", "max"];
+  return { providers, efforts: [...efforts], default: { provider: first.id, model: first.defaultModel, effort: base?.default.effort ?? "medium" } };
 }
 
 /** Por que uma escolha nao vale aqui; `undefined` quando vale. */
@@ -177,11 +87,10 @@ export async function selectionProblem(
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
 ): Promise<string | undefined> {
-  if (!enabledProviders(env).includes(selection.provider)) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
-  const models = await lists.models(selection.provider);
+  if (selection.provider !== "claude_code") return sharedSelectionProblem(selection, keysOf(env), lists);
+  if (!claudeCodeEnabled(env)) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
+  const models = await lists.models("claude_code");
   if (models.length === 0) return `O provedor ${selection.provider} não está ligado neste ambiente.`;
-  if (!models.some((model) => model.id === selection.model)) {
-    return `O modelo ${selection.model} não está na lista de ${CATALOG[selection.provider].name}.`;
-  }
+  if (!models.some((model) => model.id === selection.model)) return `O modelo ${selection.model} não está na lista de ${CLAUDE_CODE_NAME}.`;
   return undefined;
 }

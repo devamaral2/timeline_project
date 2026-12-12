@@ -12,12 +12,13 @@ test("a conversa vira a linha de agente `chat`, com o id, o título, a situaçã
   const card = conversationCardOf(conversation({ id: "c1", title: "Plano da semana", situation: "to_review", createdAt: "2026-09-14T09:00:00-03:00" }));
   expect(card).toMatchObject({ id: "c1", actor: "agent", kind: "chat", status: "completed", name: "Plano da semana", situation: "to_review", tags: [], startedAt: "2026-09-14T09:00:00-03:00" });
   expect(card.local).toBeUndefined();
-  expect(card.hermes).toBeUndefined();
 });
 
-test("a conversa local leva a marca `local` e a do Hermes, a marca `hermes`", () => {
+test("a conversa local leva a marca `local`; a rota antiga `hermes` não leva marca nenhuma", () => {
   expect(conversationCardOf(conversation({ id: "l", route: "local" })).local).toBe(true);
-  expect(conversationCardOf(conversation({ id: "h", route: "hermes" })).hermes).toBe(true);
+  const legacy = conversationCardOf(conversation({ id: "h", route: "hermes" }));
+  expect(legacy.local).toBeUndefined();
+  expect(legacy).not.toHaveProperty("hermes");
 });
 
 test("a gaveta da conversa vem da situação: Para revisar, Guardada e Revisada", () => {

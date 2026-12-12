@@ -7,8 +7,10 @@ import {
   projectIdSchema,
   requestIdSchema,
 } from "../agent/agent-input.schemas";
-import { MAX_REQUEST_LIST_LIMIT } from "./request-operations";
-import { MAX_TRANSCRIPT_LENGTH } from "./voice-task-worker";
+import { MAX_REQUEST_LIST_LIMIT } from "./compat";
+
+/** O tamanho maximo da fala que vira um pedido de voz. */
+export const MAX_TRANSCRIPT_LENGTH = 1000;
 
 /** `POST /api/requests`: o pedido em texto que o agente desdobra em passos. */
 export const startRequestBody = z.object({

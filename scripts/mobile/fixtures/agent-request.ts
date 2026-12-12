@@ -92,7 +92,7 @@ const conversation = request({
   entities: [],
   turns: [
     {
-      id: "m1", route: "hermes", status: "completed", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z",
+      id: "m1", route: "model", status: "completed", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z",
       finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Segunda: força. Quarta: corrida.",
     },
     { id: "m2", route: "steps", status: "queued", text: "e o de quinta?", createdAt: "2026-09-14T15:00:00.000Z", steps: [], entities: [] },
@@ -121,10 +121,6 @@ const conversationMixed = request({
     undefined,
     { provider: "openrouter", model: "claude-sonnet-5-5" },
     { provider: "openrouter" },
-    // O mesmo provedor e modelo com o Hermes e sem ele sao duas linhas.
-    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true },
-    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true },
-    { provider: "openrouter", hermes: true },
   ].map((answeredBy, index) => ({
     id: `x${index}`, route: "steps", status: "completed", text: "mensagem", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [],
     ...(answeredBy ? { answeredBy } : {}),
@@ -133,22 +129,6 @@ const conversationMixed = request({
 
 /** O segundo turno rodando, com o passo em curso que o detalhe mostra na prévia. */
 const conversationRunning = request({ ...conversation, status: "running", progress: "Editando a tarefa de quinta" });
-
-/** A conversa com o Hermes: um turno só, na rota dele. */
-const conversationHermes = request({
-  id: "chat-hermes",
-  kind: "chat",
-  route: "hermes",
-  status: "completed",
-  situation: "reviewed",
-  title: "Ideias para o fim de semana",
-  text: "o que fazer no sábado?",
-  turnId: "h1",
-  skipReview: true,
-  turns: [
-    { id: "h1", route: "hermes", status: "completed", text: "o que fazer no sábado?", createdAt: "2026-09-14T14:48:00.000Z", finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Uma trilha curta." },
-  ],
-});
 
 /** Um turno fechado de uma conversa aberta no chat: [index] dá o id e a hora, [route] a rota em que ele rodou. */
 function openTurn(index: number, text: string, message: string, route = "steps") {
@@ -178,7 +158,7 @@ const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "
 const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
 const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
 
-const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
+const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
 
 /** Agora, para o "hoje" e o "ontem" da hora da última mensagem. */
 const CHAT_NOW = "2026-09-14T18:00:00.000Z";
@@ -237,7 +217,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-accepted": { requestId: "req-new" },
     /**
      * Os dois 409 distintos de `POST /api/requests/{id}/cancel` (corpo `{ error }` do `HttpError`). Os textos são os de
-     * `FOOD_CANCEL_CONFLICT` e `LOCAL_CANCEL_CONFLICT` em `apps/api/src/api-core/requests/dual-read-requests.ts`; o gerador não
+     * `FOOD_CANCEL_CONFLICT` e `LOCAL_CANCEL_CONFLICT` em `apps/api/src/api-core/requests/agent-requests.ts`; o gerador não
      * importa `apps/api`, então são literais e o teste de integração da API é quem os trava.
      */
     "request-cancel-conflict-food": { error: "Delete the food artifact to stop its generation" },
@@ -245,10 +225,8 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-chat": conversation,
     "request-chat-running": conversationRunning,
     "request-chat-done": conversationDone,
-    "request-chat-hermes": conversationHermes,
-    /** As conversas que o chat abre pelo detalhe: por passos, do Hermes, do modelo, com um turno rodando e com um turno que falhou. */
+    /** As conversas que o chat abre pelo detalhe: por passos, do modelo, com um turno rodando e com um turno que falhou. */
     "chat-open-steps": openConversation({ turns: openSteps }),
-    "chat-open-hermes": openConversation({ turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
     /** O chat local (ADR 0032): os turnos na rota `local`, respondidos pelo Claude da máquina de origem; o chat só os lê. */
     "chat-open-local": openConversation({
       route: "local",

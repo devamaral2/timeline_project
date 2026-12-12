@@ -1,12 +1,8 @@
 import { expect, test } from "vitest";
 import { parseChatCommand } from "./chat-mode-command";
 
-test("/hermes entra no modo Hermes, com ou sem mensagem", () => {
-  expect(parseChatCommand("/hermes crie uma nota")).toEqual({ kind: "agent", agent: "hermes", text: "crie uma nota" });
-  expect(parseChatCommand("  /HERMES   oi  ")).toEqual({ kind: "agent", agent: "hermes", text: "oi" });
-  expect(parseChatCommand("/hermes\nlinha 1\nlinha 2")).toEqual({ kind: "agent", agent: "hermes", text: "linha 1\nlinha 2" });
-  expect(parseChatCommand("/hermes")).toEqual({ kind: "agent", agent: "hermes", text: null });
-  expect(parseChatCommand("/hermes   ")).toEqual({ kind: "agent", agent: "hermes", text: null });
+test("/hermes nao e mais comando: vira pedido comum", () => {
+  for (const text of ["/hermes crie uma nota", "/HERMES", "/hermes   "]) expect(parseChatCommand(text)).toBeNull();
 });
 
 test("/modelo entra no modo modelo sem escolher provedor, com ou sem mensagem", () => {
@@ -29,7 +25,7 @@ test("/app, /assistente e /sair voltam ao assistente da agenda", () => {
 });
 
 test("o resto e pedido comum", () => {
-  for (const text of ["/hermesx oi", "/claudes oi", "/modelos oi", "/openais oi", "/open", "fale com o /hermes agora", "/app agora", "almocei", "/tarefa comprar pao"]) {
+  for (const text of ["/claudes oi", "/modelos oi", "/openais oi", "/open", "/app agora", "almocei", "/tarefa comprar pao"]) {
     expect(parseChatCommand(text)).toBeNull();
   }
 });

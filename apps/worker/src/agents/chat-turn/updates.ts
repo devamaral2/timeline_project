@@ -5,7 +5,8 @@ import {
 } from "@repo/agents";
 import type { AgentsStore, JobFence } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, type AgentRunUpdateData } from "@repo/contracts/agent-runs";
-import { type StepInit, TURN_UPDATE_TYPES, type TouchedEntity, type TouchedRecorder, type TurnStep, type TurnUpdates, type TurnUpdateType } from "./destination";
+import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import { type StepInit, TURN_UPDATE_TYPES, type TouchedRecorder, type TurnStep, type TurnUpdates, type TurnUpdateType } from "./destination";
 
 export interface TurnUpdatesOptions {
   store: AgentsStore;
@@ -14,10 +15,6 @@ export interface TurnUpdatesOptions {
   fence: JobFence;
   signal: AbortSignal;
 }
-
-const PAGE = 500;
-
-const entityKey = (entity: Pick<TouchedEntity, "kind" | "id" | "operation">) => `${entity.kind}:${entity.id}:${entity.operation}`;
 
 /** O escritor de atualizacoes do turno (ver `TurnUpdates`); tambem e a porta `TouchedRecorder` da capability de dominio. */
 export function createTurnUpdates(options: TurnUpdatesOptions): TurnUpdates & TouchedRecorder {
@@ -62,48 +59,13 @@ export function createTurnUpdates(options: TurnUpdatesOptions): TurnUpdates & To
     }
   }
 
-  // As entidades ja registradas na execucao, lidas do log uma vez: uma nova tentativa (nova montagem) parte do que ficou.
-  let seen: Promise<Set<string>> | undefined;
-  let chain: Promise<unknown> = Promise.resolve();
-
-  async function loadSeen(): Promise<Set<string>> {
-    const keys = new Set<string>();
-    for (let afterSeq = 0; ; ) {
-      const page = await store.log.read(runId, { afterSeq, limit: PAGE });
-      for (const entry of page) {
-        if (entry.type === "entity.touched") keys.add(entityKey(entry.payload as TouchedEntity));
-      }
-      if (page.length < PAGE) return keys;
-      afterSeq = page[page.length - 1]?.seq ?? afterSeq;
-    }
-  }
-
-  function touched(entity: TouchedEntity): Promise<boolean> {
-    const run = chain.then(async () => {
-      seen ??= loadSeen().catch((error: unknown) => {
-        seen = undefined;
-        throw error;
-      });
-      const keys = await seen;
-      const key = entityKey(entity);
-      if (keys.has(key)) return false;
-      await write("entity.touched", entity);
-      keys.add(key);
-      return true;
-    });
-    chain = run.catch(() => undefined);
-    return run;
-  }
+  // O que a ferramenta tocou vai pelo mesmo escritor da capability de dominio: uma entidade por (tipo, id, operacao).
+  const touchedPort = storeRunUpdates({ store, runId, fence });
 
   return {
     write,
     startStep,
     withStep,
-    touched,
-    async recordTouched(input) {
-      if (input.runId !== runId) throw new Error(`recordTouched for the run ${input.runId} on the turn of ${runId}`);
-      // O esquema de `entity.touched` confere o que a porta deixa solto (o `artifactType` e um texto la): invalido, a escrita recusa.
-      for (const entity of input.entities) await touched(entity as TouchedEntity);
-    },
+    recordTouched: (input) => touchedPort.recordTouched(input),
   };
 }

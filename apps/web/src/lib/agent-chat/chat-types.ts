@@ -1,6 +1,6 @@
 import type { AgentTaskStatus, AgentTraceDto, ArtifactType, ModelSelection, RequestDto } from "@repo/contracts";
 import type { ChatAgent } from "./chat-mode-command";
-import type { HermesStep } from "./hermes-steps";
+import type { AgentChatStep } from "./agent-chat-steps";
 
 /** Um registro que a resposta tocou, como a conversa o mostra: o `kind` é o da tela (tarefa ou nota). */
 export interface AgentChatEntityRef {
@@ -12,7 +12,7 @@ export interface AgentChatEntityRef {
   artifactType?: ArtifactType;
 }
 
-/** O rastro sem o `route`: o da rota por passos, o do Hermes e o do modelo falam a mesma forma. */
+/** O rastro sem o `route`: o da rota por passos e o do modelo falam a mesma forma. */
 export type AgentTraceView = Omit<AgentTraceDto, "route">;
 
 export type AgentChatMessage =
@@ -28,13 +28,13 @@ export type AgentChatMessage =
   /** A caixa de processo (ADR 003): `null` ate o servidor responder o primeiro estado. Nao entra no historico. */
   | { id: string; role: "process"; request: RequestDto | null }
   /**
-   * Os passos do Hermes ou do modelo (ferramentas e pensamentos), ao vivo e depois do fim do turno. Nao entra no
+   * Os passos do modelo (ferramentas e pensamentos), ao vivo e depois do fim do turno. Nao entra no
    * historico.
    */
-  | { id: string; role: "hermes-steps"; steps: HermesStep[]; running: boolean };
+  | { id: string; role: "agent-steps"; steps: AgentChatStep[]; running: boolean };
 
 /**
- * Quem responde um turno que nao e do assistente da agenda: um agente de modo (`hermes`, `model`) ou o Claude Code da
+ * Quem responde um turno que nao e do assistente da agenda: o agente de modo (`model`) ou o Claude Code da
  * maquina de origem (`local`, ADR 0032), que o chat so le: nao e um modo em que se escreve.
  */
 export type AnswerAgent = ChatAgent | "local";

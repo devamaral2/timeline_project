@@ -132,20 +132,6 @@ const chat = task({
   updatedAt: "2026-09-14T15:04:00.000Z",
 });
 
-/** A conversa com o Hermes: o cartão traz `hermes: true` e não traz escolha de modelo. */
-const chatHermes = task({
-  id: "chat-hermes",
-  name: "Ideias para o fim de semana",
-  actor: "agent",
-  kind: "chat",
-  status: "completed",
-  situation: "to_review",
-  hermes: true,
-  startedAt: "2026-09-14T14:48:00.000Z",
-  createdAt: "2026-09-14T14:48:00.000Z",
-  updatedAt: "2026-09-14T14:49:00.000Z",
-});
-
 /** O chat local (ADR 0032): o cartão traz `local: true`, sem escolha de modelo. */
 const chatLocal = task({
   id: "chat-local",
@@ -223,7 +209,6 @@ export function taskDetailFixtures(): Record<string, unknown> {
     "task-detail-minimal": minimal,
     "task-detail-agent": agent,
     "task-detail-chat": chat,
-    "task-detail-chat-hermes": chatHermes,
     "task-detail-chat-local": chatLocal,
     "task-detail-parent": parent,
     "task-detail-sub-1": subOne,
