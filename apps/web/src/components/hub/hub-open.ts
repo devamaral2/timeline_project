@@ -1,4 +1,4 @@
-/** Uma janela livre do dia, como a agenda a entrega ao chat do Hermes. */
+/** Uma janela livre do dia, como a agenda a entrega ao chat. */
 export interface FreeWindow {
   dayKey: string;
   startMs: number;
@@ -11,11 +11,9 @@ export interface FreeWindow {
 /** A conversa (tarefa `chat`) que o painel abre carregada: o "Continuar de onde parou" do detalhe a pede. */
 export interface HubOpenConversation {
   id: string;
-  /** A conversa e do Hermes (o cartão da tarefa sabe; o rastro dos turnos não distingue o fallback do assistente). */
-  hermes?: boolean;
 }
 
-/** O que acompanha o pedido de abrir o painel do Hermes. */
+/** O que acompanha o pedido de abrir o painel do chat. */
 export interface HubOpenDetail {
   freeWindow?: FreeWindow;
   conversation?: HubOpenConversation;

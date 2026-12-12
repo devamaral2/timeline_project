@@ -42,7 +42,7 @@ function seed(overrides: Partial<RequestDto> & { turns: RequestTurnDto[] }, opti
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 
-let open: (id: string, hint?: { hermes?: boolean }) => Promise<void> = async () => {};
+let open: (id: string) => Promise<void> = async () => {};
 const onClose = vi.fn();
 
 function Harness() {
@@ -96,11 +96,11 @@ test("Ver conversa leva ao detalhe da mesma conversa (a rota de conversa, nao a 
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test("o titulo e o nome de quem responde: o Hermes, ou o modelo", async () => {
-  seed({ route: "hermes", turns: TURNS.map((item) => ({ ...item, route: "hermes" as const })) }, { hermes: "on" });
+test("o titulo e o nome de quem responde: o assistente, ou o modelo", async () => {
+  seed({ turns: TURNS });
   const { unmount } = render(<Harness />);
-  await act(async () => { await open(CHAT, { hermes: true }); });
-  expect(screen.getByRole("heading", { name: "Hermes" })).toBeInTheDocument();
+  await act(async () => { await open(CHAT); });
+  expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
   unmount();
 
   const selection = { provider: "anthropic" as const, model: "claude-sonnet-5-5", effort: "medium" as const };
@@ -161,7 +161,7 @@ test("na conversa nova o botao da conversa fica desabilitado e habilita quando a
   const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
   await waitFor(() => expect(textbox).toBeEnabled());
   // O comando de modo nao vai ao servidor: nao ha tarefa, o botao segue desabilitado.
-  fireEvent.change(textbox, { target: { value: "/hermes" } });
+  fireEvent.change(textbox, { target: { value: "/modelo" } });
   fireEvent.submit(textbox.closest("form") as HTMLFormElement);
   expect(screen.getByRole("button", { name: "Ver conversa" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));

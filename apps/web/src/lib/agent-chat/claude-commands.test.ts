@@ -55,15 +55,11 @@ const CLAUDE: ModelSelection = { provider: "claude_code", model: "default", effo
 const SONNET: ModelSelection = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
 
 test("os comandos seguem a rota da proxima mensagem, a mesma que o envio usa", () => {
-  const next = (agentMode: "hermes" | "model" | null, route: { mode: "hermes" | "model" | null } | null, conversationModel?: ModelSelection) =>
+  const next = (agentMode: "model" | null, route: { mode: "model" | null } | null, conversationModel?: ModelSelection) =>
     nextTurnIsClaudeCode({ agentMode, route, conversationModel, picked: CLAUDE });
 
-  // Conversa nova: vale o seletor, fora do Hermes.
+  // Conversa nova: vale o seletor.
   expect(next(null, null)).toBe(true);
-  expect(next("hermes", null)).toBe(false);
-  // A conversa do Hermes nao fixa modelo: o modo modelo (ou /app) depois dela abre outra conversa, com o seletor.
-  expect(next("model", { mode: "hermes" })).toBe(true);
-  expect(next(null, { mode: "hermes" })).toBe(true);
   // A do assistente segue nele fora de um modo; no modo modelo, abre outra com o seletor.
   expect(next(null, { mode: null })).toBe(false);
   expect(next(null, { mode: null }, SONNET)).toBe(false);

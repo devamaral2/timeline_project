@@ -34,13 +34,13 @@ const { NoteDetailScreen } = await import("./NoteDetailScreen");
 const SKILL = "hermes/skills/pesquisa/SKILL.md";
 const TEXT = "---\ndescription: Pesquisa na web\n---\n# Pesquisa\n\nPasso 1: buscar fontes";
 const TEXT_EDITED = "---\ndescription: Pesquisa na web\n---\n# Pesquisa\n\nPasso 1: ler o contrato";
-const FIELD = "Pedir ao Hermes uma edição neste arquivo";
+const FIELD = "Pedir ao agente uma edição neste arquivo";
 
 let api: FakeApi;
 
-function install({ owner, hermes }: { owner: boolean; hermes: "on" | "off" }) {
+function install({ owner }: { owner: boolean }) {
   api = createFakeApi({
-    areas: [artifactsArea, agentFilesArea({ owner, hermes }), requestsArea({ hermes })],
+    areas: [artifactsArea, agentFilesArea({ owner }), requestsArea()],
     seed: {
       agentFiles: [agentFileFixture({ path: SKILL, text: TEXT })],
       artifacts: [
@@ -79,7 +79,7 @@ async function sendRequest(text: string) {
 }
 
 test("o dono manda o pedido: o campo acompanha o andamento, mostra a resposta e relê o arquivo", async () => {
-  install({ owner: true, hermes: "on" });
+  install({ owner: true });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
   await sendRequest("Troque o passo 1 por ler o contrato");
@@ -93,7 +93,7 @@ test("o dono manda o pedido: o campo acompanha o andamento, mostra a resposta e 
   advanceRequest(api, openedRequest(), { status: "running", progress: "Lendo o arquivo…" });
   expect(await screen.findByText("Lendo o arquivo…")).toBeInTheDocument();
 
-  // O Hermes editou o arquivo e terminou: a tela mostra a resposta e relê o texto atual.
+  // O agente editou o arquivo e terminou: a tela mostra a resposta e relê o texto atual.
   api.store.table<AgentFileRow>("agentFiles").set(SKILL, { id: SKILL, path: SKILL, text: TEXT_EDITED, missing: false });
   advanceRequest(api, openedRequest(), { status: "completed", message: "Troquei o passo 1." });
   expect(await screen.findByText("Troquei o passo 1.")).toBeInTheDocument();
@@ -102,7 +102,7 @@ test("o dono manda o pedido: o campo acompanha o andamento, mostra a resposta e 
 });
 
 test("um pedido que falha mostra o motivo traduzido pelo código", async () => {
-  install({ owner: true, hermes: "on" });
+  install({ owner: true });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
   await sendRequest("Troque o passo 1");
@@ -115,7 +115,7 @@ test.each([
   ["cancelled", "Pedido cancelado"],
   ["interrupted", "Pedido interrompido"],
 ] as const)("um pedido %s diz %s", async (status, text) => {
-  install({ owner: true, hermes: "on" });
+  install({ owner: true });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
   await sendRequest("Troque o passo 1");
@@ -124,18 +124,20 @@ test.each([
   expect(await screen.findByText(text)).toBeInTheDocument();
 });
 
-test("com o Hermes desligado, o envio diz isso e o campo some", async () => {
-  install({ owner: true, hermes: "off" });
+test("com o arquivo fora da pasta do servidor, o envio diz isso e o campo some", async () => {
+  install({ owner: true });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
+  await screen.findByRole("textbox", { name: FIELD });
+  api.failNext("POST", "/api/ai/config/edit-request", 404);
   await sendRequest("Troque o passo 1");
-  expect(await screen.findByText("O Hermes está desligado neste servidor.")).toBeInTheDocument();
+  expect(await screen.findByText("Este arquivo não foi encontrado neste servidor.")).toBeInTheDocument();
   expect(screen.queryByRole("textbox", { name: FIELD })).not.toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("quem não é o dono não recebe o campo", async () => {
-  install({ owner: false, hermes: "on" });
+  install({ owner: false });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
   await screen.findByRole("article", { name: "Arquivo do Hermes" });

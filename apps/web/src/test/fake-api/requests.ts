@@ -6,7 +6,7 @@ import { FAKE_PERSONAL_PROJECT } from "./projects";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 
 /**
- * Área de pedidos ao agente: abrir (texto, edição da entidade, Hermes, modelo, voz), acompanhar, listar e cancelar.
+ * Área de pedidos ao agente: abrir (texto, edição da entidade, modelo, voz), acompanhar, listar e cancelar.
  *
  * Os corpos de entrada não estão no pacote de contratos: declarados aqui, com a forma dos controllers de
  * `apps/api/src/features/start-*-request/` e de `agent-input.schemas.ts`. As respostas usam `requestSchema`.
@@ -17,7 +17,7 @@ const OWNERS = "requestOwners";
 const CLIENT_MESSAGES = "clientMessages";
 /** Os turnos que uma conversa já fechou quando a mensagem seguinte chegou; o último turno é o do próprio pedido. */
 const PAST_TURNS = "pastTurns";
-/** A rota do primeiro turno de cada conversa: ela a fixa (assistente da agenda, Hermes ou modelo). */
+/** A rota do primeiro turno de cada conversa: ela a fixa (assistente da agenda ou modelo). */
 const MODES = "conversationModes";
 
 const requestId = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
@@ -45,14 +45,13 @@ const startEditBody = z.object({
   model: modelSelectionSchema.optional(),
 });
 
-const startHermesBody = z.object({
+const startModelBody = z.object({
   userId,
   text,
   sessionId: requestId.optional(),
   clientMessageId,
+  model: modelSelectionSchema,
 });
-
-const startModelBody = startHermesBody.extend({ model: modelSelectionSchema });
 
 /** `PUT /api/requests/:requestId/skip-review`: a escolha da conversa (Revisada, Guardada ou nenhuma); a API devolve as flags, a escolha, a situação e a frase. */
 const SITUATIONS = ["to_review", "reviewed", "bookmarked"] as const;
@@ -70,8 +69,6 @@ const acceptedSchema = z.object({ requestId: z.string() }).strict();
 const listSchema = z.array(requestSchema);
 
 export interface RequestsAreaOptions {
-  /** Como `AI_AUTOMATION` da API. Padrão `off`, como em `.env.example`: a rota do Hermes responde 404. */
-  hermes?: "on" | "off";
   /** Como ter ao menos uma chave de provedor na API. Padrão `off`: as rotas do modo modelo respondem 404. */
   model?: "on" | "off";
   /** O que `GET /api/requests/model/options` devolve com o modo modelo ligado. Padrão: `modelOptionsFixture()`. */
@@ -140,7 +137,6 @@ export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): M
 }
 
 export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
-  const hermesOn = options.hermes === "on";
   const modelOn = options.model === "on";
   const modelOptions = options.modelOptions ?? modelOptionsFixture();
   const claudeCommands = options.claudeCommands ?? claudeCommandsFixture();
@@ -152,10 +148,6 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
     routes: [
       { method: "POST", path: "/api/requests", input: startRequestBody, output: acceptedSchema, handle: startText(offered) },
       { method: "POST", path: "/api/requests/edit", input: startEditBody, output: acceptedSchema, handle: startEdit(offered) },
-      // Desligado, a API responde 404 antes de ler o corpo: a rota fica sem `input`, então o corpo não é conferido.
-      hermesOn
-        ? { method: "POST", path: "/api/requests/hermes", input: startHermesBody, output: requestSchema, handle: startHermes }
-        : { method: "POST", path: "/api/requests/hermes", handle: () => ({ status: 404 }) },
       // O modo modelo (ADR 0019): sem nenhum provedor com chave, as duas rotas respondem 404.
       modelOn
         ? { method: "POST", path: "/api/requests/model", input: startModelBody, output: requestSchema, handle: startModel(modelOptions) }
@@ -333,7 +325,7 @@ function startText(options: ModelOptionsDto | undefined) {
  */
 function openTurn(
   store: FakeStore,
-  body: { userId: string; text: string; sessionId?: string | undefined; clientMessageId?: string | undefined; model?: ModelSelection | undefined; route: "steps" | "hermes" | "model" },
+  body: { userId: string; text: string; sessionId?: string | undefined; clientMessageId?: string | undefined; model?: ModelSelection | undefined; route: "steps" | "model" },
 ): FakeResult {
   const turnId = body.clientMessageId ?? newRequestId(store);
   const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
@@ -362,17 +354,7 @@ function startEdit(options: ModelOptionsDto | undefined) {
   };
 }
 
-function startHermes(request: FakeRequest, store: FakeStore): FakeResult {
-  const body = request.body as z.infer<typeof startHermesBody>;
-  const again = replayed(store, body.userId, body.clientMessageId);
-  if (again) return { status: 202, body: requests(store).get(again) };
-  const fault = sessionFault(store, body.userId, body.sessionId);
-  if (fault) return fault;
-  const turn = openTurn(store, { ...body, route: "hermes" });
-  return { status: 202, body: requests(store).get((turn.body as { requestId: string }).requestId) };
-}
-
-/** A mensagem ao modelo: o corpo do Hermes mais a escolha; provedor sem chave ou modelo fora da lista é 400. */
+/** A mensagem ao modelo: o texto, a sessão e a escolha; provedor sem chave ou modelo fora da lista é 400. */
 function startModel(options: ModelOptionsDto) {
   return (request: FakeRequest, store: FakeStore): FakeResult => {
     const body = request.body as z.infer<typeof startModelBody>;

@@ -6,10 +6,10 @@ import {
   cancelRequest,
   FoodCancelConflictError,
   getRequest,
-  HermesOffError,
+  ModelOffError,
   listRequests,
   REQUEST_STARTED_SIGNAL,
-  sendHermesMessage,
+  sendModelMessage,
   startEditRequest,
   startRequest,
   startVoiceRequest,
@@ -24,8 +24,8 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 
 let api: FakeApi;
 
-function install(hermes: "on" | "off" = "off") {
-  api = createFakeApi({ areas: [requestsArea({ hermes })] });
+function install(model: "on" | "off" = "off") {
+  api = createFakeApi({ areas: [requestsArea({ model })] });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 
@@ -132,32 +132,34 @@ describe("edição da entidade aberta e voz", () => {
   });
 });
 
-describe("Hermes", () => {
-  test("com o Hermes ligado, a mensagem devolve o pedido inteiro, e não só o id", async () => {
+describe("modo modelo", () => {
+  const sonnet = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } as const;
+
+  test("com o modo ligado, a mensagem devolve o pedido inteiro, e não só o id", async () => {
     install("on");
 
-    const request = await sendHermesMessage({ userId: "ana", text: "oi", clientMessageId: "h-1" });
+    const request = await sendModelMessage({ userId: "ana", text: "oi", clientMessageId: "m-1", model: sonnet });
 
-    expect(request).toMatchObject({ route: "hermes", status: "queued", text: "oi" });
+    expect(request).toMatchObject({ route: "model", status: "queued", text: "oi" });
     expect(request.id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
   });
 
-  test("com o Hermes desligado, a rota responde não encontrado antes de ler o corpo, e o cliente diz que está desligado", async () => {
+  test("com o modo desligado, a rota responde não encontrado antes de ler o corpo, e o cliente diz que está desligado", async () => {
     // Corpo inválido de propósito: a resposta tem de ser 404, não 400.
     await expect(
-      api.authedFetch("/api/requests/hermes", { method: "POST", body: JSON.stringify({ userId: "ana" }) }),
+      api.authedFetch("/api/requests/model", { method: "POST", body: JSON.stringify({ userId: "ana" }) }),
     ).rejects.toMatchObject({ status: 404 });
 
-    await expect(sendHermesMessage({ userId: "ana", text: "oi", clientMessageId: "h-2" })).rejects.toBeInstanceOf(
-      HermesOffError,
+    await expect(sendModelMessage({ userId: "ana", text: "oi", clientMessageId: "m-2", model: sonnet })).rejects.toBeInstanceOf(
+      ModelOffError,
     );
   });
 
-  test("a mensagem ao Hermes com o mesmo id de cliente devolve o pedido já aceito", async () => {
+  test("a mensagem ao modelo com o mesmo id de cliente devolve o pedido já aceito", async () => {
     install("on");
 
-    const first = await sendHermesMessage({ userId: "ana", text: "oi", clientMessageId: "h-3" });
-    const again = await sendHermesMessage({ userId: "ana", text: "oi de novo", clientMessageId: "h-3" });
+    const first = await sendModelMessage({ userId: "ana", text: "oi", clientMessageId: "m-3", model: sonnet });
+    const again = await sendModelMessage({ userId: "ana", text: "oi de novo", clientMessageId: "m-3", model: sonnet });
 
     expect(again.id).toBe(first.id);
     expect(await listRequests()).toHaveLength(1);

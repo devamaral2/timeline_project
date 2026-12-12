@@ -35,7 +35,6 @@ export function conversationCardOf(request: RequestDto): TaskCardDto {
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,
     ...(request.model ? { model: request.model } : {}),
-    ...(request.route === "hermes" ? { hermes: true as const } : {}),
     ...(request.route === "local" ? { local: true as const } : {}),
   };
 }

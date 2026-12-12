@@ -33,16 +33,16 @@ export function chatConversationOf(request: RequestDto): ChatConversationView {
   };
 }
 
-/** Um modelo que respondeu na conversa, pelo provedor dele; `hermes` quando quem o usou foi o Hermes. */
-export type ConversationModel = Required<TurnResponderDto>;
+/** Um modelo que respondeu na conversa, pelo provedor dele. */
+export type ConversationModel = Required<Pick<TurnResponderDto, "provider" | "model">>;
 
 /** O que distingue uma linha de modelo das outras. */
-export function modelKey({ provider, model, hermes }: ConversationModel): string {
-  return `${hermes ? "hermes/" : ""}${provider}/${model}`;
+export function modelKey({ provider, model }: ConversationModel): string {
+  return `${provider}/${model}`;
 }
 
 /**
- * Os modelos da conversa: cada combinação de Hermes (ou não), provedor e modelo uma vez, na ordem em que apareceu nos
+ * Os modelos da conversa: cada combinação de provedor e modelo uma vez, na ordem em que apareceu nos
  * turnos. O turno de que só se sabe o provedor fica de fora: provedor não é modelo.
  */
 export function modelsOf(request: Pick<RequestDto, "turns">): ConversationModel[] {
@@ -50,9 +50,8 @@ export function modelsOf(request: Pick<RequestDto, "turns">): ConversationModel[
   for (const { answeredBy } of request.turns ?? []) {
     if (!answeredBy?.model) continue;
     const { provider, model } = answeredBy;
-    const hermes = Boolean(answeredBy.hermes);
-    const key = modelKey({ provider, model, hermes });
-    if (!seen.has(key)) seen.set(key, { provider, model, hermes });
+    const key = modelKey({ provider, model });
+    if (!seen.has(key)) seen.set(key, { provider, model });
   }
   return [...seen.values()];
 }

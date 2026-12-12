@@ -1,9 +1,8 @@
 import type { RequestDto } from "@repo/contracts";
 import { ApiRequestError, apiRequest } from "./client-request";
-import { HermesOffError } from "./requests";
 
 /**
- * Arquivos do agente (skills e agentes do Hermes, ADR 0005). Só o dono acessa: para quem não é, cada função
+ * Arquivos do agente (skills e agentes do agente, ADR 0005). Só o dono acessa: para quem não é, cada função
  * falha com `ApiRequestError` de tipo `forbidden`. Os formatos não estão no pacote de contratos; os tipos abaixo
  * seguem a forma que a API devolve.
  */
@@ -71,15 +70,23 @@ export async function restoreAgentFileBackup(path: string, backupId: string): Pr
   return body.files;
 }
 
+/** O arquivo do pedido de edição não está na pasta do agente deste servidor (a API responde 404). */
+export class AgentFileNotFoundError extends Error {
+  constructor() {
+    super("O arquivo não foi encontrado neste servidor.");
+    this.name = "AgentFileNotFoundError";
+  }
+}
+
 /**
- * Pede ao Hermes uma edição no arquivo. Devolve o pedido inteiro: acompanhe com `getRequest`. Com o Hermes
- * desligado, a API responde 404 e isso vira `HermesOffError`.
+ * Pede ao agente uma edição no arquivo. Devolve o pedido inteiro: acompanhe com `getRequest`. Sem o arquivo na pasta
+ * do servidor, a API responde 404 e isso vira `AgentFileNotFoundError`.
  */
 export async function requestAgentFileEdit(input: AgentFileEditInput): Promise<RequestDto> {
   try {
     return await apiRequest<RequestDto>("POST", "/api/ai/config/edit-request", { body: input });
   } catch (error) {
-    if (error instanceof ApiRequestError && error.kind === "not_found") throw new HermesOffError();
+    if (error instanceof ApiRequestError && error.kind === "not_found") throw new AgentFileNotFoundError();
     throw error;
   }
 }

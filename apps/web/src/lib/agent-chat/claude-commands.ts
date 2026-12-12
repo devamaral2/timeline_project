@@ -58,8 +58,8 @@ export function useClaudeCommands(userId: string | null, active: boolean, asking
 
 /**
  * A proxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
- * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota (o Hermes, o assistente
- * no modo modelo) abre uma conversa nova com o seletor ([picked]). No modo Hermes, nunca.
+ * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota (o assistente no modo
+ * modelo) abre uma conversa nova com o seletor ([picked]).
  */
 export function nextTurnIsClaudeCode(input: {
   agentMode: ChatAgent | null;
@@ -68,7 +68,6 @@ export function nextTurnIsClaudeCode(input: {
   picked: ModelSelection | undefined;
 }): boolean {
   const { agentMode, route, conversationModel, picked } = input;
-  if (agentMode === "hermes") return false;
   if (route && route.mode === null && agentMode === null) return false;
   return isClaudeCode(route?.mode === "model" ? conversationModel : picked);
 }

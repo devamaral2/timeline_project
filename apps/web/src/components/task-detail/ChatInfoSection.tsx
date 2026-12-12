@@ -3,18 +3,16 @@
 import type { RequestDto } from "@repo/contracts";
 import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/detail-parts";
 import { ModelName } from "@/components/detail/model-facts";
-import { HermesAgentMark } from "@/components/hub/hermes-agent-mark";
 import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
 import { ProjectDetailLink } from "@/components/projects/ProjectDetailLink";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { type ConversationModel, modelKey, modelsOf } from "@/lib/tasks/chat-conversation";
 import styles from "./chat-task-detail.module.css";
 
-/** Um modelo: o Hermes, quando foi ele, a marca do provedor, que o nomeia para quem não a vê, e o nome do modelo. */
-function UsedModel({ provider, model, hermes }: ConversationModel) {
+/** Um modelo: a marca do provedor, que o nomeia para quem não a vê, e o nome do modelo. */
+function UsedModel({ provider, model }: ConversationModel) {
   return (
     <li className={styles.model}>
-      {hermes ? <HermesAgentMark /> : null}
       <span className={styles.modelMark} role="img" aria-label={providerNames[provider]}>
         <ProviderMark provider={provider} />
       </span>

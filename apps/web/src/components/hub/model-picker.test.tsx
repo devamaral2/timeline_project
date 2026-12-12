@@ -140,17 +140,6 @@ test("in a conversation that already started /model says which model it uses ins
   expect(modelPosts()).toHaveLength(1);
 });
 
-test("the Hermes answers with its own model: in its mode the field has no choice", async () => {
-  render(<Harness />);
-  await choiceReady();
-
-  ask("/hermes");
-  await waitFor(() => expect(form()).toHaveAttribute("data-model", "false"));
-
-  ask("/app");
-  await choiceReady();
-});
-
 test("with no provider key in this environment the field has no choice and keeps the send button beside the text", async () => {
   api = createFakeApi({ areas: [requestsArea()] });
   net.authedFetch.mockImplementation(api.authedFetch);
