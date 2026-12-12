@@ -97,17 +97,14 @@ sealed interface AgentTaskUiState {
     ) : AgentTaskUiState {
         val savingSituation: Boolean get() = situationSaves > 0
 
-        /** A conversa do assistente (tarefa `chat`): o detalhe é o da prévia da conversa, não o do pedido. */
-        val isChat: Boolean get() = task.card.kind == TaskKind.Chat
-
         /** Uma execução da tarefa agendada (`cron_run`): mostra a resposta, cancela-se no topo e não se responde. */
         val isScheduledRun: Boolean get() = task.card.kind == TaskKind.CronRun
 
         /** "Tentativa n de 4", só na execução agendada. */
         val attemptLabel: String? get() = if (isScheduledRun) scheduledRunAttemptLabel(task.attempt ?: 1) else null
 
-        /** Só o pedido que se responde tem o campo do agente no rodapé: a conversa continua no chat e a execução não é uma. */
-        val takesReply: Boolean get() = !isChat && !isScheduledRun
+        /** Só o pedido que se responde tem o campo do agente no rodapé: a execução agendada não é uma conversa (a conversa tem o resumo próprio, `ChatTaskViewModel`). */
+        val takesReply: Boolean get() = !isScheduledRun
 
         /** A resposta à instrução, na execução que terminou bem. */
         val answerText: String? get() = request.message?.takeIf { answers && it.isNotEmpty() }

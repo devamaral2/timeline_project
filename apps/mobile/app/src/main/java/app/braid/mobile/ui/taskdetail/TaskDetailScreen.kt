@@ -78,7 +78,6 @@ import app.braid.mobile.domain.task.RequestRelation
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDetail
-import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskRequest
 import app.braid.mobile.domain.task.TaskStatus
@@ -116,32 +115,43 @@ fun TaskDetailPage(
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // A tarefa de deploy não é um pedido: o detalhe dela lê o instantâneo que o pipeline relatou, antes do ramo de agente.
-    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Deploy) {
-        DeployTaskPage(onBack = onBack)
-        return
-    }
-    // A tarefa agendada não é um pedido: o detalhe dela lê o agendamento e as execuções, antes do ramo de agente.
-    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Cron) {
-        ScheduledTaskPage(
-            onBack = onBack,
-            onOpenTask = onOpenTask,
-            onOpenProject = onOpenProject,
-            onEdit = onEditScheduled,
-            onDeleted = onScheduledDeleted,
-        )
-        return
-    }
-    // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
-    if ((state as? TaskDetailUiState.Content)?.task?.actor == TaskActor.Agent) {
-        AgentTaskPage(
-            onBack = onBack,
-            onOpenTask = onOpenTask,
-            onOpenArtifact = onOpenArtifact,
-            onOpenChat = onOpenChat,
-            onOpenProject = onOpenProject,
-        )
-        return
+    when (detailPageOf(state)) {
+        // A tarefa de deploy não é um pedido: o detalhe dela lê o instantâneo que o pipeline relatou, antes do ramo de agente.
+        DetailPage.Deploy -> {
+            DeployTaskPage(onBack = onBack)
+            return
+        }
+        // A tarefa agendada não é um pedido: o detalhe dela lê o agendamento e as execuções, antes do ramo de agente.
+        DetailPage.Scheduled -> {
+            ScheduledTaskPage(
+                onBack = onBack,
+                onOpenTask = onOpenTask,
+                onOpenProject = onOpenProject,
+                onEdit = onEditScheduled,
+                onDeleted = onScheduledDeleted,
+            )
+            return
+        }
+        // A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê só o pedido.
+        DetailPage.Conversation -> {
+            ChatTaskPage(
+                onBack = onBack,
+                onOpenChat = onOpenChat,
+                onOpenProject = onOpenProject,
+            )
+            return
+        }
+        // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
+        DetailPage.Agent -> {
+            AgentTaskPage(
+                onBack = onBack,
+                onOpenTask = onOpenTask,
+                onOpenArtifact = onOpenArtifact,
+                onOpenProject = onOpenProject,
+            )
+            return
+        }
+        DetailPage.Person -> Unit
     }
     val deleted = (state as? TaskDetailUiState.Content)?.deleted == true
     LaunchedEffect(deleted) { if (deleted) onBack() }
@@ -246,6 +256,8 @@ fun TaskDetailScreen(
                 when (state) {
                     TaskDetailUiState.Loading -> Message("Carregando tarefa…")
                     TaskDetailUiState.Missing -> Message("Tarefa não encontrada.", alert = true)
+                    // A conversa é desenhada por `ChatTaskPage`, antes desta tela; o ramo só fecha o `when`.
+                    TaskDetailUiState.Conversation -> Message("Carregando conversa…")
                     TaskDetailUiState.Failed -> {
                         Message("Não foi possível carregar a tarefa. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)

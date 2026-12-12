@@ -3,6 +3,8 @@ package app.braid.mobile.ui.taskdetail
 import androidx.lifecycle.SavedStateHandle
 import app.braid.mobile.data.artifacts.ArtifactsApi
 import app.braid.mobile.data.artifacts.DefaultArtifactRepository
+import app.braid.mobile.data.requests.DefaultAgentRequestRepository
+import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
@@ -78,6 +80,7 @@ class TaskDetailViewModelTest {
             AppClock { now },
             DefaultArtifactRepository(graph.apis.create(ArtifactsApi::class.java)),
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+            DefaultAgentRequestRepository(graph.apis.create(RequestsApi::class.java)),
         ).also(created::add)
 
     private suspend fun TaskDetailViewModel.content(): TaskDetailUiState.Content =

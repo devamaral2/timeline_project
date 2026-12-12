@@ -44,17 +44,17 @@ import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
 import app.braid.mobile.domain.request.ConversationModel
 import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.chatConversationOf
 import app.braid.mobile.domain.request.modelsOf
 import app.braid.mobile.domain.request.momentOfDay
-import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.ui.chat.ProviderMark
 import app.braid.mobile.ui.chat.Spinner
 import app.braid.mobile.ui.project.ProjectDetailLink
 import java.time.Instant
 
 /*
- * As seções do detalhe da tarefa `chat` (par do `ChatTaskDetailView` do web, spec 135 ticket 132): "Conversa", a prévia
+ * As seções do resumo da conversa (par do `ChatTaskDetailView` do web, spec 135 ticket 132): "Conversa", a prévia
  * que leva ao chat, e "Informações". Sem as seções do detalhe de agente (entradas, passos, sessão, registro) nem o
  * campo do agente no rodapé: a conversa continua no chat.
  */
@@ -164,13 +164,13 @@ private fun ConversationStrip(
 }
 
 /**
- * "Informações": rota (só no chat local), modelos, projeto e tags; as datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
+ * "Informações": rota (só no chat local), modelos e projeto (a conversa não tem tags); tudo lido do pedido, nunca de uma tarefa (S31a).
+ * As datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
  * pedido, então uma conversa pode ter vários modelos, de provedores diferentes: um por linha. Sem saber de nenhum, a linha
  * some. A escolha de revisão da conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
  */
 @Composable
 internal fun ChatInfoSection(
-    task: TaskDetail,
     request: AgentRequest,
     onOpenProject: (String) -> Unit,
 ) {
@@ -178,7 +178,7 @@ internal fun ChatInfoSection(
     Section("Informações") {
         Column {
             HorizontalDivider(color = hairlineColor())
-            if (task.card.local) {
+            if (request.route == RequestRoute.Local) {
                 FactRow("Rota") {
                     Text(LOCAL_ROUTE_NAME, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
                 }
@@ -190,15 +190,7 @@ internal fun ChatInfoSection(
                     }
                 }
             }
-            FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
-            FactRow("Tags") {
-                Text(
-                    if (task.card.tags.isEmpty()) "sem tags" else task.card.tags.joinToString(" ") { "#$it" },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                )
-            }
+            FactRow("Projeto") { ProjectDetailLink(request.project, onOpenProject) }
         }
     }
 }
