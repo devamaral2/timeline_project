@@ -1,7 +1,7 @@
 import type { AgentRunUpdateData } from "@repo/contracts/agent-runs";
 import type { VoiceCommand } from "./command";
 
-/** Uma linha do log da execucao, na forma que o `store.events.append` do `agents.db` recebe. */
+/** Uma linha do log da execucao, na forma que o `append` do log de atualizacoes do `agents.db` recebe. */
 export interface VoiceRunUpdate {
   type: "voice.parsed";
   payload: AgentRunUpdateData<"voice.parsed">;
