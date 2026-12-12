@@ -1,0 +1,67 @@
+import { expect } from "@playwright/test";
+import { chat, sendChatMessage } from "./chat";
+import { seedChatConversation } from "./agent-runs-seam";
+import { signedInTest } from "./signed-in-test";
+import { webUrl } from "./web-url";
+
+/**
+ * O resumo da conversa (`/[userId]/conversas/[conversationId]`, S22c): a tela le so `GET /api/requests/:id`, entao abre a
+ * conversa do armazenamento antigo e a do `agents.db` do mesmo jeito. A criacao do chat ainda e a antiga (a API do e2e sobe
+ * com `requestCreation: "legacy"`; a S22b vira o padrao para `agents`): o caso "criacao antiga" cria a conversa pela tela,
+ * como sempre, e o caso "criacao nova" planta a conversa no `agents.db` pelas portas do worker (`seedChatConversation`),
+ * que e o estado que a criacao nova deixaria e que o mesmo `GET /api/requests/:id` serve.
+ */
+const { test } = signedInTest(__filename);
+
+test("the conversation of a chat created the old way opens on the conversation page from the chat", async ({ page, owner }) => {
+  await sendChatMessage(page, owner.id, "Planeje minha semana de leitura");
+  await expect(page.getByRole("log").getByText("Resposta simulada do Hermes.")).toBeVisible();
+
+  await chat(page).getByRole("link", { name: "Ver conversa" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/[^/]+$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Planeje minha semana de leitura" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Conversa", exact: true }).getByText("1 turno")).toBeVisible();
+});
+
+test("a conversation that only exists in agents.db opens on its page, shows its turn and changes its situation without touching tasks", async ({ page, owner }) => {
+  const title = `Conversa do agents.db ${Date.now()}`;
+  const conversationId = await seedChatConversation(owner.id, { title, text: "Qual e o plano da semana?", answer: "Foco em leitura.", finished: true });
+  // A casca do app le listas de tarefas (agenda, acompanhadas); o que a conversa nao pode e pedir a tarefa dela pelo id.
+  const taskReads: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith(`/api/tasks/${conversationId}`)) taskReads.push(request.url());
+  });
+
+  await page.goto(webUrl(`/${owner.id}/conversas/${conversationId}`));
+
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  const conversation = page.getByRole("region", { name: "Conversa", exact: true });
+  await expect(conversation.getByText("1 turno")).toBeVisible();
+  await expect(conversation.getByText("Qual e o plano da semana?")).toBeVisible();
+  // A opcao "pular revisao" nasce ligada: o turno concluido fecha a conversa revisada.
+  await page.getByRole("button", { name: "Revisada. Mudar situação" }).click();
+  await page.getByRole("option", { name: /Guardada/ }).click();
+  await expect(page.getByRole("button", { name: "Guardada. Mudar situação" })).toBeVisible();
+
+  // A escolha ficou no servidor: reabrir a pagina a mostra.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Guardada. Mudar situação" })).toBeVisible();
+
+  // "Continuar de onde parou" abre o chat com a conversa carregada.
+  await page.getByRole("button", { name: "Continuar a conversa de onde parou" }).click();
+  const log = page.getByRole("log");
+  await expect(log.getByText("Qual e o plano da semana?")).toBeVisible();
+  await expect(log.getByText("Foco em leitura.")).toBeVisible();
+  expect(taskReads).toEqual([]);
+});
+
+test("the old task address of a conversation id still opens the conversation", async ({ page, owner }) => {
+  const title = `Conversa pelo endereco antigo ${Date.now()}`;
+  const conversationId = await seedChatConversation(owner.id, { title, text: "Oi", finished: true });
+
+  await page.goto(webUrl(`/${owner.id}/tarefas/${conversationId}`));
+
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Conversa", exact: true })).toBeVisible();
+});

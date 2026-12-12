@@ -11,6 +11,7 @@ import { ScheduledTaskDetailView } from "@/components/task-detail/ScheduledTaskD
 import { isScheduledTask } from "@/lib/tasks/scheduled-task";
 import { TaskDetailView } from "@/components/task-detail/TaskDetailView";
 import { ApiRequestError } from "@/lib/api/client-request";
+import { getRequest } from "@/lib/api/requests";
 import { getTask } from "@/lib/api/tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 
@@ -25,6 +26,8 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   const [taskId, setTaskId] = useState<string | null>(null);
   const [task, setTask] = useState<TaskDto | null>(null);
   const [state, setState] = useState<LoadState>("loading");
+  /** O id é só de conversa: a tarefa responde não encontrado e `GET /api/requests/:id` acha o chat (a criação nova, S22b). */
+  const [conversationOnly, setConversationOnly] = useState(false);
   /** O aviso de um puxão que falhou: a tarefa fica na tela. */
   const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
 
@@ -44,6 +47,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
     let cancelled = false;
     setState("loading");
     setRefreshNotice(null);
+    setConversationOnly(false);
     getTask(taskId).then(
       (loaded) => {
         if (cancelled) return;
@@ -51,7 +55,17 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
         setState("ready");
       },
       (error: unknown) => {
-        if (!cancelled) setState(isMissing(error) ? "missing" : "error");
+        if (cancelled) return;
+        if (!isMissing(error)) return setState("error");
+        // A conversa do `agents.db` não é tarefa: o mesmo endereço a abre, pelo pedido.
+        getRequest(taskId).then(
+          (request) => {
+            if (cancelled) return;
+            setConversationOnly(request.kind === "chat");
+            setState(request.kind === "chat" ? "ready" : "missing");
+          },
+          () => { if (!cancelled) setState("missing"); },
+        );
       },
     );
     return () => { cancelled = true; };
@@ -107,7 +121,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   }, [taskId]);
 
   // A tarefa de agente publica o puxão dela, que traz também o pedido.
-  usePullRefresh(() => pull(), Boolean(taskId) && task?.actor !== "agent");
+  usePullRefresh(() => pull(), Boolean(taskId) && task?.actor !== "agent" && !conversationOnly);
 
   function frame(children: ReactNode) {
     return (
@@ -121,15 +135,16 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
     );
   }
 
+  if (state === "ready" && conversationOnly && userId && taskId) return <ChatTaskDetailView userId={userId} conversationId={taskId} />;
   if (state === "missing") return frame(<DetailMessage alert>Tarefa não encontrada.</DetailMessage>);
   if (state === "error" || (state === "ready" && !task)) {
     return frame(<DetailMessage alert>Não foi possível carregar a tarefa. Tente novamente.</DetailMessage>);
   }
   if (state === "loading" || !task || !userId) return frame(<DetailMessage>Carregando tarefa…</DetailMessage>);
 
-  // A conversa (`chat`) tem o detalhe próprio: aponta para a conversa em vez de desenhá-la.
+  // A conversa (`chat`) tem o detalhe próprio, que lê só o pedido: o mesmo da rota `conversas/[conversationId]`.
   if (isScheduledTask(task)) return <ScheduledTaskDetailView userId={userId} task={task} onPull={pull} notice={refreshNotice} />;
-  if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;
+  if (task.actor === "agent" && task.kind === "chat") return <ChatTaskDetailView userId={userId} conversationId={task.id} />;
   // O deploy não é um pedido: o detalhe dele lê o instantâneo do pipeline, antes do ramo genérico de agente.
   if (task.actor === "agent" && task.kind === "deploy") return <DeployTaskDetailView userId={userId} task={task} onChanged={refresh} onPull={pull} notice={refreshNotice} />;
   if (task.actor === "agent") return <AgentTaskDetailView userId={userId} task={task} onChanged={reload} onPull={pull} notice={refreshNotice} />;

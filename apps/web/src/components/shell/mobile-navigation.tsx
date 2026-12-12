@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type CSSProperties, type KeyboardEvent as KeyDownArgs, type MouseEvent as ClickArgs, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { creatableItemTypes, ICON_STROKE_WIDTH, visualForItemType } from "@/components/tasks/task-visuals";
-import { AgentChatPanel, agentEntityHref, useAgendaChat } from "@/components/hub/agent-chat-panel";
+import { AgentChatPanel, agentConversationHref, agentEntityHref, useAgendaChat } from "@/components/hub/agent-chat-panel";
 import { EXAMPLE_TODAY, exampleTasksOn, type ExampleStatus } from "@/components/agenda/agenda-examples";
 import { CalendarPicker, type DateField, TaskScheduleFields } from "@/components/new-item/task-schedule-fields";
 import { NotificationFeed, useNotificationFeed } from "./notification-bell";
@@ -447,7 +447,7 @@ openConversationRef.current = agendaChat.chat.openConversation;
           <h2 id={titleId}>{panel === "Tarefa" ? "Tarefas" : "Notas"}</h2>
           <button type="button" onClick={closePanel} aria-label="Fechar painel"><X aria-hidden /></button>
         </div>}
-        {panel === "hub" && hubView === "chat" ? <AgentChatPanel {...agendaChat} expanded={expanded} onToggleExpanded={() => setExpanded(current => !current)} listenOnOpen={chatJustOpened} onCommand={runCommand} onClose={closePanel} entityHref={userId ? entity => agentEntityHref(userId, entity) : undefined} freeWindow={freeWindow} onClearFreeWindow={() => setFreeWindow(null)} todayKey={userId ? dayKeyOf(new Date()) : EXAMPLE_TODAY} /> : <>
+        {panel === "hub" && hubView === "chat" ? <AgentChatPanel {...agendaChat} expanded={expanded} onToggleExpanded={() => setExpanded(current => !current)} listenOnOpen={chatJustOpened} onCommand={runCommand} onClose={closePanel} entityHref={userId ? entity => agentEntityHref(userId, entity) : undefined} conversationHref={userId ? id => agentConversationHref(userId, id) : undefined} freeWindow={freeWindow} onClearFreeWindow={() => setFreeWindow(null)} todayKey={userId ? dayKeyOf(new Date()) : EXAMPLE_TODAY} /> : <>
         {panel === "hub" && !activePicker && !formPicker && <div className={styles.hubHeader}>
           <button type="button" className={styles.hubBack} onClick={backToChat} aria-label="Voltar para o chat"><ArrowLeft aria-hidden /></button>
           {hubView === "notifications" || hubView === "settings" ? null
