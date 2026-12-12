@@ -110,7 +110,7 @@ export function getDatabaseEnv(source?: Record<string, string | undefined>): Dat
 
 const jobsSchema = z.object({
   // Os jobs passam quase todo o tempo esperando o provedor de IA: oito em paralelo deixam varias conversas e um
-  // turno longo do agente rodarem juntos sem pesar na maquina.
+  // turno longo do Hermes rodarem juntos sem pesar na maquina.
   AI_JOBS_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(8),
   AI_JOBS_LEASE_MS: z.coerce.number().int().min(3000).max(3600000).default(60000),
   AI_JOBS_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(4),
