@@ -5,6 +5,9 @@ export type RunStatus = (typeof RUN_STATUSES)[number];
 export const JOB_STATUSES = RUN_STATUSES;
 export type JobStatus = RunStatus;
 
+export const CONVERSATION_KINDS = ["chat", "local"] as const;
+export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
+
 export const agentsTable = defineTable("agents", {
   id: c.text,
   userId: c.text,
@@ -21,7 +24,11 @@ export const runsTable = defineTable("agent_runs", {
   kind: c.text,
   projectId: c.text.nullable(),
   status: c.oneOf(RUN_STATUSES),
+  phase: c.text.nullable(),
+  conversationId: c.text.nullable(),
+  externalKey: c.text.nullable(),
   payload: c.json(),
+  meta: c.json<Record<string, unknown>>(),
   result: c.json().nullable(),
   error: c.text.nullable(),
   createdAt: c.timestamp,
@@ -57,4 +64,52 @@ export const jobsTable = defineTable("agent_jobs", {
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
   finishedAt: c.timestamp.nullable(),
+});
+
+export const conversationsTable = defineTable("agent_conversations", {
+  id: c.text,
+  userId: c.text,
+  kind: c.oneOf(CONVERSATION_KINDS),
+  title: c.text.nullable(),
+  projectId: c.text.nullable(),
+  externalKey: c.text.nullable(),
+  meta: c.json<Record<string, unknown>>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+export const logStreamsTable = defineTable("agent_run_logs", {
+  runId: c.text,
+  stream: c.text,
+  received: c.integer,
+  truncated: c.boolean,
+  removedAt: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+export const logChunksTable = defineTable("agent_run_log_chunks", {
+  runId: c.text,
+  stream: c.text,
+  diskOffset: c.integer,
+  diskBytes: c.integer,
+  text: c.text,
+  textBytes: c.integer,
+  receivedAt: c.timestamp,
+});
+
+export const schedulesTable = defineTable("agent_schedules", {
+  agentId: c.text,
+  userId: c.text,
+  projectId: c.text.nullable(),
+  schedule: c.json(),
+  nextRunAt: c.timestamp.nullable(),
+  enabled: c.boolean,
+  retryAt: c.timestamp.nullable(),
+  attempt: c.integer,
+  lastRunId: c.text.nullable(),
+  lastRunAt: c.timestamp.nullable(),
+  meta: c.json<Record<string, unknown>>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
 });

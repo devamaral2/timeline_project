@@ -29,3 +29,19 @@ export class WorkerShutdownError extends Error {
     this.name = "WorkerShutdownError";
   }
 }
+
+/** A execucao tem um job aberto: quem a fecha ou muda o status e o worker que o conduz, com o fencing token. */
+export class RunDrivenByJobError extends Error {
+  constructor(runId: string) {
+    super(`Run ${runId} is driven by a job; only its worker may settle it`);
+    this.name = "RunDrivenByJobError";
+  }
+}
+
+/** A conversa nao existe, ou e de outro usuario. */
+export class ConversationNotFoundError extends Error {
+  constructor(conversationId: string) {
+    super(`Conversation ${conversationId} not found`);
+    this.name = "ConversationNotFoundError";
+  }
+}
