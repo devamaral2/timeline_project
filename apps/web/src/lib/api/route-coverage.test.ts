@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, test, vi } from "vitest";
+import { agentRunsRoutes, agentRunStreamRoute, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, listAgentRuns, listAgentRunUpdates } from "./agent-runs";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
@@ -33,6 +34,8 @@ function documentedRoutes(): string[] {
 const concrete = (route: string): string => route.replace(/\{[^}]+\}/g, "ID");
 
 const declaredRoutes: string[] = [
+  ...Object.values(agentRunsRoutes),
+  agentRunStreamRoute,
   ...Object.values(agentFilesRoutes),
   ...Object.values(artifactsRoutes),
   ...Object.values(tasksRoutes),
@@ -62,13 +65,6 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
-  // As execucoes de agente (#351): o cliente do web chega com a tela (#353), que tira estas linhas daqui.
-  "GET /api/agent-runs",
-  "POST /api/agent-runs",
-  "GET /api/agent-runs/{runId}",
-  "POST /api/agent-runs/{runId}/cancel",
-  "GET /api/agent-runs/{runId}/updates",
-  "GET /api/agent-runs/{runId}/stream",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -198,6 +194,13 @@ const cases: Case[] = [
   ...casesOf("transcrição", transcriptionRoutes, {
     requestTranscription: () => requestTranscription("https://youtu.be/dQw4w9WgXcQ"),
   }),
+  ...casesOf("execuções de agente", agentRunsRoutes, {
+    listAgentRuns: () => listAgentRuns(),
+    createAgentRun: () => createAgentRun({ prompt: "a" }, { idempotencyKey: "k" }),
+    getAgentRun: () => getAgentRun("ID"),
+    cancelAgentRun: () => cancelAgentRun("ID"),
+    listAgentRunUpdates: () => listAgentRunUpdates("ID", 0),
+  }),
   ...casesOf("arquivos do agente", agentFilesRoutes, {
     listAgentFiles: () => listAgentFiles(),
     readAgentFileText: () => readAgentFileText("skills/a.md"),
@@ -213,4 +216,13 @@ test.each(cases)("$name chama $route, e só essa rota", async ({ route, call }) 
     ([url, init]) => `${init?.method ?? "GET"} ${url.split("?")[0]}`,
   );
   expect(sent).toEqual([concrete(route)]);
+});
+
+// O stream não passa por `authedFetch`: o navegador o abre com `EventSource`, que só precisa do endereço. A rota
+// declarada é conferida contra o endereço que o cliente monta.
+test("o endereço do stream é o da rota declarada, com o cursor em ?after=", () => {
+  expect(agentRunStreamUrl("ID", 0)).toBe(`${concrete(agentRunStreamRoute).split(" ")[1]}`);
+  expect(agentRunStreamUrl("ID", 7)).toBe(`${concrete(agentRunStreamRoute).split(" ")[1]}?after=7`);
+  expect(agentRunStreamRoute.split(" ")[0]).toBe("GET");
+  expect(agentRunStreamUrl("a/b", 0)).toBe("/api/agent-runs/a%2Fb/stream");
 });
