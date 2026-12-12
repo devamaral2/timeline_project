@@ -598,7 +598,7 @@ Esse comando:
 
 1. calcula portas livres e cria `.env.local` com elas;
 2. publica o alias `<worktree>.braid.local` (Caddy e `/etc/hosts`);
-3. aplica as migrations da API e do Auth nos arquivos `.data/api.sqlite` e
+3. aplica as migrations da API (`app.db`), dos agentes (`.data/agents.sqlite`) e do Auth nos arquivos `.data/api.sqlite` e
    `.data/auth.sqlite` da worktree e cria o usuário admin;
 4. executa o build, sobe web, API e Auth e confere o login.
 

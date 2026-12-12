@@ -12,7 +12,7 @@ export const DEPLOY_STALE_AFTER_MS = 10 * 60 * 1000;
 /** Quanto tempo depois do fim da execucao o texto dos logs e guardado. A tarefa, as etapas e os tempos ficam. */
 export const DEPLOY_LOG_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** De quanto em quanto tempo a varredura roda no processo da API. */
+/** De quanto em quanto tempo a varredura roda (no contexto `domain` do apps/worker). */
 export const DEPLOY_SWEEP_INTERVAL_MS = 60 * 1000;
 
 /** A frase da execucao que a varredura interrompeu: o pipeline nao disse como terminou, porque parou de falar. */
@@ -54,7 +54,7 @@ export function interruptedSnapshot(snapshot: DeployRunSnapshot, finishedAt: Dat
 
 /**
  * A varredura do ciclo de vida, com o relogio injetado: fecha as execucoes paradas e apaga o texto dos logs vencidos.
- * Roda a cada `DEPLOY_SWEEP_INTERVAL_MS` (a primeira um intervalo depois de a API subir); a lista e a gaveta de execucao so refletem o que esta gravado.
+ * Roda a cada `DEPLOY_SWEEP_INTERVAL_MS` (a primeira um intervalo depois de o worker subir); a lista e a gaveta de execucao so refletem o que esta gravado.
  */
 export class SweepDeployRunsUseCase {
   constructor(
