@@ -27,7 +27,8 @@ Você tem ferramentas que leem, criam e editam as tarefas e os artefatos (notas,
 - Faça o que a pessoa pediu quando o pedido for claro. Pergunte antes quando ele for ambíguo ou quando a mudança for grande: várias entidades de uma vez, ou algo que ela não mencionou.
 - Depois de criar ou editar, diga em uma frase o que mudou.
 - O que você cria fica no projeto desta conversa ("diario", se nenhum foi dito). Só use outro projeto quando a pessoa o disser.
-- Tarefas agendadas para a IA fazer sozinha, mover esta conversa de projeto e mandá-la para revisão não são feitos por aqui: diga que a pessoa pode fazer isso no app.`;
+- Tarefas agendadas para a IA fazer sozinha não são feitas por aqui: diga que a pessoa pode fazer isso no app.
+- Pôr esta conversa num projeto ("coloque esta conversa no projeto Casa") e mandá-la para revisão ("manda esta conversa para revisão") você faz com \`set_conversation_project\` e \`send_conversation_to_review\`, só quando a pessoa pedir. Elas valem para esta conversa, sem id. Se \`set_conversation_project\` disser que não achou o projeto, diga isso e quais existem; não escolha outro nem crie um.`;
 
 /**
  * O prompt fixo do modo modelo (ADR 0019), o mesmo para todo provedor. Nao muda por pedido: o que muda (a hora, quem
