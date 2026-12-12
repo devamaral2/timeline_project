@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 // One agent task in the list: its glyph (the Situation of a completed task,
 // else the status), the title, the status word and the route on the left of the
-// second line (the Hermes robot, a provider mark, the Assistant, or the kind of
+// second line (a provider mark, the Assistant, or the kind of
 // a task that is not a chat) and the project's line glyph with its name on the
 // right. No time of any kind. `row` is a TaskList row; a click opens a chat's
 // conversation in a tab and does nothing on the other kinds.
@@ -100,7 +100,7 @@ Rectangle {
                     nameColor: theme.muted
                     spacing: 6
                 }
-                // The status in words, then the route: Hermes, a provider, the Assistant, or
+                // The status in words, then the route: a provider, the Assistant, or
                 // (for a task that is not a chat) its kind.
                 RowLayout {
                     objectName: "taskRoute"
@@ -120,12 +120,6 @@ Rectangle {
                                : theme.muted
                         font.pixelSize: theme.textBody
                         font.weight: Font.Medium
-                    }
-                    Icon {
-                        visible: parent.kind === "hermes"
-                        name: "robot"
-                        size: 13
-                        color: theme.muted
                     }
                     Rectangle {
                         visible: parent.kind === "provider"
@@ -147,8 +141,7 @@ Rectangle {
                     Text {
                         objectName: "taskRouteLabel"
                         Layout.fillWidth: true
-                        text: parent.kind === "hermes" ? "Hermes"
-                              : parent.kind === "local" ? "Claude (local)"
+                        text: parent.kind === "local" ? "Claude (local)"
                               : parent.kind === "provider" ? root.providerLabel(root.row.provider)
                               : parent.kind === "type" ? root.row.kind : qsTr("Assistant")
                         color: theme.muted

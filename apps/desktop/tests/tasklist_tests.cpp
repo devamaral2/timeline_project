@@ -246,11 +246,11 @@ private slots:
     void aRowCarriesWhatTheCardShows() {
         FakeApiClient api;
         Workspace workspace;
-        TaskItem hermes = named(task("H", "completed", "bookmarked", "chat", "diario"), "Ask Hermes");
-        hermes.hermes = true;
+        TaskItem local = named(task("H", "completed", "bookmarked", "chat", "diario"), "Ask the local Claude");
+        local.local = true;
         TaskItem model = task("M", "completed", "reviewed");
         model.modelProvider = "anthropic";
-        api.setTasks({task("A", "completed", "to_review"), hermes, model});
+        api.setTasks({task("A", "completed", "to_review"), local, model});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
@@ -260,10 +260,10 @@ private slots:
         QCOMPARE(assistant.value("routeKind").toString(), QString("assistant"));
         QCOMPARE(assistant.value("projectName").toString(), QString("timeline_project"));
         QVERIFY(!assistant.value("personal").toBool());
-        const QVariantMap viaHermes = list.laterRows().value(0).toMap();
-        QCOMPARE(viaHermes.value("glyph").toString(), QString("bookmarked"));
-        QCOMPARE(viaHermes.value("routeKind").toString(), QString("hermes"));
-        QVERIFY(viaHermes.value("personal").toBool());
+        const QVariantMap viaLocal = list.laterRows().value(0).toMap();
+        QCOMPARE(viaLocal.value("glyph").toString(), QString("bookmarked"));
+        QCOMPARE(viaLocal.value("routeKind").toString(), QString("local"));
+        QVERIFY(viaLocal.value("personal").toBool());
         const QVariantMap viaModel = list.doneRows().value(0).toMap();
         QCOMPARE(viaModel.value("glyph").toString(), QString("reviewed"));
         QCOMPARE(viaModel.value("routeKind").toString(), QString("provider"));
@@ -540,14 +540,14 @@ private slots:
         QCOMPARE(list.doneRows().value(0).toMap().value("projectName").toString(), QString("diario"));
     }
 
-    void aHermesConversationKeepsItsRouteLabel() {
+    void aConversationOfTheRemovedHermesRouteShowsAsTheAssistant() {
         FakeApiClient api;
         Workspace workspace;
         api.setRequests({conversation("H", "completed", "to_review", "hermes")});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
-        QCOMPARE(list.nowRows().value(0).toMap().value("routeKind").toString(), QString("hermes"));
+        QCOMPARE(list.nowRows().value(0).toMap().value("routeKind").toString(), QString("assistant"));
     }
 
     void theExecutionDrawerOrdersRunBackedConversationsByWhenTheyStarted() {
@@ -657,7 +657,7 @@ private slots:
         QCOMPARE(card.projectHue, 92);
         QCOMPARE(card.startedAt, QString("2026-12-05T03:10:00.000Z"));
         QCOMPARE(card.modelProvider, QString("openai"));
-        QVERIFY(!card.local && !card.hermes);
+        QVERIFY(!card.local);
         const TaskItem local = TaskItem::fromRequest(reply->value[1]);
         QVERIFY(local.local);
         QVERIFY(local.personal);

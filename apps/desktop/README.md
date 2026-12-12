@@ -145,7 +145,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   (whatever the case: `POST /api/projects` answers 409, so the desktop never relies on it) and ends in
   `Chat::openNewChat(project, folder)`: a tab whose first message goes with that `projectId` (and `tabs()` entry
   `folder`, the folder linked to the project when it is still there, for the chat that runs Claude Code in it). Without a folder the route is
-  still chosen in the composer (assistant, Hermes or model, ADR 0019). That first message also puts the chat's card in the
+  still chosen in the composer (assistant or model, ADR 0019). That first message also puts the chat's card in the
   execution drawer at once, "preparing" (`Workspace::chatRunStarted`, `TaskList` pending rows), until the list of the API has
   the task with the same id. `--demo --new-chat` opens the flow.
 - `folderlinks` (context `folderLinks`, `FolderPicker.qml`, the project panel of the right bar and the new chat): the folder

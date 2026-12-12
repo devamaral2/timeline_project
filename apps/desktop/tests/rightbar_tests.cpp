@@ -19,8 +19,8 @@ QVariantMap turnFrom(const QByteArray &json) {
     return Turn::fromJson(QJsonDocument::fromJson(json).object()).toVariant();
 }
 
-const QByteArray kHermesTurn = R"json({
-  "id": "t1", "route": "hermes", "status": "completed", "text": "pesquise",
+const QByteArray kAgentsTurn = R"json({
+  "id": "t1", "route": "model", "status": "completed", "text": "pesquise",
   "steps": [],
   "entities": [{"kind": "artifact", "id": "a1", "name": "Nota", "artifactType": "text", "operation": "create"},
                {"kind": "task", "id": "k1", "name": "Tarefa", "operation": "create"}],
@@ -30,7 +30,7 @@ const QByteArray kHermesTurn = R"json({
     "entries": [{"id": "e1", "kind": "tool", "label": "Executou um comando", "source": "bash", "summary": "ls", "status": "done"},
                 {"id": "e2", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Procurar o changelog\nlinha dois", "status": "done", "durationMs": 4200},
                 {"id": "e3", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Ler os testes", "status": "running"}]},
-  "answeredBy": {"provider": "openrouter", "model": "claude-opus-5-5", "hermes": true}
+  "answeredBy": {"provider": "openrouter", "model": "claude-opus-5-5"}
 })json";
 
 const QByteArray kStepsTurn = R"json({
@@ -40,7 +40,7 @@ const QByteArray kStepsTurn = R"json({
   "entities": [{"kind": "artifact", "id": "a1", "name": "Nota", "artifactType": "text", "operation": "update"},
                {"kind": "artifact", "id": "a2", "name": "Plano", "artifactType": "text", "operation": "create"}],
   "trace": {"status": "done", "fields": [], "entries": []},
-  "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5", "hermes": false}
+  "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5"}
 })json";
 
 QVariantList turns(std::initializer_list<QByteArray> jsons) {
@@ -70,14 +70,14 @@ RequestDto requestFrom(const QByteArray &json) {
 // Two conversations of two projects: the first with turns, an agent entry and
 // artifacts, the second a bare one.
 const QByteArray kConversation = R"json({
-  "id": "01CHAT", "kind": "chat", "route": "hermes", "status": "completed", "title": "Planejar",
+  "id": "01CHAT", "kind": "chat", "route": "model", "status": "completed", "title": "Planejar",
   "project": {"id": "01PROJ", "name": "timeline_project", "personal": false}, "turnId": "t1",
   "turns": [{
-    "id": "t1", "route": "hermes", "status": "completed", "text": "pesquise",
+    "id": "t1", "route": "model", "status": "completed", "text": "pesquise",
     "entities": [{"kind": "artifact", "id": "01ART", "name": "Resumo", "artifactType": "text", "operation": "create"}],
     "trace": {"status": "done", "fields": [{"label": "Tokens de entrada", "value": "50.000"}],
       "entries": [{"id": "e2", "kind": "agent", "label": "Subagente", "source": "qwen-3", "summary": "Procurar", "status": "running"}]},
-    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5", "hermes": false}
+    "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5"}
   }]
 })json";
 
@@ -147,7 +147,7 @@ private slots:
     // ---- Pure computations over the turns ----
 
     void subagentsAreTheAgentEntriesAndTheStepsOfEveryTurn() {
-        const QVariantList list = Inspector::subagentsOf(turns({kHermesTurn, kStepsTurn}));
+        const QVariantList list = Inspector::subagentsOf(turns({kAgentsTurn, kStepsTurn}));
         QCOMPARE(list.size(), 4);
         const QVariantMap first = list[0].toMap();
         QCOMPARE(first.value("name").toString(), QString("Procurar o changelog"));
@@ -171,7 +171,7 @@ private slots:
     }
 
     void artifactsAreListedOnceKeepingTheLatestOperation() {
-        const QVariantList list = Inspector::artifactsOf(turns({kHermesTurn, kStepsTurn}));
+        const QVariantList list = Inspector::artifactsOf(turns({kAgentsTurn, kStepsTurn}));
         QCOMPARE(list.size(), 2); // the task entity is not an artifact; a1 appears twice
         QCOMPARE(list[0].toMap().value("id").toString(), QString("a1"));
         QCOMPARE(list[0].toMap().value("operation").toString(), QString("update"));
@@ -180,7 +180,7 @@ private slots:
     }
 
     void contextIsInputPlusCacheReadOverTheModelWindow() {
-        const QVariantMap context = Inspector::contextOf(turns({kHermesTurn}));
+        const QVariantMap context = Inspector::contextOf(turns({kAgentsTurn}));
         QVERIFY(context.value("known").toBool());
         QCOMPARE(context.value("input").toLongLong(), qint64(12345));
         QCOMPARE(context.value("cacheRead").toLongLong(), qint64(80000));

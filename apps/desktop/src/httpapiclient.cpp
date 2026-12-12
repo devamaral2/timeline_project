@@ -229,9 +229,7 @@ static void answerRequest(const ApiCallback<RequestDto> &done, const ApiError &e
 }
 
 void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) {
-    const QString path = request.route == "hermes" ? "/api/requests/hermes"
-                         : request.route == "model" ? "/api/requests/model"
-                                                    : "/api/requests";
+    const QString path = request.route == "model" ? "/api/requests/model" : "/api/requests";
     QJsonObject body{{"userId", request.userId}, {"text", request.text}};
     if (!request.sessionId.isEmpty())
         body.insert("sessionId", request.sessionId);
@@ -239,7 +237,7 @@ void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestD
         body.insert("clientMessageId", request.clientMessageId);
     if (!request.projectId.isEmpty())
         body.insert("projectId", request.projectId);
-    if (request.model.isValid() && request.route != "hermes")
+    if (request.model.isValid())
         body.insert("model", request.model.toJson());
     if (request.route == "steps" && !request.contextScreen.isEmpty()) {
         QJsonObject context{{"screen", request.contextScreen}};

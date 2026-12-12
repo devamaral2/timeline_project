@@ -241,7 +241,7 @@ private slots:
             R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"}],
                  "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
-        QTRY_VERIFY(!l.h.chat.routes().at(2).toMap().value("available").toBool()); // "model", once the options are in
+        QTRY_VERIFY(!l.h.chat.routes().at(1).toMap().value("available").toBool()); // "model", once the options are in
         QVERIFY(l.h.chat.modelChoices().isEmpty()); // nothing but its Claude: the assistant picks its own
         l.h.chat.chooseRoute("model");
         QCOMPARE(l.h.chat.route(), QString("steps"));

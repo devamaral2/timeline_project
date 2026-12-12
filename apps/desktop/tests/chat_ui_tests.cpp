@@ -21,7 +21,7 @@ const char *const kConversation = R"json({
     "trace": {"status": "done", "durationMs": 2200, "fields": [],
       "entries": [{"id": "e1", "kind": "tool", "label": "Executou um comando", "source": "bash", "summary": "ls -la", "status": "done", "durationMs": 120},
                   {"id": "e2", "kind": "answer", "label": "Respondeu", "source": "model", "summary": "ok", "status": "done"}]},
-    "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5", "hermes": false}
+    "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5"}
   }]
 })json";
 
@@ -261,9 +261,6 @@ private slots:
         QVERIFY(open(h));
         auto *route = h.find("composerRoute");
         QVERIFY(route);
-        h.click(route);
-        QTRY_COMPARE(h.chat.route(), QString("hermes"));
-        QVERIFY(!h.shown("composerModel")); // Hermes has no model
         h.click(route);
         QTRY_COMPARE(h.chat.route(), QString("model"));
         QVERIFY(h.shown("composerModel"));

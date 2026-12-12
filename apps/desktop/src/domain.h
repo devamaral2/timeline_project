@@ -155,11 +155,10 @@ struct TurnEntity {
     QVariantMap toVariant() const;
 };
 
-// Who answered a turn. `hermes` marks Hermes turns.
+// Who answered a turn.
 struct AnsweredBy {
     QString provider;
     QString model;
-    bool hermes = false;
 
     static AnsweredBy fromJson(const QJsonObject &object);
     QVariantMap toVariant() const;
@@ -168,7 +167,7 @@ struct AnsweredBy {
 // One user message and the answer to it.
 struct Turn {
     QString id; // the clientMessageId
-    QString route; // steps | hermes | model
+    QString route; // steps | model | local (turns of the removed `hermes` route may still come)
     QString status;
     QString text; // what the user sent
     QString createdAt;
@@ -230,7 +229,7 @@ struct ArtifactChoice {
     QVariantMap toVariant() const;
 };
 
-// One message to send. `route` is steps (Assistente), hermes or model.
+// One message to send. `route` is steps (Assistente) or model.
 struct SendRequest {
     QString route = "steps";
     QString userId;
@@ -261,7 +260,6 @@ struct TaskItem {
     QString startedAt; // ISO-8601, empty when it never started
     QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
-    bool hermes = false;
     bool local = false; // a chat of the Claude Code of a computer (route `local`, ADR 0032)
 
     static TaskItem fromJson(const QJsonObject &object);

@@ -132,7 +132,7 @@ void FakeApiClient::finishRequest(const QString &id, const QString &message, con
         turn.traceStatus = "done";
         turn.traceEntries = entries;
         turn.entities = entities;
-        turn.answeredBy = {"anthropic", "claude-haiku-5-5", turn.route == "hermes"};
+        turn.answeredBy = {"anthropic", "claude-haiku-5-5"};
         request.status = "completed";
         request.message = message;
         request.turnId = turn.id;
@@ -209,7 +209,7 @@ RequestDto requestOfTask(const TaskItem &task) {
     RequestDto request;
     request.id = task.id;
     request.kind = task.kind;
-    request.route = task.local ? "local" : task.hermes ? "hermes" : !task.modelProvider.isEmpty() ? "model" : "steps";
+    request.route = task.local ? "local" : !task.modelProvider.isEmpty() ? "model" : "steps";
     request.status = task.status;
     request.title = task.name;
     request.situation = task.situation;
@@ -456,7 +456,7 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
             if (sent.isFinal()) {
                 turn->message = sent.answer;
                 turn->finishedAt = !sent.finishedAt.isEmpty() ? sent.finishedAt : QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
-                turn->answeredBy = {"anthropic", sent.model, false};
+                turn->answeredBy = {"anthropic", sent.model};
             }
         }
         result.turns << LocalChatResult::Turn{sent.id, turn->status};

@@ -25,7 +25,7 @@ class TaskList : public QObject {
     // Rows of the list: {id, title, glyph, status, kind, openable, projectName,
     // personal, projectGlyph, projectHue, routeKind, provider}. glyph: "review" | "reviewed" | "bookmarked"
     // (the Situation of a completed task) or else the status itself; routeKind:
-    // "hermes" | "provider" | "assistant" for a chat, "type" (the kind is shown)
+    // "local" | "provider" | "assistant" for a chat, "type" (the kind is shown)
     // for any other task, which is not `openable`.
     Q_PROPERTY(QVariantList nowRows READ nowRows NOTIFY rowsChanged)
     Q_PROPERTY(QVariantList laterRows READ laterRows NOTIFY rowsChanged)

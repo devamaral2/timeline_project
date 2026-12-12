@@ -109,12 +109,12 @@ class Chat : public QObject {
 
     // Composer (of the front tab).
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
-    // "steps" (Assistente) | "hermes" | "model"; fixed once the tab has a conversation.
+    // "steps" (Assistente) | "model"; fixed once the tab has a conversation.
     Q_PROPERTY(QString route READ route NOTIFY composerChanged)
     Q_PROPERTY(bool routeLocked READ routeLocked NOTIFY composerChanged)
     // [{id, available}] in the order the chip cycles.
     Q_PROPERTY(QVariantList routes READ routes NOTIFY composerChanged)
-    // Model and effort apply to the Assistente and Modelo routes (not Hermes).
+    // Model and effort apply to the Assistente and Modelo routes (not to a local Claude chat).
     Q_PROPERTY(bool modelApplies READ modelApplies NOTIFY composerChanged)
     Q_PROPERTY(QVariantList modelChoices READ modelChoices NOTIFY composerChanged)
     Q_PROPERTY(QVariantMap modelChoice READ modelChoice NOTIFY composerChanged)
@@ -124,7 +124,7 @@ class Chat : public QObject {
     Q_PROPERTY(QVariantList chips READ chips NOTIFY composerChanged)
     Q_PROPERTY(bool canSend READ canSend NOTIFY composerChanged)
     Q_PROPERTY(bool sending READ sending NOTIFY composerChanged)
-    // "" | "tooLong" | "hermesOff" | "modelOff" | "forbidden" | "invalid" | "unavailable"
+    // "" | "tooLong" | "modelOff" | "forbidden" | "invalid" | "unavailable"
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
     Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
     Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
@@ -505,7 +505,6 @@ private:
     bool m_optionsLoaded = false;
     bool m_optionsLoading = false;
     bool m_modelOff = false; // model/options answered 404
-    bool m_hermesOff = false;
     QString m_defaultRoute = "steps";
     ModelChoice m_model;
     QString m_effort;
