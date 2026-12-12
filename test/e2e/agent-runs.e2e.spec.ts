@@ -128,8 +128,8 @@ test("cancelling a running run shows the request with the worst-case wait until 
 
   await page.getByRole("button", { name: "Cancelar execução" }).click();
 
-  // Outro processo roda a execucao: a API so grava o pedido, e a tela diz "pedido" com a espera maxima da API (um terco do lease).
-  await expect(page.getByText(/Cancelamento pedido\. O agente para em até 20 s\./)).toBeVisible();
+  // Outro processo roda a execucao: a API so grava o pedido, e a tela diz "pedido" com a espera maxima da API (a consulta do cancelamento do worker, 2 s por padrao).
+  await expect(page.getByText(/Cancelamento pedido\. O agente para em até 2 s\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelamento pedido" })).toBeDisabled();
   expect((await readRun(runId)).job?.cancelRequested).toBe(true);
   expect((await readRun(runId)).run?.status).toBe("running");
