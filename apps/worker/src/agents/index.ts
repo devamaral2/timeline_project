@@ -11,6 +11,7 @@ import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
+import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 
 export interface AgentsContextOptions {
@@ -25,6 +26,8 @@ export interface AgentsContextOptions {
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
   /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
   handlers?: Readonly<Record<string, JobHandler>>;
+  /** Os destinos e provedores do turno de conversa (`chat-turn/`); o padrao sao os de producao. */
+  chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
 }
 
 /**
@@ -48,6 +51,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         store: options.store,
         handlers: {
           [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...options.agent }),
+          [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, ...options.chatTurn }),
           ...options.handlers,
         },
         logger: options.logger,
