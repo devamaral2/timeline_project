@@ -63,6 +63,7 @@ import { createAgentRunOperation } from "../features/create-agent-run/create-age
 import { getAgentRunOperation } from "../features/get-agent-run/get-agent-run.route";
 import { listAgentRunUpdatesOperation } from "../features/list-agent-run-updates/list-agent-run-updates.route";
 import { listAgentRunsOperation } from "../features/list-agent-runs/list-agent-runs.route";
+import { setAgentRunSituationOperation } from "../features/set-agent-run-situation/set-agent-run-situation.route";
 import { streamAgentRunUpdatesOperation } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import type { ApiRouteOperation } from "../http/api-route";
 
@@ -136,6 +137,7 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   createAgentRunOperation,
   getAgentRunOperation,
   cancelAgentRunOperation,
+  setAgentRunSituationOperation,
   listAgentRunUpdatesOperation,
   streamAgentRunUpdatesOperation,
 ];

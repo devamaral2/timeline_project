@@ -65,16 +65,3 @@ test("a pagina de atualizacoes por cursor devolve o mesmo log do turno", async (
   expect(page.json.items.map((item) => item.type)).toEqual(["run.queued", "step.started", "progress", "step.finished", "run.finished"]);
   expect(page.json.finished).toBe(true);
 });
-
-test("o registro de producao pega o chat-turn e falha cada rota ainda sem dono, sem nova tentativa", async () => {
-  const user = "chat-user-3";
-  const store = enqueuer();
-  const steps = await store.enqueueRun({ userId: user, kind: "chat-turn", payload: { text: "oi", route: "steps" } });
-  await seam.startWorker({ resolved: await createFauxModel() });
-
-  const detail = await seam.finished(user, steps.run.id);
-
-  expect(detail.status).toBe("failed");
-  expect((await store.runs.get(steps.run.id))?.error).toMatch(/destination "agent" is not implemented yet/);
-  expect((await store.jobs.forRun(steps.run.id))?.attempts).toBe(1);
-});

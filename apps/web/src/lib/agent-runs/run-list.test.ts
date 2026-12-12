@@ -14,6 +14,9 @@ const run = (id: string, overrides: Partial<AgentRunDto> = {}): AgentRunDto => (
   createdAt: "2026-12-11T12:00:00.000Z",
   startedAt: null,
   finishedAt: null,
+  phase: null,
+  conversationId: null,
+  meta: {},
   ...overrides,
 });
 const project = (id: string, name: string) => ({ id, name }) as ProjectDto;
