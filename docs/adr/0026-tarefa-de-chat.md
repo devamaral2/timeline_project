@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: substituída
 date: 2026-11-28
 ---
 
 # A conversa do assistente é uma tarefa de agente `chat`, e cada mensagem é um turno dela
+
+> Substituída pela [ADR 0042](./0042-conversa-turnos-e-escolha-de-revisao-no-agents-db.md): a conversa é uma linha de `agent_conversations` e cada turno é uma execução `chat-turn` no `agents.db`; o tipo de tarefa `chat` não existe mais.
 
 > Alterada pela [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md): a rota `local` (o Claude Code da máquina da pessoa) é
 > uma conversa que a API só registra, relatada pelo desktop; quem executa deixa de ser sempre a API.

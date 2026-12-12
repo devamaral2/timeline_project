@@ -7,7 +7,7 @@ date: 2026-11-08
 
 ## Contexto
 
-O Hermes guarda suas skills e agentes no volume `/opt/data` (ver [ADR 004](../../.agents/docs/ai-dialog/adr-004-hermes-automacoes.md) e o [runbook do Hermes](../runbook/hermes.md)). A documentação oficial indica `~/.hermes/skills` como fonte de verdade das skills. O Hermes pode também reescrever as próprias skills durante o uso, então uma skill pode mudar sem passar pela aplicação. A atualização diária do Hermes reinicia o container por cerca de um minuto.
+O Hermes guarda suas skills e agentes no volume `/opt/data` (ver [ADR 004](../../.agents/docs/ai-dialog/adr-004-hermes-automacoes.md) e o runbook do Hermes (removido)). A documentação oficial indica `~/.hermes/skills` como fonte de verdade das skills. O Hermes pode também reescrever as próprias skills durante o uso, então uma skill pode mudar sem passar pela aplicação. A atualização diária do Hermes reinicia o container por cerca de um minuto.
 
 ## Decisão
 

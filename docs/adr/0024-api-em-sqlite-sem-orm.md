@@ -5,6 +5,8 @@ date: 2026-11-27
 
 # A API em SQLite, com SQL à mão no lugar do Drizzle
 
+> Nota ([ADR 0039](./0039-dois-bancos-e-dois-processos.md)): a API ganhou um segundo arquivo SQLite, o `agents.db`, e o job de IA deixou de ser uma tabela do `app.db`. A promessa de que duas instâncias nunca pegam o mesmo job vale hoje no `agents.db`, lida pelo worker; o runbook das execuções é `docs/runbook/agent-runs.md`.
+
 ## Contexto
 
 O banco da API é um Postgres com Drizzle e `pg`. O volume é o de um app pessoal: poucos usuários, poucos milhares de
@@ -47,7 +49,7 @@ onde ele não tem efeito.
   e confere com `integrity_check`, a worktree não cria mais a base `<slug>`, e os testes de integração da API abrem um
   arquivo temporário em vez de um container.
 - A API não escala para mais de uma réplica: o deployment usa `strategy: Recreate` e um volume `ReadWriteOnce`. A
-  promessa de que duas instâncias nunca pegam o mesmo job (`docs/runbook/ai-jobs.md`) passa a valer dentro do único
+  promessa de que duas instâncias nunca pegam o mesmo job (o runbook de jobs de IA, removido) passa a valer dentro do único
   processo.
 - O que o Postgres conferia e o SQLite não confere fica no domínio: o intervalo de cada aviso em
   `notify_offsets_minutes` (um CHECK não aceita subconsulta) e a caixa de letras não ASCII em `lower()`.

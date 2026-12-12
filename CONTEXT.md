@@ -1,58 +1,56 @@
-# Configuração editável do agente
+# Linguagem do produto
 
-Textos e parâmetros que definem como os agentes decidem e agem (roteamento, criação, edição e consulta de entidades da agenda, e as skills do Hermes). Editáveis pela aplicação pelo dono, com histórico.
+Os termos da agenda, dos agentes e das execuções de IA: o que cada palavra quer dizer no código, nos contratos, na API e nas telas. As decisões e o porquê ficam em `docs/adr`.
 
 ## Language
 
-**Configuração do agente**:
-Texto de um agente (de roteamento, de entidade ou de consulta) e das skills que ele usa. Editada agente por agente, não em uma tela única. Vive no banco, com versões.
-_Avoid_: prompt solto, config do repositório, tela de textos
+### Agentes e execuções
 
-**Parâmetro editável**:
-Limite ou tempo que um agente usa para executar: passos, custo, timeouts e limiar de certeza do roteador. O modelo de cada rota não é editável.
-_Avoid_: configuração técnica, opção
+**Execução de agente** (`agent_run`):
+Uma unidade de trabalho de IA: a conversa de um turno, uma edição por IA, uma frase por voz, o cálculo de um alimento, a edição de um arquivo do agente, uma vez em que uma tarefa agendada rodou, a formatação de uma transcrição, ou um pedido solto ao agente geral. Também é execução o que outro sistema relata (**Execução relatada**). Mora no `agents.db` (ADR 0039), com um `kind` (que fixa o formato do `payload`), o log de **Atualizações** e, quando o worker a roda, um job. Tem cinco status (`queued`, `running`, `succeeded`, `failed`, `cancelled`) e uma fase de texto livre dentro deles (`routing`, `waiting`, `interrupted`...). As tarefas e os artefatos que ela cria moram no `app.db` e apontam para ela por `created_by_run_id`. A pessoa as vê, acompanha e cancela na tela **Execuções** (`/{userId}/execucoes`, a quarta aba da barra inferior). Uma execução não é uma tarefa: não entra na agenda nem na lista de tarefas. Cancelar uma que roda no worker é assíncrono: a resposta diz "pedido" e a espera de pior caso (`maxLatencyMs`).
+_Avoid_: tarefa de agente, pedido (que é o que a pessoa pediu, lido pela API de pedidos), run, rodada, job (que é o item da fila do `agents.db`)
 
-**Padrão de fábrica**:
-Versão da configuração que vem do repositório. Serve de ponto de partida e de volta para o original.
-_Avoid_: seed, default, versão inicial
+**Atualização** (`AgentRunUpdate`):
+Uma linha do log de uma **Execução de agente**: um `type` do vocabulário (`message`, `text`, `tool.started`, `step.finished`, `routing.decision`, `entity.touched`, `usage`, `progress`, `title`, `answered.by`, `voice.parsed`...) e o `data` dele. Só se acrescenta, nunca se altera, e a ordem (`seq`) é o cursor do stream. O texto da pessoa só aparece em `message`. É a única palavra para isso no código, nos contratos e nos textos fora de `packages/agents` (onde a tabela tem outro nome e `test/residuos` não varre).
+_Avoid_: evento (palavra proibida fora de `packages/agents`), entrada, trace (como termo geral), log (o log é o conjunto)
 
-**Versão ativa**:
-A versão da configuração que está em vigor agora para todos os pedidos.
-_Avoid_: versão atual, release
+**Execução relatada**:
+**Execução de agente** que o worker não roda: quem faz o trabalho a abre e a fecha de fora, sem job. São o deploy (`deploy`, relatado pelo pipeline local), o turno de um chat local (`local-chat-turn`, relatado pelo desktop), o conteúdo guardado e o pedido de transcrição (`save-content`, `transcription`, abertos pela API quando o botão é usado). A identidade é a `external_key` (única por usuário e `kind`), uma execução fecha uma vez só e uma varredura do worker fecha as que ficam sem sinal.
+_Avoid_: tarefa relatada, relato (que é a chamada, não a execução)
 
-**Reversão**:
-Voltar a versão ativa para uma versão anterior do histórico.
-_Avoid_: rollback, desfazer
+**Roteamento (JEV)**:
+A decisão, por turno de conversa, de para onde a mensagem vai: `query` (só consultar), `write` (criar ou alterar), `config` (assunto do modelo e do provedor) ou `agent` (o resto). O JEV responde três perguntas de sim ou não e só um "sim" com certeza de 0,7 escolhe; sem chave, com falha ou com dúvida, o destino é o **Agente geral**. A decisão fica no log como a **Atualização** `routing.decision`. Não acontece quando a pessoa escolheu um modelo nem com o prefixo `fallback:`. É o pacote `packages/routing`.
+_Avoid_: agente de roteamento, roteador, classificador, despacho
 
-**Sincronização com o Hermes**:
-Copiar para o volume do Hermes as skills e os agentes que a aplicação publicou. Roda junto da publicação e lê o volume antes de escrever.
-_Avoid_: deploy do Hermes, envio ao Hermes
-
-**Pendência de sincronização**:
-Publicação que vale na aplicação mas ainda não chegou ao Hermes. Fica visível e é repetida a cada 5 minutos até sincronizar.
-_Avoid_: erro, falha de sincronização
-
-**Alteração do Hermes**:
-Mudança que o próprio Hermes faz numa skill ou agente, sem passar pela aplicação. Detectada ao ler o volume e registrada num instantâneo com origem Hermes.
-_Avoid_: edição do Hermes, divergência
-
-**Agente de roteamento**:
-Agente que decide, a partir de um pedido, para qual agente ele segue.
-_Avoid_: roteador, classificador
-
-**Agente de entidade**:
-Agente que cria ou edita uma entidade da agenda: tarefa, artefato ou tarefa recorrente.
-_Avoid_: especialista, skill
+**Agente de escrita**:
+O destino `write` do **Roteamento (JEV)**: um agente só que, numa chamada, cria e altera tarefas, artefatos e séries do pedido num lote que vale inteiro ou não vale (`apply_changes`), e liga o que nasce ao que pertence (o alimento à refeição, a anotação à tarefa).
+_Avoid_: agente de entidade, especialista, skill
 
 **Agente de consulta**:
-Agente que lê entidades da agenda para responder ao usuário, sem criar nem editar.
+O destino `query`: lê entidades da agenda com `query_sql` (só leitura, no máximo 50 linhas) para responder, sem criar nem editar.
 _Avoid_: leitor, query
+
+**Agente geral**:
+O agente do worker que atende o destino `agent` do **Roteamento (JEV)** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. Tem todas as **Capabilities** e o modelo do ambiente (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`). Substitui o agente externo que fazia esse papel.
+_Avoid_: Hermes, fallback, agente padrão
+
+**Capability**:
+Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
+_Avoid_: plugin, skill (que é um arquivo do agente), ferramenta (uma capability tem várias)
+
+**Arquivo do agente**:
+Skill (`SKILL.md`) ou agente escrito em markdown e guardado como arquivo na pasta `AGENT_FILES_DIR` (a subpasta ainda se chama `hermes/`, nome de quando o agente externo os lia). A fonte é o arquivo, nunca o banco: o app guarda um artefato `skill` ou `agent` que aponta para ele com o caminho e o hash (ADR 0005). O dono o edita pelo app pedindo a uma **Execução de agente** `agent-file-edit`, que avalia o impacto, só grava dentro da pasta e guarda antes o texto anterior numa cópia de segurança.
+_Avoid_: configuração do agente, prompt solto, versão ativa, padrão de fábrica
+
+**Reversão**:
+Voltar um **Arquivo do agente** a uma cópia de segurança anterior. A reversão guarda o texto que substituiu, então ela mesma se desfaz.
+_Avoid_: rollback, desfazer
 
 ### Agenda
 
 **Tarefa**:
-Algo que uma pessoa ou um agente faz ou vai fazer. É a única entidade de ação. Pode ter o status acompanhado ou servir só de referência na agenda. A tela Tarefas lista as tarefas acompanhadas por status.
-_Avoid_: evento, item, atividade
+Algo que uma pessoa faz ou vai fazer. É a única entidade de ação: o que um agente faz é uma **Execução de agente**, não uma tarefa. Pode ter o status acompanhado ou servir só de referência na agenda. A tela Tarefas lista as tarefas acompanhadas por status.
+_Avoid_: evento, item, atividade, tarefa de agente
 
 **Tarefa de referência**:
 Tarefa sem status, que só marca um horário na agenda. Continua editável e pode passar a ter o status acompanhado a qualquer momento.
@@ -63,7 +61,7 @@ Tarefa de pessoa, sempre com status, que fica fora da agenda e dura mais que um 
 _Avoid_: projeto, épico, registro longo, tarefa sem data
 
 **Agenda**:
-A grade de horários. Mostra as tarefas de pessoa e de agente que têm início e não são longas, juntas ou cada executor em separado. Passos e conteúdo guardado não aparecem nela.
+A grade de horários. Mostra as tarefas que têm início e não são longas. Execuções de agente não aparecem nela.
 _Avoid_: calendário, timeline, linha do tempo
 
 **Fim planejado**:
@@ -71,7 +69,7 @@ Quando a tarefa deve terminar: o fim do bloco na agenda ou, numa tarefa longa, o
 _Avoid_: fim, data final, término
 
 **Executor**:
-Quem realiza a tarefa: uma pessoa ou um agente. Cada um tem o seu próprio conjunto de status, e uma tarefa de agente sempre tem status.
+Quem faz o trabalho: a pessoa realiza **tarefas** (e é a única que tem status de tarefa); o agente realiza **execuções**. Não há tarefa de agente.
 _Avoid_: bot, responsável, dono
 
 **Artefato**:
@@ -87,7 +85,7 @@ O jeito como o detalhe mostra Notícias, Resumo de e-mail e Transcrição, quand
 _Avoid_: cards, resumo estruturado (nada novo é guardado)
 
 **Treino do relógio**:
-Três tipos de artefato, um por sessão que o relógio registrou: Caminhada ou corrida (`walking_running`, na rua), Esteira (`treadmill`) e Treino livre (`free_training`, só frequência cardíaca). Quem escreve é o Hermes, pelo `save_workout`, junto de uma tarefa de treino no projeto Saúde; no app são só leitura. Não é o **Treino** (`training`), que é o treino montado na tarefa com os exercícios do catálogo (`workout`).
+Três tipos de artefato, um por sessão que o relógio registrou: Caminhada ou corrida (`walking_running`, na rua), Esteira (`treadmill`) e Treino livre (`free_training`, só frequência cardíaca). Quem grava é o MCP, pelo `save_workout`, junto de uma tarefa de treino no projeto Saúde; no app são só leitura. Não é o **Treino** (`training`), que é o treino montado na tarefa com os exercícios do catálogo (`workout`).
 _Avoid_: exercício (é o do catálogo), atividade
 
 **Seção de tipo**:
@@ -111,11 +109,11 @@ Artefato sem dono, que todos leem e ninguém edita pelo app. Só existe para ali
 _Avoid_: catálogo, item de sistema
 
 **Pedido**:
-Tarefa executada por um agente a partir de algo que o usuário pediu no chat ou por voz, ainda sem classificação. Na tela, o tipo aparece escrito como `request`.
+O que a pessoa pediu ao agente (no chat, por voz ou pela edição por IA do detalhe), visto pela API de pedidos (`/api/requests`, `RequestDto`): a **Conversa** ou a **Execução de agente** de um turno, lida com o status, os passos, as entidades e a resposta de sempre. Não é uma tarefa. Na tela, o tipo aparece escrito como `request`.
 _Avoid_: prompt, comando, tarefa do agente
 
 **Conteúdo guardado**:
-Registro do que o botão da extensão ou o botão "Adicionar vídeo" guardou, em vez de um pedido de conversa. Desde a S25 (#354) novos conteúdos guardados são execuções do `agents.db` (`save-content` e `transcription`), não tarefas de agente em `app.db`; as linhas antigas continuam como estão. A API de pedidos ainda os mostra com os tipos abaixo. Tem dois tipos: `save_content`, a página de texto guardada (nasce e termina `completed`), e `save_content_with_transcription`, o vídeo do YouTube guardado para transcrever (nasce no status `awaiting_transcription`, à espera do serviço local). Aparece na lista de pedidos e na lista de tarefas, nunca na agenda (ADR 0021), e nunca tem situação (ADR 0023): terminada, cai em Finalizadas; esperando a transcrição ou rodando, aparece na gaveta de execução.
+O que o botão da extensão ou o botão "Adicionar vídeo" guardou, em vez de um pedido de conversa. É uma **Execução relatada** do `agents.db` (ADR 0043): `save-content` para a página de texto (que termina `succeeded` na hora) e `transcription` para o vídeo do YouTube, que espera o serviço local (`awaiting_transcription`, uma fase). O documento que ela cria no `app.db` aponta para ela. A API de pedidos os mostra como `save_content` e `save_content_with_transcription`, só pelo id (não estão na lista de pedidos). Nunca aparece na agenda (ADR 0021) nem tem situação.
 _Avoid_: pedido de página, favorito, clipe
 
 **Lease de transcrição**:
@@ -123,71 +121,47 @@ A reserva por tempo limitado (5 minutos) que o serviço local faz de um pedido d
 _Avoid_: trava, lock, reserva do job
 
 **Serviço local de transcrição**:
-App (`apps/transcriber`) que roda no computador de casa como serviço do usuário no systemd e sobe no login. Busca os pedidos de transcrição na API, um por vez, com a chave de dispositivo; baixa o áudio, usa a legenda feita por alguém ou transcreve com o Whisper, separa os falantes, recolhe os momentos mais assistidos e os 50 comentários mais recentes, e entrega. Não abre porta nenhuma e nunca guarda a chave da Anthropic: quem chama o Haiku é a API. No código e nas rotas ele aparece como `transcription-worker` (`/api/transcription-worker/*`, permissão `transcription:work`).
+App (`apps/transcriber`) que roda no computador de casa como serviço do usuário no systemd e sobe no login. Busca os pedidos de transcrição na API, um por vez, com a chave de dispositivo; baixa o áudio, usa a legenda feita por alguém ou transcreve com o Whisper, separa os falantes, recolhe os momentos mais assistidos e os 50 comentários mais recentes, e entrega. Não abre porta nenhuma e nunca guarda a chave da Anthropic: quem chama o Haiku é o worker, na execução `transcription-format`. No código e nas rotas ele aparece como `transcription-worker` (`/api/transcription-worker/*`, permissão `transcription:work`).
 _Avoid_: transcritor, daemon
 
 **Leitura diária**:
 Tarefa de pessoa, uma por dia, em que as páginas, os vídeos e o resumo do WhatsApp guardados no dia se juntam, cada um como um documento de texto. Nasce a fazer, às 18h do dia, quando ainda não existe, e toda gravação nela a devolve para a fazer, mesmo que já estivesse concluída. O conteúdo só entra por uma porta (`DailyReadingGate`), que reconhece a mesma página pelo endereço canônico da linha da fonte e mantém um resumo do WhatsApp por dia. O dia é o do pedido, no fuso das tarefas.
 _Avoid_: leitura do dia, inbox, clipping
 
-**Pedido de pesquisa**:
-Pedido para o agente descobrir algo que o usuário ainda não sabe: pesquisa de conceitos e de tudo o que for novo.
-_Avoid_: busca, consulta
-
-**Pedido de esclarecimento**:
-Pedido em que o agente faz perguntas ao usuário até esclarecer todos os pontos de uma decisão.
-_Avoid_: entrevista, consulta, dúvida
-
-**Pedido de construção**:
-Pedido para o agente produzir um artefato.
-_Avoid_: geração, criação
-
-**Pedido de revisão**:
-Pedido para o agente revisar algo que já foi produzido.
-_Avoid_: checagem, auditoria
-
 **Tarefa agendada**:
-Tarefa de agente do tipo `cron` que guarda um nome, uma instrução para a IA (a descrição), um projeto e um agendamento (uma única vez, uma repetição ou uma expressão cron, sempre num fuso). Não é executada ela mesma: nos horários marcados a API faz nascer dela uma **Execução agendada** (uma só para os horários perdidos com o servidor desligado, e nunca duas abertas ao mesmo tempo). A execução que falha ou é interrompida sem ter feito nada é tentada de novo, até 4 tentativas ao todo, com 5 minutos entre elas. Aparece na lista de tarefas, em Contínuas enquanto vale, e no projeto; nunca na agenda nem na lista de pedidos, e não tem situação. O status dela diz onde o agendamento está: aguardando a primeira execução (`preparing`), aguardando a próxima (`queued`) ou em execução (`running`). A de uma única vez termina em `completed` ou `failed` e vai para Finalizadas (ADR 0036).
+Um agente (`agents`) com um nome, uma instrução para a IA (a descrição), um projeto e um agendamento (uma única vez, uma repetição ou uma expressão cron, sempre num fuso). O id dela é o id do agente. Não roda ela mesma: nos horários marcados o worker faz nascer dela uma **Execução agendada** (uma só para os horários perdidos com o servidor desligado, e nunca duas abertas ao mesmo tempo). A execução que falha ou é interrompida sem ter feito nada é tentada de novo, até 4 tentativas ao todo, com 5 minutos entre elas. Mínimo de 15 minutos entre execuções e no máximo 20 ativas por pessoa. Gerencia-se em Execuções › Tarefas agendadas (`/execucoes/agendadas`); nunca está na agenda, na lista de tarefas nem na lista de pedidos. O estado dela (aguardando, em execução, terminada) vem do agendamento e da última execução; a de uma única vez termina sucedida ou falha (ADR 0036 e 0043).
 _Avoid_: cron (como nome do conceito), automação, rotina do agente
 
 **Execução agendada**:
-Tarefa de agente do tipo `cron_run`: uma vez em que a **Tarefa agendada** rodou, ou cada nova tentativa dessa vez. É subtarefa dela, com o seu próprio status, o que a IA respondeu e o que ela criou ou alterou. Não aparece em listagem nenhuma (agenda, lista de tarefas, projeto, lista de pedidos), só dentro da tarefa agendada; não tem situação e não entra na gaveta de execução (ADR 0036).
+A **Execução de agente** `scheduled-run`: uma vez em que a **Tarefa agendada** rodou, ou cada nova tentativa dessa vez. Guarda a tentativa (`Tentativa n`), o que a IA respondeu e o que ela criou ou alterou, e a tela dela leva de volta à tarefa agendada. Aparece no histórico de Execuções pelo `kind`; não tem situação.
 _Avoid_: cron, rodada, job (que é o item da fila)
 
-**Execução de agente** (`agent_run`):
-Uma vez em que um agente do runtime de agentes (`packages/agents`, rodado pelo worker) trabalha num pedido de texto da pessoa, ligada ou não a um projeto. Mora no `agents.db`, com o log de atualizações dela (`AgentRunUpdate`: o pedido, o texto que o agente escreve, as ferramentas que chama, o fim) e o job que a roda; as tarefas e os artefatos que ela cria moram no `app.db` e apontam para ela por `created_by_run_id`. Tem cinco status: `queued`, `running`, `succeeded`, `failed`, `cancelled`. A pessoa a inicia, acompanha ao vivo e a cancela na tela própria **Execuções** (`/{userId}/execucoes`, a quarta aba da barra inferior), que não mistura com a lista de tarefas, a agenda nem a **Gaveta de execução**: uma execução de agente não é uma tarefa, e a tarefa de agente (**Pedido**, **Passo**) segue o caminho antigo. Cancelar uma execução que roda em outro processo é assíncrono: a tela diz "pedido" e a espera de pior caso (`maxLatencyMs`) até o worker enxergá-lo.
-_Avoid_: pedido (que é a tarefa de agente do chat), tarefa de agente, run, rodada, job (que é o item da fila do `agents.db`)
-
 **Passo**:
-Tarefa de agente em que um pedido se desdobra, executada por um agente interno. Liga-se ao pedido pela relação de passo e não aparece na lista de pedidos do usuário nem na agenda.
+Uma etapa de uma **Execução de agente**, registrada por um par de **Atualizações** `step.started` e `step.finished` (um id, o agente interno, um rótulo, o status e, se falhou, um código de erro). Não é uma tarefa, não tem lista própria e não é a **Etapa de deploy**.
 _Avoid_: etapa, step do processo, processo
 
 **Gaveta de execução**:
-Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as tarefas de agente em andamento (`preparing`, `queued`, `starting`, `running`) que não são passo, tarefa agendada nem execução agendada, da mais recente para a mais antiga. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
+Gaveta presa acima da barra de navegação, em Tarefas, Agenda e Artefatos, que mostra o que os agentes estão fazendo agora: as conversas com um turno aberto (as 50 mais recentes de `GET /api/requests`), da mais recente para a mais antiga; cada linha abre a conversa. Tem três alturas (uma linha, três linhas e todas) e não existe quando nada está em andamento.
 _Avoid_: gaveta (sozinha), barra de progresso, fila de execução
 
 **Gaveta da lista**:
-Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. Pedido de agente em andamento não está em nenhuma: mora só na gaveta de execução. A tarefa de agente que terminou cai pela situação (Para revisar: Para agora; Guardada: Para depois; Revisada: Finalizadas), a tarefa agendada e a tarefa longa de pessoa em Contínuas; a tarefa agendada de uma única vez que terminou, em Finalizadas. A execução agendada não está em nenhuma.
+Cada uma das quatro divisões da lista de tarefas, pela ação que a tarefa de pessoa pede: **Para agora**, **Contínuas**, **Para depois** e **Finalizadas**. O cabeçalho é o divisor em mono com a contagem e abre e fecha a gaveta (Para agora e Contínuas começam abertas); gaveta vazia não é desenhada. A tarefa longa fica em Contínuas. No modo Agentes a lista de Tarefas mostra só conversas e não tem gavetas; as gavetas de revisão das execuções (Para revisão, Para depois, Revisadas) são da tela Execuções.
 _Avoid_: gaveta (sozinha, que também nomeia a gaveta de subtarefas e a de execução), grupo, categoria, seção (que é a divisão da lista de Artefatos)
 
-**Sessão**:
-O primeiro pedido e todos os pedidos que continuam a mesma conversa, ligados pela relação `follow_up`. Não é uma entidade, e só existe nos pedidos antigos do chat, que ficam como estão (só de leitura): a conversa nova é uma tarefa de chat (ADR 0026).
-_Avoid_: conversa (como entidade), thread, chat
-
-**Tarefa de deploy**:
-Tarefa de agente do tipo `deploy` que acompanha uma execução do pipeline local de deploy (o que roda no computador de casa antes de implantar a `origin/main`). O pipeline a cria e a atualiza, com uma chave de dispositivo só de relato, mandando o estado inteiro da execução; o nome é "Deploy braid DD/MM/YYYY HH:MM:SS" (o início da execução em `America/Sao_Paulo`, fixo depois). Não aparece na agenda nem na lista de pedidos, não tem situação (não pede revisão) e usa só os status `running`, `completed` (no ar), `failed` e `interrupted`: rodando fica na gaveta de execução, terminada cai em Finalizadas. Duas execuções do mesmo commit são duas tarefas.
-_Avoid_: pedido de deploy, tarefa do pipeline, release
+**Execução de deploy**:
+A **Execução relatada** `deploy`, que acompanha uma execução do pipeline local de deploy (o que roda no computador de casa antes de implantar a `origin/main`). O pipeline a cria e a atualiza, com uma chave de dispositivo só de relato, mandando o estado inteiro da execução; o nome é "Deploy braid DD/MM/YYYY HH:MM:SS" (o início da execução em `America/Sao_Paulo`, fixo depois). Usa só os status `running`, `succeeded` (no ar) e `failed`, e a fase `interrupted` quando o pipeline deixou de relatar. Abre-se em Execuções (`/execucoes/<id>`). Não tem situação (não pede revisão). Duas execuções do mesmo commit são duas execuções.
+_Avoid_: tarefa de deploy, pedido de deploy, tarefa do pipeline, release
 
 **Sessão do Claude Code**:
-Uma conversa do Claude Code desta máquina, identificada pelo id que o próprio Claude Code dá (o nome do arquivo do histórico), com pasta (um repositório ou uma worktree), branch e histórico em disco, na pasta de dados do Claude Code (`$CLAUDE_CONFIG_DIR`, senão `~/.claude`). É o motor de um **Chat local** (uma por conversa), e é o id dela que identifica o chat local na API (ADR 0032): o registro oficial da conversa é o da API, e o desktop não lista sessões, nem as feitas por fora do Candeia (no terminal ou no app do Claude). Do que o Claude Code guarda em disco, o app desktop lê, sem nunca escrever, só a sessão de um chat local pelo id (se o histórico ainda está nesta máquina, para retomá-la, e se um processo `claude` vivo a tem aberta em outro programa, caso em que ela é só acompanhada) e as pastas onde o Claude Code trabalhou há pouco, oferecidas na hora de ligar um projeto a uma pasta. Não existe na API nem no web ou no Android. Não é a **Sessão** (a conversa de pedidos do chat antigo) nem a **Tarefa de chat** (a conversa com o assistente, o Hermes ou o modo modelo do Candeia, que mora na API).
+Uma conversa do Claude Code desta máquina, identificada pelo id que o próprio Claude Code dá (o nome do arquivo do histórico), com pasta (um repositório ou uma worktree), branch e histórico em disco, na pasta de dados do Claude Code (`$CLAUDE_CONFIG_DIR`, senão `~/.claude`). É o motor de um **Chat local** (uma por conversa), e é o id dela que identifica o chat local na API (ADR 0032): o registro oficial da conversa é o da API, e o desktop não lista sessões, nem as feitas por fora do Candeia (no terminal ou no app do Claude). Do que o Claude Code guarda em disco, o app desktop lê, sem nunca escrever, só a sessão de um chat local pelo id (se o histórico ainda está nesta máquina, para retomá-la, e se um processo `claude` vivo a tem aberta em outro programa, caso em que ela é só acompanhada) e as pastas onde o Claude Code trabalhou há pouco, oferecidas na hora de ligar um projeto a uma pasta. Não existe na API nem no web ou no Android. Não é a **Conversa** (a que mora na API).
 _Avoid_: sessão (sozinha), conversa do Claude, chat do Claude, tarefa do Claude
 
 **Chat local**:
-Tarefa de chat (ADR 0026) de rota `local`: a conversa com o Claude Code **desta máquina**, que o `claude` roda numa pasta, e que a API **não executa** (sem job, worker nem fila). O desktop a relata à API, no estilo do relato de deploy: um *upsert* pela identidade da conversa (o id da **Sessão do Claude Code**), autenticado pela sessão do usuário, que cria a tarefa na primeira chamada e acrescenta turnos nas seguintes (mensagem, resposta de texto, rastro resumido, status, modelo, esforço e uso, sem segredos conhecidos). A rota é a do primeiro turno e vale para a conversa inteira, como nas outras; o status do turno segue a tabela da ADR 0023 (um relato atrasado não reabre turno final) e um turno aberto sem sinal de vida por 5 minutos vira `interrupted` pela API. Só o desktop de origem continua a conversa (reabrindo a mesma sessão do Claude); o web e o Android a leem e organizam, com o campo de mensagem desligado. Não é o Hermes nem o modo modelo (que continua tendo o provedor Claude, na VPS, só no web e no Android) nem a rota por passos.
+A **Conversa** de tipo `local`: a conversa com o Claude Code **desta máquina**, que o `claude` roda numa pasta, e que a API **não executa** (sem job nem worker). O desktop a relata à API como **Execuções relatadas**: um *upsert* pela identidade da conversa (o id da **Sessão do Claude Code**), autenticado pela sessão do usuário, que cria a conversa na primeira chamada e acrescenta turnos (`local-chat-turn`) nas seguintes (mensagem, resposta de texto, rastro resumido, status, modelo, esforço e uso, sem segredos conhecidos). O status do turno que o desktop manda fica como veio, na fase; um relato atrasado não reabre turno final e um turno aberto sem sinal de vida por 5 minutos vira `failed` com fase `interrupted` pela varredura do worker. Só o desktop de origem continua a conversa (reabrindo a mesma sessão do Claude); o web e o Android a leem e organizam, com o campo de mensagem desligado, e a API não a cancela. Não é o modo modelo (que continua tendo o provedor Claude, no worker, só para o dono da máquina) nem a rota por passos.
 _Avoid_: chat do Claude, chat da VPS, sessão (sozinha), tarefa do Claude
 
 **Ligação com a pasta**:
-O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na configuração local do app desktop, por servidor, usuário e projeto, e nunca na API (o caminho é desta máquina; outro computador tem a sua própria pasta, ou nenhuma). Um projeto tem no máximo uma pasta por computador; liga-se, troca-se e desliga-se pelo painel do projeto e pelo novo chat. Só um projeto com ligação abre um **Chat local**; sem ela, o chat usa o assistente, o Hermes ou o modo modelo.
+O vínculo, **neste computador**, entre um **Projeto** e uma pasta. Mora só na configuração local do app desktop, por servidor, usuário e projeto, e nunca na API (o caminho é desta máquina; outro computador tem a sua própria pasta, ou nenhuma). Um projeto tem no máximo uma pasta por computador; liga-se, troca-se e desliga-se pelo painel do projeto e pelo novo chat. Só um projeto com ligação abre um **Chat local**; sem ela, o chat usa o assistente ou o modo modelo.
 _Avoid_: pasta (como sinônimo de Projeto), workspace, repositório, vínculo com repositório
 
 **Cartão do Claude**:
@@ -195,27 +169,23 @@ O que o Claude Code pede à pessoa no meio de um Turno de uma **Sessão do Claud
 _Avoid_: diálogo de permissão, popup, confirmação
 
 **Sessão de deploy**:
-Um dos grupos do pipeline (Preparação, Verificações, Unit e build, Integração, e2e, Publicação e deploy) dentro de uma tarefa de deploy; agrupa **etapas de deploy** que rodam juntas. Não é a **Sessão** (a conversa de pedidos do chat antigo).
+Um dos grupos do pipeline (Preparação, Verificações, Unit e build, Integração, e2e, Publicação e deploy) dentro de uma **Execução de deploy**; agrupa **etapas de deploy** que rodam juntas. Não é a **Sessão do Claude Code**.
 _Avoid_: sessão (sozinha), fase, grupo
 
 **Etapa de deploy**:
-O que o pipeline roda dentro de uma sessão de deploy, com estado (na fila, executando, feito, falhou, interrompida, aviso, pulada), tempos e um log. A etapa leve (APK, extensão) que falha vira aviso e não derruba o deploy. Não é o **Passo** (tarefa de agente interna de um pedido).
+O que o pipeline roda dentro de uma sessão de deploy, com estado (na fila, executando, feito, falhou, interrompida, aviso, pulada), tempos e um log. A etapa leve (APK, extensão) que falha vira aviso e não derruba o deploy. Não é o **Passo** (uma etapa de uma execução de agente).
 _Avoid_: passo, step, job
 
-**Tarefa de chat**:
-Tarefa de agente do tipo `chat` que é uma conversa inteira, com o assistente da agenda, com o Hermes (`/hermes`), com o modo modelo (`/modelo`, `/claude`, `/openai`, `/openrouter`) ou, só no desktop, com o Claude Code da máquina (**Chat local**, rota `local`, ADR 0032): nasce com a primeira mensagem (status `preparing`, título por código da primeira mensagem, sem saudação nem comando, que o modelo troca por um curto e descritivo depois do primeiro turno que deu certo, se a pessoa não deu outro nome) e cada mensagem seguinte da mesma conversa acrescenta a ela um turno. O status dela é o do último turno: uma mensagem nova a põe de volta no começo, e o fim do turno a fecha em `completed`, `failed`, `cancelled` ou `interrupted`. O id dela é o id da conversa (o `sessionId` que o chat manda, e a sessão do Hermes). A rota (assistente, Hermes ou modelo) é a do primeiro turno e vale para a conversa inteira, assim como, no modo modelo, o provedor, o modelo e o esforço dele; uma mensagem de outra rota abre outra conversa. Na lista e na gaveta de execução é uma linha de agente com o código `chat`; numa conversa com o Hermes a linha leva a marca do OpenRouter (por onde o Hermes roda) e o robô do Hermes ao lado dela. A conversa nasce no projeto `diario` e só passa a outro quando a pessoa pede no chat ("coloque esta conversa no projeto Casa"): o agente chama a ferramenta `set_conversation_project` e responde qual projeto ficou, ou que não achou e quais existem. A conversa tem a opção **Pular revisão**, que nasce ligada: cada turno que termina deixa a situação Revisada e a conversa vai para Finalizadas; desligada (a chave nas Informações do detalhe, ou a pessoa pedindo no chat "manda esta conversa para revisão", quando o agente chama a ferramenta `send_conversation_to_review`), o turno que termina deixa Para revisar e a conversa fica em Para agora, e desligar já põe a situação em Para revisar. O `request` continua para o que não é conversa: a edição por IA do detalhe, a voz e o pedido de uma tarefa de agente.
-_Avoid_: conversa (como tabela), sessão (a de hoje), thread
+**Conversa**:
+A troca de mensagens da pessoa com o assistente (a rota por passos, com o **Roteamento (JEV)**), com um modelo que ela escolheu (o modo modelo: `/modelo`, `/claude`, `/openai`, `/openrouter`) ou, só no desktop, com o Claude Code da máquina (**Chat local**). Mora em `agent_conversations` (`agents.db`) e o id dela é o que os clientes chamam de `requestId` e `sessionId`. Nasce com a primeira mensagem, sem título (o worker dá um curto e descritivo depois do primeiro turno, se a pessoa não deu outro) e cada mensagem seguinte é um **Turno** dela. O status é o do último turno. A rota (por passos ou modelo), o modelo, o provedor e o esforço são os do primeiro turno e valem para a conversa inteira; uma mensagem de outra rota abre outra conversa. Nasce no projeto `diario` e só passa a outro quando a pessoa pede ("coloque esta conversa no projeto Casa"): o agente usa a capability `conversation-actions`. Tem a opção **Pular revisão**, que nasce ligada: cada turno que termina deixa a situação Revisada; desligada (a chave nas Informações do detalhe, ou a pessoa pedindo "manda esta conversa para revisão"), o turno que termina deixa Para revisar. A edição por IA do detalhe, a voz e o pedido de uma execução avulsa não são conversa.
+_Avoid_: tarefa de chat, sessão, thread, chat (como entidade)
 
 **Turno**:
-Uma mensagem da pessoa numa tarefa de chat e tudo o que o agente fez com ela até o fim: pensamentos, ferramentas, passos e resposta. O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado) e é o `turnId` que cada entrada do turno e cada passo dele levam em `data`. Um turno só termina uma vez (a entrada `result` com `type: "turn"` guarda o status, a rota, o modelo que valia e o que o despacho escolheu; cada turno diz quem o respondeu, o provedor e, quando se sabe, o modelo, e uma conversa pode ter vários); numa conversa só um turno anda por vez, e os que chegam enquanto ele anda esperam, em ordem, e começam quando ele termina. Conversas diferentes andam juntas.
+Uma mensagem da pessoa numa **Conversa** e tudo o que o agente fez com ela até o fim, uma **Execução de agente** de `kind` `chat-turn` (`local-chat-turn` no chat local). O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado), que é a chave de deduplicação da execução. Numa conversa só um turno anda por vez e os que chegam enquanto ele anda esperam, em ordem; conversas diferentes andam juntas. O texto final dos turnos anteriores volta ao modelo como contexto, e cada turno diz quem o respondeu (`answered.by`: o provedor, o modelo e o esforço).
 _Avoid_: mensagem (a mensagem é só o texto da pessoa), troca, rodada
 
-**Entrada**:
-Registro acrescentado a uma tarefa e nunca alterado: mensagem, pensamento, trace, resultado ou insumo de um passo. O texto do usuário só aparece em mensagens, pensamentos e insumos.
-_Avoid_: log, histórico, trace (como termo geral)
-
 **Projeto**:
-Onde uma tarefa, de pessoa ou de agente, ou um artefato fica guardado. Toda tarefa e todo artefato com dono pertencem a um projeto (o artefato global não tem); sem escolha, ficam no projeto `diario`, que cada usuário tem desde a primeira necessidade e que não se renomeia nem se apaga. O nome tem de 1 a 60 caracteres, sem os espaços das pontas, e é único por usuário sem distinguir maiúsculas. Na tela o projeto é a sua **Marca do projeto**, seguida do nome. O artefato sem escolha que nasce numa tarefa fica no projeto dela; ligar um artefato que já existe a uma tarefa, ou mudar a tarefa de projeto, não o move. Ao criar tarefa ou artefato, a pessoa escolhe um projeto ou cria um novo, no formulário ou dizendo o nome no chat (um nome que não existe vira projeto novo, ADR 0028). A ocorrência de uma tarefa recorrente fica no projeto da série. Trocar o projeto de uma ocorrência muda só ela (destaca-se da série); a série leva o projeto da tarefa com que nasceu. O projeto tem também uma descrição (até 2000 caracteres, vazia enquanto a pessoa não escreve; o `diario` também pode ter) e a tela de detalhes, com a descrição, que se escreve ali, e as tarefas e os artefatos dele, 10 de cada por vez, do mexido mais recentemente para o mais antigo (sem os passos; uma série aparece uma vez só). Só se chega a ela pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato; o visitante do link da agenda não a abre.
+Onde uma tarefa, uma conversa ou um artefato fica guardado. Toda tarefa e todo artefato com dono pertencem a um projeto (o artefato global não tem); sem escolha, ficam no projeto `diario`, que cada usuário tem desde a primeira necessidade e que não se renomeia nem se apaga. O nome tem de 1 a 60 caracteres, sem os espaços das pontas, e é único por usuário sem distinguir maiúsculas. Na tela o projeto é a sua **Marca do projeto**, seguida do nome. O artefato sem escolha que nasce numa tarefa fica no projeto dela; ligar um artefato que já existe a uma tarefa, ou mudar a tarefa de projeto, não o move. Ao criar tarefa ou artefato, a pessoa escolhe um projeto ou cria um novo, no formulário ou dizendo o nome no chat (um nome que não existe vira projeto novo, ADR 0028). A ocorrência de uma tarefa recorrente fica no projeto da série. Trocar o projeto de uma ocorrência muda só ela (destaca-se da série); a série leva o projeto da tarefa com que nasceu. O projeto tem também uma descrição (até 2000 caracteres, vazia enquanto a pessoa não escreve; o `diario` também pode ter) e a tela de detalhes, com a descrição, que se escreve ali, e as tarefas e os artefatos dele, 10 de cada por vez, do mexido mais recentemente para o mais antigo (sem os passos; uma série aparece uma vez só). Só se chega a ela pela linha "Projeto" dos detalhes de uma tarefa ou de um artefato; o visitante do link da agenda não a abre.
 _Avoid_: pasta, espaço, workspace, repositório, tarefa longa (como sinônimo)
 
 **Marca do projeto**:
@@ -223,11 +193,11 @@ O glifo (um desenho em traço, sem caixa nem borda) mais a cor de um **Projeto**
 _Avoid_: ícone do projeto, avatar, iniciais, logo
 
 **Situação**:
-O que o usuário decidiu de um pedido de agente que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Só tem situação o pedido de agente (nem passo, nem tarefa agendada, nem execução agendada) num status final. O pedido nasce Para revisar quando termina, de qualquer jeito que termine (a conversa de chat, com Revisada ligada, que é o padrão, nasce Revisada; com Guardada ligada, nasce Guardada, até o turno que falha: os dois ícones embaixo da última resposta do chat escolhem, e um exclui o outro); o usuário muda a situação, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que o usuário fez com o resultado.
+O que a pessoa decidiu do resultado de uma **Conversa** ou de uma **Execução de agente** que terminou: **Para revisar** (`to_review`), **Revisada** (`reviewed`) ou **Guardada** (`bookmarked`). Mora em `meta` da conversa ou da execução (ADR 0042). Só uma execução terminada tem situação (a que está na fila ou rodando recusa a mudança); a **Execução de deploy**, a **Execução agendada** e a **Tarefa agendada** não têm. Nasce Para revisar quando termina; a conversa com **Pular revisão** ligada, que é o padrão, nasce Revisada, e com Guardada ligada, Guardada, até o turno que falha. A pessoa a muda, de qualquer uma para qualquer uma, pelo glifo da esquerda da linha e pelo cabeçalho do detalhe. Não é o status: o status diz como a execução terminou e a situação diz o que a pessoa fez com o resultado.
 _Avoid_: modo, estado de revisão, leitura, arquivada
 
 **Subtarefa**:
-Tarefa que é parte de outra, a tarefa principal. Cada tarefa tem no máximo uma principal e pode ter várias subtarefas; as duas podem ser de pessoa ou de agente. A ligação é informativa: não segura nada em espera, não muda status e não revisa nenhuma das duas. A exceção é a execução agendada, subtarefa da tarefa agendada: quando ela começa e quando termina, o status da principal muda.
+Tarefa que é parte de outra, a tarefa principal. Cada tarefa tem no máximo uma principal e pode ter várias subtarefas; a ligação é informativa: não segura nada em espera, não muda status e não revisa nenhuma das duas.
 _Avoid_: sequência, filha, etapa, passo, bloqueio, dependência
 
 **Tarefa principal**:

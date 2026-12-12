@@ -12,7 +12,7 @@ agent writes tasks and artifacts in `app.db`, and the client follows it live. Th
 | `GET /api/agent-runs?projectId=&limit=` | The caller's runs, newest first. |
 | `GET /api/agent-runs/:runId` | The run, its project, and the tasks and artifacts whose `created_by_run_id` is the run. |
 | `POST /api/agent-runs/:runId/cancel` | `{ outcome: "cancelled" \| "requested" \| "finished", maxLatencyMs }`. |
-| `PUT /api/agent-runs/:runId/situation` | Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (the body of `PUT /api/tasks/:taskId/situation`, validated by the same `assertSituationBody`). Stored in the run `meta.situation` through `runs.setMeta(..., { allowFinished: true })`; answers 200 with the `AgentRunDto`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
+| `PUT /api/agent-runs/:runId/situation` | Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (validated by `assertSituationBody`; the old task route that took the same body is gone). Stored in the run `meta.situation` through `runs.setMeta(..., { allowFinished: true })`; answers 200 with the `AgentRunDto`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
 | `GET /api/agent-runs/:runId/updates?after=&limit=` | The log as pages, same cursor as the stream. |
 | `GET /api/agent-runs/:runId/stream` | SSE (`text/event-stream`). |
 
@@ -130,8 +130,8 @@ State after the cutover:
   every creation route and the worker and asserts that `app.db` holds no agent task and no job; `food-generation-trigger.test.ts`
   asserts it for the food.
 - Reads are `agents.db` only (`GET /api/requests`, `/:id`, `PUT :id/project`, `PUT :id/skip-review`, `POST :id/cancel`): an id
-  it does not know answers 404, including the id of a request that lived in `app.db`. The legacy rows are still in `app.db`,
-  untouched; deleting them is the app.db migration of S33.
+  it does not know answers 404, including the id of a request that lived in `app.db`. The legacy rows are deleted by migration 0020 of `app.db`
+  (S33, see "What the legacy removal left"); the cutover itself left them untouched.
 - The legacy job handlers and the `app.db` job queue (`JobsService`) are gone (S28): the API no longer runs any LLM pipeline and
   registers no job handler. A request that was still open in `app.db` when the S28 build started does not finish.
 - The turn status of a queued chat is `queued` (the legacy store said `preparing`); the requests of the new path are
@@ -141,10 +141,13 @@ State after the cutover:
 
 `agents.db` is the new source of truth for everything created after the cutover. Rolling back is redeploying the previous image:
 it comes up with its own creation path (legacy `app.db` rows and queue). Since S28 the previous image is the one before the
-deletion of that path: the legacy rows were never touched, so they keep working there. What was created in `agents.db` after
+deletion of that path: the legacy rows were never touched by the cutover, so they kept working there (up to migration 0020, which deletes them: see below). What was created in `agents.db` after
 the cutover stays there: a previous build that already has the dual-read of S22a (every build of the integration branch before this slice) still lists and opens those requests and
 conversations; a build older than S22a does not show them, but loses nothing (the file is not rewritten). Nothing needs to be
-copied or deleted, and there is no schema rollback: `agents.db` 0001 is additive and this slice adds no migration.
+copied or deleted, and there is no schema rollback of `agents.db`: its migration 0001 is additive. **Past migration 0020 of `app.db`
+there is no way back by redeploying**: the previous image refuses a database from a newer build, and the rows 0020 deleted
+are gone. The only rollback is restoring the copy of `api.sqlite` taken before the migration (see "Migration que falha na
+subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 
 ### Production prerequisites (ops)
 
@@ -160,13 +163,18 @@ copied or deleted, and there is no schema rollback: `agents.db` 0001 is additive
 3. First real run: send one chat message, one voice phrase and create one food in the app, and see them reach `completed`
    in `GET /api/requests/:id` (the e2e does this against the mocks, production providers were never exercised by the suites).
 
-### What is still legacy (kept on purpose, with the slice that deletes it)
+### What the legacy removal left (final state of the PR)
 
-- S27 (Hermes) is done: see "Hermes removal (S27)" below. What it left on purpose: the `hermes` flag/route values of
-  `packages/contracts` (S33).
-- S28 (done): the legacy LLM pipelines, `JobsService`, the `app.db` job queue code (`SqliteJobStore`, `job-context`), the dual-read
-  fallback and `RequestStore`. The `jobs` table itself stays until S33.
-- S33: the app.db migration that deletes the legacy agent rows, the `RequestKind`/`RequestStatus` shrink in `packages/contracts`.
+- S27 (Hermes) and S28 (legacy LLM pipelines, `JobsService`, the `app.db` job queue code, the dual-read fallback,
+  `RequestStore`) are done; see "Hermes removal (S27)" below.
+- S33 (contracts shrink and `app.db` migration 0020) is the last step: it deletes from `app.db` the agent rows of the removed
+  pipelines (`tasks` with `actor = 'agent'` and what hangs from them, `task_entries`, the local chat tables) and the `jobs`
+  table, and takes `actor`, the eleven agent statuses, `situation`, the agent task kinds and the `hermes` route/flag out of
+  the task schemas of `packages/contracts` (`RequestKind`/`RequestStatus` stay, as the vocabulary of `/api/requests*`). It also
+  removes `GET /api/tasks/:taskId/deploy*` and `PUT /api/tasks/:taskId/situation` (the clients use
+  `/api/agent-runs/:runId/deploy*` and `PUT /api/requests/:id/skip-review` / `PUT /api/agent-runs/:runId/situation`).
+  Human tasks and their relations survive. The deletion is permanent and the owner authorised it (development phase, no
+  production data to keep): see "What changed for operators" before deploying.
 
 ## Writes to `app.db` and late workers
 
@@ -276,7 +284,7 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   another type, is `missing` or points to a file that left the folder is enqueued as an `entity-edit`, which ends `failed` with
   `invalid_input` (the same outcome as before). For a task target the run carries the task's project, so the request shows it.
 - Behaviour changes to tell the clients: `POST /api/ai/config/edit-request` no longer answers 404 when the old `AI_AUTOMATION`
-  was off (the variable is gone; web maps a 404 to `HermesOffError`, which now only means "file not found"). The `model` of an
+  was off (the variable is gone; web maps a 404 to `AgentFileNotFoundError`, "file not found"). The `model` of an
   `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
 - PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
@@ -387,25 +395,23 @@ shapes against the contract. It shows `title`, `progress`, `step.started`/`step.
 `routing.decision`, `voice.parsed`, `usage` and `answered.by` besides the conversation and the tools. The run kinds are
 the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
 
-### Backend needs (what the web already reads but the API does not serve yet)
+### What the web asked of the backend (all served, one thing open)
 
-1. Delivered (S35a). `AgentRunDto` and `AgentRunDetailDto` carry `phase`, `conversationId` and `meta` (see above). The web
-   reads `meta.title` and `meta.situation` first; the first line of `prompt` and the `localStorage` situation
-   (`lib/agent-runs/run-situation.ts`) stay as fallbacks until the screens write through the API.
-2. Delivered (S35a). `PUT /api/agent-runs/{runId}/situation`; the web client is `setAgentRunSituation`
-   (`lib/api/agent-runs.ts`), not wired to the UI yet (the picker still writes `localStorage`, and `meta.situation` wins).
-3. Delivered (S35a). `conversationId` accepted by `POST /api/agent-runs` (see "Conversations"). Still open: a way to create
-   a conversation, and the worker feeding the earlier turns to the next one. Until then a thread is a client-side list of run
-   ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn is independent.
-4. `GET /api/agent-runs/{id}/deploy` and `GET /api/agent-runs/{id}/deploy/steps/{stepId}/log` (same bodies as
-   `/api/tasks/{id}/deploy...`). Declared in `pendingAgentRunRoutes`; `route-coverage.test.ts` fails when one of them
-   lands in the catalog, to move it to the real list.
-5. `GET /api/requests/scheduled`: the list of scheduled tasks (`ScheduledTaskDto[]`, newest first). Before, they came out
-   of the task list, which stops serving `actor='agent'`.
-6. The new run `kind`s (`deploy`, `scheduled-run`, `transcription`, `save-content`, `local-chat-turn`) in the list, with
-   counts of what each produced.
+1. `AgentRunDto` and `AgentRunDetailDto` carry `phase`, `conversationId` and `meta` (see above). The web reads `meta.title` and
+   `meta.situation` first; the first line of `prompt` and the `localStorage` situation (`lib/agent-runs/run-situation.ts`) are only
+   fallbacks.
+2. `PUT /api/agent-runs/{runId}/situation` is the write of the situation picker (`setAgentRunSituation` in
+   `lib/api/agent-runs.ts`, optimistic with a revert on failure).
+3. `conversationId` is accepted by `POST /api/agent-runs` (see "Conversations"). **Still open:** the assistant screen does not
+   create conversations: a thread is a client-side list of run ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn
+   is independent. Moving the assistant to `chat-turn` runs with a conversation is an owner decision.
+4. `GET /api/agent-runs/{id}/deploy` and `.../deploy/steps/{stepId}/log` serve the `deploy` run (S23).
+5. `GET /api/requests/scheduled` and the rest of `/api/requests/scheduled*` serve the scheduled tasks (S26).
+6. The run `kind`s (`deploy`, `scheduled-run`, `transcription`, `save-content`, `local-chat-turn`, and the standalone request
+   kinds) are in the list and have a body in the detail screen where one exists. Counts of what each kind produced were not
+   added to the list DTO.
 
-Not done: voice input in the composer (the assistant takes text only).
+Not done: voice input in the assistant composer (it takes text only).
 
 ## Hermes removal (S27)
 
@@ -436,5 +442,46 @@ What changes on a machine, once:
 
 Things that keep the word on purpose (a rename would break stored data or a contract): the `hermes/` folder inside
 `AGENT_FILES_DIR` (artifact `data.path` values start with `hermes/`), `route: "hermes"` / `hermes: true` of the legacy rows and the
-contracts until S33, and the SSH alias default `hermes-server` of `scripts/pipeline/vps-bootstrap.sh` (the name of the VPS in
+contracts (taken out of `packages/contracts` by S33), and the SSH alias default `hermes-server` of `scripts/pipeline/vps-bootstrap.sh` (the name of the VPS in
 the owner's `~/.ssh/config`).
+
+## What changed for operators
+
+The whole of spec #346 in one place, for whoever deploys this PR. Each item points to the section that has the detail; nothing is
+repeated here.
+
+**Before the first deploy**
+
+1. `AGENT_FILES_DIR` mounted in the API and the worker, `AGENT_CONFIG_OWNER_USER_ID` set, and `ops/production/backup.sh` taking the
+   folder into the backup. Until then `agent-file-edit` runs fail without retries and `POST /api/ai/config/edit-request` answers 404.
+   See "Production prerequisites (ops)" under "Cutover (S22b)".
+2. The worker needs the model credentials the legacy API had: the provider key of the default model (`AGENT_LLM_PROVIDER`,
+   `AGENT_LLM_MODEL`), `JEV_API_KEY`, `ANTHROPIC_API_KEY`, and for the `claude_code` provider the `MCP_*` and `BRAID_CLAUDE_*`
+   variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the
+   `api-runtime` scope of 1Password, which the worker shares with the API.
+3. The deploy user needs permission to `kubectl delete networkpolicy` in the `braid` namespace: `deploy-release.sh` deletes the
+   old `mcp-from-hermes-only` right after `kubectl apply` (the policy is now `mcp-from-api-only`). Without it the old policy
+   stays in the cluster and the rollout goes on. See "Hermes removal (S27)", item 4.
+4. Take and keep a fresh backup of `api.sqlite` and `agents.sqlite` (the release does it). **Migration 0020 of `app.db` (S33)
+   permanently deletes the legacy agent rows and the `jobs` table**, and the previous image refuses the migrated database: the
+   backup is the only way back. Requests and conversations that lived in `app.db` answer 404 afterwards; a request that was
+   still open does not finish.
+
+**After the deploy, once**
+
+5. Tear down Hermes by hand: the manual commands of "Hermes removal (S27)" (the Deployment, Service, Secret, PVC and systemd units
+   on the VPS; the container, the tunnel and the firewall rule on the development computer). The deploy does not do it, because
+   it destroys the agent memory.
+6. Remove from 1Password and `.env.local` the variables nothing reads any more: `AI_AUTOMATION`, `HERMES_URL`, `HERMES_API_KEY`,
+   `HERMES_TARGET`, `HERMES_MCP_URL`, `AI_JOBS_*`, `OPENROUTER_MODEL` and `OPENROUTER_PROCESS_*`. The API ignores them if they
+   stay.
+7. Send one chat message, one voice phrase and create one food, and see them reach `completed` in `GET /api/requests/:id`
+   (production providers were never exercised by the suites). Run the `curl -N` check of "Through the proxies" once.
+
+**What behaves differently**
+
+- Cancelling a running execution is asynchronous (2 s by default, `WORKER_AGENTS_CANCEL_POLL_MS`); cancelling a food generation is
+  refused with 409; a deploy run cannot be cancelled; a local chat is cancelled on the desktop only.
+- Scheduled tasks are managed under Executions (`/execucoes/agendadas`), run in the worker and retry up to 4 times in all.
+- The container has two Node processes: the memory limit is 1280Mi, and a dead worker restarts the whole pod (`docs/runbook/worker.md`).
+- Tasks in `app.db` are human tasks only (after migration 0020): the agent work is read in Executions and in conversations.

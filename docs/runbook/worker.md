@@ -1,20 +1,22 @@
 # The worker and the container supervisor
 
 The API container runs two Node processes, `apps/api` and `apps/worker`, under a small supervisor
-([ADR 0038](../adr/0038-worker-em-segundo-processo-sob-supervisor.md)). The worker is organised by context:
+([ADR 0038](../adr/0038-worker-em-segundo-processo-sob-supervisor.md), amended by [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md)). The worker is organised by context:
 
 - `agents`: AI flows over `packages/agents` and `agents.db`. The job loop (`agent-jobs`) runs the handler of each job kind,
-  and each AI flow registers its handler there. The scheduled tasks (ADR 0036) live here too, in
-  `src/agents/scheduled-tasks/`: the `scheduled-tasks` sweep and the `scheduled-run` handler (see below). It also runs
-  `reported-runs`: the lifecycle sweep of the runs that an outside reporter keeps (no job drives them). Today that is the
-  deploy run of the local pipeline (ADR 0031): a `running` run with no report for 10 minutes becomes `failed` with phase
-  `interrupted`, and the log text of runs finished 30 days ago is removed. The local chat sweep (ADR 0032, S24) is the
-  sibling feature in `src/agents/reported-runs/local-chat/`: an open `local-chat-turn` run with no report for 5 minutes
-  (`updated_at`) is closed `failed` with phase `interrupted`, at the instant of its last report.
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy lifecycle sweep
-  (ADR 0031) lived here while the deploy was a task of `app.db`, and moved to `agents/reported-runs` when it became a
-  run of `agents.db` (#354, D9; note on ADR 0038, whose "domain" example was the deploy sweep). The context stays as a
-  skeleton.
+  and each AI flow registers its handler there, one folder per feature of `src/agents/` (`chat-turn`, `entity-edit`, `voice`,
+  `food-generation`, `agent-file-edit`, `format-transcription`, `general-agent`, `scheduled-tasks`, ...). The routing,
+  the destinations and the model turn of the chat are in `src/agents/chat-turn/` (its `README.md`).
+  Besides the handlers it runs the sweeps of the runs that no job drives. The `reported-runs` feature has the deploy run of the
+  local pipeline (ADR 0031: a `running` run with no report for 10 minutes becomes `failed` with phase `interrupted`, and the log
+  text of runs finished 30 days ago is removed) and, as sibling features, the local chat turn (ADR 0032: an open
+  `local-chat-turn` run with no report for 5 minutes is closed `failed`, phase `interrupted`), the saved content and the
+  transcription request in phase `placing`, and the pending foods (the `food-generation` run of a food the direct enqueue missed).
+  Every `reported-runs` sweep runs at the start and then every `WORKER_DEPLOY_SWEEP_MS`. The scheduled tasks (ADR 0036) live in
+  `src/agents/scheduled-tasks/` (see below).
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy and local chat sweeps moved to
+  `agents/reported-runs` when those flows became runs of `agents.db` ([ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md), item 6).
+  The context stays as a skeleton until a deterministic job needs it.
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
@@ -47,9 +49,22 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
-| `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweep (deploy runs) runs. |
+| `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
+
+### Read at each run, not at startup
+
+The worker reads these from `process.env` when a run needs them, so a missing one fails that run (non-retryable, with a clear
+message) and never stops the worker. They come from the `api-runtime` scope of 1Password, shared with the API.
+
+| Variable | Read by | Meaning |
+| --- | --- | --- |
+| `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
+| `JEV_API_KEY` | routing of the chat turn | The JEV router (`api.typesafe.ai`). Without it every turn goes to the general agent. |
+| `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). |
+| `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
+| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. |
 
 ## Scheduled tasks
 
@@ -69,12 +84,8 @@ context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHED
 The `scheduled-run` handler runs the instruction with the general agent profile (domain capability, web access and the
 research sub-agent; no MCP, no tool that creates or edits scheduled tasks). It acts on the account of the task's
 user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
-run with no instruction or no configured model fails at once and is not retried. The old API sweep and the `app.db` rows
-of `cron` tasks still exist until the cutover removes them.
-
-The reported-run sweeps (deploy and local chat) follow the same rule once those runs live in `agents.db`: they move to the
-`agents` context as the `reported-runs` feature (slices S23 and S24; the local chat one is in), and the `domain` context keeps
-only its skeleton until a deterministic job needs it. ADR 0038 still has to be amended for this move.
+run with no instruction or no configured model fails at once and is not retried. The job itself retries up to 3 times
+per attempt, so the worst case is 3 per attempt of an execution, 12 in all.
 
 ## Cancelling across processes
 

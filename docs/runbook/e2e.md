@@ -28,7 +28,7 @@ então os dois podem rodar na mesma execução.
 ## Cenários por arquivo
 
 Um usuário por arquivo (`signedInTest(__filename)`), seletores por papel e rótulo acessível, navegador sem acesso a
-host externo. Uma linha por arquivo (77 cenários na execução completa, contando o perfil `mobile`):
+host externo. Uma linha por arquivo (99 cenários em 25 arquivos na execução completa, contando o perfil `mobile`):
 
 | Arquivo | O que prova |
 | --- | --- |
@@ -40,7 +40,10 @@ host externo. Uma linha por arquivo (77 cenários na execução completa, contan
 | `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
 | `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa |
 | `chat-agente` / `chat-agente-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
+| `chat-conversa` | a conversa criada pelo chat abre na página da conversa (`/conversas/<id>`), uma conversa que só existe no `agents.db` mostra o turno e muda a situação sem tocar em tarefas, aparece na gaveta de execução, e o endereço antigo de tarefa com o id da conversa ainda abre a conversa |
 | `agent-runs` | o assistente (`/{userId}/assistente`) e as execuções de agente (`/{userId}/execucoes`): mandar a mensagem abre a execução com o projeto escolhido (uma execução retida na fila aparece em "Em andamento" como "Na fila") e o histórico filtra por projeto no menu da barra; a resposta aparece ao vivo pelo SSE no turno do assistente (a ferramenta e o rascunho do texto) e recarregar no meio reconstrói pelo log e reabre o stream do cursor sem perder nem repetir; "Parar" cancela o turno; o detalhe segue a execução (aba Processo com as ferramentas), cancela (em andamento mostra "pedido" com a espera máxima até o worker fechá-la; na fila, para na hora) e lista tarefas e artefatos criados, com link que abre o registro, também no turno do assistente; o histórico separa o que terminou por situação (Para revisão, Para depois, Revisadas) e a troca de situação na linha sobrevive ao recarregar; as tarefas agendadas moram em `/{userId}/execucoes/agendadas` (criar, detalhe, editar), com o aviso quando a lista (`GET /api/requests/scheduled`, ainda sem backend) não carrega; a lista de tarefas e a agenda não mostram execuções; outro usuário não abre a execução. Os corpos por tipo (deploy, execução agendada, transcrição, conteúdo salvo) só têm teste de componente: o backend ainda não cria execuções desses tipos. O worker e o modelo são os de verdade (ver "Worker e modelo no e2e") |
+| `alimento-geracao` | um alimento criado pela API é preenchido pelo worker (a execução `food-generation`) e o pedido termina `completed` |
+| `deploy-run` | uma execução de deploy que falhou aparece no histórico de Execuções e o detalhe mostra o retrato do pipeline e o log da etapa; a de outro usuário não é encontrada |
 | `worker-smoke` | a execução criada pela API é pega pelo worker, que é outro processo, chama o mock HTTP do modelo e termina `succeeded` com a tarefa que o roteiro mandou criar, ligada à execução |
 | `pages-sweep` | toda página do web abre sem erro de página, `console.error` nem requisição externa, e toda rota nova precisa entrar na lista ou nas exceções |
 | `mobile-navigation` | barra inferior do celular (só no perfil `mobile`), com as quatro abas, a quarta (Execuções) inteira na largura de 390 px |

@@ -1,5 +1,7 @@
 # ADR 003 — Rota de IA por processo: JEV despacha, filas trabalham, finalização vincula
 
+> Histórico, de antes da spec #346: descreve o pipeline de IA que saiu (o JEV por passos, os agentes por entidade, o Hermes como destino e como editor dos arquivos). Não é instrução e nada daqui roda mais; o que vale hoje está nas ADRs 0039 a 0044 (`docs/adr`) e no glossário `CONTEXT.md`.
+
 Status: **fases A, B, C e D implementadas** atrás de `AI_PROCESS=on` (desligada por padrão). Plano completo: ver "Fases".
 
 > Parcialmente substituída pela ADR 0020 (`docs/adr/0020-jev-com-tres-perguntas-e-agente-unico-de-escrita.md`): o JEV
