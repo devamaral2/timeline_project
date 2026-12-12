@@ -3,6 +3,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteEntityBatchWriter,
   SqliteProjectQuery,
   SqliteTaskCardQuery,
   SqliteTaskRepository,

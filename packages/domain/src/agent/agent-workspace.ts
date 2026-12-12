@@ -1,6 +1,17 @@
 import { Artifact } from "../artifacts/entities/artifact.entity";
+import { ArtifactNotFoundError } from "../artifacts/errors/artifact.errors";
 import type { ArtifactModel } from "../artifacts/value-objects/artifact-model";
 import { ProjectNotFoundError } from "../projects/errors/project.errors";
+import { TaskNotFoundError } from "../tasks/errors/task.errors";
+import type { EntityBatchWriter } from "./ports/entity-batch-writer";
+import { EntityBatchConflictError } from "./errors/entity-batch.errors";
+import {
+  reviseArtifactWith,
+  reviseTaskWith,
+  type AgentArtifactFields,
+  type AgentTaskFields,
+  type PlaceResolver,
+} from "./agent-edits";
 import type { ProjectQuery } from "../projects/ports/project-query";
 import type { ArtifactRepository } from "../artifacts/ports/artifact-repository";
 import type { TaskCardQuery } from "../tasks/ports/task-card-query";
@@ -13,6 +24,12 @@ export interface AgentWorkspaceDependencies {
   artifacts: ArtifactRepository;
   taskCards: Pick<TaskCardQuery, "tracked">;
   projects: Pick<ProjectQuery, "find">;
+  /** Grava as edicoes e os lotes numa transacao so; e o mesmo escritor do lote dos pedidos de IA (ADR 0020). */
+  batchWriter: EntityBatchWriter;
+  /** Procura no mapa o endereco do lugar dito. Ausente, o local fica como foi dito. */
+  places?: PlaceResolver;
+  /** O relogio das tarefas sem horario dito; nos testes, um fixo. */
+  clock?: () => Date;
 }
 
 /** De quem e a escrita e que chave a protege: a execucao que a faz e a chave derivada dela e da chamada de ferramenta. */
@@ -122,6 +139,46 @@ export class AgentWorkspace {
     return { artifact: saved, replayed: saved.id !== fresh.id };
   }
 
+  /**
+   * Muda uma tarefa de pessoa do usuario. Os valores sao absolutos: repetir a mesma edicao (o retry, o worker atrasado) nao
+   * muda nada e devolve `changed: false`, sem conflito de revisao. Uma escrita de outro entre a leitura e a gravacao e lida de
+   * novo uma vez. Tarefa de outro usuario, de agente ou que nao existe e "nao encontrada", sem revelar qual.
+   */
+  async updateTask(input: AgentTaskFields & { userId: string; id: string }): Promise<{ task: Task; changed: boolean }> {
+    const { userId, id, ...fields } = input;
+    await this.assertProject(userId, fields.projectId);
+    return retryOnConflict(async () => {
+      const current = await this.humanTask(userId, id);
+      const revised = await reviseTaskWith(current, fields, this.dependencies.places, this.dependencies.clock?.());
+      if (!revised) return { task: current, changed: false };
+      await this.dependencies.batchWriter.commit({
+        userId,
+        tasks: [{ op: "update", entity: revised, expectedRevision: current.revision }],
+        artifacts: [],
+      });
+      return { task: revised, changed: true };
+    });
+  }
+
+  /** Muda um artefato do usuario (os mesmos principios de `updateTask`); o que cada tipo aceita esta em `AgentArtifactFields`. */
+  async updateArtifact(
+    input: AgentArtifactFields & { userId: string; id: string },
+  ): Promise<{ artifact: Artifact; changed: boolean }> {
+    const { userId, id, ...fields } = input;
+    await this.assertProject(userId, fields.projectId);
+    return retryOnConflict(async () => {
+      const current = await this.ownedArtifact(userId, id);
+      const revised = await reviseArtifactWith(current, fields, this.dependencies);
+      if (!revised) return { artifact: current, changed: false };
+      await this.dependencies.batchWriter.commit({
+        userId,
+        tasks: [],
+        artifacts: [{ op: "update", entity: revised, expectedRevision: current.revision }],
+      });
+      return { artifact: revised, changed: true };
+    });
+  }
+
   async findTasks(search: TaskSearch): Promise<AgentTaskSummary[]> {
     const limit = clamp(search.limit);
     const text = search.text?.trim().toLowerCase();
@@ -156,8 +213,31 @@ export class AgentWorkspace {
       }));
   }
 
+  /** So tarefas de pessoa do usuario: os pedidos e os passos do agente nao sao alvo de edicao. */
+  private async humanTask(userId: string, id: string): Promise<Task> {
+    const task = await this.dependencies.tasks.findById(id);
+    if (!task || task.userId !== userId || task.actor !== "human") throw new TaskNotFoundError(`Task not found: ${id}`);
+    return task;
+  }
+
+  private async ownedArtifact(userId: string, id: string): Promise<Artifact> {
+    const artifact = await this.dependencies.artifacts.findById(id);
+    if (!artifact || artifact.userId !== userId) throw new ArtifactNotFoundError(`Artifact not found: ${id}`);
+    return artifact;
+  }
+
   private async assertProject(userId: string, projectId: string | undefined): Promise<void> {
     if (projectId === undefined) return;
     if (!(await this.dependencies.projects.find(userId, projectId))) throw new ProjectNotFoundError();
+  }
+}
+
+/** Uma escrita de outro entre a leitura e a gravacao: le de novo uma vez, e a segunda recusa vale. */
+async function retryOnConflict<T>(attempt: () => Promise<T>): Promise<T> {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!(error instanceof EntityBatchConflictError)) throw error;
+    return attempt();
   }
 }

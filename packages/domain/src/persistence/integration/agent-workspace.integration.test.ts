@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { AgentWorkspace, ProjectNotFoundError } from "../..";
+import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
 import { insertProject } from "../projects/insert-project";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
 import { SqliteCreatedByRunQuery } from "../agent-runs/sqlite-created-by-run.query";
@@ -25,6 +26,7 @@ describe("o espaco de trabalho do agente em app.db", () => {
       artifacts: new SqliteArtifactRepository(ctx.db),
       taskCards: new SqliteTaskCardQuery(ctx.db),
       projects: new SqliteProjectQuery(ctx.db),
+      batchWriter: new SqliteEntityBatchWriter(ctx.db),
     });
     createdByRun = new SqliteCreatedByRunQuery(ctx.db);
   }, 60000);
