@@ -73,6 +73,11 @@ export function entityChipText(entity: AgentChatEntityRef): string {
 
 const ENTITY_ROUTES: Record<AgentChatEntityRef["kind"], string> = { task: "tarefas", note: "notas" };
 
+/** O resumo de uma conversa (`GET /api/requests/:id`): a rota própria dela, que não é a de tarefa. */
+export function agentConversationHref(userId: string, conversationId: string): string {
+  return `/${userId}/conversas/${encodeURIComponent(conversationId)}`;
+}
+
 /** A pagina do registro que a resposta tocou; o que foi apagado nao tem para onde ir. */
 export function agentEntityHref(userId: string, entity: AgentChatEntityRef): string | undefined {
   if (entity.change === "deleted") return undefined;
@@ -133,6 +138,8 @@ interface AgentChatPanelProps extends ReturnType<typeof useAgendaChat> {
   onClose?: () => void;
   /** Para onde leva cada registro da resposta; sem ela (o mockup), os registros sao so texto. */
   entityHref?: (entity: AgentChatEntityRef) => string | undefined;
+  /** Para onde leva "Ver conversa" (o resumo da conversa da tela); sem ela (o mockup) o botão fica desabilitado. */
+  conversationHref?: (conversationId: string) => string | undefined;
   /** A janela livre da agenda que abriu o chat: vai anexada ao campo e ao proximo pedido. */
   freeWindow?: FreeWindow | null;
   onClearFreeWindow?: () => void;
@@ -182,6 +189,7 @@ export function AgentChatPanel({
   onCommand,
   onClose,
   entityHref,
+  conversationHref,
   freeWindow = null,
   onClearFreeWindow,
   todayKey,
@@ -422,7 +430,7 @@ export function AgentChatPanel({
           computador (no celular o painel ocupa a tela e fecha pela barra). */}
       <div className={styles.chatHeader}>
         <ConversationTaskButton
-          href={chat.taskId ? entityHref?.({ kind: "task", id: chat.taskId, change: "updated" }) : undefined}
+          href={chat.taskId ? conversationHref?.(chat.taskId) : undefined}
           onOpen={onClose}
         />
         <h2 className={styles.chatLive}>{responderName(chat)}</h2>
@@ -600,20 +608,20 @@ export function AgentChatPanel({
 }
 
 /**
- * Leva à tarefa da conversa e fecha o painel. Sem tarefa (a conversa nova, antes de a primeira mensagem ser aceita, ou o
+ * Leva ao resumo da conversa e fecha o painel. Sem conversa (a conversa nova, antes de a primeira mensagem ser aceita, ou o
  * mockup, sem para onde ir) o botão fica no lugar, desabilitado.
  */
 function ConversationTaskButton({ href, onOpen }: { href: string | undefined; onOpen?: () => void }) {
   const className = `${styles.chatIconButton} ${styles.chatTask}`;
   if (!href) {
     return (
-      <button type="button" className={className} disabled aria-label="Ver tarefa">
+      <button type="button" className={className} disabled aria-label="Ver conversa">
         <TasksNavIcon />
       </button>
     );
   }
   return (
-    <Link href={href} className={className} aria-label="Ver tarefa" onClick={onOpen}>
+    <Link href={href} className={className} aria-label="Ver conversa" onClick={onOpen}>
       <TasksNavIcon />
     </Link>
   );
