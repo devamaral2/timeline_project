@@ -29,8 +29,6 @@ export interface SubtaskChange {
 
 export interface EntityBatch {
   userId: string;
-  /** O pedido que gerou o lote: as tarefas e as series novas ficam no projeto dele. */
-  requestId?: string;
   /** Os projetos novos que as entidades do lote citam (ADR 0028). Entram antes de todas elas. */
   projects?: readonly { id: string; name: string }[];
   tasks: StagedChange<Task>[];

@@ -51,19 +51,6 @@ export function trackedTask(userId: string, name: string, props: Partial<TaskCre
   return Task.create({ userId, name, status: "todo", ...props });
 }
 
-/** Um pedido ao agente; os passos dele usam `kind: "step"`. */
-export function agentTask(userId: string, name: string, props: Partial<TaskCreateProps> = {}): Task {
-  return Task.create({
-    userId,
-    name,
-    actor: "agent",
-    kind: "request",
-    status: "running",
-    startedAt: at("2026-11-10T12:00:00Z"),
-    ...props,
-  });
-}
-
 export function dailyRule(startsOn: string, overrides: Partial<RecurrenceRule> = {}): RecurrenceRule {
   return { frequency: "daily", interval: 1, timeOfDay: "18:00", timeZone: "America/Sao_Paulo", startsOn, ...overrides };
 }

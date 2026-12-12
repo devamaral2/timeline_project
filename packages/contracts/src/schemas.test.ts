@@ -146,90 +146,50 @@ test("a chat request carries its turns in order, and a card of kind chat passes"
   };
   expect(requestSchema.parse(chat)).toEqual(chat);
   expect(requestSchema.safeParse({ ...chat, turns: [{ ...chat.turns[0], extra: 1 }] }).success).toBe(false);
-  expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running" }).kind).toBe("chat");
-  // Uma conversa com o Hermes diz que e dele; o valor so pode ser `true`.
-  expect(taskCardSchema.parse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: true }).hermes).toBe(true);
-  expect(taskCardSchema.safeParse({ ...card, actor: "agent", kind: "chat", status: "running", hermes: false }).success).toBe(false);
+  // O cartao de tarefa so tem tarefa de pessoa: o trabalho de agente e do `agents.db`.
+  expect(taskCardSchema.safeParse({ ...card, actor: "agent" }).success).toBe(false);
+  expect(taskCardSchema.safeParse({ ...card, kind: "chat" }).success).toBe(false);
 });
 
-const agentCard = { ...card, actor: "agent", kind: "request", status: "completed" };
-
-test("a finished agent request carries its situation, and only the three values are known", () => {
-  for (const situation of ["to_review", "reviewed", "bookmarked"]) {
-    expect(taskCardSchema.parse({ ...agentCard, situation })).toEqual({ ...agentCard, situation });
+test("a task card refuses the agent statuses, the agent kinds and the fields that only agent rows had", () => {
+  for (const kind of ["request", "chat", "save_content", "cron", "cron_run", "deploy", "step"]) {
+    expect(taskCardSchema.safeParse({ ...card, kind }).success, kind).toBe(false);
   }
-  expect(taskCardSchema.safeParse({ ...agentCard, situation: "archived" }).success).toBe(false);
-  expect(taskCardSchema.parse(agentCard)).toEqual(agentCard);
+  for (const status of ["queued", "running", "completed", "rolled_back", "awaiting_transcription"]) {
+    expect(taskCardSchema.safeParse({ ...card, status }).success, status).toBe(false);
+  }
+  for (const extra of [{ situation: "reviewed" }, { hermes: true }, { local: true }, { attempt: 1 }, { model: { provider: "anthropic", model: "m", effort: "high" } }]) {
+    expect(taskCardSchema.safeParse({ ...card, ...extra }).success, JSON.stringify(extra)).toBe(false);
+  }
 });
 
-test("a situation on a person's task, a step, a scheduled run or an open request is refused", () => {
-  expect(taskCardSchema.safeParse({ ...card, status: "done", situation: "reviewed" }).success).toBe(false);
-  expect(taskCardSchema.safeParse({ ...agentCard, kind: "step", situation: "reviewed" }).success).toBe(false);
-  expect(taskCardSchema.safeParse({ ...agentCard, kind: "cron", situation: "reviewed" }).success).toBe(false);
-  expect(taskCardSchema.safeParse({ ...agentCard, kind: "cron_run", situation: "reviewed" }).success).toBe(false);
-  expect(taskCardSchema.safeParse({ ...agentCard, status: "running", situation: "reviewed" }).success).toBe(false);
-});
-
-test("a scheduled run is a task card of its own kind", () => {
-  expect(taskCardSchema.parse({ ...agentCard, kind: "cron_run", parentTaskId: "agendada" }).kind).toBe("cron_run");
-});
-
-test("the task detail and the request carry the situation too", () => {
-  const task = { ...agentCard, situation: "to_review", artifacts: [], subtaskIds: [], requests: [] };
-  expect(taskSchema.parse(task)).toEqual(task);
+test("the request carries the situation, and the situation body takes one of the three values and nothing else", () => {
   const request = {
     id: "request", kind: "request", route: "steps", status: "completed", situation: "to_review", title: "Almocei",
     project: card.project, createdAt: "2026-01-01", updatedAt: "2026-01-01", steps: [], entities: [],
   };
   expect(requestSchema.parse(request)).toEqual(request);
   expect(requestSchema.safeParse({ ...request, situation: "archived" }).success).toBe(false);
-});
-
-test("the situation body takes one of the three values and nothing else", () => {
   expect(setTaskSituationInputSchema.safeParse({ situation: "bookmarked" }).success).toBe(true);
   expect(setTaskSituationInputSchema.safeParse({ situation: "archived" }).success).toBe(false);
   expect(setTaskSituationInputSchema.safeParse({ situation: "reviewed", expectedRevision: 1 }).success).toBe(false);
   expect(setTaskSituationInputSchema.safeParse({}).success).toBe(false);
 });
 
-const choice = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" };
-
-test("an agent card passes with and without the model choice of its request", () => {
-  expect(taskCardSchema.parse(agentCard)).toEqual(agentCard);
-  expect(taskCardSchema.parse({ ...agentCard, model: choice })).toEqual({ ...agentCard, model: choice });
-});
-
-test("the model choice on a card must be a whole choice", () => {
-  expect(taskCardSchema.safeParse({ ...agentCard, model: { provider: "anthropic" } }).success).toBe(false);
-  expect(taskCardSchema.safeParse({ ...agentCard, model: { ...choice, provider: "google" } }).success).toBe(false);
-});
-
-const savedContentCard = (kind: string, status: string) => ({
-  id: "t1", actor: "agent", kind, status, priority: "medium", name: "Guardar", description: "", project: card.project, longRunning: false,
-  notifyOffsetsMinutes: [], tags: [], artifactTypes: [], revision: 1, createdAt: "2026-11-26T12:00:00Z", updatedAt: "2026-11-26T12:00:00Z",
-});
-
-test.each([
-  ["save_content", "completed"],
-  ["save_content_with_transcription", "awaiting_transcription"],
-  ["save_content_with_transcription", "running"],
-  ["request", "awaiting_transcription"],
-])("a task card accepts the agent kind %s with the status %s", (kind, status) => {
-  expect(taskCardSchema.safeParse(savedContentCard(kind, status)).success).toBe(true);
-});
-
-test("a task card refuses a kind or a status that no set has", () => {
-  expect(taskCardSchema.safeParse(savedContentCard("save_page", "completed")).success).toBe(false);
-  expect(taskCardSchema.safeParse(savedContentCard("save_content", "transcribing")).success).toBe(false);
-});
-
-test("the request list accepts the saved content and the awaiting transcription status", () => {
+test("the request refuses the task-only statuses, the saved-content kinds and the Hermes route", () => {
   const request = {
-    id: "r1", kind: "save_content_with_transcription", route: "steps", status: "awaiting_transcription", title: "Vídeo", project: card.project,
+    id: "r1", kind: "request", route: "steps", status: "queued", title: "Vídeo", project: card.project,
     createdAt: "2026-11-26T12:00:00Z", updatedAt: "2026-11-26T12:00:00Z", steps: [], entities: [],
   };
   expect(requestSchema.safeParse(request).success).toBe(true);
-  expect(requestSchema.safeParse({ ...request, kind: "save_content", status: "completed" }).success).toBe(true);
+  for (const status of ["preparing", "starting", "awaiting_transcription", "rolled_back"]) {
+    expect(requestSchema.safeParse({ ...request, status }).success, status).toBe(false);
+  }
+  for (const kind of ["save_content", "save_content_with_transcription", "deploy", "cron"]) {
+    expect(requestSchema.safeParse({ ...request, kind }).success, kind).toBe(false);
+  }
+  expect(requestSchema.safeParse({ ...request, route: "hermes" }).success).toBe(false);
+  expect(requestSchema.safeParse({ ...request, kind: "cron_run" }).success).toBe(true);
 });
 
 const transcriptionResult = {
@@ -396,12 +356,6 @@ const deploySnapshot = {
   sessions: [{ id: "checks", title: "Verificações", steps: [deployStep, { ...deployStep, id: "build", name: "Build", state: "running", finishedAt: null }] }],
 };
 
-test("a deploy task is an agent task that never has a situation, in any status", () => {
-  const deployCard = { ...agentCard, kind: "deploy", status: "running" };
-  expect(taskCardSchema.parse(deployCard)).toEqual(deployCard);
-  expect(taskCardSchema.safeParse({ ...deployCard, status: "completed", situation: "reviewed" }).success).toBe(false);
-});
-
 test("the deploy snapshot carries sessions and steps, and every step state is known", () => {
   expect(deployRunSnapshotSchema.parse(deploySnapshot)).toEqual(deploySnapshot);
   for (const state of ["pending", "running", "passed", "failed", "stopped", "warning", "skipped"]) {
@@ -441,7 +395,7 @@ test("the deploy log chunk counts file bytes apart from its text, and the read c
 
 test("a task card and a task carry the agent run that created them, and an empty id is refused", () => {
   expect(taskCardSchema.parse({ ...card, createdByRunId: "run-1" })).toEqual({ ...card, createdByRunId: "run-1" });
-  expect(taskSchema.safeParse({ ...card, createdByRunId: "run-1", artifacts: [], subtaskIds: [], requests: [] }).success).toBe(true);
+  expect(taskSchema.safeParse({ ...card, createdByRunId: "run-1", artifacts: [], subtaskIds: [] }).success).toBe(true);
   expect(taskCardSchema.safeParse({ ...card, createdByRunId: "" }).success).toBe(false);
   // O que nao tem proveniencia continua valido, e a chave de idempotencia nunca sai pela API.
   expect(taskCardSchema.safeParse(card).success).toBe(true);

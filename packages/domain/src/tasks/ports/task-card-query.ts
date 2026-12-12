@@ -1,6 +1,6 @@
 import type { ProjectRef } from "../../projects/types/project";
 import type { Recurrence } from "../../recurrences/entities/recurrence.entity";
-import type { Actor, TaskPriority, TaskStatus } from "../../sets";
+import type { TaskPriority, TaskStatus } from "../../sets";
 import type { Task } from "../entities/task.entity";
 
 /** O que o cartao da agenda e da lista de tarefas mostra de uma tarefa. */
@@ -14,13 +14,11 @@ export interface TaskCard {
   recurrence?: Recurrence;
 }
 
-/** A janela da agenda: tarefas com inicio, sem as longas e sem os passos. */
+/** A janela da agenda: tarefas com inicio, sem as longas. */
 export interface AgendaQueryParams {
   userId: string;
   from?: Date;
   to?: Date;
-  /** Ausente, pessoa e agente juntos. */
-  actor?: Actor;
   kind?: string;
   tag?: string;
   projectId?: string;
@@ -33,10 +31,9 @@ export interface AgendaPage {
   nextCursor?: string;
 }
 
-/** A lista de tarefas: tarefas com status, incluindo as longas e sem os passos. */
+/** A lista de tarefas: tarefas com status, incluindo as longas. */
 export interface TrackedQueryParams {
   userId: string;
-  actor?: Actor;
   status?: TaskStatus[];
   priority?: TaskPriority[];
   tag?: string;
@@ -58,7 +55,7 @@ export interface TaskCardQuery {
   /** Uma serie aparece uma vez so, pela proxima ocorrencia em aberto. */
   tracked(params: TrackedQueryParams): Promise<TaskCard[]>;
   /**
-   * As tarefas vivas de um projeto, sem os passos, da mexida mais recentemente para a mais antiga: as `limit`
+   * As tarefas vivas de um projeto, da mexida mais recentemente para a mais antiga: as `limit`
    * primeiras e quantas sao ao todo. Uma serie aparece uma vez so (a ocorrencia em aberto mais antiga ou, sem
    * nenhuma, a ultima); a ocorrencia destacada aparece por si.
    */

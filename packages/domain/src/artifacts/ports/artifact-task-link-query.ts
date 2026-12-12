@@ -1,11 +1,10 @@
-import type { Actor, TaskArtifactRelationKind, TaskKind } from "../../sets";
+import type { TaskArtifactRelationKind, TaskKind } from "../../sets";
 
 /** Uma tarefa viva em que o artefato aparece, com o necessario para listar. */
 export interface ArtifactTaskLink {
   taskId: string;
   relation: TaskArtifactRelationKind;
   name: string;
-  actor: Actor;
   kind: TaskKind;
   startedAt?: Date;
   estimatedFinishAt?: Date;

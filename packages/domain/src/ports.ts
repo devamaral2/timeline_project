@@ -4,7 +4,6 @@
  */
 export type * from "./tasks/ports/task-repository";
 export type * from "./tasks/ports/task-card-query";
-export type * from "./tasks/ports/task-request-link-query";
 export type * from "./tasks/ports/tag-repository";
 export type * from "./projects/ports/project-query";
 export type * from "./projects/ports/project-repository";

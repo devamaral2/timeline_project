@@ -24,21 +24,9 @@ describe("a proveniencia e a chave de idempotencia da tarefa", () => {
     expect(revised.idempotencyKey).toBe("run-1:call-1");
   });
 
-  test("a tarefa de agente concluida guarda a proveniencia ao receber uma situacao", () => {
-    const created = Task.create({
-      userId: "user-1", name: "Pedido", actor: "agent", kind: "request", status: "completed",
-      createdByRunId: "run-9", idempotencyKey: "k",
-    });
-
-    const reviewed = created.withSituation("reviewed");
-
-    expect(reviewed.createdByRunId).toBe("run-9");
-    expect(reviewed.idempotencyKey).toBe("k");
-  });
-
   test("ao ler uma tarefa gravada os dois campos voltam como foram gravados", () => {
     const task = Task.rehydrate({
-      ...base, id: "t1", actor: "human", kind: "common", revision: 1,
+      ...base, id: "t1", kind: "common", revision: 1,
       createdAt: startedAt, updatedAt: startedAt, createdByRunId: "run-2", idempotencyKey: "k2",
     });
 

@@ -1,12 +1,7 @@
-import { acceptsSituation } from "../../agent-status";
 import {
-  AGENT_KINDS,
-  AGENT_STATUSES,
   HUMAN_KINDS,
   HUMAN_STATUSES,
   PRIORITIES,
-  type Actor,
-  type Situation,
   type TaskKind,
   type TaskPriority,
   type TaskStatus,
@@ -35,13 +30,9 @@ const MAX_TASK_BLOCK_MS = MAX_TASK_BLOCK_DAYS * 24 * 60 * 60 * 1000;
 export interface TaskCreateProps {
   id?: string;
   userId: string;
-  /** Quem executa. Ausente e uma pessoa. */
-  actor?: Actor;
   kind?: TaskKind;
   /** Ausente numa tarefa de pessoa, ela e de referencia: so marca um horario. */
   status?: TaskStatus;
-  /** So o pedido de agente que terminou tem (`acceptsSituation`). */
-  situation?: Situation;
   priority?: TaskPriority;
   name: string;
   description?: string;
@@ -84,7 +75,6 @@ export interface TaskCreateProps {
 }
 
 export interface TaskRehydrateProps extends Omit<TaskCreateProps, "now"> {
-  actor: Actor;
   kind: TaskKind;
   revision: number;
   createdAt: Date;
@@ -118,10 +108,8 @@ export interface TaskReviseChanges {
 interface TaskBuildProps {
   id: string;
   userId: string;
-  actor: Actor;
   kind: TaskKind;
   status: TaskStatus | undefined;
-  situation: Situation | undefined;
   priority: TaskPriority;
   name: string;
   description: string;
@@ -159,7 +147,7 @@ function unique(ids: readonly string[]): string[] {
 }
 
 /**
- * Algo que uma pessoa ou um agente faz ou vai fazer. E a unica entidade de
+ * Algo que uma pessoa faz ou vai fazer. E a unica entidade de
  * acao: com status, a tarefa e acompanhada (o que antes era so uma tarefa com status); sem
  * status, so marca um horario na agenda.
  *
@@ -170,11 +158,8 @@ function unique(ids: readonly string[]): string[] {
 export class Task {
   readonly id: string;
   readonly userId: string;
-  readonly actor: Actor;
   readonly kind: TaskKind;
   readonly status: TaskStatus | undefined;
-  /** O que o usuario decidiu do pedido que terminou. Ausente nas demais tarefas. */
-  readonly situation: Situation | undefined;
   readonly priority: TaskPriority;
   readonly name: string;
   readonly description: string;
@@ -211,10 +196,8 @@ export class Task {
   private constructor(props: TaskBuildProps) {
     this.id = props.id;
     this.userId = props.userId;
-    this.actor = props.actor;
     this.kind = props.kind;
     this.status = props.status;
-    this.situation = props.situation;
     this.priority = props.priority;
     this.name = props.name;
     this.description = props.description;
@@ -238,7 +221,7 @@ export class Task {
     this.updatedAt = props.updatedAt;
   }
 
-  /** Tarefa de referencia: sem status, so marca um horario. So existe para pessoa. */
+  /** Tarefa de referencia: sem status, so marca um horario. */
   get isReference(): boolean {
     return this.status === undefined;
   }
@@ -250,35 +233,18 @@ export class Task {
     if (!includes(PRIORITIES, props.priority)) {
       throw new TaskValidationError(`Invalid task priority: ${props.priority}`);
     }
-    if (props.actor === "human") {
-      if (!includes(HUMAN_KINDS, props.kind)) {
-        throw new TaskValidationError(`Invalid kind for a human task: ${props.kind}`);
-      }
-      if (props.status !== undefined && !includes(HUMAN_STATUSES, props.status)) {
-        throw new TaskValidationError(`Invalid status for a human task: ${props.status}`);
-      }
-    } else {
-      if (!includes(AGENT_KINDS, props.kind)) {
-        throw new TaskValidationError(`Invalid kind for a agent task: ${props.kind}`);
-      }
-      if (!includes(AGENT_STATUSES, props.status)) {
-        throw new TaskValidationError("A agent task always has one of the agent statuses");
-      }
+    if (!includes(HUMAN_KINDS, props.kind)) {
+      throw new TaskValidationError(`Invalid task kind: ${props.kind}`);
     }
-
-    if (props.situation !== undefined && !acceptsSituation(props)) {
-      throw new TaskValidationError("Only a finished agent request has a situation");
+    if (props.status !== undefined && !includes(HUMAN_STATUSES, props.status)) {
+      throw new TaskValidationError(`Invalid task status: ${props.status}`);
     }
 
     if (props.location !== undefined && props.location.length > MAX_TASK_LOCATION_LENGTH) {
       throw new TaskValidationError(`Task location is longer than ${MAX_TASK_LOCATION_LENGTH} characters`);
     }
-    if (props.actor !== "human" && props.location !== undefined) {
-      throw new TaskValidationError("Only a human task has a location");
-    }
 
     if (props.longRunning) {
-      if (props.actor !== "human") throw new TaskValidationError("Only a human task can be long-running");
       if (props.status === undefined) throw new TaskValidationError("A long-running task always has a status");
       if (props.status === "missed") throw new TaskValidationError("A long-running task is never missed");
       if (props.occurrence) throw new TaskValidationError("A long-running task does not repeat");
@@ -327,7 +293,6 @@ export class Task {
    * estimamos pela duracao tipica do `kind`. Uma tarefa longa nasce `todo`.
    */
   static create(props: TaskCreateProps): Task {
-    const actor = props.actor ?? "human";
     const kind = props.kind ?? DEFAULT_TASK_KIND;
     const longRunning = props.longRunning ?? false;
     const now = props.now ?? new Date();
@@ -342,10 +307,8 @@ export class Task {
     return Task.build({
       id: props.id ?? TaskId.create(),
       userId: props.userId,
-      actor,
       kind,
       status,
-      situation: props.situation,
       priority: props.priority ?? DEFAULT_TASK_PRIORITY,
       name: props.name,
       description: props.description ?? "",
@@ -375,10 +338,8 @@ export class Task {
     return Task.build({
       id: props.id ?? TaskId.create(),
       userId: props.userId,
-      actor: props.actor,
       kind: props.kind,
       status: props.status,
-      situation: props.situation,
       priority: props.priority ?? DEFAULT_TASK_PRIORITY,
       name: props.name,
       description: props.description ?? "",
@@ -404,58 +365,18 @@ export class Task {
   }
 
   /**
-   * O usuario decidiu o que fazer do pedido que terminou. Nao e uma edicao: nao destaca ocorrencia nem pede
-   * `expectedRevision`; vale a ultima gravacao. So o pedido de agente num status final aceita.
-   */
-  withSituation(situation: Situation, now: Date = new Date()): Task {
-    return Task.build({
-      id: this.id,
-      userId: this.userId,
-      actor: this.actor,
-      kind: this.kind,
-      status: this.status,
-      situation,
-      priority: this.priority,
-      name: this.name,
-      description: this.description,
-      location: this.location,
-      startedAt: this.startedAt,
-      estimatedFinishAt: this.estimatedFinishAt,
-      finishedAt: this.finishedAt,
-      notifyOffsetsMinutes: [...this.notifyOffsetsMinutes],
-      tags: this.tags,
-      longRunning: this.longRunning,
-      data: { ...this.data },
-      artifactLinks: [...this.artifactLinks],
-      parentId: this.parentId,
-      subtaskIds: [...this.subtaskIds],
-      occurrence: this.occurrence,
-      projectId: this.projectId,
-      createdByRunId: this.createdByRunId,
-      idempotencyKey: this.idempotencyKey,
-      revision: this.revision + 1,
-      createdAt: this.createdAt,
-      updatedAt: now.getTime() < this.createdAt.getTime() ? this.createdAt : now,
-    });
-  }
-
-  /**
    * Toda revisao e uma edicao do usuario, e por isso destaca a ocorrencia da
-   * serie. So tarefas de pessoa sao revisadas: as de agente mudam pelo proprio
-   * agente.
+   * serie.
    */
   revise(changes: TaskReviseChanges, now: Date = new Date()): Task {
-    if (this.actor !== "human") throw new TaskValidationError("A agent task cannot be edited");
     const pick = <T>(change: T | null | undefined, current: T | undefined): T | undefined =>
       change === undefined ? current : (change ?? undefined);
 
     return Task.build({
       id: this.id,
       userId: this.userId,
-      actor: this.actor,
       kind: changes.kind ?? this.kind,
       status: pick(changes.status, this.status),
-      situation: undefined,
       priority: changes.priority ?? this.priority,
       name: changes.name ?? this.name,
       description: changes.description ?? this.description,

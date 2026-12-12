@@ -17,7 +17,6 @@ import {
   GLOBAL_WORKOUT_ID,
   OTHER_USER,
   USER,
-  agentTask,
   at,
   countRows,
   dailyRecurrence,
@@ -91,7 +90,6 @@ describe("SqliteTaskRepository", () => {
       expect(read).toMatchObject({
         id: task.id,
         userId: USER,
-        actor: "human",
         kind: "meal",
         status: undefined,
         priority: "high",
@@ -143,25 +141,6 @@ describe("SqliteTaskRepository", () => {
       expect(read.status).toBe("todo");
       expect(read.startedAt).toEqual(at("2026-11-01T12:00:00Z"));
       expect(read.estimatedFinishAt).toEqual(at("2027-03-01T12:00:00Z"));
-    });
-
-    test("tarefa de agente volta com o executor, o status de agente e a data", async () => {
-      const task = agentTask(USER, "Montar o cardapio da semana", {
-        kind: "build_request",
-        status: "waiting",
-        data: { route: "steps", screen: { path: "/agenda" } },
-        finishedAt: at("2026-11-10T12:05:00Z"),
-      });
-      await tasks.save(task);
-
-      const read = await found(task.id);
-
-      expect(read).toMatchObject({ actor: "agent", kind: "build_request", status: "waiting" });
-      expect(read.data).toEqual({ route: "steps", screen: { path: "/agenda" } });
-      expect(read.finishedAt).toEqual(at("2026-11-10T12:05:00Z"));
-      // Tarefa de agente nao ganha fim estimado nem aviso.
-      expect(read.estimatedFinishAt).toBeUndefined();
-      expect(read.notifyOffsetsMinutes).toEqual([]);
     });
 
     test("findByIds deixa de fora os ids ausentes e as tarefas apagadas", async () => {
@@ -282,9 +261,7 @@ describe("SqliteTaskRepository", () => {
 
       expect(await tasks.findById(task.id)).toBeNull();
       expect(await artifacts.findById(food.id)).toBeNull();
-      // Nem o pedido de construcao do alimento, nem o job dele.
       expect(await countRows(ctx.db, "tasks")).toBe(0);
-      expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
     test("o artefato apagado some da lista da tarefa, e a relacao fica", async () => {
@@ -328,17 +305,6 @@ describe("SqliteTaskRepository", () => {
       expect(read.parentId).toBe(two.id);
       expect([...read.subtaskIds].sort()).toEqual([after.id, other.id].sort());
       expect((await found(one.id)).subtaskIds).toEqual([]);
-    });
-
-    test("uma ponta pode ser tarefa de agente, nos dois sentidos", async () => {
-      const request = await saved(agentTask(USER, "Montar o cardapio", { kind: "build_request" }));
-      const person = await saved(trackedTask(USER, "Fazer as compras"));
-      const reply = await saved(agentTask(USER, "Conferir a despensa", { kind: "build_request" }));
-      await nest([request.id, person.id], [person.id, reply.id]);
-
-      expect(await found(request.id)).toMatchObject({ actor: "agent", subtaskIds: [person.id], revision: 1 });
-      expect(await found(person.id)).toMatchObject({ parentId: request.id, subtaskIds: [reply.id] });
-      expect((await found(reply.id)).parentId).toBe(person.id);
     });
 
     test("gravar ou editar uma tarefa nao escreve nem apaga arestas da hierarquia", async () => {
@@ -459,28 +425,6 @@ describe("SqliteTaskRepository", () => {
       await expect(tasks.update(task.revise({ name: "Tarde demais" }), USER, 1)).rejects.toThrow(TaskNotFoundError);
     });
 
-    test("tarefa de agente nao e editada nem apagada pelo repositorio", async () => {
-      const request = await saved(agentTask(USER, "Pedido"));
-      // O dominio ja recusa `revise` numa tarefa de agente; aqui a linha e montada a mao para chegar ao repositorio.
-      const forged = Task.rehydrate({
-        id: request.id,
-        userId: USER,
-        actor: "agent",
-        kind: "request",
-        status: "completed",
-        name: "Forjado",
-        startedAt: request.startedAt,
-        revision: 2,
-        createdAt: request.createdAt,
-        updatedAt: request.updatedAt,
-      });
-
-      await expect(tasks.update(forged, USER, 1)).rejects.toThrow(TaskNotFoundError);
-      await expect(tasks.delete(request.id, USER)).rejects.toThrow(TaskNotFoundError);
-
-      const read = await found(request.id);
-      expect(read).toMatchObject({ name: "Pedido", status: "running", revision: 1 });
-    });
   });
 
   describe("apagar", () => {

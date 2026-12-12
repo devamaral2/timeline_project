@@ -21,7 +21,7 @@ test("só o documento de um pedido de transcrição passa a ser youtube_transcri
       ('t2', 'user-1', 'p1', 'agent', 'save_content', 'completed', 'Página', '{"artifactId":"page"}'),
       ('t3', 'user-1', 'p1', 'agent', 'save_content_with_transcription', 'completed', 'Alheio', '{"artifactId":"other"}');`);
 
-  migrateDatabase(db, { migrations });
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
   expect(db.prepare("SELECT id, type, updated_at FROM artifacts WHERE user_id IS NOT NULL ORDER BY id").all().map((row) => ({ ...row }))).toEqual([
     { id: "other", type: "text", updated_at: "2026-01-02T03:04:05.000Z" },

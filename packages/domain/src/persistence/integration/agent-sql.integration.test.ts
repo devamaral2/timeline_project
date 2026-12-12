@@ -14,8 +14,6 @@ const A_TRACKED = id("AE", 3);
 const B_TASK = id("BE", 1);
 const B_TRACKED = id("BE", 2);
 // Tarefas de agente do usuario A
-const A_REQUEST = id("AG", 1);
-const A_STEP = id("AG", 2);
 // Artefatos
 const A_SLEEP = id("AN", 1);
 const A_SLEEP_DELETED = id("AN", 2);
@@ -49,18 +47,13 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
       INSERT INTO projects (id, user_id, name, personal, glyph) VALUES
         ('${id("PB", 1)}', 'user-b', 'diario', 1, 'wave'),
         ('${id("PA", 1)}', 'user-a', 'diario', 1, 'wave');
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-        ('${B_TASK}', '${id("PB", 1)}', 'user-b', 'human', 'common', NULL, 'Segredo do B', '2026-09-15T12:00:00.000Z'),
-        ('${B_TRACKED}', '${id("PB", 1)}', 'user-b', 'human', 'common', 'todo', 'Tarefa do B', NULL),
-        ('${A_TRAINING}', '${id("PA", 1)}', 'user-a', 'human', 'training', NULL, 'Treino', '2026-09-15T12:00:00.000Z'),
-        ('${A_DELETED}', '${id("PA", 1)}', 'user-a', 'human', 'common', NULL, 'Apagado', '2026-09-15T13:00:00.000Z'),
-        ('${A_TRACKED}', '${id("PA", 1)}', 'user-a', 'human', 'common', 'todo', 'Tarefa do A', NULL),
-        ('${A_REQUEST}', '${id("PA", 1)}', 'user-a', 'agent', 'request', 'completed', 'Pedido do A', '2026-09-15T14:00:00.000Z'),
-        ('${A_STEP}', '${id("PA", 1)}', 'user-a', 'agent', 'step', 'completed', 'Passo do A', '2026-09-15T14:00:01.000Z');
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+        ('${B_TASK}', '${id("PB", 1)}', 'user-b', 'common', NULL, 'Segredo do B', '2026-09-15T12:00:00.000Z'),
+        ('${B_TRACKED}', '${id("PB", 1)}', 'user-b', 'common', 'todo', 'Tarefa do B', NULL),
+        ('${A_TRAINING}', '${id("PA", 1)}', 'user-a', 'training', NULL, 'Treino', '2026-09-15T12:00:00.000Z'),
+        ('${A_DELETED}', '${id("PA", 1)}', 'user-a', 'common', NULL, 'Apagado', '2026-09-15T13:00:00.000Z'),
+        ('${A_TRACKED}', '${id("PA", 1)}', 'user-a', 'common', 'todo', 'Tarefa do A', NULL);
       UPDATE tasks SET deleted_at = '2026-09-16T00:00:00.000Z' WHERE id = '${A_DELETED}';
-
-      INSERT INTO task_entries (id, task_id, user_id, kind, role, content) VALUES
-        ('${id("EN", 1)}', '${A_REQUEST}', 'user-a', 'message', 'user', 'corro 10 km por semana');
 
       INSERT INTO artifacts (id, user_id, name, type, data) VALUES
         ('${B_SLEEP}', 'user-b', 'Sono do B', 'sleep', '{"trackedSleepTime": 999, "score": 1}'),
@@ -82,20 +75,13 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
         ('${A_DELETED}', '${A_TEXT}', 'uses', 0),
         -- cruza usuarios (tarefa de B, artefato de A): nao aparece para nenhum dos dois
         ('${B_TASK}', '${A_TEXT}', 'uses', 1),
-        -- tarefa de agente e arquivo de agente: fora do esquema logico
-        ('${A_REQUEST}', '${A_TEXT}', 'updates', NULL),
+        -- arquivo de agente: fora do esquema logico
         ('${A_TRACKED}', '${A_SKILL}', 'uses', 0);
 
       INSERT INTO task_task_relation (from_task_id, to_task_id, relation) VALUES
         ('${A_TRACKED}', '${A_TRAINING}', 'subtask'),
         ('${A_TRACKED}', '${A_DELETED}', 'subtask'),
-        ('${A_REQUEST}', '${A_STEP}', 'step'),
-        ('${A_STEP}', '${A_TRAINING}', 'generates'),
-        -- agente nos dois sentidos: fora da hierarquia das pessoas
-        ('${A_REQUEST}', '${A_TRACKED}', 'subtask'),
-        ('${A_TRAINING}', '${A_STEP}', 'subtask'),
         -- cruza usuarios: nao aparece para nenhum dos dois
-        ('${B_TRACKED}', '${A_REQUEST}', 'subtask'),
         ('${A_TRAINING}', '${B_TASK}', 'subtask'),
         ('${B_TASK}', '${B_TRACKED}', 'subtask');
 
@@ -105,8 +91,7 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
       INSERT INTO task_tags (task_id, tag_id) VALUES
         ('${B_TASK}', '${id("TB", 1)}'),
         ('${A_TRAINING}', '${id("TA", 1)}'),
-        ('${A_DELETED}', '${id("TA", 1)}'),
-        ('${A_REQUEST}', '${id("TA", 1)}');
+        ('${A_DELETED}', '${id("TA", 1)}');
       INSERT INTO artifact_tags (artifact_id, tag_id) VALUES
         ('${B_TEXT}', '${id("TB", 1)}'),
         ('${A_TEXT}', '${id("TA", 1)}'),
@@ -232,8 +217,6 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
 
   test("as tabelas do agente e o grafo de relacoes nao existem para a consulta", async () => {
     for (const table of [
-      "task_entries",
-      "jobs",
       "task_task_relation",
       "task_artifact_relation",
       "artifact_artifact_relation",
@@ -271,8 +254,8 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
   test("cada consulta ve o banco de agora: uma escrita entre duas consultas aparece na seguinte", async () => {
     expect(await rows("SELECT count(*) FROM tasks")).toEqual([[2]]);
     ctx.database.handle.exec(`
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name) VALUES
-        ('${id("AE", 9)}', '${id("PA", 1)}', 'user-a', 'human', 'common', 'todo', 'Nova')`);
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name) VALUES
+        ('${id("AE", 9)}', '${id("PA", 1)}', 'user-a', 'common', 'todo', 'Nova')`);
     expect(await rows("SELECT count(*) FROM tasks")).toEqual([[3]]);
   });
 
@@ -337,7 +320,7 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
       expect(outcome.ok, sql).toBe(false);
     }
 
-    expect(count("tasks")).toBe(7);
+    expect(count("tasks")).toBe(5);
     expect(count("tasks", "name = 'x'")).toBe(0);
     expect(count("artifacts", "id = 'x'")).toBe(0);
   });
@@ -393,9 +376,9 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
 
   test("estoura o tempo, o processo morre e a API segue servindo consultas", async () => {
     ctx.database.handle.exec(`
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, name, started_at)
+      INSERT INTO tasks (id, project_id, user_id, kind, name, started_at)
       WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3000)
-      SELECT substr('Z' || printf('%025d', i), 1, 26), '${id("PA", 1)}', 'user-a', 'human', 'common', 'massa', '2026-09-15T12:00:00.000Z' FROM n
+      SELECT substr('Z' || printf('%025d', i), 1, 26), '${id("PA", 1)}', 'user-a', 'common', 'massa', '2026-09-15T12:00:00.000Z' FROM n
     `);
     const slow = new SqliteScopedSqlQuery(ctx.db, {
       rowCap: 10,
@@ -411,7 +394,7 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
     expect(outcome).toEqual({ ok: false, error: "A consulta passou de 400 ms e foi cancelada." });
     expect(Date.now() - started).toBeLessThan(3000);
     // O banco da API nao foi tocado, e a mesma instancia volta a servir consultas.
-    expect(count("tasks")).toBe(3007);
+    expect(count("tasks")).toBe(3005);
     expect(await slow.run({ userId: "user-b", sql: "SELECT count(*) FROM tasks" })).toMatchObject({ ok: true, rows: [[2]] });
     // A leitura da API depois do timeout: o leitor e o escritor seguem de pe.
     expect(await ctx.db.get(sql`SELECT 1 AS n`)).toEqual({ n: 1 });
@@ -439,6 +422,6 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
     }
     expect(description).toContain("SQLite");
     expect(description).toContain("datetime(started_at, '-3 hours')");
-    expect(description).not.toMatch(/task_entries|jobs|user_id|task_task_relation|libpq|Postgres|timestamptz/);
+    expect(description).not.toMatch(/user_id|task_task_relation|libpq|Postgres|timestamptz/);
   });
 });

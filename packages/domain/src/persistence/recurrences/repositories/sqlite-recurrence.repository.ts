@@ -11,7 +11,7 @@ import type { RecurrenceRepository } from "../../../ports";
 import { recurrenceExceptions, recurrences, taskTaskRelation } from "../../database/tables";
 import { sql } from "@repo/sqlite";
 import { inheritRecurrenceProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
-import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
+import { resolveProjectId } from "../../projects/resolve-project";
 import { insertTaskAggregate } from "../../tasks/repositories/sqlite-task.repository";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
@@ -33,9 +33,9 @@ function projectOfTemplate(recurrence: Recurrence): string | undefined {
 }
 
 /** A regra. Os artefatos que o template aponta ja precisam estar gravados. */
-export async function insertRecurrenceAggregate(tx: Tx, recurrence: Recurrence, scope?: ProjectScope): Promise<void> {
-  // O projeto que o modelo escolheu vale antes das regras do pedido (`scope`); sem escolha, valem elas e depois `diario`.
-  const projectId = await resolveProjectId(tx, { ...scope, userId: recurrence.userId, projectId: projectOfTemplate(recurrence) });
+export async function insertRecurrenceAggregate(tx: Tx, recurrence: Recurrence): Promise<void> {
+  // O projeto que o modelo escolheu vale; sem escolha, o `diario`.
+  const projectId = await resolveProjectId(tx, { userId: recurrence.userId, projectId: projectOfTemplate(recurrence) });
   await tx.execute(recurrences.insert({ ...recurrenceColumnsOf(recurrence), projectId }));
 }
 

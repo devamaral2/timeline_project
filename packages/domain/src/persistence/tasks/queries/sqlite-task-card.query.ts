@@ -1,4 +1,4 @@
-import { MAX_TASK_BLOCK_DAYS, OFF_AGENDA_KINDS, OFF_TASK_LIST_KINDS, type Recurrence } from "../../..";
+import { MAX_TASK_BLOCK_DAYS, type Recurrence } from "../../..";
 import type {
   AgendaPage,
   AgendaQueryParams,
@@ -7,7 +7,6 @@ import type {
   TrackedQueryParams,
 } from "../../../ports";
 import { recurrences as recurrencesTable, tasks as tasksTable } from "../../database/tables";
-import { sqlList } from "../../database/schema/sets";
 import { c, rowDecoder, sql, type SqlFragment } from "@repo/sqlite";
 import { ARTIFACT_TYPES } from "../../../sets";
 import { mapRecurrenceRow } from "../../recurrences/mappers/recurrence-row.mapper";
@@ -42,13 +41,11 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
   constructor(private readonly db: Db) {}
 
   async agenda(params: AgendaQueryParams): Promise<AgendaPage> {
-    // As mesmas condicoes do indice parcial `tasks_agenda_idx`, com os mesmos literais: com `?` no lugar da lista de
-    // tipos o SQLite nao prova que o indice serve.
+    // As mesmas condicoes do indice parcial `tasks_agenda_idx`.
     const conditions: SqlFragment[] = [
       sql`e.user_id = ${params.userId}`,
       sql`e.started_at IS NOT NULL`,
       sql`NOT e.long_running`,
-      sql`e.kind NOT IN (${sqlList(OFF_AGENDA_KINDS)})`,
       sql`e.deleted_at IS NULL`,
     ];
     if (params.to) conditions.push(sql`e.started_at <= ${params.to}`);
@@ -57,7 +54,6 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
       conditions.push(sql`e.started_at >= ${new Date(params.from.getTime() - MAX_TASK_BLOCK_DAYS * DAY_MS)}`);
       conditions.push(sql`coalesce(e.estimated_finish_at, e.finished_at, e.started_at) >= ${params.from}`);
     }
-    if (params.actor) conditions.push(sql`e.actor = ${params.actor}`);
     if (params.kind) conditions.push(sql`e.kind = ${params.kind}`);
     if (params.tag) conditions.push(hasTag(params.userId, params.tag));
     if (params.projectId) conditions.push(sql`e.project_id = ${params.projectId}`);
@@ -87,12 +83,10 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
   }
 
   async tracked(params: TrackedQueryParams): Promise<TaskCard[]> {
-    // As mesmas condicoes do indice parcial `tasks_tracked_idx`; a execucao agendada sai por cima delas.
+    // As mesmas condicoes do indice parcial `tasks_tracked_idx`.
     const conditions: SqlFragment[] = [
       sql`e.user_id = ${params.userId}`,
       sql`e.status IS NOT NULL`,
-      sql`e.kind <> 'step'`,
-      sql`e.kind NOT IN (${sqlList(OFF_TASK_LIST_KINDS)})`,
       sql`e.deleted_at IS NULL`,
       // Uma serie aparece uma vez so: pela proxima ocorrencia em aberto. A ocorrencia que alguem
       // editou (concluir e editar) ja nao acompanha a serie e aparece por si.
@@ -104,7 +98,6 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
         LIMIT 1
       ))`,
     ];
-    if (params.actor) conditions.push(sql`e.actor = ${params.actor}`);
     if (params.status?.length) conditions.push(sql`e.status IN ${sql.in(params.status)}`);
     if (params.priority?.length) conditions.push(sql`e.priority IN ${sql.in(params.priority)}`);
     if (params.tag) conditions.push(hasTag(params.userId, params.tag));
@@ -127,8 +120,8 @@ export class SqliteTaskCardQuery implements TaskCardQuery {
   }
 
   async ofProject(userId: string, projectId: string, limit: number): Promise<{ items: TaskCard[]; total: number }> {
-    const where = sql`e.user_id = ${userId} AND e.project_id = ${projectId} AND e.kind <> 'step' AND e.deleted_at IS NULL
-      AND e.kind NOT IN (${sqlList(OFF_TASK_LIST_KINDS)}) AND (e.recurrence_id IS NULL OR e.recurrence_detached OR e.id = (
+    const where = sql`e.user_id = ${userId} AND e.project_id = ${projectId} AND e.deleted_at IS NULL
+      AND (e.recurrence_id IS NULL OR e.recurrence_detached OR e.id = (
         SELECT o.id FROM tasks o
         WHERE o.recurrence_id = e.recurrence_id AND NOT o.recurrence_detached AND o.deleted_at IS NULL
         ORDER BY

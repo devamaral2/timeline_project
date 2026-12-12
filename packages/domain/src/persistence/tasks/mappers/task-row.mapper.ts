@@ -16,10 +16,8 @@ export function mapTaskRow(row: TaskRow, parts: TaskRowParts = {}): Task {
   return Task.rehydrate({
     id: row.id,
     userId: row.userId,
-    actor: row.actor,
     kind: row.kind,
     status: row.status ?? undefined,
-    situation: row.situation ?? undefined,
     priority: row.priority,
     name: row.name,
     description: row.description,

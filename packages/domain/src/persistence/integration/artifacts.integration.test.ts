@@ -18,7 +18,6 @@ import {
   GLOBAL_WORKOUT_ID,
   OTHER_USER,
   USER,
-  agentTask,
   at,
   countRows,
   foodArtifact,
@@ -310,8 +309,6 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       await saved(Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") }));
 
       expect(await countRows(ctx.db, "tasks")).toBe(0);
-      expect(await countRows(ctx.db, "task_entries")).toBe(0);
-      expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
     test("alimento com os nutrientes ja informados nao abre pedido nem job", async () => {
@@ -319,7 +316,6 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       await saved(Artifact.create({ type: "food", name: "Global pendente", data: pendingFoodData("sem dono") }));
 
       expect(await countRows(ctx.db, "tasks")).toBe(0);
-      expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
     test("o alimento pendente que nasce com uma tarefa tambem nao abre pedido nem job no app.db", async () => {
@@ -328,8 +324,7 @@ describe("SqliteArtifactRepository (SQLite)", () => {
 
       await tasks.save(meal, { created: [food] });
 
-      expect(await countRows(ctx.db, "tasks", "actor = 'agent'")).toBe(0);
-      expect(await countRows(ctx.db, "jobs")).toBe(0);
+      expect(await countRows(ctx.db, "tasks")).toBe(1);
     });
 
     test("listPendingFoods devolve so os alimentos vivos de usuario ainda pendentes, ate a carencia, em ordem de id e por pagina", async () => {
@@ -422,9 +417,7 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       const early = referenceTask(USER, "Cedo", "2026-11-10T08:00:00Z", { artifactLinks: [link(note.id, "creates")] });
       const noStart = trackedTask(USER, "Sem hora", { artifactLinks: [link(note.id)] });
       const removed = referenceTask(USER, "Apagado", "2026-11-10T09:00:00Z", { artifactLinks: [link(note.id)] });
-      const request = agentTask(USER, "Pedido", { artifactLinks: [link(note.id, "updates")] });
-      const step = agentTask(USER, "Passo", { kind: "step", status: "completed", artifactLinks: [link(note.id, "updates")] });
-      for (const task of [late, early, noStart, removed, request, step]) await tasks.save(task);
+      for (const task of [late, early, noStart, removed]) await tasks.save(task);
       await tasks.delete(removed.id, USER);
 
       const found = await links.linksOf([note.id, lonely.id, other.id]);
@@ -435,25 +428,14 @@ describe("SqliteArtifactRepository (SQLite)", () => {
           taskId: early.id,
           relation: "creates",
           name: "Cedo",
-          actor: "human",
           kind: "common",
           startedAt: at("2026-11-10T08:00:00Z"),
           estimatedFinishAt: at("2026-11-10T09:00:00Z"),
         },
         {
-          taskId: request.id,
-          relation: "updates",
-          name: "Pedido",
-          actor: "agent",
-          kind: "request",
-          startedAt: at("2026-11-10T12:00:00Z"),
-          estimatedFinishAt: undefined,
-        },
-        {
           taskId: late.id,
           relation: "uses",
           name: "Tarde",
-          actor: "human",
           kind: "common",
           startedAt: at("2026-11-10T18:00:00Z"),
           estimatedFinishAt: at("2026-11-10T19:00:00Z"),
@@ -462,7 +444,6 @@ describe("SqliteArtifactRepository (SQLite)", () => {
           taskId: noStart.id,
           relation: "uses",
           name: "Sem hora",
-          actor: "human",
           kind: "common",
           startedAt: undefined,
           estimatedFinishAt: undefined,

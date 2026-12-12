@@ -255,7 +255,7 @@ export class AgentWorkspace {
   /** So tarefas de pessoa do usuario: os pedidos e os passos do agente nao sao alvo de edicao. */
   private async humanTask(userId: string, id: string): Promise<Task> {
     const task = await this.dependencies.tasks.findById(id);
-    if (!task || task.userId !== userId || task.actor !== "human") throw new TaskNotFoundError(`Task not found: ${id}`);
+    if (!task || task.userId !== userId) throw new TaskNotFoundError(`Task not found: ${id}`);
     return task;
   }
 

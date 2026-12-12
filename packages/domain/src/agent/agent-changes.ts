@@ -671,7 +671,7 @@ export class AgentChangeStager {
   /** So tarefas de pessoa do usuario: os pedidos e os passos do agente nao sao alvo de edicao. */
   private async loadTask(id: string): Promise<Task> {
     const task = await this.dependencies.tasks.findById(id);
-    if (!task || task.userId !== this.input.userId || task.actor !== "human") throw new TaskNotFoundError(`Task not found: ${id}`);
+    if (!task || task.userId !== this.input.userId) throw new TaskNotFoundError(`Task not found: ${id}`);
     return task;
   }
 

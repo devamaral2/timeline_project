@@ -13,7 +13,6 @@ import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-r
 import {
   OTHER_USER,
   USER,
-  agentTask,
   countRows,
   dailyRecurrence,
   dailyRule,
@@ -223,18 +222,6 @@ describe("SqliteRecurrenceRepository", () => {
         parent.id,
       );
       expect(await countRows(ctx.db, "task_task_relation", "relation = 'subtask'")).toBe(3);
-    });
-
-    test("a principal da ocorrencia pode ser uma tarefa de agente", async () => {
-      const recurrence = await saved();
-      const agent = agentTask(USER, "Pedido", { kind: "build_request" });
-      await tasks.save(agent);
-      const occurrence = occurrenceOf(recurrence, DAYS[0]);
-
-      await recurrences.materialize(recurrence.materializedUntil(DAYS[0]), [occurrence], agent.id);
-
-      expect((await tasks.findById(occurrence.id))?.parentId).toBe(agent.id);
-      expect((await tasks.findById(agent.id))?.revision).toBe(1);
     });
 
     test("ao regerar a serie, a ocorrencia apagada leva a aresta e a principal fica sem ela", async () => {

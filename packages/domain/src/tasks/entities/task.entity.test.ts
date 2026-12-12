@@ -16,7 +16,7 @@ const updatedAt = new Date("2026-08-30T10:00:00.000Z");
 
 function stored(overrides: Partial<TaskRehydrateProps> = {}): TaskRehydrateProps {
   return {
-    id: "task-1", userId: "user-1", actor: "human", kind: "common", name: "Planejamento", startedAt, revision: 3,
+    id: "task-1", userId: "user-1", kind: "common", name: "Planejamento", startedAt, revision: 3,
     createdAt, updatedAt, ...overrides,
   };
 }
@@ -33,7 +33,6 @@ describe("Task.create", () => {
     const task = Task.create(props({ tags: [" Trabalho ", "trabalho", ""] }));
 
     expect(task.id).toMatch(/^[0-9A-Z]{26}$/);
-    expect(task.actor).toBe("human");
     expect(task.kind).toBe("common");
     expect(task.priority).toBe("medium");
     expect(task.description).toBe("");
@@ -122,8 +121,8 @@ describe("Task.create", () => {
     });
   });
 
-  describe("kinds and statuses per actor", () => {
-    test("a human task accepts every human kind and status", () => {
+  describe("kinds and statuses", () => {
+    test("accepts every kind and status of a task", () => {
       for (const kind of ["common", "meal", "sleep", "training"] as const) {
         expect(Task.create(props({ kind })).kind).toBe(kind);
       }
@@ -132,42 +131,14 @@ describe("Task.create", () => {
       }
     });
 
-    test("a human task rejects the kinds and statuses of an agent", () => {
-      expect(() => Task.create(props({ kind: "request" }))).toThrow("Invalid kind for a human task: request");
-      expect(() => Task.create(props({ kind: "step", status: "todo" }))).toThrow(TaskValidationError);
-      expect(() => Task.create(props({ status: "queued" }))).toThrow("Invalid status for a human task: queued");
-      expect(() => Task.create(props({ status: "failed" }))).toThrow(TaskValidationError);
-      expect(() => Task.create(props({ kind: "save_content" }))).toThrow(TaskValidationError);
-      expect(() => Task.create(props({ status: "awaiting_transcription" }))).toThrow(TaskValidationError);
-    });
-
-    test("a agent task accepts every agent kind and status, with or without dates", () => {
-      const kinds = ["request", "chat", "search_request", "build_request", "inquiry_request", "review_request", "cron", "step", "save_content", "save_content_with_transcription"] as const;
-      for (const kind of kinds) {
-        expect(Task.create(props({ actor: "agent", kind, status: "queued", startedAt: undefined })).kind).toBe(kind);
-      }
-      for (const status of ["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back"] as const) {
-        expect(Task.create(props({ actor: "agent", kind: "request", status })).status).toBe(status);
-      }
-    });
-
-    test("a agent task always has a status, and only an agent one", () => {
-      expect(() => Task.create(props({ actor: "agent", kind: "request" }))).toThrow(
-        "A agent task always has one of the agent statuses",
-      );
-      expect(() => Task.create(props({ actor: "agent", kind: "request", status: "todo" }))).toThrow(TaskValidationError);
-      expect(() => Task.create(props({ actor: "agent", kind: "request", status: "missed" }))).toThrow(TaskValidationError);
-    });
-
-    test("a agent task rejects the human kinds, including the default one", () => {
-      expect(() => Task.create(props({ actor: "agent", status: "queued" }))).toThrow(
-        "Invalid kind for a agent task: common",
-      );
-      expect(() => Task.create(props({ actor: "agent", kind: "meal", status: "queued" }))).toThrow(TaskValidationError);
-    });
-
-    test("a agent task gets no default notification", () => {
-      expect(Task.create(props({ actor: "agent", kind: "request", status: "queued" })).notifyOffsetsMinutes).toEqual([]);
+    test("rejects the kinds and statuses that belonged to an agent task", () => {
+      const task = (changes: object) => Task.create(props(changes as Partial<TaskCreateProps>));
+      expect(() => task({ kind: "request" })).toThrow("Invalid task kind: request");
+      expect(() => task({ kind: "step", status: "todo" })).toThrow(TaskValidationError);
+      expect(() => task({ status: "queued" })).toThrow("Invalid task status: queued");
+      expect(() => task({ status: "failed" })).toThrow(TaskValidationError);
+      expect(() => task({ kind: "save_content" })).toThrow(TaskValidationError);
+      expect(() => task({ status: "awaiting_transcription" })).toThrow(TaskValidationError);
     });
   });
 
@@ -196,12 +167,6 @@ describe("Task.create", () => {
       const occurrence = { recurrenceId: "rec-1", occurrenceOn: "2026-08-31", detached: false };
 
       expect(() => Task.create(props({ longRunning: true, occurrence }))).toThrow("A long-running task does not repeat");
-    });
-
-    test("only a human task can be long-running", () => {
-      expect(() => Task.create(props({ actor: "agent", kind: "request", status: "queued", longRunning: true }))).toThrow(
-        "Only a human task can be long-running",
-      );
     });
 
     test("has no notifications without a deadline, and accepts them with one", () => {
@@ -329,42 +294,7 @@ describe("Task.rehydrate", () => {
 
   test("still enforces the invariants on what comes from storage", () => {
     expect(() => Task.rehydrate(stored({ startedAt: undefined }))).toThrow("A reference task requires startedAt");
-    expect(() => Task.rehydrate(stored({ actor: "agent", kind: "step" }))).toThrow(TaskValidationError);
-  });
-
-  describe("situation", () => {
-    const agent = (overrides: Partial<TaskRehydrateProps> = {}) =>
-      stored({ actor: "agent", kind: "request", status: "completed", ...overrides });
-
-    test("a finished agent request carries the situation it was stored with", () => {
-      expect(Task.rehydrate(agent({ situation: "bookmarked" })).situation).toBe("bookmarked");
-      expect(Task.rehydrate(agent()).situation).toBeUndefined();
-    });
-
-    test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"] as const)(
-      "accepts a situation when the request is %s",
-      (status) => {
-        expect(Task.rehydrate(agent({ status, situation: "reviewed" })).situation).toBe("reviewed");
-      },
-    );
-
-    test.each([
-      ["a human task", stored({ situation: "reviewed" })],
-      ["a finished human task", stored({ status: "done", situation: "reviewed" })],
-      ["a step", agent({ kind: "step", situation: "to_review" })],
-      ["a scheduled execution", agent({ kind: "cron", situation: "to_review" })],
-      ["an open agent request", agent({ status: "running", situation: "to_review" })],
-      ["a waiting agent request", agent({ status: "waiting", situation: "to_review" })],
-    ])("refuses a situation on %s", (_, input) => {
-      expect(() => Task.rehydrate(input)).toThrow(TaskValidationError);
-    });
-
-    test("a new task can carry a situation under the same rule", () => {
-      expect(Task.create(props({ actor: "agent", kind: "request", status: "failed", situation: "to_review" })).situation).toBe("to_review");
-      expect(() => Task.create(props({ actor: "agent", kind: "request", status: "queued", situation: "to_review" }))).toThrow(
-        TaskValidationError,
-      );
-    });
+    expect(() => Task.rehydrate(stored({ kind: "step" as never }))).toThrow(TaskValidationError);
   });
 
   test("rejects a revision that is not an integer >= 1", () => {
@@ -525,17 +455,11 @@ describe("Task.revise", () => {
     expect(Task.create(props()).revise({ name: "Outro" }).occurrence).toBeUndefined();
   });
 
-  test("a agent task cannot be revised", () => {
-    const request = Task.create(props({ actor: "agent", kind: "request", status: "queued" }));
-
-    expect(() => request.revise({ name: "Outro" })).toThrow("A agent task cannot be edited");
-  });
-
   test("applies the same invariants as a new task", () => {
     const task = Task.create(props());
 
-    expect(() => task.revise({ status: "queued" as never })).toThrow("Invalid status for a human task: queued");
-    expect(() => task.revise({ kind: "step" })).toThrow(TaskValidationError);
+    expect(() => task.revise({ status: "queued" as never })).toThrow("Invalid task status: queued");
+    expect(() => task.revise({ kind: "step" as never })).toThrow(TaskValidationError);
     expect(() => task.revise({ estimatedFinishAt: new Date(startedAt.getTime() - 1) })).toThrow(TaskValidationError);
     expect(() => task.revise({ artifactLinks: [link("a1"), link("a1")] })).toThrow("Duplicate artifact link: a1");
   });
@@ -577,11 +501,8 @@ describe("Task location", () => {
     expect(task.revise({ name: "Outro" }).location).toBe("Casa");
   });
 
-  test("refuses a location longer than 300 characters and one on a agent task", () => {
+  test("refuses a location longer than 300 characters", () => {
     expect(() => Task.create(props({ location: "a".repeat(301) }))).toThrow(TaskValidationError);
-    expect(() => Task.rehydrate(stored({ actor: "agent", kind: "request", status: "running", location: "Casa" }))).toThrow(
-      TaskValidationError,
-    );
   });
 });
 

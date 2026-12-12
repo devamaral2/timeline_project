@@ -52,11 +52,8 @@ describe("logical schema", () => {
     }
   });
 
-  test("so tarefas de pessoa entram: nenhum SELECT de tarefa deixa passar um pedido ao agente", () => {
-    for (const table of logicalTables()) {
-      const text = table.select("u").text;
-      if (/\bFROM tasks\b|JOIN tasks\b/.test(text)) expect(text, table.name).toContain("actor = 'human'");
-    }
+  test("tarefa nao tem mais executor: nenhum SELECT filtra por actor", () => {
+    for (const table of logicalTables()) expect(table.select("u").text, table.name).not.toContain("actor");
   });
 
   test("nenhum SELECT expoe a tabela de entradas, a fila ou o grafo de relacoes cru como coluna", () => {

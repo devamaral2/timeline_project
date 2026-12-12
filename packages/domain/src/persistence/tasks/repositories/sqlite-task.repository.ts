@@ -4,18 +4,13 @@ import {
   TaskOwnershipError,
   TaskRevisionConflictError,
   SUBTASK_RELATION,
-  FINAL_AGENT_STATUSES,
-  KINDS_WITHOUT_SITUATION,
-  reviewFlagsOf,
   type ArtifactLink,
   type ArtifactWrites,
-  type Situation,
 } from "../../..";
 import type { TaskRepository } from "../../../ports";
 import { recurrenceExceptions, tasks, taskTags } from "../../database/tables";
-import { sqlList } from "../../database/schema/sets";
-import { c, jsonMerge, NOW, rowDecoder, sql } from "@repo/sqlite";
-import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
+import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
+import { resolveProjectId } from "../../projects/resolve-project";
 import { inheritTaskProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { occurrenceColumnsOf } from "../../recurrences/mappers/occurrence-columns";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
@@ -49,10 +44,8 @@ export async function insertTaskAggregate(
   tx: Tx,
   task: Task,
   artifacts?: ArtifactWrites,
-  scope?: ProjectScope,
 ): Promise<boolean> {
   const projectId = await resolveProjectId(tx, {
-    ...scope,
     userId: task.userId,
     projectId: task.projectId,
     recurrenceId: task.occurrence?.recurrenceId,
@@ -63,10 +56,8 @@ export async function insertTaskAggregate(
       revision: task.revision,
       userId: task.userId,
       projectId,
-      actor: task.actor,
       kind: task.kind,
       status: task.status ?? null,
-      situation: task.situation ?? null,
       priority: task.priority,
       name: task.name,
       description: task.description,
@@ -87,7 +78,7 @@ export async function insertTaskAggregate(
     RETURNING id`);
 
   if (inserted.rows.length === 0) return false;
-  await writeArtifacts(tx, artifacts, scope);
+  await writeArtifacts(tx, artifacts);
   await insertChildren(tx, task);
   await inheritTaskProject(tx, artifacts?.created ?? []);
   return true;
@@ -146,14 +137,13 @@ export async function updateTaskAggregate(
     WHERE id = ${task.id}
       AND user_id = ${actorUserId}
       AND revision = ${expectedRevision}
-      AND actor = 'human'
       AND deleted_at IS NULL
     RETURNING revision
   `);
 
   if (result.rows.length === 0) {
     const existing = await tx.get<{ userId: string; revision: number }>(sql`
-      SELECT user_id AS "userId", revision FROM tasks WHERE id = ${task.id} AND actor = 'human' AND deleted_at IS NULL`);
+      SELECT user_id AS "userId", revision FROM tasks WHERE id = ${task.id} AND deleted_at IS NULL`);
 
     classifyUpdateFailure(existing, actorUserId, expectedRevision, {
       notFound: () => new TaskNotFoundError(`Task not found: ${task.id}`),
@@ -174,7 +164,7 @@ export async function updateTaskAggregate(
 export async function softDeleteTask(tx: Tx, taskId: string, actorUserId: string): Promise<void> {
   const existing = await tx.get<{ userId: string; recurrenceId: string | null; occurrenceOn: string | null }>(sql`
     SELECT user_id AS "userId", recurrence_id AS "recurrenceId", occurrence_on AS "occurrenceOn"
-    FROM tasks WHERE id = ${taskId} AND actor = 'human' AND deleted_at IS NULL`);
+    FROM tasks WHERE id = ${taskId} AND deleted_at IS NULL`);
 
   if (!existing) {
     throw new TaskNotFoundError(`Task not found: ${taskId}`);
@@ -290,19 +280,6 @@ export class SqliteTaskRepository implements TaskRepository {
     await this.db.transaction(async (tx) => {
       await softDeleteTask(tx, taskId, actorUserId);
     });
-  }
-
-  async setSituation(taskId: string, userId: string, situation: Situation): Promise<boolean> {
-    // Numa conversa de chat a situacao e tambem a escolha dos proximos turnos (Revisada, Guardada ou nenhuma): o controle
-    // do topo e os icones do chat nunca discordam. O mesmo criterio de `acceptsSituation`, no comando: o status pode ter mudado desde a leitura.
-    const updated = await this.db.execute(sql`
-      UPDATE tasks SET situation = ${situation}, revision = revision + 1, updated_at = ${NOW},
-        data = CASE WHEN kind = 'chat' THEN ${jsonMerge(sql.raw("data"), reviewFlagsOf(situation))} ELSE data END
-      WHERE id = ${taskId} AND user_id = ${userId} AND deleted_at IS NULL
-        AND actor = 'agent' AND kind NOT IN (${sqlList(KINDS_WITHOUT_SITUATION)})
-        AND status IN (${sqlList(FINAL_AGENT_STATUSES)})
-      RETURNING id`);
-    return updated.rows.length > 0;
   }
 
   async findById(taskId: string): Promise<Task | null> {

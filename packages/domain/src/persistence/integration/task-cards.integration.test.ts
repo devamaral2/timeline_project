@@ -9,7 +9,6 @@ import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-r
 import {
   OTHER_USER,
   USER,
-  agentTask,
   at,
   dailyRecurrence,
   foodArtifact,
@@ -55,17 +54,6 @@ describe("SqliteTaskCardQuery", () => {
     saved(referenceTask(USER, name, startedAt, props));
   const tracked = (name: string, props: Partial<TaskCreateProps> = {}) => saved(trackedTask(USER, name, props));
 
-  test("a tarefa agendada fica so na lista de tarefas e no projeto; a execucao, em listagem nenhuma", async () => {
-    const scheduled = await saved(agentTask(USER, "Resumo da manha", { kind: "cron", status: "queued" }));
-    await saved(agentTask(USER, "Resumo da manha", { kind: "cron_run", status: "running" }));
-    const projectId = (await cards.cardsOf([scheduled.id]))[0]?.project.id as string;
-
-    expect(idsOf((await cards.agenda({ userId: USER, limit: 50 })).items)).toEqual([]);
-    expect(idsOf(await cards.tracked({ userId: USER }))).toEqual([scheduled.id]);
-    const project = await cards.ofProject(USER, projectId, 10);
-    expect([idsOf(project.items), project.total]).toEqual([[scheduled.id], 1]);
-  });
-
   describe("agenda", () => {
     const agenda = async (params: Partial<AgendaQueryParams> = {}) =>
       idsOf((await cards.agenda({ userId: USER, limit: 50, ...params })).items);
@@ -93,7 +81,7 @@ describe("SqliteTaskCardQuery", () => {
       expect(await agenda()).toHaveLength(6);
     });
 
-    test("deixa de fora tarefas longas, passos, tarefas sem inicio, apagadas e de outro usuario", async () => {
+    test("deixa de fora tarefas longas, tarefas sem inicio, apagadas e de outro usuario", async () => {
       const referenceCard = await reference("De referencia", "2026-11-10T15:00:00Z");
       const trackedWithStart = await tracked("Acompanhado com hora", { startedAt: at("2026-11-10T14:00:00Z") });
       await saved(
@@ -105,9 +93,6 @@ describe("SqliteTaskCardQuery", () => {
           estimatedFinishAt: at("2027-01-10T13:00:00Z"),
         }),
       );
-      await saved(agentTask(USER, "Passo", { kind: "step", status: "completed" }));
-      await saved(agentTask(USER, "Pagina guardada", { kind: "save_content", status: "completed" }));
-      await saved(agentTask(USER, "Video", { kind: "save_content_with_transcription", status: "awaiting_transcription" }));
       await tracked("Sem inicio", { estimatedFinishAt: at("2026-11-10T20:00:00Z") });
       const removed = await reference("Apagado", "2026-11-10T16:00:00Z");
       await tasks.delete(removed.id, USER);
@@ -116,41 +101,17 @@ describe("SqliteTaskCardQuery", () => {
       expect(await agenda({ from, to })).toEqual([referenceCard.id, trackedWithStart.id]);
     });
 
-    test("inclui os pedidos ao agente; sem fim planejado, vale a conclusao real", async () => {
-      const running = await saved(agentTask(USER, "Em andamento", { startedAt: at("2026-11-10T12:00:00Z") }));
-      const finishedInside = await saved(
-        agentTask(USER, "Terminou dentro", {
-          status: "completed",
-          startedAt: at("2026-11-10T02:30:00Z"),
-          finishedAt: at("2026-11-10T03:30:00Z"),
-        }),
-      );
-      await saved(agentTask(USER, "Comecou antes e nao terminou", { startedAt: at("2026-11-10T02:00:00Z") }));
-      await saved(
-        agentTask(USER, "Terminou antes", {
-          status: "failed",
-          startedAt: at("2026-11-10T01:00:00Z"),
-          finishedAt: at("2026-11-10T01:05:00Z"),
-        }),
-      );
-
-      expect(await agenda({ from, to })).toEqual([running.id, finishedInside.id]);
-    });
-
-    test("filtra por executor, tipo e tag", async () => {
+    test("filtra por tipo e tag", async () => {
       const meal = await reference("Almoco", "2026-11-10T15:00:00Z", { kind: "meal", tags: ["saude"] });
       const training = await reference("Treino", "2026-11-10T10:00:00Z", { kind: "training", tags: ["saude", "rua"] });
       const routine = await reference("Reuniao", "2026-11-10T13:00:00Z", { tags: ["trabalho"] });
-      const request = await saved(agentTask(USER, "Pedido", { kind: "search_request", startedAt: at("2026-11-10T12:00:00Z") }));
       // A mesma tag, de outro usuario, e outra tag.
       await saved(referenceTask(OTHER_USER, "Do outro", "2026-11-10T15:00:00Z", { tags: ["saude"] }));
 
-      expect(await agenda({ actor: "human" })).toEqual([meal.id, routine.id, training.id]);
-      expect(await agenda({ actor: "agent" })).toEqual([request.id]);
+      expect(await agenda()).toEqual([meal.id, routine.id, training.id]);
       expect(await agenda({ kind: "meal" })).toEqual([meal.id]);
-      expect(await agenda({ kind: "search_request" })).toEqual([request.id]);
       expect(await agenda({ tag: "saude" })).toEqual([meal.id, training.id]);
-      expect(await agenda({ tag: "saude", kind: "training", actor: "human", from, to })).toEqual([training.id]);
+      expect(await agenda({ tag: "saude", kind: "training", from, to })).toEqual([training.id]);
       expect(await agenda({ tag: "inexistente" })).toEqual([]);
     });
 
@@ -194,7 +155,6 @@ describe("SqliteTaskCardQuery", () => {
         priority: "urgent",
         tags: ["casa"],
       });
-      const request = await saved(agentTask(USER, "Pedido ao agente", { startedAt: at("2026-11-11T00:00:00Z") }));
       const deadline = await tracked("Meta 100% do relatorio", {
         status: "doing",
         estimatedFinishAt: at("2026-11-12T00:00:00Z"),
@@ -210,37 +170,27 @@ describe("SqliteTaskCardQuery", () => {
         }),
       );
       const undated = await tracked("Sem data", { status: "done" });
-      return { timed, request, deadline, long, undated };
+      return { timed, deadline, long, undated };
     }
 
-    test("traz so tarefas com status, com as longas e os pedidos, pela data e com os sem data no fim", async () => {
-      const { timed, request, deadline, long, undated } = await seed();
+    test("traz so tarefas com status, com as longas, pela data e com os sem data no fim", async () => {
+      const { timed, deadline, long, undated } = await seed();
       await reference("De referencia", "2026-11-10T15:00:00Z");
-      await saved(agentTask(USER, "Passo", { kind: "step", status: "completed" }));
-      const page = await saved(agentTask(USER, "Pagina guardada", { kind: "save_content", status: "completed" }));
-      const video = await saved(
-        agentTask(USER, "Video", { kind: "save_content_with_transcription", status: "awaiting_transcription" }),
-      );
       const removed = await tracked("Apagado");
       await tasks.delete(removed.id, USER);
       await saved(trackedTask(OTHER_USER, "Do outro"));
 
-      expect((await list()).sort()).toEqual(
-        [timed.id, request.id, deadline.id, long.id, undated.id, page.id, video.id].sort(),
-      );
+      expect((await list()).sort()).toEqual([timed.id, deadline.id, long.id, undated.id].sort());
     });
 
-    test("filtra por status, prioridade, tag e executor", async () => {
-      const { timed, request, deadline, long, undated } = await seed();
+    test("filtra por status, prioridade e tag", async () => {
+      const { timed, deadline, long, undated } = await seed();
 
       expect(await list({ status: ["doing", "done"] })).toEqual([deadline.id, undated.id]);
-      expect(await list({ status: ["running"] })).toEqual([request.id]);
       expect(await list({ priority: ["urgent", "high"] })).toEqual([timed.id, long.id]);
       expect(await list({ tag: "casa" })).toEqual([timed.id, deadline.id]);
-      expect(await list({ actor: "agent" })).toEqual([request.id]);
-      expect(await list({ actor: "human" })).toEqual([timed.id, deadline.id, long.id, undated.id]);
       // Listas vazias de status e prioridade nao filtram.
-      expect(await list({ status: [], priority: [] })).toHaveLength(5);
+      expect(await list({ status: [], priority: [] })).toHaveLength(4);
     });
 
     test("busca no nome sem diferenciar maiusculas e sem tratar % e _ como curingas", async () => {
@@ -255,22 +205,19 @@ describe("SqliteTaskCardQuery", () => {
     });
 
     test("a janela vale sobre o inicio ou, sem ele, sobre o prazo; sem as duas datas a tarefa fica de fora", async () => {
-      const { timed, request, deadline, long } = await seed();
+      const { timed, deadline, long } = await seed();
 
-      expect(await list({ from: at("2026-11-11T00:00:00Z") })).toEqual([request.id, deadline.id, long.id]);
-      expect(await list({ to: at("2026-11-11T00:00:00Z") })).toEqual([timed.id, request.id]);
-      expect(await list({ from: at("2026-11-10T12:00:00Z"), to: at("2026-11-12T00:00:00Z") })).toEqual([
-        request.id,
-        deadline.id,
-      ]);
+      expect(await list({ from: at("2026-11-11T00:00:00Z") })).toEqual([deadline.id, long.id]);
+      expect(await list({ to: at("2026-11-11T00:00:00Z") })).toEqual([timed.id]);
+      expect(await list({ from: at("2026-11-10T12:00:00Z"), to: at("2026-11-12T00:00:00Z") })).toEqual([deadline.id]);
     });
 
     test("separa as tarefas longas e respeita o limite", async () => {
-      const { timed, request, deadline, long, undated } = await seed();
+      const { timed, deadline, long, undated } = await seed();
 
       expect(await list({ longRunning: true })).toEqual([long.id]);
-      expect(await list({ longRunning: false })).toEqual([timed.id, request.id, deadline.id, undated.id]);
-      expect(await list({ limit: 2 })).toEqual([timed.id, request.id]);
+      expect(await list({ longRunning: false })).toEqual([timed.id, deadline.id, undated.id]);
+      expect(await list({ limit: 2 })).toEqual([timed.id, deadline.id]);
     });
 
     test("uma serie aparece uma vez so, pela proxima ocorrencia em aberto", async () => {

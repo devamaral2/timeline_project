@@ -6,7 +6,7 @@ import { insertProject } from "../projects/insert-project";
 import { SqliteProjectQuery } from "../projects/sqlite-project.query";
 import { SqliteTaskCardQuery } from "../tasks/queries/sqlite-task-card.query";
 import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { OTHER_USER, USER, agentTask, countRows, selectRows, textArtifact, trackedTask } from "../../testing/fixtures";
+import { OTHER_USER, USER, countRows, selectRows, textArtifact, trackedTask } from "../../testing/fixtures";
 import { createSqliteTestContext, type SqliteTestContext } from "../../testing/sqlite-test-context";
 
 /**
@@ -66,13 +66,11 @@ describe("as mudancas do agente em app.db", () => {
       expect((await tasks.findById(original.id))?.revision).toBe(first.task.revision);
     });
 
-    test("recusa a tarefa de outro usuario, a que nao existe e a de agente, sem gravar", async () => {
+    test("recusa a tarefa de outro usuario e a que nao existe, sem gravar", async () => {
       const theirs = await tasks.save(trackedTask(OTHER_USER, "Alheia"));
-      const request = await tasks.save(agentTask(USER, "Um pedido"));
 
       await expect(workspace.updateTask({ userId: USER, id: theirs.id, name: "Minha" })).rejects.toThrow(/not found/i);
       await expect(workspace.updateTask({ userId: USER, id: "nao-existe", name: "x" })).rejects.toThrow(/not found/i);
-      await expect(workspace.updateTask({ userId: USER, id: request.id, name: "x" })).rejects.toThrow(/not found/i);
       expect((await tasks.findById(theirs.id))?.name).toBe("Alheia");
     });
 
@@ -211,7 +209,7 @@ describe("as mudancas do agente em app.db", () => {
   describe("applyChanges", () => {
     const apply = (call: string, changes: Parameters<AgentWorkspace["applyChanges"]>[0] extends infer T ? Omit<T, "userId" | "runId" | "writeKey"> : never, userId = USER) =>
       workspace.applyChanges({ userId, runId: "run-1", writeKey: (slot) => `${call}:${slot}`, ...changes });
-    const humanTasks = (where = "1") => countRows(ctx.db, "tasks", `actor = 'human' AND ${where}`);
+    const humanTasks = (where = "1") => countRows(ctx.db, "tasks", where);
 
     test("a refeicao nasce com o alimento ligado, no mesmo lote, os dois com a execucao e uma chave por posicao", async () => {
       const result = await apply("call-1", {
@@ -219,7 +217,7 @@ describe("as mudancas do agente em app.db", () => {
       });
 
       const [task] = await selectRows<{ id: string; name: string; kind: string; created_by_run_id: string; idempotency_key: string }>(
-        ctx.db, "SELECT id, name, kind, created_by_run_id, idempotency_key FROM tasks WHERE actor = 'human'");
+        ctx.db, "SELECT id, name, kind, created_by_run_id, idempotency_key FROM tasks");
       const [food] = await selectRows<{ id: string; name: string; type: string; created_by_run_id: string; idempotency_key: string; data: string }>(
         ctx.db, "SELECT id, name, type, created_by_run_id, idempotency_key, data FROM artifacts WHERE created_by_run_id = 'run-1'");
       expect(task).toMatchObject({ name: "Prato feito", kind: "meal", created_by_run_id: "run-1", idempotency_key: "call-1:0" });
@@ -346,7 +344,6 @@ describe("as mudancas do agente em app.db", () => {
       expect(await countRows(ctx.db, "tasks")).toBe(1);
       expect(await countRows(ctx.db, "artifacts", "created_by_run_id IS NOT NULL")).toBe(0);
       expect(await countRows(ctx.db, "task_artifact_relation")).toBe(0);
-      expect(await countRows(ctx.db, "jobs")).toBe(0);
       expect(await tasks.findById(mine.id)).toMatchObject({ status: "todo", revision: mine.revision });
 
       // Sem a falha, a mesma chamada grava tudo: as chaves nao ficaram presas a uma gravacao que nao houve.
@@ -359,8 +356,6 @@ describe("as mudancas do agente em app.db", () => {
         taskEdits: [{ id: mine.id, status: "done" }],
       });
       expect(await humanTasks("created_by_run_id = 'run-1'")).toBe(1);
-      // A refeicao nao abre job nem pedido no app.db: a execucao food-generation nasce no agents.db (S14b).
-      expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
     test("uma recusa ao preparar o lote (o projeto de outro usuario) derruba tudo antes de gravar", async () => {

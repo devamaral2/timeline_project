@@ -50,13 +50,11 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     const id = (overrides.id as string | undefined) ?? ulid();
     const userId = (overrides.user_id as string | undefined) ?? "user-1";
     await insert("tasks", {
-      id, user_id: userId, project_id: await personalProject(userId), actor: "human", kind: "common", name: "Tarefa", ...overrides,
+      id, user_id: userId, project_id: await personalProject(userId), kind: "common", name: "Tarefa", ...overrides,
     });
     return id;
   }
 
-  const agentTask = (overrides: Row = {}) =>
-    task({ actor: "agent", kind: "request", status: "queued", name: "Pedido", ...overrides });
 
   async function artifact(overrides: Row = {}): Promise<string> {
     const id = (overrides.id as string | undefined) ?? ulid();
@@ -80,7 +78,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
   const count = async (table: string) => (await rowsOf(`SELECT count(*) AS n FROM ${table}`))[0]?.n as number;
 
-  test("a migration cria exatamente as 21 tabelas", async () => {
+  test("a migration cria exatamente as 15 tabelas", async () => {
     const rows = await rowsOf(
       "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migrations' ORDER BY name",
     );
@@ -89,12 +87,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "artifact_artifact_relation",
       "artifact_tags",
       "artifacts",
-      "deploy_log_chunks",
-      "deploy_runs",
-      "deploy_step_logs",
       "idempotency_keys",
-      "jobs",
-      "local_chats",
       "project_colors",
       "project_glyph_categories",
       "project_glyphs",
@@ -103,7 +96,6 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       "recurrences",
       "tags",
       "task_artifact_relation",
-      "task_entries",
       "task_tags",
       "task_task_relation",
       "tasks",
@@ -150,13 +142,13 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
     test("a tarefa e a serie exigem projeto, e um projeto com tarefa nao se apaga", async () => {
       await expect(
-        insert("tasks", { id: ulid(), user_id: "user-1", actor: "human", kind: "common", name: "Sem projeto" }),
+        insert("tasks", { id: ulid(), user_id: "user-1", kind: "common", name: "Sem projeto" }),
       ).rejects.toThrow(/NOT NULL constraint failed: tasks.project_id/);
       await expect(
         insert("recurrences", { id: ulid(), user_id: "user-1", freq: "daily", time_of_day: "18:00", starts_on: "2026-11-01", template: "{}" }),
       ).rejects.toThrow(/NOT NULL constraint failed: recurrences.project_id/);
       await expect(
-        insert("tasks", { id: ulid(), user_id: "user-1", project_id: ulid(), actor: "human", kind: "common", name: "Projeto que nao existe" }),
+        insert("tasks", { id: ulid(), user_id: "user-1", project_id: ulid(), kind: "common", name: "Projeto que nao existe" }),
       ).rejects.toThrow(/FOREIGN KEY constraint failed/);
 
       await task();
@@ -165,94 +157,40 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     });
   });
 
-  describe("tasks: tipo e status conforme o executor", () => {
-    test("pessoa aceita os tipos de pessoa e recusa tipo de agente", async () => {
+  describe("tasks: tipo e status so de pessoa", () => {
+    test("aceita os tipos de pessoa e recusa qualquer tipo de agente", async () => {
       for (const kind of ["common", "meal", "sleep", "training"]) await task({ kind });
 
-      await expect(task({ kind: "request" })).rejects.toThrow(/tasks_kind_matches_actor/);
-      await expect(task({ kind: "chat" })).rejects.toThrow(/tasks_kind_matches_actor/);
-      await expect(task({ kind: "step" })).rejects.toThrow(/tasks_kind_matches_actor/);
-      await expect(task({ kind: "save_content" })).rejects.toThrow(/tasks_kind_matches_actor/);
-    });
-
-    test("agente aceita os tipos de agente e recusa tipo de pessoa", async () => {
-      for (const kind of [
-        "request",
-        "chat",
-        "search_request",
-        "build_request",
-        "inquiry_request",
-        "review_request",
-        "cron",
-        "cron_run",
-        "deploy",
-        "step",
-        "save_content",
-        "save_content_with_transcription",
-      ]) {
-        await agentTask({ kind });
+      for (const kind of ["request", "chat", "step", "save_content", "save_content_with_transcription", "cron", "cron_run", "deploy"]) {
+        await expect(task({ kind }), kind).rejects.toThrow(/tasks_kind_valid/);
       }
-
-      await expect(agentTask({ kind: "meal" })).rejects.toThrow(/tasks_kind_matches_actor/);
     });
 
-    test("tarefa de pessoa pode nao ter status: e a tarefa de referencia", async () => {
+    test("tarefa pode nao ter status: e a tarefa de referencia", async () => {
       const id = await task({ status: null });
 
       const rows = await rowsOf("SELECT status, priority, revision FROM tasks WHERE id = $1", [id]);
       expect(rows[0]).toEqual({ status: null, priority: "medium", revision: 1 });
     });
 
-    test("tarefa de agente sempre tem status", async () => {
-      await expect(agentTask({ status: null })).rejects.toThrow(/tasks_status_matches_actor/);
+    test("so os status de pessoa", async () => {
+      for (const status of ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]) await task({ status });
+
+      for (const status of ["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back", "scheduled"]) {
+        await expect(task({ status }), status).rejects.toThrow(/tasks_status_valid/);
+      }
     });
 
-    test("cada executor so aceita os seus status, e os dois conjuntos nao tem valor em comum", async () => {
-      const humanStatuses = ["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"];
-      const agentStatuses = ["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back"];
-      expect(agentStatuses.filter((status) => humanStatuses.includes(status))).toEqual([]);
+    test("nao ha mais coluna de executor nem de situacao", async () => {
+      const columns = (await rowsOf("SELECT name FROM pragma_table_info('tasks')")).map((row) => row.name);
 
-      for (const status of humanStatuses) await task({ status });
-      for (const status of agentStatuses) await agentTask({ status });
-
-      for (const status of agentStatuses) await expect(task({ status }), status).rejects.toThrow(/tasks_status_matches_actor/);
-      for (const status of ["done", "cancel", "scheduled"]) {
-        await expect(agentTask({ status }), status).rejects.toThrow(/tasks_status_matches_actor/);
-      }
-      await expect(task({ status: "scheduled" })).rejects.toThrow(/tasks_status_matches_actor/);
-      await expect(agentTask({ status: "todo" })).rejects.toThrow(/tasks_status_matches_actor/);
-      await expect(agentTask({ status: "missed" })).rejects.toThrow(/tasks_status_matches_actor/);
+      expect(columns).not.toContain("actor");
+      expect(columns).not.toContain("situation");
+      await expect(task({ actor: "human" })).rejects.toThrow(/no column named actor/);
+      await expect(task({ situation: "reviewed" })).rejects.toThrow(/no column named situation/);
     });
 
-    test("a situacao so vale no pedido de agente que terminou, e e opcional", async () => {
-      for (const status of ["completed", "interrupted", "failed", "cancelled", "rolled_back"]) {
-        for (const situation of ["to_review", "reviewed", "bookmarked"]) await agentTask({ status, situation });
-        await agentTask({ status, situation: null });
-      }
-      await agentTask({ kind: "build_request", status: "completed", situation: "reviewed" });
-
-      for (const status of ["preparing", "queued", "starting", "running", "waiting"]) {
-        await expect(agentTask({ status, situation: "to_review" }), status).rejects.toThrow(/tasks_situation_shape/);
-      }
-      await expect(agentTask({ kind: "step", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
-      await expect(agentTask({ kind: "cron", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
-      await expect(agentTask({ kind: "cron_run", status: "completed", situation: "to_review" })).rejects.toThrow(/tasks_situation_shape/);
-      for (const kind of ["save_content", "save_content_with_transcription", "deploy"]) {
-        for (const status of ["completed", "failed", "cancelled"]) {
-          await agentTask({ kind, status });
-          await expect(agentTask({ kind, status, situation: "to_review" }), `${kind} ${status}`).rejects.toThrow(/tasks_situation_shape/);
-        }
-      }
-      await expect(task({ status: "done", situation: "reviewed" })).rejects.toThrow(/tasks_situation_shape/);
-      await expect(task({ status: null, situation: "reviewed" })).rejects.toThrow(/tasks_situation_shape/);
-    });
-
-    test("a situacao fora do conjunto e recusada", async () => {
-      await expect(agentTask({ status: "completed", situation: "archived" })).rejects.toThrow(/tasks_situation_valid/);
-    });
-
-    test("executor e prioridade fora do conjunto sao recusados", async () => {
-      await expect(task({ actor: "bot" })).rejects.toThrow(/tasks_actor_valid/);
+    test("prioridade fora do conjunto e recusada", async () => {
       await expect(task({ priority: "normal" })).rejects.toThrow(/tasks_priority_valid/);
     });
   });
@@ -302,10 +240,9 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       await long();
     });
 
-    test("e sempre de pessoa, com status, sem serie e nunca perdido", async () => {
+    test("e sempre com status, sem serie e nunca perdido", async () => {
       const series = await recurrence();
 
-      await expect(agentTask({ long_running: true })).rejects.toThrow(/tasks_long_running_shape/);
       await expect(long({ status: null })).rejects.toThrow(/tasks_long_running_shape/);
       await expect(long({ status: "missed" })).rejects.toThrow(/tasks_long_running_shape/);
       await expect(long({ recurrence_id: series, occurrence_on: "2026-11-14" })).rejects.toThrow(
@@ -345,54 +282,6 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
 
       const rows = await rowsOf("SELECT recurrence_id, occurrence_on FROM tasks WHERE id = $1", [id]);
       expect(rows[0]).toEqual({ recurrence_id: null, occurrence_on: "2026-11-14" });
-    });
-  });
-
-  describe("task_entries", () => {
-    const entry = (taskId: string, overrides: Row) =>
-      insert("task_entries", { id: ulid(), task_id: taskId, user_id: "user-1", ...overrides });
-
-    test("aceita os cinco tipos", async () => {
-      const request = await agentTask();
-
-      await entry(request, { kind: "message", role: "user", content: "marca o treino" });
-      await entry(request, { kind: "thought", content: "vou procurar o treino" });
-      await entry(request, { kind: "trace", data: { ms: 420, code: "dispatch" } });
-      await entry(request, { kind: "result", data: { taskId: "x" } });
-      await entry(request, { kind: "input", content: "retrato da tarefa" });
-
-      expect(await count("task_entries")).toBe(5);
-    });
-
-    test("role existe so em mensagem, e so user ou agent", async () => {
-      const request = await agentTask();
-
-      await expect(entry(request, { kind: "message", content: "sem role" })).rejects.toThrow(
-        /task_entries_role_only_in_message/,
-      );
-      await expect(entry(request, { kind: "thought", role: "agent", content: "x" })).rejects.toThrow(
-        /task_entries_role_only_in_message/,
-      );
-      await expect(entry(request, { kind: "message", role: "assistant", content: "x" })).rejects.toThrow(
-        /task_entries_role_valid/,
-      );
-    });
-
-    test("trace nao guarda texto", async () => {
-      const request = await agentTask();
-
-      await expect(entry(request, { kind: "trace", content: "texto do usuario" })).rejects.toThrow(
-        /task_entries_trace_without_text/,
-      );
-    });
-
-    test("apagar fisicamente a tarefa leva as entradas", async () => {
-      const request = await agentTask();
-      await entry(request, { kind: "message", role: "user", content: "oi" });
-
-      await run("DELETE FROM tasks WHERE id = $1", [request]);
-
-      expect(await count("task_entries")).toBe(0);
     });
   });
 
@@ -473,7 +362,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     });
 
     test("cada continuacao tem um so primeiro pedido", async () => {
-      const [first, other, followUp] = [await agentTask(), await agentTask(), await agentTask()];
+      const [first, other, followUp] = [await task(), await task(), await task()];
       await relate(first, followUp, "follow_up");
 
       await expect(relate(other, followUp, "follow_up")).rejects.toThrow(/UNIQUE constraint failed: task_task_relation.to_task_id/);
@@ -504,7 +393,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     });
 
     test("a posicao e unica na tarefa, mas a relacao de um passo nao tem posicao", async () => {
-      const [meal, step] = [await task({ kind: "meal" }), await agentTask({ kind: "step" })];
+      const [meal, step] = [await task({ kind: "meal" }), await task()];
       const [a, b, c] = [await artifact(), await artifact(), await artifact()];
       await link(meal, a, { position: 0 });
       await link(step, a, { relation: "updates" });
@@ -577,56 +466,22 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     });
   });
 
-  describe("jobs", () => {
-    const job = (overrides: Row = {}) =>
-      insert("jobs", { id: ulid(), kind: "step", user_id: "user-1", actor_id: "user-1", payload: "{}", ...overrides });
-
-    test("a chave de deduplicacao e unica por usuario e tipo; sem chave nada colide", async () => {
-      await job({ dedupe_key: "m1" });
-      await job({ dedupe_key: "m1", kind: "voice" });
-      await job();
-      await job();
-
-      await expect(job({ dedupe_key: "m1" })).rejects.toThrow(/UNIQUE constraint failed: jobs.user_id, jobs.kind, jobs.dedupe_key/);
-    });
-
-    test("o status e do conjunto e nasce na fila", async () => {
-      await job();
-
-      expect((await rowsOf("SELECT status, attempts FROM jobs"))[0]).toEqual({
-        status: "queued",
-        attempts: 0,
-      });
-      await expect(job({ status: "done" })).rejects.toThrow(/jobs_status_valid/);
-    });
-
-    test("apagar fisicamente o passo leva o job dele", async () => {
-      const step = await agentTask({ kind: "step" });
-      await job({ task_id: step });
-
-      await run("DELETE FROM tasks WHERE id = $1", [step]);
-
-      expect(await count("jobs")).toBe(0);
-    });
-  });
-
   // O SQLite so usa um indice parcial quando o filtro da consulta implica o do indice, e com `?` no lugar de uma
   // lista de tipos nao prova isso. `EXPLAIN QUERY PLAN` mostra se a consulta de cada tela casa com o indice feito
   // para ela. O SQL abaixo e o dos repositorios portados (a agenda e a lista de tarefas, de `SqliteTaskCardQuery`;
-  // os artefatos, de `SqliteArtifactRepository`; a fila, do `jobs` que fica ate a S33), com os mesmos literais.
+  // os artefatos, de `SqliteArtifactRepository`; a fila saiu na S33), com os mesmos literais.
   describe("a consulta de cada tela usa o indice feito para ela", () => {
     async function planOf(query: string, params: unknown[] = []): Promise<string> {
       const rows = await rowsOf(`EXPLAIN QUERY PLAN ${query}`, params);
       return rows.map((row) => String(row.detail)).join("\n");
     }
 
-    const OFF_AGENDA = "'step', 'save_content', 'save_content_with_transcription', 'deploy', 'cron', 'cron_run'";
     const DAY = "2026-11-14T03:00:00.000Z";
 
     test("janela da agenda", async () => {
       const plan = await planOf(
         `SELECT e.id, e.started_at FROM tasks e
-         WHERE e.user_id = $1 AND e.started_at IS NOT NULL AND NOT e.long_running AND e.kind NOT IN (${OFF_AGENDA})
+         WHERE e.user_id = $1 AND e.started_at IS NOT NULL AND NOT e.long_running
            AND e.deleted_at IS NULL AND e.started_at <= $2 AND e.started_at >= $3
            AND coalesce(e.estimated_finish_at, e.finished_at, e.started_at) >= $4
          ORDER BY e.started_at DESC, e.id DESC LIMIT 51`,
@@ -640,7 +495,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("pagina seguinte da agenda, pelo cursor", async () => {
       const plan = await planOf(
         `SELECT e.id, e.started_at FROM tasks e
-         WHERE e.user_id = $1 AND e.started_at IS NOT NULL AND NOT e.long_running AND e.kind NOT IN (${OFF_AGENDA})
+         WHERE e.user_id = $1 AND e.started_at IS NOT NULL AND NOT e.long_running
            AND e.deleted_at IS NULL AND (e.started_at, e.id) < ($2, $3)
          ORDER BY e.started_at DESC, e.id DESC LIMIT 51`,
         ["user-1", DAY, "01JCZ0000000000000000000AA"],
@@ -649,44 +504,10 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       expect(plan).toContain("USING INDEX tasks_agenda_idx");
     });
 
-    test("sem o filtro de passos a consulta nao casa com o indice da agenda", async () => {
-      const plan = await planOf(
-        `SELECT id FROM tasks
-         WHERE user_id = $1 AND deleted_at IS NULL AND NOT long_running AND started_at BETWEEN $2 AND $3
-         ORDER BY started_at, id`,
-        ["user-1", DAY, "2026-11-21T03:00:00.000Z"],
-      );
-
-      expect(plan).not.toContain("tasks_agenda_idx");
-    });
-
-    test("com os tipos em parametros o SQLite nao prova o indice: por isso a consulta escreve os literais", async () => {
-      const plan = await planOf(
-        `SELECT id FROM tasks
-         WHERE user_id = $1 AND started_at IS NOT NULL AND NOT long_running AND kind NOT IN ($2, $3, $4, $5, $6, $7) AND deleted_at IS NULL
-         ORDER BY started_at DESC, id DESC`,
-        ["user-1", "step", "save_content", "save_content_with_transcription", "deploy", "cron", "cron_run"],
-      );
-
-      expect(plan).not.toContain("tasks_agenda_idx");
-    });
-
-    test("agenda so de pessoa", async () => {
-      const plan = await planOf(
-        `SELECT e.id, e.started_at FROM tasks e
-         WHERE e.user_id = $1 AND e.started_at IS NOT NULL AND NOT e.long_running AND e.kind NOT IN (${OFF_AGENDA})
-           AND e.deleted_at IS NULL AND e.actor = $2
-         ORDER BY e.started_at DESC, e.id DESC LIMIT 51`,
-        ["user-1", "human"],
-      );
-
-      expect(plan).toContain("USING INDEX tasks_agenda_idx");
-    });
-
     test("lista de tarefas por status", async () => {
       const plan = await planOf(
         `SELECT e.id FROM tasks e
-         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.kind <> 'step' AND e.kind <> 'cron_run' AND e.deleted_at IS NULL AND e.status IN ($2, $3)
+         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.deleted_at IS NULL AND e.status IN ($2, $3)
          ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id LIMIT 50`,
         ["user-1", "todo", "doing"],
       );
@@ -697,7 +518,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("lista de tarefas sem filtro de status", async () => {
       const plan = await planOf(
         `SELECT e.id FROM tasks e
-         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.kind <> 'step' AND e.kind <> 'cron_run' AND e.deleted_at IS NULL
+         WHERE e.user_id = $1 AND e.status IS NOT NULL AND e.deleted_at IS NULL
          ORDER BY coalesce(e.started_at, e.estimated_finish_at) NULLS LAST, e.id`,
         ["user-1"],
       );
@@ -705,35 +526,21 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       expect(plan).toContain("USING INDEX tasks_tracked_idx");
     });
 
-    test("lista de pedidos", async () => {
-      const plan = await planOf(
-        `SELECT e.id FROM tasks e
-         WHERE e.user_id = $1 AND e.actor = 'agent' AND e.kind <> 'step' AND e.kind <> 'deploy' AND e.kind NOT IN ('cron', 'cron_run')
-           AND e.deleted_at IS NULL
-         ORDER BY e.id DESC LIMIT 50`,
-        ["user-1"],
-      );
-
-      expect(plan).toContain("USING INDEX tasks_requests_idx");
-    });
-
-    test("todas as tarefas vivas de pessoa", async () => {
-      const plan = await planOf("SELECT id FROM tasks WHERE user_id = $1 AND deleted_at IS NULL AND actor = 'human'", ["user-1"]);
+    test("todas as tarefas vivas", async () => {
+      const plan = await planOf("SELECT id FROM tasks WHERE user_id = $1 AND deleted_at IS NULL ORDER BY id", ["user-1"]);
 
       expect(plan).toContain("USING INDEX tasks_user_live_idx");
     });
 
-    test("entradas de uma tarefa, em ordem e a partir da ultima lida", async () => {
-      const plan = await planOf("SELECT id FROM task_entries WHERE task_id = $1 AND id > $2 ORDER BY id", [
-        "01JCZ0000000000000000000AA",
-        "01JCZ0000000000000000000AB",
-      ]);
+    test("o indice das tarefas de agente saiu junto com elas", async () => {
+      const names = (await rowsOf("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks'")).map((row) => row.name);
 
-      expect(plan).toContain("task_entries_task_idx");
+      expect(names).not.toContain("tasks_requests_idx");
+      expect(names).toEqual(expect.arrayContaining(["tasks_agenda_idx", "tasks_tracked_idx", "tasks_user_live_idx", "tasks_project_idx"]));
     });
 
     test("relacoes para uma tarefa, por tipo", async () => {
-      const plan = await planOf("SELECT from_task_id FROM task_task_relation WHERE to_task_id = $1 AND relation = 'step'", [
+      const plan = await planOf("SELECT from_task_id FROM task_task_relation WHERE to_task_id = $1 AND relation = 'subtask'", [
         "01JCZ0000000000000000000AA",
       ]);
 
@@ -743,7 +550,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     test("em quais tarefas um artefato aparece", async () => {
       const plan = await planOf(
         `SELECT r.artifact_id, e.id FROM task_artifact_relation r JOIN tasks e ON e.id = r.task_id
-         WHERE r.artifact_id IN ($1, $2) AND e.deleted_at IS NULL AND e.kind <> 'step'`,
+         WHERE r.artifact_id IN ($1, $2) AND e.deleted_at IS NULL`,
         ["01JCZ0000000000000000000AA", "01JCZ0000000000000000000AB"],
       );
 
@@ -787,19 +594,6 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
       );
 
       expect(plan).toMatch(/USING INDEX recurrences_(user|pending)_idx/);
-    });
-
-    test("fila: proximo job e lease vencido", async () => {
-      const next = await planOf(
-        `SELECT j.id FROM jobs j
-         WHERE j.status = 'queued' AND j.available_at <= $1 AND j.kind IN ($2)
-         ORDER BY j.available_at, j.id LIMIT 1`,
-        [DAY, "step"],
-      );
-      const expired = await planOf("SELECT id FROM jobs WHERE status = 'running' AND lease_until <= $1", [DAY]);
-
-      expect(next).toContain("USING INDEX jobs_queue_idx");
-      expect(expired).toContain("USING INDEX jobs_lease_idx");
     });
   });
 });

@@ -1,22 +1,20 @@
 import type { ArtifactType } from "../artifacts/artifact.dto";
 import type { ProjectDto } from "../tasks/task.dto";
-import type { AgentTaskStatus, AgentRequestKind, TaskSituation } from "../tasks/task-types";
+import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
 import type { ModelProvider, ModelSelection } from "./model.dto";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
- * entidade (ADR 003); `hermes` entrega a mensagem ao Hermes (ADR 004); `model`
- * conversa com o modelo que o usuario escolheu, que usa a agenda pelo MCP (ADR 0019); `voice`
+ * entidade (ADR 003); `model` conversa com o modelo que o usuario escolheu, que usa a agenda pelo MCP (ADR 0019); `voice`
  * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento; `local` e a conversa com o Claude Code da
  * maquina da pessoa (ADR 0032): a API nao a executa, so a registra pelo relato do desktop.
  */
-export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
+export type RequestRoute = "steps" | "model" | "voice" | "food" | "local";
 
 /**
  * O estado de um pedido lido da API de pedidos (`GET /api/requests*`): as mesmas palavras que web, Android, desktop e MCP
- * leem hoje. A execucao de agente so tem cinco estados; `waiting` e `interrupted` saem da fase dela. Nao inclui os de
- * tarefa (`preparing`, `starting`, `awaiting_transcription`, `rolled_back`).
+ * leem hoje. A execucao de agente so tem cinco estados; `waiting` e `interrupted` saem da fase dela.
  */
 export type RequestStatus = "queued" | "running" | "waiting" | "completed" | "failed" | "cancelled" | "interrupted";
 
@@ -52,7 +50,7 @@ export interface RequestStepDto {
   /** O agente interno que executa o passo. */
   agent: string;
   label: string;
-  status: AgentTaskStatus;
+  status: RequestStatus;
   errorCode?: string;
   /** Linhas da consulta, so no passo de consulta. */
   result?: RequestQueryResult;
@@ -74,8 +72,6 @@ export interface RequestEntityDto {
 export interface TurnResponderDto {
   provider: ModelProvider;
   model?: string;
-  /** O turno foi feito pelo Hermes, que usou esse modelo; ausente nos demais. */
-  hermes?: boolean;
 }
 
 /**
@@ -86,8 +82,8 @@ export interface RequestTurnDto {
   /** O `clientMessageId` da mensagem; as entradas e os passos do turno levam o mesmo id. */
   id: string;
   route: RequestRoute;
-  /** Nasce na rota do turno (`preparing` ou `queued`); o ultimo turno aberto da conversa e o status da tarefa. */
-  status: AgentTaskStatus;
+  /** O ultimo turno aberto da conversa e o status dela. */
+  status: RequestStatus;
   /** A mensagem da pessoa, inteira. */
   text: string;
   createdAt: string;
@@ -114,9 +110,9 @@ export interface RequestTurnDto {
  */
 export interface RequestDto {
   id: string;
-  kind: AgentRequestKind;
+  kind: RequestKind;
   route: RequestRoute;
-  status: AgentTaskStatus;
+  status: RequestStatus;
   title: string;
   /** O projeto do pedido: todo pedido tem um. */
   project: ProjectDto;
@@ -220,16 +216,6 @@ export interface StartEditRequestInput {
   entityId: string;
   /** O provedor, o modelo e o esforco que o campo do detalhe mostra; as mesmas regras de `StartRequestInput.model`. */
   model?: ModelSelection;
-}
-
-/** `POST /api/requests/hermes`. Responde `202` com o pedido. So existe quando o servidor liga o Hermes. */
-export interface StartHermesRequestInput {
-  userId: string;
-  text: string;
-  sessionId?: string;
-  clientMessageId: string;
-  /** O projeto do pedido, como em `StartRequestInput.projectId`. */
-  projectId?: string;
 }
 
 /** `POST /api/requests/voice`. Responde `202 { requestId }`; a tarefa criada aparece em `entities`. */

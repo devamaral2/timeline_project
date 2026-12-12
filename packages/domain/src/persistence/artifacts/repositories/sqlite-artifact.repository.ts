@@ -15,17 +15,17 @@ import type {
 } from "../../../ports";
 import { artifactArtifactRelation, artifacts, artifactTags } from "../../database/tables";
 import { NOW, sql, type SqlFragment } from "@repo/sqlite";
-import { resolveProjectId, type ProjectScope } from "../../projects/resolve-project";
+import { resolveProjectId } from "../../projects/resolve-project";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
 import { upsertTagIds } from "../../shared/upsert-tag-ids";
 import { mapArtifactRow, type ArtifactRow } from "../mappers/artifact-row.mapper";
 import { scheduleFoodGeneration, selectPendingFoods } from "./food-generation";
 
-export async function insertArtifact(tx: Tx, artifact: Artifact, scope?: ProjectScope): Promise<void> {
+export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> {
   // O artefato global nao e de ninguem e nao tem projeto.
   const projectId = artifact.userId
-    ? await resolveProjectId(tx, { ...scope, userId: artifact.userId, projectId: artifact.projectId })
+    ? await resolveProjectId(tx, { userId: artifact.userId, projectId: artifact.projectId })
     : null;
   await tx.execute(
     artifacts.insert({
@@ -140,10 +140,9 @@ export async function updateArtifactAggregate(
 export async function writeArtifacts(
   tx: Tx,
   writes: ArtifactWrites | undefined,
-  scope?: ProjectScope,
 ): Promise<void> {
   for (const artifact of writes?.created ?? []) {
-    await insertArtifact(tx, artifact, scope);
+    await insertArtifact(tx, artifact);
   }
   for (const { artifact, expectedRevision } of writes?.updated ?? []) {
     await updateArtifactAggregate(tx, artifact, artifact.userId ?? "", expectedRevision);

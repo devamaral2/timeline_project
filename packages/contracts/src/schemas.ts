@@ -1,23 +1,16 @@
 import { z } from "zod";
-import { acceptsSituation } from "./tasks/agent-status-groups";
 
 /**
  * Os contratos como esquemas, para os testes de contrato dos clientes. A forma
  * de cada um espelha a interface de mesmo nome; quem valida a entrada da API e
  * o dominio, nao estes esquemas.
  */
-const taskActorSchema = z.enum(["human", "agent"]);
+const taskActorSchema = z.literal("human");
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
-export const agentRequestKindSchema = z.enum([
-  "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "cron_run", "deploy",
-]);
-const taskKindSchema = z.enum([...humanTaskKindSchema.options, ...agentRequestKindSchema.options, "step"]);
+const taskKindSchema = humanTaskKindSchema;
 const humanTaskStatusSchema = z.enum(["todo", "toDefine", "doing", "inHold", "done", "cancel", "missed"]);
-export const agentTaskStatusSchema = z.enum([
-  "preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back",
-]);
 const taskSituationSchema = z.enum(["to_review", "reviewed", "bookmarked"]);
-const taskStatusSchema = z.enum([...humanTaskStatusSchema.options, ...agentTaskStatusSchema.options]);
+const taskStatusSchema = humanTaskStatusSchema;
 const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
 export const artifactTypeSchema = z.enum([
@@ -368,36 +361,15 @@ export const updateScheduledTaskInputSchema = z.union([
 
 const taskCardShape = {
   id: z.string(), actor: taskActorSchema, kind: taskKindSchema, status: taskStatusSchema.optional(), priority: taskPrioritySchema,
-  name: z.string(), description: z.string(), project: projectSchema, situation: taskSituationSchema.optional(), location: z.string().optional(), startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
+  name: z.string(), description: z.string(), project: projectSchema, location: z.string().optional(), startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
   finishedAt: z.string().optional(), longRunning: z.boolean(), notifyOffsetsMinutes: notificationOffsetsSchema,
   tags: z.array(z.string()), artifactTypes: z.array(artifactTypeSchema), parentTaskId: z.string().optional(), recurrence: taskRecurrenceSchema.optional(), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
-  model: modelSelectionSchema.optional(),
-  hermes: z.literal(true).optional(),
-  local: z.literal(true).optional(),
-  schedule: scheduleSchema.optional(),
-  attempt: z.number().int().min(1).optional(),
   /** A execucao de agente que criou a tarefa; ausente no que uma pessoa ou o servidor criou. */
   createdByRunId: z.string().min(1).max(200).optional(),
 };
 
-/** O status de um cartao pertence ao executor dele: pessoa so tem os seus e agente so tem os seus. */
-function statusMatchesActor(card: { actor: "human" | "agent"; status?: string | undefined }): boolean {
-  if (card.status === undefined) return card.actor === "human";
-  const own: readonly string[] = card.actor === "agent" ? agentTaskStatusSchema.options : humanTaskStatusSchema.options;
-  return own.includes(card.status);
-}
-
-const STATUS_MATCHES_ACTOR = { message: "O status nao e do executor da tarefa", path: ["status"] };
-
-/** So o pedido de agente (nem passo, nem tarefa agendada, nem execucao dela) num status final tem situacao. */
-function situationFitsTask(card: { actor: "human" | "agent"; kind: string; status?: string | undefined; situation?: string | undefined }): boolean {
-  return card.situation === undefined || acceptsSituation(card);
-}
-
-const SITUATION_FITS_TASK = { message: "A tarefa nao aceita situacao", path: ["situation"] };
-
-export const taskCardSchema = z.object(taskCardShape).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR).refine(situationFitsTask, SITUATION_FITS_TASK);
+export const taskCardSchema = z.object(taskCardShape).strict();
 
 const projectInfoShape = {
   ...projectSchema.shape,
@@ -428,29 +400,29 @@ export const updateProjectInputSchema = z.object({
 
 export const agendaPageSchema = z.object({ items: z.array(taskCardSchema), nextCursor: z.string().optional() }).strict();
 
-const taskRequestSchema = z.object({
-  id: z.string(), name: z.string(), kind: taskKindSchema.optional(), relation: z.enum(["generates", "updates"]), at: z.string(),
-}).strict();
-
 export const taskSchema = z.object({
   ...taskCardShape,
   artifacts: z.array(z.object({ relation: taskArtifactRelationSchema, fromRecurrence: z.boolean(), artifact: artifactSchema }).strict()),
   subtaskIds: z.array(z.string()),
-  requests: z.array(taskRequestSchema),
-}).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR).refine(situationFitsTask, SITUATION_FITS_TASK);
+}).strict();
 
 /** `GET /api/requests/scheduled/:taskId` (`ScheduledTaskDto`). */
+export const scheduledTaskStatusSchema = z.enum(["preparing", "queued", "running", "completed", "failed"]);
+export const scheduledRunStatusSchema = z.enum(["queued", "running", "completed", "failed", "cancelled", "interrupted"]);
 export const scheduledTaskSchema = z.object({
-  ...taskCardShape,
+  id: z.string(), actor: z.literal("agent"), kind: z.literal("cron"), status: scheduledTaskStatusSchema, priority: z.literal("medium"),
+  name: z.string(), description: z.string(), project: projectSchema, finishedAt: z.string().optional(), longRunning: z.literal(false),
+  notifyOffsetsMinutes: z.tuple([]), tags: z.tuple([]), artifactTypes: z.array(artifactTypeSchema), revision: z.number().int(),
+  createdAt: z.string(), updatedAt: z.string(),
   schedule: scheduleSchema,
   nextRunAt: z.string().optional(),
   runs: z.array(z.object({
-    id: z.string(), status: agentTaskStatusSchema, attempt: z.number().int().min(1),
+    id: z.string(), status: scheduledRunStatusSchema, attempt: z.number().int().min(1),
     startedAt: z.string().optional(), finishedAt: z.string().optional(),
   }).strict()).max(50),
-}).strict().refine(statusMatchesActor, STATUS_MATCHES_ACTOR);
+}).strict();
 
-/** `PUT /api/tasks/:taskId/situation`: a situacao nova. Vale a ultima gravacao, sem `expectedRevision`. */
+/** `PUT /api/agent-runs/:runId/situation`: a situacao nova. Vale a ultima gravacao. */
 export const setTaskSituationInputSchema = z.object({ situation: taskSituationSchema }).strict();
 
 const taskFieldsShape = {
@@ -681,7 +653,7 @@ export const updateRecurrenceInputSchema = z.object(recurrenceRuleShape).partial
 const agentTraceFieldSchema = z.object({ label: z.string(), value: z.string() }).strict();
 
 export const agentTraceSchema = z.object({
-  route: z.enum(["steps", "hermes", "model", "local"]),
+  route: z.enum(["steps", "model", "local"]),
   status: z.enum(["running", "done", "failed"]),
   startedAt: z.string().optional(),
   durationMs: z.number().optional(),
@@ -726,11 +698,15 @@ export const modelOptionsSchema = z.object({
 export const requestQueryResultSchema = z.object({
   columns: z.array(z.string()), rows: z.array(z.array(z.unknown())), truncated: z.boolean(),
 }).strict();
+/** `RequestStatus`: o que a leitura de um pedido devolve; as mesmas palavras que os clientes leem hoje. */
+export const requestStatusSchema = z.enum(["queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
+/** `RequestKind`: os tipos que uma execucao de agente tem como pedido na API de pedidos. */
+export const requestKindSchema = z.enum(["chat", "request", "cron_run"]);
 const requestStepSchema = z.object({
   id: z.string(),
   agent: z.string(),
   label: z.string(),
-  status: agentTaskStatusSchema,
+  status: requestStatusSchema,
   errorCode: z.string().optional(),
   result: requestQueryResultSchema.optional(),
 }).strict();
@@ -742,21 +718,17 @@ export const requestEntitySchema = z.object({
   operation: z.enum(["create", "update", "delete"]),
   linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
 }).strict();
-/** `RequestStatus`: o que a leitura de um pedido devolve; as mesmas palavras que os clientes leem hoje, sem as de tarefa. */
-export const requestStatusSchema = z.enum(["queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
-/** `RequestKind`: os tipos que uma execucao de agente tem como pedido na API de pedidos. */
-export const requestKindSchema = z.enum(["chat", "request", "cron_run"]);
 export const requestEditEntityTypeSchema = z.enum([
   "task", "artifact", "food_artifact", "sleep_artifact", "training_artifact", "skill_artifact", "agent_artifact",
 ]);
-const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food", "local"]);
+const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
 
 /** Um turno da conversa (`RequestTurnDto`). */
 const requestTurnSchema = z.object({
   id: z.string(),
   route: requestRouteSchema,
-  status: agentTaskStatusSchema,
+  status: requestStatusSchema,
   text: z.string(),
   createdAt: z.string(),
   finishedAt: z.string().optional(),
@@ -766,14 +738,14 @@ const requestTurnSchema = z.object({
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
-  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional(), hermes: z.boolean().optional() }).strict().optional(),
+  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional() }).strict().optional(),
 }).strict();
 
 export const requestSchema = z.object({
   id: z.string(),
-  kind: agentRequestKindSchema,
+  kind: requestKindSchema,
   route: requestRouteSchema,
-  status: agentTaskStatusSchema,
+  status: requestStatusSchema,
   title: z.string(),
   project: projectSchema,
   situation: taskSituationSchema.optional(),

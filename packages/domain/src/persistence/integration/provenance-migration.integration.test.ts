@@ -30,9 +30,10 @@ const APPLIED_BEFORE_THE_MOVE: Record<string, string> = {
 };
 
 const PROVENANCE = "0019_proveniencia_e_idempotencia.sql";
+const CONTRACTION = "0020_contracao_do_trabalho_de_agente.sql";
 
 describe("as migrations que ja foram aplicadas", () => {
-  test("um banco que parou na 0018 so tem a 0019 pendente, sem ser visto como mais novo ou editado", () => {
+  test("um banco que parou na 0018 so tem a 0019 e a 0020 pendentes, sem ser visto como mais novo ou editado", () => {
     const db = new DatabaseSync(":memory:");
     db.exec("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY NOT NULL, checksum TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '')");
     const insert = db.prepare("INSERT INTO schema_migrations (name, checksum) VALUES (?, ?)");
@@ -40,7 +41,7 @@ describe("as migrations que ja foram aplicadas", () => {
 
     const pending = pendingMigrations(db, loadMigrations(APP_MIGRATIONS_DIR));
 
-    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE]);
+    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION]);
   });
 });
 
@@ -76,7 +77,7 @@ describe("a migration da proveniencia e da idempotencia", () => {
   test("o que ja existia segue como estava, sem proveniencia e sem chave", () => {
     const db = databaseBefore();
 
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
     expect(db.prepare("SELECT created_by_run_id AS run, idempotency_key AS key FROM tasks WHERE id = 'antiga'").get()).toEqual({ run: null, key: null });
     expect(db.prepare("SELECT created_by_run_id AS run, idempotency_key AS key FROM artifacts WHERE id = 'nota-antiga'").get()).toEqual({ run: null, key: null });
@@ -85,7 +86,7 @@ describe("a migration da proveniencia e da idempotencia", () => {
 
   test("created_by_run_id e um identificador logico: nenhuma chave estrangeira aponta para outro banco", () => {
     const db = databaseBefore();
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
     insertTask(db, "t1", "user-1", null, "run-que-nao-existe-aqui");
     insertArtifact(db, "a1", "user-1", null, "run-que-nao-existe-aqui");
@@ -102,7 +103,7 @@ describe("a migration da proveniencia e da idempotencia", () => {
     ["artefato", insertArtifact],
   ] as const)("a chave de idempotencia da %s e unica por usuario e so vale quando existe", (_name, insert) => {
     const db = databaseBefore();
-    migrateDatabase(db, { migrations });
+    migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
     insert(db, "x1", "user-1", "run-1:chamada-1");
     insert(db, "x2", "user-2", "run-1:chamada-1");

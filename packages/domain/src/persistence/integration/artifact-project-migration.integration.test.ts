@@ -21,7 +21,7 @@ test("a migration do projeto no artefato segue a tarefa que o criou, usa o diari
     INSERT INTO task_artifact_relation (task_id, artifact_id, relation, position) VALUES
       ('t1', 'criado', 'creates', 0), ('t1', 'usado', 'uses', 1);`);
 
-  migrateDatabase(db, { migrations });
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
   const rows = db.prepare(`
     SELECT a.id AS id, p.name AS project, p.user_id AS owner FROM artifacts a

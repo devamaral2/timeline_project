@@ -92,12 +92,11 @@ describe("o video do YouTube guardado pelo agente", () => {
   const apply = (key: string, changes: Partial<AgentChangesInput>, flow = workspace) =>
     flow.applyChanges({ userId: USER, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, ...changes });
   const note = (content = link) => ({ name: "Guardar para ver depois", content });
-  const agentTasks = () => countRows(ctx.db, "tasks", "actor = 'agent'");
   const documents = () => selectRows<{ id: string; name: string; type: string; data: string; idempotency_key: string | null; revision: number }>(
     ctx.db, "SELECT id, name, type, data, idempotency_key, revision FROM artifacts WHERE type = 'youtube_transcript'",
   );
   const readings = () => selectRows<{ id: string; status: string; started_at: string; revision: number }>(
-    ctx.db, "SELECT id, status, started_at, revision FROM tasks WHERE name = 'Leitura diária' AND actor = 'human'",
+    ctx.db, "SELECT id, status, started_at, revision FROM tasks WHERE name = 'Leitura diária'",
   );
 
   test("grava o documento na Leitura diaria do dia (nova, as 18h) e libera a execucao do pedido, sem tarefa de agente nem job", async () => {
@@ -115,8 +114,7 @@ describe("o video do YouTube guardado pelo agente", () => {
     expect(new Date(reading?.started_at as string).toISOString()).toBe("2026-11-04T21:00:00.000Z");
     expect(await selectRows(ctx.db, "SELECT 1 FROM task_artifact_relation WHERE task_id = $1 AND artifact_id = $2", [reading?.id, document?.id])).toHaveLength(1);
 
-    expect(await agentTasks()).toBe(0);
-    expect(await countRows(ctx.db, "jobs")).toBe(0);
+    expect(await countRows(ctx.db, "tasks")).toBe(1);
     expect(runs.runs).toEqual([
       { id: "run-1", key: `2026-11-04:${ID}:1`, state: "awaiting", placement: { readingTaskId: reading?.id, artifactId: document?.id } },
     ]);

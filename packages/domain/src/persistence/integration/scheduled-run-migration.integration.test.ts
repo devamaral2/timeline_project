@@ -38,7 +38,7 @@ test("a migration do tipo cron_run mantem as tarefas e os indices, e a execucao 
 
   expect(outsideTasks()).toEqual(before);
   expect(db.prepare("SELECT id, type, project_id FROM artifacts WHERE id = 'a1'").all()).toEqual([{ id: "a1", type: "walking_running", project_id: "p1" }]);
-  migrateDatabase(db, { migrations });
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
   expect(db.prepare("SELECT id, kind FROM tasks ORDER BY id").all()).toEqual([
     { id: "agendada", kind: "cron" },

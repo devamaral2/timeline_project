@@ -48,8 +48,6 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
   constructor(private readonly db: Db) {}
 
   async commit(batch: EntityBatch): Promise<EntityBatchResult> {
-    // O que nasce de um pedido fica no projeto dele.
-    const scope = batch.requestId ? { requestId: batch.requestId } : undefined;
     return this.db.transaction(async (tx): Promise<EntityBatchResult> => {
       // Um lote reenviado nao grava nada: o que ele trazia ja foi gravado, inteiro, pela primeira vez.
       const replayed = await findReplayed(tx, batch);
@@ -67,7 +65,7 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
 
       // Artefatos primeiro: as relacoes de uma tarefa apontam para eles.
       for (const artifact of created(batch.artifacts)) {
-        await insertArtifact(tx, artifact, scope);
+        await insertArtifact(tx, artifact);
       }
       for (const change of batch.artifacts) {
         if (change.op === "update") {
@@ -78,7 +76,7 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
 
       // A serie antes das ocorrencias: elas apontam para ela por `recurrence_id`.
       for (const recurrence of batch.recurrences ?? []) {
-        await insertRecurrenceAggregate(tx, recurrence, scope);
+        await insertRecurrenceAggregate(tx, recurrence);
       }
       // Antes das ocorrencias novas: a serie revisada libera o dia da primeira delas.
       for (const change of batch.recurrenceChanges ?? []) {
@@ -87,7 +85,7 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
 
       try {
         for (const task of created(batch.tasks)) {
-          if (!(await insertTaskAggregate(tx, task, undefined, scope))) {
+          if (!(await insertTaskAggregate(tx, task))) {
             throw new EntityBatchConflictError(`Tarefa ${task.id} já existe`);
           }
         }

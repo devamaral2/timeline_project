@@ -19,8 +19,8 @@ beforeAll(async () => {
     [5, "user-a", id("PA", 1), "todo", "Fora do projeto"],
     [6, "user-b", id("PB", 1), "todo", "De outra pessoa"],
   ] as const) {
-    await ctx.db.execute(sql`INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name)
-      VALUES (${id("AE", n)}, ${project}, ${owner}, 'human', 'common', ${status}, ${name})`);
+    await ctx.db.execute(sql`INSERT INTO tasks (id, project_id, user_id, kind, status, name)
+      VALUES (${id("AE", n)}, ${project}, ${owner}, 'common', ${status}, ${name})`);
   }
   await ctx.db.execute(sql`INSERT INTO artifacts (id, user_id, name, type, data, project_id) VALUES
     (${id("AN", 1)}, 'user-a', 'Ementa', 'text', '{"body":"a"}', ${id("PA", 2)}),

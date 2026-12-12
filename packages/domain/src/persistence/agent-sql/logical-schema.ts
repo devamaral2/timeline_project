@@ -12,8 +12,7 @@ import { type SqlFragment, sql } from "@repo/sqlite";
  * ela pedir. Cada `select` recebe o id do usuario e filtra pelo dono, juntando
  * com o pai quando a tabela filha nao tem `user_id` proprio.
  *
- * So entram as tarefas de pessoa e os artefatos: os pedidos ao agente, os
- * passos e as entradas deles ficam de fora. As relacoes aparecem como visoes
+ * So entram as tarefas e os artefatos do usuario. As relacoes aparecem como visoes
  * com nome (`task_subtasks`, `task_artifacts`), e nao como o grafo de
  * relacoes.
  *
@@ -60,7 +59,7 @@ const VISIBLE_ARTIFACT_TYPES = sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "s
 const visibleArtifact = (userId: string) =>
   sql`a.deleted_at IS NULL AND (a.user_id = ${userId} OR a.user_id IS NULL) AND a.type IN (${VISIBLE_ARTIFACT_TYPES})`;
 const visibleTask = (alias: string, userId: string) =>
-  sql`${sql.raw(alias)}.user_id = ${userId} AND ${sql.raw(alias)}.actor = 'human' AND ${sql.raw(alias)}.deleted_at IS NULL`;
+  sql`${sql.raw(alias)}.user_id = ${userId} AND ${sql.raw(alias)}.deleted_at IS NULL`;
 
 const TABLES: readonly LogicalTable[] = [
   {

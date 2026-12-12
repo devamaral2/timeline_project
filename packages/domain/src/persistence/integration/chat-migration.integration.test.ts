@@ -24,7 +24,7 @@ test("a migration do tipo chat mantem as tarefas, as entradas, as relacoes, os j
   expect(() => db.exec(`INSERT INTO tasks (id, user_id, project_id, actor, kind, status, name) VALUES ('c0', 'user-1', 'p1', 'agent', 'chat', 'queued', 'x')`))
     .toThrow(/tasks_kind_matches_actor/);
 
-  migrateDatabase(db, { migrations });
+  migrateDatabase(db, { migrations: migrations.slice(0, index + 1) });
 
   const count = (table: string) => (db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
   expect([count("tasks"), count("task_entries"), count("task_task_relation"), count("jobs")]).toEqual([2, 1, 1, 1]);
@@ -34,8 +34,8 @@ test("a migration do tipo chat mantem as tarefas, as entradas, as relacoes, os j
 
   const indexes = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%' ORDER BY name").all() as { name: string }[])
     .map((row) => row.name);
-  // Os seis da reconstrucao voltam; migrations posteriores podem acrescentar os seus.
-  expect(indexes).toEqual(expect.arrayContaining(["tasks_agenda_idx", "tasks_project_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]));
+  // Os indices da reconstrucao voltam (os de migrations posteriores nao existem ainda: o teste para nesta).
+  expect(indexes).toEqual(expect.arrayContaining(["tasks_agenda_idx", "tasks_recurrence_occurrence_unique", "tasks_requests_idx", "tasks_tracked_idx", "tasks_user_live_idx"]));
   // As chaves estrangeiras seguem apontando para `tasks`: apagar a tarefa leva as entradas junto.
   db.exec("PRAGMA foreign_keys = ON");
   db.exec("DELETE FROM tasks WHERE id = 't1'");

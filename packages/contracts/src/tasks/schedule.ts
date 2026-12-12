@@ -3,8 +3,8 @@
  * preencher e `@repo/timeline`, para o servidor e os clientes chegarem aos mesmos instantes.
  */
 
-import type { TaskCardDto } from "./task.dto";
-import type { AgentTaskStatus } from "./task-types";
+import type { ProjectDto } from "./task.dto";
+import type { ArtifactType } from "../artifacts/artifact.dto";
 
 export type ScheduleMode = "once" | "repeat" | "cron";
 
@@ -58,18 +58,49 @@ export type UpdateScheduledTaskInput = CreateScheduledTaskInput | { schedule: Sc
  */
 export const SCHEDULED_RUN_MAX_ATTEMPTS = 4;
 
+/**
+ * O status que a tarefa agendada mostra (ADR 0036, ponto 5): `running` com uma execucao aberta, `preparing` enquanto nunca
+ * rodou, `queued` aguardando a proxima vez e, na de uma unica vez que acabou, `completed` ou `failed`.
+ */
+export type ScheduledTaskStatus = "preparing" | "queued" | "running" | "completed" | "failed";
+
+/** O status de uma execucao da tarefa agendada: o de um pedido (`RequestStatus`), das cinco fases da execucao de agente. */
+export type ScheduledRunStatus = "queued" | "running" | "completed" | "failed" | "cancelled" | "interrupted";
+
 /** Uma execucao agendada (`cron_run`) no historico da tarefa agendada. */
 export interface ScheduledRunDto {
   id: string;
-  status: AgentTaskStatus;
+  status: ScheduledRunStatus;
   /** Qual tentativa ela e, de 1 a `SCHEDULED_RUN_MAX_ATTEMPTS`. */
   attempt: number;
   startedAt?: string;
   finishedAt?: string;
 }
 
-/** `GET /api/requests/scheduled/:taskId`: a tarefa agendada com o agendamento, o proximo instante e o historico. */
-export interface ScheduledTaskDto extends TaskCardDto {
+/**
+ * `GET /api/requests/scheduled/:taskId`: a tarefa agendada com o agendamento, o proximo instante e o historico. A
+ * tarefa agendada nao e uma tarefa de `app.db` (ela mora no `agents.db`, ADR 0036): o fio guarda o desenho que os
+ * clientes ja leem (`actor: "agent"`, `kind: "cron"`), por isso nao e um `TaskCardDto`.
+ */
+export interface ScheduledTaskDto {
+  id: string;
+  actor: "agent";
+  kind: "cron";
+  status: ScheduledTaskStatus;
+  priority: "medium";
+  name: string;
+  /** A instrucao para a IA. */
+  description: string;
+  project: ProjectDto;
+  /** Quando uma execucao unica terminou. */
+  finishedAt?: string;
+  longRunning: false;
+  notifyOffsetsMinutes: [];
+  tags: [];
+  artifactTypes: ArtifactType[];
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
   schedule: Schedule;
   /** O proximo instante devido (ISO 8601); ausente quando nao ha mais vez nenhuma. */
   nextRunAt?: string;
