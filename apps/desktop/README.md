@@ -82,8 +82,8 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   (`ApiClient::listRequests`; `TaskItem::fromRequest` turns each `RequestDto` into a card). The id is the conversation's,
   whichever store holds it (an `agents.db` conversation, or a task of the old store: the API merges both), and
   `getRequest`, `cancelRequest` and `moveConversationProject` take the same id. Only the newest 50 are listed (the
-  server's ceiling). Until the contraction slice (S32b) the other agent tasks, `cron` and `deploy`, still come from
-  `tasksTracked("agent")`; that call failing never fails the chat list.
+  server's ceiling). Nothing else feeds the list (S32b): scheduled runs and deploys are agent runs, not chats, and the
+  old task list (`GET /api/tasks/tracked`) is no longer asked.
 - `claudestore`, `claudetranscript`: what the app reads (never writes) of Claude Code's own folder, `$CLAUDE_CONFIG_DIR`
   or `~/.claude`. One session by its id (its history on disk, its folder and branch, and whether a live `claude` process
   has it open, from the processes' registry), for the local chat that resumes it, and the folders Claude Code worked in
