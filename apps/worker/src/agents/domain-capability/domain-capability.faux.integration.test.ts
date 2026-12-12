@@ -130,7 +130,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     await runAgent({ store, runId: run.id, fence, prompt: "apague tudo", model, streamFn, capabilities: [domain] });
 
     expect(seen[0]).toMatch(/^true:.*delete_task/);
-    expect(seen[1]).toMatch(/^true:.*deleteTasks: unknown field/);
+    expect(seen[1]).toMatch(/^true:[\s\S]*deleteTasks: unknown field/);
     expect((await humanTasks()).rows.map((row) => row.name)).toEqual(["Manter"]);
   });
 
