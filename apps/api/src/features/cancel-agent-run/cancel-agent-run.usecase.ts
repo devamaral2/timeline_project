@@ -5,7 +5,7 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 
 /**
  * Pede o cancelamento. A execucao que ainda espera para na hora; a que roda no worker, outro processo, para quando o worker
- * ve o pedido no batimento do lease, e a resposta diz a espera de pior caso (`maxLatencyMs`).
+ * ve o pedido na consulta do cancelamento (2 s por padrao), e a resposta diz a espera de pior caso (`maxLatencyMs`).
  */
 export class CancelAgentRunUseCase {
   constructor(private readonly runtime: AgentRuntimeClient) {}

@@ -11,8 +11,9 @@ import type {
 
 /**
  * O `AgentRuntimeClient` sobre o `agents.db`: cria a execucao e o job na mesma transacao, e o worker, outro processo, os
- * pega. A API so importa `@repo/agents/store`, o pedaco sem o pi. Cancelar entre processos so chega ao worker no
- * batimento do lease (um terco dele): a resposta do cancelamento diz essa espera.
+ * pega. A API so importa `@repo/agents/store`, o pedaco sem o pi. Cancelar entre processos so chega ao worker na
+ * consulta do cancelamento (`cancelPollMs`, 2 s por padrao, independente do lease): a resposta do cancelamento diz
+ * essa espera.
  */
 export class AgentsStoreRuntimeClient implements AgentRuntimeClient {
   constructor(
@@ -43,7 +44,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient {
   async cancelRun(userId: string, runId: string): Promise<CancelAgentRunOutcome | undefined> {
     const result = await this.store.jobs.requestCancel(runId, userId);
     if (result === "not_found") return undefined;
-    if (result === "requested") return { outcome: "requested", maxLatencyMs: Math.floor(this.store.leaseMs / 3) };
+    if (result === "requested") return { outcome: "requested", maxLatencyMs: this.store.cancelPollMs };
     return { outcome: result, maxLatencyMs: 0 };
   }
 

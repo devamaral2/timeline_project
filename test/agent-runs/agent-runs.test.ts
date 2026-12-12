@@ -19,7 +19,8 @@ import { agentWriteKey } from "../../apps/worker/src/agents/domain-capability/do
 
 const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
 const LEASE_MS = 900;
-const HEARTBEAT_MS = LEASE_MS / 3;
+/** A consulta do cancelamento do worker (e o que a API reporta): independe do lease. */
+const CANCEL_POLL_MS = 200;
 
 let app: ApiTestApp;
 let appDb: SqliteTestContext;
@@ -122,7 +123,7 @@ async function startWorker(options: {
   appDatabase?: SqliteDatabase;
   warnings?: string[];
 }): Promise<Worker> {
-  const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs: LEASE_MS });
+  const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs: LEASE_MS, cancelPollMs: CANCEL_POLL_MS });
   const appDatabase = openUpToDateAppDatabase(appDb.path);
   const { model, streamFn } = options.resolved;
   const sink = options.warnings ?? [];
@@ -173,6 +174,7 @@ beforeAll(async () => {
       ANTHROPIC_API_KEY: "",
       OPENAI_API_KEY: "",
       WORKER_AGENTS_LEASE_MS: String(LEASE_MS),
+      WORKER_AGENTS_CANCEL_POLL_MS: String(CANCEL_POLL_MS),
     },
     { agentsDatabasePath: agentsPath, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 } },
   );
@@ -294,7 +296,7 @@ describe("cancelar", () => {
     expect((await call("seam-user-2", "POST", `/api/agent-runs/${run.id}/cancel`)).status).toBe(404);
   });
 
-  test("uma execucao no worker, outro processo, cancela no batimento do lease e a latencia real cabe no que a API reportou", async () => {
+  test("uma execucao no worker, outro processo, cancela na consulta do cancelamento e a latencia real cabe no que a API reportou", async () => {
     const user = "seam-user-5";
     // Um modelo lento: a execucao fica `running` tempo de sobra, no meio da resposta.
     const resolved = await createFauxModel({ tokensPerSecond: 8 });
@@ -305,12 +307,12 @@ describe("cancelar", () => {
 
     const requestedAt = Date.now();
     const cancel = await call<{ outcome: string; maxLatencyMs: number }>(user, "POST", `/api/agent-runs/${run.id}/cancel`);
-    expect(cancel.json).toEqual({ outcome: "requested", maxLatencyMs: HEARTBEAT_MS });
+    expect(cancel.json).toEqual({ outcome: "requested", maxLatencyMs: CANCEL_POLL_MS });
     const detail = await finished(user, run.id);
     const latency = Date.now() - requestedAt;
 
     expect(detail.status).toBe("cancelled");
-    // O pior caso e um batimento; a folga cobre a leitura do banco e o poll do teste.
+    // O pior caso e uma consulta; a folga cobre a leitura do banco e o poll do teste.
     expect(latency).toBeLessThanOrEqual(cancel.json.maxLatencyMs + 1_000);
     const stream = await readStream(user, run.id);
     expect(stream.frames.at(-1)?.update).toMatchObject({ type: "run.finished", data: { status: "cancelled" } });

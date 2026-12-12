@@ -22,13 +22,19 @@ export interface AgentWorkerOptions {
   handlers: Readonly<Record<string, JobHandler>>;
   /** Quantos jobs rodam ao mesmo tempo neste worker. */
   concurrency?: number;
-  /** De quanto em quanto tempo renova o lease (e ve o pedido de cancelamento). Padrao: um terco do lease; 0 desliga. */
+  /** De quanto em quanto tempo renova o lease (o heartbeat tambem ve o pedido de cancelamento). Padrao: um terco do lease; 0 desliga. */
   heartbeatMs?: number;
+  /**
+   * De quanto em quanto tempo olha o pedido de cancelamento dos jobs que roda, independente do lease. Padrao:
+   * `store.cancelPollMs` (2 s); 0 desliga (o pedido so chega no heartbeat).
+   */
+  cancelPollMs?: number;
   log?: (message: string, error?: unknown) => void;
 }
 
 interface Running {
   runId: string;
+  fence: JobFence;
   controller: AbortController;
   done: Promise<void>;
 }
@@ -41,11 +47,15 @@ export class AgentWorker {
   private readonly running = new Map<string, Running>();
   private readonly concurrency: number;
   private readonly heartbeatMs: number;
+  private readonly cancelPollMs: number;
+  private cancelTimer: ReturnType<typeof setInterval> | undefined;
+  private polling = false;
 
   constructor(private readonly options: AgentWorkerOptions) {
     this.concurrency = options.concurrency ?? 4;
     // Um terco do lease do proprio store: tres renovacoes perdidas antes de o lease vencer.
     this.heartbeatMs = options.heartbeatMs ?? Math.floor(options.store.leaseMs / 3);
+    this.cancelPollMs = options.cancelPollMs ?? options.store.cancelPollMs;
   }
 
   /** Recupera, pega e comeca os jobs que cabem; devolve quantos comecou. Nao espera os handlers. */
@@ -73,8 +83,38 @@ export class AgentWorker {
 
   /** Desliga: aborta o que roda sem fechar os jobs (o lease vence e outro worker os retoma) e espera parar. */
   async shutdown(): Promise<void> {
+    this.stopCancelPoll();
     for (const entry of this.running.values()) entry.controller.abort(new WorkerShutdownError());
     await this.idle();
+  }
+
+  /** Uma consulta so por worker, ligada enquanto ha job rodando: o pedido de cancelamento chega em ate `cancelPollMs`. */
+  private ensureCancelPoll(): void {
+    if (this.cancelTimer || this.cancelPollMs <= 0) return;
+    this.cancelTimer = setInterval(() => void this.pollCancels(), this.cancelPollMs);
+    this.cancelTimer.unref();
+  }
+
+  private stopCancelPoll(): void {
+    if (this.cancelTimer) clearInterval(this.cancelTimer);
+    this.cancelTimer = undefined;
+  }
+
+  private async pollCancels(): Promise<void> {
+    if (this.polling) return;
+    this.polling = true;
+    try {
+      const entries = [...this.running.values()].filter((entry) => !entry.controller.signal.aborted);
+      const requested = new Set(await this.options.store.jobs.cancelRequested(entries.map((entry) => entry.fence)));
+      for (const entry of entries) {
+        if (requested.has(entry.fence.jobId)) entry.controller.abort(new RunCancelledError());
+      }
+    } catch (error) {
+      // Uma falha passageira do banco nao derruba a execucao: a proxima consulta (ou o heartbeat) repete.
+      this.options.log?.("Cancel poll failed", error);
+    } finally {
+      this.polling = false;
+    }
   }
 
   private abort(runId: string, reason: Error): void {
@@ -88,8 +128,12 @@ export class AgentWorker {
     const done = this.runJob(job, controller)
       // Nada que um job faca derruba o worker: um erro que sobra aqui so e registrado.
       .catch((error: unknown) => this.options.log?.(`Job ${job.id} crashed the runner`, error))
-      .finally(() => this.running.delete(job.id));
-    this.running.set(job.id, { runId: job.runId, controller, done });
+      .finally(() => {
+        this.running.delete(job.id);
+        if (this.running.size === 0) this.stopCancelPoll();
+      });
+    this.running.set(job.id, { runId: job.runId, fence: { jobId: job.id, fencingToken: job.fencingToken }, controller, done });
+    this.ensureCancelPoll();
   }
 
   private async runJob(job: AgentJob, controller: AbortController): Promise<void> {

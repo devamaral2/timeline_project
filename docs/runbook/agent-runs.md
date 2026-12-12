@@ -38,10 +38,27 @@ artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards
 ## Cancelling
 
 A queued run is cancelled on the spot (`outcome: "cancelled"`, `maxLatencyMs: 0`). A running run lives in the worker,
-another process: the API writes `cancel_requested` and the worker sees it on the job heartbeat, every third of the
-lease (`WORKER_AGENTS_LEASE_MS`, 60 s by default, so 20 s). The response is `outcome: "requested"` with
-`maxLatencyMs = floor(lease / 3)`, so the client can say how long it may take. The API and the worker must run with the
-same lease value for that number to be true (they do inside the one container).
+another process: the API writes `cancel_requested` and the worker sees it on its cancel poll, every
+`WORKER_AGENTS_CANCEL_POLL_MS` (2 s by default), independent of the lease. The response is `outcome: "requested"` with
+`maxLatencyMs` equal to that value, so the client can say how long it may take. The API and the worker must run with the
+same value for that number to be true (they do inside the one container).
+
+## The store beyond job runs (`@repo/agents/store`, migration 0001)
+
+Flows that are not worker jobs (deploy reports, local chat, saved content, conversations, scheduled tasks) use the same
+`AgentsStore`, pi-free. `agent_runs` gained `phase` (free text inside the five statuses), `conversation_id`,
+`external_key` (unique per user and `kind`) and `meta` (json). The calls, all in `packages/agents/src`:
+
+| Call | What it does |
+| --- | --- |
+| `recordRun` / `settleRun` | A run without a job, idempotent by `externalKey`; closing is once (a late report never revives a finished run) and refused when a job drives the run. |
+| `runs.update`, `setPayload`, `setMeta`, `setPhase`, `findByExternalKey` | State of an open run; every write is a sign of life (`updated_at`). |
+| `enqueueRun` (+ `externalKey`, `phase`, `meta`, `conversationId`) | Run and job together; the same `dedupeKey` or `externalKey` returns the run that exists. |
+| `conversations.*`, `enqueueTurn` | Chat and local conversations; one turn is one run (`chat-turn`), `concurrency_key` is the conversation id, so its turns run one at a time. |
+| `runLogs.append/read/sizes/purge` | Per-stream byte log (`agent_run_logs`, `agent_run_log_chunks`): chunks by file offset, a repeat is ignored, a gap is refused, the caps drop middle chunks and keep the first and the last. It is not the update log of the run. |
+| `schedules.create/update/claimDue/startExecution/openExecution` | The schedule of an agent; `claimDue` creates the execution run and advances `next_run_at` in one transaction, with at most one open execution per agent. The next instant comes from the caller (`@repo/timeline`). |
+
+Only one slice at a time adds an `agents.db` migration (0002 and on); name it in the PR.
 
 ## Writes to `app.db` and late workers
 

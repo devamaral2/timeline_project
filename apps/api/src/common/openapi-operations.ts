@@ -786,7 +786,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/agent-runs/{runId}/cancel": {
     tag: "Execuções de agente",
     summary: "Cancela uma execução de agente",
-    description: "Uma execução que ainda espera na fila para na hora (`cancelled`). Uma que roda no worker, outro processo, só vê o pedido no batimento do lease, um terço dele (20 s com o padrão de 60 s, `WORKER_AGENTS_LEASE_MS`): a resposta é `requested` e `maxLatencyMs` diz a espera de pior caso.",
+    description: "Uma execução que ainda espera na fila para na hora (`cancelled`). Uma que roda no worker, outro processo, só vê o pedido na consulta do cancelamento, a cada 2 s por padrão (`WORKER_AGENTS_CANCEL_POLL_MS`, independente do lease): a resposta é `requested` e `maxLatencyMs` diz a espera de pior caso.",
     success: { status: 200, description: "O que o pedido fez: `cancelled`, `requested` ou `finished` (já tinha acabado).", schema: "CancelAgentRunResult" },
     errors: { 404: "Execução não encontrada.", 503: agentRuntimeOff },
   },
