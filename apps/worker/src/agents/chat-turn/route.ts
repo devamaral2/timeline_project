@@ -4,6 +4,7 @@ import { parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
 import { createJevCompletion } from "./jev/jev-completion";
 import { formatNow } from "./time";
+import { ensureChatTitle } from "./title/chat-title";
 
 /** Escolhe o nome do destino do turno. Pode gravar `routing.decision` e passos pelo `ctx`. */
 export type ResolveDestination = (ctx: TurnContext) => Promise<string> | string;
@@ -52,17 +53,20 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
 /**
  * O resolvedor de destino do `chat-turn`: a rota `model` do payload vai ao destino `model` (escolha do usuario, sem
  * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` que a pula, e a decisao fica no
- * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao e agente geral sao os nomes da decisao.
+ * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao e agente geral sao os nomes da decisao. O titulo
+ * da conversa (`ensureChatTitle`) e gerado junto, para qualquer destino.
  */
 export function createResolveDestination(deps: ResolveDestinationDeps): ResolveDestination {
   const resolved = { complete: deps.complete, clock: deps.clock ?? Date.now };
-  return async (ctx) => {
+  async function route(ctx: TurnContext): Promise<string> {
     if (ctx.turn.route === "model") return "model";
     const decision = await decide(ctx, resolved);
     await ctx.updates.write("routing.decision", toRunUpdate(decision).payload);
     await ctx.setPhase(null);
     return decision.destination;
-  };
+  }
+  // O titulo da conversa nasce junto com a escolha do destino, qualquer que seja ele (a rota de modelo tambem).
+  return async (ctx) => (await Promise.all([route(ctx), ensureChatTitle(ctx)]))[0];
 }
 
 /** O padrao de producao: a roteadora e o JEV de verdade (`JEV_API_KEY` lida do ambiente a cada turno; sem ela, agente geral). */
