@@ -13,6 +13,12 @@ import { http, HttpResponse } from "msw";
 // AGENDAMENTO: uma mensagem com SCHEDULE_PHRASE recebe `yes` do JEV so na pergunta `schedule`; o agente simulado so
 // devolve o horario quando "às 7h" aparece na conversa (sem ele, o assistente pergunta).
 //
+// AGENTE (worker de verdade, `apps/worker/dist/main.js`): o provedor `openrouter` do pi-ai chama o MESMO endpoint de chat
+// completions acima, com o modelo `AGENT_MODEL` (`AGENT_LLM_MODEL` do worker em `global-setup.ts`), `stream: true` e `tools`.
+// O mesmo handler tambem responde sem `stream` (corpo unico). O roteiro de cada pedido sai de AGENT_SCRIPTS (abaixo): casa
+// pela PRIMEIRA mensagem da pessoa na conversa e cada rodada do modelo e um passo do roteiro, escolhido pelo numero de
+// mensagens do assistente que ja estao no pedido. Veja "COMO ROTEIRIZAR" perto de AGENT_SCRIPTS.
+//
 // FALHA: uma mensagem com a palavra FAILURE_WORD faz a execucao do Hermes terminar em `run.failed`, sempre.
 // FALHA SO NA PRIMEIRA VEZ: uma mensagem com FAILURE_ONCE_WORD falha na primeira vez que esse texto chega e responde
 // normalmente nas seguintes (cenario de "Tentar de novo"). A contagem e por texto de mensagem e vive no processo da
@@ -45,6 +51,182 @@ export const REPLIES = [
     answer: "Resposta simulada do Hermes.",
   },
 ];
+
+
+/** O modelo que o worker usa no e2e: tem de existir no catalogo `openrouter` do pi-ai (a resolucao confere). */
+export const AGENT_PROVIDER = "openrouter";
+export const AGENT_MODEL = "openai/gpt-4o-mini";
+
+/** A resposta do agente quando nenhum roteiro casa com o pedido. */
+export const AGENT_DEFAULT_ANSWER = "Resposta simulada do agente.";
+
+/**
+ * COMO ROTEIRIZAR O MODELO DO AGENTE. Um roteiro e `{ match, steps }`: `match` e testado contra o texto da primeira mensagem
+ * da pessoa na conversa (o prompt da execucao, ou o primeiro turno de um chat); o primeiro roteiro que casa vence e, sem
+ * nenhum, o agente responde AGENT_DEFAULT_ANSWER. `steps[n]` e a resposta do modelo na rodada `n` (n = quantas mensagens do
+ * assistente o pedido ja carrega: 0 na primeira chamada, 1 depois da primeira rodada de ferramentas...); passada a ultima, o
+ * agente responde AGENT_DEFAULT_ANSWER. Cada passo aceita:
+ *   text       texto da resposta;
+ *   chunks     o texto em pedacos, um por mensagem do stream, `chunkDelayMs` entre eles (para ver o texto chegar ao vivo);
+ *   toolCalls  [{ id?, name, arguments }]: o modelo pede ferramentas (a rodada fecha com `finish_reason: "tool_calls"`);
+ *   delayMs    espera antes de responder (a execucao fica a vista em `running`);
+ *   hold       true: a resposta nunca chega; o pedido so acaba quando o worker o aborta (cancelamento, fim do lease);
+ *   status     codigo HTTP de falha (corpo `{ error: { message } }`); 4xx nao e repetido pelo SDK, 5xx e 429 sao;
+ *   error      a mensagem da falha (padrao FAILURE_ERROR).
+ * `text`, `chunks` e os `arguments` das ferramentas podem ser funcoes `(prompt) => valor`, para o resultado carregar o carimbo
+ * unico do prompt do cenario (cada cenario cria dados proprios, e os cenarios rodam em paralelo).
+ * Um prompt com FAILURE_WORD falha sempre, sem roteiro. Para um fluxo novo, acrescente um item aqui e escreva o prompt do
+ * cenario de modo que so ele case (um carimbo unico no texto, como o `Date.now()` do prompt).
+ */
+export const AGENT_SCRIPTS = [
+  // O teste de fumaca do worker: a execucao pede uma tarefa e depois confirma.
+  {
+    match: /fumaca-worker-tarefa/,
+    steps: [
+      { toolCalls: [{ id: "call_fumaca_1", name: "create_task", arguments: { name: "Tarefa criada pelo agente (fumaca)" } }] },
+      { text: "Pronto: criei a tarefa." },
+    ],
+  },
+  // Cancelamento: o modelo nunca responde, a execucao so acaba quando o worker a aborta.
+  { match: /agente-trava/, steps: [{ hold: true }] },
+  // Acompanhar ao vivo: a tela abre com a execucao em andamento, a ferramenta roda e o texto chega em dois pedacos, longe o
+  // bastante um do outro para o cenario recarregar a pagina no meio. O worker so grava o rascunho do texto a cada 400
+  // caracteres (`deltaFlushChars`): o primeiro pedaco passa disso e aparece ao vivo, o resto vem 6 s depois.
+  {
+    match: /agente-ao-vivo/,
+    steps: [
+      { delayMs: 3000, toolCalls: [{ id: "call_vivo_1", name: "create_task", arguments: (prompt) => ({ name: `Tarefa do plano ${stampOf(prompt)}` }) }] },
+      { chunks: ["Segunda e terça: " + "revisar o orçamento. ".repeat(20), "Fim do plano."], chunkDelayMs: 6000 },
+    ],
+  },
+  // Registros criados: uma tarefa e um artefato, ligados a execucao pela capability de dominio do worker.
+  {
+    match: /agente-cria-registros/,
+    steps: [
+      {
+        toolCalls: [
+          { id: "call_reg_1", name: "create_task", arguments: (prompt) => ({ name: `Tarefa do agente ${stampOf(prompt)}` }) },
+          { id: "call_reg_2", name: "create_artifact", arguments: (prompt) => ({ name: `Artefato do agente ${stampOf(prompt)}`, body: "Texto escrito pelo agente." }) },
+        ],
+      },
+      { text: "Criei a tarefa e o artefato." },
+    ],
+  },
+  // A tela de execucoes e o fim do fluxo: responde de uma vez.
+  { match: /agente-rapido/, steps: [{ text: "Feito." }] },
+];
+
+/** O carimbo (so digitos) que o prompt do cenario carrega no fim, para os nomes dos dados criados serem so do cenario. */
+const stampOf = (prompt) => /(\d{6,})\s*$/.exec(prompt)?.[1] ?? "";
+const resolved = (value, prompt) => (typeof value === "function" ? value(prompt) : value);
+
+function firstUserText(messages) {
+  const first = messages.find((message) => message.role === "user");
+  if (typeof first?.content === "string") return first.content;
+  if (Array.isArray(first?.content)) return first.content.map((part) => part?.text ?? "").join("");
+  return "";
+}
+
+const agentStep = (body) => {
+  const prompt = firstUserText(body.messages ?? []);
+  if (prompt.includes(FAILURE_WORD)) return { status: 400, error: FAILURE_ERROR };
+  const script = AGENT_SCRIPTS.find((candidate) => candidate.match.test(prompt));
+  const round = (body.messages ?? []).filter((message) => message.role === "assistant").length;
+  const step = script?.steps[round] ?? { text: AGENT_DEFAULT_ANSWER };
+  // Os campos que dependem do prompt ja saem resolvidos.
+  return {
+    ...step,
+    text: resolved(step.text, prompt),
+    chunks: resolved(step.chunks, prompt),
+    toolCalls: step.toolCalls?.map((call) => ({ ...call, arguments: resolved(call.arguments, prompt) })),
+  };
+};
+
+const USAGE = { prompt_tokens: 12, completion_tokens: 8, total_tokens: 20 };
+
+function completionId() {
+  counter += 1;
+  return `chatcmpl-e2e-${counter}`;
+}
+
+function toolCallsOf(step) {
+  return (step.toolCalls ?? []).map((call, index) => ({
+    index,
+    id: call.id ?? `call_e2e_${counter}_${index}`,
+    type: "function",
+    function: { name: call.name, arguments: JSON.stringify(call.arguments ?? {}) },
+  }));
+}
+
+/** Corpo sem stream: o que o SDK da OpenAI entrega a quem chama sem `stream: true`. */
+function agentCompletion(step) {
+  const toolCalls = toolCallsOf(step);
+  return {
+    id: completionId(),
+    object: "chat.completion",
+    created: 0,
+    model: AGENT_MODEL,
+    choices: [
+      {
+        index: 0,
+        finish_reason: toolCalls.length > 0 ? "tool_calls" : "stop",
+        message: {
+          role: "assistant",
+          content: step.chunks?.join("") ?? step.text ?? null,
+          ...(toolCalls.length > 0 ? { tool_calls: toolCalls.map(({ index: _index, ...call }) => call) } : {}),
+        },
+      },
+    ],
+    usage: USAGE,
+  };
+}
+
+/** O stream SSE de chat completions: deltas, o `finish_reason`, o `usage` (`stream_options.include_usage`) e `[DONE]`. */
+function agentCompletionStream(step, signal) {
+  const id = completionId();
+  const toolCalls = toolCallsOf(step);
+  const frame = (choices, extra = {}) => ({ id, object: "chat.completion.chunk", created: 0, model: AGENT_MODEL, choices, ...extra });
+  const encoder = new TextEncoder();
+  const pieces = step.chunks ?? (step.text ? [step.text] : []);
+  return new ReadableStream({
+    async start(controller) {
+      const send = (item) => controller.enqueue(encoder.encode(`data: ${typeof item === "string" ? item : JSON.stringify(item)}\n\n`));
+      send(frame([{ index: 0, delta: { role: "assistant", content: "" }, finish_reason: null }]));
+      for (const [position, piece] of pieces.entries()) {
+        if (position > 0 && step.chunkDelayMs) await sleep(step.chunkDelayMs, signal);
+        if (signal?.aborted) return controller.close();
+        send(frame([{ index: 0, delta: { content: piece }, finish_reason: null }]));
+      }
+      for (const call of toolCalls) {
+        // O id e o nome vao no primeiro pedaco da chamada e os argumentos vem fatiados, como os provedores de verdade fazem.
+        const { arguments: args, name } = call.function;
+        const half = Math.ceil(args.length / 2);
+        send(frame([{ index: 0, delta: { tool_calls: [{ index: call.index, id: call.id, type: "function", function: { name, arguments: args.slice(0, half) } }] }, finish_reason: null }]));
+        send(frame([{ index: 0, delta: { tool_calls: [{ index: call.index, function: { arguments: args.slice(half) } }] }, finish_reason: null }]));
+      }
+      send(frame([{ index: 0, delta: {}, finish_reason: toolCalls.length > 0 ? "tool_calls" : "stop" }]));
+      send(frame([], { usage: USAGE }));
+      send("[DONE]");
+      controller.close();
+    },
+  });
+}
+
+async function agentCompletionResponse(body, signal) {
+  const step = agentStep(body);
+  if (step.hold) {
+    await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+    return new HttpResponse(null, { status: 499 });
+  }
+  if (step.delayMs) await sleep(step.delayMs, signal);
+  if (step.status) {
+    return HttpResponse.json({ error: { message: step.error ?? FAILURE_ERROR, type: "invalid_request_error" } }, { status: step.status });
+  }
+  if (body.stream) {
+    return new HttpResponse(agentCompletionStream(step, signal), { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
+  }
+  return HttpResponse.json(agentCompletion(step));
+}
 
 const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -100,7 +282,10 @@ export const modelMockHandlers = () => [
     return HttpResponse.json({ model: "jev-e2e", answers });
   }),
   http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
-    const { messages = [], response_format: format } = await request.json();
+    const body = await request.json();
+    // O agente do worker (modelo AGENT_MODEL, com ferramentas e stream) tem o roteiro proprio; o resto e o caminho antigo.
+    if (body.model === AGENT_MODEL) return agentCompletionResponse(body, request.signal);
+    const { messages = [], response_format: format } = body;
     // Qualquer outra chamada (o titulo da conversa) falha, e o app segue como quando nao ha modelo.
     if (format?.json_schema?.name !== "schedule") return new HttpResponse(null, { status: 400 });
     const schedule = {
