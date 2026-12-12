@@ -40,8 +40,6 @@
     "chat": {
       "input": "execution-list-chat",
       "runs": [
-        "chat-new",
-        "chat-old",
         "run-mixed"
       ]
     },

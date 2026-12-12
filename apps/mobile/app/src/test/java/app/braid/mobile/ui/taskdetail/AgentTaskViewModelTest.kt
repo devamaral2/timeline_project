@@ -489,7 +489,7 @@ class AgentTaskViewModelTest {
     fun `a food request answers 409 and the message says to delete the food`() =
         runTest {
             serveAgent()
-            backend.route("POST", "$requestPath/cancel", status(409))
+            backend.route("POST", "$requestPath/cancel", fixture("request-cancel-conflict-food", 409))
             val viewModel = newViewModel()
             viewModel.settled()
 
@@ -500,6 +500,24 @@ class AgentTaskViewModelTest {
                 } as AgentTaskUiState.Content
 
             assertEquals("Este pedido calcula um alimento: apague o alimento para parar o cálculo.", content.composer.error)
+            assertEquals(TaskStatus.Running, content.request.status)
+        }
+
+    @Test
+    fun `a local chat turn answers 409 and the message says it is cancelled on the desktop only`() =
+        runTest {
+            serveAgent()
+            backend.route("POST", "$requestPath/cancel", fixture("request-cancel-conflict-local", 409))
+            val viewModel = newViewModel()
+            viewModel.settled()
+
+            viewModel.cancel()
+            val content =
+                viewModel.state.first {
+                    it is AgentTaskUiState.Content && it.composer.error != null && !it.composer.cancelling
+                } as AgentTaskUiState.Content
+
+            assertEquals("Esta conversa roda no Claude Code do computador: só se cancela por lá.", content.composer.error)
             assertEquals(TaskStatus.Running, content.request.status)
         }
 

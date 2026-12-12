@@ -272,7 +272,7 @@ interface AgentRequestRepository {
         selection: ModelSelection?,
     ): String
 
-    /** Cancela o que o agente não terminou e devolve o pedido. O pedido de alimento (409) sobe como [FoodRequestCancelException]. */
+    /** Cancela o que o agente não terminou e devolve o pedido. O 409 sobe como [RequestCancelRefusedException]: [FoodRequestCancelException] (alimento), [LocalChatCancelException] (chat local) ou o genérico. */
     suspend fun cancel(id: String): AgentRequest
 }
 
@@ -290,8 +290,25 @@ class RequestNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Pedido não encontrado.", cause)
 
+/** A API recusou o cancelamento (409): a mensagem já é o texto da tela, escolhido pelo motivo que o corpo da resposta deu. */
+open class RequestCancelRefusedException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
+
+/** O pedido de alimento (`Delete the food artifact to stop its generation`): o cálculo para ao apagar o alimento. */
 class FoodRequestCancelException(
     cause: Throwable? = null,
-) : Exception(FOOD_CANCEL_TEXT, cause)
+) : RequestCancelRefusedException(FOOD_CANCEL_TEXT, cause)
+
+/** O turno de chat local (`A local chat turn is cancelled on the desktop only`): o app só o lê, quem o para é o computador. */
+class LocalChatCancelException(
+    cause: Throwable? = null,
+) : RequestCancelRefusedException(LOCAL_CANCEL_TEXT, cause)
 
 const val FOOD_CANCEL_TEXT = "Este pedido calcula um alimento: apague o alimento para parar o cálculo."
+
+const val LOCAL_CANCEL_TEXT = "Esta conversa roda no Claude Code do computador: só se cancela por lá."
+
+/** Um 409 sem o motivo conhecido (corpo vazio ou de outra mensagem): não se afirma o que não se sabe. */
+const val CANCEL_REFUSED_TEXT = "Este pedido não pode ser cancelado agora."

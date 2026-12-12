@@ -235,6 +235,13 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "request-follow-done": request({ ...follow, status: "completed", progress: undefined }),
     "request-follow-failed": request({ ...follow, status: "failed", errorCode: "unavailable", progress: undefined }),
     "request-accepted": { requestId: "req-new" },
+    /**
+     * Os dois 409 distintos de `POST /api/requests/{id}/cancel` (corpo `{ error }` do `HttpError`). Os textos são os de
+     * `FOOD_CANCEL_CONFLICT` e `LOCAL_CANCEL_CONFLICT` em `apps/api/src/api-core/requests/dual-read-requests.ts`; o gerador não
+     * importa `apps/api`, então são literais e o teste de integração da API é quem os trava.
+     */
+    "request-cancel-conflict-food": { error: "Delete the food artifact to stop its generation" },
+    "request-cancel-conflict-local": { error: "A local chat turn is cancelled on the desktop only; the API does not run it" },
     "request-chat": conversation,
     "request-chat-running": conversationRunning,
     "request-chat-done": conversationDone,
