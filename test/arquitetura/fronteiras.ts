@@ -36,6 +36,7 @@ const NOMES: Record<string, string> = {
   "packages/sqlite": "@repo/sqlite",
   "packages/routing": "@repo/routing",
   "packages/voice": "@repo/voice",
+  "packages/agent-files": "@repo/agent-files",
   "packages/claude-code": "@repo/claude-code",
   "packages/runtime": "@repo/runtime",
   "apps/api": "@repo/api",
@@ -46,8 +47,8 @@ const PI = "@earendil-works";
 
 const REGRAS: readonly Regra[] = [
   // O dominio nao conhece os agentes nem os apps que o consomem: a dependencia vai so de fora para dentro.
-  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code"] },
-  { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code"] },
+  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"] },
+  { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"] },
   { area: "apps/api", areas: ["apps/worker"] },
   { area: "apps/worker", areas: ["apps/api"] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
@@ -75,6 +76,13 @@ const REGRAS: readonly Regra[] = [
   {
     area: "packages/claude-code",
     areas: ["packages/domain", "packages/agents", "packages/sqlite", "packages/routing", "packages/voice", "apps/api", "apps/worker"],
+    modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+  },
+  // As skills e os agentes como arquivos (ADR 0005) sao so o sistema de arquivos: nem dominio, nem agentes, nem banco, nem
+  // contratos, nem o pi, nenhum app. A API e o worker o consomem.
+  {
+    area: "packages/agent-files",
+    areas: ["packages/domain", "packages/agents", "packages/contracts", "packages/sqlite", "packages/routing", "packages/voice", "apps/api", "apps/worker"],
     modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
   },
   // A API le o `agents.db` so pelo store sem o pi: o resto de `@repo/agents` (runtime, testing, catalogo) e do worker.
