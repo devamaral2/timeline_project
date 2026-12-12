@@ -1,4 +1,5 @@
 import { artifactModelOf } from "@repo/domain";
+import { chatCapabilities } from "../capabilities";
 import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
 import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
 import { streamAtEffort } from "./reasoning";
@@ -18,14 +19,15 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const resolved = await ctx.model.resolve(choice);
   const streamFn = await streamAtEffort(resolved);
   const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
+  const extras = chatCapabilities(ctx);
   await recordAnsweredBy(ctx, choice);
   try {
     const answer = await ctx.runAgent({
       model: resolved.model,
       streamFn,
       instructions: MODEL_INSTRUCTIONS,
-      capabilities: [capability],
-      active: [capability.name],
+      capabilities: [capability, ...extras],
+      active: [capability.name, ...extras.map((extra) => extra.name)],
       prompt: modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
       maxTurns: MAX_TURNS,
       // A conversa e uma so para o cache de prompt do provedor; uma execucao solta cai no proprio id.

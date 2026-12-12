@@ -4,6 +4,8 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
+#include <memory>
+#include <optional>
 
 #include "apiclient.h"
 #include "session.h"
@@ -110,7 +112,13 @@ private:
     void rebuild();
     void schedule();
     void followWindow();
-    void answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation);
+    // One refresh asks two things (S32a): the conversations and requests (GET /api/requests: the chat list, whatever store
+    // holds them) and, until S32b, the agent tasks that are not requests (cron, deploy) from the task list.
+    struct Round {
+        std::optional<ApiReply<QList<RequestDto>>> requests;
+        std::optional<ApiReply<QList<TaskItem>>> others;
+    };
+    void answered(const Round &round, quint64 generation);
 
     // A chat task the user just started that the server has not listed yet (ticket 285): its card is
     // in the execution drawer as "preparing" from the message on, and the task of the API takes the
@@ -124,6 +132,8 @@ private:
         qint64 identifiedAt = 0; // msecs since epoch, 0 while `id` is not known
     };
     static constexpr qint64 kPendingGiveUpMs = 2 * 60 * 1000;
+    // The most GET /api/requests answers (its ceiling): a conversation past the newest 50 is not listed.
+    static constexpr int kRequestListLimit = 50;
     void pendingStarted(const QString &key, const QString &title, const Project &project);
     void pendingIdentified(const QString &key, const QString &id);
     void pendingFailed(const QString &key);
@@ -134,7 +144,8 @@ private:
     Workspace *m_workspace;
     Polling m_polling;
     QTimer m_timer;
-    QList<TaskItem> m_tasks;
+    QList<TaskItem> m_tasks;  // the requests, then the other agent tasks
+    QList<TaskItem> m_others; // the last good answer for those (a failing task list never fails the chat list)
     QVariantList m_nowRows, m_continuousRows, m_laterRows, m_doneRows, m_runRows;
     int m_listedCount = 0;
     bool m_running = false;

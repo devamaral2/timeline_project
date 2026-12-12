@@ -47,8 +47,34 @@ run one at a time, in order (conversations run in parallel with each other), and
   the earlier turns of the `conversation_id`; `general-agent` does not. A turn created by this route is a `general-agent`
   run (payload `{ prompt }`), so it has no memory yet. Which kind this route should create for a conversation (`chat-turn`
   needs a `route`) is an open decision.
-- No route creates a conversation yet (the compat layer of `/api/requests` and, later, the web need one, for example a
-  `POST` that returns a conversation id, or a flag on the first turn). The web does not send `conversationId` today.
+- This route does not create conversations. The ones that do are the compat chat routes below (`POST /api/requests`,
+  `POST /api/requests/model`), which create `chat-turn` runs (kind `chat-turn`, payload `{ text, route, context?, model? }`).
+
+### Chat creation on `/api/requests` (S20, `requestCreation`)
+
+`POST /api/requests`, `POST /api/requests/model` and `POST /api/requests/hermes` have a second implementation on the agents
+runtime, in `apps/api/src/features/start-request/start-request.on-agents.ts`,
+`start-model-request/start-model-request.on-agents.ts` and `start-hermes-request/start-hermes-request.gone.ts`
+(use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`). They reuse the operation constants of the legacy
+routes, so the OpenAPI document is the same. They are NOT in the live route table: `CreateApiRuntimeOptions.requestCreation`
+(default `"legacy"`) swaps the three factories in the same slots of `composition-root.ts`; the cutover (S22b) flips the default
+to `"agents"` and deletes the legacy path. The flag needs `agentsDatabasePath` (without it the routes answer 503).
+
+- No `sessionId`: a new `chat` conversation (title empty: the title step of the worker names it) and its first turn. With the
+  conversation id (the clients send the `requestId` they got back, as `sessionId`): the next turn of that conversation.
+  The conversation id is the `requestId` of `POST /api/requests` and the `id` of the `RequestDto` of `/model` (202, the whole
+  request as `GET /api/requests/:id` shows it). The id the MCP tools receive is the conversation id too.
+- `clientMessageId` is the turn identity (`dedupe_key`); a new conversation is also keyed by it (`agent_conversations.external_key`),
+  so a retried first message returns the same conversation, not a second empty one. One turn at a time per conversation
+  (`concurrency_key` = conversation id): a message sent while a turn is open is accepted (202) and waits its turn.
+- The model of the first turn is kept in the conversation `meta.model` and wins on the later turns. On the steps route a
+  `claude_code` choice is dropped (it only converses, ADR 0037). A `sessionId` that is a standalone run (voice, edit) opens a
+  new conversation linked to it (`meta.sessionId`); a legacy request id is 404 (no production data to carry over).
+- `/model`: 404 when no provider is on (before reading the body); 400 for a provider without a key or a model outside its
+  list; 403 for whoever is not the owner the choice requires (the MCP owner when the agenda tools are on; always the machine
+  owner for `claude_code`), checked before the `claude` probe. `GET /api/requests/model/options` lists `claude_code` only to that owner.
+- `POST /api/requests/hermes` answers 404 (the same as with `AI_AUTOMATION` off).
+- Gap kept for S26: the chat can no longer create scheduled tasks, set the conversation project or send it to review through model tools.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
@@ -155,7 +181,7 @@ duplicates (`test/agent-runs/format-transcription.test.ts`).
 
 Kind `agent-file-edit` (`apps/worker/src/agents/agent-file-edit/`, payload `{path, request}`) is the owner asking, from the app,
 for a change to a skill or agent file under `AGENT_FILES_DIR` (ADR 0005, decision 6). It replaces the Hermes-only flow of
-`POST /api/ai/config/edit-request`; nothing enqueues it yet (that route flips in S21). The worker runs the general model
+`POST /api/ai/config/edit-request`, which enqueues it (S21, see "Standalone request runs" below). The worker runs the general model
 with the `agent-files` capability (`list_agent_files`, `read_agent_file`, `edit_agent_file`): the prompt tells it to read the
 file and the ones that depend on it, evaluate the impact first, and not edit (explaining the risk) when the change would
 compromise the flow of the requests.
@@ -174,6 +200,70 @@ compromise the flow of the requests.
 - A retry resumes the transcript; the file hash before the first attempt is kept in `meta.agentFile`, so a retry, a late worker
   or a model that repeats the same edit never writes twice or duplicates the backup or the update
   (`test/agent-runs/agent-file-edit.test.ts`).
+
+## Standalone request runs (S21, `requestCreation: "agents"`)
+
+`POST /api/requests/edit`, `POST /api/requests/voice` and `POST /api/ai/config/edit-request` have a second implementation on the
+agents runtime, in `apps/api/src/features/{start-edit-request,start-voice-request,request-agent-file-edit}/*.on-agents.ts` (use
+case `StartStandaloneRequests`, `api-core/requests/start-standalone-requests.ts`, over `StandaloneRunClient`,
+`api-core/agent-runs/standalone-run-client.ts`, implemented by `AgentsStoreRuntimeClient`). They reuse the operation constants
+of the legacy routes, so the OpenAPI document keeps the same paths, methods and bodies. They are NOT in the live route table:
+the same `CreateApiRuntimeOptions.requestCreation` flag as the chat routes (default `"legacy"`) swaps the three factories in the
+same slots of `composition-root.ts`; the cutover (S22b) flips the default to `"agents"` and deletes the legacy path. The flag
+needs `agentsDatabasePath` (without it the routes answer 503).
+
+| Route | Run | Response | Identity |
+| --- | --- | --- | --- |
+| `POST /api/requests/voice` | `voice` `{ transcript }` | 202 `{ requestId }` (the run id) | `clientMessageId` is the `dedupe_key`: the same one returns the same request; none, a new run each time |
+| `POST /api/requests/edit` | `entity-edit` `{ text, entityType, entityId, model? }`; `agent-file-edit` `{ path, request }` for the owner's skill and agent artifacts | 202 `{ requestId }` | none (the legacy route had none): each call is a new run |
+| `POST /api/ai/config/edit-request` | `agent-file-edit` `{ path, request }` | 202 with the whole request (`RequestDto`, as before) | `clientMessageId` (required) is the `dedupe_key` |
+
+- Runs of these kinds have no conversation and no `concurrency_key`: two open ones run in parallel (the legacy routes had no
+  "one open request" rule either). `GET /api/requests/:id` and the list show them (`agent-file-edit` joined `voice`,
+  `entity-edit` and `food-generation` in `REQUEST_RUN_KINDS`: kind `request`, route `steps`; the final text is the model's answer).
+- What the legacy routes checked on entry stays on entry: the body `userId` is the caller (403), the owner for the skill and agent
+  targets and for `edit-request` (`AGENT_CONFIG_OWNER_USER_ID`, 403 before any read), `model` against the provider keys and the
+  list (400), `edit-request` path not in the folder (404) or refused by the service (400). What the legacy worker decided later
+  stays with the worker: an entity that does not exist, is another user's or is a pending food still answers 202 and the request
+  ends `failed` with `invalid_input` / `conflict`. A `skill_artifact` / `agent_artifact` whose artifact is not the caller's, has
+  another type, is `missing` or points to a file that left the folder is enqueued as an `entity-edit`, which ends `failed` with
+  `invalid_input` (the same outcome as before). For a task target the run carries the task's project, so the request shows it.
+- Behaviour changes to tell the clients: `POST /api/ai/config/edit-request` no longer answers 404 when `AI_AUTOMATION` is off (the
+  Hermes is gone; web maps that 404 to `HermesOffError`, which now only means "file not found"). The `model` of an
+  `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
+  `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
+- PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
+  mounted in the API and in the worker, and `backup.sh` covers it, every `agent-file-edit` run fails without retries
+  ("AGENT_FILES_DIR is not set..."), and the API cannot read the file, so `edit-request` answers 404. Mount it before S22b flips.
+
+### Food generation trigger
+
+The legacy trigger (`startFoodGeneration`, inside the `app.db` transaction of the artifact repository) still opens a legacy
+build request and job for every food born `pending`; nothing in `agents.db` is created for it by default. The run-first trigger is
+`startFoodGenerationRun(runs, food)` in `apps/api/src/api-core/requests/food-generation-trigger.ts` (with `pendingFoodOf(artifact)`,
+the same test as the legacy one): it enqueues a `food-generation` run `{ artifactId, expectedRevision, name, description }` with
+`dedupeKey = artifactId`, so calling it again (a retry, a sweep of the pending foods) returns the same run.
+
+- Call it AFTER the food is committed in `app.db`, not before: the handler ends `skipped` when the food is not there yet (a run
+  claimed before the commit would leave the food `pending` forever). The gap this leaves (a crash between the commit and the
+  enqueue) is repaired by calling the trigger again for the pending foods without a run.
+- NOT delivered here (for S22b): the swap at the call sites. The legacy trigger is called inside the `app.db` transaction of
+  `SqliteArtifactRepository.insert` (`packages/domain`), which every writer reaches: the API (`POST /api/artifacts`, the artifact
+  builder, the batch writer behind `apply_changes`) and the worker (the batch writer of `agents/index.ts`, `voice.ts` for the spoken
+  meal, `entity-edit.ts`). `afterWrite` of the batch runs inside the transaction too, so there is no after-commit hook yet. S22b
+  must add one (a port on the repository or the batch writer that is called after the commit, with the committed food), wire it to
+  this function in the API and in the worker (the function lives in `apps/api`; the worker needs its own copy or the function moves
+  to a package both import: it only needs `AgentsStore.enqueueRun`), add a sweep that calls it for the pending foods with no run
+  (the repository already selects them by `generation.status = 'pending'`), and stop registering the legacy `FOOD_GENERATION_JOB`.
+  D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
+  when the artifact is not committed yet.
+- `POST /api/requests/:id/cancel` of a `food-generation` run is 409 `Delete the food artifact to stop its generation`, queued or
+  running, and the run does not get a cancel request (a cancelled queued run would never reach the worker and would leave the
+  food `pending`). `POST /api/agent-runs/:id/cancel` still cancels for real: the worker then closes the food as `failed`.
+
+Tests: `apps/api/src/api-core/requests/start-standalone-requests.integration.test.ts`, the `*.on-agents.integration.test.ts` files of
+the three features, `food-generation-trigger.integration.test.ts`, and the seam suite `test/agent-runs/requests-standalone-create.test.ts`
+(create, worker, `GET /api/requests/:id`, with `requestCreation: "agents"`).
 
 ## Through the proxies
 

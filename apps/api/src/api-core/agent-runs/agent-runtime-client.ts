@@ -1,4 +1,5 @@
 import type { AgentRunStatus } from "@repo/contracts";
+import type { AgentRunPayload } from "@repo/contracts/agent-runs";
 
 /** Uma execucao de agente como a API a ve: sem saber onde ela mora nem quem a roda. */
 export interface AgentRunRecord {
@@ -27,6 +28,8 @@ export interface AgentConversationRecord {
   /** `chat` aceita turnos pela API; `local` e o chat do desktop, relatado de fora. */
   kind: string;
   projectId: string | null;
+  /** Os metadados como estao: livres. Quem os le valida a chave que usa. */
+  meta: Record<string, unknown>;
 }
 
 /** Uma atualizacao da execucao: uma linha do que ela fez, na ordem. `seq` e o cursor. */
@@ -55,6 +58,35 @@ export interface CreateAgentTurnRequest {
   idempotencyKey?: string;
 }
 
+/** O turno de conversa (`chat-turn`) que a API cria: o texto, a rota e o que o worker precisa dele. */
+export type ChatTurnInput = AgentRunPayload<"chat-turn">;
+
+/** Mais um turno de chat, ou o primeiro de uma conversa nova. */
+export interface CreateConversationTurnRequest {
+  userId: string;
+  /** Sem ela, nasce a conversa de chat que o turno abre. */
+  conversationId?: string;
+  /**
+   * A identidade da conversa nova (o `clientMessageId` da primeira mensagem): repetir a mesma devolve a conversa que ja
+   * existe, e nao uma segunda. Sem efeito com `conversationId`.
+   */
+  conversationKey?: string;
+  /** Os metadados da conversa nova (a escolha de modelo do primeiro turno, a sessao de origem). Sem efeito com `conversationId`. */
+  conversationMeta?: Record<string, unknown>;
+  /** Na conversa nova, o projeto dela; na que existe, troca o dela antes do turno entrar (vale sobre o da conversa). */
+  projectId?: string;
+  /** A identidade do turno (o `clientMessageId`): repetir o mesmo devolve o turno que ja existe. */
+  turnId: string;
+  payload: ChatTurnInput;
+}
+
+export interface ConversationTurn {
+  run: AgentRunRecord;
+  conversationId: string;
+  /** Falso: o turno ja existia (a mesma identidade) e e ele que volta. */
+  created: boolean;
+}
+
 export interface CancelAgentRunOutcome {
   outcome: "cancelled" | "requested" | "finished";
   /** Ate quando, no pior caso, a execucao continua `running` depois do pedido. Zero quando nao ha espera. */
@@ -81,6 +113,11 @@ export interface AgentRuntimeClient {
    * `undefined`: a conversa nao existe (ou e de outro usuario).
    */
   createTurn(request: CreateAgentTurnRequest): Promise<AgentRunRecord | undefined>;
+  /**
+   * Cria o turno de chat (`chat-turn`) de uma conversa, e a conversa quando nao e dada: os turnos dela rodam um por vez, na
+   * ordem. `undefined`: a conversa dada nao existe (ou e de outro usuario).
+   */
+  createConversationTurn(request: CreateConversationTurnRequest): Promise<ConversationTurn | undefined>;
   /** `undefined`: a conversa nao existe (ou e de outro usuario). */
   getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined>;
   listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]>;

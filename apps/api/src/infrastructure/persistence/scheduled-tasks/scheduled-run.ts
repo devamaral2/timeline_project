@@ -1,116 +1,22 @@
-import { MAX_ACTIVE_SCHEDULED_TASKS } from "@repo/contracts";
 import { c, jsonMerge, NOW, rowDecoder, sql, type Tx } from "@repo/sqlite";
-import { parseFallbackCommand, REQUEST_JOBS } from "../../../api-core/requests/request-steps";
-import {
-  nextRunAtAfter, retryAfter, scheduleOf, type StartDueRunResult, type StartRunResult,
-} from "../../../api-core/scheduled-tasks/scheduled-tasks";
-import { FINAL_AGENT_STATUSES } from "@repo/domain";
-import { isFinalAgentStatus, startStatusOf } from "@repo/domain";
+import { retryAfter } from "../../../api-core/scheduled-tasks/scheduled-tasks";
 import { AGENT_STATUSES, SUBTASK_RELATION } from "@repo/domain";
-import { enqueueJobInTransaction } from "@repo/domain/persistence";
-import { tasks, taskTaskRelation } from "@repo/domain/persistence";
 import { OPEN_REQUEST } from "@repo/domain/persistence";
-import { insertAgentTask, newOrderedId } from "@repo/domain/persistence";
-import { appendEntry } from "../requests/request-store/request-entries";
 
 /**
- * O comeco e o fim de uma execucao agendada (ADR 0036), cada um dentro da transacao de quem chama. E aqui, e so aqui,
- * que o status da tarefa agendada anda com as execucoes dela, fora da tabela de transicoes.
+ * LEGADO (S26): o fim de uma execucao agendada `cron_run` em `app.db`, dentro da transacao de quem chama. Ninguem mais cria
+ * essas linhas (a tarefa agendada vive no `agents.db`); fica porque `request-close.ts` ainda a chama, e o S28 a apaga.
  */
 
-const parentRow = rowDecoder({ name: c.text, description: c.text, projectId: c.text, status: c.oneOf(AGENT_STATUSES) });
-const idRow = rowDecoder({ id: c.text });
-const countRow = rowDecoder({ total: c.integer });
-const dataRow = rowDecoder({ data: tasks.columns.data });
 const endedRow = rowDecoder({
   parentId: c.text, status: c.oneOf(AGENT_STATUSES), attempt: c.integer, acted: c.boolean, noRetry: c.boolean,
 });
-
-/** Quantas tarefas agendadas da pessoa estao ativas (em um status que nao e final). */
-export async function activeCount(tx: Tx, userId: string): Promise<number> {
-  const [active] = await tx.all(
-    sql`SELECT count(*) AS "total" FROM tasks
-      WHERE user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL
-        AND status NOT IN ${sql.in(FINAL_AGENT_STATUSES)}`,
-    countRow,
-  );
-  return active?.total ?? 0;
-}
-
-/**
- * Tarefa agendada viva com algo vencido em `now`, o horario marcado ou a nova tentativa (os instantes sao ISO 8601, que
- * se comparam como texto).
- */
-export const isDue = (now: Date) => {
-  const until = now.toISOString();
-  return sql`kind = 'cron' AND deleted_at IS NULL AND (data->>'nextRunAt' <= ${until} OR data->>'$.retry.at' <= ${until})`;
-};
 
 /** Ha uma execucao aberta da tarefa agendada `parentId` (uma expressao SQL), que ainda cumpra `extra`. */
 export const hasOpenRun = (parentId: ReturnType<typeof sql>, extra: ReturnType<typeof sql> = sql.empty) => sql`EXISTS (
   SELECT 1 FROM task_task_relation o JOIN tasks run ON run.id = o.to_task_id
   WHERE o.from_task_id = ${parentId} AND o.relation = ${SUBTASK_RELATION} AND run.kind = 'cron_run'
     AND run.deleted_at IS NULL AND run.status IN ${OPEN_REQUEST} ${extra})`;
-
-/**
- * Nasce a execucao e comeca a rodar: a `cron_run` no projeto da agendada, subtarefa dela, com a instrucao como mensagem
- * do usuario, e o job do despacho, o mesmo caminho de um pedido digitado ao assistente (`fallback:` incluido). A
- * agendada passa a `running`, e a nova tentativa que esperava deixa de existir. O proximo horario marcado nao e tocado.
- * Nada e gravado quando ja ha uma execucao aberta.
- *
- * A que roda uma agendada ja encerrada com o teto de ativas cheio e marcada (`overLimit`): ela roda, mas nao ganha nova
- * tentativa, que devolveria a agendada a espera alem do teto. Com vaga, a vaga e dela enquanto roda.
- */
-export async function startRunIn(tx: Tx, taskId: string, userId: string, attempt = 1): Promise<StartRunResult> {
-  const parent = await tx.get(sql`
-    SELECT name, description, project_id AS "projectId", status FROM tasks
-    WHERE id = ${taskId} AND user_id = ${userId} AND kind = 'cron' AND deleted_at IS NULL`, parentRow);
-  if (!parent) return { outcome: "not_found" };
-  const open = await tx.get(sql`SELECT ${taskId} AS id WHERE ${hasOpenRun(sql`${taskId}`)}`, idRow);
-  if (open) return { outcome: "open" };
-
-  const runId = newOrderedId();
-  const forced = parseFallbackCommand(parent.description);
-  const overLimit = isFinalAgentStatus(parent.status) && (await activeCount(tx, userId)) >= MAX_ACTIVE_SCHEDULED_TASKS;
-  await insertAgentTask(tx, {
-    id: runId,
-    userId,
-    kind: "cron_run",
-    status: startStatusOf("steps"),
-    name: parent.name,
-    data: { route: "steps", attempt, ...(forced ? { forceFallback: true } : {}), ...(overLimit ? { overLimit } : {}) },
-    project: { projectId: parent.projectId },
-  });
-  await appendEntry(tx, runId, { kind: "message", role: "user", content: forced ?? parent.description });
-  await tx.execute(taskTaskRelation.insert({ fromTaskId: taskId, toTaskId: runId, relation: SUBTASK_RELATION }));
-  await tx.execute(sql`
-    UPDATE tasks SET status = 'running', finished_at = NULL, updated_at = ${NOW},
-      data = ${jsonMerge(sql.raw("data"), { retry: null })}
-    WHERE id = ${taskId}`);
-  await enqueueJobInTransaction(tx, {
-    kind: REQUEST_JOBS.dispatch, userId, actorId: userId, taskId: runId, payload: { requestId: runId }, dedupeKey: runId,
-  });
-  return { outcome: "started", runId };
-}
-
-/**
- * O disparo do que venceu em `now`. No horario marcado, `startRunIn` e o instante avanca para o primeiro depois de `now`
- * na mesma transacao: o horario passa na frente da nova tentativa, que e abandonada. Sem horario vencido, roda a nova
- * tentativa. Com uma execucao aberta nada e gravado, e o que venceu continua vencido.
- */
-export async function startDueRunIn(tx: Tx, taskId: string, userId: string, now: Date): Promise<StartDueRunResult> {
-  const due = await tx.get(sql`
-    SELECT data FROM tasks WHERE id = ${taskId} AND user_id = ${userId} AND ${isDue(now)}`, dataRow);
-  const scheduled = due && scheduleOf({ kind: "cron", data: due.data as Record<string, unknown> });
-  if (!scheduled) return { outcome: "not_due" };
-  const onTime = scheduled.nextRunAt !== undefined && scheduled.nextRunAt <= now.toISOString();
-  const result = await startRunIn(tx, taskId, userId, onTime ? 1 : scheduled.retry?.attempt);
-  if (result.outcome !== "started" || !onTime) return result;
-  // `null` apaga o instante: nao ha mais vez nenhuma.
-  const next = jsonMerge(sql.raw("data"), { nextRunAt: nextRunAtAfter(scheduled.schedule, now) ?? null });
-  await tx.execute(sql`UPDATE tasks SET data = ${next} WHERE id = ${taskId}`);
-  return result;
-}
 
 /** A de uma unica vez cujo horario ja disparou: nao ha mais horario marcado a esperar. */
 const ONCE_IS_OVER = sql.raw("(parent.data->>'$.schedule.mode' = 'once' AND parent.data->>'nextRunAt' IS NULL)");

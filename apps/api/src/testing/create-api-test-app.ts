@@ -13,7 +13,7 @@ export type ApiTestEnv = Record<string, string>;
  * Fastify, com o parser de corpo, o error handler, a documentacao e o CORS
  * decididos pelo ambiente. A unica diferenca e a porta efemera no loopback.
  */
-export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "agentsDatabasePath" | "agentRunUpdates"> = {}): Promise<ApiTestApp> {
+export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "agentsDatabasePath" | "agentRunUpdates" | "requestCreation"> = {}): Promise<ApiTestApp> {
   const previous = new Map<string, string | undefined>();
   for (const [key, value] of Object.entries(env)) {
     previous.set(key, process.env[key]);
@@ -36,6 +36,7 @@ export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiR
       clock: options.clock,
       agentsDatabasePath: options.agentsDatabasePath,
       agentRunUpdates: options.agentRunUpdates,
+      requestCreation: options.requestCreation,
     });
     await runtime.start();
     const url = await runtime.fastify.listen({ port: 0, host: "127.0.0.1" });

@@ -29,6 +29,26 @@ TaskItem task(const QString &id, const QString &status, const QString &situation
     return item;
 }
 
+// A conversation as GET /api/requests lists it once it lives in agents.db: the id is the conversation's, no task
+// behind it.
+RequestDto conversation(const QString &id, const QString &status, const QString &situation = {}, const QString &route = "model",
+                        const QString &project = "timeline_project", const QString &provider = "anthropic") {
+    RequestDto request;
+    request.id = id;
+    request.kind = "chat";
+    request.route = route;
+    request.status = status;
+    request.title = "Conversation " + id;
+    request.situation = situation;
+    request.project.id = "P-" + project;
+    request.project.name = project;
+    request.project.personal = project == "diario";
+    request.createdAt = "2026-12-05T09:00:00.000Z";
+    if (route == "model")
+        request.model = {provider, "claude-haiku-5-5", {}};
+    return request;
+}
+
 TaskItem named(TaskItem item, const QString &name) {
     item.name = name;
     return item;
@@ -168,12 +188,12 @@ private slots:
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
-        QCOMPARE(api.calls().first().method, QString("tasksTracked"));
-        QCOMPARE(api.calls().first().args.value("actor").toString(), QString("agent"));
+        QCOMPARE(api.calls().first().method, QString("listRequests"));
+        QCOMPARE(api.calls().first().args.value("limit").toInt(), 50);
         QCOMPARE(ids(list.nowRows()), QStringList({"A", "Q"}));
         QCOMPARE(ids(list.continuousRows()), QStringList({"G"}));
         QCOMPARE(ids(list.laterRows()), QStringList({"B"}));
-        QCOMPARE(ids(list.doneRows()), QStringList({"C", "D", "F", "V"}));
+        QCOMPARE(ids(list.doneRows()), QStringList({"C", "D", "V", "F"})); // the requests, then the deploy
         QCOMPARE(list.continuousCount(), 1);
         QCOMPARE(list.laterCount(), 1);
         QCOMPARE(list.doneCount(), 4);
@@ -477,7 +497,7 @@ private slots:
         api.setTasks({task("A", "completed", "to_review")});
         QTRY_COMPARE(list.runCount(), 0);
         QCOMPARE(ids(list.nowRows()), QStringList({"A"}));
-        QTRY_VERIFY(api.callCount("tasksTracked") >= 3);
+        QTRY_VERIFY(api.callCount("listRequests") >= 3);
     }
 
     void aSkippedBeatWhileTheWindowIsInactiveAndAnAskOnActivation() {
@@ -490,12 +510,12 @@ private slots:
         QTRY_VERIFY(list.loaded());
         workspace.setWindowActive(false);
         QTest::qWait(60); // lets an answer in flight land
-        const int paused = api.callCount("tasksTracked");
+        const int paused = api.callCount("listRequests");
         QTest::qWait(120);
-        QCOMPARE(api.callCount("tasksTracked"), paused);
+        QCOMPARE(api.callCount("listRequests"), paused);
         QCOMPARE(list.pollInterval(), 0);
         workspace.setWindowActive(true);
-        QTRY_VERIFY(api.callCount("tasksTracked") > paused);
+        QTRY_VERIFY(api.callCount("listRequests") > paused);
     }
 
     void aChangeFromTheChatRefreshesAtOnce() {
@@ -507,7 +527,7 @@ private slots:
         api.setTasks({task("N", "queued")});
         workspace.notifyTasksChanged();
         QTRY_COMPARE(list.runCount(), 1);
-        QCOMPARE(api.callCount("tasksTracked"), 2);
+        QCOMPARE(api.callCount("listRequests"), 2);
     }
 
     void onlyOneQuestionIsOutAtATimeAndARequestMadeMeanwhileIsAskedAfter() {
@@ -518,11 +538,11 @@ private slots:
         list.start();
         list.refresh();
         list.refresh();
-        QCOMPARE(api.callCount("tasksTracked"), 1);
+        QCOMPARE(api.callCount("listRequests"), 1);
         api.holdReplies(false);
-        QTRY_COMPARE(api.callCount("tasksTracked"), 2);
+        QTRY_COMPARE(api.callCount("listRequests"), 2);
         QTest::qWait(30);
-        QCOMPARE(api.callCount("tasksTracked"), 2); // two requests became one extra ask
+        QCOMPARE(api.callCount("listRequests"), 2); // two requests became one extra ask
     }
 
     void aFailedRefreshKeepsTheRowsAndSaysSo() {
@@ -532,7 +552,7 @@ private slots:
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
-        api.failNext("tasksTracked", {ApiError::Network, 0, 0, {}});
+        api.failNext("listRequests", {ApiError::Network, 0, 0, {}});
         list.refresh();
         QTRY_VERIFY(list.failed());
         QCOMPARE(list.nowRows().size(), 1);
@@ -550,7 +570,7 @@ private slots:
         Session session(&api, &store, &settings, "http://fake.invalid");
         api.setTasks(sample());
         TaskList list(&api, &workspace, &session);
-        QCOMPARE(api.callCount("tasksTracked"), 0);
+        QCOMPARE(api.callCount("listRequests"), 0);
         store.put({"a", "r", "01USER00000000000000000000", "me@x.io", "Me", session.baseUrl()});
         session.restore();
         QTRY_VERIFY(list.loaded());
@@ -559,6 +579,203 @@ private slots:
         QTRY_VERIFY(!list.loaded());
         QCOMPARE(list.nowRows().size(), 0);
         QCOMPARE(list.runCount(), 0);
+    }
+
+
+    // ---- S32a: the chat list is GET /api/requests ----
+
+    void aConversationOfAgentsDbWithNoTaskBehindItIsListedAndOpenable() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setRequests({conversation("01CONV-A", "completed", "to_review"),
+                         conversation("01CONV-B", "completed", "bookmarked", "model", "omarchy-notes", "openai"),
+                         conversation("01CONV-C", "completed", "reviewed", "steps", "diario"),
+                         conversation("01CONV-L", "completed", "to_review", "local"),
+                         conversation("01CONV-R", "running")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QCOMPARE(ids(list.nowRows()), QStringList({"01CONV-A", "01CONV-L"}));
+        QCOMPARE(ids(list.laterRows()), QStringList({"01CONV-B"}));
+        QCOMPARE(ids(list.doneRows()), QStringList({"01CONV-C"}));
+        QCOMPARE(ids(list.visibleRunRows()), QStringList({"01CONV-R"}));
+        const QVariantMap run = list.nowRows().value(0).toMap();
+        QCOMPARE(run.value("title").toString(), QString("Conversation 01CONV-A"));
+        QCOMPARE(run.value("projectName").toString(), QString("timeline_project"));
+        QCOMPARE(run.value("glyph").toString(), QString("review"));
+        QCOMPARE(run.value("routeKind").toString(), QString("provider"));
+        QCOMPARE(run.value("provider").toString(), QString("anthropic"));
+        QVERIFY(run.value("openable").toBool());
+        QCOMPARE(list.nowRows().value(1).toMap().value("routeKind").toString(), QString("local"));
+        QCOMPARE(list.laterRows().value(0).toMap().value("provider").toString(), QString("openai"));
+        QCOMPARE(list.doneRows().value(0).toMap().value("routeKind").toString(), QString("assistant"));
+        QCOMPARE(list.doneRows().value(0).toMap().value("projectName").toString(), QString("diario"));
+    }
+
+    void aHermesConversationKeepsItsRouteLabel() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setRequests({conversation("H", "completed", "to_review", "hermes")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QCOMPARE(list.nowRows().value(0).toMap().value("routeKind").toString(), QString("hermes"));
+    }
+
+    void theExecutionDrawerOrdersRunBackedConversationsByWhenTheyStarted() {
+        FakeApiClient api;
+        Workspace workspace;
+        RequestDto older = conversation("OLD", "running");
+        older.createdAt = "2026-12-05T08:00:00.000Z";
+        RequestDto newer = conversation("NEW", "queued");
+        newer.createdAt = "2026-12-05T10:00:00.000Z";
+        api.setRequests({older, newer});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        workspace.setExecDrawerExpanded(true);
+        QCOMPARE(ids(list.visibleRunRows()), QStringList({"NEW", "OLD"}));
+    }
+
+    void aLegacyTaskBackedChatIsListedBesideARunBackedOne() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({named(task("LEGACY", "completed", "to_review"), "Old task chat")});
+        api.setRequests({conversation("01CONV-A", "completed", "to_review")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QCOMPARE(list.nowRows().size(), 2);
+        QVERIFY(ids(list.nowRows()).contains("LEGACY"));
+        QVERIFY(ids(list.nowRows()).contains("01CONV-A"));
+    }
+
+    void aChatTheServerListsOnBothSidesAppearsOnce() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("SAME", "completed", "to_review")});
+        api.setRequests({conversation("SAME", "completed", "to_review")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QCOMPARE(ids(list.nowRows()), QStringList({"SAME"}));
+    }
+
+    void aChatJustStartedStaysPreparingUntilTheRequestListHasItByItsConversationId() {
+        FakeApiClient api;
+        Workspace workspace;
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        Project project;
+        project.id = "P1";
+        project.name = "timeline_project";
+        emit workspace.chatRunStarted("key-1", "Hello there", project);
+        emit workspace.chatRunIdentified("key-1", "01CONV-NEW");
+        QCOMPARE(ids(list.visibleRunRows()), QStringList({"01CONV-NEW"}));
+        QCOMPARE(list.visibleRunRows().value(0).toMap().value("status").toString(), QString("preparing"));
+        RequestDto created = conversation("01CONV-NEW", "running", {}, "steps");
+        created.title = "Hello there";
+        api.setRequests({created});
+        list.refresh();
+        QTRY_COMPARE(list.visibleRunRows().value(0).toMap().value("status").toString(), QString("running"));
+        QCOMPARE(list.runCount(), 1); // the card is the server's now, not a second one
+    }
+
+    void theOtherAgentTasksStillComeFromTheTaskListAndNeverDuplicateAChat() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("D", "completed", {}, "deploy"), task("C", "running", {}, "cron"),
+                      task("A", "completed", "to_review")});
+        api.setRequests({conversation("01CONV-A", "completed", "to_review")});
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QCOMPARE(api.callCount("tasksTracked"), 1);
+        QCOMPARE(ids(list.continuousRows()), QStringList({"C"}));
+        QCOMPARE(list.doneRows().size(), 1); // the deploy
+        QCOMPARE(ids(list.nowRows()).size(), 2); // A and 01CONV-A, once each
+    }
+
+    void theOtherTasksFailingNeverFailsTheChatList() {
+        FakeApiClient api;
+        Workspace workspace;
+        api.setTasks({task("C", "running", {}, "cron")});
+        api.setRequests({conversation("01CONV-A", "completed", "to_review")});
+        api.failNext("tasksTracked", {ApiError::Network, 0, 0, {}}, -1);
+        TaskList list(&api, &workspace);
+        list.start();
+        QTRY_VERIFY(list.loaded());
+        QVERIFY(!list.failed());
+        QCOMPARE(ids(list.nowRows()), QStringList({"01CONV-A"}));
+    }
+
+    void theHttpClientListsTheRequestsAndReadsTheCompatDto() {
+        testsupport::HttpStub server;
+        server.setHandler([](const testsupport::HttpStub::Request &) {
+            return testsupport::HttpStub::Response{200, R"([
+              {"id":"01CONV-A","kind":"chat","route":"model","status":"completed","title":"Plan the move",
+               "project":{"id":"P1","name":"timeline_project","personal":false,"glyph":"wave","hue":92},
+               "situation":"to_review","skipReview":false,"bookmarked":false,"turnId":"t1",
+               "createdAt":"2026-12-05T03:10:00.000Z","updatedAt":"2026-12-05T03:12:00.000Z",
+               "model":{"provider":"openai","model":"gpt","effort":"high"},"steps":[],"entities":[]},
+              {"id":"01CONV-L","kind":"chat","route":"local","status":"running","title":"Local one",
+               "project":{"id":"P2","name":"diario","personal":true},"localSessionId":"sess-1",
+               "createdAt":"2026-12-05T04:00:00.000Z","updatedAt":"2026-12-05T04:00:00.000Z","steps":[],"entities":[],
+               "unknownField":1},
+              {"id":"01RUN-F","kind":"request","route":"food","status":"queued","title":"Banana",
+               "project":{"id":"P2","name":"diario","personal":true},
+               "createdAt":"2026-12-05T05:00:00.000Z","updatedAt":"2026-12-05T05:00:00.000Z","steps":[],"entities":[]}
+            ])", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession({"access", "refresh", "u", "e", "n", server.url()});
+        std::optional<ApiReply<QList<RequestDto>>> reply;
+        client.listRequests(50, [&](const ApiReply<QList<RequestDto>> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(reply->ok());
+        QCOMPARE(server.requests().first().path, QByteArray("/api/requests?limit=50"));
+        QCOMPARE(reply->value.size(), 3);
+        QCOMPARE(reply->value[0].id, QString("01CONV-A"));
+        QCOMPARE(reply->value[0].project.glyph, QString("wave"));
+        QCOMPARE(reply->value[0].model.provider, QString("openai"));
+        QCOMPARE(reply->value[0].createdAt, QString("2026-12-05T03:10:00.000Z"));
+        QVERIFY(reply->value[0].turns.isEmpty()); // the list never carries the turns
+        QCOMPARE(reply->value[1].route, QString("local"));
+        QCOMPARE(reply->value[1].localSessionId, QString("sess-1"));
+        QCOMPARE(reply->value[2].kind, QString("request"));
+
+        const TaskItem card = TaskItem::fromRequest(reply->value[0]);
+        QCOMPARE(card.id, QString("01CONV-A"));
+        QCOMPARE(card.actor, QString("agent"));
+        QCOMPARE(card.kind, QString("chat"));
+        QCOMPARE(card.status, QString("completed"));
+        QCOMPARE(card.name, QString("Plan the move"));
+        QCOMPARE(card.situation, QString("to_review"));
+        QCOMPARE(card.projectId, QString("P1"));
+        QCOMPARE(card.projectName, QString("timeline_project"));
+        QCOMPARE(card.projectGlyph, QString("wave"));
+        QCOMPARE(card.projectHue, 92);
+        QCOMPARE(card.startedAt, QString("2026-12-05T03:10:00.000Z"));
+        QCOMPARE(card.modelProvider, QString("openai"));
+        QVERIFY(!card.local && !card.hermes);
+        const TaskItem local = TaskItem::fromRequest(reply->value[1]);
+        QVERIFY(local.local);
+        QVERIFY(local.personal);
+    }
+
+    void aFailingRequestListIsReportedWithTheServersError() {
+        testsupport::HttpStub server;
+        server.setHandler([](const testsupport::HttpStub::Request &) {
+            return testsupport::HttpStub::Response{503, {}, {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession({"access", "refresh", "u", "e", "n", server.url()});
+        std::optional<ApiReply<QList<RequestDto>>> reply;
+        client.listRequests(50, [&](const ApiReply<QList<RequestDto>> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Unavailable);
+        QVERIFY(reply->value.isEmpty());
     }
 
     // ---- the real client ----

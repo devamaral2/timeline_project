@@ -75,6 +75,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/requests/model/claude-code/commands", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/model", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/voice", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/requests/scheduled", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/scheduled", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/scheduled/{taskId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/requests/scheduled/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },

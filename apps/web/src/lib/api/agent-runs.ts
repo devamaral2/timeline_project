@@ -18,9 +18,7 @@ export const agentRunsRoutes = {
  * `route-coverage.test.ts` confere que elas continuam fora do catalogo: quando a API as ganhar, o teste falha e elas
  * passam para `agentRunsRoutes`. Ate la, contra a API real essas telas mostram o aviso de que nao carregaram.
  */
-export const pendingAgentRunRoutes = {
-  listScheduledTasks: "GET /api/requests/scheduled",
-} as const;
+export const pendingAgentRunRoutes: Record<string, string> = {};
 
 /** O stream SSE da execucao. Quem o abre e o `EventSource` (use-agent-run), nao o `authedFetch`. */
 export const agentRunStreamRoute = "GET /api/agent-runs/{runId}/stream";

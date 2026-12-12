@@ -8,12 +8,13 @@ The API container runs two Node processes, `apps/api` and `apps/worker`, under a
   `src/agents/scheduled-tasks/`: the `scheduled-tasks` sweep and the `scheduled-run` handler (see below). It also runs
   `reported-runs`: the lifecycle sweep of the runs that an outside reporter keeps (no job drives them). Today that is the
   deploy run of the local pipeline (ADR 0031): a `running` run with no report for 10 minutes becomes `failed` with phase
-  `interrupted`, and the log text of runs finished 30 days ago is removed.
+  `interrupted`, and the log text of runs finished 30 days ago is removed. The local chat sweep (ADR 0032, S24) is the
+  sibling feature in `src/agents/reported-runs/local-chat/`: an open `local-chat-turn` run with no report for 5 minutes
+  (`updated_at`) is closed `failed` with phase `interrupted`, at the instant of its last report.
 - `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy lifecycle sweep
   (ADR 0031) lived here while the deploy was a task of `app.db`, and moved to `agents/reported-runs` when it became a
   run of `agents.db` (#354, D9; note on ADR 0038, whose "domain" example was the deploy sweep). The context stays as a
-  skeleton. The local chat sweep (ADR 0032) still runs in the API, because its store still lives in `apps/api` (it goes
-  through the request store).
+  skeleton.
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
@@ -72,8 +73,8 @@ run with no instruction or no configured model fails at once and is not retried.
 of `cron` tasks still exist until the cutover removes them.
 
 The reported-run sweeps (deploy and local chat) follow the same rule once those runs live in `agents.db`: they move to the
-`agents` context as the `reported-runs` feature (slices S23 and S24), and the `domain` context keeps only its skeleton until a
-deterministic job needs it. ADR 0038 still has to be amended for this move; nothing of it is implemented yet.
+`agents` context as the `reported-runs` feature (slices S23 and S24; the local chat one is in), and the `domain` context keeps
+only its skeleton until a deterministic job needs it. ADR 0038 still has to be amended for this move.
 
 ## Cancelling across processes
 

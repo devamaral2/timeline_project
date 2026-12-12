@@ -202,6 +202,52 @@ void FakeApiClient::sendRequest(const SendRequest &send, ApiCallback<RequestDto>
     });
 }
 
+namespace {
+
+// The old store's chat-like task as the list answers it (what TaskItem::fromRequest reads back).
+RequestDto requestOfTask(const TaskItem &task) {
+    RequestDto request;
+    request.id = task.id;
+    request.kind = task.kind;
+    request.route = task.local ? "local" : task.hermes ? "hermes" : !task.modelProvider.isEmpty() ? "model" : "steps";
+    request.status = task.status;
+    request.title = task.name;
+    request.situation = task.situation;
+    request.project = {task.projectId, task.projectName, task.personal, task.projectGlyph, task.projectHue};
+    request.createdAt = task.startedAt;
+    request.model.provider = task.modelProvider;
+    return request;
+}
+
+bool isListedKind(const TaskItem &task) {
+    return task.actor == "agent" && task.kind != "cron" && task.kind != "cron_run" && task.kind != "deploy" && task.kind != "step";
+}
+
+} // namespace
+
+void FakeApiClient::listRequests(int limit, ApiCallback<QList<RequestDto>> done) {
+    answer<QList<RequestDto>>("listRequests", {{"limit", limit}}, std::move(done), [this, limit] {
+        QList<RequestDto> requests;
+        QStringList seen;
+        // A seeded task (the old store) is the card the test or the demo wrote on purpose: it stands for its id when a
+        // conversation of agents.db has the same one. Every other conversation is listed as it is, without its turns.
+        for (const TaskItem &task : m_tasks)
+            if (isListedKind(task)) {
+                requests << requestOfTask(task);
+                seen << task.id;
+            }
+        for (RequestDto request : m_requests) {
+            if (seen.contains(request.id))
+                continue;
+            if (request.createdAt.isEmpty() && !request.turns.isEmpty())
+                request.createdAt = request.turns.first().createdAt;
+            request.turns.clear(); // the list never carries the turns
+            requests << request;
+        }
+        return requests.mid(0, limit);
+    });
+}
+
 void FakeApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
     respond<RequestDto>("getRequest", {{"id", id}}, std::move(done), [this, id] {
         ApiReply<RequestDto> reply;
@@ -430,35 +476,7 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
     chat->situation = situationOfLocal(last.status);
     chat->turnId = last.id;
     chat->message = last.message;
-    // The card of the lists follows the conversation.
-    TaskItem task;
-    bool found = false;
-    for (TaskItem &existing : m_tasks)
-        if (existing.id == chat->id) {
-            task = existing;
-            found = true;
-        }
-    task.id = chat->id;
-    task.actor = "agent";
-    task.kind = "chat";
-    task.local = true;
-    task.name = chat->title;
-    task.status = chat->status;
-    task.situation = chat->situation;
-    task.projectId = chat->project.id;
-    task.projectName = chat->project.name;
-    task.personal = chat->project.personal;
-    task.projectGlyph = chat->project.glyph;
-    task.projectHue = chat->project.hue;
-    if (task.startedAt.isEmpty())
-        task.startedAt = chat->turns.first().createdAt;
-    if (found) {
-        for (TaskItem &existing : m_tasks)
-            if (existing.id == chat->id)
-                existing = task;
-    } else {
-        m_tasks << task;
-    }
+    // No task behind it (S24): the lists read the conversation itself, through `listRequests`.
     result.taskId = chat->id;
     return result;
 }

@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, isCatalogProvider, type ModelChoice } from "@repo/agents";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
+import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
@@ -45,12 +46,13 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
   const history = await ctx.history();
+  const extras = chatCapabilities(ctx);
   const result = await ctx.runAgent({
     model: resolved.model,
     streamFn: resolved.streamFn,
     instructions: instructionsOf(ctx.run.createdAt, history),
-    capabilities: [domain, web, subAgent],
-    active: [domain.name, web.name, subAgent.name],
+    capabilities: [domain, web, subAgent, ...extras],
+    active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
     prompt: promptOf(ctx.turn.text),
   });
 

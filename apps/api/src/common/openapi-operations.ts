@@ -647,6 +647,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
     errors: { 400: invalid },
   },
+  "GET /api/requests/scheduled": {
+    tag: "Pedidos ao agente",
+    summary: "Lista as tarefas agendadas do usuário",
+    description:
+      "As tarefas agendadas (um agente com o agendamento, no `agents.db`), da mais nova para a mais antiga, cada uma com o agendamento, o próximo instante e as execuções mais recentes; o histórico completo (50) vem em `GET /api/requests/scheduled/{taskId}`. Só o dono enxerga. A lista de tarefas (`/api/tasks/tracked`) não traz mais tarefas agendadas.",
+    success: { status: 200, description: "As tarefas agendadas.", schema: "ScheduledTask", list: true },
+  },
   "POST /api/requests/scheduled": {
     tag: "Pedidos ao agente",
     summary: "Cria uma tarefa agendada",
@@ -689,7 +696,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Executa agora uma tarefa agendada",
     description:
-      "Cria uma execução agendada (subtarefa, no projeto da agendada) e roda a instrução pelo mesmo caminho de um pedido ao assistente. O `runId` é lido e cancelado como um pedido (`/api/requests/{runId}`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
     success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,
@@ -698,12 +705,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Relata a conversa com o Claude Code local",
     description:
-      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a tarefa `chat` de rota `local` no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela API. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
+      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
     body: "LocalChatReport",
-    success: { status: 200, description: "A tarefa de chat da conversa, se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
+    success: { status: 200, description: "A conversa local (`taskId` é o id dela), se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
     errors: {
       400: `${invalid} Ou é a primeira chamada e não traz \`projectId\`.`,
-      404: "O `projectId` não é um projeto deste usuário, ou a conversa foi apagada.",
+      404: "O `projectId` não é um projeto deste usuário.",
     },
   },
   "GET /api/requests/{requestId}": {

@@ -11,6 +11,7 @@ describe("shapeOf: quais execucoes sao pedido e como aparecem", () => {
     ["voice", {}, { kind: "request", route: "voice" }],
     ["entity-edit", {}, { kind: "request", route: "steps" }],
     ["food-generation", {}, { kind: "request", route: "food" }],
+    ["agent-file-edit", {}, { kind: "request", route: "steps" }],
     ["scheduled-run", {}, { kind: "cron_run", route: "steps" }],
     ["save-content", {}, { kind: "save_content", route: "steps" }],
     ["transcription", {}, { kind: "save_content_with_transcription", route: "steps" }],
@@ -18,7 +19,7 @@ describe("shapeOf: quais execucoes sao pedido e como aparecem", () => {
     expect(shapeOf({ kind, payload })).toEqual(expected);
   });
 
-  test.each(["general-agent", "deploy", "transcription-format", "agent-file-edit", "outro"])(
+  test.each(["general-agent", "deploy", "transcription-format", "outro"])(
     "%s nao e um pedido",
     (kind) => {
       expect(shapeOf({ kind, payload: {} })).toBeUndefined();
@@ -33,6 +34,7 @@ describe("textOf", () => {
     ["voice", { transcript: "marcar dentista" }, "marcar dentista"],
     ["local-chat-turn", { message: "revisa" }, "revisa"],
     ["food-generation", { name: "Pão" }, "Pão"],
+    ["agent-file-edit", { path: "hermes/agents/revisor.md", request: "seja mais curto" }, "seja mais curto"],
     ["chat-turn", {}, undefined],
     ["transcription", { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
     ["save-content", { source: "daily-reading", title: "Um artigo" }, "Um artigo"],

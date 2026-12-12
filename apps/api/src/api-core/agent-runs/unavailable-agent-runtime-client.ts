@@ -9,6 +9,7 @@ const unavailable = (): never => {
 export const unavailableAgentRuntimeClient: AgentRuntimeClient = {
   createRun: unavailable,
   createTurn: unavailable,
+  createConversationTurn: unavailable,
   getConversation: unavailable,
   setRunMeta: unavailable,
   listRuns: unavailable,

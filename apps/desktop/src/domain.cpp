@@ -230,6 +230,8 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.model = ModelChoice::fromJson(object.value("model").toObject());
     request.turnId = str(object, "turnId");
     request.localSessionId = str(object, "localSessionId");
+    request.createdAt = str(object, "createdAt");
+    request.updatedAt = str(object, "updatedAt");
     for (const QJsonValue &value : object.value("turns").toArray())
         request.turns << Turn::fromJson(value.toObject());
     return request;
@@ -252,6 +254,8 @@ QVariantMap RequestDto::toVariant() const {
             {"model", model.toVariant()},
             {"turnId", turnId},
             {"localSessionId", localSessionId},
+            {"createdAt", createdAt},
+            {"updatedAt", updatedAt},
             {"open", isOpen()},
             {"turns", turnList}};
 }
@@ -286,6 +290,26 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.modelProvider = object.value("model").toObject().value("provider").toString();
     task.hermes = object.value("hermes").toBool();
     task.local = object.value("local").toBool();
+    return task;
+}
+
+TaskItem TaskItem::fromRequest(const RequestDto &request) {
+    TaskItem task;
+    task.id = request.id;
+    task.actor = "agent";
+    task.kind = request.kind;
+    task.status = request.status;
+    task.name = request.title;
+    task.situation = request.situation;
+    task.projectId = request.project.id;
+    task.projectName = request.project.name;
+    task.personal = request.project.personal;
+    task.projectGlyph = request.project.glyph;
+    task.projectHue = request.project.hue;
+    task.startedAt = request.createdAt;
+    task.modelProvider = request.model.provider;
+    task.hermes = request.route == "hermes";
+    task.local = request.route == "local";
     return task;
 }
 

@@ -20,13 +20,14 @@ const REQUEST_RUN_KINDS = {
   voice: "request",
   "entity-edit": "request",
   "food-generation": "request",
+  "agent-file-edit": "request",
   "scheduled-run": "cron_run",
   "save-content": "save_content",
   transcription: "save_content_with_transcription",
 } as const satisfies Record<string, AgentRequestKind>;
 
 /** O que a lista de pedidos mostra alem das conversas: as execucoes avulsas. A execucao agendada fica fora dela (ADR 0036). */
-export const LISTED_STANDALONE_RUN_KINDS = ["voice", "entity-edit", "food-generation"] as const;
+export const LISTED_STANDALONE_RUN_KINDS = ["voice", "entity-edit", "food-generation", "agent-file-edit"] as const;
 
 export function isRequestRunKind(kind: string): kind is keyof typeof REQUEST_RUN_KINDS {
   return Object.hasOwn(REQUEST_RUN_KINDS, kind);
@@ -51,6 +52,7 @@ export function shapeOf(run: Pick<CompatRun, "kind" | "payload">): RequestShape 
     case "food-generation":
       return { kind, route: "food" };
     case "entity-edit":
+    case "agent-file-edit":
     case "scheduled-run":
     case "save-content":
     case "transcription":
@@ -75,6 +77,8 @@ export function textOf(run: Pick<CompatRun, "kind" | "payload">, agent: CompatAg
       return field(run.payload, "message");
     case "food-generation":
       return field(run.payload, "name");
+    case "agent-file-edit":
+      return field(run.payload, "request");
     case "scheduled-run":
       return field(agent?.config, "instruction");
     case "transcription":

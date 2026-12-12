@@ -7,11 +7,14 @@ import type {
   AgentRunUpdateRecord,
   AgentRuntimeClient,
   CancelAgentRunOutcome,
+  ConversationTurn,
+  CreateConversationTurnRequest,
   CreateAgentRunRequest,
   CreateAgentTurnRequest,
   ReadUpdatesResult,
 } from "../../api-core/agent-runs/agent-runtime-client";
 import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-core/agent-runs/conversation-runtime-client";
+import type { StandaloneRun, StandaloneRunClient, StandaloneRunKind, StandaloneRunRequest } from "../../api-core/agent-runs/standalone-run-client";
 
 /**
  * O `AgentRuntimeClient` sobre o `agents.db`: cria a execucao e o job na mesma transacao, e o worker, outro processo, os
@@ -19,7 +22,7 @@ import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-co
  * consulta do cancelamento (`cancelPollMs`, 2 s por padrao, independente do lease): a resposta do cancelamento diz
  * essa espera.
  */
-export class AgentsStoreRuntimeClient implements AgentRuntimeClient, ConversationRuntimeClient {
+export class AgentsStoreRuntimeClient implements AgentRuntimeClient, ConversationRuntimeClient, StandaloneRunClient {
   constructor(
     private readonly store: AgentsStore,
     /** O tipo das execucoes que ela cria: o que escolhe o handler do worker. */
@@ -56,9 +59,56 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
     }
   }
 
+  /**
+   * A execucao avulsa de um pedido (`entity-edit`, `voice`, `agent-file-edit`, `food-generation`): o job tem o tipo dela, que
+   * escolhe o handler do worker, e a chave de deduplicacao e a identidade que o cliente deu.
+   */
+  async enqueueStandaloneRun<K extends StandaloneRunKind>(request: StandaloneRunRequest<K>): Promise<StandaloneRun> {
+    const { run, created } = await this.store.enqueueRun({
+      userId: request.userId,
+      kind: request.kind,
+      projectId: request.projectId,
+      payload: request.payload,
+      dedupeKey: request.dedupeKey,
+    });
+    return { run: toRecord(run), created };
+  }
+
+  /**
+   * O turno de chat (`chat-turn`) pelo caminho da conversa do store: a conversa nova nasce com a chave da primeira
+   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele. Um projeto no
+   * pedido vale sobre o da conversa.
+   */
+  async createConversationTurn(request: CreateConversationTurnRequest): Promise<ConversationTurn | undefined> {
+    let conversationId = request.conversationId;
+    if (conversationId === undefined) {
+      const { conversation } = await this.store.conversations.create({
+        userId: request.userId,
+        kind: "chat",
+        ...(request.projectId ? { projectId: request.projectId } : {}),
+        ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
+        ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
+      });
+      conversationId = conversation.id;
+    } else if (request.projectId !== undefined) {
+      if (!(await this.store.conversations.update(conversationId, { projectId: request.projectId }, request.userId))) return undefined;
+    }
+    try {
+      const { run, created } = await this.store.enqueueTurn(conversationId, {
+        userId: request.userId,
+        turnId: request.turnId,
+        payload: request.payload,
+      });
+      return { run: toRecord(run), conversationId: run.conversationId ?? conversationId, created };
+    } catch (error) {
+      if (error instanceof ConversationNotFoundError) return undefined;
+      throw error;
+    }
+  }
+
   async getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined> {
     const conversation = await this.store.conversations.get(conversationId, userId);
-    return conversation ? { id: conversation.id, kind: conversation.kind, projectId: conversation.projectId } : undefined;
+    return conversation ? { id: conversation.id, kind: conversation.kind, projectId: conversation.projectId, meta: conversation.meta } : undefined;
   }
 
   async setRunMeta(userId: string, runId: string, patch: Record<string, unknown>): Promise<AgentRunRecord | undefined> {
