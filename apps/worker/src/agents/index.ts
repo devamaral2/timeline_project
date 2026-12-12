@@ -3,6 +3,7 @@ import type { AgentsStore } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteEntityBatchWriter,
   SqliteProjectQuery,
   SqliteTaskCardQuery,
   SqliteTaskRepository,
@@ -40,6 +41,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     artifacts: new SqliteArtifactRepository(options.appDatabase),
     taskCards: new SqliteTaskCardQuery(options.appDatabase),
     projects: new SqliteProjectQuery(options.appDatabase),
+    batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
   });
   if (!options.agent?.provider || !options.agent.model) {
     options.logger.warn("AGENT_LLM_PROVIDER ou AGENT_LLM_MODEL nao esta definido: as execucoes do agente geral serao recusadas");

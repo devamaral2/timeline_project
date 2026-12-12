@@ -44,3 +44,11 @@ export function deleteScheduledTask(taskId: string): Promise<void> {
 export function getScheduledTask(taskId: string): Promise<ScheduledTaskDto> {
   return apiRequest<ScheduledTaskDto>("GET", `/api/requests/scheduled/${encodeURIComponent(taskId)}`);
 }
+
+/**
+ * As tarefas agendadas do usuario, com o agendamento e as execucoes recentes de cada uma. Pendente no backend (S26: a
+ * lista saia da lista de tarefas, que deixa de ter linhas de agente); a rota esta em `pendingAgentRunRoutes`.
+ */
+export function listScheduledTasks(): Promise<ScheduledTaskDto[]> {
+  return apiRequest<ScheduledTaskDto[]>("GET", "/api/requests/scheduled");
+}

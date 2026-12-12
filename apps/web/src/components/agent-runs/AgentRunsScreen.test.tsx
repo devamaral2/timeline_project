@@ -12,6 +12,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 }));
 
 const { AgentRunsScreen } = await import("./AgentRunsScreen");
+const { resetRunSituations } = await import("@/lib/agent-runs/run-situation");
 const { SectionMenu } = await import("@/components/shell/section-menu");
 
 let api: FakeApi;
@@ -27,30 +28,74 @@ const seeded = () => [
   agentRunFixture({ id: "r2", prompt: "resuma os e-mails", status: "failed", projectId: "p-trabalho", createdAt: "2026-12-11T10:00:00.000Z" }),
   agentRunFixture({ id: "r3", prompt: "pesquise passagens", status: "succeeded", createdAt: "2026-12-11T11:00:00.000Z" }),
 ];
-const list = () => screen.getByRole("list", { name: "Lista de execuções" });
-const listed = () => within(list()).getAllByRole("link").map((link) => link.textContent);
+const drawer = (name: string) => screen.getByRole("region", { name });
+const titles = (region: HTMLElement) => within(region).getAllByRole("link").map((link) => link.querySelector("[data-part=title]")?.textContent);
 
 beforeEach(() => {
   net.authedFetch.mockReset();
+  resetRunSituations();
   install();
 });
 
-test("lista as execucoes da mais nova para a mais antiga, com status e link para o detalhe", async () => {
+test("o historico separa o que terminou em gavetas pela situacao: tudo nasce Para revisao e a de Revisadas vem recolhida", async () => {
   render(<AgentRunsScreen userId="user-1" />);
-  await screen.findByRole("list", { name: "Lista de execuções" });
+  await screen.findByRole("region", { name: "Para revisão" });
 
-  expect(listed()).toEqual(["pesquise passagens", "resuma os e-mails", "organize a semana"]);
-  expect(within(list()).getByRole("link", { name: "resuma os e-mails" })).toHaveAttribute("href", "/user-1/execucoes/r2");
-  const failedRow = within(list()).getByRole("link", { name: "resuma os e-mails" }).closest("li") as HTMLElement;
-  expect(within(failedRow).getByText("Falhou")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("3 execuções");
+  expect(titles(drawer("Para revisão"))).toEqual(["pesquise passagens", "resuma os e-mails", "organize a semana"]);
+  expect(screen.queryByRole("region", { name: "Revisadas" })).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("3 para revisão");
+  const row = within(drawer("Para revisão")).getByRole("link", { name: /resuma os e-mails/ });
+  expect(row).toHaveAttribute("href", "/user-1/execucoes/r2");
+  expect(within(row).getByText("Falhou")).toBeInTheDocument();
+  expect(within(row).getByText("Agente")).toBeInTheDocument();
 });
 
-test("sem execucoes, a tela explica e o formulario continua la", async () => {
+test("mudar a situacao pelo glifo move a execucao de gaveta e o resumo acompanha", async () => {
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Para revisão" });
+
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição de “resuma os e-mails”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+
+  expect(titles(drawer("Para depois"))).toEqual(["resuma os e-mails"]);
+  expect(titles(drawer("Para revisão"))).toEqual(["pesquise passagens", "organize a semana"]);
+  expect(screen.getByRole("status")).toHaveTextContent("2 para revisão · 1 para depois");
+
+  // Revisadas abre recolhida: a execucao movida para la some da vista ate a gaveta ser aberta.
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição de “organize a semana”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Revisadas" }));
+  expect(screen.getByRole("button", { name: /Revisadas/ })).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(screen.getByRole("button", { name: /Revisadas/ }));
+  expect(titles(drawer("Revisadas"))).toEqual(["organize a semana"]);
+});
+
+test("o que ainda anda fica na faixa Em andamento, que se oculta, e nao entra nas gavetas", async () => {
+  install([...seeded(), agentRunFixture({ id: "r4", prompt: "em curso", status: "running", createdAt: "2026-12-11T12:00:00.000Z" })]);
+  render(<AgentRunsScreen userId="user-1" />);
+  const strip = await screen.findByRole("region", { name: "Execuções em andamento" });
+
+  expect(within(strip).getByRole("link", { name: /em curso/ })).toHaveAttribute("href", "/user-1/execucoes/r4");
+  expect(within(drawer("Para revisão")).queryByText("em curso")).toBeNull();
+  fireEvent.click(within(strip).getByRole("button", { name: "Ocultar" }));
+  expect(within(strip).queryByRole("link")).toBeNull();
+});
+
+test("registro automatico (conteudo salvo) nao tem situacao: vai para Revisadas, com ponto no lugar do glifo", async () => {
+  install([agentRunFixture({ id: "s1", prompt: "Artigo guardado", kind: "save-content", status: "succeeded" })]);
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Revisadas" });
+  fireEvent.click(screen.getByRole("button", { name: /Revisadas/ }));
+  expect(within(drawer("Revisadas")).getByText("Conteúdo")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Mudar a condição/ })).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("Tudo revisado");
+});
+
+test("sem execucoes, a tela explica e leva ao assistente", async () => {
   install([]);
   render(<AgentRunsScreen userId="user-1" />);
   expect(await screen.findByRole("heading", { name: "Nenhuma execução ainda" })).toBeInTheDocument();
-  expect(screen.getByRole("form", { name: "Nova execução" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Abrir o assistente" })).toHaveAttribute("href", "/user-1/assistente");
+  expect(screen.getByRole("link", { name: "Nova conversa" })).toHaveAttribute("href", "/user-1/assistente");
 });
 
 test("o filtro por projeto (no menu da barra) deixa so as execucoes do projeto e some com 'Limpar'", async () => {
@@ -60,70 +105,51 @@ test("o filtro por projeto (no menu da barra) deixa so as execucoes do projeto e
       <SectionMenu id="menu-execucoes" section="runs" title="Execuções" open onClose={() => {}} />
     </>,
   );
-  await screen.findByRole("list", { name: "Lista de execuções" });
+  await screen.findByRole("region", { name: "Para revisão" });
   const menu = within(screen.getByRole("region", { name: "Opções de execuções" }));
 
   fireEvent.click(menu.getByRole("button", { name: "Trabalho" }));
-  expect(listed()).toEqual(["resuma os e-mails"]);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("1 execução");
+  expect(titles(drawer("Para revisão"))).toEqual(["resuma os e-mails"]);
+  expect(screen.getByRole("status")).toHaveTextContent("1 execução no filtro");
 
   fireEvent.click(menu.getByRole("button", { name: "Sem projeto" }));
-  expect(listed()).toEqual(["pesquise passagens", "resuma os e-mails"]);
+  expect(titles(drawer("Para revisão"))).toEqual(["pesquise passagens", "resuma os e-mails"]);
 
   fireEvent.click(menu.getByRole("button", { name: "Limpar filtros" }));
-  expect(listed()).toHaveLength(3);
-  // O modo "Quem" das tarefas nao se aplica aqui.
-  expect(menu.queryByRole("button", { name: "Agentes" })).toBeNull();
+  expect(titles(drawer("Para revisão"))).toHaveLength(3);
 });
 
-test("iniciar uma execucao confirma na hora, poe a nova na fila no topo e leva o projeto escolhido", async () => {
-  render(<AgentRunsScreen userId="user-1" />);
-  await screen.findByRole("list", { name: "Lista de execuções" });
-  await screen.findByRole("option", { name: "Casa" });
+test("a busca do menu olha o pedido e o motivo da falha; o filtro por tipo estreita", async () => {
+  install([...seeded(), agentRunFixture({ id: "d1", prompt: "Publicar 2.4.1", kind: "deploy", status: "failed", error: "timeout no lock", createdAt: "2026-12-11T12:00:00.000Z" })]);
+  render(
+    <>
+      <AgentRunsScreen userId="user-1" />
+      <SectionMenu id="menu-execucoes" section="runs" title="Execuções" open onClose={() => {}} />
+    </>,
+  );
+  await screen.findByRole("region", { name: "Para revisão" });
+  const menu = within(screen.getByRole("region", { name: "Opções de execuções" }));
 
-  const start = screen.getByRole("button", { name: "Iniciar execução" });
-  expect(start).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("O que o agente deve fazer"), { target: { value: "  planeje o mes  " } });
-  fireEvent.change(screen.getByLabelText("Projeto (opcional)"), { target: { value: "p-casa" } });
-  fireEvent.click(start);
+  fireEvent.change(menu.getByRole("searchbox"), { target: { value: "LOCK" } });
+  expect(titles(drawer("Para revisão"))).toEqual(["Publicar 2.4.1"]);
+  expect(within(drawer("Para revisão")).getByText("timeout no lock")).toBeInTheDocument();
 
-  const confirmation = await screen.findByRole("status");
-  expect(confirmation).toHaveTextContent("Execução criada: na fila.");
-  expect(within(confirmation).getByRole("link", { name: "Acompanhar" })).toHaveAttribute("href", "/user-1/execucoes/run-1");
-  expect(api.calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ prompt: "planeje o mes", projectId: "p-casa" }]);
-  expect(listed()[0]).toBe("planeje o mes");
-  const row = within(list()).getByRole("link", { name: "planeje o mes" }).closest("li") as HTMLElement;
-  expect(within(row).getByText("Na fila")).toBeInTheDocument();
-  expect(screen.getByLabelText("O que o agente deve fazer")).toHaveValue("");
+  fireEvent.change(menu.getByRole("searchbox"), { target: { value: "" } });
+  fireEvent.click(menu.getByRole("button", { name: "Deploy" }));
+  expect(titles(drawer("Para revisão"))).toEqual(["Publicar 2.4.1"]);
 });
 
-test("projeto que sumiu e servico fora do ar viram aviso, e a repeticao do envio usa a mesma chave", async () => {
-  render(<AgentRunsScreen userId="user-1" />);
-  await screen.findByRole("list", { name: "Lista de execuções" });
-  fireEvent.change(screen.getByLabelText("O que o agente deve fazer"), { target: { value: "algo" } });
-
-  api.failNext("POST", "/api/agent-runs", 503);
-  fireEvent.click(screen.getByRole("button", { name: "Iniciar execução" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("O serviço de agentes está fora do ar");
-
-  fireEvent.click(screen.getByRole("button", { name: "Iniciar execução" }));
-  await screen.findByRole("status");
-  const keys = api.calls.filter((call) => call.method === "POST").map((call) => call.idempotencyKey);
-  expect(keys[0]).toBeDefined();
-  expect(keys[1]).toBe(keys[0]);
-});
-
-test("enquanto alguma execucao anda a lista se rele sozinha e mostra o novo status", async () => {
+test("enquanto alguma execucao anda a lista se rele sozinha e a execucao passa da faixa para a gaveta", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     install([agentRunFixture({ id: "r1", prompt: "em curso", status: "running", createdAt: "2026-12-11T09:00:00.000Z" })]);
     render(<AgentRunsScreen userId="user-1" />);
-    const row = async () => (await screen.findByRole("link", { name: "em curso" })).closest("li") as HTMLElement;
-    expect(within(await row()).getByText("Em andamento")).toBeInTheDocument();
+    await screen.findByRole("region", { name: "Execuções em andamento" });
 
     api.store.table("agent-runs").set("r1", agentRunFixture({ id: "r1", prompt: "em curso", status: "succeeded", createdAt: "2026-12-11T09:00:00.000Z" }));
     await vi.advanceTimersByTimeAsync(3100);
-    await waitFor(async () => expect(within(await row()).getByText("Concluída")).toBeInTheDocument());
+    await waitFor(() => expect(titles(drawer("Para revisão"))).toEqual(["em curso"]));
+    expect(screen.queryByRole("region", { name: "Execuções em andamento" })).toBeNull();
   } finally {
     vi.useRealTimers();
   }
@@ -134,5 +160,5 @@ test("lista que nao carrega mostra o erro e 'Tentar de novo' recarrega", async (
   render(<AgentRunsScreen userId="user-1" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar as execuções.");
   fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-  await screen.findByRole("list", { name: "Lista de execuções" });
+  await screen.findByRole("region", { name: "Para revisão" });
 });

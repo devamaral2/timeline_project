@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, test, vi } from "vitest";
-import { agentRunsRoutes, agentRunStreamRoute, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, listAgentRuns, listAgentRunUpdates } from "./agent-runs";
+import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, listAgentRuns, listAgentRunUpdates } from "./agent-runs";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
@@ -79,6 +79,10 @@ test("toda rota documentada tem uma função no cliente", () => {
 test("toda rota que o cliente declara existe no catálogo", () => {
   const unknown = declaredRoutes.filter((route) => !documentedRoutes().includes(route));
   expect(unknown, "rotas declaradas no cliente que o catálogo não tem").toEqual([]);
+});
+
+test("as rotas pendentes do backend ainda nao existem no catalogo (quando existirem, passam para as declaradas)", () => {
+  expect(Object.values(pendingAgentRunRoutes).filter((route) => documentedRoutes().includes(route)), "rotas pendentes que o catálogo já tem").toEqual([]);
 });
 
 test("as rotas de outros clientes existem no catálogo e o web não as declara", () => {
