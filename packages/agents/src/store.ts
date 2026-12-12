@@ -4,6 +4,7 @@
  */
 export * from "./agents-repository";
 export * from "./agents-store";
+export * from "./conversations-repository";
 export * from "./database";
 export * from "./env";
 export * from "./errors";

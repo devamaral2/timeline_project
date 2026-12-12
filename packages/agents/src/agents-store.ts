@@ -1,5 +1,7 @@
 import { rowDecoder, sql, type SqliteDatabase, type Tx } from "@repo/sqlite";
 import { AgentsRepository } from "./agents-repository";
+import { ConversationsRepository } from "./conversations-repository";
+import { ConversationNotFoundError } from "./errors";
 import { appendInTransaction, RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
 import type { AgentJob, AgentRun } from "./records";
@@ -12,7 +14,10 @@ import {
   type SettleRunInput,
 } from "./runs-repository";
 import { createStoreContext, type StoreContext, type StoreOptions } from "./store-context";
-import { jobsTable } from "./tables";
+import { conversationsTable, jobsTable } from "./tables";
+
+/** O tipo da execucao de um turno de conversa. */
+export const DEFAULT_TURN_KIND = "chat-turn";
 
 export interface EnqueueRunInput {
   userId: string;
@@ -35,6 +40,22 @@ export interface EnqueueRunInput {
   dedupeKey?: string;
   /** Jobs com a mesma chave rodam um por vez, na ordem em que foram criados. */
   concurrencyKey?: string;
+  maxAttempts?: number;
+}
+
+/** Um turno da conversa: a execucao que o worker roda. */
+export interface EnqueueTurnInput {
+  userId: string;
+  /**
+   * A identidade do turno (o `clientMessageId` do cliente): unica por usuario e tipo; mandar de novo o mesmo turno
+   * devolve a execucao que ja existe, e nao um segundo turno.
+   */
+  turnId: string;
+  /** O tipo do turno (e do job): `chat-turn` por padrao. */
+  kind?: string;
+  agentId?: string;
+  payload?: unknown;
+  meta?: Record<string, unknown>;
   maxAttempts?: number;
 }
 
@@ -127,6 +148,7 @@ export class AgentsStore {
    */
   readonly log: RunEventsRepository;
   readonly jobs: JobsRepository;
+  readonly conversations: ConversationsRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   readonly leaseMs: number;
@@ -142,6 +164,7 @@ export class AgentsStore {
     this.events = new RunEventsRepository(this.context);
     this.log = this.events;
     this.jobs = new JobsRepository(this.context);
+    this.conversations = new ConversationsRepository(this.context);
   }
 
   /**
@@ -150,6 +173,38 @@ export class AgentsStore {
    */
   async enqueueRun(input: EnqueueRunInput): Promise<EnqueuedRun> {
     return this.database.transaction((tx) => enqueueInTransaction(tx, this.context, input));
+  }
+
+  /**
+   * Enfileira um turno da conversa: uma execucao (`kind` `chat-turn`) com o projeto da conversa, `concurrency_key` =
+   * id da conversa (os turnos dela rodam um por vez, na ordem) e `dedupe_key` = `turnId`. Toca a conversa. A conversa
+   * que nao existe ou e de outro usuario e `ConversationNotFoundError`.
+   */
+  async enqueueTurn(conversationId: string, input: EnqueueTurnInput): Promise<EnqueuedRun> {
+    const { now } = this.context;
+    return this.database.transaction(async (tx) => {
+      const conversation = await tx.get(
+        sql`SELECT project_id AS "projectId" FROM agent_conversations WHERE id = ${conversationId} AND user_id = ${input.userId}`,
+        rowDecoder({ projectId: conversationsTable.columns.projectId }),
+      );
+      if (!conversation) throw new ConversationNotFoundError(conversationId);
+      const enqueued = await enqueueInTransaction(tx, this.context, {
+        userId: input.userId,
+        kind: input.kind ?? DEFAULT_TURN_KIND,
+        agentId: input.agentId,
+        projectId: conversation.projectId ?? undefined,
+        conversationId,
+        payload: input.payload,
+        meta: input.meta,
+        dedupeKey: input.turnId,
+        concurrencyKey: conversationId,
+        maxAttempts: input.maxAttempts,
+      });
+      if (enqueued.created) {
+        await tx.execute(sql`UPDATE agent_conversations SET updated_at = ${now()} WHERE id = ${conversationId}`);
+      }
+      return enqueued;
+    });
   }
 
   /** Grava uma execucao relatada de fora, sem job; idempotente por `externalKey` (ver `RunsRepository.record`). */
