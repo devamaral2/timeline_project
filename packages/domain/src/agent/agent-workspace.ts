@@ -18,6 +18,7 @@ import {
   type PlaceResolver,
 } from "./agent-edits";
 import type { WorkoutCatalog } from "../artifacts/ports/workout-catalog";
+import type { TranscriptionRequestPlanner } from "./ports/transcription-planner";
 import type { RecurrenceRepository } from "../recurrences/ports/recurrence-repository";
 import type { ProjectQuery } from "../projects/ports/project-query";
 import type { ArtifactRepository } from "../artifacts/ports/artifact-repository";
@@ -33,6 +34,8 @@ export interface AgentWorkspaceDependencies {
   projects: Pick<ProjectQuery, "find">;
   /** Os exercicios globais, que dao o nome do treino que o agente edita. Ausente, ele nao edita treinos. */
   workouts?: Pick<WorkoutCatalog, "findActiveByCodes">;
+  /** Pede a transcricao do video do YouTube que uma nota so guarda. Ausente, a nota fica como nota. */
+  transcriptions?: TranscriptionRequestPlanner;
   /** As series que o agente altera. Ausente, ele nao altera series. */
   recurrences?: Pick<RecurrenceRepository, "findById">;
   /** Grava as edicoes e os lotes numa transacao so; e o mesmo escritor do lote dos pedidos de IA (ADR 0020). */

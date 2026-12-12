@@ -22,6 +22,8 @@ import {
 } from "../recurrences/services/series-rules";
 import { TIME_ZONE } from "../time-zone";
 import { ProjectPlan } from "./project-plan";
+import { youtubeSaveOf } from "./youtube-save";
+import type { TranscriptionRequestPlanner } from "./ports/transcription-planner";
 import { dayKeyOf, expandOccurrences, shiftDayKey } from "@repo/timeline";
 import type { HumanTaskKind, HumanTaskStatus, TaskPriority } from "../sets";
 import { DEFAULT_TASK_KIND, Task, type TaskCreateProps } from "../tasks/entities/task.entity";
@@ -36,7 +38,7 @@ import {
   type AgentTaskFields,
   type PlaceResolver,
 } from "./agent-edits";
-import type { EntityBatch, RecurrenceChange, SubtaskChange } from "./ports/entity-batch-writer";
+import type { EntityBatch, RecurrenceChange, StagedChange, SubtaskChange } from "./ports/entity-batch-writer";
 
 /**
  * Uma tarefa nova do lote. `subtaskOf` e a posicao, na mesma lista, da tarefa principal desta. Na refeicao (`kind: "meal"`)
@@ -199,6 +201,12 @@ export class AgentChangeStager {
   private readonly links: { artifactId: string; taskId: string }[] = [];
   private readonly checkedProjects = new Set<string>();
   private projectPlan: ProjectPlan | undefined;
+  /** O pedido de transcricao de um video guardado: tarefas e documento que entram no lote e o que roda na transacao dele. */
+  private readonly videoTasks: StagedChange<Task>[] = [];
+  private readonly videoArtifactUpdates: StagedChange<Artifact>[] = [];
+  private readonly videoWrites: ((tx: unknown) => Promise<void>)[] = [];
+  private readonly videoTouched: AgentTouched[] = [];
+  private videoSaved = false;
   private readonly taskIds: string[] = [];
   private readonly noteIds: string[] = [];
 
@@ -230,6 +238,8 @@ export class AgentChangeStager {
       this.createdSeries.length === 0 &&
       this.createdOccurrences.length === 0 &&
       (this.projectPlan?.created.length ?? 0) === 0 &&
+      this.videoTasks.length === 0 &&
+      this.videoArtifactUpdates.length === 0 &&
       this.editedSeries.size === 0 &&
       this.subtasks.length === 0 &&
       [...this.updatedTasks.values()].every((target) => !target.changed) &&
@@ -248,6 +258,7 @@ export class AgentChangeStager {
       projects: (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name })),
       artifacts: [
         ...this.createdArtifacts.map(({ entity }) => ({ op: "create" as const, entity })),
+        ...this.videoArtifactUpdates,
         ...[...this.updatedArtifacts.values()]
           .filter((target) => target.changed)
           .map(({ entity, expectedRevision }) => ({ op: "update" as const, entity, expectedRevision })),
@@ -262,11 +273,15 @@ export class AgentChangeStager {
       tasks: [
         ...tasks,
         ...this.createdOccurrences.map(({ entity }) => ({ op: "create" as const, entity })),
+        ...this.videoTasks,
         ...[...this.updatedTasks.values()]
           .filter((target) => target.changed)
           .map(({ entity, expectedRevision }) => ({ op: "update" as const, entity, expectedRevision })),
       ],
       subtasks: [...this.subtasks],
+      ...(this.videoWrites.length > 0
+        ? { afterWrite: async (tx: unknown) => { for (const write of this.videoWrites) await write(tx); } }
+        : {}),
     };
   }
 
@@ -308,6 +323,7 @@ export class AgentChangeStager {
       ...this.createdTasks.map(({ entity }): AgentTouched => ({
         kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", linkedTo: linkedTo("task", entity.id),
       })),
+      ...this.videoTouched,
       ...this.createdOccurrences.map(({ entity }): AgentTouched => ({
         kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", linkedTo: [],
       })),
@@ -437,10 +453,13 @@ export class AgentChangeStager {
 
   private createdArtifact(artifact: Artifact, task?: TaskCreateProps & { id: string }): void {
     this.createdArtifacts.push({ entity: artifact, key: artifact.idempotencyKey as string });
-    if (task) {
-      (task.artifactLinks as ArtifactLink[]).push({ artifactId: artifact.id, relation: "creates", fromRecurrence: false });
-      this.links.push({ artifactId: artifact.id, taskId: task.id });
-    }
+    if (task) this.linkNew(artifact.id, task);
+  }
+
+  /** O artefato aparece numa tarefa nova do lote. */
+  private linkNew(artifactId: string, task: TaskCreateProps & { id: string }): void {
+    (task.artifactLinks as ArtifactLink[]).push({ artifactId, relation: "creates", fromRecurrence: false });
+    this.links.push({ artifactId, taskId: task.id });
   }
 
   private async stageNotes(notes: readonly AgentNewNote[]): Promise<void> {
@@ -454,23 +473,29 @@ export class AgentChangeStager {
         throw new Error(`taskIndex must be the position of a task of this call (got ${String(note.taskIndex)})`);
       }
       const existing = note.taskId === undefined ? undefined : await this.loadTask(note.taskId);
-      const projectId = (await this.projectIdOf(note)) ?? this.input.projectId;
+      const said = await this.projectIdOf(note);
+      const projectId = said ?? this.input.projectId;
       await this.assertProject(projectId);
 
-      const artifact = Artifact.create({
-        id: ArtifactId.create(),
-        userId: this.input.userId,
-        name: note.name,
-        type: "text",
-        data: { body: note.content },
-        tags: note.tags,
-        projectId,
-        model: this.input.model,
-        createdByRunId: this.input.runId,
-        idempotencyKey: this.key(),
-      });
+      // Uma nota que so guarda um video do YouTube vira o pedido de transcricao dele, como pela extensao (spec #39).
+      const video = this.dependencies.transcriptions ? youtubeSaveOf("text", note.content) : null;
+      const artifact = video
+        ? await this.stageVideo(video.url, said)
+        : Artifact.create({
+            id: ArtifactId.create(),
+            userId: this.input.userId,
+            name: note.name,
+            type: "text",
+            data: { body: note.content },
+            tags: note.tags,
+            projectId,
+            model: this.input.model,
+            createdByRunId: this.input.runId,
+            idempotencyKey: this.key(),
+          });
       this.noteIds.push(artifact.id);
-      this.createdArtifact(artifact, destination);
+      if (!video) this.createdArtifact(artifact, destination);
+      else if (destination) this.linkNew(artifact.id, destination);
 
       if (existing) {
         const current = this.updatedTasks.get(existing.id)?.entity ?? existing;
@@ -481,6 +506,46 @@ export class AgentChangeStager {
         this.links.push({ artifactId: artifact.id, taskId: existing.id });
       }
     }
+  }
+
+  /**
+   * O pedido de transcricao do video: o documento "Transcricao na fila" na Leitura diaria e a tarefa de agente que espera o
+   * servico local. Gasta duas chaves da chamada (o documento e o pedido), qualquer que seja o caminho, para que as das notas
+   * seguintes nao dependam do estado do banco. Um video por chamada: dois entrariam na mesma Leitura diaria do dia.
+   */
+  private async stageVideo(url: string, projectId: string | undefined): Promise<Artifact> {
+    const artifactKey = this.key();
+    const requestKey = this.key();
+    if (this.videoSaved) throw new Error("Save one YouTube video per call: give each video its own apply_changes call");
+    this.videoSaved = true;
+    const plan = await (this.dependencies.transcriptions as TranscriptionRequestPlanner).plan({
+      userId: this.input.userId,
+      runId: this.input.runId,
+      url,
+      requestKey,
+      artifactKey,
+      now: this.dependencies.clock?.() ?? new Date(),
+      projectId,
+    });
+    this.videoTasks.push(...plan.tasks);
+    if (plan.afterWrite) this.videoWrites.push(plan.afterWrite);
+    let artifact: Artifact | undefined;
+    for (const change of plan.artifacts) {
+      if (change.op === "create") artifact = change.entity;
+      else if (change.op === "update") {
+        artifact = change.entity;
+        this.videoArtifactUpdates.push(change);
+      }
+    }
+    if (artifact?.idempotencyKey === artifactKey) {
+      // O documento novo: leva a chave e e o que a repeticao da chamada reconhece.
+      this.createdArtifacts.push({ entity: artifact, key: artifactKey });
+    } else {
+      this.videoTouched.push({
+        kind: "artifact", id: plan.artifactId, name: plan.artifactName, artifactType: "youtube_transcript", operation: "update", linkedTo: [],
+      });
+    }
+    return artifact ?? ({ id: plan.artifactId } as Artifact);
   }
 
   private async stageTaskEdit(edit: AgentTaskEdit): Promise<void> {

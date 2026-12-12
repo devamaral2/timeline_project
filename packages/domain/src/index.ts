@@ -40,6 +40,7 @@ export { ProjectPlan } from "./agent/project-plan";
 export { youtubeSaveOf } from "./agent/youtube-save";
 
 export * from "./time-zone";
+export * from "./transcription/reading-article";
 export * from "./deploy/deploy-lifecycle";
 export * from "./deploy/deploy-runs";
 
