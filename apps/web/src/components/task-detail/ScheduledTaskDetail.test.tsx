@@ -18,6 +18,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 }));
 
 const { ScheduledTaskDetailView } = await import("./ScheduledTaskDetailView");
+const { scheduledRoutes } = await import("@/components/agent-runs/scheduled/scheduled-routes");
 
 /** De segunda a sexta, às 07:00 de São Paulo. */
 const WEEKDAYS_AT_SEVEN: Schedule = {
@@ -52,7 +53,7 @@ let api: FakeApi;
 function show(task: TaskDto = parent, tasks: TaskDto[] = [task, run]) {
   api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks } });
   net.authedFetch.mockImplementation(api.authedFetch);
-  return render(<ScheduledTaskDetailView userId="user-1" task={task} onPull={async () => {}} />);
+  return render(<ScheduledTaskDetailView userId="user-1" task={task} routes={scheduledRoutes("user-1", task.id)} onPull={async () => {}} />);
 }
 
 /** O texto de um fato do agendamento ("Quando", "Próxima execução", "Depois"). */
@@ -179,10 +180,10 @@ describe("o detalhe da tarefa agendada", () => {
 
     chooseAction("Editar");
 
-    expect(router.push).toHaveBeenCalledWith("/user-1/tarefas/agendada-1/editar");
+    expect(router.push).toHaveBeenCalledWith("/user-1/execucoes/agendadas/agendada-1/editar");
   });
 
-  it("Excluir pede confirmação, avisando das execuções, e volta para a lista de tarefas", async () => {
+  it("Excluir pede confirmação, avisando das execuções, e volta para a lista das agendadas", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
 
@@ -195,7 +196,7 @@ describe("o detalhe da tarefa agendada", () => {
     chooseAction("Excluir");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/tarefas"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/agendadas"));
     expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", pathname: "/api/requests/scheduled/agendada-1" })]);
     expect(api.store.table("tasks").has("execucao-1")).toBe(false);
   });
@@ -205,7 +206,7 @@ describe("o detalhe da tarefa agendada", () => {
 
     const history = await screen.findByRole("list", { name: /^Execuções/ });
 
-    expect(within(history).getByRole("link")).toHaveAttribute("href", "/user-1/tarefas/execucao-1");
+    expect(within(history).getByRole("link")).toHaveAttribute("href", "/user-1/execucoes/execucao-1");
     expect(history).toHaveTextContent("Concluída40 s");
     expect(api.calls.filter((call) => call.method === "GET").map((call) => call.pathname)).toEqual(["/api/requests/scheduled/agendada-1"]);
   });
@@ -247,8 +248,8 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.getByRole("button", { name: "Executando…" })).toBeDisabled();
     const history = screen.getByRole("list", { name: /^Execuções/ });
     expect(within(history).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/user-1/tarefas/execucao-nova-1",
-      "/user-1/tarefas/execucao-1",
+      "/user-1/execucoes/execucao-nova-1",
+      "/user-1/execucoes/execucao-1",
     ]);
 
     finishRun(api, "execucao-nova-1");
@@ -387,7 +388,7 @@ describe("o detalhe da tarefa agendada", () => {
     api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks: [parent] } });
     api.failNext("GET", "/api/requests/scheduled/agendada-1", 500);
     net.authedFetch.mockImplementation(api.authedFetch);
-    render(<ScheduledTaskDetailView userId="user-1" task={parent} onPull={async () => {}} />);
+    render(<ScheduledTaskDetailView userId="user-1" task={parent} routes={scheduledRoutes("user-1", parent.id)} onPull={async () => {}} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar o agendamento e as execuções.");
     expect(screen.queryByText("Nenhuma execução ainda.")).not.toBeInTheDocument();

@@ -15,20 +15,22 @@ interface ScheduledTaskCreateViewProps {
   initial: NewTaskCarry;
   /** Escolher um tipo de tarefa de pessoa volta ao formulário comum. */
   onHumanKind: (kind: HumanTaskKind, carry: NewTaskCarry) => void;
-  /** Volta para a tela de onde a pessoa veio, depois de salvar ou de descartar. */
+  /** A tarefa foi criada: abre o detalhe dela, na área das execuções. */
+  onCreated: (taskId: string) => void;
+  /** Volta para a tela de onde a pessoa veio, ao descartar. */
   onLeave: () => void;
 }
 
 /** A criação da tarefa agendada. */
-export function ScheduledTaskCreateView({ initial, onHumanKind, onLeave }: ScheduledTaskCreateViewProps) {
+export function ScheduledTaskCreateView({ initial, onHumanKind, onCreated, onLeave }: ScheduledTaskCreateViewProps) {
   // O fuso gravado é o do aparelho: "07:00" é 07:00 para quem criou.
   const [schedule] = useState(() => defaultSchedule(new Date(), browserTimeZone()));
   const [idempotencyKey] = useState(newIdempotencyKey);
 
   async function create(input: CreateScheduledTaskInput) {
-    await createScheduledTask(input, { idempotencyKey });
+    const taskId = await createScheduledTask(input, { idempotencyKey });
     window.dispatchEvent(new Event(agendaRefreshEvent));
-    onLeave();
+    onCreated(taskId);
   }
 
   return (

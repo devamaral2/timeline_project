@@ -25,11 +25,74 @@ test("the example text of the name fits a 375px screen", { tag: "@mobile-only" }
 });
 
 /**
- * S26: a tarefa agendada passou para o `agents.db` e saiu da lista de tarefas (`/tarefas`, `/api/tasks/tracked`). O que esta spec
- * provava pela tela de tarefas (criar no formulario, abrir pela lista, o detalhe `/tarefas/<id>`, excluir e voltar a lista)
- * volta no S29b, que leva a tarefa agendada para a area `/execucoes/agendadas` (a criacao, o detalhe e a edicao la ja
- * estao em `agent-runs.e2e.spec.ts`). Aqui o ciclo e provado na API, com a sessao do navegador.
+ * S29b: a tarefa agendada mora no `agents.db` (S26) e a tela dela fica na area das execucoes (`/execucoes/agendadas`): o
+ * formulario de nova tarefa cria e abre o detalhe la, a lista das agendadas a mostra, "Executar agora" abre uma execucao de
+ * agente (que o worker de verdade conclui) e o detalhe dela e o da execucao (`/execucoes/<id>`). Nada disso passa pela lista
+ * de tarefas.
  */
+test("a scheduled task is created on the form, listed, run now, edited and deleted with its run, inside the runs area", async ({ page, owner }) => {
+  // Cinco telas diferentes do `next dev` e uma execucao ate o fim.
+  test.slow();
+  const name = `Resumo da manhã ${Date.now()}`;
+  const renamed = `${name} editado`;
+  const listUrl = webUrl(`/${owner.id}/execucoes/agendadas`);
+  const status = (text: string) => page.getByRole("status").filter({ hasText: text });
+
+  await page.goto(webUrl(`/${owner.id}/tarefas/nova`));
+  await page.getByRole("combobox", { name: "Tipo" }).click();
+  await page.getByRole("option", { name: "Agendada" }).click();
+  await page.getByRole("textbox", { name: "Título" }).fill(name);
+  await page.getByRole("textbox", { name: "Instrução" }).fill("Diga uma frase curta para começar o dia.");
+  await page.getByRole("button", { name: "Salvar" }).click();
+
+  // Criar abre o detalhe da agendada na area das execucoes.
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/agendadas/[^/]+$`));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const taskUrl = page.url();
+
+  // A lista das agendadas a traz; a lista de tarefas nao.
+  await page.goto(listUrl);
+  await expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByRole("link", { name })).toBeVisible();
+  await page.goto(webUrl(`/${owner.id}/tarefas`));
+  await expect(page.getByRole("link", { name })).toHaveCount(0);
+
+  await page.goto(taskUrl);
+  await page.getByRole("button", { name: "Executar agora" }).click();
+  await expect(status("Aguardando próxima execução")).toBeVisible({ timeout: 30_000 });
+  const runLink = page.getByRole("list", { name: /^Execuções/ }).getByRole("link");
+  await expect(runLink).toHaveCount(1);
+  await expect(runLink).toContainText("Concluída");
+
+  // A execucao e uma execucao de agente: o detalhe dela mostra a resposta, a tentativa e o caminho de volta a agendada.
+  await runLink.click();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/(?!agendadas)[^/]+$`));
+  await expect(page.getByRole("list", { name: "Conversa da execução" })).toContainText("Resposta simulada do agente.");
+  await expect(page.getByText("Tentativa")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver a tarefa agendada" })).toHaveAttribute("href", new URL(taskUrl).pathname);
+  const runUrl = page.url();
+
+  await page.goto(taskUrl);
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
+  await expect(page).toHaveURL(/\/execucoes\/agendadas\/[^/]+\/editar$/);
+  await page.getByRole("textbox", { name: "Título" }).fill(renamed);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
+
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("menuitem", { name: "Excluir" }).click();
+  await page.getByRole("alertdialog", { name: "Excluir tarefa agendada" }).getByRole("button", { name: "Excluir" }).click();
+  await expect(page).toHaveURL(listUrl);
+
+  // A tarefa e a execucao saem juntas.
+  await page.goto(runUrl);
+  await expect(page.getByText("Execução não encontrada.")).toBeVisible();
+  await page.goto(taskUrl);
+  await expect(page.getByText("Tarefa agendada não encontrada.")).toBeVisible();
+});
+
 test("a scheduled task is created, listed, run now, edited and deleted through the API, and never shows up in the task list", async ({ page, owner }) => {
   const name = `Resumo da manhã ${Date.now()}`;
   const body = {

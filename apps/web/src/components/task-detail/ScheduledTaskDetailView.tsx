@@ -24,7 +24,7 @@ import { ScheduleSection } from "./ScheduleSection";
 import detail from "./task-detail.module.css";
 import styles from "./scheduled-task.module.css";
 
-/** Para onde a tela leva: a da tarefa (`/tarefas/...`) ou a das execuções (`/execucoes/agendadas/...`). */
+/** Para onde a tela leva: tudo dentro da área das execuções (`/execucoes/agendadas/...`). */
 export interface ScheduledTaskRoutes {
   back: string;
   backLabel: string;
@@ -40,8 +40,7 @@ export interface ScheduledTaskRoutes {
 interface ScheduledTaskDetailViewProps {
   userId: string;
   task: Pick<TaskCardDto, "id" | "kind" | "name" | "description" | "project" | "status" | "createdAt" | "updatedAt">;
-  /** Sem ela, as rotas da tarefa (o detalhe em `/tarefas/[taskId]`). */
-  routes?: ScheduledTaskRoutes;
+  routes: ScheduledTaskRoutes;
   /** O puxão na tela: relê a tarefa e, junto, o agendamento (`alsoRead`). */
   onPull: (alsoRead?: () => Promise<void>) => Promise<void>;
   notice?: string | null;
@@ -54,8 +53,7 @@ const DELETE_WARNING = "As execuções vão junto e nada mais é agendado. A que
  * subtarefas). Editar e excluir ficam no menu "Mais ações"; o agendamento também se altera no lugar. A tela relê a
  * tarefa agendada sozinha enquanto há uma execução aberta, uma vez a esperar ou uma gravação que ela ainda não leu.
  */
-export function ScheduledTaskDetailView({ userId, task, routes: given, onPull, notice }: ScheduledTaskDetailViewProps) {
-  const routes = given ?? { back: `/${userId}/tarefas`, backLabel: "Voltar para Lista de tarefas", edit: `/${userId}/tarefas/${task.id}/editar`, run: (runId: string) => `/${userId}/tarefas/${runId}`, afterDelete: `/${userId}/tarefas`, self: `/${userId}/tarefas/${task.id}` };
+export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }: ScheduledTaskDetailViewProps) {
   const router = useMotionRouter();
   const now = useNow();
   const { data, problem, behind, reload, reloadAfterWrite } = useScheduledTask(task.id);

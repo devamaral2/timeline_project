@@ -15,7 +15,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
   authedFetch: net.authedFetch,
 }));
 
-const { TaskEditRoute } = await import("./TaskEditRoute");
+const { ScheduledTaskEditScreen } = await import("@/components/agent-runs/scheduled/ScheduledTaskScreens");
 
 /** Uma vez, em 1 de dezembro, às 07:00 de São Paulo: já passou. */
 const LAST_WEEK: Schedule = {
@@ -42,7 +42,7 @@ const save = () => fireEvent.click(screen.getByRole("button", { name: "Salvar" }
 const stored = () => api.store.table<TaskDto>("tasks").get("agendada-1");
 
 async function open() {
-  render(<TaskEditRoute userId="user-1" taskId="agendada-1" />);
+  render(<ScheduledTaskEditScreen userId="user-1" scheduleId="agendada-1" />);
   await screen.findByRole("heading", { level: 1, name: "Editar tarefa" });
 }
 
@@ -72,7 +72,7 @@ describe("a edição da tarefa agendada", () => {
     setField("Instrução", "Resuma o que ficou para amanhã.");
     save();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/tarefas/agendada-1"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/agendadas/agendada-1"));
     expect(puts()).toEqual([expect.objectContaining({
       pathname: PATH,
       body: {
