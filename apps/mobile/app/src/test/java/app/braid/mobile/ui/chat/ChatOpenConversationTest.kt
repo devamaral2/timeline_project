@@ -173,7 +173,7 @@ class ChatOpenConversationTest {
             assertEquals(conversationId, open.taskId)
             assertEquals(conversationId, open.conversation?.id)
             assertTrue(chat.send("e a segunda?"))
-            chat.until { it.pending != null }
+            chat.until { it.pending?.requestId != null }
             val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
             assertEquals(conversationId, body.getValue("sessionId").jsonPrimitive.content)
             // Depois do corte nenhuma tarefa responde por esse id: o chat não precisa de uma para abrir nem para continuar.
