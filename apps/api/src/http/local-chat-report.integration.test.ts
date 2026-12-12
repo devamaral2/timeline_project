@@ -1,19 +1,26 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { LOCAL_CHAT_STALE_AFTER_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
-import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { openAgentsDatabase, type AgentsStore } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
 /**
- * O relato do chat local do desktop pelo Fastify, com SQLite de verdade (spec #282, ticket #284): a conversa com o
- * Claude Code da maquina da pessoa vira uma tarefa `chat` de rota `local`, relatada por *upsert* pela identidade da
- * sessao. A API nao executa nada nessa rota: sem job, sem worker, sem fila.
+ * O relato do chat local do desktop pelo Fastify, com SQLite de verdade (spec #282, ticket #284; S24 da #354): a conversa
+ * com o Claude Code da maquina da pessoa e uma conversa `kind=local` do `agents.db` com uma execucao `local-chat-turn` por
+ * turno, relatada por *upsert* pela identidade da sessao. A API nao executa nada nessa rota: sem job, sem worker, sem fila,
+ * e nenhuma linha nova no `app.db`. O pedido se le por `GET /api/requests/:id` (o modelo de leitura da S19). A varredura do
+ * turno sem sinal de vida e do worker (`apps/worker/.../reported-runs/local-chat`); aqui ela e simulada fechando o turno
+ * como ela o fecha (`failed` com a fase `interrupted`).
  */
 
 const GATEWAY_KEY = "local-chat-gateway-key-32-bytes!!";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
+let agentsDir: string;
+let agents: AgentsStore;
 
 const session = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
@@ -65,25 +72,30 @@ interface TurnView {
 
 interface RequestView {
   id: string; kind: string; route: string; status: string; title: string; situation?: string; localSessionId?: string;
-  project: { id: string; name: string }; turns?: TurnView[]; message?: string; skipReview?: boolean;
+  project: { id: string; name: string }; turns?: TurnView[]; message?: string; skipReview?: boolean; turnId?: string;
 }
 
-const requestOf = async (userId: string, taskId: string): Promise<RequestView> => {
-  const response = await call("GET", `/api/requests/${taskId}`, { headers: session(userId) });
+const requestOf = async (userId: string, id: string): Promise<RequestView> => {
+  const response = await call("GET", `/api/requests/${id}`, { headers: session(userId) });
   expect(response.status).toBe(200);
   return response.json as RequestView;
 };
 
-interface TaskView {
-  id: string; kind: string; actor: string; status: string; situation?: string; name: string; local?: true; hermes?: true;
-  project: { id: string }; finishedAt?: string;
-}
+/** O que a varredura do worker faz com o turno aberto sem sinal de vida: fecha-o `failed` com a fase `interrupted`. */
+const sweepTurn = async (userId: string, conversationId: string): Promise<void> => {
+  const [open] = (await agents.runs.list(userId, { conversationId, kind: "local-chat-turn", order: "desc", limit: 1 }));
+  expect(open).toBeDefined();
+  await agents.settleRun((open as { id: string }).id, { status: "failed", phase: "interrupted", error: "unavailable: the desktop stopped reporting this turn" });
+};
 
-const taskOf = async (userId: string, taskId: string): Promise<TaskView> =>
-  (await call("GET", `/api/tasks/${taskId}`, { headers: session(userId) })).json as TaskView;
+const countRows = async (table: string): Promise<number> =>
+  Number((await ctx.query<{ n: number }>(`SELECT count(*) AS n FROM ${table}`)).rows[0]?.n);
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  agentsDir = mkdtempSync(join(tmpdir(), "local-chat-agents-"));
+  const agentsPath = join(agentsDir, "agents.sqlite");
+  openAgentsDatabase(agentsPath).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
@@ -93,34 +105,43 @@ beforeAll(async () => {
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
-  });
+  }, { agentsDatabasePath: agentsPath });
+  agents = app.runtime.agents as AgentsStore;
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
   await ctx?.stop();
+  rmSync(agentsDir, { recursive: true, force: true });
 });
 
 describe("a conversa local nasce e se atualiza pelo relato", () => {
-  test("a primeira chamada cria a tarefa de chat de rota local no projeto informado, com título pela primeira mensagem", async () => {
+  test("a primeira chamada cria a conversa local no projeto informado, com título pela primeira mensagem, e nenhuma linha nova no app.db", async () => {
     const user = newUser();
     const projectId = await createProject(user, "Candeia");
     const sessionId = newSession();
     const first = turn({ message: "Por favor, corrija o teste do desktop" });
+    const tasksBefore = await countRows("tasks");
+    const localChatsBefore = await countRows("local_chats");
 
     const created = await report(user, sessionId, { projectId, turns: [first] });
 
     expect(created.status).toBe(200);
     const result = created.json as ReportResult;
     expect(result).toMatchObject({ created: true, turns: [{ id: first.id, status: "running" }] });
-    const task = await taskOf(user, result.taskId);
-    expect(task).toMatchObject({ kind: "chat", actor: "agent", status: "running", name: "Corrija o teste do desktop", local: true, project: { id: projectId } });
-    expect(task.hermes).toBeUndefined();
+    expect(await agents.conversations.get(result.taskId, user)).toMatchObject({ kind: "local", externalKey: sessionId, projectId });
     const request = await requestOf(user, result.taskId);
     expect(request).toMatchObject({
-      kind: "chat", route: "local", status: "running", localSessionId: sessionId, project: { id: projectId, name: "Candeia" },
+      kind: "chat", route: "local", status: "running", title: "Corrija o teste do desktop", localSessionId: sessionId,
+      project: { id: projectId, name: "Candeia" }, turnId: first.id,
       turns: [{ id: first.id, route: "local", status: "running", text: "Por favor, corrija o teste do desktop" }],
     });
+    expect(await countRows("tasks")).toBe(tasksBefore);
+    expect(await countRows("local_chats")).toBe(localChatsBefore);
+    const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(user) })).json as { id: string; kind: string }[];
+    expect(tracked.find((card) => card.id === result.taskId)).toBeUndefined();
+    expect(tracked.filter((card) => card.kind === "chat")).toEqual([]);
+    expect((await call("GET", `/api/tasks/${result.taskId}`, { headers: session(user) })).status).toBe(404);
   });
 });
 
@@ -132,7 +153,7 @@ const openChat = async (userId: string, first = turn(), extra: Record<string, un
 };
 
 describe("o relato é idempotente e não duplica turnos", () => {
-  test("reenviar o mesmo relato devolve a mesma tarefa, sem criar de novo e sem repetir o turno", async () => {
+  test("reenviar o mesmo relato devolve a mesma conversa, sem criar de novo e sem repetir o turno", async () => {
     const user = newUser();
     const { projectId, sessionId, taskId, first } = await openChat(user);
 
@@ -142,8 +163,8 @@ describe("o relato é idempotente e não duplica turnos", () => {
     expect(again.json).toEqual({ taskId, created: false, turns: [{ id: first.id, status: "running" }] });
     const request = await requestOf(user, taskId);
     expect(request.turns?.map((item) => item.id)).toEqual([first.id]);
-    const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(user) })).json as { id: string; kind: string }[];
-    expect(tracked.filter((card) => card.kind === "chat")).toHaveLength(1);
+    expect(await agents.conversations.list(user, { kind: "local" })).toHaveLength(1);
+    expect(await agents.runs.list(user, { conversationId: taskId })).toHaveLength(1);
   });
 
   test("o turno que não vem no corpo não é apagado, e o turno novo se acrescenta depois do fechado", async () => {
@@ -170,24 +191,51 @@ describe("o relato é idempotente e não duplica turnos", () => {
     const request = await requestOf(user, taskId);
     expect(request.turns?.map((item) => [item.id, item.status])).toEqual([[first.id, "interrupted"], [second.id, "running"]]);
   });
+
+  test("dois turnos no mesmo corpo ficam na ordem do corpo, e o primeiro, ainda aberto, é o interrompido", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn({ status: "completed" }));
+    const second = turn({ message: "Segundo", status: "completed", answer: "Dois." });
+    const third = turn({ message: "Terceiro" });
+
+    const result = await report(user, sessionId, { turns: [first, second, third] });
+
+    expect((result.json as ReportResult).turns).toEqual([
+      { id: first.id, status: "completed" }, { id: second.id, status: "completed" }, { id: third.id, status: "running" },
+    ]);
+    expect((await requestOf(user, taskId)).turns?.map((item) => item.id)).toEqual([first.id, second.id, third.id]);
+  });
+
+  test("o mesmo id de turno em outra conversa do usuário é recusado (400), sem tocar na primeira", async () => {
+    const user = newUser();
+    const { taskId, first } = await openChat(user);
+    const projectId = await createProject(user);
+
+    const stolen = await report(user, newSession(), { projectId, turns: [first] });
+
+    expect(stolen.status).toBe(400);
+    expect((await requestOf(user, taskId)).turns?.map((item) => item.id)).toEqual([first.id]);
+  });
 });
 
 describe("a mensagem do turno aberto acompanha o que o Claude Code juntou nele", () => {
   test("o turno aberto aceita a mensagem nova, até no relato que o fecha, e o título por código a segue", async () => {
     const user = newUser();
     const { sessionId, taskId, first } = await openChat(user, turn({ message: "Corrija o teste" }));
+    expect((await requestOf(user, taskId)).title).toBe("Corrija o teste");
 
     await report(user, sessionId, { turns: [{ ...first, message: "Corrija o teste\ne rode o lint" }] });
 
     const open = await requestOf(user, taskId);
     expect(open.turns?.map((item) => item.text)).toEqual(["Corrija o teste\ne rode o lint"]);
+    expect(open.title).toBe("Corrija o teste e rode o lint");
 
     await report(user, sessionId, { turns: [{ ...first, message: "Corrija o teste\ne rode o lint\ne o typecheck", status: "completed", answer: "Feito." }] });
 
     const closed = await requestOf(user, taskId);
     expect(closed.turns?.map((item) => item.text)).toEqual(["Corrija o teste\ne rode o lint\ne o typecheck"]);
     await report(user, sessionId, { title: "Teste e lint", turns: [{ ...first, status: "completed" }] });
-    expect((await taskOf(user, taskId)).name).toBe("Teste e lint");
+    expect((await requestOf(user, taskId)).title).toBe("Teste e lint");
   });
 
   test("a mensagem de um turno fechado não muda", async () => {
@@ -201,14 +249,15 @@ describe("a mensagem do turno aberto acompanha o que o Claude Code juntou nele",
 });
 
 describe("o status do turno segue a tabela de transições", () => {
-  test("do aberto vai a esperando e volta a rodando, e a tarefa acompanha", async () => {
+  test("do aberto vai a esperando e volta a rodando, e a conversa acompanha", async () => {
     const user = newUser();
     const { sessionId, taskId, first } = await openChat(user, turn({ status: "preparing" }));
+    expect((await requestOf(user, taskId)).status).toBe("queued");
 
     for (const status of ["running", "waiting", "running"]) {
       const result = await report(user, sessionId, { turns: [{ ...first, status }] });
       expect((result.json as ReportResult).turns).toEqual([{ id: first.id, status }]);
-      expect((await taskOf(user, taskId)).status).toBe(status);
+      expect((await requestOf(user, taskId)).status).toBe(status);
     }
   });
 
@@ -219,7 +268,17 @@ describe("o status do turno segue a tabela de transições", () => {
     const result = await report(user, sessionId, { turns: [{ ...first, status: "preparing" }] });
 
     expect((result.json as ReportResult).turns).toEqual([{ id: first.id, status: "running" }]);
-    expect((await taskOf(user, taskId)).status).toBe("running");
+    expect((await requestOf(user, taskId)).status).toBe("running");
+  });
+
+  test("o turno que esperava e termina fecha de verdade (a fase final vai junto)", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn({ status: "waiting" }));
+    expect((await requestOf(user, taskId)).status).toBe("waiting");
+
+    await report(user, sessionId, { turns: [{ ...first, status: "completed", answer: "Feito." }] });
+
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed", message: "Feito." });
   });
 
   test("o fim do turno grava resposta, rastro, modelo e uso, e a conversa concluída fica revisada (Pular revisão ligada)", async () => {
@@ -236,25 +295,31 @@ describe("o status do turno segue a tabela de transições", () => {
     });
 
     expect((done.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
-    const task = await taskOf(user, taskId);
-    expect(task).toMatchObject({ status: "completed", situation: "reviewed", finishedAt: "2026-12-07T10:00:42.000Z" });
     const request = await requestOf(user, taskId);
-    expect(request).toMatchObject({ status: "completed", message: "Corrigi o teste e ele passa.", skipReview: true });
+    expect(request).toMatchObject({ status: "completed", situation: "reviewed", message: "Corrigi o teste e ele passa.", skipReview: true });
     const [view] = request.turns as TurnView[];
     expect(view).toMatchObject({
-      id: first.id, route: "local", status: "completed", message: "Corrigi o teste e ele passa.",
+      id: first.id, route: "local", status: "completed", message: "Corrigi o teste e ele passa.", finishedAt: "2026-12-07T10:00:42.000Z",
       answeredBy: { provider: "anthropic", model: "claude-sonnet-5-5" },
       trace: { route: "local", status: "done" },
     });
-    expect(view?.trace?.entries.map((entry) => [entry.kind, entry.label, entry.summary])).toEqual([
-      ["tool", "Edit", "apps/desktop/tests/tst_bar.cpp"],
-      ["tool", "Bash", "bin/test"],
+    expect(view?.trace?.entries.filter((entry) => entry.kind === "tool").map((entry) => [entry.label, entry.summary])).toEqual([
+      ["Usou Edit", "apps/desktop/tests/tst_bar.cpp"],
+      ["Usou Bash", "bin/test"],
     ]);
-    expect(view?.trace?.fields).toEqual([
-      { label: "Modelo", value: "claude-sonnet-5-5" }, { label: "Esforço", value: "high" },
-      { label: "Tokens de entrada", value: "1200" }, { label: "Tokens de saída", value: "340" }, { label: "Custo (USD)", value: "0.0123" },
-    ]);
-    expect(view?.steps.map((step) => step.label)).toEqual(["Edit", "Bash"]);
+    // O modelo de leitura (S19) escreve o uso na palavra do pedido: milhar com ponto, e o custo em dolar.
+    expect(view?.trace?.fields).toEqual(expect.arrayContaining([
+      { label: "Modelo", value: "claude-sonnet-5-5" }, { label: "Tokens de entrada", value: "1.200" },
+      { label: "Tokens de saída", value: "340" }, { label: "Custo", value: "US$ 0,0123" },
+    ]));
+    expect(view?.steps.map((step) => step.agent)).toEqual(["Edit", "Bash"]);
+    // O que o desktop relatou fica na execucao: a resposta, o rastro, o modelo, o esforco e o uso.
+    const [run] = await agents.runs.list(user, { conversationId: taskId, kind: "local-chat-turn" });
+    expect(run).toMatchObject({
+      status: "succeeded", phase: "completed", externalKey: first.id,
+      payload: { message: first.message, answer: "Corrigi o teste e ele passa.", model: "claude-sonnet-5-5", effort: "high", usage: { inputTokens: 1200 } },
+      result: { text: "Corrigi o teste e ele passa." },
+    });
   });
 
   test("um relato atrasado não reabre um turno final, nem o troca por outro final", async () => {
@@ -265,7 +330,9 @@ describe("o status do turno segue a tabela de transições", () => {
     const reopened = await report(user, sessionId, { turns: [{ ...first, status: "running" }] });
     const failedLate = await report(user, sessionId, { turns: [{ ...first, status: "failed", answer: "outra coisa" }] });
 
+    expect(reopened.status).toBe(200);
     expect((reopened.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
+    expect(failedLate.status).toBe(200);
     expect((failedLate.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
     const request = await requestOf(user, taskId);
     expect(request).toMatchObject({ status: "completed", situation: "reviewed", message: "Pronto." });
@@ -280,8 +347,8 @@ describe("o status do turno segue a tabela de transições", () => {
     await report(user, failed.sessionId, { turns: [{ ...failed.first, status: "failed", answer: "O build quebrou." }] });
     await report(user, stopped.sessionId, { turns: [{ ...stopped.first, status: "cancelled" }] });
 
-    expect(await taskOf(user, failed.taskId)).toMatchObject({ status: "failed", situation: "to_review" });
-    expect(await taskOf(user, stopped.taskId)).toMatchObject({ status: "cancelled", situation: "to_review" });
+    expect(await requestOf(user, failed.taskId)).toMatchObject({ status: "failed", situation: "to_review", message: "O build quebrou." });
+    expect(await requestOf(user, stopped.taskId)).toMatchObject({ status: "cancelled", situation: "to_review" });
     expect((await requestOf(user, stopped.taskId)).turns?.[0]).toMatchObject({ status: "cancelled", errorCode: "cancelled" });
   });
 
@@ -293,21 +360,34 @@ describe("o status do turno segue a tabela de transições", () => {
 
     await report(user, sessionId, { turns: [{ ...first, status: "failed" }] });
 
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "failed", situation: "bookmarked" });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "failed", situation: "bookmarked" });
   });
 
   test("um turno que chega já final cria o turno e o fecha de uma vez; o turno novo reabre a conversa que terminou", async () => {
     const user = newUser();
     const direct = turn({ status: "completed", answer: "Resposta direta." });
     const { sessionId, taskId } = await openChat(user, direct);
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
 
     await report(user, sessionId, { turns: [turn({ message: "Mais uma", status: "waiting" })] });
 
-    const task = await taskOf(user, taskId);
-    expect(task).toMatchObject({ status: "waiting" });
-    expect(task.situation).toBeUndefined();
-    expect(task.finishedAt).toBeUndefined();
+    const request = await requestOf(user, taskId);
+    expect(request).toMatchObject({ status: "waiting" });
+    expect(request.situation).toBeUndefined();
+  });
+
+  test("o turno novo apaga a escolha de situação da conversa fechada: o fim seguinte vale a regra das flags", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn({ status: "completed" }));
+    const chosen = await call("PUT", `/api/requests/${taskId}/skip-review`, { headers: session(user), body: { choice: "reviewed" } });
+    expect(chosen.status).toBe(200);
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
+    const second = turn({ message: "Outra" });
+
+    await report(user, sessionId, { turns: [first, second] });
+    await report(user, sessionId, { turns: [{ ...second, status: "failed" }] });
+
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "failed", situation: "to_review" });
   });
 });
 
@@ -330,8 +410,11 @@ describe("o texto e o rastro saem sem segredos conhecidos", () => {
     for (const secret of [key, openai, github, "abcdef1234567890xyz"]) expect(stored).not.toContain(secret);
     expect(request.turns?.[0]?.text).toBe("Use a chave *** para chamar a API, com Authorization: ***");
     expect(request.message).toBe("Rodei com OPENAI_API_KEY=*** e ficou ok. Token ***");
-    expect(request.turns?.[0]?.trace?.entries[0]?.summary).toBe('curl -H "Authorization: ***" -u user:pass --key ***');
-    expect((await taskOf(user, taskId)).name).not.toContain(key);
+    expect(request.turns?.[0]?.trace?.entries.find((entry) => entry.kind === "tool")?.summary).toBe('curl -H "Authorization: ***" -u user:pass --key ***');
+    expect(request.title).not.toContain(key);
+    // E nem o armazenamento tem o segredo: a execucao e a conversa guardam o texto ja limpo.
+    const rows = JSON.stringify([await agents.runs.list(user, { conversationId: taskId }), await agents.conversations.get(taskId, user)]);
+    for (const secret of [key, openai, github, "abcdef1234567890xyz"]) expect(rows).not.toContain(secret);
   });
 });
 
@@ -352,6 +435,7 @@ describe("o corpo e os campos têm tetos", () => {
     const response = await report(user, newSession(), { projectId, ...body() });
 
     expect(response.status).toBe(400);
+    expect(await agents.conversations.list(user)).toEqual([]);
   });
 
   test("a primeira chamada sem projeto e a sessão com caracteres inválidos são recusadas (400)", async () => {
@@ -359,6 +443,7 @@ describe("o corpo e os campos têm tetos", () => {
 
     expect((await report(user, newSession(), { turns: [turn()] })).status).toBe(400);
     expect((await report(user, "sessao%20com%20espaco", { turns: [turn()] })).status).toBe(400);
+    expect(await agents.conversations.list(user)).toEqual([]);
   });
 
   test("o mesmo corpo no limite passa: mensagem de 20 mil caracteres, resposta de 60 mil e 200 itens de rastro", async () => {
@@ -376,7 +461,7 @@ describe("o corpo e os campos têm tetos", () => {
 });
 
 describe("cada usuário só alcança as suas conversas", () => {
-  test("a mesma sessão de outro usuário cria outra tarefa, e quem não é dono recebe a resposta das outras rotas", async () => {
+  test("a mesma sessão de outro usuário cria outra conversa, e quem não é dono recebe a resposta de um id que não existe", async () => {
     const owner = newUser();
     const stranger = newUser();
     const { sessionId, taskId } = await openChat(owner);
@@ -386,11 +471,9 @@ describe("cada usuário só alcança as suas conversas", () => {
 
     expect((theirs.json as ReportResult)).toMatchObject({ created: true });
     expect((theirs.json as ReportResult).taskId).not.toBe(taskId);
-    const human = (await call("POST", "/api/tasks", { headers: session(owner), body: { name: "Tarefa do dono" } })).json as { taskId: string };
-    const readOther = (id: string, route: "tasks" | "requests") => call("GET", `/api/${route}/${id}`, { headers: session(stranger) });
-    expect((await readOther(taskId, "tasks")).status).toBe((await readOther(human.taskId, "tasks")).status);
-    expect([403, 404]).toContain((await readOther(taskId, "tasks")).status);
-    expect((await readOther(taskId, "requests")).status).toBe((await readOther("01HZZZZZZZZZZZZZZZZZZZZZZZ", "requests")).status);
+    const read = (id: string) => call("GET", `/api/requests/${id}`, { headers: session(stranger) });
+    expect((await read(taskId)).status).toBe(404);
+    expect((await read(taskId)).status).toBe((await read("01HZZZZZZZZZZZZZZZZZZZZZZZ")).status);
     expect((await requestOf(owner, taskId)).turns).toHaveLength(1);
   });
 
@@ -402,8 +485,8 @@ describe("cada usuário só alcança as suas conversas", () => {
     const response = await report(stranger, newSession(), { projectId: ownerProject, turns: [turn()] });
 
     expect(response.status).toBe(404);
-    const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(stranger) })).json as { kind: string }[];
-    expect(tracked.filter((card) => card.kind === "chat")).toEqual([]);
+    expect(await agents.conversations.list(stranger)).toEqual([]);
+    expect(await agents.runs.list(stranger)).toEqual([]);
   });
 });
 
@@ -416,9 +499,11 @@ describe("a API não executa o turno local", () => {
 
     expect(cancelled.status).toBe(409);
     expect((cancelled.json as { error: string }).error).toMatch(/desktop/i);
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "running" });
-    const jobs = await ctx.query<{ n: number }>("SELECT count(*) AS n FROM jobs WHERE task_id = $1 OR payload LIKE $2", [taskId, `%${taskId}%`]);
-    expect(Number(jobs.rows[0]?.n)).toBe(0);
+    expect((await requestOf(user, taskId)).status).toBe("running");
+    const runs = await agents.runs.list(user, { conversationId: taskId });
+    expect(runs).toHaveLength(1);
+    for (const run of runs) expect(await agents.jobs.forRun(run.id)).toBeUndefined();
+    expect((await agents.runs.get((runs[0] as { id: string }).id))?.status).toBe("running");
   });
 
   test("uma mensagem das outras rotas com o id da conversa local abre outra conversa e não mexe na local", async () => {
@@ -436,71 +521,117 @@ describe("o título curto do desktop", () => {
   test("troca o título por código uma vez, e depois o nome que ficou vale", async () => {
     const user = newUser();
     const { sessionId, taskId, first } = await openChat(user, turn({ message: "Corrija o teste do desktop" }));
-    expect((await taskOf(user, taskId)).name).toBe("Corrija o teste do desktop");
+    expect((await requestOf(user, taskId)).title).toBe("Corrija o teste do desktop");
 
     await report(user, sessionId, { title: "Teste do desktop", turns: [{ ...first, status: "completed" }] });
     await report(user, sessionId, { title: "Outro nome", turns: [{ ...first, status: "completed" }] });
 
-    expect((await taskOf(user, taskId)).name).toBe("Teste do desktop");
+    expect((await requestOf(user, taskId)).title).toBe("Teste do desktop");
+  });
+
+  test("o título que veio na primeira chamada é o nome da conversa, e um título seguinte não o troca", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn(), { title: "Nome do desktop" });
+
+    await report(user, sessionId, { title: "Outro", turns: [first] });
+
+    expect((await requestOf(user, taskId)).title).toBe("Nome do desktop");
   });
 });
 
 describe("o turno aberto sem sinal de vida vira interrompido", () => {
-  const sweeper = () => new SweepLocalChatsUseCase(new SqliteLocalChats(ctx.db), () => new Date(Date.now() + LOCAL_CHAT_STALE_AFTER_MS + 60_000));
-  const sweepNow = () => new SweepLocalChatsUseCase(new SqliteLocalChats(ctx.db), () => new Date());
-
-  test("o relato recente mantém o turno vivo, e o batimento renova o prazo", async () => {
+  test("cada relato, até o que não muda nada, renova o sinal de vida do turno aberto e da conversa", async () => {
     const user = newUser();
     const { sessionId, taskId, first } = await openChat(user);
-
-    await sweepNow().execute();
-    expect((await taskOf(user, taskId)).status).toBe("running");
+    const before = (await agents.runs.list(user, { conversationId: taskId }))[0]!.updatedAt.getTime();
+    await new Promise((resolve) => setTimeout(resolve, 15));
 
     await report(user, sessionId, { turns: [first] });
-    expect((await taskOf(user, taskId)).status).toBe("running");
+
+    expect((await agents.runs.list(user, { conversationId: taskId }))[0]!.updatedAt.getTime()).toBeGreaterThan(before);
   });
 
-  test("sem relato pelo prazo a API fecha o turno como interrompido, a conversa vai para revisar e um relato tardio não o reabre", async () => {
+  test("um relato só de turno fechado também renova o turno aberto da conversa", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user, turn({ status: "completed" }));
+    const second = turn({ message: "Segunda" });
+    await report(user, sessionId, { turns: [second] });
+    const before = (await agents.runs.get((await agents.runs.findByExternalKey(user, "local-chat-turn", second.id))!.id))!.updatedAt.getTime();
+    await new Promise((resolve) => setTimeout(resolve, 15));
+
+    await report(user, sessionId, { turns: [first] });
+
+    expect((await agents.runs.findByExternalKey(user, "local-chat-turn", second.id))!.updatedAt.getTime()).toBeGreaterThan(before);
+    expect((await requestOf(user, taskId)).status).toBe("running");
+  });
+
+  test("o turno fechado pela varredura vai para revisar e um relato tardio não o reabre; o turno novo reabre a conversa", async () => {
     const user = newUser();
     const { sessionId, taskId, first } = await openChat(user, turn({ status: "waiting" }));
 
-    const { interrupted } = await sweeper().execute();
+    await sweepTurn(user, taskId);
 
-    expect(interrupted).toBeGreaterThanOrEqual(1);
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "interrupted", situation: "to_review" });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "interrupted", situation: "to_review" });
     expect((await requestOf(user, taskId)).turns?.[0]).toMatchObject({ id: first.id, status: "interrupted" });
 
     const late = await report(user, sessionId, { turns: [{ ...first, status: "running" }] });
 
     expect(late.status).toBe(200);
     expect((late.json as ReportResult).turns).toEqual([{ id: first.id, status: "interrupted" }]);
-    expect((await taskOf(user, taskId)).status).toBe("interrupted");
+    expect((await requestOf(user, taskId)).status).toBe("interrupted");
 
     const next = turn({ message: "Voltei" });
     await report(user, sessionId, { turns: [next] });
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "running" });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "running" });
   });
 
-  test("o turno que já terminou não é tocado pela varredura", async () => {
+  test("o turno que já terminou não é tocado pelo relato tardio de interrupção", async () => {
     const user = newUser();
-    const { taskId } = await openChat(user, turn({ status: "completed", answer: "Ok." }));
+    const { sessionId, taskId, first } = await openChat(user, turn({ status: "completed", answer: "Ok." }));
 
-    await sweeper().execute();
+    const late = await report(user, sessionId, { turns: [{ ...first, status: "interrupted" }] });
 
-    expect(await taskOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
+    expect((late.json as ReportResult).turns).toEqual([{ id: first.id, status: "completed" }]);
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "completed", situation: "reviewed" });
   });
 });
 
 describe("a leitura e a lista trazem a rota local", () => {
-  test("o cartão da lista e o pedido na lista de pedidos dizem local, e a conversa do Hermes não", async () => {
+  test("o pedido na lista de pedidos diz local, com a sessão, e a conversa não é uma tarefa", async () => {
     const user = newUser();
-    const { taskId } = await openChat(user);
+    const { taskId, sessionId } = await openChat(user);
 
-    const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(user) })).json as { id: string; local?: true; hermes?: true }[];
-    const listed = (await call("GET", "/api/requests", { headers: session(user) })).json as { id: string; route: string }[];
+    const listed = (await call("GET", "/api/requests", { headers: session(user) })).json as { id: string; route: string; localSessionId?: string }[];
 
-    expect(tracked.find((card) => card.id === taskId)).toMatchObject({ local: true });
-    expect(tracked.find((card) => card.id === taskId)?.hermes).toBeUndefined();
-    expect(listed.find((request) => request.id === taskId)?.route).toBe("local");
+    expect(listed.find((request) => request.id === taskId)).toMatchObject({ route: "local", localSessionId: sessionId });
+    const tracked = (await call("GET", "/api/tasks/tracked", { headers: session(user) })).json as { id: string }[];
+    expect(tracked.find((card) => card.id === taskId)).toBeUndefined();
+    const agenda = await call("GET", "/api/tasks/agenda?from=2020-01-01&to=2030-01-01", { headers: session(user) });
+    expect(JSON.stringify(agenda.json)).not.toContain(taskId);
+  });
+});
+
+describe("sem o agents.db a rota responde 503", () => {
+  test("a API sem o banco dos agentes recusa o relato, sem criar nada no app.db", async () => {
+    const own = await createSqliteTestContext();
+    const bare = await createApiTestApp({
+      API_DATABASE_PATH: own.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, API_HOST: "0.0.0.0", AI_AUTOMATION: "off", AI_JOBS_POLL_MS: "60000",
+    });
+    try {
+      const user = newUser();
+      const created = await fetch(`${bare.url}/api/projects`, {
+        method: "POST", headers: { ...session(user), "content-type": "application/json" }, body: JSON.stringify({ name: "P" }),
+      });
+      const { id } = (await created.json()) as { id: string };
+
+      const response = await fetch(`${bare.url}/api/requests/local/${newSession()}`, {
+        method: "PUT", headers: { ...session(user), "content-type": "application/json" }, body: JSON.stringify({ projectId: id, turns: [turn()] }),
+      });
+
+      expect(response.status).toBe(503);
+    } finally {
+      await bare.close();
+      await own.stop();
+    }
   });
 });
