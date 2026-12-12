@@ -59,10 +59,14 @@ const agentFileEditPayload = z.object({
   request: z.string().trim().min(1).max(4000),
 }).strict();
 
-/** Uma execucao de tarefa agendada: o instante que a motivou e se foi o horario ou o botao "Executar agora". */
+/**
+ * Uma execucao de tarefa agendada, como o claim do `agents.db` a grava: o instante que a motivou (nulo no "Executar agora",
+ * que nao tem horario), o que a disparou (o horario marcado, a nova tentativa ou o botao) e qual tentativa ela e.
+ */
 const scheduledRunPayload = z.object({
-  scheduledFor: z.iso.datetime({ offset: true }),
-  trigger: z.enum(["schedule", "manual"]),
+  scheduledFor: z.iso.datetime({ offset: true }).nullable(),
+  trigger: z.enum(["schedule", "retry", "manual"]),
+  attempt: z.number().int().min(1),
 }).strict();
 
 /** Formatar a transcricao que o servico local entregou: a execucao dela e o artefato que espera o texto. */

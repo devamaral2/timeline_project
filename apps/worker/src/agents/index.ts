@@ -16,12 +16,15 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
 import { createDomainDocumentWriter } from "./format-transcription/document-writer";
+import { createEntityEditHandler, ENTITY_EDIT_KIND } from "./entity-edit/entity-edit";
 import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
+import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
+import { createScheduledTasksFeature, type ScheduledTasksFeatureOptions } from "./scheduled-tasks/scheduled-tasks";
 
 export interface AgentsContextOptions {
   /** O `agents.db`, aberto ja migrado. */
@@ -37,6 +40,8 @@ export interface AgentsContextOptions {
   handlers?: Readonly<Record<string, JobHandler>>;
   /** Os destinos e provedores do turno de conversa (`chat-turn/`); o padrao sao os de producao. */
   chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
+  /** A varredura das tarefas agendadas (`scheduled-tasks/`): de quanto em quanto tempo e com que relogio. */
+  scheduled?: Pick<ScheduledTasksFeatureOptions, "sweepMs" | "clock">;
 }
 
 /**
@@ -73,13 +78,16 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
           }),
           [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, ...options.chatTurn }),
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
+          [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
+          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent }),
           ...options.handlers,
         },
         logger: options.logger,
         pollMs: options.pollMs,
         concurrency: options.concurrency,
       }),
+      createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],
   };
 }
