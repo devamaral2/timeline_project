@@ -61,7 +61,7 @@ test("starting a run from the dedicated screen confirms at once, lists it with i
 });
 
 test("a run followed live through SSE shows each update as the worker writes it, and a reload rebuilds it from the cursor with nothing lost or repeated", async ({ page, owner }) => {
-  // O roteiro `agente-ao-vivo`: 3 s ate a ferramenta, depois o texto em dois pedacos com 6 s entre eles; so o primeiro passa dos 400 caracteres em que o worker grava o rascunho.
+  // O roteiro `agente-ao-vivo`: 3 s ate a ferramenta, depois o texto em tres pedacos com 6 s entre eles; so os dois primeiros passam dos 400 caracteres em que o worker grava o rascunho.
   const prompt = `agente-ao-vivo ${Date.now()}`;
   const runId = await startRunThroughForm(page, owner.id, prompt);
 
@@ -82,7 +82,7 @@ test("a run followed live through SSE shows each update as the worker writes it,
   await expect(conversation(page).getByText("create_task")).toBeVisible();
   await expect(conversation(page).getByText("concluída")).toBeVisible();
   await expect(conversation(page).getByText("Segunda e terça:")).toBeVisible();
-  await expect(conversation(page).getByText("Fim do plano.")).toHaveCount(0);
+  await expect(conversation(page).getByText("Quarta e quinta:")).toHaveCount(0);
 
   // Recarregar no meio (o segundo pedaco so chega 6 s depois): a conversa volta inteira pelas paginas e o stream reabre pelo cursor.
   const streamAfterReload = page.waitForRequest((request) => /\/api\/agent-runs\/[^/]+\/stream\?after=\d+/.test(request.url()));
@@ -94,7 +94,11 @@ test("a run followed live through SSE shows each update as the worker writes it,
   await expect(conversation(page).getByText("create_task")).toHaveCount(1);
   await expect(page.getByText("Ao vivo")).toBeVisible();
 
-  // O que chega depois do recarregamento continua de onde parou: o texto soma ao rascunho e a mensagem o substitui.
+  // O que chega depois do recarregamento continua de onde parou: o rascunho reconstruido recebe o pedaco novo, sem repetir o
+  // que ja tinha, e a mensagem final o substitui.
+  await expect(conversation(page).getByText("Quarta e quinta:")).toBeVisible();
+  await expect(conversation(page).getByText("Segunda e terça:")).toHaveCount(1);
+  await expect(page.getByText("Ao vivo")).toBeVisible();
   await expect(conversation(page).getByText("Fim do plano.")).toBeVisible();
   await expect(conversation(page).getByText("Segunda e terça:")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 }).locator("..").getByText("Concluída")).toBeVisible();
@@ -109,6 +113,7 @@ test("a run followed live through SSE shows each update as the worker writes it,
   await page.reload();
   await expect(conversation(page).getByText("Fim do plano.")).toHaveCount(1);
   await expect(conversation(page).getByText("Segunda e terça:")).toHaveCount(1);
+  await expect(conversation(page).getByText("Quarta e quinta:")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 }).locator("..").getByText("Concluída")).toBeVisible();
   expect(streams).toEqual([]);
 });
@@ -143,23 +148,26 @@ test("cancelling a running run shows the request with the worst-case wait until 
 });
 
 test("the tasks and artifacts a run created are listed on its screen with links that open them", async ({ page, owner }) => {
-  // O roteiro `agente-cria-registros`: o agente chama create_task e create_artifact pela capability de dominio do worker, que
-  // grava no app.db ja ligado a execucao (`created_by_run_id`), com o nome do carimbo do prompt.
+  // O roteiro `agente-cria-registros`: 5 s depois, o agente chama create_task e create_artifact pela capability de dominio do
+  // worker, que grava no app.db ja ligado a execucao (`created_by_run_id`), com o nome do carimbo do prompt.
   const stamp = Date.now();
   const runId = await startRunThroughForm(page, owner.id, `agente-cria-registros ${stamp}`);
   const taskName = `Tarefa do agente ${stamp}`;
   const noteName = `Artefato do agente ${stamp}`;
   const otherTask = `Tarefa de outra origem ${stamp}`;
   await createTaskThroughApi(page, { name: otherTask, status: "todo" });
-  expect((await waitForRun(runId)).status).toBe("succeeded");
 
   await page.goto(webUrl(`/${owner.id}/execucoes/${runId}`));
+  await expect(page.getByText("Nenhuma tarefa criada por esta execução.")).toBeVisible();
+
+  // O worker grava no app.db e o log avisa que a ferramenta acabou: a tela relê o detalhe sem recarregar (nem navegar).
   const taskLink = page.getByRole("link", { name: new RegExp(taskName) });
   const noteLink = page.getByRole("link", { name: new RegExp(noteName) });
   await expect(taskLink).toBeVisible();
   await expect(noteLink).toBeVisible();
   // So o que ESTA execucao criou: outra tarefa do usuario nao entra.
   await expect(page.getByRole("link", { name: new RegExp(otherTask) })).toHaveCount(0);
+  expect((await waitForRun(runId)).status).toBe("succeeded");
 
   const taskHref = await taskLink.getAttribute("href");
   const noteHref = await noteLink.getAttribute("href");

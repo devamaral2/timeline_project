@@ -91,12 +91,16 @@ export const AGENT_SCRIPTS = [
   { match: /agente-trava/, steps: [{ hold: true }] },
   // Acompanhar ao vivo: a tela abre com a execucao em andamento, a ferramenta roda e o texto chega em dois pedacos, longe o
   // bastante um do outro para o cenario recarregar a pagina no meio. O worker so grava o rascunho do texto a cada 400
-  // caracteres (`deltaFlushChars`): o primeiro pedaco passa disso e aparece ao vivo, o resto vem 6 s depois.
+  // caracteres (`deltaFlushChars`): os dois primeiros pedacos passam disso e aparecem ao vivo (um antes e o outro depois
+  // do recarregamento), o terceiro e curto e so chega na mensagem final. 6 s entre eles.
   {
     match: /agente-ao-vivo/,
     steps: [
       { delayMs: 3000, toolCalls: [{ id: "call_vivo_1", name: "create_task", arguments: (prompt) => ({ name: `Tarefa do plano ${stampOf(prompt)}` }) }] },
-      { chunks: ["Segunda e terça: " + "revisar o orçamento. ".repeat(20), "Fim do plano."], chunkDelayMs: 6000 },
+      {
+        chunks: ["Segunda e terça: " + "revisar o orçamento. ".repeat(20), "Quarta e quinta: " + "fechar as contas. ".repeat(24), "Fim do plano."],
+        chunkDelayMs: 6000,
+      },
     ],
   },
   // Registros criados: uma tarefa e um artefato, ligados a execucao pela capability de dominio do worker.
@@ -104,6 +108,8 @@ export const AGENT_SCRIPTS = [
     match: /agente-cria-registros/,
     steps: [
       {
+        // A tela abre antes e mostra que ainda nao ha registro; eles aparecem quando a ferramenta termina.
+        delayMs: 5000,
         toolCalls: [
           { id: "call_reg_1", name: "create_task", arguments: (prompt) => ({ name: `Tarefa do agente ${stampOf(prompt)}` }) },
           { id: "call_reg_2", name: "create_artifact", arguments: (prompt) => ({ name: `Artefato do agente ${stampOf(prompt)}`, body: "Texto escrito pelo agente." }) },
