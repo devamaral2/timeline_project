@@ -21,6 +21,7 @@ import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./f
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
+import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
@@ -87,6 +88,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         pollMs: options.pollMs,
         concurrency: options.concurrency,
       }),
+      createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),
       createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],
   };
