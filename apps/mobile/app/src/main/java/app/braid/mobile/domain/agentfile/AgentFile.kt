@@ -3,7 +3,7 @@ package app.braid.mobile.domain.agentfile
 import app.braid.mobile.domain.request.AgentRequest
 import java.time.Instant
 
-/** Um backup de um arquivo do Hermes, sem o texto (a API não o devolve). A lista vem do mais novo para o mais antigo. */
+/** Um backup de um arquivo do agente, sem o texto (a API não o devolve). A lista vem do mais novo para o mais antigo. */
 data class AgentFileBackup(
     val id: String,
     val path: String,

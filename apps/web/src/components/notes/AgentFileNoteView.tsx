@@ -138,7 +138,7 @@ export function AgentFileNoteView({ data }: { data: AgentFileData }) {
   const read = useAgentFileRead(current.path, current.hash, revision);
   const onRestored = (entry: AgentFileEntry) => setRestored({ fromHash: data.hash, hash: entry.hash, missing: entry.missing });
   return (
-    <article className={styles.noteCard} aria-label="Arquivo do Hermes">
+    <article className={styles.noteCard} aria-label="Arquivo do agente">
       <AgentFileHeader data={current} />
       <AgentFileBody read={read} />
       {/* Só depois de saber que o usuário pode ler o texto: quem não é o dono não chega a pedir os backups. */}

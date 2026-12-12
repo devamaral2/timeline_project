@@ -38,12 +38,13 @@ segundo executor, com o próprio volume, a própria chave e uma rota (`POST /api
    `hermes/agents/<nome>.md`) segue com esse nome: o `data.path` de cada artefato `skill` e `agent` já começa com `hermes/` e
    `agent-file-data.ts` o valida. Renomear a pasta exigiria uma migration dos artefatos e dos arquivos montados em produção, sem
    ganho de produto. A ADR 0005 continua a descrição da pasta; só o Hermes deixou de ser quem a edita.
-4. **Os identificadores com "Hermes" ficam (ADR 0008), mas o texto visível com o nome é um erro conhecido, ainda aberto.** No web
-   e no Android os componentes (`HermesBot`, `HermesComposer`, `hermes-mark`, o dock) mantêm o nome interno, como a ADR 0008
-   manda. Já o texto que a pessoa lê ("Pedir ao Hermes", "Pedido ao Hermes", "Planejar com o Hermes", "Passos do Hermes",
-   "Arquivo do Hermes") **contraria o limite que a ADR 0008 fixou** (nenhum texto visível diz Hermes) e agora também diz uma
-   coisa falsa, porque o agente que responde é o do Candeia. Trocar esses textos por "Candeia" é uma decisão de marca do dono,
-   fora desta troca de arquitetura e ainda não feita (o `docs/mobile-parity.md` a lista como fora do escopo do Android, "a troca de Hermes por Candeia").
+4. **Os identificadores com "Hermes" ficam (ADR 0008); o texto visível diz "agente".** No web e no Android os componentes
+   (`HermesBot`, `HermesComposer`, `hermes-mark`, o dock, `useHermesDock`, `data-hermes-*`) mantêm o nome interno, como a ADR 0008
+   manda, e a pasta de dados continua `hermes/` (item 3). O texto que a pessoa lê trocou o nome por "agente" (decisão do dono,
+   2026-12-12): "Pedir ao agente", "Pedido ao agente", "Planejar com o agente", "Passos do agente" e "Arquivo do agente", e as
+   mensagens "O pedido ao agente falhou" e "O agente não criou nenhuma tarefa". Respeita o limite da ADR 0008 (nenhum texto visível
+   diz Hermes) e diz a verdade: quem responde é o agente do Candeia. As fixtures do Android foram regeneradas e os testes do web, do
+   Android e do e2e passaram a esperar o texto novo.
 5. **A produção precisa de um desmonte manual**, que o deploy não faz porque apaga a memória e as automações do Hermes: o
    Deployment, o Service, o Secret e o PVC dele e as unidades do systemd na VPS, mais o contêiner, o túnel e a regra de firewall
    no computador de desenvolvimento. Os comandos estão em `docs/runbook/agent-runs.md`, "Hermes removal (S27)".
@@ -65,3 +66,9 @@ segundo executor, com o próprio volume, a própria chave e uma rota (`POST /api
 - As ADRs que descrevem o Hermes (0003 a 0006, 0008, 0018 a 0020, 0033) são histórico, e as de comportamento ganharam a nota de
   que foram substituídas.
 - Uma automação em cron que só existia no Hermes não existe mais; as tarefas agendadas (ADR 0043) são o caminho.
+- **Perda conhecida:** a skill `wearable-workout-data` (leitura dos `.fit` do relógio e `fit_to_braid.py`, que a ADR 0035 cita como
+  quem aplica a regra "sempre assim" do treino) e a automação `email-do-dia` (o resumo diário dos e-mails, em
+  `ops/hermes/cron/`) existiam só nas skills e nos crons do Hermes e saíram com ele (`ops/hermes/**`). Nenhuma das duas tem
+  substituta hoje: o treino do relógio não entra mais sozinho e o resumo de e-mail não roda. Recriá-las como skill do agente geral e
+  como tarefa agendada (ADR 0043) é trabalho aberto, acompanhado na issue
+  [#359](https://github.com/devamaral2/timeline_project/issues/359).

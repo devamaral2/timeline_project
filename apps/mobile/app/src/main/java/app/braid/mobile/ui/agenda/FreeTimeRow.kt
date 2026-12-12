@@ -40,7 +40,7 @@ import app.braid.mobile.domain.time.hoursAndMinutes
 
 /**
  * Uma janela livre na grade do livro-razão (`.freeRow` de `agenda.module.css`): o início e o fim na coluna da esquerda,
- * o fio tracejado na cor da janela, "Livre" com "Janela livre · planejar com o Hermes" embaixo, e a duração em destaque
+ * o fio tracejado na cor da janela, "Livre" com "Janela livre · planejar com o agente" embaixo, e a duração em destaque
  * na serifa. A cor anda na régua de [freeWindowGrade] (apagada aos 15 minutos, verde-água dali em diante). Tocar entrega
  * a janela à tela, que a leva ao chat (ticket 12).
  */
@@ -62,7 +62,7 @@ fun FreeTimeRow(
                 .fillMaxWidth()
                 .heightIn(min = 44.dp)
                 .clickable(role = Role.Button, onClick = onPlan)
-                .semantics(mergeDescendants = true) { contentDescription = "Planejar com o Hermes a janela livre das $start às $end" }
+                .semantics(mergeDescendants = true) { contentDescription = "Planejar com o agente a janela livre das $start às $end" }
                 .padding(horizontal = 6.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -90,7 +90,7 @@ fun FreeTimeRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Janela livre · planejar com o Hermes",
+                text = "Janela livre · planejar com o agente",
                 color = muted,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

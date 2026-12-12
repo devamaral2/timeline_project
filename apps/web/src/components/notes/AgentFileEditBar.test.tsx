@@ -140,7 +140,7 @@ test("quem não é o dono não recebe o campo", async () => {
   install({ owner: false });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
-  await screen.findByRole("article", { name: "Arquivo do Hermes" });
+  await screen.findByRole("article", { name: "Arquivo do agente" });
   // Depois que a leitura do texto responde 403, o campo não está mais na tela.
   await waitFor(() => expect(screen.queryByText("Lendo o arquivo…")).not.toBeInTheDocument());
   expect(screen.queryByRole("textbox", { name: FIELD })).not.toBeInTheDocument();

@@ -114,7 +114,7 @@ const requests = {
   done: request({ id: "req-hermes", status: "completed", entities: createdEntities }),
   doneNothing: request({ id: "req-hermes", status: "completed", entities: createdEntities.slice(3), message: "Não encontrei o que criar." }),
   doneNothingBare: request({ id: "req-hermes", status: "completed", entities: [] }),
-  failed: request({ id: "req-hermes", status: "failed", errorCode: "unavailable", message: "O Hermes está fora do ar." }),
+  failed: request({ id: "req-hermes", status: "failed", errorCode: "unavailable", message: "O agente está fora do ar." }),
   failedBare: request({ id: "req-hermes", status: "failed", errorCode: "internal" }),
 };
 

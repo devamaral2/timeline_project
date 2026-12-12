@@ -119,7 +119,7 @@ fun AgentFileContent(
     actions: AgentFileActions,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.semantics { contentDescription = "Arquivo do Hermes" }, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(modifier.semantics { contentDescription = "Arquivo do agente" }, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Header(state, description)
         FileBody(state, actions.onRaw)
         if (state.read is FileRead.Ready || state.read == FileRead.Error) BackupsSection(state, actions.onAskRestore)

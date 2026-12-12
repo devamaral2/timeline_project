@@ -370,7 +370,7 @@ describe("tarefa principal e subtarefas na edição", () => {
 });
 
 describe("criar a tarefa ligada pelo modal de seleção", () => {
-  /** O pedido que o "Pedir ao Hermes" abriu: o id sai da primeira leitura dele. */
+  /** O pedido que o "Pedir ao agente" abriu: o id sai da primeira leitura dele. */
   async function openedRequestId(): Promise<string> {
     let id = "";
     await waitFor(() => {
@@ -389,7 +389,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     openPicker(SUBTASK_SEARCH);
 
     expect(screen.getByRole("button", { name: "Criar tarefa" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Pedir ao Hermes" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Pedir ao agente" })).toBeDisabled();
   });
 
   it("Criar faz a tarefa a fazer com o nome da busca e a liga como subtarefa; Salvar grava a ligação", async () => {
@@ -424,7 +424,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     expect(within(parentSection()).queryByRole("button", { name: "Escolher a tarefa principal" })).not.toBeInTheDocument();
   });
 
-  it("Pedir ao Hermes manda o texto e liga as tarefas de cima que o pedido criou", async () => {
+  it("Pedir ao agente manda o texto e liga as tarefas de cima que o pedido criou", async () => {
     // O pedido cria ev-5 e ev-6; ev-7 é subtarefa de ev-6 no próprio pedido e fica onde está.
     install([
       ...SEED,
@@ -436,7 +436,7 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     await loaded();
 
     search(SUBTASK_SEARCH, "comprar tinta e pintar a sala");
-    fireEvent.click(screen.getByRole("button", { name: "Pedir ao Hermes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pedir ao agente" }));
     const id = await openedRequestId();
     const start = api.calls.find((call) => call.method === "POST" && call.pathname === "/api/requests");
     expect(start?.body).toMatchObject({ userId: "user-1", text: "comprar tinta e pintar a sala" });
@@ -461,12 +461,12 @@ describe("criar a tarefa ligada pelo modal de seleção", () => {
     await loaded();
 
     search(SUBTASK_SEARCH, "o que tenho hoje?");
-    fireEvent.click(screen.getByRole("button", { name: "Pedir ao Hermes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pedir ao agente" }));
     const id = await openedRequestId();
     advanceRequest(api, id, { status: "completed", entities: [] });
     await vi.advanceTimersByTimeAsync(3000);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("O Hermes não criou nenhuma tarefa com esse pedido.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("O agente não criou nenhuma tarefa com esse pedido.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(within(subtasksSection()).getByText("nenhuma subtarefa")).toBeInTheDocument();
   });

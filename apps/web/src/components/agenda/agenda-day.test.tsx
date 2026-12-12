@@ -108,7 +108,7 @@ test("free windows fill the gaps between tasks and until midnight, with their du
   expect(within(afterLast).getByText("3")).toBeInTheDocument();
   // Não são tarefas: a linha é um botão que leva a janela ao chat do Hermes.
   expect(screen.getAllByRole("article")).toHaveLength(2);
-  fireEvent.click(screen.getByRole("button", { name: "Planejar com o Hermes a janela livre das 14:00 às 20:00" }));
+  fireEvent.click(screen.getByRole("button", { name: "Planejar com o agente a janela livre das 14:00 às 20:00" }));
   expect(onPlanFreeWindow).toHaveBeenCalledWith(expect.objectContaining({ dayKey: "2026-09-15", minutes: 360, endsAtMidnight: false }));
 });
 

@@ -50,7 +50,7 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
       <button
         type="button" className={styles.freeRow} data-free-time data-time-position={position}
         style={{ "--free-low": `${grade.low}%`, "--free-high": `${grade.high}%` } as CSSProperties}
-        aria-label={`Planejar com o Hermes a janela livre das ${start} às ${end}`}
+        aria-label={`Planejar com o agente a janela livre das ${start} às ${end}`}
         onClick={() => onPlan?.({ dayKey, startMs: slot.startMs, endMs: slot.endMs, minutes: slot.minutes, endsAtMidnight: slot.endsAtMidnight })}
       >
         <span className={styles.freeTime} aria-hidden>
@@ -60,7 +60,7 @@ function FreeTimeRow({ slot, dayKey, now, onPlan }: { slot: FreeSlot; dayKey: st
         <span className={styles.freeDivider} aria-hidden />
         <span className={styles.freeText}>
           <strong>{slot.endsAtMidnight ? "Livre até o fim do dia" : "Livre"}</strong>
-          <span>Janela livre · planejar com o Hermes</span>
+          <span>Janela livre · planejar com o agente</span>
         </span>
         <span className={styles.freeFigure} title={`Tempo livre: ${slot.minutes} min`}><DurationFigure minutes={slot.minutes} /></span>
       </button>

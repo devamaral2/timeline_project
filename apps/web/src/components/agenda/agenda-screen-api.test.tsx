@@ -114,8 +114,8 @@ test("the free windows between tasks stay, computed on the new data", async () =
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(4));
 
-  expect(within(dayOf(TODAY)).getByRole("button", { name: "Planejar com o Hermes a janela livre das 10:30 às 12:30" })).toBeInTheDocument();
-  expect(within(dayOf(TODAY)).getByRole("button", { name: "Planejar com o Hermes a janela livre das 13:30 às 24:00" })).toBeInTheDocument();
+  expect(within(dayOf(TODAY)).getByRole("button", { name: "Planejar com o agente a janela livre das 10:30 às 12:30" })).toBeInTheDocument();
+  expect(within(dayOf(TODAY)).getByRole("button", { name: "Planejar com o agente a janela livre das 13:30 às 24:00" })).toBeInTheDocument();
 });
 
 test("as fichas do menu saem das tarefas lidas e estreitam a agenda na tela, sem nova consulta", async () => {
@@ -139,7 +139,7 @@ test("as fichas do menu saem das tarefas lidas e estreitam a agenda na tela, sem
   await waitFor(() => expect(taskHrefsOn(TODAY)).toEqual(["/user-1/tarefas/ev-4", "/user-1/tarefas/ev-2"]));
   expect(api.calls).toHaveLength(reads);
   // Com ficha escolhida, o tempo livre some, como na busca.
-  expect(within(dayOf(TODAY)).queryByRole("button", { name: /Planejar com o Hermes/ })).not.toBeInTheDocument();
+  expect(within(dayOf(TODAY)).queryByRole("button", { name: /Planejar com o agente/ })).not.toBeInTheDocument();
 
   fireEvent.click(group("Status").getByRole("button", { name: "Não realizado" }));
   await waitFor(() => expect(taskHrefsOn(TODAY)).toEqual(["/user-1/tarefas/ev-4"]));

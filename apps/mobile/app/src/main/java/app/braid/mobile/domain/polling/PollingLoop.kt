@@ -17,7 +17,7 @@ const val CHAT_POLL_MS = 1_000L
 /** O alimento em cálculo é relido a cada 1,5 s. */
 const val MEAL_POLL_MS = 1_500L
 
-/** Quanto se espera um pedido terminar (a caixa de processo, a barra de edição, o "Pedir ao Hermes") antes de desistir. */
+/** Quanto se espera um pedido terminar (a caixa de processo, a barra de edição, o "Pedir ao agente") antes de desistir. */
 const val PROCESS_TIMEOUT_MS = 180_000L
 
 /** Um turno do Claude Code da assinatura roda ferramentas por até 30 minutos na API (ADR 0037); o chat espera um pouco mais. */

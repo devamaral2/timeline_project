@@ -31,7 +31,7 @@ O destino `query`: lê entidades da agenda com `query_sql` (só leitura, no máx
 _Avoid_: leitor, query
 
 **Agente geral**:
-O agente do worker que atende o destino `agent` do **Roteamento (JEV)** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. Tem todas as **Capabilities** e o modelo do ambiente (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`). Substitui o agente externo que fazia esse papel.
+O agente do worker que atende o destino `agent` do **Roteamento (JEV)** e todo pedido que nenhum outro destino reconhece ou que a pessoa pediu direto: pesquisar, agendar, organizar a conversa. Tem todas as **Capabilities** e o modelo do ambiente (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`). Substitui o agente externo que fazia esse papel. Na tela ele é só "o agente" ("Pedir ao agente", "Passos do agente", "Arquivo do agente"); o nome Hermes sobrevive apenas em identificadores e na pasta de dados `hermes/`.
 _Avoid_: Hermes, fallback, agente padrão
 
 **Capability**:

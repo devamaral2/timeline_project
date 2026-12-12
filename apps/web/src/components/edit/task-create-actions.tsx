@@ -12,7 +12,7 @@ import { AGENT_REQUEST_POLL_MS, isOpenRequest, runningStepLabel } from "@/lib/ta
 import styles from "./task-create-actions.module.css";
 
 interface TaskCreateActionsProps {
-  /** O texto da busca: o nome da tarefa nova, ou o pedido ao Hermes. */
+  /** O texto da busca: o nome da tarefa nova, ou o pedido ao agente. */
   text: string;
   /** Quem pede ao Hermes. Sem ele, só a criação manual aparece. */
   userId?: string;
@@ -31,12 +31,12 @@ type Phase =
   | { kind: "failed"; message: string };
 
 const CREATE_FAILED = "Não foi possível criar a tarefa. Tente de novo.";
-const ASK_FAILED = "O pedido ao Hermes falhou. Tente de novo.";
-const NOTHING_CREATED = "O Hermes não criou nenhuma tarefa com esse pedido.";
+const ASK_FAILED = "O pedido ao agente falhou. Tente de novo.";
+const NOTHING_CREATED = "O agente não criou nenhuma tarefa com esse pedido.";
 
 /**
  * O rodapé do modal de seleção de tarefas: em vez de ligar uma tarefa que existe, criar uma nova com o texto da
- * busca. "Criar" faz a tarefa só com o nome (a fazer, tipo comum); "Pedir ao Hermes" manda o texto como pedido e
+ * busca. "Criar" faz a tarefa só com o nome (a fazer, tipo comum); "Pedir ao agente" manda o texto como pedido e
  * acompanha até ele terminar. As tarefas nascem na hora (a criação não espera o Salvar); a ligação com a tarefa
  * aberta vai para o rascunho, como uma escolha da busca. Do pedido, entram só as tarefas de cima: as que o próprio
  * pedido pôs como subtarefa de outra criada junto continuam onde ele as pôs.
@@ -117,11 +117,11 @@ export function TaskCreateActions({ text, userId, projectId, onCreated, close, p
       {userId ? (
         <button type="button" className={styles.action} disabled={busy || empty} onClick={() => void ask()}>
           {phase.kind === "asking" ? <LoaderCircle className={`${styles.icon} ${styles.spin}`} aria-hidden /> : <HermesGlyph className={styles.icon} />}
-          <span className={styles.label}>Pedir ao Hermes</span>
+          <span className={styles.label}>Pedir ao agente</span>
         </button>
       ) : null}
-      {empty && !busy ? <p className={styles.hint}>Escreva na busca o nome da tarefa nova ou o pedido ao Hermes.</p> : null}
-      {phase.kind === "asking" ? <p role="status" className={styles.hint}>{phase.progress ?? "O Hermes está criando…"}</p> : null}
+      {empty && !busy ? <p className={styles.hint}>Escreva na busca o nome da tarefa nova ou o pedido ao agente.</p> : null}
+      {phase.kind === "asking" ? <p role="status" className={styles.hint}>{phase.progress ?? "O agente está criando…"}</p> : null}
       {phase.kind === "failed" ? <p role="alert" className={styles.hint} data-alert>{phase.message}</p> : null}
     </div>
   );

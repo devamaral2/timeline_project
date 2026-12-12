@@ -184,7 +184,7 @@ test("the conversation offers no command shortcuts: the field is the only way in
   ask("oi");
 
   expect(screen.queryByRole("group", { name: "Comandos rápidos" })).not.toBeInTheDocument();
-  expect(screen.getByRole("form", { name: "Pedido ao Hermes" })).toBeInTheDocument();
+  expect(screen.getByRole("form", { name: "Pedido ao agente" })).toBeInTheDocument();
   // Enquanto a IA responde, o enviar fica desligado e diz por quê.
   expect(screen.getByRole("button", { name: "Aguardando a resposta" })).toBeDisabled();
 });
