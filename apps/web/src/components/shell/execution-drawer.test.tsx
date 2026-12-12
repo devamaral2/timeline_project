@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import type { TaskDto } from "@repo/contracts";
+import type { RequestDto, TaskDto } from "@repo/contracts";
 import { createFakeApi } from "@/test/fake-api";
 import { projectsArea } from "@/test/fake-api/projects";
+import { requestFixture, requestsArea } from "@/test/fake-api/requests";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { projectFixture } from "@/test/project-fixture";
 
@@ -73,8 +74,8 @@ const FIVE: TaskDto[] = [
   run("r5", "Quinta execução", 50),
 ];
 
-function serve(tasks: TaskDto[]) {
-  const api = createFakeApi({ areas: [tasksArea, projectsArea], seed: { tasks } });
+function serve(tasks: TaskDto[], requests: RequestDto[] = []) {
+  const api = createFakeApi({ areas: [tasksArea, projectsArea, requestsArea()], seed: { tasks, requests } });
   net.authedFetch.mockImplementation(api.authedFetch);
   return api;
 }
@@ -110,6 +111,102 @@ test("lê a lista acompanhada pedindo só o executor agente e os status em andam
   const call = api.calls.find((entry) => entry.pathname === "/api/tasks/tracked");
   expect(call?.query.actor).toBe("agent");
   expect(call?.query.status?.split(",").sort()).toEqual(["awaiting_transcription", "preparing", "queued", "running", "starting"]);
+});
+
+/** Uma conversa do `agents.db`: existe só como pedido, sem cartão de tarefa. */
+function chat(id: string, title: string, overrides: Partial<RequestDto> = {}): RequestDto {
+  return requestFixture({ id, kind: "chat", status: "running", title, ...overrides });
+}
+
+test("a conversa que só existe como pedido aparece na gaveta e abre a conversa, não a tarefa", async () => {
+  chooseThreeRows();
+  const api = serve([], [chat("C000000000000000000000001", "Conversa nova")]);
+  mount();
+  const region = await drawerReady();
+
+  const link = within(region).getByRole("link", { name: /Conversa nova/ });
+  expect(link).toHaveAttribute("href", "/user-1/conversas/C000000000000000000000001");
+  expect(link).toHaveTextContent("Trabalhando");
+  expect(api.calls.find((call) => call.pathname === "/api/requests")?.query.limit).toBe("50");
+});
+
+test("a conversa que o servidor devolve nas duas fontes (cartão de tarefa e pedido) vira uma linha só, com o endereço da conversa", async () => {
+  chooseThreeRows();
+  serve(
+    [run("C000000000000000000000002", "Conversa antiga", 30, { kind: "chat" }), run("r1", "Pedido avulso", 10)],
+    [chat("C000000000000000000000002", "Conversa antiga")],
+  );
+  mount();
+  const region = await drawerReady();
+
+  expect(rowTitles()).toHaveLength(2);
+  expect(within(region).getAllByRole("link", { name: /Conversa antiga/ })).toHaveLength(1);
+  expect(within(region).getByRole("link", { name: /Conversa antiga/ })).toHaveAttribute("href", "/user-1/conversas/C000000000000000000000002");
+  // O pedido avulso, a tarefa de deploy e as demais execuções seguem abrindo a tarefa.
+  expect(within(region).getByRole("link", { name: /Pedido avulso/ })).toHaveAttribute("href", "/user-1/tarefas/r1");
+});
+
+test("a conversa de turno terminado não entra na gaveta e, sem outra execução, a gaveta não existe", async () => {
+  const api = serve([], [chat("C000000000000000000000003", "Já respondida", { status: "completed" }), chat("C000000000000000000000004", "Deu erro", { status: "failed" })]);
+  mount();
+  await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests")).toBe(true));
+  await act(async () => {});
+  expect(drawer()).toBeNull();
+});
+
+test("a conversa local em andamento entra na gaveta e abre a conversa", async () => {
+  chooseThreeRows();
+  serve([], [chat("C000000000000000000000005", "No Claude Code", { route: "local", localSessionId: "sessao-1" })]);
+  mount();
+  const region = await drawerReady();
+  expect(within(region).getByRole("link", { name: /No Claude Code/ })).toHaveAttribute("href", "/user-1/conversas/C000000000000000000000005");
+});
+
+test("a conversa em andamento mistura com as tarefas do agente da mais recente para a mais antiga, e termina saindo na releitura", async () => {
+  chooseThreeRows();
+  const api = serve(
+    [run("r1", "Tarefa velha", 10)],
+    [chat("C000000000000000000000006", "Conversa nova", { createdAt: "2026-09-14T09:45:00-03:00" })],
+  );
+  mount();
+  await drawerReady();
+  expect(rowTitles()[0]).toContain("Conversa nova");
+  expect(rowTitles()[1]).toContain("Tarefa velha");
+
+  const requests = api.store.table<RequestDto>("requests");
+  requests.set("C000000000000000000000006", { ...(requests.get("C000000000000000000000006") as RequestDto), status: "completed" });
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  await waitFor(() => expect(rowTitles()).toHaveLength(1));
+  expect(rowTitles()[0]).toContain("Tarefa velha");
+});
+
+test("se a lista de pedidos falha, as tarefas seguem na gaveta e as conversas voltam na batida seguinte", async () => {
+  chooseThreeRows();
+  const api = serve([run("r1", "Tarefa", 10)], [chat("C000000000000000000000007", "Conversa")]);
+  api.failNext("GET", "/api/requests", 500);
+  mount();
+  await drawerReady();
+  expect(rowTitles()).toHaveLength(1);
+  expect(rowTitles()[0]).toContain("Tarefa");
+
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  await waitFor(() => expect(rowTitles()).toHaveLength(2));
+});
+
+test("a fonte que falha numa batida segue com a última leitura boa, e não apaga a da outra", async () => {
+  chooseThreeRows();
+  const api = serve([run("r1", "Tarefa", 10)], [chat("C000000000000000000000008", "Conversa")]);
+  mount();
+  await drawerReady();
+  expect(rowTitles()).toHaveLength(2);
+
+  api.failNext("GET", "/api/tasks/tracked", 500);
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  expect(rowTitles()).toHaveLength(2);
+
+  api.failNext("GET", "/api/requests", 500);
+  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  expect(rowTitles()).toHaveLength(2);
 });
 
 test("com cinco execuções mostra o cabeçalho com a contagem, três linhas e +2, da mais recente para a mais antiga", async () => {

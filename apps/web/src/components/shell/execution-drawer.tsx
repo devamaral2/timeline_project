@@ -1,12 +1,11 @@
 "use client";
 
-import type { AgentTaskStatus, TaskCardDto } from "@repo/contracts";
 import Link from "next/link";
 import { type CSSProperties, useRef } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
-import { EXECUTION_PEEK, shownRowCount } from "@/lib/tasks/execution-runs";
+import { EXECUTION_PEEK, type ExecutionRun, shownRowCount } from "@/lib/tasks/execution-runs";
 import { useExecutionClearance } from "@/lib/tasks/execution-clearance";
 import { useExecutionDrawerMode } from "@/lib/tasks/execution-drawer-mode";
 import { useExecutionRuns } from "./use-execution-runs";
@@ -28,8 +27,8 @@ function stepOf(index: number): number {
   return index < EXECUTION_PEEK ? index : Math.min(index - EXECUTION_PEEK + 1, 3);
 }
 
-function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; index: number; userId: string; total: number; hidden: boolean }) {
-  const status = card.status as AgentTaskStatus;
+function RunRow({ card, index, userId, total, hidden }: { card: ExecutionRun; index: number; userId: string; total: number; hidden: boolean }) {
+  const status = card.status;
   const lead = index === 0;
   return (
     <li
@@ -40,7 +39,7 @@ function RunRow({ card, index, userId, total, hidden }: { card: TaskCardDto; ind
       aria-hidden={hidden || undefined}
       inert={hidden || undefined}
     >
-      <Link href={`/${userId}/tarefas/${card.id}`} className={styles.link}>
+      <Link href={`/${userId}/${card.target === "conversation" ? "conversas" : "tarefas"}/${card.id}`} className={styles.link}>
         {lead ? (
           <span className={styles.up} aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>

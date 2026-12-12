@@ -1,9 +1,12 @@
 import { expect, test } from "vitest";
-import type { TaskCardDto } from "@repo/contracts";
+import type { RequestDto, TaskCardDto } from "@repo/contracts";
+import { requestFixture } from "@/test/fake-api/requests";
 import { taskFixture } from "@/test/fake-api/tasks";
 import { drawerGrows, EXECUTION_STATUS_FILTER, executionRunsOf, shownRowCount } from "./execution-runs";
 
 const card = (overrides: Partial<TaskCardDto> & { id: string }) => taskFixture({ actor: "agent", kind: "request", status: "running", ...overrides }) as TaskCardDto;
+
+const request = (overrides: Partial<RequestDto> & { id: string }) => requestFixture({ kind: "chat", status: "running", ...overrides });
 
 test("o filtro de status é o grupo em andamento dos contratos", () => {
   expect([...EXECUTION_STATUS_FILTER].sort()).toEqual(["awaiting_transcription", "preparing", "queued", "running", "starting"]);
@@ -23,13 +26,37 @@ test("só execução de agente em andamento, sem passo nem execução agendada, 
   expect(runs.map((run) => run.id)).toEqual(["nova", "velha"]);
 });
 
-test("a conversa do chat em andamento entra na gaveta de execução, e a terminada sai", () => {
-  const runs = executionRunsOf([
-    card({ id: "conversa", kind: "chat", status: "running", startedAt: "2026-09-14T09:00:00-03:00" }),
-    card({ id: "outra", kind: "chat", status: "queued", startedAt: "2026-09-14T09:30:00-03:00" }),
-    card({ id: "pronta", kind: "chat", status: "completed", startedAt: "2026-09-14T09:50:00-03:00" }),
+test("a conversa do chat vem só do pedido: o cartão de tarefa `chat` não entra, e a conversa em andamento sim", () => {
+  const runs = executionRunsOf(
+    [card({ id: "cartao-chat", kind: "chat", status: "running", startedAt: "2026-09-14T09:00:00-03:00" }), card({ id: "pedido", startedAt: "2026-09-14T08:00:00-03:00" })],
+    [request({ id: "conversa", status: "running", createdAt: "2026-09-14T09:10:00-03:00" })],
+  );
+  expect(runs.map((run) => [run.id, run.target])).toEqual([["conversa", "conversation"], ["pedido", "task"]]);
+});
+
+test("só a conversa em andamento entra: a terminada, a que espera a pessoa e o pedido avulso ou agendado ficam de fora", () => {
+  const runs = executionRunsOf([], [
+    request({ id: "rodando", status: "running", createdAt: "2026-09-14T09:00:00-03:00" }),
+    request({ id: "fila", status: "queued", createdAt: "2026-09-14T09:01:00-03:00" }),
+    request({ id: "preparando", status: "preparing", createdAt: "2026-09-14T09:02:00-03:00" }),
+    request({ id: "pronta", status: "completed", createdAt: "2026-09-14T09:03:00-03:00" }),
+    request({ id: "falhou", status: "failed", createdAt: "2026-09-14T09:04:00-03:00" }),
+    request({ id: "espera", status: "waiting", createdAt: "2026-09-14T09:05:00-03:00" }),
+    request({ id: "avulso", kind: "request", status: "running", createdAt: "2026-09-14T09:06:00-03:00" }),
+    request({ id: "agendada", kind: "cron_run", status: "running", createdAt: "2026-09-14T09:07:00-03:00" }),
   ]);
-  expect(runs.map((run) => run.id)).toEqual(["outra", "conversa"]);
+  expect(runs.map((run) => run.id)).toEqual(["preparando", "fila", "rodando"]);
+});
+
+test("a conversa local em andamento entra como as demais", () => {
+  const runs = executionRunsOf([], [request({ id: "local", route: "local", status: "running" })]);
+  expect(runs.map((run) => [run.id, run.target])).toEqual([["local", "conversation"]]);
+});
+
+test("o mesmo id nas duas fontes vira uma linha só, e é a da conversa", () => {
+  const runs = executionRunsOf([card({ id: "mesma", kind: "request", status: "running" })], [request({ id: "mesma", status: "running", title: "Titulo do pedido" })]);
+  expect(runs).toHaveLength(1);
+  expect(runs[0]).toMatchObject({ id: "mesma", target: "conversation", name: "Titulo do pedido" });
 });
 
 test("o conteúdo guardado esperando a transcrição ou rodando aparece na gaveta; o terminado não", () => {
