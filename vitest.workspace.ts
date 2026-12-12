@@ -36,6 +36,8 @@ const packageAliases = {
   "@repo/voice": resolve("./packages/voice/src/index.ts"),
   // As skills e os agentes como arquivos (ADR 0005): so o sistema de arquivos, usado pela API e pelo worker.
   "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
+  // O Claude Code da assinatura (ADR 0037), usado pela API e pelo worker: so o Agent SDK, os contratos e o runtime.
+  "@repo/claude-code": resolve("./packages/claude-code/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -213,6 +215,16 @@ export default defineWorkspace([
     test: {
       name: "voice",
       root: "./packages/voice",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "claude-code",
+      root: "./packages/claude-code",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],

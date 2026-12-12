@@ -82,4 +82,4 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
 - O pacote nativo do `claude` que o Agent SDK traz fica fora do `pnpm install` (`overrides` em `pnpm-workspace.yaml`): o SDK
   usa o `claude` instalado na máquina (`BRAID_CLAUDE_EXECUTABLE`, padrão `claude`).
 - Um comando nativo novo do Claude Code aparece no chat sem mudança no app; se ele só fizer sentido no terminal, entra na
-  lista de escondidos em `apps/api/src/infrastructure/claude-code/claude-code-commands.ts`.
+  lista de escondidos em `packages/claude-code/src/claude-code-commands.ts`.

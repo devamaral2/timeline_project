@@ -32,6 +32,8 @@ export const RAIZES = [
   "packages/voice",
   // As skills e os agentes como arquivos (ADR 0005), usadas pela API e pelo worker.
   "packages/agent-files",
+  // O Claude Code da assinatura (#352): usa "update", nunca "event".
+  "packages/claude-code",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",

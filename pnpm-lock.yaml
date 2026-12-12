@@ -64,9 +64,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@anthropic-ai/claude-agent-sdk':
-        specifier: ^0.3.337
-        version: 0.3.337(@anthropic-ai/sdk@1.10.0(zod@4.4.3))(@modelcontextprotocol/sdk@1.32.2(supports-color@8.1.1)(zod@4.4.3))(zod@4.4.3)
       '@anthropic-ai/sdk':
         specifier: ^1.10.0
         version: 1.10.0(zod@4.4.3)
@@ -79,6 +76,9 @@ importers:
       '@repo/agents':
         specifier: workspace:*
         version: link:../../packages/agents
+      '@repo/claude-code':
+        specifier: workspace:*
+        version: link:../../packages/claude-code
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -306,6 +306,9 @@ importers:
       '@repo/agents':
         specifier: workspace:*
         version: link:../../packages/agents
+      '@repo/claude-code':
+        specifier: workspace:*
+        version: link:../../packages/claude-code
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -367,6 +370,25 @@ importers:
       zod:
         specifier: 4.4.3
         version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/claude-code:
+    dependencies:
+      '@anthropic-ai/claude-agent-sdk':
+        specifier: ^0.3.337
+        version: 0.3.337(@anthropic-ai/sdk@1.10.0(zod@4.4.3))(@modelcontextprotocol/sdk@1.32.2(supports-color@8.1.1)(zod@4.4.3))(zod@4.4.3)
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@repo/runtime':
+        specifier: workspace:*
+        version: link:../runtime
     devDependencies:
       '@types/node':
         specifier: ^24.0.0

@@ -84,8 +84,8 @@ describe("varredura de residuos de evento", () => {
     }
   });
 
-  it("varre os pacotes sem banco (roteamento e voz) e nao varre os agentes, onde a palavra e do log", () => {
-    for (const raiz of ["packages/domain", "packages/routing", "packages/voice", "packages/agent-files"]) expect(RAIZES, raiz).toContain(raiz);
+  it("varre os pacotes sem banco (roteamento, voz e Claude Code) e nao varre os agentes, onde a palavra e do log", () => {
+    for (const raiz of ["packages/domain", "packages/routing", "packages/voice", "packages/claude-code", "packages/agent-files"]) expect(RAIZES, raiz).toContain(raiz);
     expect(RAIZES).not.toContain("packages/agents");
   });
 

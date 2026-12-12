@@ -1,6 +1,6 @@
 import type { ModelSelection } from "@repo/contracts";
 import { getServerEnv } from "../../config/env";
-import { claudeCodeOwner } from "../../infrastructure/claude-code/claude-code-env";
+import { claudeCodeOwner } from "@repo/claude-code";
 import { modelOptions } from "./model-catalog";
 
 /**

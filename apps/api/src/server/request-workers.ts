@@ -45,8 +45,7 @@ import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.b
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
 import type { JobsService } from "../infrastructure/jobs/jobs.service";
 import { ModelAgent, type ModelProviderClient } from "../infrastructure/model-agent/model-agent";
-import { ClaudeCodeAgent } from "../infrastructure/claude-code/claude-code-agent";
-import { claudeCodeEnabled, claudeCodeOwner } from "../infrastructure/claude-code/claude-code-env";
+import { ClaudeCodeAgent, claudeCodeEnabled, claudeCodeOwner } from "@repo/claude-code";
 import { AnthropicProvider } from "../infrastructure/model-agent/anthropic-provider";
 import { AnthropicStructuredCompletionGateway } from "../infrastructure/model-agent/anthropic-structured.gateway";
 import { OpenAIProvider } from "../infrastructure/model-agent/openai-provider";
