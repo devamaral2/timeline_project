@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { AGENT_DEFAULT_ANSWER, AGENT_MODEL, FAILURE_WORD } from "../e2e/model-mocks.mjs";
+import { AGENT_DEFAULT_ANSWER, AGENT_MODEL, FAILURE_ONCE_CALLS, FAILURE_ONCE_WORD, FAILURE_WORD } from "../e2e/model-mocks.mjs";
 import { type ApiWorkerSeam, type DetailDto, startApiWorkerSeam, startHttpModelMock } from "../integration/api-worker-seam";
 
 /**
@@ -105,16 +105,19 @@ describe("o endpoint de chat completions simulado", () => {
     expect(next.choices[0]?.message.content).toBe("Pronto: criei a tarefa.");
   });
 
-  test("o caminho antigo (titulo e agendamento do chat, outro modelo) continua como era", async () => {
-    const schedule = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model: "e2e/modelo", messages: [{ role: "user", content: "resuma meus e-mails às 7h" }], response_format: { json_schema: { name: "schedule" } } }),
-    });
-    expect(schedule.status).toBe(200);
-    expect(JSON.parse(((await schedule.json()) as { choices: { message: { content: string } }[] }).choices[0]!.message.content)).toMatchObject({ isSchedule: true, time: "07:00" });
+  test("qualquer modelo do endpoint e o agente (o que o chat do web escolhe) e a falha so nas primeiras tentativas cai depois", async () => {
+    const ask = (content: string, model = "e2e/modelo") =>
+      fetch(ENDPOINT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, messages: [{ role: "user", content }] }) });
+    const answer = async (response: Response) => ((await response.json()) as { choices: { message: { content: string } }[] }).choices[0]!.message.content;
 
-    const title = await fetch(ENDPOINT, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "e2e/modelo", messages: [] }) });
-    expect(title.status).toBe(400);
+    const schedule = await ask("resuma meus e-mails");
+    expect(schedule.status).toBe(200);
+    expect(await answer(schedule)).toBe("A que horas devo fazer isso?");
+
+    const text = `${FAILURE_ONCE_WORD} so no teste`;
+    for (let call = 0; call < FAILURE_ONCE_CALLS; call += 1) expect((await ask(text)).status).toBe(400);
+    const recovered = await ask(text);
+    expect(recovered.status).toBe(200);
+    expect(await answer(recovered)).toBe(AGENT_DEFAULT_ANSWER);
   });
 });
