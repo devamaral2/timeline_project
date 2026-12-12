@@ -42,8 +42,11 @@ run one at a time, in order (conversations run in parallel with each other), and
   runs it. The `Idempotency-Key` header is the dedupe key of the job (`turnId`): the same key returns the same turn (the
   HTTP layer replays the stored response first; the store dedupe is the second line of defense, for example after a
   released key). Without the header each call is a new turn (a random id).
-- Delivered here: the route, the link and the ordering. Not delivered: the turn "remembering" the earlier ones. That is the
-  worker side (the handler must read the final text of the earlier turns of `conversation_id`); `general-agent` does not.
+- Delivered here: the route, the link and the ordering. Not delivered: the turn "remembering" the earlier ones. Only the
+  `chat-turn` handler (`apps/worker/src/agents/chat-turn/context.ts`, payload `{ text, route, ... }`) reads the final text of
+  the earlier turns of the `conversation_id`; `general-agent` does not. A turn created by this route is a `general-agent`
+  run (payload `{ prompt }`), so it has no memory yet. Which kind this route should create for a conversation (`chat-turn`
+  needs a `route`) is an open decision.
 - No route creates a conversation yet (the compat layer of `/api/requests` and, later, the web need one, for example a
   `POST` that returns a conversation id, or a flag on the first turn). The web does not send `conversationId` today.
 
