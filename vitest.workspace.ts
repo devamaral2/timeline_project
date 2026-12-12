@@ -30,6 +30,9 @@ const packageAliases = {
   "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
   "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
   "@repo/agents": resolve("./packages/agents/src/index.ts"),
+  // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
+  "@repo/routing": resolve("./packages/routing/src/index.ts"),
+  "@repo/voice": resolve("./packages/voice/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -187,6 +190,26 @@ export default defineWorkspace([
     test: {
       name: "agents",
       root: "./packages/agents",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "routing",
+      root: "./packages/routing",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "voice",
+      root: "./packages/voice",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],
