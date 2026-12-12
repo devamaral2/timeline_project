@@ -23,6 +23,7 @@ import {
   type TurnContext,
   type TurnModel,
 } from "./destination";
+import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
 import { createTurnUpdates } from "./updates";
 
 export interface TurnContextInput {
@@ -39,9 +40,6 @@ export interface TurnContextInput {
   /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
   resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
 }
-
-const NO_MODEL =
-  "The turn has no model choice and the worker has no default: set AGENT_LLM_PROVIDER and AGENT_LLM_MODEL in the worker environment, with the credentials of that provider";
 
 /** Quantas execucoes da conversa se olham para achar as `HISTORY_TURNS` trocas que terminaram. */
 const HISTORY_LOOKBACK = 200;
@@ -61,7 +59,7 @@ function createTurnModel(input: TurnContextInput): TurnModel {
     fallback,
     choice,
     async resolve(wanted = choice) {
-      if (!wanted) throw new RunFailedError(NO_MODEL, false);
+      if (!wanted) throw new RunFailedError(NO_MODEL_CONFIGURED, false);
       try {
         const resolved = await resolveModel({ provider: wanted.provider, model: wanted.model });
         return { ...resolved, effort: wanted.effort };
