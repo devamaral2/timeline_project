@@ -42,7 +42,7 @@ test("the conversation shows in the Execuções threads list and its thread open
   });
 
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  const row = page.getByRole("link", { name: new RegExp(text.slice(0, 40)) }).first();
+  const row = page.getByRole("link", { name: new RegExp(title) }).first();
   // A lista e de threads: a conversa e a thread dela (o mesmo id), e a execucao esta dentro dela.
   await expect(row).toHaveAttribute("href", `/${owner.id}/execucoes/threads/${conversationId}`);
   await row.click();
