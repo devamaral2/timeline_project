@@ -106,9 +106,9 @@
     },
     {
       "id": "sub-3",
-      "actor": "agent",
-      "kind": "search_request",
-      "status": "running",
+      "actor": "human",
+      "kind": "common",
+      "status": "doing",
       "priority": "medium",
       "name": "Buscar roteiro",
       "description": "",
@@ -743,7 +743,7 @@
     },
     {
       "id": "sub-3",
-      "when": "há 12 min",
+      "when": "Hoje, 11:48",
       "overdue": false
     },
     {

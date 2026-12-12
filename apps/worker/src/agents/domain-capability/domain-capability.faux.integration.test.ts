@@ -80,7 +80,7 @@ const waitFor = async (check: () => boolean) => {
   }
 };
 
-const humanTasks = () => app.query<{ name: string; idempotency_key: string }>("SELECT name, idempotency_key FROM tasks WHERE actor = 'human'");
+const humanTasks = () => app.query<{ name: string; idempotency_key: string }>("SELECT name, idempotency_key FROM tasks");
 
 describe("a capability de dominio com o modelo roteirizado", () => {
   it("o modelo cria a refeicao com o alimento e a nota num lote, e o que a chamada tocou e registrado", async () => {
@@ -245,7 +245,6 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     expect(await store.runs.list("u1", { kind: "transcription" })).toMatchObject([{ status: "queued", phase: "awaiting_transcription" }]);
     expect((await app.query("SELECT 1 FROM tasks WHERE kind = 'save_content_with_transcription'")).rowCount).toBe(0);
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'youtube_transcript'")).rowCount).toBe(1);
-    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(0);
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'text'")).rowCount).toBe(0);
   });
 

@@ -2,28 +2,28 @@
   "now": "2026-09-14T15:00:00.000Z",
   "cards": [
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-preparing",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "preparing",
-      "priority": "medium",
       "name": "Agendada preparing",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "preparing",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -37,29 +37,28 @@
       }
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-preparing-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "preparing",
-      "priority": "medium",
       "name": "Agendada preparing",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "preparing",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -70,31 +69,32 @@
         "monthDay": 1,
         "expression": "0 7 * * 1-5",
         "timeZone": "America/Sao_Paulo"
-      }
+      },
+      "startedAt": "2026-09-14T14:48:00.000Z"
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-queued",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "queued",
-      "priority": "medium",
       "name": "Agendada queued",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "queued",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -108,29 +108,28 @@
       }
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-queued-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "queued",
-      "priority": "medium",
       "name": "Agendada queued",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "queued",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -141,23 +140,21 @@
         "monthDay": 1,
         "expression": "0 7 * * 1-5",
         "timeZone": "America/Sao_Paulo"
-      }
+      },
+      "startedAt": "2026-09-14T14:48:00.000Z"
     },
     {
-      "id": "agendada-starting",
       "actor": "agent",
       "kind": "cron",
-      "status": "starting",
       "priority": "medium",
-      "name": "Agendada starting",
       "description": "",
       "project": {
         "id": "project-personal",
         "name": "diario",
         "personal": true,
         "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
+        "glyphChosen": false,
+        "hue": null
       },
       "longRunning": false,
       "notifyOffsetsMinutes": [],
@@ -166,77 +163,9 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-starting-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "starting",
-      "priority": "medium",
-      "name": "Agendada starting",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
       "id": "agendada-running",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "running",
-      "priority": "medium",
       "name": "Agendada running",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "running",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -250,29 +179,28 @@
       }
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-running-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "running",
-      "priority": "medium",
       "name": "Agendada running",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "running",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -283,23 +211,21 @@
         "monthDay": 1,
         "expression": "0 7 * * 1-5",
         "timeZone": "America/Sao_Paulo"
-      }
+      },
+      "startedAt": "2026-09-14T14:48:00.000Z"
     },
     {
-      "id": "agendada-waiting",
       "actor": "agent",
       "kind": "cron",
-      "status": "waiting",
       "priority": "medium",
-      "name": "Agendada waiting",
       "description": "",
       "project": {
         "id": "project-personal",
         "name": "diario",
         "personal": true,
         "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
+        "glyphChosen": false,
+        "hue": null
       },
       "longRunning": false,
       "notifyOffsetsMinutes": [],
@@ -308,148 +234,9 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-waiting-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "waiting",
-      "priority": "medium",
-      "name": "Agendada waiting",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-awaiting_transcription",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "awaiting_transcription",
-      "priority": "medium",
-      "name": "Agendada awaiting_transcription",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-awaiting_transcription-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "awaiting_transcription",
-      "priority": "medium",
-      "name": "Agendada awaiting_transcription",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
       "id": "agendada-completed",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "completed",
-      "priority": "medium",
       "name": "Agendada completed",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "completed",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -463,29 +250,28 @@
       }
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-completed-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "completed",
-      "priority": "medium",
       "name": "Agendada completed",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "completed",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -496,23 +282,21 @@
         "monthDay": 1,
         "expression": "0 7 * * 1-5",
         "timeZone": "America/Sao_Paulo"
-      }
+      },
+      "startedAt": "2026-09-14T14:48:00.000Z"
     },
     {
-      "id": "agendada-interrupted",
       "actor": "agent",
       "kind": "cron",
-      "status": "interrupted",
       "priority": "medium",
-      "name": "Agendada interrupted",
       "description": "",
       "project": {
         "id": "project-personal",
         "name": "diario",
         "personal": true,
         "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
+        "glyphChosen": false,
+        "hue": null
       },
       "longRunning": false,
       "notifyOffsetsMinutes": [],
@@ -521,77 +305,9 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-interrupted-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "interrupted",
-      "priority": "medium",
-      "name": "Agendada interrupted",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
       "id": "agendada-failed",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "failed",
-      "priority": "medium",
       "name": "Agendada failed",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "failed",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -605,29 +321,28 @@
       }
     },
     {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-failed-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "failed",
-      "priority": "medium",
       "name": "Agendada failed",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "status": "failed",
       "schedule": {
         "mode": "repeat",
         "date": "2026-09-01",
@@ -638,149 +353,8 @@
         "monthDay": 1,
         "expression": "0 7 * * 1-5",
         "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-cancelled",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "cancelled",
-      "priority": "medium",
-      "name": "Agendada cancelled",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
       },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-cancelled-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "cancelled",
-      "priority": "medium",
-      "name": "Agendada cancelled",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-rolled_back",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "rolled_back",
-      "priority": "medium",
-      "name": "Agendada rolled_back",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
-    },
-    {
-      "id": "agendada-rolled_back-rodou",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "rolled_back",
-      "priority": "medium",
-      "name": "Agendada rolled_back",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z",
-      "schedule": {
-        "mode": "repeat",
-        "date": "2026-09-01",
-        "time": "07:00",
-        "frequency": "daily",
-        "interval": 1,
-        "weekdays": 62,
-        "monthDay": 1,
-        "expression": "0 7 * * 1-5",
-        "timeZone": "America/Sao_Paulo"
-      }
+      "startedAt": "2026-09-14T14:48:00.000Z"
     }
   ],
   "when": [
@@ -801,36 +375,12 @@
       "when": "Aguardando próxima execução"
     },
     {
-      "id": "agendada-starting",
-      "when": "Em execução"
-    },
-    {
-      "id": "agendada-starting-rodou",
-      "when": "Em execução"
-    },
-    {
       "id": "agendada-running",
       "when": "Em execução"
     },
     {
       "id": "agendada-running-rodou",
       "when": "Em execução"
-    },
-    {
-      "id": "agendada-waiting",
-      "when": "Aguardando próxima execução"
-    },
-    {
-      "id": "agendada-waiting-rodou",
-      "when": "Aguardando próxima execução"
-    },
-    {
-      "id": "agendada-awaiting_transcription",
-      "when": "Esperando transcrição"
-    },
-    {
-      "id": "agendada-awaiting_transcription-rodou",
-      "when": "Esperando transcrição"
     },
     {
       "id": "agendada-completed",
@@ -841,35 +391,11 @@
       "when": "há 12 min"
     },
     {
-      "id": "agendada-interrupted",
-      "when": "Sem data"
-    },
-    {
-      "id": "agendada-interrupted-rodou",
-      "when": "há 12 min"
-    },
-    {
       "id": "agendada-failed",
       "when": "Sem data"
     },
     {
       "id": "agendada-failed-rodou",
-      "when": "há 12 min"
-    },
-    {
-      "id": "agendada-cancelled",
-      "when": "Sem data"
-    },
-    {
-      "id": "agendada-cancelled-rodou",
-      "when": "há 12 min"
-    },
-    {
-      "id": "agendada-rolled_back",
-      "when": "Sem data"
-    },
-    {
-      "id": "agendada-rolled_back-rodou",
       "when": "há 12 min"
     }
   ]

@@ -22,7 +22,7 @@
     "id": "five-2",
     "kind": "chat",
     "route": "steps",
-    "status": "starting",
+    "status": "running",
     "title": "Resumir os e-mails da semana",
     "project": {
       "id": "project-personal",
@@ -60,7 +60,7 @@
     "id": "five-4",
     "kind": "chat",
     "route": "steps",
-    "status": "preparing",
+    "status": "queued",
     "title": "Buscar passagens",
     "project": {
       "id": "project-personal",

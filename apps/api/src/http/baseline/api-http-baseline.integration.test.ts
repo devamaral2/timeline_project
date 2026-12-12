@@ -365,9 +365,9 @@ describe("validação e erros de domínio", () => {
     expect(unknownField.status).toBe(400);
     expect(unknownField.json).toEqual({ error: "Invalid field nombre" });
 
-    const badQuery = await call("GET", "/api/tasks?actor=bogus", { headers: sessionHeaders(user) });
+    const badQuery = await call("GET", "/api/tasks?kind=bogus", { headers: sessionHeaders(user) });
     expect(badQuery.status).toBe(400);
-    expect(badQuery.json).toEqual({ error: 'Invalid actor: "bogus". Allowed: human, agent' });
+    expect(badQuery.json).toMatchObject({ error: expect.stringContaining("kind") });
 
     const badRevision = await call("PATCH", "/api/tasks/missing-task", {
       headers: sessionHeaders(user),

@@ -7,9 +7,9 @@ import { requestSchema, taskCardSchema } from "../../../packages/contracts/src/s
 import { statusPatch } from "../../../apps/web/src/lib/tasks/task-read-model";
 import { cardIsOverdue, cardWhenLabel, recurrenceRuleLabel } from "../../../apps/web/src/lib/tasks/card-text";
 import { nestSubtasks, oneRowPerSeries, showsSeriesRule } from "../../../apps/web/src/lib/tasks/task-groups";
-import { drawerOf, drawersOf, listedCards } from "../../../apps/web/src/lib/tasks/task-drawers";
 import { PRIORITY_ORDER } from "../../../apps/web/src/lib/tasks/task-filters";
 import { TASK_SITUATIONS, situationNames } from "../../../apps/web/src/components/tasks/task-situation";
+import { agentCard } from "./agent-card";
 import { NOW } from "./tasks";
 import { PERSONAL_PROJECT } from "./project";
 
@@ -43,24 +43,19 @@ function occurrence(seriesId: string, occurrenceOn: string, ruleOverrides: Recor
 
 const WEEKLY = { frequency: "weekly", timeOfDay: "18:30", byWeekday: 2 + 8 + 32 };
 
-const savedContentCards = [
-  card({ id: "saved-1", name: "Página guardada", actor: "agent", kind: "save_content", status: "completed", startedAt: "2026-09-14T13:30:00.000Z" }),
-  card({ id: "saved-2", name: "Vídeo guardado", actor: "agent", kind: "save_content_with_transcription", status: "awaiting_transcription", startedAt: "2026-09-14T14:10:00.000Z" }),
-];
-
 /** A lista que o servidor devolve sem filtro, na ordem dele: uma tarefa de cada grupo, três séries e uma ocorrência destacada. */
 const cards = [
   card({ id: "task-1", name: "Reunião de planejamento", status: "todo", priority: "high", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T12:50:00.000Z", tags: ["trabalho", "saúde"], revision: 3 }),
   card({ id: "task-2", name: "Revisar contrato", status: "doing", priority: "urgent", startedAt: "2026-09-14T13:00:00.000Z", tags: ["trabalho"] }),
-  card({ id: "task-3", name: "Buscar passagens", actor: "agent", kind: "search_request", status: "running", startedAt: "2026-09-14T14:48:00.000Z" }),
-  card({ id: "task-4", name: "Montar relatório", actor: "agent", kind: "build_request", status: "queued", startedAt: "2026-09-14T14:57:00.000Z" }),
-  card({ id: "task-5", name: "Qual hotel prefere?", actor: "agent", kind: "inquiry_request", status: "waiting", startedAt: "2026-09-14T13:00:00.000Z" }),
+  card({ id: "task-3", name: "Buscar passagens", status: "doing", startedAt: "2026-09-14T14:48:00.000Z" }),
+  card({ id: "task-4", name: "Montar relatório", status: "todo", startedAt: "2026-09-14T14:57:00.000Z" }),
+  card({ id: "task-5", name: "Qual hotel prefere?", status: "inHold", startedAt: "2026-09-14T13:00:00.000Z" }),
   card({ id: "task-6", name: "Ideia sem data", status: "toDefine", priority: "low", tags: ["casa"] }),
   card({ id: "task-7", name: "Esperando retorno do banco", status: "inHold", startedAt: "2026-09-16T12:00:00.000Z", tags: ["casa"] }),
   card({ id: "task-8", name: "Almoço", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", estimatedFinishAt: "2026-09-14T16:30:00.000Z", tags: ["áurea"] }),
-  card({ id: "task-9", name: "Resumo pronto", actor: "agent", kind: "review_request", status: "completed", startedAt: "2026-09-12T15:00:00.000Z" }),
-  card({ id: "task-10", name: "Backup falhou", actor: "agent", kind: "cron", status: "failed", startedAt: "2026-09-14T02:00:00.000Z" }),
-  card({ id: "task-11", name: "Pedido cancelado", actor: "agent", kind: "request", status: "cancelled", startedAt: "2026-09-14T10:00:00.000Z" }),
+  card({ id: "task-9", name: "Resumo pronto", status: "done", startedAt: "2026-09-12T15:00:00.000Z" }),
+  card({ id: "task-10", name: "Backup falhou", status: "missed", startedAt: "2026-09-14T02:00:00.000Z" }),
+  card({ id: "task-11", name: "Pedido cancelado", status: "cancel", startedAt: "2026-09-14T10:00:00.000Z" }),
   card({ id: "task-12", name: "Consulta perdida", status: "missed", startedAt: "2026-09-10T12:00:00.000Z" }),
   card({ id: "task-13", name: "Projeto longo", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
   // Série diária "Meditar": fica a aberta de menor `occurrenceOn`, na posição dela.
@@ -78,23 +73,23 @@ const cards = [
 ];
 
 /**
- * A lista com situação (ticket 58): um cartão de cada situação, e os que não têm situação (esperando você, execução agendada,
- * em andamento, e o concluído de antes da situação existir). O servidor só manda a situação no pedido de agente que terminou.
+ * A lista com situação (ticket 58): uma linha de cada situação, e as que não têm situação (esperando você, tarefa agendada,
+ * em andamento, e a concluída de antes da situação existir). São linhas de agente da tela (conversas e tarefa agendada).
  */
 const situationCards = [
   card({ id: "sit-person", name: "Tarefa minha", status: "todo", startedAt: "2026-09-14T12:00:00.000Z" }),
-  card({ id: "sit-review", name: "Resumo para revisar", actor: "agent", kind: "review_request", status: "completed", situation: "to_review", startedAt: "2026-09-14T11:00:00.000Z" }),
-  card({ id: "sit-reviewed", name: "Resumo revisado", actor: "agent", kind: "review_request", status: "completed", situation: "reviewed", startedAt: "2026-09-14T10:00:00.000Z" }),
-  card({ id: "sit-bookmarked", name: "Busca guardada", actor: "agent", kind: "search_request", status: "failed", situation: "bookmarked", startedAt: "2026-09-14T09:00:00.000Z" }),
-  card({ id: "sit-waiting", name: "Qual hotel prefere?", actor: "agent", kind: "inquiry_request", status: "waiting", startedAt: "2026-09-14T13:00:00.000Z" }),
-  card({ id: "sit-cron", name: "Backup da noite", actor: "agent", kind: "cron", status: "completed", startedAt: "2026-09-14T02:00:00.000Z" }),
-  card({ id: "sit-running", name: "Buscar passagens", actor: "agent", kind: "search_request", status: "running", startedAt: "2026-09-14T14:48:00.000Z" }),
-  card({ id: "sit-legacy", name: "Concluído de antes", actor: "agent", kind: "request", status: "completed", startedAt: "2026-09-01T10:00:00.000Z" }),
+  agentCard({ id: "sit-review", name: "Resumo para revisar", status: "completed", situation: "to_review", startedAt: "2026-09-14T11:00:00.000Z" }),
+  agentCard({ id: "sit-reviewed", name: "Resumo revisado", status: "completed", situation: "reviewed", startedAt: "2026-09-14T10:00:00.000Z" }),
+  agentCard({ id: "sit-bookmarked", name: "Busca guardada", status: "failed", situation: "bookmarked", startedAt: "2026-09-14T09:00:00.000Z" }),
+  agentCard({ id: "sit-waiting", name: "Qual hotel prefere?", status: "waiting", startedAt: "2026-09-14T13:00:00.000Z" }),
+  agentCard({ id: "sit-cron", name: "Backup da noite", kind: "cron", status: "completed", startedAt: "2026-09-14T02:00:00.000Z" }),
+  agentCard({ id: "sit-running", name: "Buscar passagens", status: "running", startedAt: "2026-09-14T14:48:00.000Z" }),
+  agentCard({ id: "sit-legacy", name: "Concluído de antes", status: "completed", startedAt: "2026-09-01T10:00:00.000Z" }),
 ];
 
 /** A lista depois que o servidor trocou o status de uma tarefa: a releitura que o sucesso e o conflito trazem. */
 function reread(changes: Record<string, Record<string, unknown>>) {
-  return cards.filter((item) => item.actor === "human").map((item) => (changes[item.id] ? card({ ...item, ...changes[item.id] }) : item));
+  return cards.map((item) => (changes[item.id] ? card({ ...item, ...changes[item.id] }) : item));
 }
 
 const rules = [
@@ -119,7 +114,7 @@ const subtaskCards = [
   card({ id: "sub-1", name: "Reservar hotel", status: "done", parentTaskId: "trip", startedAt: "2026-09-12T12:00:00.000Z" }),
   card({ id: "trip", name: "Planejar viagem", status: "doing", startedAt: "2026-09-14T12:00:00.000Z", revision: 5 }),
   card({ id: "sub-2", name: "Comprar passagens", status: "todo", parentTaskId: "trip", startedAt: "2026-09-13T12:00:00.000Z", revision: 3 }),
-  card({ id: "sub-3", name: "Buscar roteiro", actor: "agent", kind: "search_request", status: "running", parentTaskId: "trip", startedAt: "2026-09-14T14:48:00.000Z" }),
+  card({ id: "sub-3", name: "Buscar roteiro", status: "doing", parentTaskId: "trip", startedAt: "2026-09-14T14:48:00.000Z" }),
   card({ id: "sub-5", name: "Pagar o quarto", status: "done", parentTaskId: "sub-4" }),
   card({ id: "sub-7", name: "Sem dia ainda", status: "toDefine", parentTaskId: "trip", revision: 7 }),
   card({ id: "sub-8", name: "Conferir seguro", status: "cancel", parentTaskId: "sub-4", startedAt: "2026-09-16T12:00:00.000Z" }),
@@ -180,10 +175,8 @@ const requestsWithConversations = [
   conversation({ id: "req-plain", title: "Buscar passagens", kind: "request", situation: "to_review", createdAt: "2026-09-14T14:05:00.000Z" }),
 ];
 
-/** O que `tracked` devolve junto: o cartão antigo de `conv-both` (o pedido vence), um cartão de chat que nenhum pedido da lista confirma e uma tarefa de pessoa. */
+/** O que `tracked` devolve: só tarefa de pessoa. O cartão de chat que ele trazia não existe mais (o app.db não guarda conversa). */
 const trackedWithChats = [
-  card({ id: "conv-both", name: "Cartão antigo da mesma conversa", actor: "agent", kind: "chat", status: "completed", situation: "reviewed", startedAt: "2026-09-14T14:12:00.000Z" }),
-  card({ id: "chat-card-only", name: "Conversa antiga só com cartão", actor: "agent", kind: "chat", status: "completed", situation: "to_review", startedAt: "2026-09-01T10:00:00.000Z" }),
   card({ id: "human-1", name: "Revisar contrato", actor: "human", kind: "common", status: "todo", startedAt: "2026-09-14T16:00:00.000Z" }),
 ];
 
@@ -191,7 +184,7 @@ export function taskListFixtures(): Record<string, unknown> {
   const rows = oneRowPerSeries(cards);
   return {
     /** O que `GET /api/tasks/tracked?actor=human` devolve (S29a): a lista de Tarefas só pede as tarefas de pessoa. */
-    "task-list-all": cards.filter((item) => item.actor === "human"),
+    "task-list-all": cards,
     /** A resposta do servidor à busca por "contrato" (`q`): só a tarefa que casa. */
     "task-list-contrato": cards.filter((item) => item.id === "task-2"),
     "task-list-empty": [],
@@ -210,19 +203,11 @@ export function taskListFixtures(): Record<string, unknown> {
     /** As três situações na ordem do menu e o nome de cada uma (`TASK_SITUATIONS` e `situationNames` do web). */
     "task-situation-names": TASK_SITUATIONS.map((situation) => ({ situation, name: situationNames[situation] })),
     /** O que `tracked?actor=human` devolve da hierarquia: sem a subtarefa de agente (S29a). */
-    "task-list-subtasks": subtaskCards.filter((item) => item.actor === "human"),
+    "task-list-subtasks": subtaskCards,
     /** A lista depois de "Comprar passagens" (revisão 3) passar a "done" (revisão 4), pelo próprio servidor. */
-    "task-list-subtasks-after-done": subtaskCards.filter((item) => item.actor === "human").map((item) => (item.id === "sub-2" ? card({ ...item, status: "done", revision: 4 }) : item)),
+    "task-list-subtasks-after-done": subtaskCards.map((item) => (item.id === "sub-2" ? card({ ...item, status: "done", revision: 4 }) : item)),
     /** A releitura de um conflito: outra pessoa já tinha cancelado "Comprar passagens" (revisão 9). */
-    "task-list-subtasks-after-conflict": subtaskCards.filter((item) => item.actor === "human").map((item) => (item.id === "sub-2" ? card({ ...item, status: "cancel", revision: 9 }) : item)),
-    /** Conteúdo guardado na lista: o vídeo à espera do serviço local fica na gaveta de execução (fora da lista) e a página guardada, sem situação, em Finalizadas. */
-    "task-list-saved-content": {
-      now: NOW,
-      cards: savedContentCards,
-      drawers: drawersOf(listedCards(savedContentCards)).map((drawer) => ({ key: drawer.key, ids: drawer.cards.map((item) => item.id) })),
-      execution: savedContentCards.filter((item) => drawerOf(item) === "execution").map((item) => item.id),
-      whens: savedContentCards.map((item) => ({ id: item.id, when: cardWhenLabel(item, new Date(NOW)) })),
-    },
+    "task-list-subtasks-after-conflict": subtaskCards.map((item) => (item.id === "sub-2" ? card({ ...item, status: "cancel", revision: 9 }) : item)),
     "task-list-nesting": {
       now: NOW,
       cards: subtaskCards,

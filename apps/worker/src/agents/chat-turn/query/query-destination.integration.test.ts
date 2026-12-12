@@ -44,10 +44,10 @@ beforeEach(async () => {
     INSERT INTO projects (id, user_id, name, personal, glyph) VALUES
       ('${B_PROJECT}', 'user-b', 'diario', 1, 'wave'),
       ('${A_PROJECT}', 'user-a', 'diario', 1, 'wave');
-    INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-      ('BT00000000000000000000001', '${B_PROJECT}', 'user-b', 'human', 'common', 'todo', 'Segredo do B', NULL),
-      ('AT00000000000000000000001', '${A_PROJECT}', 'user-a', 'human', 'common', 'todo', 'Dentista', NULL),
-      ('AT00000000000000000000002', '${A_PROJECT}', 'user-a', 'human', 'common', 'doing', 'Reuniao', NULL);
+    INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+      ('BT00000000000000000000001', '${B_PROJECT}', 'user-b', 'common', 'todo', 'Segredo do B', NULL),
+      ('AT00000000000000000000001', '${A_PROJECT}', 'user-a', 'common', 'todo', 'Dentista', NULL),
+      ('AT00000000000000000000002', '${A_PROJECT}', 'user-a', 'common', 'doing', 'Reuniao', NULL);
   `);
   temp = openTempAgentsDatabase();
   store = new AgentsStore(temp.database, { cancelPollMs: 20 });

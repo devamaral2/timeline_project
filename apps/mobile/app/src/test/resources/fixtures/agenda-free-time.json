@@ -508,11 +508,11 @@
       },
       {
         "id": "free-3",
-        "actor": "agent",
-        "kind": "search_request",
-        "status": "running",
+        "actor": "human",
+        "kind": "common",
+        "status": "doing",
         "priority": "medium",
-        "name": "Agente no vão",
+        "name": "Pessoa no vão",
         "description": "",
         "project": {
           "id": "project-personal",
@@ -664,9 +664,9 @@
       },
       {
         "id": "free-9",
-        "actor": "agent",
-        "kind": "step",
-        "status": "completed",
+        "actor": "human",
+        "kind": "common",
+        "status": "done",
         "priority": "medium",
         "name": "Passo da pesquisa",
         "description": "",
@@ -723,7 +723,8 @@
     "free-5",
     "free-6",
     "free-7",
-    "free-8"
+    "free-8",
+    "free-9"
   ],
   "rowsWithFreeTime": [
     {
@@ -739,14 +740,21 @@
     {
       "kind": "free",
       "startMs": 1789563600000,
-      "endMs": 1789570800000,
-      "minutes": 120,
+      "endMs": 1789565400000,
+      "minutes": 30,
       "endsAtMidnight": false
     },
     {
       "kind": "task",
       "id": "free-3",
       "startMs": 1789565400000
+    },
+    {
+      "kind": "free",
+      "startMs": 1789569000000,
+      "endMs": 1789570800000,
+      "minutes": 30,
+      "endsAtMidnight": false
     },
     {
       "kind": "task",
@@ -785,8 +793,20 @@
     {
       "kind": "free",
       "startMs": 1789581600000,
+      "endMs": 1789585200000,
+      "minutes": 60,
+      "endsAtMidnight": false
+    },
+    {
+      "kind": "task",
+      "id": "free-9",
+      "startMs": 1789585200000
+    },
+    {
+      "kind": "free",
+      "startMs": 1789585200000,
       "endMs": 1789603200000,
-      "minutes": 360,
+      "minutes": 300,
       "endsAtMidnight": false
     },
     {
@@ -830,6 +850,11 @@
       "kind": "task",
       "id": "free-7",
       "startMs": 1789580100000
+    },
+    {
+      "kind": "task",
+      "id": "free-9",
+      "startMs": 1789585200000
     },
     {
       "kind": "task",

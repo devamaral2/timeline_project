@@ -1,21 +1,15 @@
 {
-  "id": "chat-1",
   "actor": "agent",
-  "kind": "chat",
-  "status": "completed",
   "priority": "medium",
-  "name": "Treinos da semana",
   "description": "",
   "project": {
     "id": "project-personal",
     "name": "diario",
     "personal": true,
     "glyph": "wave",
-    "hue": null,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "hue": null
   },
-  "situation": "to_review",
-  "startedAt": "2026-09-14T14:48:00.000Z",
   "longRunning": false,
   "notifyOffsetsMinutes": [],
   "tags": [
@@ -25,12 +19,18 @@
   "revision": 1,
   "createdAt": "2026-09-14T14:48:00.000Z",
   "updatedAt": "2026-09-14T15:04:00.000Z",
+  "artifacts": [],
+  "subtaskIds": [],
+  "requests": [],
+  "id": "chat-1",
+  "name": "Treinos da semana",
+  "kind": "chat",
+  "status": "completed",
+  "situation": "to_review",
   "model": {
     "provider": "openai",
     "model": "gpt-6.2-sol",
     "effort": "high"
   },
-  "artifacts": [],
-  "subtaskIds": [],
-  "requests": []
+  "startedAt": "2026-09-14T14:48:00.000Z"
 }

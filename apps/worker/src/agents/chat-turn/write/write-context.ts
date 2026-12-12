@@ -95,7 +95,7 @@ async function taskCandidates(database: Db, userId: string, now: Date): Promise<
     new Date(`${dayKeyOf(new Date(new Date(`${today}T00:00:00${LOCAL_OFFSET}`).getTime() + offsetDays * DAY_MS))}T00:00:00${LOCAL_OFFSET}`);
   const columns = sql.raw('id, name, kind, status, started_at AS "startedAt", estimated_finish_at AS "estimatedFinishAt"');
   // `tasks_user_live_idx`: as tarefas vivas de pessoa do usuario.
-  const live = sql`user_id = ${userId} AND actor = 'human' AND deleted_at IS NULL`;
+  const live = sql`user_id = ${userId} AND deleted_at IS NULL`;
   const [scheduled, tracked] = await Promise.all([
     database.all(
       sql`

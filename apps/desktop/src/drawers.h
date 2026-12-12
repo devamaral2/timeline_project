@@ -6,7 +6,8 @@
 #include "domain.h"
 
 // Which drawer a request (a chat of the left bar) belongs to, from its status and Situation (ADRs 0023 and 0026;
-// the status groups of packages/contracts/src/tasks/agent-status-groups.ts).
+// the status groups of packages/contracts/src/agent/request-status-groups.ts; the desktop also keeps its own
+// "preparing" for a chat whose process is still starting, and tolerates the older statuses a server may still send).
 // Pure functions, no network.
 namespace Drawers {
 
@@ -16,7 +17,7 @@ enum class Drawer { None, Now, Later, Ended, Execution };
 
 QString key(Drawer drawer); // "none" "now" "later" "ended" "execution"
 
-// The agent status groups (agent-status-groups.ts).
+// The status groups (request-status-groups.ts).
 bool isOpenAgentStatus(const QString &status);       // preparing queued starting running waiting awaiting_transcription
 bool isInProgressAgentStatus(const QString &status); // the same without waiting
 bool isFinalAgentStatus(const QString &status);      // completed interrupted failed cancelled rolled_back

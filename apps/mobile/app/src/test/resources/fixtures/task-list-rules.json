@@ -59,9 +59,9 @@
     },
     {
       "id": "task-3",
-      "actor": "agent",
-      "kind": "search_request",
-      "status": "running",
+      "actor": "human",
+      "kind": "common",
+      "status": "doing",
       "priority": "medium",
       "name": "Buscar passagens",
       "description": "",
@@ -84,9 +84,9 @@
     },
     {
       "id": "task-4",
-      "actor": "agent",
-      "kind": "build_request",
-      "status": "queued",
+      "actor": "human",
+      "kind": "common",
+      "status": "todo",
       "priority": "medium",
       "name": "Montar relatório",
       "description": "",
@@ -109,9 +109,9 @@
     },
     {
       "id": "task-5",
-      "actor": "agent",
-      "kind": "inquiry_request",
-      "status": "waiting",
+      "actor": "human",
+      "kind": "common",
+      "status": "inHold",
       "priority": "medium",
       "name": "Qual hotel prefere?",
       "description": "",
@@ -215,9 +215,9 @@
     },
     {
       "id": "task-9",
-      "actor": "agent",
-      "kind": "review_request",
-      "status": "completed",
+      "actor": "human",
+      "kind": "common",
+      "status": "done",
       "priority": "medium",
       "name": "Resumo pronto",
       "description": "",
@@ -240,9 +240,9 @@
     },
     {
       "id": "task-10",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "failed",
+      "actor": "human",
+      "kind": "common",
+      "status": "missed",
       "priority": "medium",
       "name": "Backup falhou",
       "description": "",
@@ -265,9 +265,9 @@
     },
     {
       "id": "task-11",
-      "actor": "agent",
-      "kind": "request",
-      "status": "cancelled",
+      "actor": "human",
+      "kind": "common",
+      "status": "cancel",
       "priority": "medium",
       "name": "Pedido cancelado",
       "description": "",
@@ -675,17 +675,17 @@
     {
       "id": "task-3",
       "showsRule": false,
-      "when": "há 12 min"
+      "when": "Hoje, 11:48"
     },
     {
       "id": "task-4",
       "showsRule": false,
-      "when": "na fila · há 3 min"
+      "when": "Hoje, 11:57"
     },
     {
       "id": "task-5",
       "showsRule": false,
-      "when": "aguarda sua resposta"
+      "when": "Hoje, 10:00"
     },
     {
       "id": "task-6",
@@ -705,17 +705,17 @@
     {
       "id": "task-9",
       "showsRule": false,
-      "when": "há 2 dias"
+      "when": "12 set, 12:00"
     },
     {
       "id": "task-10",
       "showsRule": false,
-      "when": "há 13 h"
+      "when": "Ontem, 23:00"
     },
     {
       "id": "task-11",
       "showsRule": false,
-      "when": "há 5 h"
+      "when": "Hoje, 07:00"
     },
     {
       "id": "task-12",

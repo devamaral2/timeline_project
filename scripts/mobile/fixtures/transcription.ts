@@ -58,7 +58,6 @@ const dailyReading = taskSchema.parse({
   updatedAt: "2026-09-14T12:00:00.000Z",
   artifacts: [],
   subtaskIds: [],
-  requests: [],
 });
 
 export function transcriptionFixtures(): Record<string, unknown> {

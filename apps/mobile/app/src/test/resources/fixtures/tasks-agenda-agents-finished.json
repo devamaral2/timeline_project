@@ -2,9 +2,9 @@
   "items": [
     {
       "id": "task-3",
-      "actor": "agent",
-      "kind": "search_request",
-      "status": "completed",
+      "actor": "human",
+      "kind": "common",
+      "status": "done",
       "priority": "medium",
       "name": "Buscar passagens",
       "description": "",

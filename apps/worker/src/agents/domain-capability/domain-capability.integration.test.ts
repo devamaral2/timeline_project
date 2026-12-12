@@ -253,7 +253,7 @@ describe("as ferramentas de edicao e o lote da capability de dominio", () => {
     );
 
     const keys = [
-      ...(await ctx.query<{ idempotency_key: string }>("SELECT idempotency_key FROM tasks WHERE actor = 'human' AND idempotency_key IS NOT NULL")).rows,
+      ...(await ctx.query<{ idempotency_key: string }>("SELECT idempotency_key FROM tasks WHERE idempotency_key IS NOT NULL")).rows,
       ...(await ctx.query<{ idempotency_key: string }>("SELECT idempotency_key FROM artifacts WHERE created_by_run_id = 'run-1'")).rows,
     ].map((row) => row.idempotency_key).sort();
     expect(keys).toEqual([0, 1, 2, 3].map((slot) => agentWriteKey("run-1", "call-1", slot)).sort());
@@ -280,7 +280,7 @@ describe("as ferramentas de edicao e o lote da capability de dominio", () => {
     const before = recorded.get("run-1:call-1");
     const third = await toolOf(capabilityFor({ updates: port }), "apply_changes").execute("call-1", args, signal);
 
-    expect((await rows("tasks", "actor = 'human'")).rowCount).toBe(1);
+    expect((await rows("tasks")).rowCount).toBe(1);
     expect((await rows("artifacts", "created_by_run_id = 'run-1'")).rowCount).toBe(2);
     expect([textOf(one), textOf(two)].filter((message) => message.includes("already saved"))).toHaveLength(1);
     expect(textOf(third)).toContain("already saved");
@@ -299,7 +299,7 @@ describe("as ferramentas de edicao e o lote da capability de dominio", () => {
       ),
     ).rejects.toThrow(/not found/i);
 
-    expect((await rows("tasks", "actor = 'human'")).rowCount).toBe(0);
+    expect((await rows("tasks")).rowCount).toBe(0);
     expect((await rows("artifacts", "created_by_run_id = 'run-1'")).rowCount).toBe(0);
     expect(recorded.size).toBe(0);
   });

@@ -257,7 +257,6 @@ describe("food-edit: o alimento", () => {
     const [touched] = await updatesOf(accepted.run.id, "entity.touched");
     expect(touched?.payload).toEqual({ kind: "artifact", id: almoco.id, artifactType: "food", operation: "update", linkedTo: [] });
     // Nenhum job do pipeline antigo e enfileirado: a estimativa e do proprio handler.
-    expect((await app.query<{ n: number }>("SELECT count(*) AS n FROM tasks WHERE actor = 'agent'")).rows[0]?.n).toBe(0);
   });
 
   test("so etiquetas: a estimativa nao roda e os itens ficam", async () => {

@@ -1,7 +1,6 @@
 {
   "id": "chat-1",
   "kind": "chat",
-  "route": "hermes",
   "status": "completed",
   "title": "Treinos da semana",
   "project": {
@@ -19,6 +18,7 @@
   "entities": [],
   "message": "Pronto: foi para sexta.",
   "turnId": "t2",
+  "route": "hermes",
   "turns": [
     {
       "id": "t1",

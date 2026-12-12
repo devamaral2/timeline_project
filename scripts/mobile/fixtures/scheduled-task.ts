@@ -5,17 +5,16 @@
  * tarefa agendada e o da execução leem e o corpo que a criação e a edição mandam, validados pelos schemas do contrato.
  */
 import {
-  agentTaskStatusSchema,
   createScheduledTaskInputSchema,
   scheduleSchema,
   scheduledTaskSchema,
-  taskCardSchema,
 } from "../../../packages/contracts/src/schemas";
 import {
   MAX_ACTIVE_SCHEDULED_TASKS,
   SCHEDULED_LIMIT_CODE,
   SCHEDULED_RUN_MAX_ATTEMPTS,
 } from "../../../packages/contracts/src/tasks/schedule";
+import { agentCard } from "./agent-card";
 import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
 import { scheduledTaskFailure } from "../../../apps/web/src/components/task-detail/scheduled-task-failure";
 import { ApiRequestError, type ApiFailureKind } from "../../../apps/web/src/lib/api/client-request";
@@ -195,9 +194,12 @@ const failureCases = (
 }));
 
 /** O que o detalhe escreve como tipo da agendada e da execução. */
-const KIND_CODES = (["cron", "cron_run"] as const).map((kind) => ({ kind, code: taskKindCode(kind) }));
+const KIND_CODES = (["cron"] as const).map((kind) => ({ kind, code: taskKindCode(kind) }));
 
-const STATUS_NAMES = agentTaskStatusSchema.options.map((status) => ({
+/** Os status da tarefa agendada (`ScheduledTaskStatus`) e os da execução (`ScheduledRunStatus`), unidos. */
+const ALL_STATUSES = ["preparing", "queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"] as const;
+
+const STATUS_NAMES = ALL_STATUSES.map((status) => ({
   status,
   task: scheduledTaskStatusName(status),
   run: scheduledRunStatusName(status),
@@ -220,10 +222,10 @@ const shape = {
   updatedAt: "2026-09-01T12:00:00.000Z",
 };
 
-const card = (input: CardInput) => taskCardSchema.parse({ ...shape, ...input });
+const card = (input: CardInput) => agentCard({ kind: "cron", ...input });
 
 /** Um cartão de tarefa agendada por status, com e sem início, e o "quando" que o web escreve nele. */
-const cards = agentTaskStatusSchema.options.flatMap((status) => [
+const cards = (["preparing", "queued", "running", "completed", "failed"] as const).flatMap((status) => [
   card({ id: `agendada-${status}`, name: `Agendada ${status}`, status, schedule: base }),
   card({ id: `agendada-${status}-rodou`, name: `Agendada ${status}`, status, schedule: base, startedAt: "2026-09-14T14:48:00.000Z" }),
 ]);

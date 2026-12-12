@@ -1,20 +1,15 @@
 {
-  "id": "task-agent",
   "actor": "agent",
-  "kind": "search_request",
-  "status": "running",
   "priority": "medium",
-  "name": "Buscar passagens",
   "description": "",
   "project": {
     "id": "project-skills",
     "name": "agent-skills",
     "personal": false,
     "glyph": "cluster",
-    "hue": 338,
-    "glyphChosen": false
+    "glyphChosen": false,
+    "hue": 338
   },
-  "startedAt": "2026-09-14T14:48:00.000Z",
   "longRunning": false,
   "notifyOffsetsMinutes": [],
   "tags": [],
@@ -24,5 +19,10 @@
   "updatedAt": "2026-09-01T12:00:00.000Z",
   "artifacts": [],
   "subtaskIds": [],
-  "requests": []
+  "requests": [],
+  "id": "task-agent",
+  "name": "Buscar passagens",
+  "kind": "search_request",
+  "status": "running",
+  "startedAt": "2026-09-14T14:48:00.000Z"
 }

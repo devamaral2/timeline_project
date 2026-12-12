@@ -140,8 +140,7 @@
         }
       }
     ],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "mealEmpty": {
     "id": "task-meal-empty",
@@ -168,8 +167,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "training": {
     "id": "task-training",
@@ -248,8 +246,7 @@
         }
       }
     ],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "common": {
     "id": "task-common",
@@ -359,8 +356,7 @@
         }
       }
     ],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "commonEmpty": {
     "id": "task-common-empty",
@@ -387,8 +383,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "reference": {
     "id": "task-reference",
@@ -414,8 +409,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "freeText": {
     "id": "task-free-text",
@@ -502,8 +496,7 @@
         }
       }
     ],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "futureTask": {
     "id": "task-future",
@@ -590,7 +583,6 @@
         }
       }
     ],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   }
 }

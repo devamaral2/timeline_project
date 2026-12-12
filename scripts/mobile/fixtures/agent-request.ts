@@ -22,7 +22,7 @@ type RequestInput = Record<string, unknown> & { id: string };
 
 function request(input: RequestInput) {
   return requestSchema.parse({
-    kind: "search_request",
+    kind: "request",
     route: "steps",
     status: "running",
     title: "Buscar passagens",
@@ -160,9 +160,7 @@ const chatCases = { open: conversation, running: conversationRunning, done: conv
 const CHAT_NOW = "2026-09-14T18:00:00.000Z";
 const CHAT_MOMENTS = ["2026-09-14T10:42:00.000Z", "2026-09-14T03:30:00.000Z", "2026-09-13T22:12:00.000Z", "2026-09-10T12:00:00.000Z", "2025-12-31T12:00:00.000Z"];
 
-const statuses = [
-  "preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back",
-] as const;
+const statuses = ["queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const stepCases = [
   [],
   steps,
@@ -221,10 +219,10 @@ export function agentRequestFixtures(): Record<string, unknown> {
     /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
     "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
     /**
-     * A conversa antiga da rota `hermes` (S27b/S31b, spec 346): o servidor ainda a devolve com esse codigo, que o app nao conhece. Ela
+     * A conversa antiga da rota `hermes` (S27b/S31b, spec 346): o servidor de antes a devolvia com esse codigo, que o app nao conhece e o contrato de hoje recusa (nao passa pelo schema). Ela
      * abre como a do assistente, sem modo, o mesmo que o web e o desktop fazem.
      */
-    "chat-open-legacy-hermes": openConversation({ route: "hermes", turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
+    "chat-open-legacy-hermes": (({ route: _route, turns, ...rest }) => ({ ...rest, route: "hermes", turns: turns.map((turn: Record<string, unknown>) => ({ ...turn, route: "hermes" })) }))(openConversation({ turns: openSteps })),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,

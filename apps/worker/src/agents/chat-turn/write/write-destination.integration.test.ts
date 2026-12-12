@@ -97,7 +97,7 @@ function applies(args: Record<string, unknown>, answer: string, id = "call-1") {
   ];
 }
 
-const human = (columns: string) => app.query<Record<string, unknown>>(`SELECT ${columns} FROM tasks WHERE actor = 'human' ORDER BY name`);
+const human = (columns: string) => app.query<Record<string, unknown>>(`SELECT ${columns} FROM tasks ORDER BY name`);
 const updates = async (runId: string, type: string) => (await store.log.read(runId)).filter((entry) => entry.type === type).map((entry) => entry.payload);
 
 describe("tarefas novas (exemplos-guia)", () => {
@@ -130,8 +130,8 @@ const steps = async (runId: string) =>
 describe("o que o modelo recebe e o que o passo mostra", () => {
   test("so apply_changes e as duas leituras, o prompt traz o pedido, os projetos e os candidatos (com o id da serie), e o passo abre e fecha", async () => {
     app.database.handle.exec(`
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-        ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'human', 'common', 'todo', 'Pagar o aluguel', NULL);
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+        ('AT00000000000000000000001', '${PROJECT}', '${USER}', 'common', 'todo', 'Pagar o aluguel', NULL);
     `);
     faux.faux.setResponses([
       (context) => {
@@ -300,7 +300,7 @@ describe("series, projetos, video e treino", () => {
 
     expect(run.status).toBe("succeeded");
     const placed = await app.query<{ name: string; project: string }>(
-      "SELECT t.name AS name, p.name AS project FROM tasks t JOIN projects p ON p.id = t.project_id WHERE t.actor = 'human' ORDER BY t.name",
+      "SELECT t.name AS name, p.name AS project FROM tasks t JOIN projects p ON p.id = t.project_id ORDER BY t.name",
     );
     expect(placed.rows).toEqual([
       { name: "Comprar as passagens", project: "Viagem ao Chile" },
@@ -318,10 +318,8 @@ describe("series, projetos, video e treino", () => {
 
     expect(run.status).toBe("succeeded");
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'youtube_transcript'")).rowCount).toBe(1);
-    // O pedido e a execucao `transcription` do agents.db, ja liberada para o servico local; nenhuma tarefa de agente nem job em app.db.
+    // O pedido e a execucao `transcription` do agents.db, ja liberada para o servico local; nenhum job em app.db.
     expect(await store.runs.list(USER, { kind: "transcription" })).toMatchObject([{ status: "queued", phase: "awaiting_transcription" }]);
-    expect((await app.query("SELECT 1 FROM tasks WHERE actor = 'agent'")).rowCount).toBe(0);
-    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(0);
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'text'")).rowCount).toBe(0);
   });
 
@@ -351,8 +349,8 @@ describe("series, projetos, video e treino", () => {
 describe("mudancas no que ja existe", () => {
   test("'parei de trabalhar': so o fim planejado da tarefa de referencia candidata muda", async () => {
     app.database.handle.exec(`
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-        ('AT00000000000000000000010', '${PROJECT}', '${USER}', 'human', 'common', NULL, 'Trabalhar', '${hoursFromNow(-2)}');
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+        ('AT00000000000000000000010', '${PROJECT}', '${USER}', 'common', NULL, 'Trabalhar', '${hoursFromNow(-2)}');
     `);
     let prompt = "";
     faux.faux.setResponses([
@@ -380,8 +378,8 @@ describe("mudancas no que ja existe", () => {
 
   test("concluir uma tarefa acompanhada e criar uma nova no mesmo pedido: um lote, a antiga muda e a nova nasce", async () => {
     app.database.handle.exec(`
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-        ('AT00000000000000000000011', '${PROJECT}', '${USER}', 'human', 'common', 'todo', 'Pagar o aluguel', NULL);
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+        ('AT00000000000000000000011', '${PROJECT}', '${USER}', 'common', 'todo', 'Pagar o aluguel', NULL);
     `);
     faux.faux.setResponses(
       applies({ taskEdits: [{ id: "AT00000000000000000000011", status: "done", finishedAt: iso(0) }], tasks: [{ name: "Almoço", kind: "meal", startedAt: iso(0) }] }, "Concluí o aluguel e registrei o almoço."),
@@ -398,8 +396,8 @@ describe("mudancas no que ja existe", () => {
 
   test("subtarefas novas de uma tarefa que ja existe nascem a fazer, sob ela", async () => {
     app.database.handle.exec(`
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at) VALUES
-        ('AT00000000000000000000012', '${PROJECT}', '${USER}', 'human', 'common', 'todo', 'Organizar a mudança', NULL);
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES
+        ('AT00000000000000000000012', '${PROJECT}', '${USER}', 'common', 'todo', 'Organizar a mudança', NULL);
     `);
     faux.faux.setResponses(
       applies({ taskEdits: [{ id: "AT00000000000000000000012", subtasks: [{ name: "Empacotar tudo" }, { name: "Contratar o frete" }] }] }, "Dividi a mudança em duas partes."),

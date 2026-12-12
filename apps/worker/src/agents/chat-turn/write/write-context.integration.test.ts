@@ -35,15 +35,15 @@ beforeEach(async () => {
   `);
 });
 
-const task = (id: string, userId: string, fields: { name: string; status?: string; startedAt?: string; finishedAt?: string; actor?: string; longRunning?: number }) =>
+const task = (id: string, userId: string, fields: { name: string; status?: string; startedAt?: string; finishedAt?: string; longRunning?: number }) =>
   app.database.handle
     .prepare(
-      `INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name, started_at, estimated_finish_at, long_running) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at, estimated_finish_at, long_running) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, userId === "user-a" ? "PA1" : "PB1", userId, fields.actor ?? "human", fields.actor === "agent" ? "request" : "common", fields.actor === "agent" ? "running" : (fields.status ?? null), fields.name, fields.startedAt ?? null, fields.finishedAt ?? null, fields.longRunning ?? 0);
+    .run(id, userId === "user-a" ? "PA1" : "PB1", userId, "common", fields.status ?? null, fields.name, fields.startedAt ?? null, fields.finishedAt ?? null, fields.longRunning ?? 0);
 
 describe("loadWriteContext", () => {
-  test("tarefas de ontem, hoje e amanha e as acompanhadas em aberto entram; depois de amanha, concluidas, do agente e de outro usuario ficam de fora", async () => {
+  test("tarefas de ontem, hoje e amanha e as acompanhadas em aberto entram; depois de amanha, concluidas e de outro usuario ficam de fora", async () => {
     task("T-yesterday", "user-a", { name: "Ontem", startedAt: at(11, 10) });
     task("T-today", "user-a", { name: "Hoje", startedAt: at(12, 9) });
     task("T-tomorrow", "user-a", { name: "Amanha", startedAt: at(13, 9) });
@@ -51,7 +51,6 @@ describe("loadWriteContext", () => {
     task("T-before", "user-a", { name: "Anteontem", startedAt: at(10, 9) });
     task("T-open", "user-a", { name: "Pagar o aluguel", status: "todo" });
     task("T-done", "user-a", { name: "Ja feito", status: "done" });
-    task("T-agent", "user-a", { name: "Do agente", actor: "agent", startedAt: at(12, 9) });
     task("T-other", "user-b", { name: "Do outro", startedAt: at(12, 9) });
 
     const context = await loadWriteContext({ database: app.db, userId: "user-a", now: NOW });

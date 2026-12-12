@@ -61,7 +61,7 @@ function context(accepted: Awaited<ReturnType<typeof accept>>, signal = new Abor
 const handler = (extra: Partial<Parameters<typeof createVoiceHandler>[0]> = {}): JobHandler =>
   createVoiceHandler({ appDatabase: app.database, agent: agent(), ...extra });
 
-const tasks = async () => (await app.query<Record<string, unknown>>("SELECT * FROM tasks WHERE actor = 'human' ORDER BY id")).rows;
+const tasks = async () => (await app.query<Record<string, unknown>>("SELECT * FROM tasks ORDER BY id")).rows;
 const artifacts = async () =>
   (await app.query<Record<string, unknown>>("SELECT * FROM artifacts WHERE user_id IS NOT NULL ORDER BY id")).rows;
 const updatesOf = async (runId: string, type: string) => (await store.log.read(runId)).filter((entry) => entry.type === type);

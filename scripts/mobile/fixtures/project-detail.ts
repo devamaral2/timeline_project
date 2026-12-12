@@ -7,7 +7,6 @@ import { artifactSchema, projectDetailSchema, projectInfoSchema, taskCardSchema,
 import { artifactTypeLabel } from "../../../apps/web/src/lib/artifacts/artifact-model";
 import { whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
 import { cardWhenLabel } from "../../../apps/web/src/lib/tasks/card-text";
-import { agentStatusNames } from "../../../apps/web/src/components/tasks/agent-status-names";
 import { humanStatusNames, REFERENCE_STATUS_NAME } from "../../../apps/web/src/components/tasks/human-status-names";
 import { DOCUMENTS_NOW } from "./documents";
 import { PERSONAL_PROJECT, TIMELINE_PROJECT } from "./project";
@@ -25,8 +24,8 @@ const taskVariants: Record<number, Record<string, unknown>> = {
   23: { status: "todo", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T13:00:00.000Z" },
   22: { kind: "meal", status: "done", startedAt: "2026-09-13T15:00:00.000Z" },
   21: { startedAt: "2026-09-15T18:00:00.000Z" },
-  20: { actor: "agent", kind: "build_request", status: "running", startedAt: "2026-09-14T14:48:00.000Z" },
-  19: { actor: "agent", kind: "chat", status: "completed", startedAt: "2026-09-12T15:00:00.000Z" },
+  20: { status: "doing", startedAt: "2026-09-14T14:48:00.000Z" },
+  19: { status: "done", startedAt: "2026-09-12T15:00:00.000Z" },
   18: { status: "doing", longRunning: true, estimatedFinishAt: "2026-11-30T15:00:00.000Z" },
 };
 
@@ -104,9 +103,7 @@ function rows(now: Date) {
   return {
     now: now.toISOString(),
     tasks: tasks.slice(0, 10).map((card) => {
-      const status = card.actor === "agent" && card.status
-        ? agentStatusNames[card.status as keyof typeof agentStatusNames]
-        : card.status ? humanStatusNames[card.status as keyof typeof humanStatusNames] : REFERENCE_STATUS_NAME;
+      const status = card.status ? humanStatusNames[card.status as keyof typeof humanStatusNames] : REFERENCE_STATUS_NAME;
       return { id: card.id, sub: `${status} · ${cardWhenLabel(card, now)}` };
     }),
     artifacts: artifacts.slice(0, 10).map((artifact) => ({ id: artifact.id, sub: `${artifactTypeLabel(artifact.type)} · ${whenLabel(artifact.updatedAt, now)}` })),

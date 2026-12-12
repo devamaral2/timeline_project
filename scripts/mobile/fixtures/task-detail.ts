@@ -27,9 +27,32 @@ function task(input: TaskInput) {
     updatedAt: "2026-09-01T12:00:00.000Z",
     artifacts: [],
     subtaskIds: [],
-    requests: [],
     ...input,
   });
+}
+
+/**
+ * A tarefa de agente como o servidor de antes do corte (spec 346) a devolvia em `GET /api/tasks/{id}`, para o APK publicado
+ * antes do deploy: o contrato de hoje a recusa (`app.db` só guarda tarefa de pessoa), então não passa pelo schema.
+ */
+function legacyAgentTask(input: TaskInput) {
+  return {
+    actor: "agent",
+    priority: "medium",
+    description: "",
+    project: PERSONAL_PROJECT,
+    longRunning: false,
+    notifyOffsetsMinutes: [],
+    tags: [],
+    artifactTypes: [],
+    revision: 1,
+    createdAt: "2026-09-01T12:00:00.000Z",
+    updatedAt: "2026-09-01T12:00:00.000Z",
+    artifacts: [],
+    subtaskIds: [],
+    requests: [],
+    ...input,
+  };
 }
 
 const weeklyRule = {
@@ -60,12 +83,6 @@ const full = task({
   subtaskIds: ["task-sub-1", "task-sub-2"],
   recurrence: { id: "rec-1", occurrenceOn: "2026-09-14", detached: false, rule: weeklyRule },
   revision: 4,
-  requests: [
-    // Os pedidos dizem o tipo da tarefa deles (#190); o primeiro vem sem `kind`, como uma resposta antiga da API.
-    { id: "req-1", name: "Marque a reunião de planejamento", relation: "generates", at: "2026-09-01T12:00:00.000Z" },
-    { id: "req-2", name: "Mude para as 18h30", kind: "chat", relation: "updates", at: "2026-09-10T15:00:00.000Z" },
-    { id: "req-3", name: "Adicione o local", kind: "build_request", relation: "updates", at: "2026-09-12T15:05:00.000Z" },
-  ],
 });
 
 /** A tarefa de referência: "só agenda", sem status, e com a prioridade que o contrato exige. */
@@ -107,7 +124,7 @@ const detachedYearly = task({
   },
 });
 
-const agent = task({
+const agent = legacyAgentTask({
   id: "task-agent",
   project: AGENT_SKILLS_PROJECT,
   name: "Buscar passagens",
@@ -118,7 +135,7 @@ const agent = task({
 });
 
 /** A tarefa `chat`: a conversa do assistente, com o provedor do primeiro turno e as tags. */
-const chat = task({
+const chat = legacyAgentTask({
   id: "chat-1",
   name: "Treinos da semana",
   actor: "agent",
@@ -133,7 +150,7 @@ const chat = task({
 });
 
 /** O chat local (ADR 0032): o cartão traz `local: true`, sem escolha de modelo. */
-const chatLocal = task({
+const chatLocal = legacyAgentTask({
   id: "chat-local",
   name: "Ajustar o desktop",
   actor: "agent",
@@ -148,7 +165,7 @@ const chatLocal = task({
 
 const parent = task({ id: "task-parent", name: "Planejar o trimestre", status: "doing", startedAt: "2026-09-13T15:00:00.000Z", subtaskIds: ["task-1"] });
 const subOne = task({ id: "task-sub-1", name: "Preparar a pauta", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", parentTaskId: "task-1" });
-const subTwo = task({
+const subTwo = legacyAgentTask({
   id: "task-sub-2",
   name: "Reservar a sala",
   actor: "agent",

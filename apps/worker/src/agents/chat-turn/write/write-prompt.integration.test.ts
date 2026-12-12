@@ -65,7 +65,7 @@ describe("os exemplos do prompt do agente de escrita", () => {
   test("o exemplo de alterar passa pelo apply_changes quando o id e o de um candidato", async () => {
     app.database.handle.exec(`
       INSERT INTO projects (id, user_id, name, personal, glyph) VALUES ('PA1', 'user-a', 'diario', 1, 'wave');
-      INSERT INTO tasks (id, project_id, user_id, actor, kind, status, name) VALUES ('${WRITE_EXAMPLE_TASK_ID}', 'PA1', 'user-a', 'human', 'common', 'todo', 'Pagar o aluguel');
+      INSERT INTO tasks (id, project_id, user_id, kind, status, name) VALUES ('${WRITE_EXAMPLE_TASK_ID}', 'PA1', 'user-a', 'common', 'todo', 'Pagar o aluguel');
     `);
 
     await apply(WRITE_EXAMPLES.edit);

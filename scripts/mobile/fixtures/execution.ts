@@ -41,9 +41,9 @@ const requests = [
 /** Cinco conversas em andamento, para as alturas de uma, três e todas as linhas da gaveta (a de três esconde duas). */
 const five = [
   conversation({ id: "five-1", title: "Treinos da semana", status: "running", createdAt: "2026-09-14T14:58:00.000Z" }),
-  conversation({ id: "five-2", title: "Resumir os e-mails da semana", status: "starting", createdAt: "2026-09-14T14:50:00.000Z" }),
+  conversation({ id: "five-2", title: "Resumir os e-mails da semana", status: "running", createdAt: "2026-09-14T14:50:00.000Z" }),
   conversation({ id: "five-3", title: "Montar relatório", status: "queued", createdAt: "2026-09-14T14:40:00.000Z" }),
-  conversation({ id: "five-4", title: "Buscar passagens", status: "preparing", createdAt: "2026-09-14T14:30:00.000Z" }),
+  conversation({ id: "five-4", title: "Buscar passagens", status: "queued", createdAt: "2026-09-14T14:30:00.000Z" }),
   conversation({ id: "five-5", title: "Planejar a viagem", status: "running", createdAt: "2026-09-14T14:10:00.000Z" }),
 ];
 

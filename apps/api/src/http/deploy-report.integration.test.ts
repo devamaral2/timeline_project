@@ -376,26 +376,6 @@ describe("a leitura do detalhe de deploy da execução", () => {
   });
 });
 
-describe("as rotas antigas de tarefa seguem lendo, agora pelo id da execução", () => {
-  test("GET /api/tasks/:id/deploy e o log da etapa respondem o mesmo que as rotas novas", async () => {
-    const user = newUser();
-    const runId = newRun();
-    const { taskId } = (await report(user, runId, snapshot())).json as { taskId: string };
-    await call("PUT", `/api/deploy-report/runs/${runId}/steps/typecheck/log`, { headers: device(user), body: { offset: 0, bytes: 3, text: "abc" } });
-
-    const oldDetail = await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(user) });
-    const newDetail = await call("GET", `/api/agent-runs/${taskId}/deploy`, { headers: session(user) });
-    const oldLog = await call("GET", `/api/tasks/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) });
-    const newLog = await call("GET", `/api/agent-runs/${taskId}/deploy/steps/typecheck/log`, { headers: session(user) });
-
-    expect(oldDetail.status).toBe(200);
-    expect(oldDetail).toEqual(newDetail);
-    expect(oldLog).toMatchObject({ status: 200, json: { nextOffset: 3 } });
-    expect(oldLog).toEqual(newLog);
-    expect((await call("GET", `/api/tasks/${taskId}/deploy`, { headers: session(newUser()) })).status).toBe(404);
-  });
-});
-
 describe("quem pode relatar", () => {
   test("a sessão comum e a chave sem a permissão de deploy são 403, e sem credencial é 401", async () => {
     const user = newUser();
