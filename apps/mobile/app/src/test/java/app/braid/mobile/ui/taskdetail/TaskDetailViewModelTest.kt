@@ -9,8 +9,6 @@ import app.braid.mobile.data.tasks.DefaultTaskDetailRepository
 import app.braid.mobile.data.tasks.TaskDetailApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
-import app.braid.mobile.domain.task.RequestRelation
-import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.time.AppClock
@@ -199,16 +197,6 @@ class TaskDetailViewModelTest {
             assertNull(content.task.status)
             assertFalse(content.task.hasHumanControls)
             assertTrue(backend.requestsTo("PATCH", "/api/tasks/task-9").isEmpty())
-        }
-
-    @Test
-    fun `an agent task opens the same destination without person controls`() =
-        runTest {
-            backend.route("GET", "/api/tasks/task-agent", fixture("task-detail-agent"))
-            val content = newViewModel("task-agent").content()
-
-            assertEquals(TaskActor.Agent, content.task.actor)
-            assertFalse(content.task.hasHumanControls)
         }
 
     @Test
@@ -403,21 +391,6 @@ class TaskDetailViewModelTest {
             assertNull(content.parent)
             assertNull(content.subtasks)
             assertEquals(1, backend.requests.size)
-        }
-
-    @Test
-    fun `requests keep their relation, so created by and updated by stay apart`() =
-        runTest {
-            backend.route("GET", taskPath, fixture("task-detail-person"))
-            serveHierarchy()
-            val content = newViewModel().content()
-
-            val created = content.task.requests.filter { it.relation == RequestRelation.Generates }
-            val updated = content.task.requests.filter { it.relation == RequestRelation.Updates }
-            assertEquals(listOf("req-1"), created.map { it.id })
-            assertEquals(listOf("req-2", "req-3"), updated.map { it.id })
-            assertEquals("Marque a reunião de planejamento", created.single().name)
-            assertEquals(Instant.parse("2026-09-01T12:00:00.000Z"), created.single().at)
         }
 
     @Test

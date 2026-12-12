@@ -101,12 +101,6 @@ data class RecurrenceRuleDto(
     val endsOn: String? = null,
 )
 
-/** `setTaskSituationInputSchema`: só a situação nova. */
-@Serializable
-data class SetSituationBody(
-    val situation: String,
-)
-
 /** `agendaPageSchema`: a página e o cursor da próxima, que some na última. */
 @Serializable
 data class AgendaPageDto(

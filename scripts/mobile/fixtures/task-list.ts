@@ -209,17 +209,12 @@ export function taskListFixtures(): Record<string, unknown> {
     "task-list-situations": situationCards,
     /** As três situações na ordem do menu e o nome de cada uma (`TASK_SITUATIONS` e `situationNames` do web). */
     "task-situation-names": TASK_SITUATIONS.map((situation) => ({ situation, name: situationNames[situation] })),
-    /** A resposta do `PUT /api/tasks/:taskId/situation`: o cartão com a situação nova. */
-    "task-situation-reviewed": card({ ...situationCards[1], situation: "reviewed" }),
-    "task-situation-bookmarked": card({ ...situationCards[1], situation: "bookmarked" }),
     /** O que `tracked?actor=human` devolve da hierarquia: sem a subtarefa de agente (S29a). */
     "task-list-subtasks": subtaskCards.filter((item) => item.actor === "human"),
     /** A lista depois de "Comprar passagens" (revisão 3) passar a "done" (revisão 4), pelo próprio servidor. */
     "task-list-subtasks-after-done": subtaskCards.filter((item) => item.actor === "human").map((item) => (item.id === "sub-2" ? card({ ...item, status: "done", revision: 4 }) : item)),
     /** A releitura de um conflito: outra pessoa já tinha cancelado "Comprar passagens" (revisão 9). */
     "task-list-subtasks-after-conflict": subtaskCards.filter((item) => item.actor === "human").map((item) => (item.id === "sub-2" ? card({ ...item, status: "cancel", revision: 9 }) : item)),
-    /** Sem a principal (por filtro de tag ou prioridade, ou por não ter status): as subtarefas voltam a ser linhas. */
-    "task-list-subtasks-no-parent": subtaskCards.filter((item) => item.id !== "trip" && item.actor === "human"),
     /** Conteúdo guardado na lista: o vídeo à espera do serviço local fica na gaveta de execução (fora da lista) e a página guardada, sem situação, em Finalizadas. */
     "task-list-saved-content": {
       now: NOW,

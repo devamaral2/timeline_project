@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.OffsetDateTime
 
-/** `deployStepSchema` (`GET /api/tasks/{id}/deploy`). `note` do contrato é [remark] aqui (o vocabulário do app não usa essa palavra). */
+/** `deployStepSchema` (`GET /api/agent-runs/{id}/deploy`). `note` do contrato é [remark] aqui (o vocabulário do app não usa essa palavra). */
 @Serializable
 data class DeployStepDto(
     val id: String,
@@ -83,7 +83,7 @@ data class DeployLogChunkDto(
     val receivedAt: String,
 )
 
-/** `deployStepLogReadSchema` (`GET /api/tasks/{id}/deploy/steps/{stepId}/log?offset=N`). */
+/** `deployStepLogReadSchema` (`GET /api/agent-runs/{id}/deploy/steps/{stepId}/log?offset=N`). */
 @Serializable
 data class DeployLogReadDto(
     val chunks: List<DeployLogChunkDto> = emptyList(),

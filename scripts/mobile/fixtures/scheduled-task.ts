@@ -7,11 +7,9 @@
 import {
   agentTaskStatusSchema,
   createScheduledTaskInputSchema,
-  requestSchema,
   scheduleSchema,
   scheduledTaskSchema,
   taskCardSchema,
-  taskSchema,
 } from "../../../packages/contracts/src/schemas";
 import {
   MAX_ACTIVE_SCHEDULED_TASKS,
@@ -230,32 +228,7 @@ const cards = agentTaskStatusSchema.options.flatMap((status) => [
   card({ id: `agendada-${status}-rodou`, name: `Agendada ${status}`, status, schedule: base, startedAt: "2026-09-14T14:48:00.000Z" }),
 ]);
 
-const task = (input: CardInput) => taskSchema.parse({ ...shape, artifacts: [], subtaskIds: [], requests: [], ...input });
-
 const INSTRUCTION = "Resuma os e-mails que chegaram desde ontem.";
-
-const scheduledTask = task({
-  id: "task-cron",
-  name: "Resumo da manhã",
-  status: "queued",
-  description: INSTRUCTION,
-  project: AGENT_SKILLS_PROJECT,
-  schedule: base,
-  subtaskIds: ["run-new", "run-failed"],
-});
-
-const scheduledRunTask = task({
-  id: "run-new",
-  kind: "cron_run",
-  name: "Resumo da manhã",
-  status: "completed",
-  description: INSTRUCTION,
-  project: AGENT_SKILLS_PROJECT,
-  parentTaskId: "task-cron",
-  startedAt: "2026-09-14T10:00:00.000Z",
-  finishedAt: "2026-09-14T10:00:42.000Z",
-  attempt: 2,
-});
 
 const FAILED_RUN = {
   id: "run-failed", status: "failed", attempt: 1, startedAt: "2026-09-13T10:00:00.000Z", finishedAt: "2026-09-13T10:03:10.000Z",
@@ -288,33 +261,12 @@ function scheduled(input: Record<string, unknown>) {
   });
 }
 
-function runRequest(input: Record<string, unknown>) {
-  return requestSchema.parse({
-    id: "run-new",
-    kind: "cron_run",
-    route: "steps",
-    status: "completed",
-    title: "Resumo da manhã",
-    text: INSTRUCTION,
-    project: AGENT_SKILLS_PROJECT,
-    createdAt: "2026-09-14T10:00:00.000Z",
-    updatedAt: "2026-09-14T10:00:42.000Z",
-    steps: [],
-    entities: [],
-    ...input,
-  });
-}
-
-const answer = "Chegaram **dois** e-mails que pedem resposta.";
-
 export function scheduledTaskFixtures(): Record<string, unknown> {
   return {
     "schedule-rule": { cases: ruleCases },
     "schedule-status-names": { names: STATUS_NAMES },
     "schedule-kind-codes": { cases: KIND_CODES },
     "schedule-cards": { now: NOW, cards, when: cards.map((item) => ({ id: item.id, when: cardWhenLabel(item, new Date(NOW)) })) },
-    "task-detail-scheduled": scheduledTask,
-    "task-detail-scheduled-run": scheduledRunTask,
     "scheduled-task": scheduled({}),
     "scheduled-task-new": scheduled({ status: "preparing", runs: [] }),
     /** `GET /api/requests/scheduled`: a lista, com o agendamento e o próximo horário de cada uma. */
@@ -329,7 +281,6 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),
     // A de uma única vez que falhou e aguarda a nova tentativa: na fila e sem próximo horário.
     "scheduled-task-retrying": scheduled({ status: "queued", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [FAILED_RUN] }),
-    "task-detail-scheduled-ended": task({ ...scheduledTask, status: "completed", schedule: { ...base, mode: "once" } }),
     "schedule-defaults": { cases: defaultCases },
     "schedule-edits": { cases: editCases },
     "schedule-switches": { cases: switchCases },
@@ -356,24 +307,5 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
     },
     "scheduled-pending-conflict": { error: "Este envio ainda está em andamento." },
     "scheduled-run-started": { runId: "run-open" },
-    "request-scheduled-run": runRequest({
-      message: answer,
-      steps: [
-        {
-          id: "s1",
-          agent: "query",
-          label: "Consultar a agenda",
-          status: "completed",
-          result: { columns: ["Nome", "Dia"], rows: [["Reunião", "2026-09-14"]], truncated: false },
-        },
-      ],
-      entities: [
-        { kind: "artifact", id: "art-1", name: "Resumo de segunda", artifactType: "text", operation: "create", linkedTo: [] },
-        { kind: "task", id: "task-1", name: "Responder o contador", operation: "create", linkedTo: [] },
-      ],
-    }),
-    "request-scheduled-run-running": runRequest({ status: "running", progress: "Lendo os e-mails…", updatedAt: "2026-09-14T10:00:10.000Z" }),
-    "request-scheduled-run-cancelled": runRequest({ status: "cancelled" }),
-    "request-scheduled-run-failed": runRequest({ status: "failed", errorCode: "internal", message: "Não cheguei ao fim." }),
   };
 }

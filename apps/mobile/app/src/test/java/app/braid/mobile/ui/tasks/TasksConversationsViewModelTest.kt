@@ -281,4 +281,37 @@ class TasksConversationsViewModelTest {
             )
             assertEquals(FAILED_SITUATION_NOTICE, viewModel.state.value.notice)
         }
+
+    @Test
+    fun `choosing the situation a conversation already has saves nothing`() =
+        runTest {
+            val viewModel = newViewModel()
+            val before = viewModel.settled()
+
+            viewModel.chooseSituation(before.card("conv-review"), TaskSituation.ToReview)
+
+            assertEquals(0, backend.requests.count { it.method == "PUT" })
+        }
+
+    @Test
+    fun `a card with no situation is never changed, a person's task or a conversation still running`() =
+        runTest {
+            val viewModel = newViewModel()
+            val before = viewModel.settled()
+
+            viewModel.chooseSituation(before.card("conv-running"), TaskSituation.Reviewed)
+            viewModel.chooseSituation(before.card("human-1"), TaskSituation.Reviewed)
+
+            assertNull(
+                viewModel.state.value
+                    .card("conv-running")
+                    .situation,
+            )
+            assertNull(
+                viewModel.state.value
+                    .card("human-1")
+                    .situation,
+            )
+            assertEquals(0, backend.requests.count { it.method == "PUT" })
+        }
 }

@@ -227,7 +227,7 @@ private fun Body(
 ) {
     when (run.kind) {
         KIND_DEPLOY -> deployBody()
-        KIND_SCHEDULED_RUN -> ScheduledRunNote(run, onOpenScheduled)
+        KIND_SCHEDULED_RUN -> ScheduledOrigin(run, onOpenScheduled)
         else -> {
             if (run.prompt.isNotBlank()) {
                 Section("Pedido") {
@@ -241,7 +241,7 @@ private fun Body(
 
 /** A execução de uma tarefa agendada: a tentativa e o caminho de volta ao agendamento que a gerou. */
 @Composable
-private fun ScheduledRunNote(
+private fun ScheduledOrigin(
     run: AgentRun,
     onOpenScheduled: (String) -> Unit,
 ) {

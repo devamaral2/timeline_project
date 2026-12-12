@@ -76,6 +76,19 @@ class AgentRunRepositoryTest {
         }
 
     @Test
+    fun `a scheduled run carries the task it belongs to and which attempt it is`() =
+        runBlocking {
+            backend.route("GET", "/api/agent-runs/run-scheduled", fixture("agent-run-scheduled"))
+
+            val run = repository.get("run-scheduled").run
+
+            assertEquals("scheduled-run", run.kind)
+            assertEquals("sched-1", run.meta.scheduledTaskId)
+            assertEquals(2, run.meta.attempt)
+            assertEquals(AgentRunStatus.Failed, run.status)
+        }
+
+    @Test
     fun `a run without project reads with no project`() =
         runBlocking {
             backend.route("GET", "/api/agent-runs/run-chat", fixture("agent-run-chat"))

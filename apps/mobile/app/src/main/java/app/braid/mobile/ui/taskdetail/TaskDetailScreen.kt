@@ -74,17 +74,14 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.request.EditEntityType
-import app.braid.mobile.domain.task.RequestRelation
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.domain.task.TaskPriority
-import app.braid.mobile.domain.task.TaskRequest
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.cardWhenLabel
 import app.braid.mobile.domain.task.mapsGeoUri
 import app.braid.mobile.domain.task.mapsUrl
-import app.braid.mobile.domain.task.momentLabel
 import app.braid.mobile.domain.task.taskInfo
 import app.braid.mobile.ui.aiedit.EntityEditBar
 import app.braid.mobile.ui.project.ProjectDetailLink
@@ -430,7 +427,6 @@ private fun Body(
         busy = content.saving,
         video = if (task.isDailyReading) ({ AddVideo(addVideo, addVideoActions) }) else null,
     )
-    RequestsSection(task.requests, onOpenTask)
     TaskRecordSection(task.createdAt, task.updatedAt, content.now)
 }
 
@@ -869,66 +865,6 @@ private fun LinkedRow(
                 TaskKindMark(card.kind, brand = true)
                 RelationMeta(cardWhenLabel(card, now))
             }
-        }
-    }
-}
-
-private val REQUEST_GROUPS = listOf(RequestRelation.Generates to "Criado por", RequestRelation.Updates to "Atualizado por")
-
-/** Os pedidos ao agente que criaram e alteraram a tarefa; sem pedido a seção não aparece, e com um lado só, só esse lado. */
-@Composable
-private fun RequestsSection(
-    requests: List<TaskRequest>,
-    onOpenTask: (String) -> Unit,
-) {
-    if (requests.isEmpty()) return
-    Section("Pedidos") {
-        REQUEST_GROUPS.forEach { (relation, label) ->
-            val group = requests.filter { it.relation == relation }
-            if (group.isNotEmpty()) {
-                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = label.uppercase(),
-                        modifier = Modifier.semantics { heading() },
-                        color = documentTokens().faint,
-                        fontFamily = BraidMonoFont,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        letterSpacing = 0.08.em,
-                    )
-                    group.forEachIndexed { index, request ->
-                        if (index > 0) HorizontalDivider(color = hairlineColor())
-                        RequestRow(request, onClick = { onOpenTask(request.id) })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RequestRow(
-    request: TaskRequest,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        // O ícone do tipo do pedido, só o desenho: o contorno verde da marca, sem borda e sem fundo, na altura da primeira linha.
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            TaskKindMark(request.kind, brand = true, showCode = false)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                request.name,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 14.5.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            RelationMeta(momentLabel(request.at))
         }
     }
 }

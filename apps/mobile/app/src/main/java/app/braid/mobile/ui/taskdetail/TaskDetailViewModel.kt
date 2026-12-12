@@ -229,7 +229,7 @@ class TaskDetailViewModel
         /** Tarefa principal e subtarefas: uma leitura por id; as seções só existem quando há ids. */
         private fun loadLinked() {
             val content = mutableState.value as? TaskDetailUiState.Content ?: return
-            // A tarefa de agente tem o próprio detalhe (`AgentTaskViewModel`), que lê a hierarquia dela.
+            // A tarefa de agente tem o próprio detalhe (a execução ou a tarefa agendada), que não passa por aqui.
             if (content.task.actor == TaskActor.Agent) return
             val parentIds = listOfNotNull(content.task.parentTaskId)
             val subtaskIds = content.task.subtaskIds

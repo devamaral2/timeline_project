@@ -27,6 +27,8 @@ const val CONVERSATION_NOT_FOUND_TEXT = "Conversa não encontrada."
 const val CONVERSATION_LOAD_FAILED_TEXT = "Não foi possível carregar a conversa. Tente novamente."
 const val CONVERSATION_PULL_FAILED_TEXT = "Não foi possível atualizar a conversa. Tente novamente."
 
+const val SITUATION_FAILED_TEXT = "Não foi possível mudar a situação. Tente novamente."
+
 sealed interface ChatTaskUiState {
     data object Loading : ChatTaskUiState
 
