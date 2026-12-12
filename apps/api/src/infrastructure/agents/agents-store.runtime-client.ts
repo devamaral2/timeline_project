@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
 import { NotFoundError } from "../../common/http-errors";
-import { DEFAULT_AGENT_RUN_KIND } from "@repo/contracts";
+import { DEFAULT_AGENT_RUN_KIND, isFinishedAgentRun, type ThreadSituation } from "@repo/contracts";
+import { taskSituationOfThread } from "../../api-core/threads/threads.service";
 import type {
   AgentConversationRecord,
   AgentRunRecord,
@@ -124,12 +125,28 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
   }
 
   async listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]> {
-    return (await this.store.runs.list(userId, filter)).map(toAgentRunRecord);
+    return this.withThreadSituation(userId, await this.store.runs.list(userId, filter));
   }
 
   async getRun(userId: string, runId: string): Promise<AgentRunRecord | undefined> {
     const run = await this.store.runs.get(runId, userId);
-    return run ? toAgentRunRecord(run) : undefined;
+    return run ? (await this.withThreadSituation(userId, [run]))[0] : undefined;
+  }
+
+  /**
+   * A execucao que terminou leva `meta.situation`, derivada da thread dela na escolha antiga (ADR 0045): quem ainda le a
+   * revisao na execucao (Android, desktop, a web antiga) segue funcionando. Quem a guarda e a thread.
+   */
+  private async withThreadSituation(userId: string, runs: readonly AgentRun[]): Promise<AgentRunRecord[]> {
+    const situations = new Map<string, ThreadSituation | null>();
+    for (const threadId of new Set(runs.map((run) => run.threadId))) {
+      situations.set(threadId, (await this.store.threads.get(threadId, userId))?.situation ?? null);
+    }
+    return runs.map((run) => {
+      const record = toAgentRunRecord(run);
+      if (!isFinishedAgentRun(run.status)) return record;
+      return { ...record, meta: { ...record.meta, situation: taskSituationOfThread(situations.get(run.threadId) ?? null) } };
+    });
   }
 
   async cancelRun(userId: string, runId: string): Promise<CancelAgentRunOutcome | undefined> {
