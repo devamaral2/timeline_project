@@ -21,6 +21,9 @@ describe("policyFor", () => {
     ["/api/ai/chat", "agent"],
     ["/api/requests", "agent"],
     ["/api/requests/request-1/steps", "agent"],
+    ["/api/agent-runs/run-1/situation", "agent"],
+    ["/api/threads", "agent"],
+    ["/api/threads/thread-1/situation", "agent"],
   ])("maps %s to the %s resource", (path, resource) => {
     expect(policyFor("GET", path).resource).toBe(resource);
   });
