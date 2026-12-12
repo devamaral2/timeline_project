@@ -182,6 +182,24 @@ test("a execucao que terminou tem a situacao no cabecalho, que muda pela pilula;
   expect(screen.queryByRole("button", { name: /Mudar a condição/ })).toBeNull();
 });
 
+test("a pilula da situacao grava no servidor e, se ele recusa, volta ao que era e avisa", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" })],
+    "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+  fireEvent.click(await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Revisadas" }));
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "PUT").map((call) => [call.pathname, call.body])).toEqual([["/api/agent-runs/run-4/situation", { situation: "reviewed" }]]));
+  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Revisadas");
+
+  api.failNext("PUT", "/api/agent-runs/run-4/situation", 500);
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+  expect(await screen.findByText("Não foi possível guardar a condição. Tente de novo.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Revisadas");
+});
+
 test("falha oferece 'Tentar novamente', que abre uma execucao nova com o mesmo pedido e projeto", async () => {
   install({
     "agent-runs": [agentRunFixture({ id: "run-6", status: "failed", prompt: "tente isto", projectId: "p-casa", error: "sem modelo" })],

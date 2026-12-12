@@ -29,7 +29,6 @@ const REFRESH_MS = 3000;
  */
 export function AssistantScreen({ userId }: { userId: string }) {
   const thread = useThread();
-  const situations = useRunSituations();
   const [runs, setRuns] = useState<AgentRunDto[]>([]);
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [projectId, setProjectId] = useState("");
@@ -46,6 +45,9 @@ export function AssistantScreen({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     setRuns(await listAgentRuns());
   }, []);
+
+  // A escolha da situação vai ao servidor; aceita, a lista é relida e passa a trazer o que ele guardou.
+  const situations = useRunSituations(load);
 
   useEffect(() => {
     load().catch(() => {});
@@ -117,7 +119,7 @@ export function AssistantScreen({ userId }: { userId: string }) {
   function review(choice: "reviewed" | "bookmarked") {
     if (!lastId || !lastSituation) return;
     const next = toggledReviewChoice(lastSituation, choice);
-    situations.set(lastId, next);
+    void situations.set(lastId, next).then((saved) => saved || setNotice({ text: "Não foi possível guardar a condição. Tente de novo.", alert: true }));
     setNotice({ text: next === "to_review" ? "Conversa marcada para revisão" : `Conversa marcada como “${situationNames[next]}”` });
   }
 

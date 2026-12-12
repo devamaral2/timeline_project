@@ -69,6 +69,54 @@ test("mudar a situacao pelo glifo move a execucao de gaveta e o resumo acompanha
   expect(titles(drawer("Revisadas"))).toEqual(["organize a semana"]);
 });
 
+const putCalls = () => api.calls.filter((call) => call.method === "PUT");
+const listCalls = () => api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/agent-runs");
+
+test("mudar a situacao grava no servidor (PUT da execucao) e relê a lista, que passa a trazer o que o servidor guardou", async () => {
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Para revisão" });
+  const reads = listCalls().length;
+
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição de “resuma os e-mails”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+
+  await waitFor(() => expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([["/api/agent-runs/r2/situation", { situation: "bookmarked" }]]));
+  await waitFor(() => expect(listCalls().length).toBe(reads + 1));
+  expect(api.store.table<{ meta: { situation?: string } }>("agent-runs").get("r2")?.meta.situation).toBe("bookmarked");
+  expect(titles(drawer("Para depois"))).toEqual(["resuma os e-mails"]);
+  expect(window.localStorage.getItem("braid.agent-run-situations.v1")).toBeNull();
+});
+
+test("um valor velho do servidor na lista nao desfaz a escolha da pessoa, e o que o servidor decide depois vale", async () => {
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Para revisão" });
+  // O servidor guarda "Revisadas" para a execucao antes da pessoa escolher outra coisa: a lista em tela e a velha.
+  const runs = api.store.table<ReturnType<typeof agentRunFixture>>("agent-runs");
+  runs.set("r2", { ...(runs.get("r2") as ReturnType<typeof agentRunFixture>), meta: { situation: "reviewed" } });
+
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição de “resuma os e-mails”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+
+  await waitFor(() => expect(titles(drawer("Para depois"))).toEqual(["resuma os e-mails"]));
+  await waitFor(() => expect(listCalls().length).toBeGreaterThan(1));
+  expect(screen.queryByRole("region", { name: "Revisadas" })).toBeNull();
+  expect(titles(drawer("Para depois"))).toEqual(["resuma os e-mails"]);
+});
+
+test("se o servidor recusa a escolha, a execucao volta para a gaveta de antes e a tela avisa", async () => {
+  render(<AgentRunsScreen userId="user-1" />);
+  await screen.findByRole("region", { name: "Para revisão" });
+  api.failNext("PUT", "/api/agent-runs/r2/situation", 500);
+
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição de “resuma os e-mails”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível guardar a condição");
+  expect(titles(drawer("Para revisão"))).toEqual(["pesquise passagens", "resuma os e-mails", "organize a semana"]);
+  expect(screen.queryByRole("region", { name: "Para depois" })).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("3 para revisão");
+});
+
 test("o que ainda anda fica na faixa Em andamento, que se oculta, e nao entra nas gavetas", async () => {
   install([...seeded(), agentRunFixture({ id: "r4", prompt: "em curso", status: "running", createdAt: "2026-12-11T12:00:00.000Z" })]);
   render(<AgentRunsScreen userId="user-1" />);
