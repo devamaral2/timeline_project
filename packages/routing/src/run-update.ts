@@ -3,7 +3,7 @@ import type { RoutingDecision } from "./route";
 
 export type RoutingDecisionPayload = AgentRunUpdateData<"routing.decision">;
 
-/** Uma atualizacao pronta para o log da execucao: `store.events.append(runId, [update])`. */
+/** Uma atualizacao pronta para o log da execucao: o worker a acrescenta ao log da execucao do `AgentsStore`, com o `type` e o `payload`. */
 export interface RoutingRunUpdate {
   type: "routing.decision";
   payload: RoutingDecisionPayload;
