@@ -171,6 +171,40 @@ describe("so grava no que foi pedido", () => {
     expect(await updatesOf(accepted.run.id, "entity.touched")).toHaveLength(1);
     expect(await updatesOf(accepted.run.id, "usage")).toHaveLength(1);
   });
+
+  test("a queda depois da escrita e antes de registrar o artefato tocado: a retomada o registra uma vez, sem chamar o modelo", async () => {
+    const food = await pendingFood();
+    faux.faux.setResponses([reply()]);
+    const accepted = await accept(food);
+    let failing = true;
+    const flakyLog = new Proxy(store.log, {
+      get(target, property) {
+        const value = Reflect.get(target, property, target) as unknown;
+        if (property === "append") {
+          return async (runId: string, entries: { type: string }[], fence?: unknown) => {
+            if (failing && entries.some((entry) => entry.type === "entity.touched")) {
+              failing = false;
+              throw new Error("o agents.db caiu");
+            }
+            return (value as (...args: unknown[]) => Promise<unknown>).call(target, runId, entries, fence);
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const flaky = new Proxy(store, { get: (target, property) => (property === "log" ? flakyLog : Reflect.get(target, property, target)) });
+
+    await expect(handler()({ ...context(accepted), store: flaky })).rejects.toThrow("o agents.db caiu");
+    expect((await reload(food)).data.generation?.status).toBe("completed");
+    expect(await updatesOf(accepted.run.id, "entity.touched")).toHaveLength(0);
+
+    faux.faux.setResponses([]);
+    const again = await handler()(context(accepted));
+
+    expect(again).toEqual({ outcome: "completed", artifactId: food.id });
+    expect(await updatesOf(accepted.run.id, "entity.touched")).toHaveLength(1);
+    expect(await updatesOf(accepted.run.id, "usage")).toHaveLength(1);
+  });
 });
 
 describe("falhas", () => {

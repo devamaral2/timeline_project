@@ -88,18 +88,27 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     const request = parsed.data as { artifactId: string; expectedRevision: number; name: string; description: string };
     const payload: FoodGenerationPayload = { ...request, userId: run.userId };
     const done = (outcome: FinalOutcome): FoodGenerationResult => ({ outcome, artifactId: payload.artifactId });
+    // O alimento tocado fica ligado a execucao; repetir a chamada (a retomada) nao acrescenta outra atualizacao.
+    const recordTouched = () =>
+      storeRunUpdates({ store, runId: run.id, fence }).recordTouched({
+        runId: run.id,
+        toolCallId: "food-generation",
+        entities: [{ kind: "artifact", id: payload.artifactId, artifactType: "food", operation: "update", linkedTo: [] }],
+      });
 
     const artifact = await foods.findById(payload.artifactId);
     const data = artifact?.data as FoodData | undefined;
     if (!artifact || artifact.userId !== payload.userId || artifact.type !== "food") return done("skipped");
 
-    // A repeticao depois de a escrita ter acontecido (o retry, o worker que retoma): o alimento ja e o resultado desta execucao.
+    // A repeticao depois de a escrita ter acontecido (o retry, o worker que retoma): o alimento ja e o resultado desta execucao,
+    // e a queda pode ter vindo antes de a execucao registrar o que tocou.
     if (
       artifact.revision === payload.expectedRevision + 1 &&
       data?.generation?.status === "completed" &&
       data.description === payload.description &&
       artifact.name === payload.name
     ) {
+      await recordTouched();
       return done("completed");
     }
     if (artifact.revision !== payload.expectedRevision || data?.generation?.status !== "pending" || data.description !== payload.description || artifact.name !== payload.name) {
@@ -143,11 +152,7 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
 
       const applied = await finish(payload, generated, "completed", artifactModelOf(estimate.modelProvider, estimate.modelName));
       if (!applied) return done("skipped");
-      await storeRunUpdates({ store, runId: run.id, fence }).recordTouched({
-        runId: run.id,
-        toolCallId: "food-generation",
-        entities: [{ kind: "artifact", id: payload.artifactId, artifactType: "food", operation: "update", linkedTo: [] }],
-      });
+      await recordTouched();
       return done("completed");
     } catch (error) {
       // So na falha definitiva; o erro original sobe sempre, e a gravacao que falhar aqui nao o esconde.

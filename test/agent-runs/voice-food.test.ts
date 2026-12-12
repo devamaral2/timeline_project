@@ -2,10 +2,13 @@ import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { Artifact } from "@repo/domain";
-import { openUpToDateAppDatabase, SqliteArtifactRepository } from "@repo/domain/persistence";
+import { openUpToDateAppDatabase, SqliteArtifactRepository, SqliteCreatedByRunQuery } from "@repo/domain/persistence";
 import { pendingFoodData } from "@repo/domain/testing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { AgentsStoreRequestSource } from "../../apps/api/src/api-core/requests/compat/agents-store-request-source";
+import type { RequestAppData } from "../../apps/api/src/api-core/requests/compat/ports";
+import { RequestReadModel } from "../../apps/api/src/api-core/requests/compat/request-read-model";
 import { AGENT_MODEL } from "../e2e/model-mocks.mjs";
 import { agentWriteKey } from "../../apps/worker/src/agents/domain-capability/domain-capability";
 import { type ApiWorkerSeam, type DetailDto, type RunDto, startApiWorkerSeam, startHttpModelMock, until } from "../integration/api-worker-seam";
@@ -79,6 +82,35 @@ describe("voz", () => {
     expect(types).toContain("usage");
     expect(types.at(-1)).toBe("run.finished");
     expect(await updatesOfType(user, run.id, "entity.touched")).toEqual([{ kind: "task", id: row?.id, operation: "create", linkedTo: [] }]);
+  });
+
+  test("a tarefa criada aparece em entities do pedido, lido pelo modelo de leitura de /api/requests (S19) com o nome de hoje", async () => {
+    const user = "voice-user-req";
+    const run = await accept(user, "voice", { transcript: "voz-http-tarefa 3" });
+    await seam.startWorker({ http: true });
+    await seam.finished(user, run.id);
+
+    // A rota GET /api/requests/:id ainda le so o armazenamento antigo (S22a a liga); o modelo de leitura e o que ela vai chamar.
+    const created = new SqliteCreatedByRunQuery(appDatabase);
+    const app: RequestAppData = {
+      project: async () => ({ id: "personal", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null }),
+      createdByRun: async (userId, runId) => ({ tasks: await created.taskIdsOf(userId, runId), artifacts: await created.artifactIdsOf(userId, runId) }),
+      describe: async (userId, refs) => {
+        const names = new Map<string, { name: string }>();
+        for (const ref of refs) {
+          const table = ref.kind === "task" ? "tasks" : "artifacts";
+          const [row] = (await query<{ name: string }>(`SELECT name FROM ${table} WHERE id = $1 AND user_id = $2`, [ref.id, userId])).rows;
+          if (row) names.set(`${ref.kind}:${ref.id}`, { name: row.name });
+        }
+        return names;
+      },
+    };
+    const lookup = await new RequestReadModel(new AgentsStoreRequestSource(agents), app).get(user, run.id);
+
+    if (!lookup.found) throw new Error("a fala devia existir como pedido");
+    const [row] = await taskRows(run.id);
+    expect(lookup.request).toMatchObject({ route: "voice", status: "completed", text: "voz-http-tarefa 3" });
+    expect(lookup.request.entities).toEqual([{ kind: "task", id: row?.id, name: "Estudar pelo mock", operation: "create", linkedTo: [] }]);
   });
 
   test("a janela dita parte do instante em que a execucao foi aceita (resolvida no fuso de Sao Paulo)", async () => {
