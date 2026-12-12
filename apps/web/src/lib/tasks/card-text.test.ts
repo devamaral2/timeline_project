@@ -1,5 +1,6 @@
 import type { TaskCardDto } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
+import { agentCardFixture } from "@/test/agent-card-fixture";
 import { projectFixture } from "@/test/project-fixture";
 import {
   cardDurationLabel,
@@ -87,9 +88,7 @@ describe("cardWhenLabel", () => {
 
   it("ocorrencia de serie mostra a regra no lugar do horario quando a lista pede", () => {
     const occurrence = card({
-      actor: "agent",
-      kind: "cron",
-      status: "queued",
+      status: "todo",
       startedAt: "2026-11-14T18:00:00-03:00",
       recurrence: {
         id: "rec-1",
@@ -148,25 +147,18 @@ describe("cardWhenLabel", () => {
   });
 
   it("tarefa de agente em execucao mostra o tempo decorrido desde o inicio", () => {
-    const running = card({ actor: "agent", kind: "request", status: "running", startedAt: "2026-11-14T09:48:00-03:00" });
+    const running = agentCardFixture({ id: "a", status: "running", startedAt: "2026-11-14T09:48:00-03:00" });
     expect(cardWhenLabel(running, NOW)).toBe("há 12 min");
   });
 
   it("tarefa de agente na fila mostra 'na fila' com o tempo decorrido", () => {
-    const queued = card({ actor: "agent", kind: "review_request", status: "queued", startedAt: "2026-11-14T09:57:00-03:00" });
+    const queued = agentCardFixture({ id: "a", status: "queued", startedAt: "2026-11-14T09:57:00-03:00" });
     expect(cardWhenLabel(queued, NOW)).toBe("na fila · há 3 min");
   });
 
   it("tarefa de agente aguardando mostra 'aguarda sua resposta'", () => {
-    const waiting = card({ actor: "agent", kind: "build_request", status: "waiting", startedAt: "2026-11-14T09:12:00-03:00" });
+    const waiting = agentCardFixture({ id: "a", status: "waiting", startedAt: "2026-11-14T09:12:00-03:00" });
     expect(cardWhenLabel(waiting, NOW)).toBe("aguarda sua resposta");
-  });
-
-  it("vídeo esperando o serviço local mostra 'aguarda a transcrição'", () => {
-    const video = card({
-      actor: "agent", kind: "save_content_with_transcription", status: "awaiting_transcription", startedAt: "2026-11-14T09:12:00-03:00",
-    });
-    expect(cardWhenLabel(video, NOW)).toBe("aguarda a transcrição");
   });
 });
 

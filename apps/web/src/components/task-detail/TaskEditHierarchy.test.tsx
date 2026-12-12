@@ -39,12 +39,11 @@ function other(id: string, name: string, overrides: Partial<TaskDto> = {}): Task
   return taskFixture({ id, name, status: "todo", startedAt: "2026-11-14T20:00:00-03:00", revision: 1, ...overrides });
 }
 
-/** Uma tarefa de agente: a hierarquia liga pessoa e agente nas duas pontas. */
+/** Uma tarefa já feita, para a hierarquia ligar a uma tarefa de status diferente. */
 const AGENT = taskFixture({
   id: "ag-1",
-  actor: "agent",
-  kind: "request",
-  status: "completed",
+  kind: "common",
+  status: "done",
   name: "Monitorar a aplicação",
   startedAt: "2026-11-14T08:00:00-03:00",
 });
@@ -193,7 +192,7 @@ describe("tarefa principal e subtarefas na edição", () => {
     expect(screen.queryByRole("button", { name: "Escolher “Treino de peito”" })).not.toBeInTheDocument();
   });
 
-  it("a busca acha também tarefa de agente, sem filtrar por ator", async () => {
+  it("a busca acha a tarefa já feita, sem filtrar por status", async () => {
     install();
     renderRoute();
     await loaded();
@@ -202,7 +201,7 @@ describe("tarefa principal e subtarefas na edição", () => {
 
     expect(await screen.findByRole("button", { name: "Escolher “Monitorar a aplicação”" })).toBeInTheDocument();
     const lookup = api.calls.find((call) => call.pathname === "/api/tasks/tracked");
-    expect(lookup?.query).not.toHaveProperty("actor");
+    expect(lookup?.query).not.toHaveProperty("status");
   });
 
   it("escolher a principal e Salvar grava parentTaskId no mesmo PATCH do título, sem revisar a principal", async () => {
@@ -268,7 +267,7 @@ describe("tarefa principal e subtarefas na edição", () => {
     expect(formerParent.revision).toBe(1);
   });
 
-  it("uma tarefa de agente pode ser a principal", async () => {
+  it("uma tarefa já feita pode ser a principal", async () => {
     install();
     renderRoute();
     await loaded();
@@ -276,7 +275,7 @@ describe("tarefa principal e subtarefas na edição", () => {
     search(PARENT_SEARCH, "Monitorar");
     await choose("Monitorar a aplicação");
     expect(within(parentSection()).getByText("Monitorar a aplicação")).toBeInTheDocument();
-    expect(within(parentSection()).getByRole("img", { name: "Agente, concluído" })).toBeInTheDocument();
+    expect(within(parentSection()).getByRole("img", { name: "Feito" })).toBeInTheDocument();
     save();
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith(DETAIL_PATH));

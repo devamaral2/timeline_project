@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { facetViews, filterByFacets } from "@/lib/filters/facets";
+import { agentCardFixture } from "@/test/agent-card-fixture";
 import { taskFixture } from "@/test/fake-api/tasks";
 import { projectFixture } from "@/test/project-fixture";
 import { taskFacetDefs, taskStatusFacetValue } from "./task-facets";
@@ -13,8 +14,8 @@ const cards = [
   taskFixture({ id: "treino", name: "Treino", kind: "training", status: "doing", tags: ["saude"], startedAt: "2026-09-14T07:00:00-03:00", recurrence: { id: "r1", occurrenceOn: "2026-09-14", detached: false, rule: { frequency: "daily", interval: 1, timeOfDay: "07:00", timeZone: "America/Sao_Paulo", startsOn: "2026-09-01" } } }),
   taskFixture({ id: "fotos", name: "Organizar fotos", status: "toDefine", priority: "low" }),
   taskFixture({ id: "antiga", name: "Assinatura", status: "cancel", startedAt: "2026-08-01T09:00:00-03:00" }),
-  taskFixture({ id: "resumo", name: "Resumo", actor: "agent", kind: "request", status: "cancelled", artifactTypes: ["text"], startedAt: "2026-09-19T23:30:00-03:00" }),
-  taskFixture({ id: "voo", name: "Pesquisar voos", actor: "agent", kind: "search_request", status: "completed", project: HOME, startedAt: "2026-09-20T00:30:00-03:00" }),
+  agentCardFixture({ id: "resumo", name: "Resumo", kind: "chat", status: "cancelled", artifactTypes: ["text"], startedAt: "2026-09-19T23:30:00-03:00" }),
+  agentCardFixture({ id: "voo", name: "Pesquisar voos", kind: "cron", status: "completed", project: HOME, startedAt: "2026-09-20T00:30:00-03:00" }),
 ];
 
 const defs = taskFacetDefs(cards, NOW);
@@ -36,7 +37,7 @@ test("o status vale pelo nome: pessoa e agente dividem a ficha quando o nome é 
 });
 
 test("o tipo tem nome, na ordem dos tipos, e o que o app não conhece aparece com o código", () => {
-  expect(labels("kind")).toEqual(["Padrão", "Treino", "Pedido", "Pesquisa"]);
+  expect(labels("kind")).toEqual(["Padrão", "Treino", "Conversa", "Agendada"]);
   expect(defs.find((def) => def.id === "kind")?.labelOf("tipo_novo")).toBe("tipo_novo");
 });
 

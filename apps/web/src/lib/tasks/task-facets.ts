@@ -71,14 +71,11 @@ function whenValues(card: ListCard, now: Date): string[] {
 const WHEN_NAMES: Record<string, string> = { today: "Hoje", overdue: "Atrasadas", week: "Esta semana", none: "Sem dia" };
 const OTHER_NAMES: Record<string, string> = { artifact: "Com artefato", recurring: "Recorrente" };
 
-/** Os tipos que a agenda não mostra enquanto "Tipo" não tem escolha: a conversa com a IA. A ficha "Conversa" os traz. */
-export const AGENDA_HIDDEN_KINDS: readonly (TaskKind | AgentKind)[] = ["chat"];
-
 /**
  * As facetas dos cartões dados, na ordem da gaveta, as mesmas na lista de tarefas e na agenda. Sem o `now` (o relógio
- * ainda não montou) não há "Quando". `hiddenKinds` são os tipos escondidos por padrão, que a agenda passa.
+ * ainda não montou) não há "Quando".
  */
-export function taskFacetDefs(cards: readonly ListCard[], now?: Date, hiddenKinds?: readonly (TaskKind | AgentKind)[]): FacetDef<ListCard>[] {
+export function taskFacetDefs(cards: readonly ListCard[], now?: Date): FacetDef<ListCard>[] {
   const projectNames = new Map<string, string>();
   for (const card of cards) projectNames.set(card.project.id, card.project.name);
 
@@ -90,7 +87,6 @@ export function taskFacetDefs(cards: readonly ListCard[], now?: Date, hiddenKind
       valuesOf: (card) => [card.kind],
       labelOf: (value) => KIND_NAMES[value as TaskKind | AgentKind] ?? value,
       order: Object.keys(KIND_NAMES),
-      ...(hiddenKinds ? { hiddenByDefault: hiddenKinds } : {}),
     },
     { id: "project", label: "Projeto", valuesOf: (card) => [card.project.id], labelOf: (value) => projectNames.get(value) ?? value },
     { id: "tag", label: "Tag", valuesOf: (card) => card.tags, labelOf: (value) => `#${value}` },

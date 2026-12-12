@@ -9,14 +9,13 @@ test("só a conversa em andamento entra, da mais recente para a mais antiga: a t
   const runs = executionRunsOf([
     request({ id: "rodando", status: "running", createdAt: "2026-09-14T09:00:00-03:00" }),
     request({ id: "fila", status: "queued", createdAt: "2026-09-14T09:01:00-03:00" }),
-    request({ id: "preparando", status: "preparing", createdAt: "2026-09-14T09:02:00-03:00" }),
     request({ id: "pronta", status: "completed", createdAt: "2026-09-14T09:03:00-03:00" }),
     request({ id: "falhou", status: "failed", createdAt: "2026-09-14T09:04:00-03:00" }),
     request({ id: "espera", status: "waiting", createdAt: "2026-09-14T09:05:00-03:00" }),
     request({ id: "avulso", kind: "request", status: "running", createdAt: "2026-09-14T09:06:00-03:00" }),
     request({ id: "agendada", kind: "cron_run", status: "running", createdAt: "2026-09-14T09:07:00-03:00" }),
   ]);
-  expect(runs.map((run) => run.id)).toEqual(["preparando", "fila", "rodando"]);
+  expect(runs.map((run) => run.id)).toEqual(["fila", "rodando"]);
 });
 
 test("a linha leva o título, o status, o projeto e o início do pedido", () => {

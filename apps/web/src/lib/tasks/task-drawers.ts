@@ -58,8 +58,7 @@ export function drawerOf(card: ListCard): DrawerKey | null {
     const { status } = card;
     // `preparing` é a agendada que ainda não rodou: nada dela está em andamento nem terminou.
     if (card.kind === "cron") return status !== "preparing" && isFinalRequestStatus(status) ? "ended" : "continuous";
-    if (status === "preparing") return "now";
-    if (isInProgressRequestStatus(status)) return "execution";
+    if (status === "preparing" || isInProgressRequestStatus(status)) return "execution";
     if (isOpenRequestStatus(status)) return "now";
     return card.situation ? SITUATION_DRAWER[card.situation] : "ended";
   }

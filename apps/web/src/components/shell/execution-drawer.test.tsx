@@ -68,8 +68,8 @@ function run(id: string, name: string, minute: number, overrides: Partial<Reques
 const FIVE: RequestDto[] = [
   run("r1", "Primeira execução", 10),
   run("r2", "Segunda execução", 20, { status: "queued" }),
-  run("r3", "Terceira execução", 30, { status: "starting", project: TP }),
-  run("r4", "Quarta execução", 40, { status: "preparing" }),
+  run("r3", "Terceira execução", 30, { status: "queued", project: TP }),
+  run("r4", "Quarta execução", 40, { status: "running" }),
   run("r5", "Quinta execução", 50),
 ];
 
@@ -193,15 +193,15 @@ test("com cinco execuções mostra o cabeçalho com a contagem, três linhas e +
 
 test("a linha traz a marca do projeto com o nome dele, o título e o nome e o ícone do status; tocar abre a conversa", async () => {
   chooseThreeRows();
-  serve([run("r3", "Terceira execução", 30, { status: "starting", project: TP })]);
+  serve([run("r3", "Terceira execução", 30, { status: "queued", project: TP })]);
   mount();
   const region = await drawerReady();
 
   const link = within(region).getByRole("link", { name: /Terceira execução/ });
   expect(link).toHaveAttribute("href", "/user-1/conversas/r3");
   expect(within(link).getByRole("img", { name: "timeline_project" })).toBeInTheDocument();
-  expect(within(link).getByRole("img", { name: "Agente, iniciando" })).toBeInTheDocument();
-  expect(link).toHaveTextContent("Iniciando");
+  expect(within(link).getByRole("img", { name: "Agente, na fila" })).toBeInTheDocument();
+  expect(link).toHaveTextContent("Na fila");
 });
 
 test("tocar no cabeçalho mostra as cinco e tocar de novo volta a três; as linhas escondidas não recebem foco nem são lidas", async () => {

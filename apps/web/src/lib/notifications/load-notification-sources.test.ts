@@ -52,7 +52,7 @@ test("the tracked list is read for the person's tasks only: agent rows never war
 
   await loadNotificationSources(NOW);
 
-  expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).toMatchObject({ actor: "human" });
+  expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).not.toHaveProperty("actor");
 });
 
 test("the long-running task arrives with its deadline, so the notification can count from it", async () => {

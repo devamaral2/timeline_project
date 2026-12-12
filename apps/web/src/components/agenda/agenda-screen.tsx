@@ -23,11 +23,9 @@ import { sectionFacets, usePublishSectionMenu } from "@/lib/navigation/section-m
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { useSessionState } from "@/lib/session/use-session";
 import { plainText } from "@/lib/tasks/agenda-search";
-import { hasOpenAgentTask } from "@/lib/tasks/agent-request-model";
-import { AGENDA_HIDDEN_KINDS, taskFacetDefs } from "@/lib/tasks/task-facets";
+import { taskFacetDefs } from "@/lib/tasks/task-facets";
 import { statusPatch } from "@/lib/tasks/task-read-model";
 import { useNow } from "@/lib/tasks/use-now";
-import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 import { useViewMode } from "@/lib/tasks/view-mode";
 import styles from "./agenda.module.css";
 import { agendaHeading, agendaTasksByDay } from "./agenda-data";
@@ -74,14 +72,9 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
   const [refreshVersion, setRefreshVersion] = useState(0);
   // O modo em uso filtra a agenda pelo executor; trocá-lo relê a janela.
   const viewMode = useViewMode();
-  // Com tarefa de agente em aberto na janela, a agenda se relê sozinha. A releitura é silenciosa: troca os dados
-  // sem voltar ao estado de carregando, para a tela não piscar nem perder a rolagem.
+  // A releitura silenciosa (a de quem puxa a tela) troca os dados sem voltar ao estado de carregando, para a tela não
+  // piscar nem perder a rolagem.
   const silentReload = useRef(false);
-  const agentOpen = hasOpenAgentTask(Object.values(tasksByDay).flat().flatMap((task) => (task.card ? [task.card] : [])));
-  useOpenAgentRefresh(Boolean(userId && user && ready && agentOpen), () => {
-    silentReload.current = true;
-    setRefreshVersion((version) => version + 1);
-  });
   // Quem puxou a tela para recarregar espera aqui o fim da leitura que pediu.
   const pullDone = useRef<(() => void) | null>(null);
   const [selectedTask, setSelectedTask] = useState<SelectedTask | null>(null);
@@ -185,7 +178,7 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
         const from = zonedDayStart(rangeStart).toISOString();
         const to = zonedDayEnd(rangeEnd).toISOString();
         // O trabalho de agente não é tarefa e não está na agenda: no modo dos agentes ela fica vazia.
-        const loaded = viewMode.actor === "agent" ? [] : await listAgenda({ from, to });
+        const loaded = viewMode.actor === "agent" ? await Promise.resolve<TaskCardDto[]>([]) : await listAgenda({ from, to });
 
         if (cancelled) return;
         // Uma tarefa que veio da noite anterior tambem tem chave fora da janela; esse dia
@@ -372,8 +365,8 @@ export function AgendaScreen({ userId, todayKey = EXAMPLE_TODAY }: { userId?: st
     for (const tasks of Object.values(tasksByDay)) for (const task of tasks) if (task.card) cards.set(task.card.id, task.card);
     return [...cards.values()];
   }, [tasksByDay]);
-  // As mesmas fileiras da lista de tarefas; a conversa com a IA só entra na agenda com a ficha dela marcada.
-  const facetDefs = useMemo(() => taskFacetDefs(loadedCards, realNow ?? undefined, AGENDA_HIDDEN_KINDS), [loadedCards, realNow]);
+  // As mesmas fileiras da lista de tarefas.
+  const facetDefs = useMemo(() => taskFacetDefs(loadedCards, realNow ?? undefined), [loadedCards, realNow]);
   const facetsOn = facetSelectionCount(selection) > 0;
 
   // O menu da barra inferior (tocar na aba Agenda já selecionada): as fichas, a busca e, na engrenagem, o que antes

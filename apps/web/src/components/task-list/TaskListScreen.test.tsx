@@ -404,7 +404,7 @@ test("uma ficha estreita a lista na tela, sem ir à consulta, e as outras contin
 
   await waitFor(() => expect(screen.queryByRole("link", { name: /Treino de força/ })).not.toBeInTheDocument());
   expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toBeInTheDocument();
-  expect(lastTrackedQuery(api)).toEqual({ actor: "human" });
+  expect(lastTrackedQuery(api)).toEqual({});
   expect(menu().getByRole("button", { name: "#casa" })).toHaveAttribute("aria-pressed", "true");
   expect(menu().getByRole("button", { name: "#saude" })).toHaveAttribute("aria-pressed", "false");
   // Com ficha escolhida, o título diz quantas tarefas passaram, e de quantas.
@@ -482,11 +482,11 @@ test("Limpar tira as fichas, a busca e a escolha de quem, e volta à lista intei
   fireEvent.click(await menu().findByRole("button", { name: "Sem dia" }));
   // As duas fichas de quem vêm marcadas: desmarcar "Agentes" deixa só as suas tarefas.
   fireEvent.click(menu().getByRole("button", { name: "Agentes" }));
-  await waitFor(() => expect(lastTrackedQuery(api)).toMatchObject({ actor: "human", q: "viagem" }));
+  await waitFor(() => expect(lastTrackedQuery(api)).toEqual({ q: "viagem" }));
 
   fireEvent.click(menu().getByRole("button", { name: "Limpar filtros" }));
 
-  await waitFor(() => expect(lastTrackedQuery(api)).toEqual({ actor: "human" }));
+  await waitFor(() => expect(lastTrackedQuery(api)).toEqual({}));
   expect(menu().getByRole("button", { name: "Você" })).toHaveAttribute("aria-pressed", "true");
   expect(menu().getByRole("button", { name: "Agentes" })).toHaveAttribute("aria-pressed", "true");
   expect(menu().getByRole("searchbox", { name: "Buscar nas tarefas" })).toHaveValue("");

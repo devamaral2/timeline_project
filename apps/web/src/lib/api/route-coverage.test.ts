@@ -65,11 +65,6 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
-  // Rotas de tarefa que o web deixou de chamar (S29b): o deploy e a situação do agente vivem em `agent-runs`. Ficam no catálogo
-  // até a S28 (rotas antigas do deploy) e a S33 (situação da tarefa de agente) as apagarem.
-  "GET /api/tasks/{taskId}/deploy",
-  "GET /api/tasks/{taskId}/deploy/steps/{stepId}/log",
-  "PUT /api/tasks/{taskId}/situation",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {

@@ -1,4 +1,5 @@
 import type { TaskKind, TaskPriority } from "@repo/contracts";
+import type { AgentKind } from "@/lib/tasks/agent-card";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TaskKindMark } from "./task-kind-mark";
@@ -30,15 +31,12 @@ describe("TaskStatusGlyph", () => {
   it.each([
     ["preparing", "Agente, preparando"],
     ["queued", "Agente, na fila"],
-    ["starting", "Agente, iniciando"],
     ["running", "Agente, trabalhando"],
     ["waiting", "Agente, esperando"],
-    ["awaiting_transcription", "Agente, esperando transcrição"],
     ["completed", "Agente, concluído"],
     ["interrupted", "Agente, interrompido"],
     ["failed", "Agente, falhou"],
     ["cancelled", "Agente, cancelado"],
-    ["rolled_back", "Agente, revertido"],
   ] as const)("nomeia o status de agente %s como %s", (status, name) => {
     render(<TaskStatusGlyph actor="agent" status={status} />);
 
@@ -79,39 +77,13 @@ describe("TaskSituationGlyph", () => {
 
 describe("TaskKindMark", () => {
   const humanKinds: TaskKind[] = ["common", "meal", "sleep", "training"];
-  const agentKinds: TaskKind[] = [
-    "request",
-    "chat",
-    "save_content",
-    "save_content_with_transcription",
-    "search_request",
-    "build_request",
-    "inquiry_request",
-    "review_request",
-    "cron",
-    "deploy",
-    "step",
-  ];
+  const agentKinds: AgentKind[] = ["chat", "cron"];
 
   it.each([...humanKinds, ...agentKinds])("escreve o código %s em texto ao lado do ícone", (kind) => {
     const { container } = render(<TaskKindMark kind={kind} />);
 
     expect(screen.getByText(kind)).toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("a execução leva o nome dela no lugar do código cron_run", () => {
-    const { container } = render(<TaskKindMark kind="cron_run" />);
-
-    expect(screen.getByText("execução da cron")).toBeInTheDocument();
-    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("o deploy tem desenho e nome próprios na linha sem código", () => {
-    const { container } = render(<TaskKindMark kind="deploy" showCode={false} />);
-
-    expect(screen.getByRole("img", { name: "Deploy" })).toHaveAttribute("data-actor", "agent");
-    expect(container.querySelector("svg path")).not.toBeNull();
   });
 
   it("sem código, o nome do tipo fica só no leitor de tela e o desenho é neutro na tarefa de pessoa", () => {
@@ -123,10 +95,10 @@ describe("TaskKindMark", () => {
     expect(container.querySelector("[style*='--k-hue']")).toBeNull();
   });
 
-  it("na tarefa de agente, o desenho é o mesmo da tarefa de pessoa: sem cor e sem moldura", () => {
-    const { container } = render(<TaskKindMark kind="review_request" showCode={false} />);
+  it("na linha de agente, o desenho é o mesmo da tarefa de pessoa: sem cor e sem moldura", () => {
+    const { container } = render(<TaskKindMark kind="chat" showCode={false} />);
 
-    expect(screen.getByRole("img", { name: "Revisão" })).toHaveAttribute("data-actor", "agent");
+    expect(screen.getByRole("img", { name: "Conversa" })).toHaveAttribute("data-actor", "agent");
     expect(container.querySelector("[data-neutral]")).toBeNull();
     expect(container.querySelector("[style*='--k-hue']")).toBeNull();
   });

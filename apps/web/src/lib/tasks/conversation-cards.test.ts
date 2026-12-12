@@ -6,7 +6,6 @@ import { CONVERSATION_REQUEST_LIMIT, conversationCardOf, withConversations } fro
 import { drawerOf } from "./task-drawers";
 
 const conversation = (overrides: Partial<RequestDto> & { id: string }) => requestFixture({ kind: "chat", status: "completed", title: "Conversa", ...overrides });
-const legacyChat = (overrides: Partial<TaskCardDto> & { id: string }) => taskFixture({ actor: "agent", kind: "chat", status: "completed", situation: "reviewed", ...overrides }) as TaskCardDto;
 
 test("a conversa vira a linha de agente `chat`, com o id, o título, a situação e o projeto do pedido", () => {
   const card = conversationCardOf(conversation({ id: "c1", title: "Plano da semana", situation: "to_review", createdAt: "2026-09-14T09:00:00-03:00" }));
@@ -14,11 +13,9 @@ test("a conversa vira a linha de agente `chat`, com o id, o título, a situaçã
   expect(card.local).toBeUndefined();
 });
 
-test("a conversa local leva a marca `local`; a rota antiga `hermes` não leva marca nenhuma", () => {
+test("a conversa local leva a marca `local`; as outras rotas não levam marca nenhuma", () => {
   expect(conversationCardOf(conversation({ id: "l", route: "local" })).local).toBe(true);
-  const legacy = conversationCardOf(conversation({ id: "h", route: "hermes" }));
-  expect(legacy.local).toBeUndefined();
-  expect(legacy).not.toHaveProperty("hermes");
+  expect(conversationCardOf(conversation({ id: "m", route: "model" })).local).toBeUndefined();
 });
 
 test("a gaveta da conversa vem da situação: Para revisar, Guardada e Revisada", () => {
@@ -32,17 +29,6 @@ test("a conversa só do `agents.db` entra na lista, e o pedido avulso fica de fo
   const { cards, conversationIds } = withConversations([], [conversation({ id: "nova" }), requestFixture({ id: "edicao", kind: "request" })], "");
   expect(cards.map((card) => card.id)).toEqual(["nova"]);
   expect([...conversationIds]).toEqual(["nova"]);
-});
-
-test("a tarefa de agente do app.db não entra, nem o cartão `chat` com o mesmo id de uma conversa: vale a do pedido", () => {
-  const { cards, conversationIds } = withConversations(
-    [legacyChat({ id: "mesma", name: "Nome do cartão" }), legacyChat({ id: "fora-da-janela" }), taskFixture({ id: "pedido", actor: "agent", kind: "request", status: "completed" }) as TaskCardDto],
-    [conversation({ id: "mesma", title: "Título do pedido", situation: "bookmarked" })],
-    "",
-  );
-  expect(cards).toHaveLength(1);
-  expect(cards[0]).toMatchObject({ id: "mesma", name: "Título do pedido", situation: "bookmarked" });
-  expect([...conversationIds]).toEqual(["mesma"]);
 });
 
 test("a tarefa que não é conversa passa intacta", () => {

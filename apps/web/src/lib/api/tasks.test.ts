@@ -55,12 +55,12 @@ describe("agenda", () => {
   });
 
   test("manda a janela e o ator na consulta, e não manda cursor na primeira página", async () => {
-    await listAgenda({ ...window, actor: "human", tag: "saude" });
+    await listAgenda({ ...window, tag: "saude" });
 
     expect(api.calls[0]).toMatchObject({
       method: "GET",
       pathname: "/api/tasks",
-      query: { from: window.from, to: window.to, actor: "human", tag: "saude" },
+      query: { from: window.from, to: window.to, tag: "saude" },
     });
     expect(api.calls[0].query).not.toHaveProperty("cursor");
   });
@@ -98,9 +98,9 @@ describe("lista de tarefas", () => {
   });
 
   test("manda longRunning, tag, q e ator quando a tela os passa", async () => {
-    await listTrackedTasks({ actor: "human", tag: "casa", q: "lixo", longRunning: false });
+    await listTrackedTasks({ tag: "casa", q: "lixo", longRunning: false });
 
-    expect(api.calls[0].query).toEqual({ actor: "human", tag: "casa", q: "lixo", longRunning: "false" });
+    expect(api.calls[0].query).toEqual({ tag: "casa", q: "lixo", longRunning: "false" });
   });
 });
 

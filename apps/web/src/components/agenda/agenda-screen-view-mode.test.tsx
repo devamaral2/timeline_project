@@ -23,7 +23,6 @@ const TODAY = "2026-09-14";
 
 const tasks: TaskDto[] = [
   taskFixture({ id: "ev-1", name: "Revisar proposta", kind: "common", status: "todo", startedAt: "2026-09-14T09:00:00-03:00", estimatedFinishAt: "2026-09-14T10:30:00-03:00" }),
-  taskFixture({ id: "ev-3", name: "Pesquisar voos para novembro", actor: "agent", kind: "request", status: "running", startedAt: "2026-09-14T09:48:00-03:00" }),
 ];
 
 function dayOf(dayKey: string): HTMLElement {
@@ -56,31 +55,29 @@ function lastAgendaQuery(api: ReturnType<typeof serve>): Record<string, string> 
   return last.query;
 }
 
-test("sem escolha guardada, a agenda pede todas as tarefas, sem executor", async () => {
-  const api = serve();
-  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
-
-  await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(2));
-  expect(lastAgendaQuery(api)).not.toHaveProperty("actor");
-});
-
-test("o modo de agentes vai como executor agente e tira as tarefas de pessoa da agenda", async () => {
-  writeViewMode("agent");
+test("sem escolha guardada, a agenda pede todas as tarefas", async () => {
   const api = serve();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
 
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(1));
-  expect(lastAgendaQuery(api)).toMatchObject({ actor: "agent" });
-  expect(screen.queryByRole("link", { name: /Revisar proposta/ })).toBeNull();
-  expect(within(dayOf(TODAY)).getByRole("link", { name: /Pesquisar voos/ })).toBeInTheDocument();
+  expect(lastAgendaQuery(api)).not.toHaveProperty("actor");
 });
 
-test("o modo de pessoa vai como executor humano", async () => {
+test("o modo de agentes deixa a agenda vazia e nem a lê: o trabalho de agente não é tarefa", async () => {
+  writeViewMode("agent");
+  const api = serve();
+  render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
+
+  await waitFor(() => expect(screen.queryByText("Carregando sua agenda…")).toBeNull());
+  expect(api.calls.filter((call) => call.pathname === "/api/tasks")).toHaveLength(0);
+  expect(screen.queryByRole("link", { name: /Revisar proposta/ })).toBeNull();
+});
+
+test("o modo de pessoa lê a agenda sem filtro de executor", async () => {
   writeViewMode("human");
   const api = serve();
   render(<AgendaScreen userId="user-1" todayKey={TODAY} />);
 
   await waitFor(() => expect(within(dayOf(TODAY)).getAllByRole("link")).toHaveLength(1));
-  expect(lastAgendaQuery(api)).toMatchObject({ actor: "human" });
-  expect(screen.queryByRole("link", { name: /Pesquisar voos/ })).toBeNull();
+  expect(lastAgendaQuery(api)).not.toHaveProperty("actor");
 });

@@ -65,14 +65,9 @@ test("a conversa que só existe no agents.db aparece na gaveta da situação e a
   expect(screen.queryAllByRole("link").filter((link) => link.getAttribute("href")?.includes("/tarefas/"))).toEqual([]);
 });
 
-test("a tarefa de agente que sobrou no app.db (inclusive o cartão `chat` antigo) não vira linha: só a conversa do pedido e as tarefas de pessoa", async () => {
+test("a lista junta a conversa do pedido e as tarefas de pessoa, e lê as acompanhadas sem filtro de executor", async () => {
   const api = serve({
-    tasks: [
-      taskFixture({ id: "mesma", name: "Nome do cartão", actor: "agent", kind: "chat", status: "completed", situation: "reviewed" }),
-      taskFixture({ id: "antiga", name: "Conversa antiga", actor: "agent", kind: "chat", status: "completed", situation: "to_review" }),
-      taskFixture({ id: "pedido-velho", name: "Pedido velho", actor: "agent", kind: "request", status: "completed", situation: "to_review" }),
-      taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo" }),
-    ],
+    tasks: [taskFixture({ id: "luz", name: "Pagar conta de luz", status: "todo" })],
     requests: [conversation({ id: "mesma", title: "Título do pedido", situation: "to_review" })],
   });
   render(<TaskListScreen userId="user-1" />);
@@ -81,7 +76,7 @@ test("a tarefa de agente que sobrou no app.db (inclusive o cartão `chat` antigo
   expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toHaveAttribute("href", "/user-1/tarefas/luz");
   // As duas linhas, mais o atalho "Tarefas agendadas" do cabeçalho.
   expect(screen.getAllByRole("link").filter((link) => link.closest("li"))).toHaveLength(2);
-  expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).toMatchObject({ actor: "human" });
+  expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).not.toHaveProperty("actor");
 });
 
 test("a conversa local leva a marca de local", async () => {

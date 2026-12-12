@@ -1,10 +1,9 @@
-import type { Schedule, TaskDto } from "@repo/contracts";
+import type { Schedule, ScheduledTaskDto } from "@repo/contracts";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { projectsArea } from "@/test/fake-api/projects";
-import { scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
-import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 import { projectFixture } from "@/test/project-fixture";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
@@ -23,18 +22,15 @@ const WEEKDAYS_AT_SEVEN: Schedule = {
   weekdays: 0b0111110, monthDay: 1, expression: "0 7 * * 1-5", timeZone: "America/Sao_Paulo",
 };
 
-const parent: TaskDto = taskFixture({
-  id: "agendada-1", actor: "agent", kind: "cron", status: "queued", name: "Resumo da manhã",
-  description: "Resuma o que está marcado para hoje.", schedule: WEEKDAYS_AT_SEVEN, subtaskIds: ["execucao-1"],
-});
-const execution: TaskDto = taskFixture({
-  id: "execucao-1", actor: "agent", kind: "cron_run", status: "completed", name: "Resumo da manhã", parentTaskId: parent.id,
-  startedAt: "2026-12-04T10:00:00.000Z", finishedAt: "2026-12-04T10:00:40.000Z",
+const parent: ScheduledTaskDto = scheduledFixture({
+  id: "agendada-1", status: "queued", name: "Resumo da manhã",
+  description: "Resuma o que está marcado para hoje.", schedule: WEEKDAYS_AT_SEVEN,
+  runs: [{ id: "execucao-1", status: "completed", attempt: 1, startedAt: "2026-12-04T10:00:00.000Z", finishedAt: "2026-12-04T10:00:40.000Z" }],
 });
 
 let api: FakeApi;
-function install(tasks: TaskDto[] = [parent, execution]) {
-  api = createFakeApi({ areas: [tasksArea, scheduledTasksArea, projectsArea], seed: { tasks, projects: [projectFixture("p-casa", "Casa")] } });
+function install(scheduled: ScheduledTaskDto[] = [parent]) {
+  api = createFakeApi({ areas: [scheduledTasksArea, projectsArea], seed: { scheduled, projects: [projectFixture("p-casa", "Casa")] } });
   net.authedFetch.mockImplementation(api.authedFetch);
 }
 

@@ -17,7 +17,7 @@ const { default: TaskPage } = await import("./page");
 
 const OPEN = "Preparar a viagem";
 
-/** A tarefa aberta: uma tarefa de pessoa, subtarefa do alerta de um agente e com uma subtarefa de pessoa e uma de agente. */
+/** A tarefa aberta: uma tarefa de pessoa, subtarefa de outra e com duas subtarefas. */
 function opened(overrides: Partial<TaskDto> = {}): TaskDto {
   return taskFixture({
     id: "ev-1",
@@ -31,12 +31,11 @@ function opened(overrides: Partial<TaskDto> = {}): TaskDto {
   });
 }
 
-/** A tarefa principal: a tarefa de agente que monitora a aplicação. */
+/** A tarefa principal: a que monitora a aplicação. */
 const PARENT = taskFixture({
   id: "parent-1",
-  actor: "agent",
-  kind: "request",
-  status: "completed",
+  kind: "common",
+  status: "done",
   name: "Monitorar a aplicação",
   startedAt: "2026-11-14T08:00:00-03:00",
   subtaskIds: ["ev-1"],
@@ -44,7 +43,7 @@ const PARENT = taskFixture({
 
 const SUBTASKS = [
   taskFixture({ id: "sub-1", name: "Arrumar a mala", kind: "common", status: "todo", startedAt: "2026-11-15T07:00:00-03:00", parentTaskId: "ev-1" }),
-  taskFixture({ id: "sub-2", actor: "agent", kind: "request", status: "queued", name: "Aplicar o conserto", startedAt: "2026-11-14T09:50:00-03:00", parentTaskId: "ev-1" }),
+  taskFixture({ id: "sub-2", kind: "training", status: "inHold", name: "Aplicar o conserto", startedAt: "2026-11-14T09:50:00-03:00", parentTaskId: "ev-1" }),
 ];
 
 let api: FakeApi;
@@ -82,7 +81,7 @@ test("“Tarefa principal” mostra a única principal e “Subtarefas”, cada 
   const parentList = within(parent).getByRole("list", { name: "Tarefa principal" });
   expect(within(parentList).getAllByRole("listitem")).toHaveLength(1);
   expect(within(parentList).getByRole("link", { name: /Monitorar a aplicação/ })).toHaveAttribute("href", "/user-1/tarefas/parent-1");
-  expect(within(parentList).getByText("request")).toBeInTheDocument();
+  expect(within(parentList).getByText("common")).toBeInTheDocument();
 
   const subtasks = screen.getByRole("region", { name: "Subtarefas" });
   const list = within(subtasks).getByRole("list", { name: "Subtarefas" });
@@ -92,18 +91,17 @@ test("“Tarefa principal” mostra a única principal e “Subtarefas”, cada 
   expect(within(list).getByText("Amanhã, 07:00")).toBeInTheDocument();
 });
 
-test("as duas pontas podem ser tarefa de agente, e o glifo mostra o status delas", async () => {
+test("o glifo das duas pontas mostra o status delas", async () => {
   install([opened(), PARENT, ...SUBTASKS]);
   renderPage();
   await loaded();
 
   const parent = await screen.findByRole("region", { name: "Tarefa principal" });
-  expect(within(parent).getByRole("img", { name: "Agente, concluído" })).toBeInTheDocument();
+  expect(within(parent).getByRole("img", { name: "Feito" })).toBeInTheDocument();
 
   const subtasks = screen.getByRole("region", { name: "Subtarefas" });
   expect(within(subtasks).getByRole("link", { name: /Aplicar o conserto/ })).toHaveAttribute("href", "/user-1/tarefas/sub-2");
-  expect(within(subtasks).getByRole("img", { name: "Agente, na fila" })).toBeInTheDocument();
-  expect(within(subtasks).getByText("na fila · há 10 min")).toBeInTheDocument();
+  expect(within(subtasks).getByRole("img", { name: "Em espera" })).toBeInTheDocument();
 });
 
 test("a hierarquia é informativa: não há “Espera por”, nem fração de progresso, nem botão, nem escrita", async () => {

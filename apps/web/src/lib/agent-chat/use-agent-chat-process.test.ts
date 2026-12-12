@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { AgentTaskStatus, RequestDto } from "@repo/contracts";
+import type { RequestDto, RequestStatus } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
@@ -45,7 +45,7 @@ async function ask(chat: Chat, text: string): Promise<string> {
   return chat.current.pending?.requestId as string;
 }
 
-const step = (id: string, label: string, status: AgentTaskStatus) => ({ id, agent: "task-create", label, status });
+const step = (id: string, label: string, status: RequestStatus) => ({ id, agent: "task-create", label, status });
 
 test("a caixa de processo acompanha os passos ate o fim e a agenda atualiza uma vez", async () => {
   const { result, onEntitiesChanged } = setup();

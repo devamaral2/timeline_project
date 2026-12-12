@@ -553,26 +553,22 @@ test("a cápsula do cabeçalho segue o tipo do artefato: Refeição para um alim
   expect(within(heading.parentElement as HTMLElement).getByRole("img", { name: "Refeição" })).toBeInTheDocument();
 });
 
-test("a tarefa de agente vinculada mostra o ícone do tipo em contorno da marca; a de pessoa segue neutra", async () => {
+test("a tarefa vinculada mostra o ícone do tipo, neutro", async () => {
   install({
     tasks: [
-      taskFixture({ id: "ev-1", name: "Conversa sobre o plano", actor: "agent", kind: "chat", status: "running" }),
       taskFixture({ id: "ev-2", name: "Almoço", kind: "meal" }),
     ],
     artifacts: [
       artifactFixture({
         id: "art-1",
         name: "Plano",
-        links: [{ taskId: "ev-1", relation: "creates" }, { taskId: "ev-2", relation: "uses" }],
+        links: [{ taskId: "ev-2", relation: "uses" }],
       }),
     ],
   });
   renderArtifact("art-1");
 
   const tarefas = await screen.findByRole("region", { name: "Tarefas" });
-  const agente = within(within(tarefas).getByRole("link", { name: /Conversa sobre o plano/ })).getByRole("img", { name: "Conversa" });
-  expect(agente).toHaveAttribute("data-tone", "brand");
-  expect(agente).toHaveAttribute("data-actor", "agent");
   const pessoa = within(within(tarefas).getByRole("link", { name: /Almoço/ })).getByRole("img", { name: "Refeição" });
   expect(pessoa).not.toHaveAttribute("data-tone");
 });

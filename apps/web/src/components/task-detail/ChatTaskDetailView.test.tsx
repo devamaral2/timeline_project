@@ -95,16 +95,6 @@ test("a previa abre o chat com a conversa desta tarefa carregada", async () => {
   expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1" } });
 });
 
-test("a conversa antiga de rota hermes abre no chat como qualquer outra, sem modo", async () => {
-  const opened = vi.fn();
-  window.addEventListener(hubOpenEvent, opened);
-  seed({ route: "hermes" });
-  view();
-  fireEvent.click(await screen.findByRole("button", { name: "Continuar a conversa de onde parou" }));
-  window.removeEventListener(hubOpenEvent, opened);
-  expect(openedDetail(opened)).toEqual({ conversation: { id: "chat-1" } });
-});
-
 test("o turno rodando: sem controle de situacao, com o passo em curso e 'agora' na previa", async () => {
   seed({
     status: "running", situation: undefined, progress: "Editando a tarefa de quinta",
@@ -189,8 +179,8 @@ test("a conversa com varios modelos lista cada um uma vez, na ordem em que apare
       turn({ id: "t5", route: "model", answeredBy: { provider: "openai", model: "gpt-6.2-sol" } }),
       // Sem o nome do modelo nao ha o que listar: o provedor nao e um modelo.
       turn({ id: "t6", route: "model", answeredBy: { provider: "openrouter" } }),
-      // Uma resposta antiga com a marca `hermes`: o campo e ignorado, e o mesmo par de antes nao repete a linha.
-      turn({ id: "t7", route: "hermes", answeredBy: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true } }),
+      // O mesmo par de antes nao repete a linha.
+      turn({ id: "t7", route: "model", answeredBy: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash" } }),
     ],
   }, "on");
   view();
