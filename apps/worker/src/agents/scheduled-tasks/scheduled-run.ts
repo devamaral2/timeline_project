@@ -41,7 +41,7 @@ async function refuse(context: JobContext, message: string): Promise<never> {
 /**
  * O handler da execucao agendada (ADR 0036, sobre o `agents.db`): le a instrucao em `agents.config.instruction` e a roda com o
  * perfil do agente geral, a capability de dominio (que grava `created_by_run_id` e registra `entity.touched`) e a web, sem
- * MCP nem Hermes. A execucao roda na conta de quem e a tarefa: nao ha dono de ferramenta a conferir. Retomada e cancelamento
+ * MCP. A execucao roda na conta de quem e a tarefa: nao ha dono de ferramenta a conferir. Retomada e cancelamento
  * sao os do `runAgent`; criar a execucao, avancar o horario e a nova tentativa sao do varredor.
  */
 export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): JobHandler {

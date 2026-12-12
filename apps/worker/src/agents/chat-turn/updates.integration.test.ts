@@ -3,7 +3,6 @@ import { AgentsStore, type JobFence } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { TouchedEntity as PortEntity } from "../domain-capability/run-updates-port";
-import type { TouchedEntity } from "./destination";
 import { createTurnUpdates } from "./updates";
 
 /**
@@ -67,7 +66,7 @@ test("um worker com o lease perdido nao grava: o fence e conferido em toda escri
   const stale = createTurnUpdates({ store, runId: run.id, fence: { ...fence, fencingToken: fence.fencingToken + 1 }, signal: new AbortController().signal });
 
   await expect(stale.write("progress", { text: "atrasado" })).rejects.toBeInstanceOf(LeaseLostError);
-  await expect(stale.touched({ kind: "task", id: "t1", operation: "create", linkedTo: [] })).rejects.toBeInstanceOf(LeaseLostError);
+  await expect(stale.recordTouched({ runId: run.id, toolCallId: "c", entities: [{ kind: "task", id: "t1", operation: "create", linkedTo: [] }] })).rejects.toBeInstanceOf(LeaseLostError);
   expect(await logOf(run.id)).toEqual([]);
 });
 
@@ -137,19 +136,20 @@ test("withStep nao grava o fim do passo de um worker que perdeu o lease, e o err
   expect((await logOf(run.id)).map((entry) => entry.type)).toEqual(["step.started"]);
 });
 
-test("touched grava uma vez por (tipo, id, operacao) e uma nova montagem do escritor (nova tentativa) nao duplica", async () => {
+test("recordTouched grava uma vez por (tipo, id, operacao) e uma nova montagem do escritor (nova tentativa) nao duplica", async () => {
   const { run, fence } = await startRun();
   const signal = new AbortController().signal;
   const first = createTurnUpdates({ store, runId: run.id, fence, signal });
-  const task: TouchedEntity = { kind: "task", id: "t1", operation: "create", linkedTo: [{ kind: "artifact", id: "a1" }] };
+  const task: PortEntity = { kind: "task", id: "t1", operation: "create", linkedTo: [{ kind: "artifact", id: "a1" }] };
+  const record = (updates: typeof first, ...entities: PortEntity[]) => updates.recordTouched({ runId: run.id, toolCallId: "call", entities });
 
-  expect(await first.touched(task)).toBe(true);
-  expect(await first.touched(task)).toBe(false);
-  expect(await first.touched({ ...task, operation: "update" })).toBe(true);
+  await record(first, task);
+  await record(first, task);
+  await record(first, { ...task, operation: "update" });
 
   const retry = createTurnUpdates({ store, runId: run.id, fence, signal });
-  expect(await retry.touched(task)).toBe(false);
-  expect(await retry.touched({ kind: "artifact", id: "a1", artifactType: "food", operation: "create", linkedTo: [] })).toBe(true);
+  await record(retry, task);
+  await record(retry, { kind: "artifact", id: "a1", artifactType: "food", operation: "create", linkedTo: [] });
 
   const entries = (await logOf(run.id)).filter((entry) => entry.type === "entity.touched");
   expect(entries.map((entry) => entry.payload)).toEqual([

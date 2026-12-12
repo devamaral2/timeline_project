@@ -90,11 +90,6 @@ export interface TurnUpdates {
    * (o erro sobe). Com o lease perdido ou o worker desligando nada e gravado.
    */
   withStep<T>(init: StepInit, fn: (step: TurnStep) => Promise<T>): Promise<T>;
-  /**
-   * Registra uma tarefa ou artefato tocado (`entity.touched`), uma vez por `(kind, id, operation)` na execucao: repetir a
-   * chamada (nova tentativa, ferramenta repetida na retomada) nao duplica. Devolve se gravou.
-   */
-  touched(entity: TouchedEntity): Promise<boolean>;
 }
 
 /** Onde a capability de dominio registra o que tocou (a porta dela); `TurnUpdates` a implementa sobre o log da execucao. */
