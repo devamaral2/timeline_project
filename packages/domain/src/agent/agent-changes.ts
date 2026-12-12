@@ -274,9 +274,10 @@ export class AgentChangeStager {
       }
     }
     for (const [index] of specs.entries()) {
-      let seen = 0;
+      let steps = 0;
       for (let at: number | undefined = index; at !== undefined; at = specs[at]?.subtaskOf) {
-        if ((seen += 1) > specs.length) throw new Error("subtaskOf makes a task a subtask of its own subtask");
+        steps += 1;
+        if (steps > specs.length) throw new Error("subtaskOf makes a task a subtask of its own subtask");
       }
     }
 

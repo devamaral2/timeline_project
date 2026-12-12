@@ -379,7 +379,7 @@ describe("as mudancas do agente em app.db", () => {
               commits += 1;
               if (commits <= times) {
                 const latest = await tasks.findById(mine.id);
-                await tasks.update(latest!.revise({ description: `outro ${commits}` }), USER, latest!.revision);
+                if (latest) await tasks.update(latest.revise({ description: `outro ${commits}` }), USER, latest.revision);
               }
               return writer.commit(batch);
             },
