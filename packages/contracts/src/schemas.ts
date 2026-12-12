@@ -877,4 +877,6 @@ export const contractSchemas = {
   createRecurrenceInput: createRecurrenceInputSchema,
   updateRecurrenceInput: updateRecurrenceInputSchema,
   request: requestSchema,
+  requestStatus: requestStatusSchema,
+  requestKind: requestKindSchema,
 } as const;
