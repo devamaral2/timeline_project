@@ -540,15 +540,23 @@ describe("o título curto do desktop", () => {
 });
 
 describe("o turno aberto sem sinal de vida vira interrompido", () => {
-  test("cada relato, até o que não muda nada, renova o sinal de vida do turno aberto e da conversa", async () => {
+  /** O instante do ultimo sinal de vida do turno: o que a varredura do worker le (`updated_at`). */
+  const lifeSign = async (userId: string, turnId: string): Promise<number> => {
+    const run = await agents.runs.findByExternalKey(userId, "local-chat-turn", turnId);
+    expect(run).toBeDefined();
+    return (run as { updatedAt: Date }).updatedAt.getTime();
+  };
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 15));
+
+  test("cada relato, até o que não muda nada, renova o sinal de vida do turno aberto", async () => {
     const user = newUser();
-    const { sessionId, taskId, first } = await openChat(user);
-    const before = (await agents.runs.list(user, { conversationId: taskId }))[0]!.updatedAt.getTime();
-    await new Promise((resolve) => setTimeout(resolve, 15));
+    const { sessionId, first } = await openChat(user);
+    const before = await lifeSign(user, first.id);
+    await pause();
 
     await report(user, sessionId, { turns: [first] });
 
-    expect((await agents.runs.list(user, { conversationId: taskId }))[0]!.updatedAt.getTime()).toBeGreaterThan(before);
+    expect(await lifeSign(user, first.id)).toBeGreaterThan(before);
   });
 
   test("um relato só de turno fechado também renova o turno aberto da conversa", async () => {
@@ -556,12 +564,12 @@ describe("o turno aberto sem sinal de vida vira interrompido", () => {
     const { sessionId, taskId, first } = await openChat(user, turn({ status: "completed" }));
     const second = turn({ message: "Segunda" });
     await report(user, sessionId, { turns: [second] });
-    const before = (await agents.runs.get((await agents.runs.findByExternalKey(user, "local-chat-turn", second.id))!.id))!.updatedAt.getTime();
-    await new Promise((resolve) => setTimeout(resolve, 15));
+    const before = await lifeSign(user, second.id);
+    await pause();
 
     await report(user, sessionId, { turns: [first] });
 
-    expect((await agents.runs.findByExternalKey(user, "local-chat-turn", second.id))!.updatedAt.getTime()).toBeGreaterThan(before);
+    expect(await lifeSign(user, second.id)).toBeGreaterThan(before);
     expect((await requestOf(user, taskId)).status).toBe("running");
   });
 
