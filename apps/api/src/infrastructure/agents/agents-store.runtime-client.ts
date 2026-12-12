@@ -60,7 +60,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
   }
 
   /**
-   * A execucao avulsa de um pedido (`entity-edit`, `voice`, `agent-file-edit`, `food-generation`): o job tem o tipo dela, que
+   * A execucao avulsa de um pedido (`entity-edit`, `voice`, `agent-file-edit`): o job tem o tipo dela, que
    * escolhe o handler do worker, e a chave de deduplicacao e a identidade que o cliente deu.
    */
   async enqueueStandaloneRun<K extends StandaloneRunKind>(request: StandaloneRunRequest<K>): Promise<StandaloneRun> {

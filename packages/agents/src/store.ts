@@ -9,6 +9,7 @@ export * from "./database";
 export * from "./enqueue";
 export * from "./env";
 export * from "./errors";
+export * from "./food-generation-run";
 export * from "./events-repository";
 export * from "./jobs-repository";
 export * from "./records";

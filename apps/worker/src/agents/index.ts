@@ -1,5 +1,5 @@
 import type { JobHandler, ModelSelection, ResolvedModel } from "@repo/agents";
-import type { AgentsStore } from "@repo/agents/store";
+import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
@@ -10,6 +10,7 @@ import {
   SqliteTaskRepository,
   SqliteTranscriptionRequestPlanner,
   SqliteWorkoutCatalog,
+  useFoodGenerationRuns,
 } from "@repo/domain/persistence";
 import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -24,6 +25,7 @@ import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-genera
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
 import { createReportedRunsFeature } from "./reported-runs/reported-runs";
+import { createPendingFoodsFeature } from "./reported-runs/food/pending-foods";
 import { createTranscriptionRunsPort } from "./reported-runs/transcription/transcription-runs-port";
 import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
 import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
@@ -57,6 +59,10 @@ export interface AgentsContextOptions {
  * fluxo (uma pasta por feature): hoje o agente geral, que compoe a capability de dominio sobre `app.db`.
  */
 export function createAgentsContext(options: AgentsContextOptions): WorkerContext {
+  // Todo alimento que nasce pendente neste `app.db` (apply_changes, fala, edicao, serie) abre a execucao `food-generation` depois do commit.
+  useFoodGenerationRuns(options.appDatabase, createFoodGenerationRuns(options.store), (error) =>
+    options.logger.warn(`A execucao food-generation nao foi aberta (a varredura repara): ${error instanceof Error ? error.message : String(error)}`),
+  );
   const artifacts = new SqliteArtifactRepository(options.appDatabase);
   const taskCards = new SqliteTaskCardQuery(options.appDatabase);
   const recurrences = new SqliteRecurrenceRepository(options.appDatabase);
@@ -98,6 +104,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         concurrency: options.concurrency,
       }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
+      createPendingFoodsFeature({ store: options.store, appDatabase: options.appDatabase, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createSavedContentFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createPlacingRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
       createLocalChatTurnsFeature({ store: options.store, logger: options.logger }),

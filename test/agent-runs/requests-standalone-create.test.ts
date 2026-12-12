@@ -9,8 +9,6 @@ import { openUpToDateAppDatabase, SqliteArtifactRepository, SqliteTaskRepository
 import { pendingFoodData } from "@repo/domain/testing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
-import { AgentsStoreRuntimeClient } from "../../apps/api/src/infrastructure/agents/agents-store.runtime-client";
-import { pendingFoodOf, startFoodGenerationRun } from "../../apps/api/src/api-core/requests/food-generation-trigger";
 import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } from "../integration/api-worker-seam";
 
 /**
@@ -245,29 +243,31 @@ describe("POST /api/ai/config/edit-request", () => {
 });
 
 describe("a geracao dos nutrientes (food-generation)", () => {
-  const trigger = (food: Artifact) => startFoodGenerationRun(new AgentsStoreRuntimeClient(agents), pendingFoodOf(food) ?? (() => { throw new Error("pendente") })());
+  // O alimento que a API grava (POST /api/artifacts) abre a execucao `food-generation` depois do commit (S14b).
+  const trigger = async (user: string, description: string, name = "Almoço") => {
+    const created = await post<{ artifactId: string }>(user, "/api/artifacts", { type: "food", name, data: { inputText: description } });
+    const [run] = await agents.runs.list(user, { kind: "food-generation", limit: 10 });
+    return { id: created.json.artifactId, runId: run.id };
+  };
 
   test("o gatilho abre a execucao depois da gravacao, o worker preenche o alimento e GET /api/requests/:id mostra o pedido de alimento com o artefato", async () => {
     const user = "food-user-1";
-    const food = await artifacts.save(Artifact.create({ userId: user, type: "food", name: "Almoço", data: pendingFoodData("alimento-http-arroz 1") }));
-    const runId = await trigger(food);
-    expect(await trigger(food)).toBe(runId);
+    const { id: foodId, runId } = await trigger(user, "alimento-http-arroz 1");
     expect(contract((await get(user, runId)).json)).toMatchObject({ kind: "request", route: "food", status: "queued", text: "Almoço" });
 
     await seam.startWorker({ http: true });
     const request = await settled(user, runId);
 
     expect(request).toMatchObject({ route: "food", status: "completed" });
-    expect(request.entities.map((entity) => [entity.kind, entity.artifactType, entity.id, entity.operation])).toEqual([["artifact", "food", food.id, "update"]]);
-    const [row] = (await seam.appDb.query<{ data: string }>("SELECT data FROM artifacts WHERE id = $1", [food.id])).rows;
+    expect(request.entities.map((entity) => [entity.kind, entity.artifactType, entity.id, entity.operation])).toEqual([["artifact", "food", foodId, "update"]]);
+    const [row] = (await seam.appDb.query<{ data: string }>("SELECT data FROM artifacts WHERE id = $1", [foodId])).rows;
     expect(JSON.parse(row?.data ?? "{}")).toMatchObject({ generation: { status: "completed" }, totals: { totalCaloriesKcal: 130 } });
     expect(await agents.runs.list(user, {})).toHaveLength(1);
   });
 
   test("cancelar o pedido de alimento e 409 (apague o alimento), na fila e rodando, e a execucao nao recebe pedido de cancelamento", async () => {
     const user = "food-user-2";
-    const food = await artifacts.save(Artifact.create({ userId: user, type: "food", name: "Jantar", data: pendingFoodData("alimento-http-arroz 2") }));
-    const runId = await trigger(food);
+    const { runId } = await trigger(user, "alimento-http-arroz 2");
 
     // Na fila: nenhum worker pegou a execucao.
     const queued = await post<{ error: string }>(user, `/api/requests/${runId}/cancel`, {});
@@ -288,8 +288,7 @@ describe("a geracao dos nutrientes (food-generation)", () => {
   });
 
   test("o pedido de outro usuario e 404 e o alimento de outro usuario nao e tocado pelo cancelamento", async () => {
-    const food = await artifacts.save(Artifact.create({ userId: "food-user-3", type: "food", name: "Ceia", data: pendingFoodData("alimento-http-arroz 3") }));
-    const runId = await trigger(food);
+    const { runId } = await trigger("food-user-3", "alimento-http-arroz 3");
 
     expect((await post("intruso", `/api/requests/${runId}/cancel`, {})).status).toBe(404);
     expect((await agents.runs.get(runId))?.status).toBe("queued");

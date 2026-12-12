@@ -159,8 +159,8 @@ import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
-import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { openUpToDateAppDatabase, SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { openUpToDateAppDatabase, SqliteEntityBatchWriter, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery, SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
 import { SqliteArtifactTaskLinkQuery } from "@repo/domain/persistence";
@@ -179,6 +179,7 @@ import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
+import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
 import { AgentsStoreTranscriptionRuns, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import {
   createAgentFiles,
@@ -262,6 +263,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   let agents: AgentsStore | undefined;
   try {
     if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs() });
+    // Todo alimento que nasce pendente neste `app.db` abre a execucao `food-generation` no `agents.db` depois do commit (S14b,
+    // D11). Sem o `agents.db` (so os testes sobem assim; o supervisor sempre o configura) a abertura falha e o aviso sai no log:
+    // o alimento fica pendente ate o worker, que varre os pendentes sem execucao, o alcancar.
+    useFoodGenerationRuns(database, agents ? createFoodGenerationRuns(agents) : unavailableFoodGenerationRuns);
     const taskRepository = new SqliteTaskRepository(database);
     const tagRepository = new SqliteTagRepository(database);
     const placeSearch = new PhotonPlaceSearchGateway();

@@ -3,7 +3,7 @@ import { HttpError } from "../../common/http-errors";
 import type { AgentRunRecord } from "./agent-runtime-client";
 
 /** Os tipos de execucao avulsa que a API abre por pedido do usuario (a execucao de um pedido que nao e uma conversa). */
-export type StandaloneRunKind = Extract<AgentRunKind, "entity-edit" | "voice" | "agent-file-edit" | "food-generation">;
+export type StandaloneRunKind = Extract<AgentRunKind, "entity-edit" | "voice" | "agent-file-edit">;
 
 /** Uma execucao avulsa a enfileirar: o dono, o tipo e o `payload` que o worker le (conferido contra o contrato do tipo). */
 export interface StandaloneRunRequest<K extends StandaloneRunKind = StandaloneRunKind> {
@@ -27,7 +27,7 @@ export interface StandaloneRun {
 
 /**
  * A parte do runtime dos agentes que abre as execucoes avulsas dos pedidos (S21, spec #346): a edicao por IA, a fala, a edicao
- * de um arquivo de skill ou agente e a geracao dos nutrientes de um alimento. Ao lado de `AgentRuntimeClient`, e o mesmo
+ * de um arquivo de skill ou agente (a geracao dos nutrientes e aberta pelo dominio depois do commit do alimento, S14b). Ao lado de `AgentRuntimeClient`, e o mesmo
  * `AgentsStoreRuntimeClient` implementa os dois. Uma execucao avulsa nao tem conversa, entao nao ha turno aberto a esperar: duas
  * rodam juntas.
  */

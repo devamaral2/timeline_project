@@ -26,6 +26,7 @@ describe("o alimento pendente pede a execucao food-generation depois do commit",
     async start(food) {
       await behavior(food);
       started.push(food);
+      return { created: true };
     },
   };
 

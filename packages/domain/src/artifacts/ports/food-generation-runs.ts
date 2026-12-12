@@ -18,5 +18,6 @@ export type PendingFood = Pick<Artifact, "id" | "name" | "revision"> & {
  * acesso ao `agents.db`; o dominio so a chama depois do commit que gravou o alimento.
  */
 export interface FoodGenerationRunsPort {
-  start(food: PendingFood): Promise<void>;
+  /** `created: false`: o alimento ja tinha a execucao (aberta ou terminada), e e ela que vale. */
+  start(food: PendingFood): Promise<{ created: boolean }>;
 }
