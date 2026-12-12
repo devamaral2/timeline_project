@@ -2,36 +2,36 @@ import { vi } from "vitest";
 
 /**
  * O `EventSource` do navegador, em memória: guarda os endereços abertos e deixa o teste empurrar quadros, queda e fim.
- * `FakeEventSource.install()` o põe no `globalThis`; `uninstall()` devolve o original.
+ * `FakeStream.install()` o põe no `globalThis`; `uninstall()` devolve o original.
  */
-export class FakeEventSource {
+export class FakeStream {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
   static readonly CLOSED = 2;
-  static instances: FakeEventSource[] = [];
+  static instances: FakeStream[] = [];
 
   readonly CONNECTING = 0;
   readonly OPEN = 1;
   readonly CLOSED = 2;
   readyState = 0;
-  onopen: ((event: unknown) => void) | null = null;
+  onopen: ((signal: unknown) => void) | null = null;
   onmessage: ((message: { data: string }) => void) | null = null;
-  onerror: ((event: unknown) => void) | null = null;
+  onerror: ((signal: unknown) => void) | null = null;
   close = vi.fn(() => {
     this.readyState = 2;
   });
 
   constructor(readonly url: string) {
-    FakeEventSource.instances.push(this);
+    FakeStream.instances.push(this);
   }
 
-  static get last(): FakeEventSource | undefined {
-    return FakeEventSource.instances.at(-1);
+  static get last(): FakeStream | undefined {
+    return FakeStream.instances.at(-1);
   }
 
   static install(): void {
-    FakeEventSource.instances = [];
-    vi.stubGlobal("EventSource", FakeEventSource);
+    FakeStream.instances = [];
+    vi.stubGlobal("EventSource", FakeStream);
   }
 
   static uninstall(): void {

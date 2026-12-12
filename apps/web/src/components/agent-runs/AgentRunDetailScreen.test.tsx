@@ -5,7 +5,7 @@ import { agentRunFixture, agentRunsArea, FAKE_CANCEL_LATENCY_MS, runUpdate } fro
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
 import { projectsArea } from "@/test/fake-api/projects";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
-import { FakeEventSource } from "@/test/fake-event-source";
+import { FakeStream } from "@/test/fake-stream";
 import { projectFixture } from "@/test/project-fixture";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
@@ -34,31 +34,31 @@ const conversation = () => screen.getByRole("list", { name: "Conversa da execuç
 
 beforeEach(() => {
   net.authedFetch.mockReset();
-  FakeEventSource.install();
+  FakeStream.install();
 });
-afterEach(() => FakeEventSource.uninstall());
+afterEach(() => FakeStream.uninstall());
 
 test("recarregar no meio reconstroi a conversa e o texto em andamento e segue o stream do cursor, sem repetir", async () => {
   install({ "agent-runs": [runningRun()], "agent-run-updates": log });
   render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
 
-  await waitFor(() => expect(FakeEventSource.last).toBeDefined());
-  expect(FakeEventSource.last?.url).toBe("/api/agent-runs/run-1/stream?after=4");
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  expect(FakeStream.last?.url).toBe("/api/agent-runs/run-1/stream?after=4");
   expect(within(conversation()).getByText("organize a semana")).toBeInTheDocument();
   expect(within(conversation()).getByText("Vou olhar as tarefas")).toBeInTheDocument();
 
-  act(() => FakeEventSource.last?.open());
+  act(() => FakeStream.last?.open());
   expect(screen.getByText("Ao vivo")).toBeInTheDocument();
   act(() => {
-    FakeEventSource.last?.push({ seq: 4, type: "text", data: { delta: "Vou olhar as tarefas" } });
-    FakeEventSource.last?.push({ seq: 5, type: "text", data: { delta: " e os artefatos." } });
-    FakeEventSource.last?.push({ seq: 6, type: "tool.started", data: { toolCallId: "t1", name: "create_task", args: {} } });
+    FakeStream.last?.push({ seq: 4, type: "text", data: { delta: "Vou olhar as tarefas" } });
+    FakeStream.last?.push({ seq: 5, type: "text", data: { delta: " e os artefatos." } });
+    FakeStream.last?.push({ seq: 6, type: "tool.started", data: { toolCallId: "t1", name: "create_task", args: {} } });
   });
   expect(within(conversation()).getAllByText(/Vou olhar as tarefas/)).toHaveLength(1);
   expect(within(conversation()).getByText("Vou olhar as tarefas e os artefatos.")).toBeInTheDocument();
   expect(within(conversation()).getByText("create_task")).toBeInTheDocument();
 
-  act(() => FakeEventSource.last?.push({ seq: 7, type: "message", data: { role: "assistant", text: "Vou olhar as tarefas e os artefatos." } }));
+  act(() => FakeStream.last?.push({ seq: 7, type: "message", data: { role: "assistant", text: "Vou olhar as tarefas e os artefatos." } }));
   expect(within(conversation()).getAllByText("Vou olhar as tarefas e os artefatos.")).toHaveLength(1);
 });
 
@@ -70,11 +70,11 @@ test("a execucao que acaba mostra o desfecho, lista as tarefas e os artefatos cr
     artifacts: [artifactFixture({ id: "art-3", name: "Resumo da semana", createdByRunId: "run-1" })],
   });
   render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
-  await waitFor(() => expect(FakeEventSource.last).toBeDefined());
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
   expect(screen.getByRole("button", { name: "Cancelar execução" })).toBeInTheDocument();
 
   api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa", finishedAt: "2026-12-11T12:00:09.000Z" }));
-  act(() => FakeEventSource.last?.push({ seq: 5, type: "run.finished", data: { status: "succeeded", error: null } }));
+  act(() => FakeStream.last?.push({ seq: 5, type: "run.finished", data: { status: "succeeded", error: null } }));
 
   await screen.findByRole("link", { name: /Comprar pão/ });
   expect(screen.getByRole("link", { name: /Comprar pão/ })).toHaveAttribute("href", "/user-1/tarefas/task-9");
@@ -89,7 +89,7 @@ test("a execucao que acaba mostra o desfecho, lista as tarefas e os artefatos cr
 test("cancelar uma execucao que roda em outro processo mostra 'pedido' com a espera maxima, nao 'cancelada'", async () => {
   install({ "agent-runs": [runningRun()], "agent-run-updates": log });
   render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
-  await waitFor(() => expect(FakeEventSource.last).toBeDefined());
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
 
   fireEvent.click(screen.getByRole("button", { name: "Cancelar execução" }));
 
@@ -100,7 +100,7 @@ test("cancelar uma execucao que roda em outro processo mostra 'pedido' com a esp
 
   // Quando o worker enxerga o pedido, o stream traz o fim e a tela vira "Cancelada".
   api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "cancelled", projectId: "p-casa" }));
-  act(() => FakeEventSource.last?.push({ seq: 5, type: "run.finished", data: { status: "cancelled", error: null } }));
+  act(() => FakeStream.last?.push({ seq: 5, type: "run.finished", data: { status: "cancelled", error: null } }));
   await waitFor(() => expect(screen.queryByRole("button", { name: /Cancel/ })).toBeNull());
   expect(screen.getAllByText("Cancelada").length).toBeGreaterThan(0);
 });
@@ -121,7 +121,7 @@ test("execucao que falhou mostra o motivo; a que nao existe, o aviso", async () 
   });
   const { unmount } = render(<AgentRunDetailScreen userId="user-1" runId="run-2" />);
   expect(await screen.findByText("Defina AGENT_LLM_PROVIDER")).toBeInTheDocument();
-  expect(FakeEventSource.instances).toEqual([]);
+  expect(FakeStream.instances).toEqual([]);
   unmount();
 
   render(<AgentRunDetailScreen userId="user-1" runId="nao-existe" />);
