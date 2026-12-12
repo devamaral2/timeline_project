@@ -1,0 +1,27 @@
+{
+  "id": "run-deploy",
+  "kind": "deploy",
+  "status": "running",
+  "prompt": "",
+  "projectId": null,
+  "result": null,
+  "error": null,
+  "createdAt": "2026-12-04T13:00:00.000Z",
+  "startedAt": "2026-12-04T13:00:05.000Z",
+  "finishedAt": null,
+  "phase": null,
+  "conversationId": null,
+  "meta": {
+    "title": "Deploy 09a2a33"
+  },
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "tasks": [],
+  "artifacts": []
+}

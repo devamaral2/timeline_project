@@ -28,8 +28,7 @@
     "subtaskIds": [
       "task-sub-1",
       "task-sub-2"
-    ],
-    "requests": []
+    ]
   },
   "lone": {
     "id": "task-lone",
@@ -56,8 +55,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "parent": {
     "id": "task-parent",
@@ -86,8 +84,7 @@
     "artifacts": [],
     "subtaskIds": [
       "task-open"
-    ],
-    "requests": []
+    ]
   },
   "otherParent": {
     "id": "task-parent-2",
@@ -113,8 +110,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "sub1": {
     "id": "task-sub-1",
@@ -142,8 +138,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "sub2": {
     "id": "task-sub-2",
@@ -172,14 +167,13 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "agentTask": {
     "id": "task-agent",
-    "actor": "agent",
-    "kind": "search_request",
-    "status": "running",
+    "actor": "human",
+    "kind": "common",
+    "status": "doing",
     "priority": "medium",
     "name": "Buscar voos",
     "description": "",
@@ -200,8 +194,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "created": {
     "id": "task-created",
@@ -228,8 +221,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "hermesTop": {
     "id": "task-h1",
@@ -256,8 +248,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "hermesChild": {
     "id": "task-h2",
@@ -285,8 +276,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "hermesSecond": {
     "id": "task-h3",
@@ -313,7 +303,6 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   }
 }

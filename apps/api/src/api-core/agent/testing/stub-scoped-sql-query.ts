@@ -1,4 +1,4 @@
-import type { ScopedSqlOutcome, ScopedSqlQuery } from "../../../domain/ports";
+import type { ScopedSqlOutcome, ScopedSqlQuery } from "@repo/domain";
 
 export class StubScopedSqlQuery implements ScopedSqlQuery {
   readonly calls: Array<{ userId: string; sql: string }> = [];

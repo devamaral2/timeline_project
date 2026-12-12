@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { ArtifactModel } from "../../domain";
-import type { ArtifactRepository, EntityBatchWriter, TaskRepository } from "../../domain/ports";
+import type { ArtifactModel } from "@repo/domain";
+import type { ArtifactRepository, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import type { CreateArtifactRequest } from "@repo/contracts";
 import { planArtifactLinks, uniqueIds } from "../../api-core/artifacts/artifact-targets";
 import type { ArtifactBuilder } from "../../api-core/artifacts/services/artifact-builder.service";

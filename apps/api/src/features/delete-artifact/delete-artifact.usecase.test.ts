@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Artifact, ArtifactNotFoundError, ArtifactOwnershipError, ArtifactValidationError, Task } from "../../domain";
+import { Artifact, ArtifactNotFoundError, ArtifactOwnershipError, ArtifactValidationError, Task } from "@repo/domain";
 import { InMemoryArtifactRepository } from "../../api-core/artifacts/testing/in-memory-artifact.repository";
 import { InMemoryTaskDatabase } from "../../api-core/tasks/testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../../api-core/tasks/testing/in-memory-task.repository";

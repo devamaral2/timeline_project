@@ -1,9 +1,9 @@
 package app.braid.mobile.ui.chat
 
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ClaudeCommand
-import app.braid.mobile.domain.chat.HermesStep
 import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
@@ -54,10 +54,10 @@ sealed interface ChatMessage {
         val request: AgentRequest?,
     ) : ChatMessage
 
-    /** Os passos do Hermes ou do modelo (ferramentas e pensamentos), ao vivo e depois do fim do turno. */
-    data class HermesSteps(
+    /** Os passos do modelo (ferramentas e pensamentos), ao vivo e depois do fim do turno. */
+    data class AgentSteps(
         override val id: String,
-        val steps: List<HermesStep>,
+        val steps: List<AgentChatStep>,
         val running: Boolean,
     ) : ChatMessage
 }
@@ -131,7 +131,7 @@ data class ChatUiState(
     val pending: ChatPending? = null,
     val turns: List<ChatTurn> = emptyList(),
     /**
-     * O agente que recebe as mensagens: `/hermes` ou um comando de modelo (`/modelo`, `/claude`…) liga o modo até `/app`, ou
+     * O agente que recebe as mensagens: um comando de modelo (`/modelo`, `/claude`…) liga o modo até `/app`, ou
      * até começar de novo. `null` é o assistente da agenda.
      */
     val agentMode: ChatAgent? = null,
@@ -147,13 +147,16 @@ data class ChatUiState(
     val todayKey: String = "",
     /** As outras conversas com turno rodando, que o chat acompanha por trás; vazia, a faixa "Em andamento" some. */
     val others: List<ChatOther> = emptyList(),
-    /** A tarefa da conversa da tela, para o botão "Ver tarefa" do topo; nula até a API aceitar a primeira mensagem (e depois do "+"). */
+    /**
+     * O id da conversa da tela (o `requestId` que a API aceitou: o da conversa, não o de uma tarefa), para o botão "Ver conversa" do
+     * topo; nulo até a API aceitar a primeira mensagem (e depois do "+").
+     */
     val taskId: String? = null,
     /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
     val conversation: OpenedConversation? = null,
     /**
      * O modelo que a conversa da tela fixou no primeiro turno (o seletor só vale para a primeira mensagem de uma conversa
-     * nova); nulo no Hermes e enquanto não há conversa.
+     * nova); nulo enquanto não há conversa.
      */
     val conversationModel: ModelSelection? = null,
     val voice: VoiceUiState = VoiceUiState(),
@@ -193,7 +196,7 @@ data class ChatUiState(
                 pending == null &&
                 (messages.lastOrNull() is ChatMessage.Assistant || messages.lastOrNull() is ChatMessage.Process)
 
-    /** Quem responde: o assistente da agenda, o Hermes ou, no modo modelo de uma conversa que fixou um, o nome dele. */
+    /** Quem responde: o assistente da agenda ou, no modo modelo de uma conversa que fixou um, o nome dele. */
     val responderName: String
         get() {
             val fixed = conversation?.model
@@ -208,17 +211,17 @@ data class ChatUiState(
     /**
      * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
      * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota abre uma conversa nova
-     * com o seletor. Fora do modo Hermes, a barra "/" oferece também os comandos dele. No painel do assistente
+     * com o seletor. A barra "/" oferece também os comandos dele. No painel do assistente
      * ([agendaAssistantOnly]), nunca.
      */
     val claudeCodeActive: Boolean
         get() {
             // O chat local só se lê: não há próxima mensagem.
-            if (readOnly || agendaAssistantOnly || agentMode == ChatAgent.Hermes) return false
+            if (readOnly || agendaAssistantOnly) return false
             val route = conversationRoute
             // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
             if (route != null && route.agent == null && agentMode == null) return false
-            // A conversa do modo modelo continua com o modelo dela; qualquer outra rota (o Hermes, o assistente no modo
+            // A conversa do modo modelo continua com o modelo dela; qualquer outra rota (o assistente no modo
             // modelo) abre outra conversa, com o seletor, como faz o envio.
             val selection = if (route?.agent == ChatAgent.Model) conversationModel else model.selection
             return isClaudeCode(selection)
@@ -229,7 +232,7 @@ data class ChatUiState(
 
     /**
      * O seletor de modelo do campo: existe com as opções do servidor lidas, no assistente da agenda (a escolha vai em cada
-     * pedido) e no modo modelo. No modo Hermes não há escolha de modelo, e ele some.
+     * pedido) e no modo modelo.
      */
-    val picker: ModelPicker? get() = if (agentMode == ChatAgent.Hermes) null else model.picker
+    val picker: ModelPicker? get() = model.picker
 }

@@ -32,8 +32,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "reference": {
     "id": "task-9",
@@ -60,8 +59,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "long": {
     "id": "task-7",
@@ -91,8 +89,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "done": {
     "id": "task-4",
@@ -120,8 +117,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "bare": {
     "id": "task-5",
@@ -147,8 +143,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "occurrence": {
     "id": "task-occ",
@@ -190,8 +185,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "inProject": {
     "id": "task-p",
@@ -218,8 +212,7 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   },
   "occurrenceInProject": {
     "id": "task-occ-p",
@@ -261,7 +254,6 @@
     "createdAt": "2026-09-01T12:00:00.000Z",
     "updatedAt": "2026-09-01T12:00:00.000Z",
     "artifacts": [],
-    "subtaskIds": [],
-    "requests": []
+    "subtaskIds": []
   }
 }

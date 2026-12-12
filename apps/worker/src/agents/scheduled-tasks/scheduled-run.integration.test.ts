@@ -1,0 +1,194 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import { sql } from "@repo/sqlite";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+import { createAgentsContext } from "..";
+
+/**
+ * A execucao agendada inteira no worker: o job `scheduled-run` le a instrucao do agente, roda o agente geral (capability de
+ * dominio e web, sem MCP) com o modelo roteirizado do pi, e o que ele cria em `app.db` fica ligado a execucao.
+ */
+let app: SqliteTestContext;
+let dir: string;
+let store: AgentsStore;
+const stores: AgentsStore[] = [];
+const warnings: string[] = [];
+const logger = { warn: (message: string) => warnings.push(message), error: (message: string) => warnings.push(message) };
+
+beforeAll(async () => {
+  app = await createSqliteTestContext();
+}, 60_000);
+afterAll(async () => {
+  await app?.stop();
+});
+beforeEach(async () => {
+  await app.reset();
+  dir = mkdtempSync(join(tmpdir(), "worker-scheduled-run-"));
+  const path = join(dir, "agents.sqlite");
+  openAgentsDatabase(path).close();
+  store = new AgentsStore(openUpToDateAgentsDatabase(path));
+  stores.push(store);
+  warnings.length = 0;
+});
+afterEach(() => {
+  for (const each of stores.splice(0)) each.database.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const until = async (check: () => Promise<boolean>, timeoutMs = 10_000) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("a condicao nao veio a tempo");
+};
+
+const finished = async (runId: string) => {
+  await until(async () => ["succeeded", "failed", "cancelled"].includes((await store.runs.get(runId))?.status ?? ""));
+  const run = await store.runs.get(runId);
+  if (!run) throw new Error("run sumiu");
+  return run;
+};
+
+async function host(agent: Parameters<typeof createAgentsContext>[0]["agent"], run: () => Promise<void>) {
+  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, agent, scheduled: { sweepMs: 60_000 } });
+  for (const feature of context.features) await feature.start();
+  try {
+    await run();
+  } finally {
+    for (const feature of [...context.features].reverse()) await feature.stop();
+  }
+}
+
+const NEVER = new Date("2099-01-01T00:00:00Z");
+async function scheduledTask(config: unknown = { instruction: "Registre uma tarefa Resumo do dia." }, userId = "u1") {
+  return store.schedules.create({ userId, agent: { name: "resumo", config }, projectId: undefined, schedule: {}, nextRunAt: NEVER });
+}
+const execute = async (agentId: string, userId = "u1") => {
+  const started = await store.schedules.startExecution(agentId, userId);
+  if (started.outcome !== "started") throw new Error("nao comecou");
+  return started.run;
+};
+
+test("a execucao roda a instrucao da tarefa com o agente geral: o que ele cria fica ligado a execucao, que registra o que tocou", async () => {
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  let prompt = "";
+  faux.setResponses([
+    ((context: { messages: { role: string; content: unknown }[] }) => {
+      seen = systemSeenBy(context as never);
+      prompt = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
+      return ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Resumo do dia" }, { id: "call-1" })], { stopReason: "toolUse" });
+    }) as never,
+    ai.fauxAssistantMessage("Registrei o resumo."),
+  ]);
+  const created = await scheduledTask();
+  const run = await execute(created.agentId);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    const done = await finished(run.id);
+    expect(done.status).toBe("succeeded");
+    expect(done.result).toMatchObject({ text: "Registrei o resumo." });
+  });
+
+  expect(prompt).toContain("Registre uma tarefa Resumo do dia.");
+  expect(seen?.text).toMatch(/scheduled task "resumo"/);
+  // O agente geral: dominio, web e sub-agente. Nenhuma ferramenta cria ou muda tarefa agendada, e nao ha MCP.
+  expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
+  expect(seen?.tools.filter((name) => /schedul|cron|mcp/i.test(name))).toEqual([]);
+  const tasks = await app.query<{ name: string; created_by_run_id: string; user_id: string }>("SELECT name, created_by_run_id, user_id FROM tasks");
+  expect(tasks.rows).toEqual([{ name: "Resumo do dia", created_by_run_id: run.id, user_id: "u1" }]);
+  const touched = (await store.log.read(run.id, { afterSeq: 0, limit: 100 })).filter((entry) => entry.type === "entity.touched");
+  expect(touched).toHaveLength(1);
+  expect(touched[0]?.payload).toMatchObject({ kind: "task", operation: "create" });
+});
+
+test("o agora da instrucao vem no fuso da tarefa, e a execucao registra a tarefa e a tentativa", async () => {
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let seen = "";
+  faux.setResponses([
+    ((context: never) => {
+      seen = systemSeenBy(context).text;
+      return ai.fauxAssistantMessage("ok");
+    }) as never,
+  ]);
+  const schedule = { mode: "repeat", date: "2026-01-01", time: "07:00", frequency: "daily", interval: 1, weekdays: 127, monthDay: 1, expression: "", timeZone: "America/New_York" };
+  const created = await store.schedules.create({ userId: "u1", agent: { name: "resumo", config: { instruction: "faca" } }, schedule, nextRunAt: NEVER });
+  const run = await execute(created.agentId);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    expect((await finished(run.id)).status).toBe("succeeded");
+  });
+
+  expect(seen).toContain("time zone America/New_York");
+  expect(seen).toContain("attempt 1 of 4");
+  expect((await store.runs.get(run.id))?.meta).toMatchObject({ scheduledTaskId: created.agentId, attempt: 1 });
+});
+
+test("a execucao do projeto da tarefa cria o que o agente pede dentro dele", async () => {
+  const { insertProject } = await import("@repo/domain/persistence");
+  await app.db.transaction((tx) => insertProject(tx, { id: "p1", userId: "u1", name: "Casa", personal: false }));
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  faux.setResponses([
+    ai.fauxAssistantMessage([ai.fauxToolCall("create_artifact", { name: "Relatorio", body: "# semana" }, { id: "call-1" })], { stopReason: "toolUse" }),
+    ai.fauxAssistantMessage("Guardei."),
+  ]);
+  const created = await store.schedules.create({ userId: "u1", agent: { name: "relatorio", config: { instruction: "guarde o relatorio" } }, projectId: "p1", schedule: {}, nextRunAt: NEVER });
+  const run = await execute(created.agentId);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    expect((await finished(run.id)).status).toBe("succeeded");
+  });
+
+  const artifacts = await app.query<{ project_id: string; created_by_run_id: string }>("SELECT project_id, created_by_run_id FROM artifacts WHERE user_id = 'u1'");
+  expect(artifacts.rows).toEqual([{ project_id: "p1", created_by_run_id: run.id }]);
+});
+
+test.each([
+  ["a tarefa sem instrucao", async () => (await scheduledTask({ instruction: "   " })).agentId, /no instruction/],
+  ["a tarefa cujo agente nao tem instrucao nenhuma", async () => (await scheduledTask({})).agentId, /no instruction/],
+])("%s falha sem rodar o modelo, sem nova tentativa do job e marcada sem volta", async (_name, make, error) => {
+  const { faux, model, streamFn } = await createFauxModel();
+  const agentId = await make();
+  const run = await execute(agentId);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    const failed = await finished(run.id);
+    expect(failed.status).toBe("failed");
+    expect(failed.error).toMatch(error);
+    expect(failed.meta).toMatchObject({ noRetry: true });
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+  });
+  expect(faux.state.callCount).toBe(0);
+});
+
+test("sem provedor nem modelo no ambiente a execucao e recusada dizendo o que falta, marcada sem volta", async () => {
+  const created = await scheduledTask();
+  const run = await execute(created.agentId);
+
+  await host({}, async () => {
+    const failed = await finished(run.id);
+    expect(failed.status).toBe("failed");
+    expect(failed.error).toMatch(/AGENT_LLM_PROVIDER/);
+    expect(failed.meta).toMatchObject({ noRetry: true });
+  });
+});
+
+test("a execucao de uma tarefa que sumiu falha com a razao", async () => {
+  const { model, streamFn } = await createFauxModel();
+  const created = await scheduledTask();
+  const run = await execute(created.agentId);
+  // Apagar o agente apaga o agendamento, e a execucao fica sem agente.
+  await store.database.execute(sql`DELETE FROM agents WHERE id = ${created.agentId}`);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    const failed = await finished(run.id);
+    expect(failed.status).toBe("failed");
+    expect(failed.error).toMatch(/no longer exists/);
+  });
+});

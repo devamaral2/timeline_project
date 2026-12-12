@@ -1,4 +1,5 @@
-import type { TaskCardDto, TaskStatus } from "@repo/contracts";
+import type { TaskStatus } from "@repo/contracts";
+import type { ListCard } from "./agent-card";
 
 /**
  * A hierarquia da lista de tarefas (`nestSubtasks`) e a regra de uma linha por série (`oneRowPerSeries`). Funções puras,
@@ -7,9 +8,9 @@ import type { TaskCardDto, TaskStatus } from "@repo/contracts";
 
 export interface SubtaskTree {
   /** Os cartões que viram linha da lista, na ordem recebida. */
-  roots: TaskCardDto[];
+  roots: ListCard[];
   /** As subtarefas diretas de uma tarefa da lista, na ordem recebida (vazio quando não tem). */
-  subtasksOf(taskId: string): TaskCardDto[];
+  subtasksOf(taskId: string): ListCard[];
 }
 
 /**
@@ -19,21 +20,21 @@ export interface SubtaskTree {
  * status), a subtarefa continua linha, para não sumir. Um ciclo vindo da rede
  * também não esconde ninguém.
  */
-export function nestSubtasks(cards: readonly TaskCardDto[]): SubtaskTree {
+export function nestSubtasks(cards: readonly ListCard[]): SubtaskTree {
   const byId = new Map(cards.map((card) => [card.id, card]));
   /** Sobe pelas principais: só se aninha quem chega a uma raiz sem repetir ninguém. */
-  function reachesRoot(card: TaskCardDto): boolean {
+  function reachesRoot(card: ListCard): boolean {
     const seen = new Set<string>([card.id]);
     let current = card;
     while (current.parentTaskId && byId.has(current.parentTaskId)) {
       if (seen.has(current.parentTaskId)) return false;
       seen.add(current.parentTaskId);
-      current = byId.get(current.parentTaskId) as TaskCardDto;
+      current = byId.get(current.parentTaskId) as ListCard;
     }
     return true;
   }
-  const children = new Map<string, TaskCardDto[]>();
-  const roots: TaskCardDto[] = [];
+  const children = new Map<string, ListCard[]>();
+  const roots: ListCard[] = [];
   for (const card of cards) {
     const parentId = card.parentTaskId;
     if (parentId && byId.has(parentId) && reachesRoot(card)) {
@@ -46,15 +47,15 @@ export function nestSubtasks(cards: readonly TaskCardDto[]): SubtaskTree {
 }
 
 /** Status de pessoa em aberto: a série só mostra a ocorrência que ainda pede ação. */
-const OPEN_STATUSES: ReadonlySet<TaskStatus> = new Set<TaskStatus>(["todo", "toDefine", "doing", "inHold"]);
+const OPEN_STATUSES: ReadonlySet<string> = new Set<TaskStatus>(["todo", "toDefine", "doing", "inHold"]);
 
 /** Ocorrência que segue a série (não foi editada). Só ela é contada e aparece pela regra. */
-function followsSeries(card: TaskCardDto): boolean {
+function followsSeries(card: ListCard): boolean {
   return card.recurrence !== undefined && !card.recurrence.detached;
 }
 
 /** Na linha, a regra da série sai no lugar do horário quando a ocorrência segue a série. */
-export function showsSeriesRule(card: TaskCardDto): boolean {
+export function showsSeriesRule(card: ListCard): boolean {
   return followsSeries(card);
 }
 
@@ -64,8 +65,8 @@ export function showsSeriesRule(card: TaskCardDto): boolean {
  * posição, a linha fica onde a ocorrência escolhida estava na lista. Cartão
  * sem série e ocorrência destacada passam sem mudança.
  */
-export function oneRowPerSeries(cards: readonly TaskCardDto[]): TaskCardDto[] {
-  const chosen = new Map<string, TaskCardDto>();
+export function oneRowPerSeries(cards: readonly ListCard[]): ListCard[] {
+  const chosen = new Map<string, ListCard>();
   for (const card of cards) {
     if (!followsSeries(card) || !card.recurrence) continue;
     const seriesId = card.recurrence.id;
@@ -75,7 +76,7 @@ export function oneRowPerSeries(cards: readonly TaskCardDto[]): TaskCardDto[] {
   return cards.filter((card) => !followsSeries(card) || chosen.get(card.recurrence?.id ?? "") === card);
 }
 
-function isPreferredOccurrence(candidate: TaskCardDto, current: TaskCardDto): boolean {
+function isPreferredOccurrence(candidate: ListCard, current: ListCard): boolean {
   const candidateOpen = candidate.status !== undefined && OPEN_STATUSES.has(candidate.status);
   const currentOpen = current.status !== undefined && OPEN_STATUSES.has(current.status);
   if (candidateOpen !== currentOpen) return candidateOpen;

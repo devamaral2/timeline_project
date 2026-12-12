@@ -4,15 +4,15 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
+#include <memory>
 
 #include "apiclient.h"
 #include "session.h"
 #include "workspace.h"
 
-// The tasks the left bar shows (context object `tasks`): the tasks of the agent
-// (never the steps), sorted into the four list drawers by their status and
-// Situation (ADRs 0023 and 0026, see drawers.h), and the runs in progress for the
-// execution drawer.
+// The chats the left bar shows (context object `tasks`): the requests of GET /api/requests, sorted into the
+// list drawers (Now, For later, Finished) by their status and Situation (ADRs 0023 and 0026, see drawers.h),
+// and the runs in progress for the execution drawer.
 // It owns the polling: the API has no push, so it asks again every 3 s while
 // anything is open, every 30 s when idle, never while the window is inactive,
 // and at once when something changes a task (Workspace::tasksChanged).
@@ -25,18 +25,15 @@ class TaskList : public QObject {
     // Rows of the list: {id, title, glyph, status, kind, openable, projectName,
     // personal, projectGlyph, projectHue, routeKind, provider}. glyph: "review" | "reviewed" | "bookmarked"
     // (the Situation of a completed task) or else the status itself; routeKind:
-    // "hermes" | "provider" | "assistant" for a chat, "type" (the kind is shown)
+    // "local" | "provider" | "assistant" for a chat, "type" (the kind is shown)
     // for any other task, which is not `openable`.
     Q_PROPERTY(QVariantList nowRows READ nowRows NOTIFY rowsChanged)
-    Q_PROPERTY(QVariantList continuousRows READ continuousRows NOTIFY rowsChanged)
     Q_PROPERTY(QVariantList laterRows READ laterRows NOTIFY rowsChanged)
     Q_PROPERTY(QVariantList doneRows READ doneRows NOTIFY rowsChanged)
-    Q_PROPERTY(int continuousCount READ continuousCount NOTIFY rowsChanged)
     Q_PROPERTY(int laterCount READ laterCount NOTIFY rowsChanged)
     Q_PROPERTY(int doneCount READ doneCount NOTIFY rowsChanged)
     // Whether each list drawer is drawn open: the user's choice, or forced open
     // while a search has matches inside it.
-    Q_PROPERTY(bool continuousOpen READ continuousOpen NOTIFY openChanged)
     Q_PROPERTY(bool laterOpen READ laterOpen NOTIFY openChanged)
     Q_PROPERTY(bool doneOpen READ doneOpen NOTIFY openChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY openChanged)
@@ -65,13 +62,10 @@ public:
     TaskList(ApiClient *api, Workspace *workspace, Session *session = nullptr, QObject *parent = nullptr);
 
     QVariantList nowRows() const { return m_nowRows; }
-    QVariantList continuousRows() const { return m_continuousRows; }
     QVariantList laterRows() const { return m_laterRows; }
     QVariantList doneRows() const { return m_doneRows; }
-    int continuousCount() const { return int(m_continuousRows.size()); }
     int laterCount() const { return int(m_laterRows.size()); }
     int doneCount() const { return int(m_doneRows.size()); }
-    bool continuousOpen() const;
     bool laterOpen() const;
     bool doneOpen() const;
     bool searching() const { return !query().isEmpty(); }
@@ -80,7 +74,7 @@ public:
     int runCount() const { return int(m_runRows.size()); }
     int runExtra() const;
     bool empty() const { return m_loaded && m_listedCount == 0; }
-    bool noMatches() const { return m_loaded && m_listedCount > 0 && searching() && m_nowRows.isEmpty() && m_continuousRows.isEmpty() && m_laterRows.isEmpty() && m_doneRows.isEmpty(); }
+    bool noMatches() const { return m_loaded && m_listedCount > 0 && searching() && m_nowRows.isEmpty() && m_laterRows.isEmpty() && m_doneRows.isEmpty(); }
     bool loaded() const { return m_loaded; }
     bool failed() const { return m_failed; }
 
@@ -110,7 +104,9 @@ private:
     void rebuild();
     void schedule();
     void followWindow();
-    void answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation);
+    // One refresh asks one thing: the conversations and requests (GET /api/requests: the chat list, whatever store
+    // holds them).
+    void answered(const ApiReply<QList<RequestDto>> &reply, quint64 generation);
 
     // A chat task the user just started that the server has not listed yet (ticket 285): its card is
     // in the execution drawer as "preparing" from the message on, and the task of the API takes the
@@ -124,6 +120,8 @@ private:
         qint64 identifiedAt = 0; // msecs since epoch, 0 while `id` is not known
     };
     static constexpr qint64 kPendingGiveUpMs = 2 * 60 * 1000;
+    // The most GET /api/requests answers (its ceiling): a conversation past the newest 50 is not listed.
+    static constexpr int kRequestListLimit = 50;
     void pendingStarted(const QString &key, const QString &title, const Project &project);
     void pendingIdentified(const QString &key, const QString &id);
     void pendingFailed(const QString &key);
@@ -134,8 +132,8 @@ private:
     Workspace *m_workspace;
     Polling m_polling;
     QTimer m_timer;
-    QList<TaskItem> m_tasks;
-    QVariantList m_nowRows, m_continuousRows, m_laterRows, m_doneRows, m_runRows;
+    QList<TaskItem> m_tasks;  // the requests of the last good answer
+    QVariantList m_nowRows, m_laterRows, m_doneRows, m_runRows;
     int m_listedCount = 0;
     bool m_running = false;
     bool m_inFlight = false;

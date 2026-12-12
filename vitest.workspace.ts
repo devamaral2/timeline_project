@@ -11,6 +11,7 @@ const resolve = (relativePath: string) =>
  */
 const packageAliases = {
   "@repo/contracts/schemas": resolve("./packages/contracts/src/schemas.ts"),
+  "@repo/contracts/agent-runs": resolve("./packages/contracts/src/agent-runs/index.ts"),
   "@repo/contracts/device-key": resolve("./packages/contracts/src/device-key.ts"),
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
@@ -19,6 +20,25 @@ const packageAliases = {
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
+  // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
+  // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
+  "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
+  "@repo/domain/testing": resolve("./packages/domain/src/testing/index.ts"),
+  "@repo/domain": resolve("./packages/domain/src/index.ts"),
+  // O subcaminho do banco dos agentes vem antes do pacote: o alias casa por prefixo.
+  "@repo/agents/store/testing": resolve("./packages/agents/src/store-testing.ts"),
+  "@repo/agents/store": resolve("./packages/agents/src/store.ts"),
+  "@repo/agents/catalog": resolve("./packages/agents/src/catalog.ts"),
+  "@repo/agents/testing": resolve("./packages/agents/src/testing/index.ts"),
+  "@repo/agents": resolve("./packages/agents/src/index.ts"),
+  // Roteamento (JEV) e voz: sem banco, sem dominio e sem o pi, so portas injetadas pelo worker.
+  "@repo/routing": resolve("./packages/routing/src/index.ts"),
+  "@repo/voice": resolve("./packages/voice/src/index.ts"),
+  // As skills e os agentes como arquivos (ADR 0005): so o sistema de arquivos, usado pela API e pelo worker.
+  "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
+  // O Claude Code da assinatura (ADR 0037), usado pela API e pelo worker: so o Agent SDK, os contratos e o runtime.
+  "@repo/claude-code": resolve("./packages/claude-code/src/index.ts"),
 };
 
 export default defineWorkspace([
@@ -28,6 +48,15 @@ export default defineWorkspace([
       root: ".",
       environment: "node",
       include: ["test/residuos/**/*.test.ts"],
+    },
+  },
+  {
+    test: {
+      // As fronteiras entre pacotes e apps, tambem as dos que ainda vao nascer.
+      name: "arquitetura",
+      root: ".",
+      environment: "node",
+      include: ["test/arquitetura/**/*.test.ts"],
     },
   },
   {
@@ -55,6 +84,16 @@ export default defineWorkspace([
     test: {
       name: "api",
       root: "./apps/api",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "worker",
+      root: "./apps/worker",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
       exclude: ["src/**/*.integration.{test,spec}.ts"],
@@ -130,6 +169,76 @@ export default defineWorkspace([
       root: "./packages/sqlite",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "runtime",
+      root: "./packages/runtime",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "domain",
+      root: "./packages/domain",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "agents",
+      root: "./packages/agents",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "routing",
+      root: "./packages/routing",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "voice",
+      root: "./packages/voice",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "claude-code",
+      root: "./packages/claude-code",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      name: "agent-files",
+      root: "./packages/agent-files",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
     },
   },
 ]);

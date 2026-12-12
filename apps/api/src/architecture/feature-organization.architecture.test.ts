@@ -21,7 +21,6 @@ const MIGRATED = [
   "delete-task",
   "list-agenda-tasks",
   "list-tracked-tasks",
-  "set-task-situation",
   "create-project",
   "list-projects",
   "get-project-mark-catalog",
@@ -37,7 +36,6 @@ const MIGRATED = [
   "list-recurrences",
   "start-request",
   "start-edit-request",
-  "start-hermes-request",
   "start-model-request",
   "get-model-options",
   "start-voice-request",
@@ -64,9 +62,17 @@ const MIGRATED = [
   "search-places",
   "create-scheduled-task",
   "get-scheduled-task",
+  "list-scheduled-tasks",
   "run-scheduled-task",
   "update-scheduled-task",
   "delete-scheduled-task",
+  "create-agent-run",
+  "list-agent-runs",
+  "get-agent-run",
+  "cancel-agent-run",
+  "set-agent-run-situation",
+  "list-agent-run-updates",
+  "stream-agent-run-updates",
 ];
 
 test("does not retain the old feature aggregators or artificial HTTP areas", () => {

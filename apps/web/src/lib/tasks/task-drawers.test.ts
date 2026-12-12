@@ -1,7 +1,9 @@
-import type { TaskCardDto } from "@repo/contracts";
+import type { TaskCardDto, TaskSituation } from "@repo/contracts";
 import { taskCardSchema } from "@repo/contracts/schemas";
 import { expect, test } from "vitest";
+import { agentCardFixture } from "@/test/agent-card-fixture";
 import { projectFixture } from "@/test/project-fixture";
+import type { AgentCard, AgentStatus } from "./agent-card";
 import { nestSubtasks } from "./task-groups";
 import { drawerOf, drawersOf, listedCards, toNowLabel } from "./task-drawers";
 
@@ -26,8 +28,8 @@ function card(overrides: { id: string } & Record<string, unknown>): TaskCardDto 
   });
 }
 
-const agent = (id: string, status: string, extra: Record<string, unknown> = {}) =>
-  card({ id, actor: "agent", kind: "request", status, ...extra });
+const agent = (id: string, status: AgentStatus, extra: Partial<AgentCard> = {}) => agentCardFixture({ id, kind: "chat", status, ...extra });
+const cron = (id: string, status: AgentStatus) => agentCardFixture({ id, kind: "cron", status });
 
 test.each([
   ["todo", "now"],
@@ -53,7 +55,7 @@ test.each([
   expect(drawerOf(card({ id: "t", status, longRunning: true }))).toBe(drawer);
 });
 
-test.each(["preparing", "queued", "starting", "running", "awaiting_transcription"])("pedido de agente %s fica fora da lista, na gaveta de execução", (status) => {
+test.each(["queued", "running"] as const)("pedido de agente %s fica fora da lista, na gaveta de execução", (status) => {
   expect(drawerOf(agent("a", status))).toBe("execution");
 });
 
@@ -61,45 +63,27 @@ test("pedido de agente esperando você cai em Para agora", () => {
   expect(drawerOf(agent("a", "waiting"))).toBe("now");
 });
 
-test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"])("pedido de agente %s: cada situação leva à sua gaveta e sem situação vai para Finalizadas", (status) => {
+test.each(["completed", "interrupted", "failed", "cancelled"] as const)("pedido de agente %s: cada situação leva à sua gaveta e sem situação vai para Finalizadas", (status) => {
   expect(drawerOf(agent("a", status, { situation: "to_review" }))).toBe("now");
   expect(drawerOf(agent("a", status, { situation: "bookmarked" }))).toBe("later");
   expect(drawerOf(agent("a", status, { situation: "reviewed" }))).toBe("ended");
   expect(drawerOf(agent("a", status))).toBe("ended");
 });
 
-test.each(["preparing", "queued", "starting", "running", "waiting", "awaiting_transcription"])(
+test.each(["preparing", "queued", "running", "waiting"] as const)(
   "a tarefa agendada que ainda vale cai em Contínuas com o status %s",
   (status) => {
-    expect(drawerOf(card({ id: "c", actor: "agent", kind: "cron", status }))).toBe("continuous");
+    expect(drawerOf(cron("c", status))).toBe("continuous");
   },
 );
 
 // Só a de uma única vez chega a um status final (ADR 0036).
-test.each(["completed", "interrupted", "failed", "cancelled", "rolled_back"])(
+test.each(["completed", "interrupted", "failed", "cancelled"] as const)(
   "a tarefa agendada que acabou (%s) vai para Finalizadas",
   (status) => {
-    expect(drawerOf(card({ id: "c", actor: "agent", kind: "cron", status }))).toBe("ended");
+    expect(drawerOf(cron("c", status))).toBe("ended");
   },
 );
-
-test.each(["preparing", "queued", "starting", "running", "completed", "interrupted", "failed", "cancelled"])(
-  "a execução agendada (%s) não entra em gaveta nenhuma nem vira linha",
-  (status) => {
-    const run = card({ id: "e", actor: "agent", kind: "cron_run", status });
-    expect(drawerOf(run)).toBeNull();
-    expect(listedCards([run])).toEqual([]);
-  },
-);
-
-test.each(["save_content", "save_content_with_transcription"])("o conteúdo guardado (%s) não tem situação: terminado cai em Finalizadas, em andamento na execução", (kind) => {
-  const saved = (status: string) => card({ id: "g", actor: "agent", kind, status });
-  expect(drawerOf(saved("awaiting_transcription"))).toBe("execution");
-  expect(drawerOf(saved("running"))).toBe("execution");
-  expect(drawerOf(saved("completed"))).toBe("ended");
-  expect(drawerOf(saved("failed"))).toBe("ended");
-  expect(drawerOf(saved("cancelled"))).toBe("ended");
-});
 
 test("tarefa sem status (de referência) não tem gaveta", () => {
   expect(drawerOf(card({ id: "ref", status: undefined }))).toBeNull();
@@ -142,7 +126,7 @@ test("o trabalho em andamento do agente e a tarefa sem status não entram em nen
 });
 
 test("mudar a situação leva o pedido de agente para a outra gaveta", () => {
-  const keyOf = (situation: string) => drawersOf([agent("a", "completed", { situation })])[0].key;
+  const keyOf = (situation: TaskSituation) => drawersOf([agent("a", "completed", { situation })])[0].key;
 
   expect(keyOf("to_review")).toBe("now");
   expect(keyOf("reviewed")).toBe("ended");
@@ -175,16 +159,3 @@ test("o resumo conta as tarefas para agora", () => {
   expect(toNowLabel(5)).toBe("5 tarefas para agora");
 });
 
-test("a conversa do chat cai na gaveta pela situacao do ultimo turno, como o pedido de agente", () => {
-  const chat = (id: string, status: string, extra: Record<string, unknown> = {}) => card({ id, actor: "agent", kind: "chat", status, ...extra });
-  for (const status of ["preparing", "queued", "running"]) expect(drawerOf(chat("c", status)), status).toBe(drawerOf(agent("r", status)));
-  expect(drawerOf(chat("c", "completed", { situation: "to_review" }))).toBe(drawerOf(agent("r", "completed", { situation: "to_review" })));
-  expect(drawerOf(chat("c", "completed", { situation: "reviewed" }))).toBe(drawerOf(agent("r", "completed", { situation: "reviewed" })));
-});
-
-test("o deploy rodando é execução, e o que terminou cai em Finalizadas, sem situação, em qualquer status final", () => {
-  expect(drawerOf(card({ id: "d", actor: "agent", kind: "deploy", status: "running" }))).toBe("execution");
-  for (const status of ["completed", "failed", "interrupted"]) {
-    expect(drawerOf(card({ id: "d", actor: "agent", kind: "deploy", status })), status).toBe("ended");
-  }
-});

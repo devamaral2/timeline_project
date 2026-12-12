@@ -2,15 +2,15 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { agentFileBackupFixture, agentFileFixture, agentFilesArea } from "@/test/fake-api/agent-files";
 import { requestsArea } from "@/test/fake-api/requests";
-import { ApiRequestError } from "./client-request";
 import {
   listAgentFileBackups,
   listAgentFiles,
   readAgentFileText,
+  AgentFileNotFoundError,
   requestAgentFileEdit,
   restoreAgentFileBackup,
 } from "./agent-files";
-import { getRequest, HermesOffError } from "./requests";
+import { getRequest } from "./requests";
 
 // A tela troca o authedFetch pela API falsa: a mesma costura dos outros testes de cliente.
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
@@ -28,9 +28,9 @@ const OLD_BACKUP = "2026-11-10T10-00-00-000Z-0001.bak";
 
 let api: FakeApi;
 
-function install({ owner = true, hermes = "off" }: { owner?: boolean; hermes?: "on" | "off" } = {}) {
+function install({ owner = true }: { owner?: boolean } = {}) {
   api = createFakeApi({
-    areas: [agentFilesArea({ owner, hermes }), requestsArea({ hermes })],
+    areas: [agentFilesArea({ owner }), requestsArea()],
     seed: {
       agentFiles: [
         agentFileFixture({ path: SKILL, text: SKILL_TEXT }),
@@ -101,15 +101,15 @@ describe("o dono lê os arquivos", () => {
   });
 });
 
-describe("pedido de edição ao Hermes", () => {
-  beforeEach(() => install({ hermes: "on" }));
+describe("pedido de edição ao agente", () => {
+  beforeEach(() => install());
 
   test("devolve o pedido inteiro, que se acompanha por getRequest", async () => {
     const request = await requestAgentFileEdit({ path: SKILL, request: "Troque o passo 1 por dois passos", clientMessageId: "edit-1" });
 
-    expect(request).toMatchObject({ kind: "request", route: "hermes", status: "queued", text: "Troque o passo 1 por dois passos" });
+    expect(request).toMatchObject({ kind: "request", route: "steps", status: "queued", text: "Troque o passo 1 por dois passos" });
     expect(request.id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
-    expect(await getRequest(request.id)).toMatchObject({ id: request.id, route: "hermes" });
+    expect(await getRequest(request.id)).toMatchObject({ id: request.id, route: "steps" });
   });
 
   test("reenviar o mesmo clientMessageId devolve o pedido já aceito", async () => {
@@ -125,17 +125,15 @@ describe("pedido de edição ao Hermes", () => {
     );
   });
 
-  test("com o Hermes desligado, vira HermesOffError", async () => {
-    install({ hermes: "off" });
-
-    await expect(requestAgentFileEdit({ path: SKILL, request: "Troque o passo 1", clientMessageId: "edit-4" })).rejects.toBeInstanceOf(
-      HermesOffError,
+  test("arquivo que a pasta do servidor não tem: a API responde 404 e vira AgentFileNotFoundError", async () => {
+    await expect(requestAgentFileEdit({ path: "hermes/skills/nao-existe/SKILL.md", request: "Troque o passo 1", clientMessageId: "edit-4" })).rejects.toBeInstanceOf(
+      AgentFileNotFoundError,
     );
   });
 });
 
 describe("quem não é o dono", () => {
-  beforeEach(() => install({ owner: false, hermes: "on" }));
+  beforeEach(() => install({ owner: false }));
 
   test("todas as rotas respondem sem permissão, inclusive a leitura da lista", async () => {
     const calls = [
@@ -149,13 +147,5 @@ describe("quem não é o dono", () => {
     for (const call of calls) {
       await expect(call).rejects.toMatchObject({ name: "ApiRequestError", kind: "forbidden", status: 403 });
     }
-  });
-
-  test("o pedido de edição responde 403 antes de responder ao Hermes desligado", async () => {
-    install({ owner: false, hermes: "off" });
-
-    await expect(requestAgentFileEdit({ path: SKILL, request: "Troque o passo 1", clientMessageId: "edit-6" })).rejects.toBeInstanceOf(
-      ApiRequestError,
-    );
   });
 });

@@ -138,7 +138,7 @@ fun artifactPositions(relations: List<ArtifactRelation>): List<Int?> {
 
 /**
  * Os tipos cujo conteúdo aparece inteiro dentro da tarefa: o texto livre (nota, notícias, resumo de e-mail e transcrição),
- * o roteador, o alimento, o treino, o sono e os treinos do relógio. Skill e agente ficam só no cabeçalho (o arquivo do Hermes tem leitura e edição
+ * o roteador, o alimento, o treino, o sono e os treinos do relógio. Skill e agente ficam só no cabeçalho (o arquivo do agente tem leitura e edição
  * no detalhe do artefato), e o exercício do catálogo também.
  */
 private val INLINE_TYPES =

@@ -1,5 +1,5 @@
-import { TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "../../../domain/index";
-import type { TaskRepository, SubtaskChange } from "../../../domain/ports";
+import { TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "@repo/domain";
+import type { TaskRepository, SubtaskChange } from "@repo/domain";
 
 /** Onde uma tarefa esta hoje na hierarquia: a principal dela e as subtarefas. */
 export interface HierarchyOfTask {

@@ -32,14 +32,13 @@ function task(input: TaskInput) {
     startedAt: "2026-09-20T12:00:00.000Z",
     artifacts: [],
     subtaskIds: [],
-    requests: [],
     ...input,
   });
 }
 
 /** O cartão que as listas servem: a tarefa sem o que só o detalhe tem. */
 function card(source: ReturnType<typeof task>) {
-  const { artifacts: _artifacts, subtaskIds: _subtaskIds, requests: _requests, ...rest } = source;
+  const { artifacts: _artifacts, subtaskIds: _subtaskIds, ...rest } = source;
   return taskCardSchema.parse(rest);
 }
 
@@ -51,7 +50,7 @@ const parent = task({ id: "task-parent", name: "Viagem de setembro", status: "do
 const otherParent = task({ id: "task-parent-2", name: "Projeto do trimestre", status: "toDefine", startedAt: undefined });
 const sub1 = task({ id: "task-sub-1", name: "Comprar passagens", parentTaskId: "task-open" });
 const sub2 = task({ id: "task-sub-2", name: "Reservar hotel", status: "done", finishedAt: "2026-09-13T20:00:00.000Z", parentTaskId: "task-open" });
-const agentTask = task({ id: "task-agent", actor: "agent", kind: "search_request", status: "running", name: "Buscar voos", startedAt: "2026-09-14T14:48:00.000Z" });
+const agentTask = task({ id: "task-agent", status: "doing", name: "Buscar voos", startedAt: "2026-09-14T14:48:00.000Z" });
 const created = task({ id: "task-created", name: "Alugar um carro" });
 const hermesTop = task({ id: "task-h1", name: "Preparar a mala" });
 const hermesChild = task({ id: "task-h2", name: "Separar os casacos", parentTaskId: "task-h1" });
@@ -59,7 +58,7 @@ const hermesSecond = task({ id: "task-h3", name: "Carregar os aparelhos" });
 
 const tasks = { open, lone, parent, otherParent, sub1, sub2, agentTask, created, hermesTop, hermesChild, hermesSecond };
 
-/** O que `GET /api/tasks/tracked?limit=50` devolve: tarefas de pessoa e de agente, as que têm status. */
+/** O que `GET /api/tasks/tracked?limit=50` devolve: as tarefas que têm status. */
 const tracked = [open, parent, otherParent, sub1, sub2, agentTask, lone].map(card);
 const trackedFiltered = [card(otherParent)];
 
@@ -115,7 +114,7 @@ const requests = {
   done: request({ id: "req-hermes", status: "completed", entities: createdEntities }),
   doneNothing: request({ id: "req-hermes", status: "completed", entities: createdEntities.slice(3), message: "Não encontrei o que criar." }),
   doneNothingBare: request({ id: "req-hermes", status: "completed", entities: [] }),
-  failed: request({ id: "req-hermes", status: "failed", errorCode: "unavailable", message: "O Hermes está fora do ar." }),
+  failed: request({ id: "req-hermes", status: "failed", errorCode: "unavailable", message: "O agente está fora do ar." }),
   failedBare: request({ id: "req-hermes", status: "failed", errorCode: "internal" }),
 };
 

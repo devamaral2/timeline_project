@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Sobe web+api+auth (pnpm dev) desta worktree em segundo plano e espera
-# responderem. Idempotente: se as portas ja estao no ar, nao sobe de novo.
+# Sobe web+api+auth+worker (pnpm dev) desta worktree em segundo plano e espera
+# responderem. O worker nao escuta porta: conta quando o processo dele esta de pe e o log
+# diz que ficou pronto. Idempotente: se tudo ja esta no ar, nao sobe de novo.
 #
 # Uso: bash scripts/worktree/start-dev.sh   (de dentro da worktree)
 set -euo pipefail
@@ -21,22 +22,26 @@ fi
 : "${WEB_PORT:?WEB_PORT ausente em .env.local}" "${API_PORT:?}" "${AUTH_PORT:?}"
 
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+LOG=".agents/runtime/dev.log"
+# O processo do worker de pe e o aviso de pronto no log desta subida (o log e refeito a cada `pnpm dev`).
+worker_up() {
+  node "$SCRIPT_DIR/dev-processes.mjs" worker "$PWD" 2>/dev/null && grep -q "Worker pronto" "$LOG" 2>/dev/null
+}
 
-if listening "$WEB_PORT" && listening "$API_PORT" && listening "$AUTH_PORT"; then
-  echo "Web, API e Auth ja estao no ar."
+if listening "$WEB_PORT" && listening "$API_PORT" && listening "$AUTH_PORT" && worker_up; then
+  echo "Web, API, Auth e Worker ja estao no ar."
   exit 0
 fi
 
 mkdir -p .agents/runtime
-LOG=".agents/runtime/dev.log"
 echo "Subindo 'pnpm dev' (log: $LOG)..."
 setsid nohup pnpm dev > "$LOG" 2>&1 < /dev/null &
 echo $! > .agents/runtime/dev.pid
 
 for _ in $(seq 1 120); do
-  if listening "$WEB_PORT" && listening "$API_PORT" && listening "$AUTH_PORT" \
+  if listening "$WEB_PORT" && listening "$API_PORT" && listening "$AUTH_PORT" && worker_up \
      && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:${WEB_PORT}/" || true)" != "000" ]; then
-    echo "Web (${WEB_PORT}), API (${API_PORT}) e Auth (${AUTH_PORT}) no ar."
+    echo "Web (${WEB_PORT}), API (${API_PORT}), Auth (${AUTH_PORT}) e Worker no ar."
     exit 0
   fi
   sleep 2

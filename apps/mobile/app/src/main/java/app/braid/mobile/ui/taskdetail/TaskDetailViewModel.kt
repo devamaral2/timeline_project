@@ -5,11 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactRepository
+import app.braid.mobile.domain.request.AgentRequestRepository
+import app.braid.mobile.domain.request.RequestNotFoundException
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.domain.task.TaskDetailRepository
+import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskNotFoundException
 import app.braid.mobile.domain.task.TaskPriority
 import app.braid.mobile.domain.task.TaskStatus
@@ -65,6 +68,12 @@ sealed interface TaskDetailUiState {
 
     data object Failed : TaskDetailUiState
 
+    /**
+     * O id não é de tarefa, mas de uma conversa do assistente (`GET /api/requests/{id}` a devolve): o endereço abre o resumo
+     * dela, que lê só o pedido (S31a, spec 346).
+     */
+    data object Conversation : TaskDetailUiState
+
     data class Content(
         val task: TaskDetail,
         /** O instante da leitura: os textos calculados das linhas ligadas ("Hoje", "há 12 min") saem dele. */
@@ -86,6 +95,19 @@ sealed interface TaskDetailUiState {
     ) : TaskDetailUiState
 }
 
+/** Qual detalhe o id aberto mostra: o resumo da conversa, ou o da tarefa de pessoa, que é este ViewModel. */
+enum class DetailPage { Conversation, Person }
+
+/**
+ * A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê o pedido. A tarefa de
+ * agente que não é conversa (deploy, agendada, pedido) já não é tarefa (S31b, spec 346): o ViewModel a lê como "não encontrada".
+ */
+fun detailPageOf(state: TaskDetailUiState): DetailPage {
+    if (state is TaskDetailUiState.Conversation) return DetailPage.Conversation
+    val task = (state as? TaskDetailUiState.Content)?.task ?: return DetailPage.Person
+    return if (task.actor == TaskActor.Agent && task.card.kind == TaskKind.Chat) DetailPage.Conversation else DetailPage.Person
+}
+
 /** O detalhe de uma tarefa: lê `GET /api/tasks/{id}`, troca status e prioridade com a revisão lida e exclui. */
 @HiltViewModel
 class TaskDetailViewModel
@@ -96,6 +118,7 @@ class TaskDetailViewModel
         private val clock: AppClock,
         artifacts: ArtifactRepository,
         transcription: TranscriptionRepository,
+        private val requests: AgentRequestRepository,
     ) : ViewModel() {
         private val taskId: String = checkNotNull(savedState["taskId"]) { "O detalhe abre com o id da tarefa" }
         private val mutableState = MutableStateFlow<TaskDetailUiState>(TaskDetailUiState.Loading)
@@ -161,29 +184,52 @@ class TaskDetailViewModel
         private suspend fun readTask(keepOnFailure: Boolean = false): Boolean =
             try {
                 val task = tasks.task(taskId)
-                val readAt = clock.now()
-                mutableState.update { current ->
-                    if (current is TaskDetailUiState.Content) {
-                        current.copy(task = task, now = readAt)
-                    } else {
-                        TaskDetailUiState.Content(task = task, now = readAt)
+                if (task.actor == TaskActor.Agent && task.card.kind != TaskKind.Chat) {
+                    // A tarefa de agente que não é conversa (deploy, agendada, pedido) já não é tarefa: o id dela é de uma execução.
+                    mutableState.value = TaskDetailUiState.Missing
+                    false
+                } else {
+                    val readAt = clock.now()
+                    mutableState.update { current ->
+                        if (current is TaskDetailUiState.Content) {
+                            current.copy(task = task, now = readAt)
+                        } else {
+                            TaskDetailUiState.Content(task = task, now = readAt)
+                        }
                     }
+                    true
                 }
-                true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (missing: TaskNotFoundException) {
-                mutableState.value = TaskDetailUiState.Missing
+                // Uma tarefa já lida que some (apagada em outro lugar) é "não encontrada"; só a primeira leitura procura a conversa.
+                mutableState.value =
+                    if (mutableState.value is TaskDetailUiState.Content) TaskDetailUiState.Missing else conversationInstead()
                 false
             } catch (failure: Exception) {
                 if (!keepOnFailure) mutableState.value = TaskDetailUiState.Failed
                 false
             }
 
+        /**
+         * Nenhuma tarefa responde pelo id: ele ainda pode ser o de uma conversa que só existe no `agents.db` (a criação nova,
+         * S22b), que o pedido de mesmo id acha. Só a conversa conta; qualquer outro pedido, ou nenhum, é "não encontrada".
+         */
+        private suspend fun conversationInstead(): TaskDetailUiState =
+            try {
+                if (requests.request(taskId).kind == TaskKind.Chat) TaskDetailUiState.Conversation else TaskDetailUiState.Missing
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (missing: RequestNotFoundException) {
+                TaskDetailUiState.Missing
+            } catch (failure: Exception) {
+                TaskDetailUiState.Failed
+            }
+
         /** Tarefa principal e subtarefas: uma leitura por id; as seções só existem quando há ids. */
         private fun loadLinked() {
             val content = mutableState.value as? TaskDetailUiState.Content ?: return
-            // A tarefa de agente tem o próprio detalhe (`AgentTaskViewModel`), que lê a hierarquia dela.
+            // A tarefa de agente tem o próprio detalhe (a execução ou a tarefa agendada), que não passa por aqui.
             if (content.task.actor == TaskActor.Agent) return
             val parentIds = listOfNotNull(content.task.parentTaskId)
             val subtaskIds = content.task.subtaskIds

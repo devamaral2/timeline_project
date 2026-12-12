@@ -16,14 +16,14 @@ import styles from "./chat-task-detail.module.css";
  * a conversa carregada (`hermes` diz se ela é do Hermes, para o chat abrir no modo dela). O chat local (`local`, ADR 0032)
  * só se lê aqui: a faixa diz "Ler a conversa" e a explicação de que só o computador de origem a continua fica embaixo.
  */
-export function ChatConversationSection({ request, hermes = false, local = false }: { request: RequestDto; hermes?: boolean; local?: boolean }) {
+export function ChatConversationSection({ request, local = false }: { request: RequestDto; local?: boolean }) {
   const now = useNow() ?? new Date(request.updatedAt);
   const conversation = chatConversationOf(request);
   const count = `${conversation.turnCount} ${conversation.turnCount === 1 ? "turno" : "turnos"}`;
 
   return (
     <DetailSection title="Conversa" count={count} labelId="chat-conversation">
-      <button type="button" className={styles.preview} aria-label={local ? "Ler a conversa" : "Continuar a conversa de onde parou"} onClick={() => requestHubOpen({ conversation: { id: request.id, hermes } })}>
+      <button type="button" className={styles.preview} aria-label={local ? "Ler a conversa" : "Continuar a conversa de onde parou"} onClick={() => requestHubOpen({ conversation: { id: request.id } })}>
         <span className={styles.first}>
           <span className={styles.firstMeta}>primeiro pedido · {momentOfDay(conversation.firstAt, now)}</span>
           <span className={styles.firstText}>{conversation.firstText}</span>

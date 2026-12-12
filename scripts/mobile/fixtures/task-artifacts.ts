@@ -95,7 +95,6 @@ function task(input: Record<string, unknown> & { id: string; name: string }) {
     startedAt: "2026-09-14T15:00:00.000Z",
     artifacts: [],
     subtaskIds: [],
-    requests: [],
     ...input,
   });
 }

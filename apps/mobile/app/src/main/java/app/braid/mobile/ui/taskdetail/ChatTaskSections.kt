@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,9 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,7 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.braid.mobile.R
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
@@ -44,17 +40,17 @@ import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.ChatConversation
 import app.braid.mobile.domain.request.ConversationModel
 import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.chatConversationOf
 import app.braid.mobile.domain.request.modelsOf
 import app.braid.mobile.domain.request.momentOfDay
-import app.braid.mobile.domain.task.TaskDetail
 import app.braid.mobile.ui.chat.ProviderMark
 import app.braid.mobile.ui.chat.Spinner
 import app.braid.mobile.ui.project.ProjectDetailLink
 import java.time.Instant
 
 /*
- * As seções do detalhe da tarefa `chat` (par do `ChatTaskDetailView` do web, spec 135 ticket 132): "Conversa", a prévia
+ * As seções do resumo da conversa (par do `ChatTaskDetailView` do web, spec 135 ticket 132): "Conversa", a prévia
  * que leva ao chat, e "Informações". Sem as seções do detalhe de agente (entradas, passos, sessão, registro) nem o
  * campo do agente no rodapé: a conversa continua no chat.
  */
@@ -164,13 +160,13 @@ private fun ConversationStrip(
 }
 
 /**
- * "Informações": rota (só no chat local), modelos, projeto e tags; as datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
+ * "Informações": rota (só no chat local), modelos e projeto (a conversa não tem tags); tudo lido do pedido, nunca de uma tarefa (S31a).
+ * As datas ficam no Registro (`TaskRecordSection`), no fim. Cada mensagem é um
  * pedido, então uma conversa pode ter vários modelos, de provedores diferentes: um por linha. Sem saber de nenhum, a linha
  * some. A escolha de revisão da conversa (Revisada ou Guardada) mora embaixo da última resposta do chat, não aqui.
  */
 @Composable
 internal fun ChatInfoSection(
-    task: TaskDetail,
     request: AgentRequest,
     onOpenProject: (String) -> Unit,
 ) {
@@ -178,7 +174,7 @@ internal fun ChatInfoSection(
     Section("Informações") {
         Column {
             HorizontalDivider(color = hairlineColor())
-            if (task.card.local) {
+            if (request.route == RequestRoute.Local) {
                 FactRow("Rota") {
                     Text(LOCAL_ROUTE_NAME, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
                 }
@@ -190,24 +186,15 @@ internal fun ChatInfoSection(
                     }
                 }
             }
-            FactRow("Projeto") { ProjectDetailLink(task.card.project, onOpenProject) }
-            FactRow("Tags") {
-                Text(
-                    if (task.card.tags.isEmpty()) "sem tags" else task.card.tags.joinToString(" ") { "#$it" },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                )
-            }
+            FactRow("Projeto") { ProjectDetailLink(request.project, onOpenProject) }
         }
     }
 }
 
-/** Um modelo: o Hermes, quando foi ele, a marca do provedor, com o nome dele para o leitor de tela, e o nome do modelo. */
+/** Um modelo: a marca do provedor, com o nome dele para o leitor de tela, e o nome do modelo. */
 @Composable
 private fun UsedModel(used: ConversationModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (used.hermes) HermesAgentMark()
         ProviderIcon(
             used.provider,
             Modifier.semantics {
@@ -217,19 +204,6 @@ private fun UsedModel(used: ConversationModel) {
         )
         ModelValue(used.provider, used.model)
     }
-}
-
-/**
- * O símbolo do Hermes Agent: o ícone do aplicativo dele (MIT, © 2025 Nous Research), a mesma imagem do web
- * (`hermes-agent-mark.tsx`). A marca é dos seus donos; aqui só diz que o Hermes fez o turno.
- */
-@Composable
-private fun HermesAgentMark() {
-    Image(
-        painterResource(R.drawable.hermes_agent),
-        contentDescription = "Hermes",
-        modifier = Modifier.size(17.dp).clip(RoundedCornerShape(3.dp)),
-    )
 }
 
 /** A marca do provedor e o nome dele. */

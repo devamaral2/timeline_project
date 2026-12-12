@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Artifact, Task, TaskNotFoundError, TaskOwnershipError } from "../../domain";
+import { Artifact, Task, TaskNotFoundError, TaskOwnershipError } from "@repo/domain";
 import { InMemoryTaskDatabase } from "../tasks/testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../tasks/testing/in-memory-task.repository";
 import { planArtifactLinks, uniqueIds } from "./artifact-targets";
@@ -115,15 +115,6 @@ test("every touched task must exist and belong to the user", async () => {
   await expect(planArtifactLinks("artifact-1", [], ["e1", "missing"], tasks, userId)).rejects.toThrow(TaskNotFoundError);
   await expect(planArtifactLinks("artifact-1", [], ["theirs"], tasks, userId)).rejects.toThrow(TaskOwnershipError);
   await expect(planArtifactLinks("artifact-1", ["missing"], [], tasks, userId)).rejects.toThrow("Task not found: missing");
-});
-
-test("a agent task cannot gain an artifact by hand", async () => {
-  const request = Task.create({ id: "request", userId, actor: "agent", kind: "request", status: "running", name: "Pedido" });
-  const { tasks } = setup([request]);
-
-  await expect(planArtifactLinks("artifact-1", [], ["request"], tasks, userId)).rejects.toThrow(
-    "A agent task cannot be edited",
-  );
 });
 
 test("uniqueIds removes repeats, keeps the order and treats a missing list as empty", () => {

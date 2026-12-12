@@ -14,7 +14,6 @@ TaskItem task(const QString &id, const QString &name, const QString &status, con
               const QString &project = "timeline_project", const QString &kind = "chat") {
     TaskItem item;
     item.id = id;
-    item.actor = "agent";
     item.kind = kind;
     item.status = status;
     item.name = name;
@@ -26,17 +25,17 @@ TaskItem task(const QString &id, const QString &name, const QString &status, con
 }
 
 QList<TaskItem> sample() {
-    TaskItem hermes = task("H", "Ask Hermes about the router", "completed", "to_review", "omarchy-notes");
-    hermes.hermes = true;
+    TaskItem local = task("H", "Ask the local Claude about the router", "completed", "to_review", "omarchy-notes");
+    local.local = true;
     TaskItem model = task("M", "Compare Qt styles", "completed", "bookmarked", "omarchy-notes");
     model.modelProvider = "anthropic";
     return {task("A", "Plan the database move", "completed", "to_review"),
-            hermes,
+            local,
             model,
             task("C", "Morning summary", "completed", "reviewed", "diario"),
             task("D", "Old release notes", "completed", "reviewed"),
             task("R1", "Draft the spec", "running"),
-            task("R2", "Deploy the preview", "queued", {}, "timeline_project", "deploy"),
+            task("R2", "Check the pantry", "queued", {}, "timeline_project", "request"),
             task("R3", "Review the diff", "preparing", {}, "diario")};
 }
 
@@ -115,14 +114,14 @@ private slots:
     void aCardShowsTheGlyphTheTitleTheRouteAndTheProject() {
         Open o(sample());
         QTRY_VERIFY(laidOut(o.h, "taskRow-A"));
-        QStringList plain, hermes;
+        QStringList plain, local;
         collectTexts(o.h.find("taskRow-A"), &plain);
-        collectTexts(o.h.find("taskRow-H"), &hermes);
+        collectTexts(o.h.find("taskRow-H"), &local);
         // Exactly the title, the status, the route and the project: nothing else, in particular no time.
         plain.sort();
-        hermes.sort();
+        local.sort();
         QCOMPARE(plain, QStringList({"Assistant", "Completed", "Plan the database move", "timeline_project"}));
-        QCOMPARE(hermes, QStringList({"Ask Hermes about the router", "Completed", "Hermes", "omarchy-notes"}));
+        QCOMPARE(local, QStringList({"Ask the local Claude about the router", "Claude (local)", "Completed", "omarchy-notes"}));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskGlyph"));
         QVERIFY(testsupport::item(o.h.find("taskRow-A"), "taskProject"));
     }
@@ -267,7 +266,7 @@ private slots:
     }
 
     void aRunThatIsNotAChatOnlyShowsItsTitle() {
-        Open o({task("R2", "Deploy the preview", "queued", {}, "timeline_project", "deploy")});
+        Open o({task("R2", "Check the pantry", "queued", {}, "timeline_project", "request")});
         QSignalSpy spy(&o.h.workspace, &Workspace::conversationRequested);
         QTRY_VERIFY(laidOut(o.h, "executionRow-R2"));
         o.h.click(o.h.find("executionRow-R2"));
@@ -319,64 +318,58 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void theOtherAgentTasksSitInTheirDrawersAndStepsNeverShow() {
-        TaskItem cron = task("cron1", "Nightly backup", "running", {}, "casa", "cron");
-        Open o({cron, task("dep", "Ship it", "completed", {}, "timeline_project", "deploy"),
-                task("page", "Saved page", "completed", {}, "diario", "save_content"),
-                task("video", "Saved video", "awaiting_transcription", {}, "diario", "save_content_with_transcription"),
+    void aRequestThatIsNotAChatSitsInItsDrawerAndAnyThingThatIsNotARequestNeverShows() {
+        Open o({task("page", "Pantry", "completed", {}, "diario", "request"),
+                task("video", "Transcribe it", "awaiting_transcription", {}, "diario", "request"),
                 task("ask", "Ask the agent", "waiting", {}, "timeline_project", "request"),
+                task("cron1", "Nightly backup", "running", {}, "casa", "cron"),
+                task("dep", "Ship it", "completed", {}, "timeline_project", "deploy"),
                 task("stp", "A step", "completed", {}, "timeline_project", "step"), task("A", "Plan it", "completed", "to_review")});
-        QTRY_VERIFY(laidOut(o.h, "drawerContinuousHeader"));
-        QCOMPARE(o.h.find("drawerContinuousCount")->property("text").toString(), QString("1"));
-        QVERIFY(o.h.shown("taskRow-cron1")); // starts open
-        QVERIFY(o.h.shown("taskRow-ask")); // waiting: Now
+        QTRY_VERIFY(o.h.shown("taskRow-ask")); // waiting: Now
         QVERIFY(o.h.shown("taskRow-A"));
-        QVERIFY(!o.h.find("taskRow-dep")); // Finished is closed
+        QVERIFY(!o.h.find("taskRow-page")); // Finished is closed
+        QTRY_VERIFY(laidOut(o.h, "drawerDoneHeader"));
         o.h.click(o.h.find("drawerDoneHeader"));
-        QTRY_VERIFY(laidOut(o.h, "taskRow-dep"));
-        QVERIFY(o.h.shown("taskRow-page"));
-        QCOMPARE(o.h.find("drawerDoneCount")->property("text").toString(), QString("2"));
-        QVERIFY(!o.h.find("taskRow-stp") && !o.h.find("executionRow-stp"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-page"));
+        QCOMPARE(o.h.find("drawerDoneCount")->property("text").toString(), QString("1"));
         QVERIFY(o.h.shown("executionRow-video")); // the transcription waits in the execution drawer only
         QVERIFY(!o.h.find("taskRow-video"));
-        o.h.click(o.h.find("drawerContinuousHeader")); // the header closes it
-        QTRY_VERIFY(!o.h.find("taskRow-cron1"));
-        QVERIFY(!o.h.workspace.drawerContinuousOpen());
+        for (const char *gone : {"cron1", "dep", "stp"})
+            QVERIFY2(!o.h.find(QString("taskRow-") + gone) && !o.h.find(QString("executionRow-") + gone), gone);
+        QVERIFY(!o.h.find("drawerContinuousHeader")); // the Continuous drawer is gone with the scheduled runs
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void aTaskThatIsNotAChatShowsItsKindAndOpensNoTab() {
-        Open o({task("cron1", "Nightly backup", "running", {}, "casa", "cron"),
-                task("dep", "Ship it", "completed", {}, "timeline_project", "deploy")});
+    void aRequestThatIsNotAChatShowsItsKindAndOpensNoTab() {
+        Open o({task("ask", "Ask the agent", "waiting", {}, "casa", "request"),
+                task("page", "Pantry", "completed", {}, "timeline_project", "request")});
         o.h.workspace.setDrawerDoneOpen(true);
         QSignalSpy spy(&o.h.workspace, &Workspace::conversationRequested);
-        QTRY_VERIFY(laidOut(o.h, "taskRow-cron1"));
-        QTRY_VERIFY(laidOut(o.h, "taskRow-dep"));
-        QCOMPARE(testsupport::item(o.h.find("taskRow-cron1"), "taskRouteLabel")->property("text").toString(), QString("cron"));
-        QCOMPARE(testsupport::item(o.h.find("taskRow-dep"), "taskRouteLabel")->property("text").toString(), QString("deploy"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-ask"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-page"));
+        QCOMPARE(testsupport::item(o.h.find("taskRow-ask"), "taskRouteLabel")->property("text").toString(), QString("request"));
         QStringList texts;
-        collectTexts(o.h.find("taskRow-cron1"), &texts);
+        collectTexts(o.h.find("taskRow-ask"), &texts);
         QVERIFY(texts.contains("casa"));
-        QVERIFY(texts.contains("Running"));
-        o.h.click(o.h.find("taskRow-cron1"));
-        o.h.click(o.h.find("taskRow-dep"));
+        QVERIFY(texts.contains("Waiting for you"));
+        o.h.click(o.h.find("taskRow-ask"));
+        o.h.click(o.h.find("taskRow-page"));
         QTest::qWait(50);
         QCOMPARE(spy.count(), 0);
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
-    void theSearchFindsTheOtherAgentTasksByTitleAndProject() {
-        Open o({task("cron1", "Nightly backup", "running", {}, "casa", "cron"),
-                task("dep", "Ship it", "completed", {}, "omarchy-notes", "deploy"), task("A", "Plan it", "completed", "to_review")});
+    void theSearchFindsARequestByTitleAndProject() {
+        Open o({task("ask", "Nightly backup", "waiting", {}, "casa", "request"),
+                task("page", "Ship it", "completed", {}, "omarchy-notes", "request"), task("A", "Plan it", "completed", "to_review")});
         QTRY_VERIFY(laidOut(o.h, "taskRow-A"));
-        o.h.workspace.setDrawerContinuousOpen(false);
         o.h.workspace.setSidebarSearchOpen(true);
         o.h.workspace.setSidebarSearch("backup");
-        QTRY_VERIFY(laidOut(o.h, "taskRow-cron1")); // the drawer opened itself
-        QVERIFY(!o.h.find("taskRow-A") && !o.h.find("taskRow-dep"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-ask"));
+        QVERIFY(!o.h.find("taskRow-A") && !o.h.find("taskRow-page"));
         o.h.workspace.setSidebarSearch("omarchy");
-        QTRY_VERIFY(laidOut(o.h, "taskRow-dep"));
-        QVERIFY(!o.h.find("taskRow-cron1"));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-page")); // the drawer opened itself
+        QVERIFY(!o.h.find("taskRow-ask"));
         QVERIFY_NO_QML_WARNINGS(o.h);
     }
 

@@ -1,0 +1,230 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { createFakeApi, type FakeApi } from "@/test/fake-api";
+import { agentRunFixture, agentRunsArea, FAKE_CANCEL_LATENCY_MS, runUpdate } from "@/test/fake-api/agent-runs";
+import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { projectsArea } from "@/test/fake-api/projects";
+import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { FakeStream } from "@/test/fake-stream";
+import { projectFixture } from "@/test/project-fixture";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+vi.mock("@/lib/api/authed-fetch", async (original) => ({
+  ...(await original<typeof import("@/lib/api/authed-fetch")>()),
+  authedFetch: net.authedFetch,
+}));
+
+const { AgentRunDetailScreen } = await import("./AgentRunDetailScreen");
+
+let api: FakeApi;
+const home = projectFixture("p-casa", "Casa");
+
+function install(seed: Parameters<typeof createFakeApi>[0]["seed"]) {
+  api = createFakeApi({ areas: [agentRunsArea, projectsArea, tasksArea, artifactsArea], seed: { projects: [home], ...seed } });
+  net.authedFetch.mockImplementation(api.authedFetch);
+}
+
+const runningRun = () => agentRunFixture({ id: "run-1", status: "running", projectId: "p-casa", prompt: "organize a semana" });
+const log = [
+  runUpdate("run-1", 1, "run.queued", { kind: "general-agent" }),
+  runUpdate("run-1", 3, "message", { role: "user", text: "organize a semana" }),
+  runUpdate("run-1", 4, "text", { delta: "Vou olhar as tarefas" }),
+];
+const conversation = () => screen.getByRole("list", { name: "Conversa da execução" });
+
+beforeEach(() => {
+  net.authedFetch.mockReset();
+  router.push.mockReset();
+  FakeStream.install();
+});
+afterEach(() => FakeStream.uninstall());
+
+test("recarregar no meio reconstroi a conversa e o texto em andamento e segue o stream do cursor, sem repetir", async () => {
+  install({ "agent-runs": [runningRun()], "agent-run-updates": log });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  expect(FakeStream.last?.url).toBe("/api/agent-runs/run-1/stream?after=4");
+  expect(within(conversation()).getByText("organize a semana")).toBeInTheDocument();
+  expect(within(conversation()).getByText("Vou olhar as tarefas")).toBeInTheDocument();
+
+  act(() => FakeStream.last?.open());
+  expect(screen.getByText("Ao vivo")).toBeInTheDocument();
+  act(() => {
+    FakeStream.last?.push({ seq: 4, type: "text", data: { delta: "Vou olhar as tarefas" } });
+    FakeStream.last?.push({ seq: 5, type: "text", data: { delta: " e os artefatos." } });
+    FakeStream.last?.push({ seq: 6, type: "tool.started", data: { toolCallId: "t1", name: "create_task", args: {} } });
+  });
+  expect(within(conversation()).getAllByText(/Vou olhar as tarefas/)).toHaveLength(1);
+  expect(within(conversation()).getByText("Vou olhar as tarefas e os artefatos.")).toBeInTheDocument();
+  // As ferramentas sao o processo: ficam na aba Processo, nao na conversa.
+  expect(within(conversation()).queryByText("create_task")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  expect(within(screen.getByRole("list", { name: "Processo da execução" })).getByText("create_task")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Conversa" }));
+
+  act(() => FakeStream.last?.push({ seq: 7, type: "message", data: { role: "assistant", text: "Vou olhar as tarefas e os artefatos." } }));
+  expect(within(conversation()).getAllByText("Vou olhar as tarefas e os artefatos.")).toHaveLength(1);
+});
+
+test("a execucao que acaba mostra o desfecho, lista as tarefas e os artefatos criados com link, e tira o cancelar", async () => {
+  install({
+    "agent-runs": [runningRun()],
+    "agent-run-updates": log,
+    tasks: [taskFixture({ id: "task-9", name: "Comprar pão", createdByRunId: "run-1" }), taskFixture({ id: "task-x", name: "De outra execução" })],
+    artifacts: [artifactFixture({ id: "art-3", name: "Resumo da semana", createdByRunId: "run-1" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  expect(screen.getByRole("button", { name: "Cancelar execução" })).toBeInTheDocument();
+
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa", finishedAt: "2026-12-11T12:00:09.000Z" }));
+  act(() => FakeStream.last?.push({ seq: 5, type: "run.finished", data: { status: "succeeded", error: null } }));
+
+  await screen.findByRole("link", { name: /Comprar pão/ });
+  expect(screen.getByRole("link", { name: /Comprar pão/ })).toHaveAttribute("href", "/user-1/tarefas/task-9");
+  expect(screen.getByRole("link", { name: /Resumo da semana/ })).toHaveAttribute("href", "/user-1/notas/art-3");
+  expect(screen.queryByRole("link", { name: /De outra execução/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cancelar execução" })).toBeNull();
+  expect(screen.getAllByText("Concluída").length).toBeGreaterThan(0);
+  // O texto que vinha aos poucos nao fica pendurado depois do fim.
+  expect(document.querySelector("[data-draft]")).toBeNull();
+});
+
+test("cancelar uma execucao que roda em outro processo mostra 'pedido' com a espera maxima, nao 'cancelada'", async () => {
+  install({ "agent-runs": [runningRun()], "agent-run-updates": log });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar execução" }));
+
+  expect(await screen.findByText(`Cancelamento pedido. O agente para em até ${FAKE_CANCEL_LATENCY_MS / 1000} s.`)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Cancelamento pedido" })).toBeDisabled();
+  expect(screen.queryByText("Execução cancelada.")).toBeNull();
+  expect(api.calls.filter((call) => call.method === "POST").map((call) => call.pathname)).toEqual(["/api/agent-runs/run-1/cancel"]);
+
+  // Quando o worker enxerga o pedido, o stream traz o fim e a tela vira "Cancelada".
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "cancelled", projectId: "p-casa" }));
+  act(() => FakeStream.last?.push({ seq: 5, type: "run.finished", data: { status: "cancelled", error: null } }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Cancel/ })).toBeNull());
+  expect(screen.getAllByText("Cancelada").length).toBeGreaterThan(0);
+});
+
+test("cancelar uma execucao que ainda esta na fila para na hora", async () => {
+  install({ "agent-runs": [agentRunFixture({ id: "run-1", status: "queued", prompt: "organize" })], "agent-run-updates": [runUpdate("run-1", 1, "run.queued", { kind: "general-agent" })] });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-1" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Cancelar execução" }));
+
+  expect(await screen.findByText("Execução cancelada.")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Cancel/ })).toBeNull());
+});
+
+test("execucao que falhou mostra o motivo; a que nao existe, o aviso", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-2", status: "failed", error: "Defina AGENT_LLM_PROVIDER", finishedAt: "2026-12-11T12:00:09.000Z" })],
+    "agent-run-updates": [runUpdate("run-2", 1, "run.queued", {}), runUpdate("run-2", 2, "run.finished", { status: "failed", error: "Defina AGENT_LLM_PROVIDER" })],
+  });
+  const { unmount } = render(<AgentRunDetailScreen userId="user-1" runId="run-2" />);
+  expect(await screen.findByText("Defina AGENT_LLM_PROVIDER")).toBeInTheDocument();
+  expect(FakeStream.instances).toEqual([]);
+  unmount();
+
+  render(<AgentRunDetailScreen userId="user-1" runId="nao-existe" />);
+  expect(await screen.findByText("Execução não encontrada.")).toBeInTheDocument();
+});
+
+test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento e uso, e o modelo entra nos fatos", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-3", status: "succeeded", prompt: "organize a semana", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
+    "agent-run-updates": [
+      runUpdate("run-3", 1, "title", { text: "Treino da semana" }),
+      runUpdate("run-3", 2, "routing.decision", { destination: "write", confidence: 0.91, latencyMs: 320, model: "jev" }),
+      runUpdate("run-3", 3, "step.started", { id: "s1", agent: "write", label: "Criando o treino" }),
+      runUpdate("run-3", 4, "step.finished", { id: "s1", agent: "write", label: "Treino criado", status: "completed" }),
+      runUpdate("run-3", 5, "usage", { provider: "openrouter", model: "m1", inputTokens: 3400, outputTokens: 680, costUsd: 0.01 }),
+      runUpdate("run-3", 6, "answered.by", { provider: "openrouter", model: "m1", effort: "medium" }),
+      runUpdate("run-3", 7, "message", { role: "assistant", text: "Pronto." }),
+      runUpdate("run-3", 8, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-3" />);
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Treino da semana" })).toBeInTheDocument();
+  expect(screen.getByText("· m1")).toBeInTheDocument();
+  expect(screen.getByText(/durou 9 s/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(within(process).getByText("Destino: escrita · 91% de certeza · jev")).toBeInTheDocument();
+  expect(within(process).getByText("Treino criado")).toBeInTheDocument();
+  expect(screen.getByText("3,4k entrada · 680 saída")).toBeInTheDocument();
+});
+
+test("a execucao que terminou tem a situacao no cabecalho, que muda pela pilula; o registro automatico nao tem", async () => {
+  install({
+    "agent-runs": [
+      agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" }),
+      agentRunFixture({ id: "run-5", status: "succeeded", prompt: "pagina salva", kind: "save-content" }),
+    ],
+    "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null }), runUpdate("run-5", 1, "run.finished", { status: "succeeded", error: null })],
+  });
+  const first = render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+  const pill = await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ });
+  expect(pill).toHaveTextContent("Para revisão");
+  fireEvent.click(pill);
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Para depois");
+  first.unmount();
+
+  render(<AgentRunDetailScreen userId="user-1" runId="run-5" />);
+  expect(await screen.findByText("Registro automático")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Mudar a condição/ })).toBeNull();
+});
+
+test("a pilula da situacao grava no servidor e, se ele recusa, volta ao que era e avisa", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" })],
+    "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+  fireEvent.click(await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Revisadas" }));
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "PUT").map((call) => [call.pathname, call.body])).toEqual([["/api/agent-runs/run-4/situation", { situation: "reviewed" }]]));
+  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Revisadas");
+
+  api.failNext("PUT", "/api/agent-runs/run-4/situation", 500);
+  fireEvent.click(screen.getByRole("button", { name: /Mudar a condição/ }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+  expect(await screen.findByText("Não foi possível guardar a condição. Tente de novo.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Revisadas");
+});
+
+test("falha oferece 'Tentar novamente', que abre uma execucao nova com o mesmo pedido e projeto", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-6", status: "failed", prompt: "tente isto", projectId: "p-casa", error: "sem modelo" })],
+    "agent-run-updates": [runUpdate("run-6", 1, "run.finished", { status: "failed", error: "sem modelo" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ prompt: "tente isto", projectId: "p-casa" }]));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/user-1/execucoes/run-1"));
+});
+
+test("a execução de uma conversa leva à conversa (/conversas/<id>), e a solta ou de outro tipo não leva", async () => {
+  install({
+    "agent-runs": [
+      agentRunFixture({ id: "run-chat", status: "succeeded", kind: "chat-turn", conversationId: "conv-1", prompt: "qual hotel?" }),
+      agentRunFixture({ id: "run-save", status: "succeeded", kind: "save-content", conversationId: null, prompt: "pagina" }),
+    ],
+    "agent-run-updates": [runUpdate("run-chat", 1, "run.finished", { status: "succeeded", error: null })],
+  });
+  const chat = render(<AgentRunDetailScreen userId="user-1" runId="run-chat" />);
+
+  expect(await screen.findByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/user-1/conversas/conv-1");
+  chat.unmount();
+
+  render(<AgentRunDetailScreen userId="user-1" runId="run-save" />);
+  await screen.findByRole("list", { name: "Conversa da execução" });
+  expect(screen.queryByRole("link", { name: "Abrir a conversa" })).toBeNull();
+});

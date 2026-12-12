@@ -49,7 +49,7 @@ import java.time.Instant
 
 const val PARENT_LOAD_FAILED = "A tarefa principal não carregou."
 const val SUBTASKS_LOAD_FAILED = "Algumas subtarefas não carregaram."
-const val CREATE_HINT = "Escreva na busca o nome da tarefa nova ou o pedido ao Hermes."
+const val CREATE_HINT = "Escreva na busca o nome da tarefa nova ou o pedido ao agente."
 private const val UNAVAILABLE_TASK = "Tarefa indisponível"
 private const val LOADING_TASK = "Carregando…"
 
@@ -258,7 +258,7 @@ internal fun TaskChoice(
 
 /**
  * O rodapé da folha: em vez de ligar uma tarefa que existe, criar uma nova com o texto da busca. "Criar" faz a tarefa só
- * com o nome; "Pedir ao Hermes" (só com sessão) manda o texto como pedido e acompanha até terminar.
+ * com o nome; "Pedir ao agente" (só com sessão) manda o texto como pedido e acompanha até terminar.
  */
 @Composable
 private fun CreateFooter(
@@ -292,7 +292,7 @@ private fun CreateFooter(
             }
         }
         if (canAsk) {
-            FooterAction(label = "Pedir ao Hermes", enabled = enabled, onClick = onAsk) {
+            FooterAction(label = "Pedir ao agente", enabled = enabled, onClick = onAsk) {
                 HermesBotIcon(
                     state = if (footer is PickerFooter.Asking) BotState.Thinking else BotState.Idle,
                     size = 18.dp,

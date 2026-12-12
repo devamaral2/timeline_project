@@ -26,7 +26,7 @@ export function HermesComposer({ model, onSubmit, context, controls, children }:
     <>
       <form
         className={styles.form}
-        aria-label="Pedido ao Hermes"
+        aria-label="Pedido ao agente"
         data-layout="pill"
         data-model={model.choice !== null}
         data-model-open={model.open}

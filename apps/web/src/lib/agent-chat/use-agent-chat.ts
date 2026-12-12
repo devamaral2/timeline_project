@@ -18,16 +18,16 @@ interface UseAgentChatOptions {
   context?: RequestScreenContext;
   /** Chamado quando uma resposta mexeu em registros — ou pode ter mexido. */
   onEntitiesChanged?: () => void;
-  /** Intervalo entre consultas do pedido (por passos ou do Hermes); os testes o encurtam. */
+  /** Intervalo entre consultas do pedido (por passos ou do modelo); os testes o encurtam. */
   processPollMs?: number;
 }
 
 /**
- * A conversa da agenda. Cada mensagem vira um pedido na API (rota por passos) ou, com `/hermes` ou um comando de modelo
- * (`/modelo`, `/claude`, `/openai`, `/openrouter`), vai ao Hermes (ADR 004) ou ao modelo escolhido (ADR 0019). O historico e so do que esta na tela: nada e recarregado do servidor.
+ * A conversa da agenda. Cada mensagem vira um pedido na API (rota por passos) ou, com um comando de modelo
+ * (`/modelo`, `/claude`, `/openai`, `/openrouter`), vai ao modelo escolhido (ADR 0019). O historico e so do que esta na tela: nada e recarregado do servidor.
  *
  * A escolha de provedor, modelo e esforco e a da pagina (`model-selection-store`): o campo a mostra sempre e ela vai
- * em todo pedido que usa modelo, o da rota por passos e o do modo modelo. So o Hermes responde com o modelo dele.
+ * em todo pedido que usa modelo, o da rota por passos e o do modo modelo.
  *
  * Este arquivo so monta o gancho: o estado fica em `use-chat-session`, o acompanhamento do pedido em `use-chat-following`,
  * o envio em `use-chat-sending` e a conversa da tela (deixar, abrir, recuperar) em `use-chat-conversation`.
@@ -50,7 +50,7 @@ export function useAgentChat({
     traces: session.traces,
     /** As outras conversas com turno rodando (as que o "+" deixou): a faixa "Em andamento" do chat. */
     others: session.others,
-    /** A tarefa da conversa da tela, para o botão "Ver tarefa" do topo; `null` enquanto ela não existe. */
+    /** A conversa da tela (o id que a API respondeu), para o botão "Ver conversa" do topo; `null` enquanto ela não existe. */
     taskId: session.taskId,
     /** A conversa aberta pelo detalhe da tarefa, ou `null`. */
     conversation: session.conversation,
@@ -70,7 +70,7 @@ export function useAgentChat({
     /** Quem esta no chat; `null` sem sessao. O que se le por conta (os comandos do Claude Code) usa este id. */
     userId: userId ?? null,
     recover,
-    /** O agente que recebe as mensagens (`/hermes`, ou o modelo com `/modelo`, `/claude`...), ou `null` no assistente da agenda (`/app`). */
+    /** O agente que recebe as mensagens (o modelo, com `/modelo`, `/claude`...), ou `null` no assistente da agenda (`/app`). */
     agentMode: session.agentMode,
     /**
      * A escolha de modelo do campo: o que o servidor oferece, a escolha atual e como trocá-la (cada troca vale já,

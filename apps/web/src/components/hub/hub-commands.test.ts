@@ -41,7 +41,6 @@ const claude: ClaudeCommandDto[] = [
   { name: "engineering:code-review", description: "", argumentHint: "", source: "custom" },
   // Um comando com o nome de um da barra do app nunca aparece: a mensagem nao chegaria a ele.
   { name: "tarefa", description: "", argumentHint: "", source: "custom" },
-  { name: "hermes", description: "", argumentHint: "", source: "custom" },
 ];
 const names = (input: string) => parseClaudeCommand(input, claude).map((command) => command.name);
 
@@ -53,7 +52,6 @@ test("Claude Code commands match by name, alias or plugin part, whole name first
   expect(names("/code")).toEqual(["engineering:code-review"]);
   expect(names("/cost")).toEqual(["cost"]);
   expect(names("/tarefa")).toEqual([]);
-  expect(names("/hermes")).toEqual([]);
 });
 
 test("a Claude Code command with an argument already typed, or text without a slash, opens no list", () => {

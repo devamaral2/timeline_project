@@ -36,7 +36,7 @@ const char *const kFinished = R"json({
      "message": "Quinta-feira tem **dois blocos**: revisão de notas às 9h e um bloco livre à tarde.",
      "steps": [{"id": "s1", "agent": "query", "label": "Consultando a agenda", "status": "completed"}],
      "trace": {"route": "steps", "status": "done", "durationMs": 1800, "fields": [], "entries": []},
-     "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5", "hermes": false}},
+     "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5"}},
     {"id": "demo-turn-2", "route": "steps", "status": "completed",
      "text": "@Notas de estudo (artefato:01DEMOARTIFACT00000000001)\nResuma o que estudei esta semana e guarde num artefato.",
      "message": "Pronto. Resumi a semana em **três tópicos**:\n\n1. **Qt Quick**: delegates, modelos em C++ e `TextEdit` para entrada de várias linhas.\n2. **Rede**: autenticação por token e atualização periódica.\n3. **Tema**: cores derivadas da paleta do Omarchy.\n\nSalvei o resumo no artefato abaixo e rodei um comando para conferir o preview em `https://demo.braid.local:8443`.",
@@ -50,7 +50,7 @@ const char *const kFinished = R"json({
          {"id": "e3", "kind": "tool", "label": "Executou um comando", "source": "bash", "summary": "curl -sI https://demo.braid.local:8443", "status": "done", "durationMs": 340},
          {"id": "e5", "kind": "agent", "label": "Subagente", "source": "claude-haiku-5-5", "summary": "Revisar as notas da semana em busca de repetições", "status": "done", "durationMs": 5400},
          {"id": "e4", "kind": "answer", "label": "Respondeu", "source": "claude-haiku-5-5", "summary": "resumo em três tópicos", "status": "done", "durationMs": 1600}]},
-     "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5", "hermes": false}}
+     "answeredBy": {"provider": "anthropic", "model": "claude-haiku-5-5"}}
   ]
 })json";
 
@@ -63,7 +63,7 @@ const char *const kRunning = R"json({
      "progress": "Executando comando",
      "trace": {"route": "model", "status": "running", "fields": [],
        "entries": [{"id": "r1", "kind": "tool", "label": "Executou um comando", "source": "bash", "summary": "pnpm test", "status": "running"}]},
-     "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5", "hermes": false}}
+     "answeredBy": {"provider": "anthropic", "model": "claude-opus-5-5"}}
   ]
 })json";
 
@@ -169,7 +169,6 @@ void seedTasks(FakeApiClient &api) {
                    const QString &project, const QString &startedAt = {}) {
         TaskItem task;
         task.id = "01DEMOCHAT" + id.rightJustified(16, '0');
-        task.actor = "agent";
         task.kind = "chat";
         task.status = status;
         task.name = name;
@@ -186,7 +185,7 @@ void seedTasks(FakeApiClient &api) {
     modelReview.modelProvider = "anthropic";
     TaskItem waiting = chat("3", "Which calendar should the reminders use?", "waiting", {}, "casa");
     TaskItem laterOne = chat("4", "Draft the weekly review", "completed", "bookmarked", "diario");
-    laterOne.hermes = true;
+    laterOne.modelProvider = "openrouter";
     TaskItem laterTwo = chat("5", "Sort the router firmware notes", "completed", "bookmarked", "omarchy-notes");
     laterTwo.modelProvider = "openai";
     TaskItem doneOne = chat("6", "Summarise the Hyprland config reload talk", "completed", "reviewed", "omarchy-notes");
@@ -197,27 +196,13 @@ void seedTasks(FakeApiClient &api) {
     runOne.id = kRunningId;
     runOne.modelProvider = "anthropic";
     TaskItem runTwo = chat("10", "Check the grocery list against the pantry", "queued", {}, "casa", "2026-12-05T10:30:00.000Z");
-    runTwo.hermes = true;
-    TaskItem deploy = chat("11", "Deploy the preview", "running", {}, "timeline_project", "2026-12-05T10:00:00.000Z");
-    deploy.kind = "deploy";
-    // The other agent tasks and the other ways a task ends: a scheduled run (Continuous), a saved page
-    // and a video waiting for the transcriber, a deploy that failed, a chat that was interrupted
-    // and one that was cancelled, a chat just asked (preparing), and a step (never listed).
-    TaskItem cron = chat("13", "Nightly backup of the notes", "running", {}, "omarchy-notes");
-    cron.kind = "cron";
-    TaskItem savedPage = chat("14", "Saved page: Hyprland rounding", "completed", {}, "omarchy-notes");
-    savedPage.kind = "save_content";
-    TaskItem video = chat("15", "Video: the Qt Quick scene graph", "awaiting_transcription", {}, "omarchy-notes", "2026-12-05T09:30:00.000Z");
-    video.kind = "save_content_with_transcription";
-    TaskItem failedDeploy = chat("16", "Deploy the API to the VPS", "failed", {}, "timeline_project");
-    failedDeploy.kind = "deploy";
+    runTwo.modelProvider = "openai";
+    // The other ways a chat ends: one that was interrupted and one that was cancelled, and a chat just asked (preparing).
     TaskItem interrupted = chat("17", "Rebuild the search index", "interrupted", "to_review", "timeline_project");
     TaskItem cancelled = chat("18", "Plan the trip to Gramado", "cancelled", "reviewed", "casa");
     TaskItem preparing = chat("19", "Which plants need water this week?", "preparing", {}, "casa", "2026-12-05T10:45:00.000Z");
-    TaskItem step = chat("20", "Step: read the config", "completed", {}, "timeline_project");
-    step.kind = "step";
-    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy,
-                  cron, savedPage, video, failedDeploy, interrupted, cancelled, preparing, step});
+    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, interrupted,
+                  cancelled, preparing});
     // Ticket 288: chats with the Claude Code of a computer, one done and one still working. The
     // demo has no session of theirs on disk, so they open read only.
     const Project project = demoProject("timeline_project");
@@ -250,7 +235,6 @@ void seedAgenda(FakeApiClient &api) {
                    const QString &project, const QString &kind = "common") {
         TaskItem block;
         block.id = "01DEMOBLOCK" + id.rightJustified(14, '0');
-        block.actor = kind == "chat" ? "agent" : "human";
         block.kind = kind;
         block.status = kind == "chat" ? "completed" : "todo";
         block.name = name;

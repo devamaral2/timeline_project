@@ -1,35 +1,30 @@
 import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
-  Artifact,
+  ProjectPlan,
   ProjectNameTakenError,
   ProjectNotFoundError,
   Task,
   TaskRevisionConflictError,
-} from "../../../domain";
-import { ProjectPlan } from "../../../api-core/projects/project-plan";
-import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
-import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
-import { insertProject } from "../projects/insert-project";
-import { SqliteProjectQuery } from "../projects/sqlite-project.query";
-import { SqliteProjectRepository } from "../projects/sqlite-project.repository";
-import { ensurePersonalProject } from "../projects/resolve-project";
-import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-recurrence.repository";
-import { SqliteRequestStore } from "../requests/sqlite-request.store";
-import { newOrderedId } from "../requests/request-rows";
-import { SqliteTaskCardQuery } from "../tasks/queries/sqlite-task-card.query";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
+} from "@repo/domain";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { insertProject } from "@repo/domain/persistence";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { SqliteProjectRepository } from "@repo/domain/persistence";
+import { ensurePersonalProject } from "@repo/domain/persistence";
+import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
+import { SqliteTaskCardQuery } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
 import {
   OTHER_USER,
   USER,
   dailyRecurrence,
   occurrenceOf,
-  pendingFoodData,
   selectRows,
   trackedTask,
-} from "../testing/fixtures";
+} from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 
 interface ProjectRow extends Record<string, unknown> {
   id: string;
@@ -46,9 +41,7 @@ describe("projetos", () => {
   const run = (text: string, params: unknown[] = []) => ctx.db.execute(sql.unsafe(text, params));
   let tasks: SqliteTaskRepository;
   let recurrences: SqliteRecurrenceRepository;
-  let artifacts: SqliteArtifactRepository;
   let writer: SqliteEntityBatchWriter;
-  let store: SqliteRequestStore;
   let query: SqliteProjectQuery;
   let projects: SqliteProjectRepository;
   let cards: SqliteTaskCardQuery;
@@ -57,9 +50,7 @@ describe("projetos", () => {
     ctx = await createSqliteTestContext();
     tasks = new SqliteTaskRepository(ctx.db);
     recurrences = new SqliteRecurrenceRepository(ctx.db);
-    artifacts = new SqliteArtifactRepository(ctx.db);
     writer = new SqliteEntityBatchWriter(ctx.db);
-    store = new SqliteRequestStore(ctx.database);
     query = new SqliteProjectQuery(ctx.db);
     projects = new SqliteProjectRepository(ctx.db);
     cards = new SqliteTaskCardQuery(ctx.db);
@@ -149,38 +140,6 @@ describe("projetos", () => {
       expect(await projectOfTask(task.id)).toMatchObject({ user_id: USER, name: "diario", personal: true });
     });
 
-    test("nascimento de pedido, passos e tarefa de agente", async () => {
-      const { requestId } = await store.start({ userId: USER, route: "steps", text: "almocei", job: "request-dispatch" });
-      const step = newOrderedId();
-      await store.beginSteps({ id: requestId }, [{ id: step, agent: "task-create", expected: "many" }]);
-
-      const personal = await personalOf(USER);
-      expect((await projectOfTask(requestId)).id).toBe(personal.id);
-      expect((await projectOfTask(step)).id).toBe(personal.id);
-    });
-
-    test("calculo de alimento", async () => {
-      const food = Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") });
-      await artifacts.save(food);
-
-      const [request] = await selectRows<{ id: string }>(ctx.db, "SELECT id FROM tasks WHERE kind = 'build_request'");
-      expect(await projectOfTask(request?.id as string)).toMatchObject({ user_id: USER, personal: true });
-    });
-
-    test("tarefa criada por voz", async () => {
-      const { requestId } = await store.start({ userId: USER, route: "voice", text: "comecei a estudar", job: "voice-task" });
-      const task = Task.create({ userId: USER, name: "Estudar", startedAt: new Date("2026-10-25T15:00:00Z") });
-      await store.markRunning({ id: requestId });
-
-      await writer.commit({
-        userId: USER, tasks: [{ op: "create", entity: task }], artifacts: [],
-        afterWrite: (tx) => store.completeVoice(tx, { requestId, taskId: task.id }),
-      });
-
-      expect(await projectOfTask(task.id)).toMatchObject({ user_id: USER, personal: true });
-      expect((await projectOfTask(requestId)).id).toBe((await projectOfTask(task.id)).id);
-    });
-
     test("serie e lote do agente de escrita", async () => {
       const series = dailyRecurrence(USER, "2026-11-10");
       const task = trackedTask(USER, "Do lote");
@@ -206,43 +165,6 @@ describe("projetos", () => {
     });
   });
 
-  describe("o que um pedido grava herda o projeto dele", () => {
-    test("o lote do agente de escrita, com a serie nova e a ocorrencia, fica no projeto do pedido", async () => {
-      const braid = await otherProject(USER, "braid");
-      const { requestId } = await store.start({ userId: USER, route: "steps", text: "toda segunda", projectId: braid, job: "request-dispatch" });
-      const series = dailyRecurrence(USER, "2026-11-10");
-      const task = trackedTask(USER, "Do lote");
-
-      await writer.commit({ userId: USER, requestId, tasks: [{ op: "create", entity: task }], artifacts: [], recurrences: [series] });
-
-      expect((await projectOfTask(task.id)).id).toBe(braid);
-      const [row] = await selectRows<{ project_id: string }>(ctx.db, "SELECT project_id FROM recurrences WHERE id = $1", [series.id]);
-      expect(row?.project_id).toBe(braid);
-    });
-
-    test("o projeto de outro usuario e recusado e o pedido nem nasce", async () => {
-      const alheio = await otherProject(OTHER_USER, "dele");
-
-      await expect(store.start({ userId: USER, route: "steps", text: "x", projectId: alheio, job: "request-dispatch" }))
-        .rejects.toBeInstanceOf(ProjectNotFoundError);
-
-      expect(await selectRows(ctx.db, "SELECT id FROM tasks")).toEqual([]);
-    });
-
-    test("o pedido e os passos ficam no projeto escolhido, e uma tarefa de pessoa criada depois vai para o personal", async () => {
-      const braid = await otherProject(USER, "braid");
-      const { requestId } = await store.start({ userId: USER, route: "steps", text: "x", projectId: braid, job: "request-dispatch" });
-      const step = newOrderedId();
-      await store.beginSteps({ id: requestId }, [{ id: step, agent: "task-create", expected: "many" }]);
-      const later = trackedTask(USER, "Depois");
-      await tasks.save(later);
-
-      expect((await projectOfTask(requestId)).id).toBe(braid);
-      expect((await projectOfTask(step)).id).toBe(braid);
-      expect((await projectOfTask(later.id)).personal).toBe(true);
-    });
-  });
-
   describe("GET /api/projects", () => {
     test("o personal de quem ainda nao tem nada nasce na primeira leitura e volta sempre o mesmo", async () => {
       const first = await query.list(USER);
@@ -264,7 +186,7 @@ describe("projetos", () => {
     });
   });
 
-  describe("o cartao e o pedido trazem o projeto", () => {
+  describe("o cartao traz o projeto", () => {
     test("o cartao da tarefa e a leitura do projeto por tarefa", async () => {
       const task = trackedTask(USER, "Ler");
       await tasks.save(task);
@@ -286,26 +208,14 @@ describe("projetos", () => {
       });
     });
 
-    test("o pedido", async () => {
-      const { requestId } = await store.start({ userId: USER, route: "steps", text: "almocei", job: "request-dispatch" });
-
-      expect((await store.find(requestId))?.project).toEqual({
-        id: (await personalOf(USER)).id,
-        name: "diario",
-        personal: true,
-        ...DIARIO_MARK,
-      });
-      expect((await store.list(USER, 10)).map((request) => request.project.personal)).toEqual([true]);
-    });
-
-    test("o cartao, o pedido e o artefato trazem a marca escolhida", async () => {
+    test("o cartao e o artefato trazem a marca escolhida", async () => {
       const braid = await otherProject(USER, "braid");
       await projects.update(USER, braid, { glyph: "rocket", color: "neutral" });
-      const { requestId } = await store.start({ userId: USER, route: "steps", text: "x", projectId: braid, job: "request-dispatch" });
+      const task = trackedTask(USER, "Do braid", { projectId: braid });
+      await tasks.save(task);
       const chosen = { id: braid, name: "braid", personal: false, glyph: "rocket", glyphChosen: true, hue: null, color: "neutral" };
 
-      expect((await cards.cardsOf([requestId]))[0]?.project).toEqual(chosen);
-      expect((await store.find(requestId))?.project).toEqual(chosen);
+      expect((await cards.cardsOf([task.id]))[0]?.project).toEqual(chosen);
       expect((await query.byIds([braid])).get(braid)).toEqual(chosen);
     });
   });
@@ -522,7 +432,7 @@ describe("projetos", () => {
       expect((await projectOfTask(next.id)).id).toBe(braid);
     });
 
-    test("um modelo sem projectId nao muda o projeto da serie, e o do pedido vale quando o modelo nao escolheu", async () => {
+    test("um modelo sem projectId nao muda o projeto da serie", async () => {
       const braid = await otherProject(USER, "braid");
       const series = dailyRecurrence(USER, "2026-11-10", { projectId: braid });
       await recurrences.save(series);
@@ -531,13 +441,6 @@ describe("projetos", () => {
 
       const [row] = await selectRows<{ project_id: string }>(ctx.db, "SELECT project_id FROM recurrences WHERE id = $1", [series.id]);
       expect(row?.project_id).toBe(braid);
-
-      const { requestId } = await store.start({ userId: USER, route: "steps", text: "toda manha", job: "request-dispatch" });
-      await run("UPDATE tasks SET project_id = $1 WHERE id = $2", [braid, requestId]);
-      const fromRequest = dailyRecurrence(USER, "2026-11-10");
-      await writer.commit({ userId: USER, tasks: [], artifacts: [], recurrences: [fromRequest], requestId });
-      const [again] = await selectRows<{ project_id: string }>(ctx.db, "SELECT project_id FROM recurrences WHERE id = $1", [fromRequest.id]);
-      expect(again?.project_id).toBe(braid);
     });
 
     test("trocar o projeto da serie com a revisao errada da conflito", async () => {

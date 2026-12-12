@@ -1,0 +1,1476 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase, type AgentRun } from "@repo/agents/store";
+import type { ProjectDto, RequestDto } from "@repo/contracts";
+import { requestSchema } from "@repo/contracts/schemas";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { AgentsStoreRequestSource } from "./agents-store-request-source";
+import { entityKey, type EntityDescription, type RequestAppData } from "./ports";
+import { DETAIL_TURN_LIMIT, LIST_UPDATE_LIMIT, RequestReadModel } from "./request-read-model";
+
+/**
+ * O modelo de leitura sobre um `agents.db` de verdade (as conversas, as execucoes e o log escritos como o worker os
+ * escreve) e um `app.db` falso (so o que o modelo le dele). Cada cenario compara o `RequestDto` inteiro com o JSON que
+ * os clientes recebem, e todo `RequestDto` passa pelo `requestSchema` estrito do contrato, o mesmo que valida os fixtures
+ * do Android (`scripts/mobile/fixtures/{chat,agent-request}.ts`).
+ */
+const USER = "user-1";
+const START = Date.UTC(2026, 8, 14, 14, 48, 0);
+
+const PERSONAL: ProjectDto = { id: "project-personal", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null };
+const WORK: ProjectDto = { id: "project-work", name: "timeline_project", personal: false, glyph: "sun", glyphChosen: false, hue: 227 };
+
+let dir: string;
+let store: AgentsStore;
+let clock: number;
+const ids = new Map<string, string>();
+let created: Map<string, { tasks: string[]; artifacts: string[] }>;
+let described: Map<string, EntityDescription>;
+let model: RequestReadModel;
+
+const app: RequestAppData = {
+  project: async (_user, projectId) => (projectId === WORK.id ? WORK : PERSONAL),
+  createdByRun: async (_user, runId) => created.get(runId) ?? { tasks: [], artifacts: [] },
+  describe: async (_user, refs) => new Map(refs.flatMap((ref) => {
+    const found = described.get(entityKey(ref));
+    return found ? [[entityKey(ref), found] as const] : [];
+  })),
+};
+
+const tick = (ms = 1000) => {
+  clock += ms;
+};
+
+/** Troca os ids gerados (ULID) por nomes estaveis, tambem dentro de textos como `<id>-request`. */
+function stable(value: unknown): unknown {
+  let json = JSON.stringify(value);
+  for (const [id, name] of ids) json = json.split(id).join(name);
+  return JSON.parse(json);
+}
+
+const name = (id: string, label: string): string => {
+  ids.set(id, label);
+  return id;
+};
+
+/** Um `RequestDto` valido para o contrato dos clientes; o `parse` estrito recusa campo que nao e dele. */
+function contract(dto: RequestDto): RequestDto {
+  expect(requestSchema.parse(dto)).toEqual(dto);
+  return dto;
+}
+
+const text = (value: string) => ({ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: value }] } } });
+const toolCallMessage = (value: string, id: string, tool: string) => ({
+  type: "message",
+  payload: { message: { role: "assistant", content: [{ type: "text", text: value }, { type: "toolCall", id, name: tool }] } },
+});
+
+/** Um worker que pega o job do tipo, escreve o log e (com `outcome`) o fecha. */
+async function work(
+  runId: string,
+  kind: string,
+  updates: Array<{ type: string; payload?: unknown }>,
+  outcome?: Parameters<AgentsStore["jobs"]["complete"]>[1],
+): Promise<void> {
+  const [job] = await store.jobs.claim([kind], 1);
+  if (!job || job.runId !== runId) throw new Error(`o job de ${runId} nao foi o primeiro da fila`);
+  const fence = { jobId: job.id, fencingToken: job.fencingToken };
+  tick();
+  await store.log.append(runId, updates, fence);
+  if (outcome) {
+    tick();
+    await store.jobs.complete(fence, outcome);
+  }
+}
+
+async function startTurn(conversationId: string, turnId: string, payload: unknown, label: string): Promise<AgentRun> {
+  tick();
+  const { run } = await store.enqueueTurn(conversationId, { userId: USER, turnId, payload });
+  name(run.id, label);
+  return run;
+}
+
+const outline = (dto: RequestDto) => ({
+  ...dto,
+  ...(dto.trace ? { trace: outlineOf(dto.trace) } : {}),
+  ...(dto.turns ? { turns: dto.turns.map((turn) => ({ ...turn, ...(turn.trace ? { trace: outlineOf(turn.trace) } : {}) })) } : {}),
+});
+const outlineOf = (trace: NonNullable<RequestDto["trace"]>) => ({
+  route: trace.route,
+  status: trace.status,
+  entries: trace.entries.map((entry) => `${entry.kind}:${entry.label}:${entry.status}`),
+});
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "request-compat-"));
+  const path = join(dir, "agents.sqlite");
+  openAgentsDatabase(path).close();
+  clock = START;
+  store = new AgentsStore(openUpToDateAgentsDatabase(path), { now: () => new Date(clock) });
+  ids.clear();
+  created = new Map();
+  described = new Map();
+  model = new RequestReadModel(new AgentsStoreRequestSource(store), app);
+});
+afterEach(() => {
+  store.database.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe("conversa pela rota por passos", () => {
+  test("o turno que terminou bem: passos, registros, rastro inteiro e a conversa espelhando o turno", async () => {
+    const { conversation } = await store.conversations.create({
+      userId: USER, title: "Criar a reunião de sexta", projectId: WORK.id, meta: { skipReview: true },
+    });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "Criar a reunião de sexta", route: "steps", context: { screen: "agenda" } }, "RUN1");
+    described.set("task:task-new", { name: "Reunião de sexta" });
+    described.set("artifact:art-new", { name: "Pauta da reunião", artifactType: "text" });
+    created.set(run.id, { tasks: ["task-new"], artifacts: ["art-new"] });
+    await work(run.id, "chat-turn", [
+      { type: "routing.decision", payload: { destination: "write", confidence: 0.93, answers: { write: { choice: "yes", confidence: 0.93, probability: 0.9 } }, latencyMs: 850, model: "jev-1", source: "jev" } },
+      { type: "step.started", payload: { id: "s1", agent: "entity", label: "Criando registros", status: "running" } },
+      { type: "entity.touched", payload: { kind: "task", id: "task-new", operation: "create", linkedTo: [] } },
+      { type: "entity.touched", payload: { kind: "artifact", id: "art-new", operation: "create", linkedTo: [{ kind: "task", id: "task-new" }] } },
+      { type: "step.finished", payload: { id: "s1", agent: "entity", label: "Criando registros", status: "completed" } },
+      { type: "usage", payload: { provider: "openrouter", model: "google/gemini-4-neon", inputTokens: 1200, outputTokens: 300, costUsd: 0.0012 } },
+      { type: "answered.by", payload: { provider: "openrouter", model: "google/gemini-4-neon", effort: "medium" } },
+      text("Criei a tarefa para sexta às 10h."),
+    ], { status: "succeeded", result: { ok: true } });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    expect(lookup.found).toBe(true);
+    if (!lookup.found) return;
+    expect(stable(contract(lookup.request))).toMatchInlineSnapshot(`
+      {
+        "bookmarked": false,
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "entities": [
+          {
+            "id": "task-new",
+            "kind": "task",
+            "linkedTo": [],
+            "name": "Reunião de sexta",
+            "operation": "create",
+          },
+          {
+            "artifactType": "text",
+            "id": "art-new",
+            "kind": "artifact",
+            "linkedTo": [
+              {
+                "id": "task-new",
+                "kind": "task",
+              },
+            ],
+            "name": "Pauta da reunião",
+            "operation": "create",
+          },
+        ],
+        "id": "CONV",
+        "kind": "chat",
+        "message": "Criei a tarefa para sexta às 10h.",
+        "project": {
+          "glyph": "sun",
+          "glyphChosen": false,
+          "hue": 227,
+          "id": "project-work",
+          "name": "timeline_project",
+          "personal": false,
+        },
+        "route": "steps",
+        "situation": "reviewed",
+        "skipReview": true,
+        "status": "completed",
+        "steps": [
+          {
+            "agent": "entity",
+            "id": "s1",
+            "label": "Criando registros",
+            "status": "completed",
+          },
+        ],
+        "text": "Criar a reunião de sexta",
+        "title": "Criar a reunião de sexta",
+        "trace": {
+          "durationMs": 2000,
+          "entries": [
+            {
+              "fields": [
+                {
+                  "label": "Tela",
+                  "value": "agenda",
+                },
+              ],
+              "id": "RUN1-request",
+              "kind": "request",
+              "label": "Pedido",
+              "raw": {
+                "context": {
+                  "screen": "agenda",
+                },
+                "prompt": "Criar a reunião de sexta",
+              },
+              "sections": [
+                {
+                  "text": "Criar a reunião de sexta",
+                  "title": "Mensagem",
+                },
+              ],
+              "startedAt": "2026-09-14T14:48:01.000Z",
+              "status": "done",
+              "summary": "Criar a reunião de sexta",
+            },
+            {
+              "durationMs": 850,
+              "fields": [
+                {
+                  "label": "Modelo",
+                  "value": "jev-1",
+                },
+                {
+                  "label": "Latência",
+                  "value": "850 ms",
+                },
+                {
+                  "label": "Destino",
+                  "value": "criar ou atualizar registros",
+                },
+                {
+                  "label": "Origem",
+                  "value": "a roteadora decidiu",
+                },
+              ],
+              "id": "RUN1-routing",
+              "kind": "routing",
+              "label": "Roteamento do pedido",
+              "raw": {
+                "answers": {
+                  "write": {
+                    "choice": "yes",
+                    "confidence": 0.93,
+                    "probability": 0.9,
+                  },
+                },
+                "confidence": 0.93,
+                "destination": "write",
+                "latencyMs": 850,
+                "model": "jev-1",
+                "source": "jev",
+              },
+              "sections": [
+                {
+                  "code": true,
+                  "text": "write: yes · confiança 93% · probabilidade 90%",
+                  "title": "Respostas do roteador",
+                },
+              ],
+              "source": "jev-1",
+              "startedAt": "2026-09-14T14:48:02.000Z",
+              "status": "done",
+              "summary": "Destino: criar ou atualizar registros",
+            },
+            {
+              "durationMs": 0,
+              "fields": [
+                {
+                  "label": "Tempo do agente",
+                  "value": "0 ms",
+                },
+              ],
+              "id": "s1",
+              "kind": "agent",
+              "label": "Criando registros",
+              "raw": {
+                "agent": "entity",
+                "errorCode": null,
+                "id": "s1",
+                "result": null,
+                "status": "completed",
+              },
+              "source": "entity",
+              "startedAt": "2026-09-14T14:48:02.000Z",
+              "status": "done",
+            },
+            {
+              "fields": [
+                {
+                  "label": "Registros",
+                  "value": "2",
+                },
+                {
+                  "label": "Vínculos",
+                  "value": "1",
+                },
+              ],
+              "id": "RUN1-answer",
+              "kind": "answer",
+              "label": "Resposta",
+              "raw": {
+                "status": "completed",
+              },
+              "sections": [
+                {
+                  "text": "Criei a tarefa para sexta às 10h.",
+                  "title": "Mensagem",
+                },
+              ],
+              "startedAt": "2026-09-14T14:48:03.000Z",
+              "status": "done",
+              "summary": "Criei a tarefa para sexta às 10h.",
+            },
+          ],
+          "fields": [
+            {
+              "label": "Roteador",
+              "value": "jev-1",
+            },
+            {
+              "label": "Modelo",
+              "value": "google/gemini-4-neon",
+            },
+            {
+              "label": "Provedor",
+              "value": "OpenRouter",
+            },
+            {
+              "label": "Agentes",
+              "value": "1",
+            },
+            {
+              "label": "Registros",
+              "value": "2",
+            },
+            {
+              "label": "Tokens de entrada",
+              "value": "1.200",
+            },
+            {
+              "label": "Tokens de saída",
+              "value": "300",
+            },
+            {
+              "label": "Tokens no total",
+              "value": "1.500",
+            },
+            {
+              "label": "Custo",
+              "value": "US$ 0,0012",
+            },
+          ],
+          "route": "steps",
+          "startedAt": "2026-09-14T14:48:01.000Z",
+          "status": "done",
+        },
+        "turnId": "msg-1",
+        "turns": [
+          {
+            "answeredBy": {
+              "model": "google/gemini-4-neon",
+              "provider": "openrouter",
+            },
+            "createdAt": "2026-09-14T14:48:01.000Z",
+            "entities": [
+              {
+                "id": "task-new",
+                "kind": "task",
+                "linkedTo": [],
+                "name": "Reunião de sexta",
+                "operation": "create",
+              },
+              {
+                "artifactType": "text",
+                "id": "art-new",
+                "kind": "artifact",
+                "linkedTo": [
+                  {
+                    "id": "task-new",
+                    "kind": "task",
+                  },
+                ],
+                "name": "Pauta da reunião",
+                "operation": "create",
+              },
+            ],
+            "finishedAt": "2026-09-14T14:48:03.000Z",
+            "id": "msg-1",
+            "message": "Criei a tarefa para sexta às 10h.",
+            "route": "steps",
+            "status": "completed",
+            "steps": [
+              {
+                "agent": "entity",
+                "id": "s1",
+                "label": "Criando registros",
+                "status": "completed",
+              },
+            ],
+            "text": "Criar a reunião de sexta",
+            "trace": {
+              "durationMs": 2000,
+              "entries": [
+                {
+                  "fields": [
+                    {
+                      "label": "Tela",
+                      "value": "agenda",
+                    },
+                  ],
+                  "id": "RUN1-request",
+                  "kind": "request",
+                  "label": "Pedido",
+                  "raw": {
+                    "context": {
+                      "screen": "agenda",
+                    },
+                    "prompt": "Criar a reunião de sexta",
+                  },
+                  "sections": [
+                    {
+                      "text": "Criar a reunião de sexta",
+                      "title": "Mensagem",
+                    },
+                  ],
+                  "startedAt": "2026-09-14T14:48:01.000Z",
+                  "status": "done",
+                  "summary": "Criar a reunião de sexta",
+                },
+                {
+                  "durationMs": 850,
+                  "fields": [
+                    {
+                      "label": "Modelo",
+                      "value": "jev-1",
+                    },
+                    {
+                      "label": "Latência",
+                      "value": "850 ms",
+                    },
+                    {
+                      "label": "Destino",
+                      "value": "criar ou atualizar registros",
+                    },
+                    {
+                      "label": "Origem",
+                      "value": "a roteadora decidiu",
+                    },
+                  ],
+                  "id": "RUN1-routing",
+                  "kind": "routing",
+                  "label": "Roteamento do pedido",
+                  "raw": {
+                    "answers": {
+                      "write": {
+                        "choice": "yes",
+                        "confidence": 0.93,
+                        "probability": 0.9,
+                      },
+                    },
+                    "confidence": 0.93,
+                    "destination": "write",
+                    "latencyMs": 850,
+                    "model": "jev-1",
+                    "source": "jev",
+                  },
+                  "sections": [
+                    {
+                      "code": true,
+                      "text": "write: yes · confiança 93% · probabilidade 90%",
+                      "title": "Respostas do roteador",
+                    },
+                  ],
+                  "source": "jev-1",
+                  "startedAt": "2026-09-14T14:48:02.000Z",
+                  "status": "done",
+                  "summary": "Destino: criar ou atualizar registros",
+                },
+                {
+                  "durationMs": 0,
+                  "fields": [
+                    {
+                      "label": "Tempo do agente",
+                      "value": "0 ms",
+                    },
+                  ],
+                  "id": "s1",
+                  "kind": "agent",
+                  "label": "Criando registros",
+                  "raw": {
+                    "agent": "entity",
+                    "errorCode": null,
+                    "id": "s1",
+                    "result": null,
+                    "status": "completed",
+                  },
+                  "source": "entity",
+                  "startedAt": "2026-09-14T14:48:02.000Z",
+                  "status": "done",
+                },
+                {
+                  "fields": [
+                    {
+                      "label": "Registros",
+                      "value": "2",
+                    },
+                    {
+                      "label": "Vínculos",
+                      "value": "1",
+                    },
+                  ],
+                  "id": "RUN1-answer",
+                  "kind": "answer",
+                  "label": "Resposta",
+                  "raw": {
+                    "status": "completed",
+                  },
+                  "sections": [
+                    {
+                      "text": "Criei a tarefa para sexta às 10h.",
+                      "title": "Mensagem",
+                    },
+                  ],
+                  "startedAt": "2026-09-14T14:48:03.000Z",
+                  "status": "done",
+                  "summary": "Criei a tarefa para sexta às 10h.",
+                },
+              ],
+              "fields": [
+                {
+                  "label": "Roteador",
+                  "value": "jev-1",
+                },
+                {
+                  "label": "Modelo",
+                  "value": "google/gemini-4-neon",
+                },
+                {
+                  "label": "Provedor",
+                  "value": "OpenRouter",
+                },
+                {
+                  "label": "Agentes",
+                  "value": "1",
+                },
+                {
+                  "label": "Registros",
+                  "value": "2",
+                },
+                {
+                  "label": "Tokens de entrada",
+                  "value": "1.200",
+                },
+                {
+                  "label": "Tokens de saída",
+                  "value": "300",
+                },
+                {
+                  "label": "Tokens no total",
+                  "value": "1.500",
+                },
+                {
+                  "label": "Custo",
+                  "value": "US$ 0,0012",
+                },
+              ],
+              "route": "steps",
+              "startedAt": "2026-09-14T14:48:01.000Z",
+              "status": "done",
+            },
+          },
+        ],
+        "updatedAt": "2026-09-14T14:48:03.000Z",
+      }
+    `);
+  });
+
+  test("dois turnos: a conversa espelha o ultimo, que ainda anda, e cancelar pedido vira o andamento Cancelando", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, projectId: WORK.id });
+    name(conversation.id, "CONV");
+    const first = await startTurn(conversation.id, "msg-1", { text: "O que tenho amanhã?", route: "steps" }, "RUN1");
+    await work(first.id, "chat-turn", [
+      { type: "step.started", payload: { id: "q1", agent: "query", label: "Consultando a agenda", status: "running" } },
+      { type: "step.finished", payload: { id: "q1", agent: "query", label: "Consultando a agenda", status: "completed", result: { columns: ["Tarefa"], rows: [["Dentista"]], truncated: false } } },
+      text("Você tem uma tarefa amanhã."),
+    ], { status: "succeeded" });
+    const second = await startTurn(conversation.id, "msg-2", { text: "E depois de amanhã?", route: "steps" }, "RUN2");
+    await work(second.id, "chat-turn", [
+      { type: "step.started", payload: { id: "q2", agent: "query", label: "Consultando a agenda", status: "running" } },
+      { type: "text", payload: { delta: "Depois de " } },
+    ]);
+
+    const running = await model.get(USER, conversation.id);
+    await store.jobs.requestCancel(second.id, USER);
+    const cancelling = await model.get(USER, conversation.id);
+
+    if (!running.found || !cancelling.found) throw new Error("a conversa devia existir");
+    expect(stable(outline(contract(running.request)))).toMatchInlineSnapshot(`
+      {
+        "bookmarked": false,
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "entities": [],
+        "id": "CONV",
+        "kind": "chat",
+        "progress": "Consultando a agenda",
+        "project": {
+          "glyph": "sun",
+          "glyphChosen": false,
+          "hue": 227,
+          "id": "project-work",
+          "name": "timeline_project",
+          "personal": false,
+        },
+        "route": "steps",
+        "skipReview": true,
+        "status": "running",
+        "steps": [
+          {
+            "agent": "query",
+            "id": "q2",
+            "label": "Consultando a agenda",
+            "status": "running",
+          },
+        ],
+        "text": "E depois de amanhã?",
+        "title": "O que tenho amanhã?",
+        "trace": {
+          "entries": [
+            "request:Pedido:done",
+            "agent:Consultando a agenda:running",
+          ],
+          "route": "steps",
+          "status": "running",
+        },
+        "turnId": "msg-2",
+        "turns": [
+          {
+            "createdAt": "2026-09-14T14:48:01.000Z",
+            "entities": [],
+            "finishedAt": "2026-09-14T14:48:03.000Z",
+            "id": "msg-1",
+            "message": "Você tem uma tarefa amanhã.",
+            "route": "steps",
+            "status": "completed",
+            "steps": [
+              {
+                "agent": "query",
+                "id": "q1",
+                "label": "Consultando a agenda",
+                "result": {
+                  "columns": [
+                    "Tarefa",
+                  ],
+                  "rows": [
+                    [
+                      "Dentista",
+                    ],
+                  ],
+                  "truncated": false,
+                },
+                "status": "completed",
+              },
+            ],
+            "text": "O que tenho amanhã?",
+            "trace": {
+              "entries": [
+                "request:Pedido:done",
+                "agent:Consultando a agenda:done",
+                "answer:Resposta:done",
+              ],
+              "route": "steps",
+              "status": "done",
+            },
+          },
+          {
+            "createdAt": "2026-09-14T14:48:04.000Z",
+            "entities": [],
+            "id": "msg-2",
+            "progress": "Consultando a agenda",
+            "route": "steps",
+            "status": "running",
+            "steps": [
+              {
+                "agent": "query",
+                "id": "q2",
+                "label": "Consultando a agenda",
+                "status": "running",
+              },
+            ],
+            "text": "E depois de amanhã?",
+            "trace": {
+              "entries": [
+                "request:Pedido:done",
+                "agent:Consultando a agenda:running",
+              ],
+              "route": "steps",
+              "status": "running",
+            },
+          },
+        ],
+        "updatedAt": "2026-09-14T14:48:04.000Z",
+      }
+    `);
+    expect(cancelling.request.progress).toBe("Cancelando");
+    expect(cancelling.request.turns?.map((turn) => turn.progress)).toEqual([undefined, "Cancelando"]);
+  });
+});
+
+describe("conversa pelo modo modelo", () => {
+  test("ferramentas viram passos e rastro, o comentario no meio do trabalho vira uma entrada, e quem respondeu e o do log", async () => {
+    const { conversation } = await store.conversations.create({
+      userId: USER, title: "Agenda de amanhã", meta: { bookmarked: true, model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+    });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", {
+      text: "O que tenho amanhã?", route: "model", model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" },
+    }, "RUN1");
+    await work(run.id, "chat-turn", [
+      { type: "answered.by", payload: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } },
+      toolCallMessage("Vou ver a agenda.", "call-1", "list_tasks"),
+      { type: "tool.started", payload: { toolCallId: "call-1", name: "list_tasks" } },
+      { type: "tool.finished", payload: { toolCallId: "call-1", name: "list_tasks", isError: false } },
+      { type: "text", payload: { delta: "Você tem " } },
+      { type: "text", payload: { delta: "duas tarefas." } },
+    ], { status: "succeeded" });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("a conversa devia existir");
+    expect(stable(outline(contract(lookup.request)))).toMatchInlineSnapshot(`
+      {
+        "bookmarked": true,
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "entities": [],
+        "id": "CONV",
+        "kind": "chat",
+        "message": "Você tem duas tarefas.",
+        "model": {
+          "effort": "medium",
+          "model": "claude-sonnet-5-5",
+          "provider": "anthropic",
+        },
+        "project": {
+          "glyph": "wave",
+          "glyphChosen": false,
+          "hue": null,
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+        },
+        "route": "model",
+        "situation": "bookmarked",
+        "skipReview": false,
+        "status": "completed",
+        "steps": [
+          {
+            "agent": "list_tasks",
+            "id": "call-1",
+            "label": "Listou as tarefas",
+            "status": "completed",
+          },
+        ],
+        "text": "O que tenho amanhã?",
+        "title": "Agenda de amanhã",
+        "trace": {
+          "entries": [
+            "request:Pedido:done",
+            "message:Comentou:done",
+            "tool:Listou as tarefas:done",
+            "answer:Resposta:done",
+          ],
+          "route": "model",
+          "status": "done",
+        },
+        "turnId": "msg-1",
+        "turns": [
+          {
+            "answeredBy": {
+              "model": "claude-sonnet-5-5",
+              "provider": "anthropic",
+            },
+            "createdAt": "2026-09-14T14:48:01.000Z",
+            "entities": [],
+            "finishedAt": "2026-09-14T14:48:03.000Z",
+            "id": "msg-1",
+            "message": "Você tem duas tarefas.",
+            "route": "model",
+            "status": "completed",
+            "steps": [
+              {
+                "agent": "list_tasks",
+                "id": "call-1",
+                "label": "Listou as tarefas",
+                "status": "completed",
+              },
+            ],
+            "text": "O que tenho amanhã?",
+            "trace": {
+              "entries": [
+                "request:Pedido:done",
+                "message:Comentou:done",
+                "tool:Listou as tarefas:done",
+                "answer:Resposta:done",
+              ],
+              "route": "model",
+              "status": "done",
+            },
+          },
+        ],
+        "updatedAt": "2026-09-14T14:48:03.000Z",
+      }
+    `);
+  });
+});
+
+describe("pedidos avulsos", () => {
+  test("a voz: a tarefa criada aparece em entities, com o nome de hoje", async () => {
+    tick();
+    const { run } = await store.enqueueRun({ userId: USER, kind: "voice", projectId: WORK.id, payload: { transcript: "marcar dentista amanhã às nove" } });
+    name(run.id, "VOICE");
+    described.set("task:task-dentist", { name: "Dentista" });
+    created.set(run.id, { tasks: ["task-dentist"], artifacts: [] });
+    await work(run.id, "voice", [
+      { type: "voice.parsed", payload: { command: { type: "create_task" }, latencyMs: 400, model: "gpt-x" } },
+      { type: "entity.touched", payload: { kind: "task", id: "task-dentist", operation: "create", linkedTo: [] } },
+    ], { status: "succeeded" });
+
+    const lookup = await model.get(USER, run.id);
+
+    if (!lookup.found) throw new Error("a voz devia existir");
+    expect(stable(outline(contract(lookup.request)))).toMatchInlineSnapshot(`
+      {
+        "createdAt": "2026-09-14T14:48:01.000Z",
+        "entities": [
+          {
+            "id": "task-dentist",
+            "kind": "task",
+            "linkedTo": [],
+            "name": "Dentista",
+            "operation": "create",
+          },
+        ],
+        "id": "VOICE",
+        "kind": "request",
+        "project": {
+          "glyph": "sun",
+          "glyphChosen": false,
+          "hue": 227,
+          "id": "project-work",
+          "name": "timeline_project",
+          "personal": false,
+        },
+        "route": "voice",
+        "situation": "to_review",
+        "status": "completed",
+        "steps": [],
+        "text": "marcar dentista amanhã às nove",
+        "title": "marcar dentista amanhã às nove",
+        "trace": {
+          "entries": [
+            "request:Pedido:done",
+            "answer:Concluiu:done",
+          ],
+          "route": "steps",
+          "status": "done",
+        },
+        "updatedAt": "2026-09-14T14:48:03.000Z",
+      }
+    `);
+  });
+
+  test("a edicao que falhou: codigo do erro do contrato, mensagem do passo que falhou e o alvo apagado com o nome guardado", async () => {
+    tick();
+    const { run } = await store.enqueueRun({
+      userId: USER, kind: "entity-edit",
+      payload: { text: "renomeia para Pauta final", entityType: "artifact", entityId: "art-1" },
+    });
+    name(run.id, "EDIT");
+    await work(run.id, "entity-edit", [
+      { type: "step.started", payload: { id: "e1", agent: "edit", label: "Alterando o artefato", status: "running" } },
+      { type: "entity.touched", payload: { kind: "artifact", id: "art-gone", name: "Rascunho antigo", artifactType: "text", operation: "delete", linkedTo: [] } },
+      { type: "step.finished", payload: { id: "e1", agent: "edit", label: "Alterando o artefato", status: "failed", errorCode: "conflict" } },
+    ], { status: "failed", error: "conflict: a revisao mudou", retryable: false });
+
+    const lookup = await model.get(USER, run.id);
+
+    if (!lookup.found) throw new Error("a edicao devia existir");
+    expect(stable(outline(contract(lookup.request)))).toMatchInlineSnapshot(`
+      {
+        "createdAt": "2026-09-14T14:48:01.000Z",
+        "entities": [
+          {
+            "artifactType": "text",
+            "id": "art-gone",
+            "kind": "artifact",
+            "linkedTo": [],
+            "name": "Rascunho antigo",
+            "operation": "delete",
+          },
+        ],
+        "errorCode": "conflict",
+        "id": "EDIT",
+        "kind": "request",
+        "message": "Não consegui concluir: alterando o artefato.",
+        "project": {
+          "glyph": "wave",
+          "glyphChosen": false,
+          "hue": null,
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+        },
+        "route": "steps",
+        "situation": "to_review",
+        "status": "failed",
+        "steps": [
+          {
+            "agent": "edit",
+            "errorCode": "conflict",
+            "id": "e1",
+            "label": "Alterando o artefato",
+            "status": "failed",
+          },
+        ],
+        "text": "renomeia para Pauta final",
+        "title": "renomeia para Pauta final",
+        "trace": {
+          "entries": [
+            "request:Pedido:done",
+            "agent:Alterando o artefato:failed",
+            "answer:Encerrou com falha:failed",
+          ],
+          "route": "steps",
+          "status": "failed",
+        },
+        "updatedAt": "2026-09-14T14:48:03.000Z",
+      }
+    `);
+  });
+
+  test("o alimento: rota food, sem situacao enquanto roda e to_review quando termina", async () => {
+    tick();
+    const { run } = await store.enqueueRun({
+      userId: USER, kind: "food-generation", payload: { artifactId: "art-food", expectedRevision: 2, name: "Pão de queijo", description: "3 unidades" },
+    });
+    name(run.id, "FOOD");
+    await work(run.id, "food-generation", [{ type: "progress", payload: { text: "Calculando os nutrientes" } }]);
+    const running = await model.get(USER, run.id);
+    await store.jobs.complete(
+      { jobId: (await store.jobs.forRun(run.id))?.id ?? "", fencingToken: (await store.jobs.forRun(run.id))?.fencingToken ?? 0 },
+      { status: "succeeded" },
+    );
+    const done = await model.get(USER, run.id);
+
+    if (!running.found || !done.found) throw new Error("o alimento devia existir");
+    expect(stable(outline(contract(running.request)))).toMatchInlineSnapshot(`
+      {
+        "createdAt": "2026-09-14T14:48:01.000Z",
+        "entities": [],
+        "id": "FOOD",
+        "kind": "request",
+        "progress": "Calculando os nutrientes",
+        "project": {
+          "glyph": "wave",
+          "glyphChosen": false,
+          "hue": null,
+          "id": "project-personal",
+          "name": "diario",
+          "personal": true,
+        },
+        "route": "food",
+        "status": "running",
+        "steps": [],
+        "text": "Pão de queijo",
+        "title": "Pão de queijo",
+        "trace": {
+          "entries": [
+            "request:Pedido:done",
+          ],
+          "route": "steps",
+          "status": "running",
+        },
+        "updatedAt": "2026-09-14T14:48:01.000Z",
+      }
+    `);
+    expect(done.request).toMatchObject({ kind: "request", route: "food", status: "completed", situation: "to_review", title: "Pão de queijo" });
+    expect(done.request.progress).toBeUndefined();
+  });
+
+  test("a execucao agendada: o titulo e o nome do agente, o texto e a instrucao dele e nao tem situacao", async () => {
+    const agent = await store.agents.create({ userId: USER, name: "Resumo da manhã", config: { instruction: "Resuma meus emails de ontem" } });
+    tick();
+    const { run } = await store.enqueueRun({
+      userId: USER, kind: "scheduled-run", agentId: agent.id, projectId: WORK.id,
+      payload: { scheduledFor: "2026-09-14T08:00:00.000-03:00", trigger: "schedule" },
+    });
+    name(run.id, "CRON");
+    await work(run.id, "scheduled-run", [text("Você recebeu 12 emails.")], { status: "succeeded" });
+
+    const lookup = await model.get(USER, run.id);
+
+    if (!lookup.found) throw new Error("a execucao devia existir");
+    expect(stable(outline(contract(lookup.request)))).toMatchInlineSnapshot(`
+      {
+        "createdAt": "2026-09-14T14:48:01.000Z",
+        "entities": [],
+        "id": "CRON",
+        "kind": "cron_run",
+        "message": "Você recebeu 12 emails.",
+        "project": {
+          "glyph": "sun",
+          "glyphChosen": false,
+          "hue": 227,
+          "id": "project-work",
+          "name": "timeline_project",
+          "personal": false,
+        },
+        "route": "steps",
+        "status": "completed",
+        "steps": [],
+        "text": "Resuma meus emails de ontem",
+        "title": "Resumo da manhã",
+        "trace": {
+          "entries": [
+            "request:Pedido:done",
+            "answer:Resposta:done",
+          ],
+          "route": "steps",
+          "status": "done",
+        },
+        "updatedAt": "2026-09-14T14:48:03.000Z",
+      }
+    `);
+  });
+});
+
+describe("conversa local", () => {
+  test("o turno que o desktop relatou: rota local, sessao local, Anthropic como quem respondeu, ferramentas como passos", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "sessao-local-1", title: "Revisar o PR", projectId: WORK.id });
+    name(conversation.id, "LOCAL");
+    tick();
+    const turn = await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-local-1/turn-1", projectId: WORK.id,
+      status: "succeeded", phase: "completed",
+      payload: {
+        message: "Revisa o PR 42", answer: "Revisei: tudo certo.", model: "claude-opus-5-5", effort: "high",
+        trace: [{ tool: "Read", summary: "src/app.ts" }, { tool: "Bash", summary: "pnpm test" }],
+        usage: { inputTokens: 900, outputTokens: 120, costUsd: 0.02 },
+      },
+      meta: { turnId: "turn-1" },
+    });
+    name(turn.run.id, "RUN1");
+    tick();
+    const open = await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-local-1/turn-2", projectId: WORK.id,
+      status: "running", phase: "preparing", payload: { message: "E o outro PR?" }, meta: { turnId: "turn-2" },
+    });
+    name(open.run.id, "RUN2");
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("a conversa devia existir");
+    expect(stable(contract(lookup.request))).toMatchInlineSnapshot(`
+      {
+        "bookmarked": false,
+        "createdAt": "2026-09-14T14:48:00.000Z",
+        "entities": [],
+        "id": "LOCAL",
+        "kind": "chat",
+        "localSessionId": "sessao-local-1",
+        "project": {
+          "glyph": "sun",
+          "glyphChosen": false,
+          "hue": 227,
+          "id": "project-work",
+          "name": "timeline_project",
+          "personal": false,
+        },
+        "route": "local",
+        "skipReview": true,
+        "status": "queued",
+        "steps": [],
+        "text": "E o outro PR?",
+        "title": "Revisar o PR",
+        "trace": {
+          "entries": [
+            {
+              "id": "RUN2-request",
+              "kind": "request",
+              "label": "Pedido",
+              "raw": {
+                "context": null,
+                "prompt": "E o outro PR?",
+              },
+              "sections": [
+                {
+                  "text": "E o outro PR?",
+                  "title": "Mensagem",
+                },
+              ],
+              "startedAt": "2026-09-14T14:48:02.000Z",
+              "status": "done",
+              "summary": "E o outro PR?",
+            },
+          ],
+          "fields": [
+            {
+              "label": "Provedor",
+              "value": "Anthropic",
+            },
+          ],
+          "route": "local",
+          "startedAt": "2026-09-14T14:48:02.000Z",
+          "status": "running",
+        },
+        "turnId": "turn-2",
+        "turns": [
+          {
+            "answeredBy": {
+              "model": "claude-opus-5-5",
+              "provider": "anthropic",
+            },
+            "createdAt": "2026-09-14T14:48:01.000Z",
+            "entities": [],
+            "finishedAt": "2026-09-14T14:48:01.000Z",
+            "id": "turn-1",
+            "message": "Revisei: tudo certo.",
+            "route": "local",
+            "status": "completed",
+            "steps": [
+              {
+                "agent": "Read",
+                "id": "RUN1-tool-1",
+                "label": "Usou Read",
+                "status": "completed",
+              },
+              {
+                "agent": "Bash",
+                "id": "RUN1-tool-2",
+                "label": "Usou Bash",
+                "status": "completed",
+              },
+            ],
+            "text": "Revisa o PR 42",
+            "trace": {
+              "durationMs": 0,
+              "entries": [
+                {
+                  "id": "RUN1-request",
+                  "kind": "request",
+                  "label": "Pedido",
+                  "raw": {
+                    "context": null,
+                    "prompt": "Revisa o PR 42",
+                  },
+                  "sections": [
+                    {
+                      "text": "Revisa o PR 42",
+                      "title": "Mensagem",
+                    },
+                  ],
+                  "startedAt": "2026-09-14T14:48:01.000Z",
+                  "status": "done",
+                  "summary": "Revisa o PR 42",
+                },
+                {
+                  "id": "RUN1-tool-1",
+                  "kind": "tool",
+                  "label": "Usou Read",
+                  "sections": [
+                    {
+                      "code": true,
+                      "text": "src/app.ts",
+                      "title": "Resumo",
+                    },
+                  ],
+                  "source": "Read",
+                  "startedAt": "2026-09-14T14:48:01.000Z",
+                  "status": "done",
+                  "summary": "src/app.ts",
+                },
+                {
+                  "id": "RUN1-tool-2",
+                  "kind": "tool",
+                  "label": "Usou Bash",
+                  "sections": [
+                    {
+                      "code": true,
+                      "text": "pnpm test",
+                      "title": "Resumo",
+                    },
+                  ],
+                  "source": "Bash",
+                  "startedAt": "2026-09-14T14:48:01.000Z",
+                  "status": "done",
+                  "summary": "pnpm test",
+                },
+                {
+                  "fields": [
+                    {
+                      "label": "Registros",
+                      "value": "0",
+                    },
+                  ],
+                  "id": "RUN1-answer",
+                  "kind": "answer",
+                  "label": "Resposta",
+                  "raw": {
+                    "status": "completed",
+                  },
+                  "sections": [
+                    {
+                      "text": "Revisei: tudo certo.",
+                      "title": "Mensagem",
+                    },
+                  ],
+                  "startedAt": "2026-09-14T14:48:01.000Z",
+                  "status": "done",
+                  "summary": "Revisei: tudo certo.",
+                },
+              ],
+              "fields": [
+                {
+                  "label": "Modelo",
+                  "value": "claude-opus-5-5",
+                },
+                {
+                  "label": "Provedor",
+                  "value": "Anthropic",
+                },
+                {
+                  "label": "Tokens de entrada",
+                  "value": "900",
+                },
+                {
+                  "label": "Tokens de saída",
+                  "value": "120",
+                },
+                {
+                  "label": "Tokens no total",
+                  "value": "1.020",
+                },
+                {
+                  "label": "Custo",
+                  "value": "US$ 0,0200",
+                },
+              ],
+              "route": "local",
+              "startedAt": "2026-09-14T14:48:01.000Z",
+              "status": "done",
+            },
+          },
+          {
+            "answeredBy": {
+              "provider": "anthropic",
+            },
+            "createdAt": "2026-09-14T14:48:02.000Z",
+            "entities": [],
+            "id": "turn-2",
+            "route": "local",
+            "status": "queued",
+            "steps": [],
+            "text": "E o outro PR?",
+            "trace": {
+              "entries": [
+                {
+                  "id": "RUN2-request",
+                  "kind": "request",
+                  "label": "Pedido",
+                  "raw": {
+                    "context": null,
+                    "prompt": "E o outro PR?",
+                  },
+                  "sections": [
+                    {
+                      "text": "E o outro PR?",
+                      "title": "Mensagem",
+                    },
+                  ],
+                  "startedAt": "2026-09-14T14:48:02.000Z",
+                  "status": "done",
+                  "summary": "E o outro PR?",
+                },
+              ],
+              "fields": [
+                {
+                  "label": "Provedor",
+                  "value": "Anthropic",
+                },
+              ],
+              "route": "local",
+              "startedAt": "2026-09-14T14:48:02.000Z",
+              "status": "running",
+            },
+          },
+        ],
+        "updatedAt": "2026-09-14T14:48:02.000Z",
+      }
+    `);
+  });
+});
+
+describe("a situacao da conversa", () => {
+  async function closedConversation(meta: Record<string, unknown>, outcome: Parameters<AgentsStore["jobs"]["complete"]>[1], turnId: string) {
+    const { conversation } = await store.conversations.create({ userId: USER, meta });
+    const run = await startTurn(conversation.id, turnId, { text: "oi", route: "model" }, `RUN-${turnId}`);
+    await work(run.id, "chat-turn", [text("olá")], outcome);
+    const lookup = await model.get(USER, conversation.id);
+    if (!lookup.found) throw new Error("a conversa devia existir");
+    return lookup.request;
+  }
+
+  test.each([
+    ["sem escolha: Pular revisao nasce ligada e o turno que termina bem fecha reviewed", {}, { status: "succeeded" }, "reviewed", true, false],
+    ["Pular revisao desligada: to_review", { skipReview: false }, { status: "succeeded" }, "to_review", false, false],
+    ["guardada: bookmarked, e Pular revisao fica desligada", { bookmarked: true }, { status: "succeeded" }, "bookmarked", false, true],
+    ["o turno que falhou fica to_review mesmo com Pular revisao", { skipReview: true }, { status: "failed", error: "boom", retryable: false }, "to_review", true, false],
+    ["a escolha ja aplicada vale sobre a regra", { skipReview: true, situation: "bookmarked" }, { status: "succeeded" }, "bookmarked", true, false],
+  ] as const)("%s", async (_label, meta, outcome, situation, skipReview, bookmarked) => {
+    const request = await closedConversation(meta, outcome, `m-${situation}-${skipReview}-${Object.keys(meta).join("")}`);
+
+    expect(request).toMatchObject({ situation, skipReview, bookmarked });
+  });
+
+  test("a conversa aberta nao tem situacao", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER });
+    await startTurn(conversation.id, "m-open", { text: "oi", route: "model" }, "RUN-open");
+
+    const lookup = await model.get(USER, conversation.id);
+
+    expect(lookup).toMatchObject({ found: true, request: { status: "queued", skipReview: true, bookmarked: false } });
+    expect(lookup.found && lookup.request.situation).toBeUndefined();
+  });
+
+  test("a conversa local tambem entra na lista, com a sessao dela", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "sessao-9", title: "Local" });
+    await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-9/t1",
+      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t1" },
+    });
+
+    const list = await model.list(USER, {});
+
+    expect(list).toMatchObject([{ id: conversation.id, route: "local", localSessionId: "sessao-9", status: "completed", message: "olá" }]);
+  });
+});
+
+describe("a lista", () => {
+  test("do mais novo para o mais antigo, sem turnos nem rastro, so conversas e pedidos avulsos listados", async () => {
+    const older = await store.conversations.create({ userId: USER, title: "Conversa antiga" });
+    name(older.conversation.id, "OLD");
+    const oldTurn = await startTurn(older.conversation.id, "m-1", { text: "oi", route: "model" }, "OLDRUN");
+    await work(oldTurn.id, "chat-turn", [text("olá")], { status: "succeeded" });
+    tick();
+    const voice = await store.enqueueRun({ userId: USER, kind: "voice", payload: { transcript: "lembrar de ligar" } });
+    name(voice.run.id, "VOICE");
+    tick();
+    await store.enqueueRun({ userId: USER, kind: "general-agent", payload: { prompt: "não é pedido" } });
+    await store.enqueueRun({ userId: USER, kind: "scheduled-run", payload: { scheduledFor: "2026-09-14T08:00:00.000-03:00", trigger: "manual" } });
+    tick();
+    const newer = await store.conversations.create({ userId: USER, title: "Conversa nova" });
+    name(newer.conversation.id, "NEW");
+    await startTurn(newer.conversation.id, "m-3", { text: "bom dia", route: "model" }, "NEWRUN");
+    // A conversa antiga recebe mensagem depois: a ordem da lista e a da atividade mais recente, nao a de criacao.
+    tick();
+    await startTurn(older.conversation.id, "m-2", { text: "voltei", route: "model" }, "OLDRUN2");
+
+    const list = await model.list(USER, {});
+
+    expect(list.map((item) => ids.get(item.id))).toEqual(["OLD", "NEW", "VOICE"]);
+    expect(list.every((item) => item.turns === undefined && item.trace === undefined)).toBe(true);
+    list.forEach(contract);
+    // A lista traz o turno mais recente de cada conversa.
+    expect(list.map((item) => item.text)).toEqual(["voltei", "bom dia", "lembrar de ligar"]);
+    expect(await model.list(USER, { limit: 2 })).toHaveLength(2);
+    expect(await model.list("outro-usuario", {})).toEqual([]);
+  });
+
+  test("a conversa antiga com um turno novo continua na janela da lista mesmo com muitas conversas mais novas", async () => {
+    const old = await store.conversations.create({ userId: USER, title: "Antiga" });
+    name(old.conversation.id, "OLD");
+    await startTurn(old.conversation.id, "old-1", { text: "oi", route: "model" }, "OLDRUN");
+    for (let index = 0; index < 5; index += 1) {
+      tick();
+      const { conversation } = await store.conversations.create({ userId: USER, title: `c${index}` });
+      await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+    }
+    tick();
+    await startTurn(old.conversation.id, "old-2", { text: "voltei", route: "model" }, "OLDRUN2");
+
+    const list = await model.list(USER, { limit: 3 });
+
+    expect(list.map((item) => item.title)).toEqual(["Antiga", "c4", "c3"]);
+  });
+
+  test("a lista le no maximo o teto de atualizacoes do ultimo turno e so monta as conversas da janela", async () => {
+    // O turno com 3000 linhas no log: a conversa dele e a de atividade mais recente.
+    const big = await store.conversations.create({ userId: USER, title: "Grande" });
+    const bigTurn = await startTurn(big.conversation.id, "big-1", { text: "muito log", route: "model" }, "BIG");
+    await work(bigTurn.id, "chat-turn", Array.from({ length: 3000 }, (_, index) => ({ type: "text", payload: { delta: `${index} ` } })));
+    for (let index = 0; index < 30; index += 1) {
+      tick();
+      const { conversation } = await store.conversations.create({ userId: USER, title: `c${index}` });
+      await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+    }
+    tick();
+    await store.conversations.update(big.conversation.id, { title: "Grande" }, USER);
+    let entriesRead = 0;
+    const read = store.log.read.bind(store.log);
+    store.log.read = async (...args: Parameters<typeof read>) => {
+      const entries = await read(...args);
+      entriesRead += entries.length;
+      return entries;
+    };
+    const source = new AgentsStoreRequestSource(store);
+    let lastTurnCalls = 0;
+    const lastTurnOf = source.lastTurnOf.bind(source);
+    source.lastTurnOf = (...args) => {
+      lastTurnCalls += 1;
+      return lastTurnOf(...args);
+    };
+
+    const list = await new RequestReadModel(source, app).list(USER, { limit: 5 });
+
+    expect(list).toHaveLength(5);
+    expect(list[0]?.title).toBe("Grande");
+    expect(lastTurnCalls).toBe(5);
+    expect(entriesRead).toBeGreaterThanOrEqual(LIST_UPDATE_LIMIT);
+    expect(entriesRead).toBeLessThan(LIST_UPDATE_LIMIT + 5 * 10);
+  });
+
+  test("o detalhe da conversa devolve so os turnos mais recentes, ate o teto", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Longa" });
+    for (let index = 0; index < DETAIL_TURN_LIMIT + 5; index += 1) {
+      tick();
+      await store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${index}`, payload: { text: `m${index}`, route: "model" } });
+    }
+
+    const lookup = await model.get(USER, conversation.id);
+
+    expect(lookup.found && lookup.request.turns).toHaveLength(DETAIL_TURN_LIMIT);
+    expect(lookup.found && lookup.request.turns?.at(-1)?.text).toBe(`m${DETAIL_TURN_LIMIT + 4}`);
+    expect(lookup.found && lookup.request.turns?.[0]?.text).toBe("m5");
+  });
+});
+
+describe("a busca pelo id (leitura dupla)", () => {
+  test("id desconhecido, de outro usuario ou de execucao que nao e pedido: nao esta no agents.db", async () => {
+    const { run } = await store.enqueueRun({ userId: USER, kind: "general-agent", payload: { prompt: "x" } });
+    const { conversation } = await store.conversations.create({ userId: USER, title: "minha" });
+
+    expect(await model.get(USER, "01ZZZZZZZZZZZZZZZZZZZZZZZZ")).toEqual({ found: false, reason: "not_in_agents_db" });
+    expect(await model.get("outro-usuario", conversation.id)).toEqual({ found: false, reason: "not_in_agents_db" });
+    expect(await model.get(USER, run.id)).toEqual({ found: false, reason: "not_a_request" });
+    expect(await model.get(USER, "task-id-do-armazenamento-antigo")).toEqual({ found: false, reason: "not_in_agents_db" });
+  });
+
+  test("o id da execucao de um turno devolve a conversa dela", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "c" });
+    const run = await startTurn(conversation.id, "m-1", { text: "oi", route: "model" }, "RUN1");
+
+    const lookup = await model.get(USER, run.id);
+
+    expect(lookup).toMatchObject({ found: true, request: { id: conversation.id, kind: "chat" } });
+  });
+});

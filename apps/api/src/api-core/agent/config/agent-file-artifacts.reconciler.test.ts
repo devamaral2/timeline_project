@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Artifact, type AgentFileData } from "../../../domain";
-import type { AgentFileEntry } from "./agent-files.service";
+import { Artifact, type AgentFileData } from "@repo/domain";
+import type { AgentFileEntry } from "@repo/agent-files";
 import { AgentFileArtifactsReconciler, agentFileArtifactName } from "./agent-file-artifacts.reconciler";
 
 const hash = (char: string) => char.repeat(64);
@@ -13,7 +13,7 @@ function setup(owner: string | null = "owner") {
   const stored: Artifact[] = [];
   const updates: number[] = [];
   const artifacts = {
-    async save(artifact: Artifact) { stored.push(artifact); },
+    async save(artifact: Artifact) { stored.push(artifact); return artifact; },
     async update(artifact: Artifact, _actor: string, expectedRevision: number) {
       updates.push(expectedRevision);
       stored.splice(stored.findIndex((item) => item.id === artifact.id), 1, artifact);

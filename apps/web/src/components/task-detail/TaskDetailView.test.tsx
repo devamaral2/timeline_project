@@ -54,17 +54,3 @@ test("o artefato ligado mostra a cápsula do tipo, com o nome do tipo para o lei
   expect(within(section).getByRole("img", { name: "Nota" })).toBeInTheDocument();
   expect(within(section).getByRole("link", { name: /Pauta de negociação/ })).toBeInTheDocument();
 });
-
-test("o pedido que criou a tarefa mostra o ícone do tipo do pedido, só o ícone e com o nome do tipo", () => {
-  view(taskFixture({
-    id: "t1",
-    requests: [{ id: "req-1", name: "crie um almoço", kind: "request", relation: "generates", at: "2026-11-14T15:00:00.000Z" }],
-  }));
-
-  const region = screen.getByRole("region", { name: "Pedidos" });
-  const mark = within(region).getByRole("img", { name: "Pedido" });
-  expect(mark).toHaveAttribute("data-actor", "agent");
-  expect(mark).toHaveAttribute("data-tone", "brand");
-  // Só o ícone: o código do tipo (`request`) não aparece escrito.
-  expect(within(region).queryByText("request")).not.toBeInTheDocument();
-});

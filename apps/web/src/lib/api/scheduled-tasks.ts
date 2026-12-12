@@ -3,6 +3,7 @@ import { apiRequest } from "./client-request";
 
 /** Rota que cada função desta área chama, no formato do catálogo da API. `route-coverage.test.ts` confere. */
 export const scheduledTasksRoutes = {
+  listScheduledTasks: "GET /api/requests/scheduled",
   createScheduledTask: "POST /api/requests/scheduled",
   getScheduledTask: "GET /api/requests/scheduled/{taskId}",
   runScheduledTask: "POST /api/requests/scheduled/{taskId}/runs",
@@ -43,4 +44,12 @@ export function deleteScheduledTask(taskId: string): Promise<void> {
 /** A tarefa agendada com o agendamento, o próximo instante e as execuções recentes. */
 export function getScheduledTask(taskId: string): Promise<ScheduledTaskDto> {
   return apiRequest<ScheduledTaskDto>("GET", `/api/requests/scheduled/${encodeURIComponent(taskId)}`);
+}
+
+/**
+ * As tarefas agendadas do usuario, com o agendamento e as execucoes recentes de cada uma (S26: elas vivem no `agents.db` e
+ * nao aparecem mais na lista de tarefas).
+ */
+export function listScheduledTasks(): Promise<ScheduledTaskDto[]> {
+  return apiRequest<ScheduledTaskDto[]>("GET", "/api/requests/scheduled");
 }

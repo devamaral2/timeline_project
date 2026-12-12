@@ -1,8 +1,9 @@
-import type { AgentTaskStatus, HumanTaskStatus, TaskCardDto } from "@repo/contracts";
+import type { HumanTaskStatus } from "@repo/contracts";
 import { scheduleLabel } from "@repo/timeline";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ProjectMark } from "@/components/projects/project-line";
+import { type AgentCard, isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { cardDurationLabel, cardIsOverdue, cardWhenLabel, visibleRowTags } from "@/lib/tasks/card-text";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
@@ -15,7 +16,7 @@ import { TaskStatusGlyph, taskStatusName } from "./task-status-glyph";
 
 export interface TaskRowProps {
   /** O cartao de tarefa do contrato: a linha nao le nenhum campo fora dele. */
-  card: TaskCardDto;
+  card: ListCard;
   /** Dono da timeline: o toque no resto da linha leva a `/{userId}/tarefas/{id}`. */
   userId: string;
   /** O instante atual: os textos calculados (quando, atrasado, "há 12 min") saem dele. */
@@ -23,12 +24,14 @@ export interface TaskRowProps {
   /** A lista pede a regra da serie no lugar do horario, quando a ocorrencia tem uma. */
   ruleInPlaceOfTime?: boolean;
   /** Toque no glifo de uma tarefa de pessoa (a tela abre a escolha de status). */
-  onStatusClick?: (card: TaskCardDto, anchor: HTMLElement) => void;
+  onStatusClick?: (card: ListCard, anchor: HTMLElement) => void;
   /**
    * A lista trata a situação do pedido de agente: o glifo da esquerda mostra a situação e o toque nele avisa a tela,
    * que abre a escolha das três. Sem isto (a agenda), o lugar fica com o ponto inerte.
    */
-  onSituationClick?: (card: TaskCardDto, anchor: HTMLElement) => void;
+  onSituationClick?: (card: ListCard, anchor: HTMLElement) => void;
+  /** Aonde o toque no resto da linha leva, quando não é o detalhe da tarefa: a conversa abre em `/{userId}/conversas/{id}`. */
+  href?: string;
   /** O que vem embaixo da linha, na largura dela (a gaveta das subtarefas na lista). */
   children?: ReactNode;
 }
@@ -40,21 +43,20 @@ export interface TaskRowProps {
  * do projeto. Tags descem para uma segunda linha neutra, com `+N` para o
  * excedente. O código do tipo não aparece na linha — fica no detalhe.
  */
-export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, children }: TaskRowProps) {
-  const isAgent = card.actor === "agent";
+export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, onSituationClick, href, children }: TaskRowProps) {
+  const agent: AgentCard | null = isAgentCard(card) ? card : null;
+  const isAgent = agent !== null;
   const readOnly = useReadOnly();
   const overdue = !isAgent && cardIsOverdue(card, now);
   // A tarefa agendada não tem horário próprio: a segunda linha diz o status por extenso e a regra.
   const scheduled = isScheduledTask(card);
-  const schedule = scheduled ? card.schedule : undefined;
-  const scheduledStatus = scheduled ? scheduledTaskStatusName(card.status as AgentTaskStatus) : undefined;
+  const schedule = agent && scheduled ? agent.schedule : undefined;
+  const scheduledStatus = agent && scheduled ? scheduledTaskStatusName(agent.status) : undefined;
   const when = scheduled ? null : cardWhenLabel(card, now, { ruleInPlaceOfTime });
   const duration = cardDurationLabel(card);
-  // O contrato garante que o status e de agente quando o ator e agente, e de pessoa (ou ausente) no outro caso.
-  const agentStatus = card.status as AgentTaskStatus;
-  const humanStatus = (card.status ?? null) as HumanTaskStatus | null;
-  // O contrato só traz a situação quando a tarefa a aceita (pedido de agente que terminou).
-  const situation = isAgent && onSituationClick ? card.situation : undefined;
+  const humanStatus: HumanTaskStatus | null = isAgentCard(card) ? null : (card.status ?? null);
+  // Só a conversa que terminou traz a situação.
+  const situation = agent && onSituationClick ? agent.situation : undefined;
   const { visible: visibleTags, hidden: hiddenTags } = visibleRowTags(card.tags, 3);
 
   return (
@@ -85,7 +87,7 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
           <TaskStatusGlyph actor="human" status={humanStatus} />
         </button>
       )}
-      <Link href={`/${userId}/tarefas/${card.id}`} className={styles.body}>
+      <Link href={href ?? `/${userId}/tarefas/${card.id}`} className={styles.body}>
         <span className={styles.head} data-row-head>
           <TaskKindMark kind={card.kind} showCode={false} />
           <span className={styles.title}>{card.name}</span>
@@ -96,15 +98,15 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, onStatusClick, o
                 {duration ? <span className={styles.duration}>· {duration}</span> : null}
               </span>
             )}
-            {isAgent ? <AgentStatusIcon status={agentStatus} size={16} label={scheduledStatus} /> : null}
+            {agent ? <AgentStatusIcon status={agent.status} size={16} label={scheduledStatus} /> : null}
             <ProjectMark project={card.project} labelled />
           </span>
         </span>
-        {card.local || scheduledStatus || visibleTags.length > 0 ? (
+        {agent?.local || scheduledStatus || visibleTags.length > 0 ? (
           <span className={styles.tags} data-row-tags>
             {scheduledStatus ? <span className={styles.route}>{scheduledStatus}</span> : null}
             {schedule ? <span>{scheduleLabel(schedule)}</span> : null}
-            {card.local ? <span className={styles.route}>{LOCAL_ROUTE_NAME}</span> : null}
+            {agent?.local ? <span className={styles.route}>{LOCAL_ROUTE_NAME}</span> : null}
             {visibleTags.map((tag) => (
               <span key={tag} className={styles.tag}>
                 #{tag}

@@ -51,7 +51,7 @@ using ApiCallback = std::function<void(const ApiReply<T> &)>;
 // offscreen tests and `--demo` run on FakeApiClient. Every method is
 // asynchronous: it returns at once and calls `done` later, on the GUI thread,
 // exactly once. New tickets append their methods under their own heading, in
-// the same style (`void tasksTracked(..., ApiCallback<QList<TaskItem>> done)`),
+// the same style (`void listRequests(..., ApiCallback<QList<RequestDto>> done)`),
 // and implement them in both HttpApiClient and FakeApiClient.
 class ApiClient : public QObject {
     Q_OBJECT
@@ -88,11 +88,14 @@ public:
 
     // ---- Chat (ticket 263) ----
 
-    // POST /api/requests, /api/requests/hermes or /api/requests/model by
-    // `request.route`. The answer carries the conversation's id (the steps
-    // route answers with nothing else); 404 on Hermes or the model route means
-    // the route is off on this server.
+    // POST /api/requests or /api/requests/model by `request.route`. The answer
+    // carries the conversation's id (the steps route answers with nothing
+    // else); 404 on the model route means the route is off on this server.
     virtual void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) = 0;
+    // GET /api/requests?limit=N (S32a): the conversations and standalone requests of the user, newest first, each
+    // without turns (the server caps `limit` at 50). The ids are the conversations', which `getRequest`, `cancelRequest`
+    // and `moveConversationProject` take whatever store holds them.
+    virtual void listRequests(int limit, ApiCallback<QList<RequestDto>> done) = 0;
     // GET /api/requests/{id}: the conversation with all its turns.
     virtual void getRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
     // POST /api/requests/{id}/cancel (no body): stops the running turn.
@@ -101,11 +104,6 @@ public:
     virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
     // GET /api/artifacts?limit=20: what "@ Anexar" lists.
     virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
-    // ---- Tasks (ticket 261) ----
-
-    // GET /api/tasks/tracked?actor=<actor> (empty: both): every tracked task
-    // card, in the server's order. There is no limit and no cursor.
-    virtual void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) = 0;
 
     // ---- Agenda and artifacts (ticket 262) ----
 

@@ -3,7 +3,7 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.requests.RequestDto
 import app.braid.mobile.data.requests.toDomain
-import app.braid.mobile.domain.chat.HermesStep
+import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.QueryTable
@@ -30,7 +30,7 @@ import java.time.Instant
 /**
  * O que entra na conversa e o que a linha de status diz (as regras de `agent-chat-panel.tsx`, `process-answer.tsx` e
  * `pending-step.ts` do web; a da linha de status confere contra a fixture gerada da função TS, as outras moram no JSX
- * do web e ficam escritas aqui): o andamento de um pedido e os passos do Hermes ficam na aba "Processo", e só o passo atual
+ * do web e ficam escritas aqui): o andamento de um pedido e os passos do agente ficam na aba "Processo", e só o passo atual
  * vai na linha de status do campo.
  */
 class ChatConversationTest {
@@ -96,7 +96,7 @@ class ChatConversationTest {
                 ChatMessage.User("u1", "crie duas tarefas"),
                 ChatMessage.Process("u1-process", request(TaskStatus.Completed, message = "Criei duas tarefas.")),
                 ChatMessage.User("u2", "que horas são?"),
-                ChatMessage.HermesSteps("u2-steps", steps = emptyList(), running = true),
+                ChatMessage.AgentSteps("u2-steps", steps = emptyList(), running = true),
                 ChatMessage.Process("u3-process", request(TaskStatus.Running)),
                 ChatMessage.Assistant("u2-answer", "São 18h."),
                 ChatMessage.Error("u4-error", "Pedido cancelado.", retryText = "", messageId = "u4", reuseMessageId = false),
@@ -120,13 +120,13 @@ class ChatConversationTest {
                         BraidJson.decodeFromJsonElement(RequestDto.serializer(), it).toDomain()
                     },
                 )
-            "hermes-steps" ->
-                ChatMessage.HermesSteps(
+            "agent-steps" ->
+                ChatMessage.AgentSteps(
                     id,
                     steps =
                         message.getValue("steps").jsonArray.map {
                             val step = it.jsonObject
-                            HermesStep(
+                            AgentChatStep(
                                 id = step.getValue("id").jsonPrimitive.content,
                                 kind = requireNotNull(TraceKind.fromCodeOrNull(step.getValue("kind").jsonPrimitive.content)),
                                 label = step.getValue("label").jsonPrimitive.content,
@@ -141,7 +141,7 @@ class ChatConversationTest {
     }
 
     @Test
-    fun `the status line says the step the web says, for steps, Hermes and the model`() {
+    fun `the status line says the step the web says, for steps and the model`() {
         // Os casos e as respostas vêm de `pendingStepLabel` (`pending-step.ts`), pelo gerador de fixtures.
         for (case in fixtureCases("chat-functions", "pendingStepLabel")) {
             val pending = case.args[1].jsonObject

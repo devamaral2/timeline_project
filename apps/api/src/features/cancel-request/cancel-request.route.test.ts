@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import type { CancelTranscriptionUseCase } from "../request-transcription/cancel-transcription.usecase";
 import { cancelRequestRoute } from "./cancel-request.route";
 
@@ -25,7 +25,7 @@ function setup(kind: string) {
   };
   const app = createFastifyInstance();
   registerApiRoutes(app, [
-    cancelRequestRoute(requests as unknown as RequestOperations, transcription as unknown as CancelTranscriptionUseCase),
+    cancelRequestRoute(requests as unknown as AgentRequests, transcription as unknown as CancelTranscriptionUseCase),
   ], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),

@@ -1,5 +1,5 @@
 import type { CreateArtifactRequest } from "@repo/contracts";
-import { artifactModelOf } from "../../domain";
+import { artifactModelOf } from "@repo/domain";
 import { assertArtifactRequest } from "../../api-core/http-input-validation";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { CreateArtifactUseCase } from "./create-artifact.usecase";

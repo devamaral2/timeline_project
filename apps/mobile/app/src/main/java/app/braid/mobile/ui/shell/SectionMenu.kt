@@ -105,7 +105,7 @@ private val ChipHeight = 36.dp
 private val RailFade = 28.dp
 private const val EMPTY_CHIP_ALPHA = 0.45f
 
-/** A fileira "Quem" é do shell: Você e Agentes, o modo de visualização que vale para as três seções. */
+/** A fileira "Quem" é do shell e só existe nos artefatos: Você e Agentes. Agenda e Tarefas só têm tarefa de pessoa. */
 private const val WHO_FACET_ID = "who"
 
 /**
@@ -161,7 +161,8 @@ fun SectionMenuBody(
 
     // O padrão são os dois marcados. Com os dois, tocar numa ficha a desmarca e fica a outra; com um só, qualquer toque
     // devolve os dois (ninguém marcado não existe).
-    val narrowedWho = mode != ViewMode.All
+    val hasWho = tab == MainTab.Documents
+    val narrowedWho = hasWho && mode != ViewMode.All
 
     fun pickWho(other: ViewMode) = onSelectMode(if (narrowedWho) ViewMode.All else other)
     val who =
@@ -175,7 +176,7 @@ fun SectionMenuBody(
                 ),
             narrowing = narrowedWho,
         )
-    val allFacets = listOf(who) + model?.facets.orEmpty()
+    val allFacets = (if (hasWho) listOf(who) else emptyList()) + model?.facets.orEmpty()
     val filtered = model?.filtered == true || narrowedWho
     val count =
         model?.count?.let { shown -> model.total?.let { "$shown de $it" } ?: shown.toString() }
@@ -198,7 +199,7 @@ fun SectionMenuBody(
                 onToggleSettings = { settingsOpen = !settingsOpen },
                 onClear = {
                     model?.onClear?.invoke()
-                    onSelectMode(ViewMode.All)
+                    if (hasWho) onSelectMode(ViewMode.All)
                 },
             )
         }

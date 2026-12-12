@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: substituída
 date: 2026-11-22
 ---
 
 # O JEV responde três perguntas e a escrita do chat é de um agente só
+
+> Substituída pela [ADR 0041](./0041-roteamento-jev-como-pacote.md): o roteamento é o pacote `packages/routing`, as três perguntas e a certeza mínima seguem, o destino de uma tarefa de agente é o agente geral e a decisão é uma atualização `routing.decision`.
 
 Substitui, na ADR 003 (`.agents/docs/ai-dialog/adr-003-rota-por-processo.md`), o JEV de entrada com uma pergunta por
 operação × entidade, o JEV de candidatos, o JEV de vínculo da finalização e os agentes de criação e de edição por tipo.

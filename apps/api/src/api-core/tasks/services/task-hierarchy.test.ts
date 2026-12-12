@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { Task, TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "../../../domain/index";
+import { Task, TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "@repo/domain";
 import { InMemoryTaskDatabase } from "../testing/in-memory-task-database";
 import { InMemoryTaskRepository } from "../testing/in-memory-task.repository";
 import { planSubtasks } from "./task-hierarchy";
@@ -95,17 +95,6 @@ test("plans without revising or writing any task", async () => {
     ["s1", 1],
   ]);
   expect(database.edges).toEqual([]);
-});
-
-test("a agent task can be on either end of the hierarchy", async () => {
-  const request = Task.create({ id: "request", userId, actor: "agent", kind: "request", status: "running", name: "Pedido" });
-  const tasks = repositoryOf(request);
-
-  const asParent = await planSubtasks("target", none, { parentId: "request" }, tasks, userId);
-  const asSubtask = await planSubtasks("target", none, { subtaskIds: ["request"] }, tasks, userId);
-
-  expect(asParent).toEqual([{ op: "add", parentId: "request", subtaskId: "target" }]);
-  expect(asSubtask).toEqual([{ op: "add", parentId: "target", subtaskId: "request" }]);
 });
 
 test("refuses a task that is its own main task or subtask", async () => {

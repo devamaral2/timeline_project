@@ -66,7 +66,7 @@ import app.braid.mobile.core.designsystem.braidTokens
  */
 
 /**
- * [Card]: o cartão (o pedido da tarefa de agente, o arquivo do Hermes), com o registro dentro e a onda num círculo.
+ * [Card]: o cartão (o pedido da tarefa de agente, o arquivo do agente), com o registro dentro e a onda num círculo.
  * [Pill]: a pílula de uma linha do chat e do detalhe (canvas "Input do detalhe da entidade"), só com o texto, a onda num
  * quadrado e a seta, sem nada do modelo à vista; o painel abre pelo `/model` escrito no campo (`data-layout="pill"` no web).
  */

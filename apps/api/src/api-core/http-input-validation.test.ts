@@ -1,6 +1,6 @@
 import { BadRequestError } from "../common/http-errors";
 import { describe, expect, test } from "vitest";
-import { encodeAgendaCursor } from "../infrastructure/persistence/tasks/queries/agenda-cursor";
+import { encodeAgendaCursor } from "@repo/domain/persistence";
 import {
   createArtifactRequestSchema,
   createTaskInputSchema,

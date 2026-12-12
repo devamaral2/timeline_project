@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { type SectionMenuModel, usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { setReadOnly } from "@/lib/session/read-only-store";
 import { MobileNavigation } from "./mobile-navigation";
 
 const nav = vi.hoisted(() => ({ pathname: "/user-1", push: vi.fn() }));
@@ -51,7 +52,7 @@ const menuOpen = (section: string) => menu(section).hasAttribute("data-open");
 const chip = (section: string, name: RegExp | string) => within(menu(section)).getByRole("button", { name, hidden: true });
 
 /** Uma tela de mentira que publica o menu dela, como as telas de verdade fazem. */
-function Screen({ section, model }: { section: "tasks" | "agenda" | "notes"; model: SectionMenuModel }) {
+function Screen({ section, model }: { section: "tasks" | "agenda" | "notes" | "runs"; model: SectionMenuModel }) {
   usePublishSectionMenu(section, model);
   return null;
 }
@@ -100,50 +101,64 @@ test("tocar numa aba não selecionada só navega", () => {
 
 test("o menu abre com a fileira de quem, e a ficha do modo em uso fica marcada", () => {
   window.localStorage.setItem("braid-view-mode", "agent");
-  nav.pathname = "/user-1/tarefas";
+  nav.pathname = "/user-1/notas";
   render(<MobileNavigation userId="user-1" />);
 
-  fireEvent.click(tab("Tarefas"));
+  fireEvent.click(tab("Artefatos"));
 
-  const who = within(within(menu("tarefas")).getByRole("group", { name: "Quem", hidden: true }));
+  const who = within(within(menu("artefatos")).getByRole("group", { name: "Quem", hidden: true }));
   expect(who.getAllByRole("button", { hidden: true }).map((button) => button.textContent)).toEqual(["Você", "Agentes"]);
-  expect(chip("tarefas", "Você")).toHaveAttribute("aria-pressed", "false");
-  expect(chip("tarefas", "Agentes")).toHaveAttribute("aria-pressed", "true");
+  expect(chip("artefatos", "Você")).toHaveAttribute("aria-pressed", "false");
+  expect(chip("artefatos", "Agentes")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("sem escolha, as duas fichas de quem vêm marcadas, e isso não conta como filtro", () => {
+  nav.pathname = "/user-1/notas";
   render(<MobileNavigation userId="user-1" />);
-  fireEvent.click(tab("Agenda"));
+  fireEvent.click(tab("Artefatos"));
 
-  expect(chip("agenda", "Você")).toHaveAttribute("aria-pressed", "true");
-  expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "true");
-  expect(within(menu("agenda")).queryByRole("button", { name: "Limpar filtros", hidden: true })).toBeNull();
-  expect(within(menu("agenda")).getByText("Quem")).not.toHaveAttribute("data-on");
-  expect(tab("Agenda").querySelector("[data-on]")).toBeNull();
+  expect(chip("artefatos", "Você")).toHaveAttribute("aria-pressed", "true");
+  expect(chip("artefatos", "Agentes")).toHaveAttribute("aria-pressed", "true");
+  expect(within(menu("artefatos")).queryByRole("button", { name: "Limpar filtros", hidden: true })).toBeNull();
+  expect(within(menu("artefatos")).getByText("Quem")).not.toHaveAttribute("data-on");
+  expect(tab("Artefatos").querySelector("[data-on]")).toBeNull();
 });
 
 test("desmarcar uma ficha de quem fica só com a outra, sem fechar o menu; com um só, qualquer toque devolve os dois", () => {
+  nav.pathname = "/user-1/notas";
   render(<MobileNavigation userId="user-1" />);
-  fireEvent.click(tab("Agenda"));
+  fireEvent.click(tab("Artefatos"));
 
-  fireEvent.click(chip("agenda", "Você"));
+  fireEvent.click(chip("artefatos", "Você"));
 
   expect(window.localStorage.getItem("braid-view-mode")).toBe("agent");
-  expect(chip("agenda", "Você")).toHaveAttribute("aria-pressed", "false");
-  expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "true");
-  expect(menuOpen("agenda")).toBe(true);
+  expect(chip("artefatos", "Você")).toHaveAttribute("aria-pressed", "false");
+  expect(chip("artefatos", "Agentes")).toHaveAttribute("aria-pressed", "true");
+  expect(menuOpen("artefatos")).toBe(true);
 
   // A única marcada não se desmarca para ninguém: voltam as duas.
-  fireEvent.click(chip("agenda", "Agentes"));
+  fireEvent.click(chip("artefatos", "Agentes"));
   expect(window.localStorage.getItem("braid-view-mode")).toBe("all");
 
-  fireEvent.click(chip("agenda", "Agentes"));
+  fireEvent.click(chip("artefatos", "Agentes"));
   expect(window.localStorage.getItem("braid-view-mode")).toBe("human");
-  expect(chip("agenda", "Agentes")).toHaveAttribute("aria-pressed", "false");
+  expect(chip("artefatos", "Agentes")).toHaveAttribute("aria-pressed", "false");
 
   // Marcar a que faltava também devolve as duas.
-  fireEvent.click(chip("agenda", "Agentes"));
+  fireEvent.click(chip("artefatos", "Agentes"));
   expect(window.localStorage.getItem("braid-view-mode")).toBe("all");
+});
+
+test.each([["/user-1/tarefas", "Tarefas", "tarefas"], ["/user-1", "Agenda", "agenda"]])("%s: o menu de %s não tem a fileira de quem (só há tarefa de pessoa) e o modo guardado não acende o ponto", (pathname, name, section) => {
+  window.localStorage.setItem("braid-view-mode", "agent");
+  nav.pathname = pathname;
+  render(<MobileNavigation userId="user-1" />);
+
+  fireEvent.click(tab(name));
+
+  expect(within(menu(section)).queryByRole("group", { name: "Quem", hidden: true })).toBeNull();
+  expect(within(menu(section)).queryByRole("button", { name: "Agentes", hidden: true })).toBeNull();
+  expect(tab(name).querySelector("[data-on]")).toBeNull();
 });
 
 test("a barra não muda com o modo: a pílula da aba atual é sempre a mesma", () => {
@@ -230,14 +245,15 @@ test("com filtro ativo na tela, a aba selecionada ganha o ponto", () => {
 
 test("Esc fecha o menu sem mudar o modo e devolve o foco à aba", () => {
   window.localStorage.setItem("braid-view-mode", "human");
+  nav.pathname = "/user-1/notas";
   render(<MobileNavigation userId="user-1" />);
-  fireEvent.click(tab("Agenda"));
+  fireEvent.click(tab("Artefatos"));
 
-  fireEvent.keyDown(chip("agenda", "Você"), { key: "Escape" });
+  fireEvent.keyDown(chip("artefatos", "Você"), { key: "Escape" });
 
-  expect(menuOpen("agenda")).toBe(false);
+  expect(menuOpen("artefatos")).toBe(false);
   expect(window.localStorage.getItem("braid-view-mode")).toBe("human");
-  expect(tab("Agenda")).toHaveFocus();
+  expect(tab("Artefatos")).toHaveFocus();
 });
 
 test("tocar fora do menu fecha sem mudar o modo", () => {
@@ -273,72 +289,72 @@ function touchScreen() {
 
 function searchScreen(onToggle = vi.fn()) {
   return (
-    <Screen section="tasks" model={{ facets: [{ id: "tag", label: "Tag", options: [
+    <Screen section="notes" model={{ facets: [{ id: "tag", label: "Tag", options: [
       { id: "casa", label: "#casa", selected: true, empty: false, onToggle },
       { id: "saude", label: "#saude", selected: false, empty: false, onToggle },
-    ] }], search: { label: "Buscar nas tarefas", value: "", onChange: vi.fn() }, filtered: true }} />
+    ] }], search: { label: "Buscar nos artefatos", value: "", onChange: vi.fn() }, filtered: true }} />
   );
 }
 
-const searchbox = () => within(menu("tarefas")).getByRole("searchbox", { name: "Buscar nas tarefas", hidden: true });
+const searchbox = () => within(menu("artefatos")).getByRole("searchbox", { name: "Buscar nos artefatos", hidden: true });
 
 test("na tela de toque, o padrão de quem não aparece entre os filtros escolhidos", () => {
   touchScreen();
-  nav.pathname = "/user-1/tarefas";
+  nav.pathname = "/user-1/notas";
   render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
-  fireEvent.click(tab("Tarefas"));
+  fireEvent.click(tab("Artefatos"));
 
   fireEvent.focus(searchbox());
 
-  const chosen = within(within(menu("tarefas")).getByRole("group", { name: "Filtros escolhidos", hidden: true }));
+  const chosen = within(within(menu("artefatos")).getByRole("group", { name: "Filtros escolhidos", hidden: true }));
   expect(chosen.getAllByRole("button", { hidden: true }).map((button) => button.getAttribute("aria-label"))).toEqual(["Tirar #casa"]);
 });
 
 test("na tela de toque, focar a busca deixa a gaveta só com os filtros escolhidos e o campo", () => {
   touchScreen();
   window.localStorage.setItem("braid-view-mode", "human");
-  nav.pathname = "/user-1/tarefas";
+  nav.pathname = "/user-1/notas";
   const onToggle = vi.fn();
   render(<>{searchScreen(onToggle)}<MobileNavigation userId="user-1" /></>);
-  fireEvent.click(tab("Tarefas"));
-  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
+  fireEvent.click(tab("Artefatos"));
+  expect(menu("artefatos")).not.toHaveAttribute("data-searching");
 
   fireEvent.focus(searchbox());
 
-  expect(menu("tarefas")).toHaveAttribute("data-searching");
-  const chosen = within(within(menu("tarefas")).getByRole("group", { name: "Filtros escolhidos", hidden: true }));
+  expect(menu("artefatos")).toHaveAttribute("data-searching");
+  const chosen = within(within(menu("artefatos")).getByRole("group", { name: "Filtros escolhidos", hidden: true }));
   // Só o que está escolhido, com a fileira de quem na frente; cada um sai ao toque.
   expect(chosen.getAllByRole("button", { hidden: true }).map((button) => button.getAttribute("aria-label"))).toEqual(["Tirar Você", "Tirar #casa"]);
   // O título e as fileiras de fichas saem da frente.
-  expect(within(menu("tarefas")).getByRole("heading", { name: /Tarefas/, hidden: true }).parentElement).toHaveAttribute("hidden");
-  expect(within(menu("tarefas")).getByRole("group", { name: "Tag", hidden: true }).parentElement?.parentElement).toHaveAttribute("hidden");
+  expect(within(menu("artefatos")).getByRole("heading", { name: /Artefatos/, hidden: true }).parentElement).toHaveAttribute("hidden");
+  expect(within(menu("artefatos")).getByRole("group", { name: "Tag", hidden: true }).parentElement?.parentElement).toHaveAttribute("hidden");
 
   fireEvent.click(chosen.getByRole("button", { name: "Tirar #casa", hidden: true }));
   expect(onToggle).toHaveBeenCalledTimes(1);
-  expect(menuOpen("tarefas")).toBe(true);
+  expect(menuOpen("artefatos")).toBe(true);
 });
 
 test("o botão ao lado do campo recolhe o teclado e a gaveta volta inteira", () => {
   touchScreen();
-  nav.pathname = "/user-1/tarefas";
+  nav.pathname = "/user-1/notas";
   render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
-  fireEvent.click(tab("Tarefas"));
+  fireEvent.click(tab("Artefatos"));
   act(() => searchbox().focus());
-  expect(menu("tarefas")).toHaveAttribute("data-searching");
+  expect(menu("artefatos")).toHaveAttribute("data-searching");
 
-  fireEvent.click(within(menu("tarefas")).getByRole("button", { name: "Recolher o teclado", hidden: true }));
+  fireEvent.click(within(menu("artefatos")).getByRole("button", { name: "Recolher o teclado", hidden: true }));
 
   expect(searchbox()).not.toHaveFocus();
-  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
-  expect(within(menu("tarefas")).queryByRole("group", { name: "Filtros escolhidos", hidden: true })).toBeNull();
-  expect(menuOpen("tarefas")).toBe(true);
+  expect(menu("artefatos")).not.toHaveAttribute("data-searching");
+  expect(within(menu("artefatos")).queryByRole("group", { name: "Filtros escolhidos", hidden: true })).toBeNull();
+  expect(menuOpen("artefatos")).toBe(true);
 });
 
 test("com o teclado aberto a barra sobe para cima dele, e fechar o teclado por ele mesmo devolve a gaveta inteira", () => {
   const screenTouch = touchScreen();
-  nav.pathname = "/user-1/tarefas";
+  nav.pathname = "/user-1/notas";
   render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
-  fireEvent.click(tab("Tarefas"));
+  fireEvent.click(tab("Artefatos"));
   act(() => searchbox().focus());
 
   screenTouch.keyboard(300);
@@ -352,16 +368,57 @@ test("com o teclado aberto a barra sobe para cima dele, e fechar o teclado por e
 
   expect(bar()).not.toHaveAttribute("data-keyboard");
   expect(searchbox()).not.toHaveFocus();
-  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
+  expect(menu("artefatos")).not.toHaveAttribute("data-searching");
 });
 
 test("sem tela de toque, focar a busca não muda a gaveta", () => {
-  nav.pathname = "/user-1/tarefas";
+  nav.pathname = "/user-1/notas";
   render(<>{searchScreen()}<MobileNavigation userId="user-1" /></>);
-  fireEvent.click(tab("Tarefas"));
+  fireEvent.click(tab("Artefatos"));
 
   fireEvent.focus(searchbox());
 
-  expect(menu("tarefas")).not.toHaveAttribute("data-searching");
-  expect(within(menu("tarefas")).queryByRole("button", { name: "Recolher o teclado", hidden: true })).toBeNull();
+  expect(menu("artefatos")).not.toHaveAttribute("data-searching");
+  expect(within(menu("artefatos")).queryByRole("button", { name: "Recolher o teclado", hidden: true })).toBeNull();
+});
+
+test("Execuções é a quarta aba: acende nas rotas dela (a lista e o detalhe) e a Agenda apaga", () => {
+  nav.pathname = "/user-1/execucoes/run-7";
+  render(<MobileNavigation userId="user-1" />);
+
+  expect(tab("Execuções")).toHaveAttribute("href", "/user-1/execucoes");
+  expect(tab("Execuções")).toHaveAttribute("aria-current", "page");
+  expect(tab("Agenda")).not.toHaveAttribute("aria-current");
+  expect(bar().style.getPropertyValue("--nav-index")).toBe("3");
+  expect(bar().style.getPropertyValue("--nav-count")).toBe("4");
+});
+
+test("Execuções abre o menu com Status e Projeto da tela, sem a fileira Quem das tarefas e artefatos", () => {
+  nav.pathname = "/user-1/execucoes";
+  window.localStorage.setItem("braid-view-mode", "agent");
+  render(<>
+    <Screen section="runs" model={{ count: 2, facets: [{ id: "project", label: "Projeto", options: [
+      { id: "p1", label: "Casa", selected: false, empty: false, onToggle: () => {} },
+    ] }], filtered: false }} />
+    <MobileNavigation userId="user-1" />
+  </>);
+
+  fireEvent.click(tab("Execuções"));
+
+  expect(menuOpen("execuções")).toBe(true);
+  expect(chip("execuções", "Casa")).toBeInTheDocument();
+  expect(within(menu("execuções")).queryByRole("button", { name: "Você", hidden: true })).toBeNull();
+  // O modo guardado das tarefas não acende o ponto da aba de execuções.
+  expect(tab("Execuções").querySelector("[data-on]")).toBeNull();
+});
+
+test("o visitante do link da agenda continua com três abas", () => {
+  setReadOnly(true);
+  try {
+    render(<MobileNavigation userId="user-1" />);
+    expect(within(bar()).queryByRole("link", { name: "Execuções", hidden: true })).toBeNull();
+    expect(bar().style.getPropertyValue("--nav-count")).toBe("3");
+  } finally {
+    setReadOnly(false);
+  }
 });

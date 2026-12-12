@@ -13,8 +13,9 @@ export const reportLocalChatOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `PUT /api/requests/local/:sessionId`: o desktop relata a conversa com o Claude Code local. A primeira vez cria a tarefa
- * `chat` de rota `local`; as seguintes acrescentam turnos (reenviar e seguro). A API nao executa nada nessa rota.
+ * `PUT /api/requests/local/:sessionId`: o desktop relata a conversa com o Claude Code local. A primeira vez cria a conversa
+ * `local` do `agents.db` (o `taskId` da resposta e o id dela); as seguintes acrescentam turnos (reenviar e seguro). A API nao
+ * executa nada nessa rota.
  */
 export function reportLocalChatRoute(report: Pick<ReportLocalChatUseCase, "execute">): ApiRoute {
   return {

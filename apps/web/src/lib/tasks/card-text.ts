@@ -1,5 +1,6 @@
-import { isOpenAgentStatus, type AgentTaskStatus, type TaskCardDto, type TaskRecurrenceDto } from "@repo/contracts";
+import type { TaskCardDto, TaskRecurrenceDto } from "@repo/contracts";
 import { dayKeyOf, formatTime, relativeDayLabel, shiftDayKey, shortDate, zonedDayStart } from "@repo/timeline";
+import { type AgentCard, isAgentCard, isOpenAgentStatus, type ListCard } from "./agent-card";
 import { isScheduledTask, scheduledTaskStatusName } from "./scheduled-task";
 
 /**
@@ -29,11 +30,11 @@ export interface WhenOptions {
  * O quando da linha: "Hoje, 09:00", "Hoje", "Era ontem", "Sem data", "Prazo 30 nov",
  * "na fila · há 3 min", "há 12 min", "aguarda sua resposta" ou a regra da serie.
  */
-export function cardWhenLabel(card: TaskCardDto, now: Date, options: WhenOptions = {}): string {
+export function cardWhenLabel(card: ListCard, now: Date, options: WhenOptions = {}): string {
   if (options.ruleInPlaceOfTime && card.recurrence && !card.recurrence.detached) {
     return recurrenceRuleLabel(card.recurrence.rule);
   }
-  if (card.actor === "agent") return agentWhenLabel(card, now);
+  if (isAgentCard(card)) return agentWhenLabel(card, now);
   if (card.longRunning) {
     return card.estimatedFinishAt ? `Prazo ${dayMonthLabel(dayKeyOf(card.estimatedFinishAt))}` : "Sem data";
   }
@@ -45,8 +46,8 @@ export function cardWhenLabel(card: TaskCardDto, now: Date, options: WhenOptions
  * Atrasado: a fazer com o dia ja passado, ou tarefa longa, ainda aberta, com o
  * prazo (o dia de `estimatedFinishAt`) ja passado. Tarefa de agente nao atrasa.
  */
-export function cardIsOverdue(card: TaskCardDto, now: Date): boolean {
-  if (card.actor === "agent") return false;
+export function cardIsOverdue(card: ListCard, now: Date): boolean {
+  if (isAgentCard(card)) return false;
   const todayKey = dayKeyOf(now);
   if (card.longRunning) {
     return (
@@ -63,7 +64,7 @@ export function cardIsOverdue(card: TaskCardDto, now: Date): boolean {
  * A duracao: fim planejado menos inicio, "50 min", "1h30", "2h". Sem os dois
  * instantes, ou na tarefa longa e no dia sem hora, nao ha duracao.
  */
-export function cardDurationLabel(card: TaskCardDto): string | null {
+export function cardDurationLabel(card: Pick<TaskCardDto, "longRunning" | "startedAt" | "estimatedFinishAt">): string | null {
   if (card.longRunning || !card.startedAt || !card.estimatedFinishAt) return null;
   if (isDayStart(card.startedAt)) return null;
   const minutes = Math.round((new Date(card.estimatedFinishAt).getTime() - new Date(card.startedAt).getTime()) / MINUTE_MS);
@@ -104,12 +105,10 @@ function weekdayList(mask: number): string {
   return `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
 }
 
-function agentWhenLabel(card: TaskCardDto, now: Date): string {
+function agentWhenLabel(card: AgentCard, now: Date): string {
   // A agendada diz em que estado do agendamento está; terminada de vez (falhou, cancelada), segue a regra comum.
-  const status = card.status as AgentTaskStatus;
-  if (isScheduledTask(card) && isOpenAgentStatus(status)) return scheduledTaskStatusName(status);
+  if (isScheduledTask(card) && isOpenAgentStatus(card.status)) return scheduledTaskStatusName(card.status);
   if (card.status === "waiting") return "aguarda sua resposta";
-  if (card.status === "awaiting_transcription") return "aguarda a transcrição";
   if (card.status === "queued") {
     return card.startedAt ? `na fila · ${elapsedLabel(card.startedAt, now)}` : "na fila";
   }

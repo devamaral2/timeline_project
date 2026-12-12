@@ -1,4 +1,4 @@
-import { Artifact, DEFAULT_TASK_KIND, Task, type TaskCreateProps, type TaskKind } from "../../../domain/index";
+import { Artifact, DEFAULT_TASK_KIND, Task, type TaskCreateProps, type TaskKind } from "@repo/domain";
 import { InMemoryTaskDatabase } from "./in-memory-task-database";
 
 export interface ArtifactFixture {

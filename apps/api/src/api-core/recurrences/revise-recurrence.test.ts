@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Artifact, Task, TaskNotFoundError, Recurrence, RecurrenceValidationError } from "../../domain";
+import { Artifact, Task, TaskNotFoundError, Recurrence, RecurrenceValidationError } from "@repo/domain";
 import { createTasksKit, type TasksKitOptions } from "../tasks/testing/in-memory-tasks-kit";
 import { reviseRecurrence, type RecurrenceRevision } from "./revise-recurrence";
 

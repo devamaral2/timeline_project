@@ -31,20 +31,20 @@ test("no pedido por passos vale o passo que roda, senão o próximo da fila, sen
   expect(pendingStepLabel([process([done])], pending)).toBe("Criando tarefas");
 });
 
-test("no Hermes e no modelo vale a ferramenta ou o pensamento em curso, senão o último", () => {
+test("no modo modelo vale a ferramenta ou o pensamento em curso, senão o último", () => {
   const steps = (last: "running" | "done"): AgentChatMessage => ({
-    id: "m1-steps", role: "hermes-steps", running: true,
+    id: "m1-steps", role: "agent-steps", running: true,
     steps: [
       { id: "a", kind: "thought", label: "Pensou", status: "done" },
       { id: "b", kind: "tool", label: "Executou um comando", status: last },
     ],
   });
-  expect(pendingStepLabel([steps("running")], { ...pending, label: "Hermes" })).toBe("Executou um comando");
-  expect(pendingStepLabel([steps("done")], { ...pending, label: "Hermes" })).toBe("Executou um comando");
+  expect(pendingStepLabel([steps("running")], { ...pending, label: "Haiku 5.5" })).toBe("Executou um comando");
+  expect(pendingStepLabel([steps("done")], { ...pending, label: "Haiku 5.5" })).toBe("Executou um comando");
 });
 
 test("sem passo nenhum fica o rótulo do pedido, e só os passos do pedido em andamento contam", () => {
-  const other: AgentChatMessage = { id: "m0-steps", role: "hermes-steps", running: false, steps: [{ id: "a", kind: "tool", label: "Buscou na web", status: "done" }] };
+  const other: AgentChatMessage = { id: "m0-steps", role: "agent-steps", running: false, steps: [{ id: "a", kind: "tool", label: "Buscou na web", status: "done" }] };
   expect(pendingStepLabel([other], { ...pending, label: "Haiku 5.5" })).toBe("Haiku 5.5");
   expect(pendingStepLabel([], { id: "m1" })).toBe("Pensando");
 });

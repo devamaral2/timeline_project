@@ -1,5 +1,5 @@
-import { Task, TaskValidationError, type Artifact } from "../../../domain/index";
-import type { SubtaskChange } from "../../../domain/ports";
+import { Task, TaskValidationError, type Artifact } from "@repo/domain";
+import type { SubtaskChange } from "@repo/domain";
 
 /**
  * Estado compartilhado entre os repositorios e as consultas em memoria, para
@@ -62,10 +62,8 @@ export class InMemoryTaskDatabase {
     return Task.rehydrate({
       id: task.id,
       userId: task.userId,
-      actor: task.actor,
       kind: task.kind,
       status: task.status,
-      situation: task.situation,
       priority: task.priority,
       name: task.name,
       description: task.description,
@@ -82,6 +80,8 @@ export class InMemoryTaskDatabase {
       subtaskIds: this.edges.filter((edge) => edge.parentId === task.id && live(edge.subtaskId)).map((edge) => edge.subtaskId),
       occurrence: task.occurrence,
       projectId: task.projectId,
+      createdByRunId: task.createdByRunId,
+      idempotencyKey: task.idempotencyKey,
       revision: task.revision,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,

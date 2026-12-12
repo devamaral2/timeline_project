@@ -1,7 +1,7 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
-import { startRequestBody } from "../../api-core/requests/request-input.schemas";
 import { selectionProblem } from "../../api-core/requests/model-catalog";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import { startRequestBody } from "../../api-core/requests/request-input.schemas";
+import type { StartChatRequests } from "../../api-core/requests/start-chat-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
 
@@ -13,10 +13,11 @@ export const startRequestOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `POST /api/requests`: um pedido ao agente, que se desdobra em passos (ADR
- * 003). Com `model`, o provedor precisa estar ligado e o modelo na lista dele.
+ * `POST /api/requests`: a mensagem do chat. Com `model`, o provedor precisa estar ligado e o modelo na lista dele; o pedido
+ * vira um turno `chat-turn` do `agents.db` (a unica criacao desde a S22b da #352), que o worker roda. A resposta e o id da
+ * conversa, o mesmo em toda mensagem.
  */
-export function startRequestRoute(requests: Pick<RequestOperations, "start">): ApiRoute {
+export function startRequestRoute(chat: Pick<StartChatRequests, "start">): ApiRoute {
   return {
     ...startRequestOperation,
     handler: async ({ body, actor }) => {
@@ -24,7 +25,7 @@ export function startRequestRoute(requests: Pick<RequestOperations, "start">): A
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       const problem = parsed.data.model && (await selectionProblem(parsed.data.model));
       if (problem) throw new InvalidInputError(problem);
-      return { requestId: await requests.start(parsed.data, actor) };
+      return { requestId: await chat.start(parsed.data, actor) };
     },
   };
 }

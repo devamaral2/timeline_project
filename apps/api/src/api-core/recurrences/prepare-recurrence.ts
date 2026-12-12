@@ -1,6 +1,6 @@
-import { Recurrence, type Artifact } from "../../domain";
+import { Recurrence, type Artifact } from "@repo/domain";
 import type { CreateRecurrenceInput } from "@repo/contracts";
-import type { TaskRepository } from "../../domain/ports";
+import type { TaskRepository } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { CreateTaskUseCase, PrepareTaskOptions } from "../tasks/create-task.usecase";
 import { prepareTemplate } from "./recurrence-templates";

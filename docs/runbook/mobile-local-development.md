@@ -75,7 +75,7 @@ terminal com permissão para instalar os shims do Corepack ou configure o pnpm
 ### 1.4 Docker
 
 O Docker não é necessário para a API nem para o Auth, que usam arquivos SQLite
-(ADR 0024 e 0025). Ele só serve ao Hermes e a serviços auxiliares.
+(ADR 0024 e 0025). Ele só serve a serviços auxiliares.
 
 Instale e inicie o Docker Desktop (macOS/Windows) ou o Docker Engine com o
 plugin Compose (Linux). Confirme:
@@ -598,7 +598,7 @@ Esse comando:
 
 1. calcula portas livres e cria `.env.local` com elas;
 2. publica o alias `<worktree>.braid.local` (Caddy e `/etc/hosts`);
-3. aplica as migrations da API e do Auth nos arquivos `.data/api.sqlite` e
+3. aplica as migrations da API (`app.db`), dos agentes (`.data/agents.sqlite`) e do Auth nos arquivos `.data/api.sqlite` e
    `.data/auth.sqlite` da worktree e cria o usuário admin;
 4. executa o build, sobe web, API e Auth e confere o login.
 

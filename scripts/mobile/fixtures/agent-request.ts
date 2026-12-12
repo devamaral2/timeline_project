@@ -16,14 +16,13 @@ import {
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
 import { chatConversationOf, modelsOf, momentOfDay } from "../../../apps/web/src/lib/tasks/chat-conversation";
 import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "../../../apps/web/src/lib/tasks/local-chat";
-import { taskDetailFixtures } from "./task-detail";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
 type RequestInput = Record<string, unknown> & { id: string };
 
 function request(input: RequestInput) {
   return requestSchema.parse({
-    kind: "search_request",
+    kind: "request",
     route: "steps",
     status: "running",
     title: "Buscar passagens",
@@ -76,9 +75,6 @@ const done = request({
   trace: { route: "steps", status: "done", fields: [], entries: [...entries.map((entry) => ({ ...entry, status: "done" })), { id: "e4", kind: "answer", label: "Resposta", summary: "Achei três voos.", status: "done", startedAt: "2026-09-14T14:57:50.000Z" }] },
 });
 
-const first = request({ id: "req-first", status: "completed", title: "Planejar a viagem", createdAt: "2026-09-13T12:00:00.000Z", updatedAt: "2026-09-13T12:05:00.000Z" });
-const follow = request({ id: "req-new", sessionId: "req-first", title: "Só voos diretos", createdAt: "2026-09-14T15:01:00.000Z", progress: "Filtrando os voos…" });
-
 /** A conversa do assistente (tarefa `chat`): o topo espelha o último turno e `turns` traz todos, em ordem. */
 const conversation = request({
   id: "chat-1",
@@ -92,7 +88,7 @@ const conversation = request({
   entities: [],
   turns: [
     {
-      id: "m1", route: "hermes", status: "completed", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z",
+      id: "m1", route: "model", status: "completed", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z",
       finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Segunda: força. Quarta: corrida.",
     },
     { id: "m2", route: "steps", status: "queued", text: "e o de quinta?", createdAt: "2026-09-14T15:00:00.000Z", steps: [], entities: [] },
@@ -121,10 +117,6 @@ const conversationMixed = request({
     undefined,
     { provider: "openrouter", model: "claude-sonnet-5-5" },
     { provider: "openrouter" },
-    // O mesmo provedor e modelo com o Hermes e sem ele sao duas linhas.
-    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true },
-    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash", hermes: true },
-    { provider: "openrouter", hermes: true },
   ].map((answeredBy, index) => ({
     id: `x${index}`, route: "steps", status: "completed", text: "mensagem", createdAt: "2026-09-14T15:00:00.000Z", finishedAt: "2026-09-14T15:04:00.000Z", steps: [], entities: [],
     ...(answeredBy ? { answeredBy } : {}),
@@ -133,22 +125,6 @@ const conversationMixed = request({
 
 /** O segundo turno rodando, com o passo em curso que o detalhe mostra na prévia. */
 const conversationRunning = request({ ...conversation, status: "running", progress: "Editando a tarefa de quinta" });
-
-/** A conversa com o Hermes: um turno só, na rota dele. */
-const conversationHermes = request({
-  id: "chat-hermes",
-  kind: "chat",
-  route: "hermes",
-  status: "completed",
-  situation: "reviewed",
-  title: "Ideias para o fim de semana",
-  text: "o que fazer no sábado?",
-  turnId: "h1",
-  skipReview: true,
-  turns: [
-    { id: "h1", route: "hermes", status: "completed", text: "o que fazer no sábado?", createdAt: "2026-09-14T14:48:00.000Z", finishedAt: "2026-09-14T14:49:00.000Z", steps: [], entities: [], message: "Uma trilha curta." },
-  ],
-});
 
 /** Um turno fechado de uma conversa aberta no chat: [index] dá o id e a hora, [route] a rota em que ele rodou. */
 function openTurn(index: number, text: string, message: string, route = "steps") {
@@ -170,21 +146,21 @@ function openConversation(overrides: Record<string, unknown> & { turns: ReturnTy
 }
 
 const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três treinos."), openTurn(2, "passe o de quinta para sexta", "Pronto: foi para sexta.")];
+/** O id de uma conversa sem tarefa: nenhuma fixture de tarefa usa este id. */
+const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
 
 /** Conversas sem `turns` (a API de 123 antes do contrato, ou um pedido antigo) valem um turno: o próprio pedido. */
 const conversationBare = request({ id: "chat-bare", kind: "chat", status: "completed", title: "Sem turnos", text: "oi", turnId: "b1" });
 const conversationBareOpen = request({ id: "chat-bare-open", kind: "chat", status: "running", title: "Sem turnos", text: undefined, progress: "Lendo a agenda" });
 
-const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, hermes: conversationHermes, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
+const chatCases = { open: conversation, running: conversationRunning, done: conversationDone, bare: conversationBare, bareOpen: conversationBareOpen, mixed: conversationMixed };
 
 /** Agora, para o "hoje" e o "ontem" da hora da última mensagem. */
 const CHAT_NOW = "2026-09-14T18:00:00.000Z";
 const CHAT_MOMENTS = ["2026-09-14T10:42:00.000Z", "2026-09-14T03:30:00.000Z", "2026-09-13T22:12:00.000Z", "2026-09-10T12:00:00.000Z", "2025-12-31T12:00:00.000Z"];
 
-const statuses = [
-  "preparing", "queued", "starting", "running", "waiting", "awaiting_transcription", "completed", "interrupted", "failed", "cancelled", "rolled_back",
-] as const;
+const statuses = ["queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const stepCases = [
   [],
   steps,
@@ -214,32 +190,22 @@ function kindNames(): Record<string, string> {
 }
 
 export function agentRequestFixtures(): Record<string, unknown> {
-  const detail = taskDetailFixtures();
-  const agentTask = detail["task-detail-agent"] as Record<string, unknown>;
   return {
     "request-running": running,
     "request-done": done,
-    /** O pedido que terminou, com a situação com que nasce, e as respostas do `PUT` que a muda. */
-    "request-done-to-review": request({ ...done, situation: "to_review" }),
-    "request-failed": request({ ...running, status: "failed", errorCode: "limit_reached", progress: undefined }),
-    "request-failed-bare": request({ ...running, status: "failed", progress: undefined }),
-    "request-cancelled": request({ ...running, status: "cancelled", progress: undefined }),
-    "request-waiting": request({ ...running, status: "waiting", progress: undefined }),
-    "request-queued": request({ id: "task-agent", status: "queued" }),
-    "request-bare": request({ id: "task-agent", status: "running", trace: undefined }),
-    "request-no-progress": request({ ...running, progress: undefined }),
-    "request-first": first,
-    "request-follow-running": follow,
-    "request-follow-done": request({ ...follow, status: "completed", progress: undefined }),
-    "request-follow-failed": request({ ...follow, status: "failed", errorCode: "unavailable", progress: undefined }),
     "request-accepted": { requestId: "req-new" },
+    /**
+     * Os dois 409 distintos de `POST /api/requests/{id}/cancel` (corpo `{ error }` do `HttpError`). Os textos são os de
+     * `FOOD_CANCEL_CONFLICT` e `LOCAL_CANCEL_CONFLICT` em `apps/api/src/api-core/requests/agent-requests.ts`; o gerador não
+     * importa `apps/api`, então são literais e o teste de integração da API é quem os trava.
+     */
+    "request-cancel-conflict-food": { error: "Delete the food artifact to stop its generation" },
+    "request-cancel-conflict-local": { error: "A local chat turn is cancelled on the desktop only; the API does not run it" },
     "request-chat": conversation,
     "request-chat-running": conversationRunning,
     "request-chat-done": conversationDone,
-    "request-chat-hermes": conversationHermes,
-    /** As conversas que o chat abre pelo detalhe: por passos, do Hermes, do modelo, com um turno rodando e com um turno que falhou. */
+    /** As conversas que o chat abre pelo detalhe: por passos, do modelo, com um turno rodando e com um turno que falhou. */
     "chat-open-steps": openConversation({ turns: openSteps }),
-    "chat-open-hermes": openConversation({ turns: openSteps.map((turn) => ({ ...turn, route: "hermes" })) }),
     /** O chat local (ADR 0032): os turnos na rota `local`, respondidos pelo Claude da máquina de origem; o chat só os lê. */
     "chat-open-local": openConversation({
       route: "local",
@@ -252,6 +218,11 @@ export function agentRequestFixtures(): Record<string, unknown> {
     }),
     /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
     "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
+    /**
+     * A conversa antiga da rota `hermes` (S27b/S31b, spec 346): o servidor de antes a devolvia com esse codigo, que o app nao conhece e o contrato de hoje recusa (nao passa pelo schema). Ela
+     * abre como a do assistente, sem modo, o mesmo que o web e o desktop fazem.
+     */
+    "chat-open-legacy-hermes": (({ route: _route, turns, ...rest }) => ({ ...rest, route: "hermes", turns: turns.map((turn: Record<string, unknown>) => ({ ...turn, route: "hermes" })) }))(openConversation({ turns: openSteps })),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,
@@ -268,6 +239,20 @@ export function agentRequestFixtures(): Record<string, unknown> {
     /** A conversa terminada e guardada: Guardada ligada, Revisada desligada. */
     "request-chat-bookmarked": request({ ...conversationDone, skipReview: false, bookmarked: true, situation: "bookmarked" }),
     /** As conversas que o chat abre, na escolha de revisão: guardada, sem nenhum dos dois ícones e com o turno rodando. */
+    /**
+     * A conversa que so existe no `agents.db` (S19/S22a, spec 346): o id e de conversa e nenhuma tarefa responde por ele. O
+     * `GET /api/requests/{id}` a devolve na forma de sempre, e o detalhe dela (S31a) le so isto.
+     */
+    "request-conversation": openConversation({ id: CONVERSATION_ONLY_ID, turns: openSteps, skipReview: true, bookmarked: false, situation: "reviewed" }),
+    "request-conversation-running": openConversation({
+      id: CONVERSATION_ONLY_ID, skipReview: true, bookmarked: false, status: "running", progress: "Editando a tarefa de quinta", message: undefined,
+      turns: [openSteps[0], { id: "t2", route: "steps", status: "running", text: "passe o de quinta para sexta", createdAt: "2026-09-14T14:58:00.000Z", steps: [], entities: [], progress: "Editando a tarefa de quinta" }],
+    }),
+    /** A conversa local (S24): so conversa, na rota `local`; o app so a le. */
+    "request-conversation-local": openConversation({
+      id: CONVERSATION_ONLY_ID, route: "local", situation: "reviewed",
+      turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
+    }),
     "chat-open-bookmarked": openConversation({ turns: openSteps, skipReview: false, bookmarked: true, situation: "bookmarked" }),
     "chat-open-to-review": openConversation({ turns: openSteps, skipReview: false, bookmarked: false, situation: "to_review" }),
     /** As respostas de `PUT /api/requests/{id}/skip-review` com `{ choice }` (`ConversationSkipReviewDto`): a escolha que ficou e a situação, na hora, num turno fechado. */
@@ -298,8 +283,6 @@ export function agentRequestFixtures(): Record<string, unknown> {
       cases: Object.entries(chatCases).map(([name, input]) => ({ name, request: input, view: chatConversationOf(input as never), models: modelsOf(input as never) })),
       moments: CHAT_MOMENTS.map((instant) => ({ instant, label: momentOfDay(instant, new Date(CHAT_NOW)) })),
     },
-    "task-detail-agent-linked": { ...agentTask, parentTaskId: "task-parent", subtaskIds: ["task-sub-1"] },
-    "task-detail-agent-done": { ...agentTask, status: "completed", finishedAt: "2026-09-14T14:58:00.000Z", revision: 2 },
     "agent-request-text": {
       open: statuses.map((status) => ({ status, open: isOpenRequest(status) })),
       steps: stepCases.map((list) => {

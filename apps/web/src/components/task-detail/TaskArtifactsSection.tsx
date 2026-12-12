@@ -36,7 +36,7 @@ interface TaskArtifactsSectionProps {
 
 /**
  * Os tipos cujo conteúdo aparece inteiro dentro da tarefa, como as notas antigas: texto,
- * roteador, alimento, treino e sono. Skill e agente ficam só na linha (o arquivo do Hermes tem
+ * roteador, alimento, treino e sono. Skill e agente ficam só na linha (o arquivo do agente tem
  * leitura, backups e edição próprios, no detalhe do artefato), e o exercício do catálogo também.
  */
 const INLINE_TYPES: ReadonlySet<ArtifactType> = new Set([...TEXT_BODY_ARTIFACT_TYPES, "food", "training", "sleep", ...WORKOUT_SESSION_ARTIFACT_TYPES]);

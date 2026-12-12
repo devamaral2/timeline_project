@@ -147,7 +147,7 @@ function documentOf(type: string) {
 
 const DETAIL_TASKS = [
   week("creates", "task-1", "Reunião de planejamento", "common", { startedAt: "2026-09-14T12:00:00.000Z" }),
-  week("uses", "task-3", "Buscar passagens", "search_request", { startedAt: "2026-09-12T12:00:00.000Z" }),
+  week("uses", "task-3", "Buscar passagens", "training", { startedAt: "2026-09-12T12:00:00.000Z" }),
 ];
 
 const WHEN_INSTANTS = [

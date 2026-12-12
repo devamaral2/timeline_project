@@ -46,7 +46,7 @@ export interface ModelOptionsDto {
 }
 
 /**
- * `POST /api/requests/model`. Responde `202` com o pedido. O corpo do Hermes mais a escolha do modelo; um provedor
+ * `POST /api/requests/model`. Responde `202` com o pedido. O corpo do pedido de chat mais a escolha do modelo; um provedor
  * sem chave ou um modelo fora da lista responde 400.
  */
 export interface StartModelRequestInput {

@@ -1,10 +1,10 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import type { ArtifactType } from "../../domain";
-import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "../../domain/ports";
+import type { ArtifactType } from "@repo/domain";
+import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "@repo/domain";
 import type { ArtifactDto } from "@repo/contracts";
 import { hasTextBody } from "@repo/contracts/artifact-types";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
-import { isSharedArtifactType, isSharedTask, withoutRoute } from "../../api-core/shared-visibility";
+import { isSharedArtifactType, withoutRoute } from "../../api-core/shared-visibility";
 
 export interface ListArtifactsFilter {
   type?: ArtifactType;
@@ -59,7 +59,7 @@ export class ListArtifactsUseCase {
     return filterArtifacts(
       artifacts.map((artifact) => {
         const all = links.get(artifact.id) ?? [];
-        const dto = toArtifactDto(artifact, actor.shared ? all.filter(isSharedTask) : all, projects.get(artifact.projectId ?? ""));
+        const dto = toArtifactDto(artifact, all, projects.get(artifact.projectId ?? ""));
         return actor.shared ? withoutRoute(dto) : dto;
       }),
       filter,

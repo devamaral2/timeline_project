@@ -1,9 +1,7 @@
 import type { ArtifactDto, ArtifactType } from "../artifacts/artifact.dto";
 import type { RecurrenceRule } from "../recurrences/recurrence-rule";
-import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskSituation, TaskStatus } from "./task-types";
-import type { ModelSelection } from "../agent/model.dto";
+import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskStatus } from "./task-types";
 import type { NotificationOffsetMinutes } from "./notification-offset-minutes";
-import type { Schedule } from "./schedule";
 
 /**
  * A marca de um projeto: o glifo, pelo id no catalogo (`ProjectMarkCatalogDto`), e o matiz OKLCH (0 a 359), `null` na
@@ -72,10 +70,8 @@ export interface TaskCardDto {
   priority: TaskPriority;
   name: string;
   description: string;
-  /** O projeto da tarefa: toda tarefa tem um, de pessoa ou de agente. */
+  /** O projeto da tarefa: toda tarefa tem um. */
   project: ProjectDto;
-  /** So no pedido de agente que terminou: o que o usuario decidiu dele. Ausente nas demais tarefas. */
-  situation?: TaskSituation;
   /** Onde acontece, como o texto que o Google Maps entende. Ausente sem local: so existe quando alguem o informou. */
   location?: string;
   /** Inicio planejado. A meia-noite local significa "o dia, sem hora". */
@@ -99,25 +95,8 @@ export interface TaskCardDto {
   createdAt: string;
   /** A ultima gravacao da tarefa (ISO 8601). Igual a `createdAt` enquanto ninguem a editou. */
   updatedAt: string;
-  /**
-   * A escolha de provedor, modelo e esforco que o pedido da tarefa de agente levou. Ausente quando o pedido nao
-   * levou nenhuma (rota por passos, Hermes) e em tarefa de pessoa. A lista so desenha o simbolo do provedor.
-   */
-  model?: ModelSelection;
-  /**
-   * So na conversa (tarefa `chat`) que o primeiro turno abriu com o Hermes: a lista desenha o robô ao lado da marca do
-   * provedor (o Hermes roda pelo OpenRouter, que e a marca). Ausente nas demais; nunca `false`.
-   */
-  hermes?: true;
-  /**
-   * So na conversa (tarefa `chat`) com o Claude Code da maquina da pessoa (rota `local`, ADR 0032): a lista diz de onde veio
-   * a conversa e o campo de mensagem fica desligado fora do computador de origem. Ausente nas demais; nunca `false`.
-   */
-  local?: true;
-  /** So na tarefa agendada (`cron`, ADR 0036): o agendamento, para a lista escrever a regra. Ausente nas demais. */
-  schedule?: Schedule;
-  /** So na execucao agendada (`cron_run`): qual tentativa ela e, a partir de 1. Ausente nas demais. */
-  attempt?: number;
+  /** A execucao de agente que criou a tarefa. Ausente no que uma pessoa ou o servidor criou. */
+  createdByRunId?: string;
 }
 
 export interface TaskArtifactDto {
@@ -127,30 +106,11 @@ export interface TaskArtifactDto {
   artifact: ArtifactDto;
 }
 
-/**
- * Um pedido ao agente que criou ou alterou a tarefa ("criado por", "atualizado
- * por"). A lista tem uma linha por relacao: a tarefa criada por um pedido e
- * alterado depois por outro traz as duas.
- */
-export interface TaskRequestDto {
-  /** A tarefa do pedido: a tela de detalhe dele abre por este id. */
-  id: string;
-  /** O inicio do que o usuario pediu. */
-  name: string;
-  /** O tipo da tarefa do pedido: o detalhe desenha o icone dele. Ausente nos dados antigos. */
-  kind?: TaskKind;
-  relation: "generates" | "updates";
-  /** Quando o pedido gravou a mudanca (ISO 8601). */
-  at: string;
-}
-
 export interface TaskDto extends TaskCardDto {
   /** Os artefatos da tarefa, na ordem em que aparecem. */
   artifacts: TaskArtifactDto[];
   /** As subtarefas desta. */
   subtaskIds: string[];
-  /** Os pedidos que criaram e alteraram a tarefa, do mais antigo ao mais novo. So o detalhe traz. */
-  requests: TaskRequestDto[];
 }
 
 export interface AgendaPageDto {

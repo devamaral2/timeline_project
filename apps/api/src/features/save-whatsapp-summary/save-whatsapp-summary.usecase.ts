@@ -1,6 +1,7 @@
+import type { PlacedArticle } from "../../api-core/tasks/daily-reading.gate";
 import type { DailyReadingResult, WhatsAppSummaryInput } from "@repo/contracts";
-import { Task, type ArtifactModel } from "../../domain";
-import type { TaskRelations } from "../../api-core/tasks/task-relations";
+import type { ArtifactModel } from "@repo/domain";
+import { SAVE_FAILED_MESSAGE, type SavedContentRuns } from "../../api-core/saved-content/saved-content-runs";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { DailyReadingGate } from "../../api-core/tasks/daily-reading.gate";
 
@@ -17,48 +18,34 @@ const NAME_MAX = 200;
  * encontrada ou criada (a fazer, às 18h), o resumo entra nela como artefato `whatsapp_summary` e a leitura volta para
  * a fazer. Salvar de novo no mesmo dia atualiza o mesmo resumo, em vez de criar outro.
  *
- * Quem chama é o Hermes, pelo MCP, por iniciativa dele: ele lê as conversas no WhatsApp, escreve o texto em fichas
- * (`docs/summary-cards.md`) e chama `save_whatsapp_summary`. A gravação fica registrada como a tarefa de agente
- * `save_content`, como a página lida pela extensão.
+ * Quem chama é o agente, pelo MCP, por iniciativa dele: ele lê as conversas no WhatsApp, escreve o texto em fichas
+ * (`docs/summary-cards.md`) e chama `save_whatsapp_summary`. A gravação é a execução `save-content` do `agents.db`
+ * (#354, ordem da D11): nasce antes, o que nasce leva o id dela em `created_by_run_id` e ela fecha depois.
  */
 export class SaveWhatsAppSummaryUseCase {
   constructor(
-    private readonly gate: Pick<DailyReadingGate, "place" | "now">,
-    private readonly relations: TaskRelations,
+    private readonly gate: Pick<DailyReadingGate, "place">,
+    private readonly runs: SavedContentRuns,
   ) {}
 
   async execute(input: WhatsAppSummaryInput, actor: AuthenticatedUser, writer?: ArtifactModel): Promise<DailyReadingResult> {
     const name = input.title.replace(/\s+/g, " ").trim().slice(0, NAME_MAX) || "Conversas de hoje";
     const markdown = input.markdown.trim();
 
-    const placed = await this.gate.place({
-      actor,
-      article: { type: "whatsapp_summary", name, body: `${markdown}\n`, sourceUrl: WHATSAPP_SOURCE_URL },
-      writer,
-      companion: (where) => {
-        const now = this.gate.now();
-        const saved = Task.create({
-          userId: actor.userId,
-          actor: "agent",
-          kind: "save_content",
-          status: "completed",
-          name: `Resumo do WhatsApp: ${name}`,
-          startedAt: now,
-          finishedAt: now,
-          data: { source: "whatsapp" },
-          artifactLinks: [{ artifactId: where.artifactId, relation: where.artifactRelation(), fromRecurrence: false }],
-        });
-        return {
-          tasks: [{ op: "create", entity: saved }],
-          afterWrite: (tx) =>
-            this.relations.record(tx, {
-              fromTaskId: saved.id,
-              toTaskId: where.readingTaskId,
-              relation: where.readingRelation(),
-            }),
-        };
-      },
-    });
+    const { runId } = await this.runs.begin(actor.userId, { source: "whatsapp-summary", title: name });
+    let placed: PlacedArticle;
+    try {
+      placed = await this.gate.place({
+        actor,
+        article: { type: "whatsapp_summary", name, body: `${markdown}\n`, sourceUrl: WHATSAPP_SOURCE_URL },
+        writer,
+        createdByRunId: runId,
+      });
+    } catch (error) {
+      await this.runs.fail(actor.userId, runId, SAVE_FAILED_MESSAGE).catch(() => undefined);
+      throw error;
+    }
+    await this.runs.finish(actor.userId, runId, { readingTaskId: placed.readingTaskId, artifactId: placed.artifactId });
 
     return {
       taskId: placed.readingTaskId,

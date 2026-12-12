@@ -5,6 +5,7 @@ import { ConsoleAuthLogger, type AuthLogger } from "../common/logger";
 import { resolveRequestContext, type RequestContext } from "../common/request-context";
 import { SECURITY_POLICY } from "../config/security-policy";
 import type { AuthenticatedActor } from "../domain/users/user";
+import { abortOpenGatewayStreams } from "../http/api-proxy/api-gateway.forward";
 import { toAuthErrorResponse } from "../http/auth-error-response";
 import { documentationRoutes } from "./documentation.routes";
 import { authFeatureRoutes, type AuthFeatureDependencies } from "./feature.routes";
@@ -95,6 +96,7 @@ function registerProxyRoutes(
   proxy: ApiProxyDependencies,
   guards: AuthGuards,
 ): void {
+  fastify.addHook("preClose", async () => abortOpenGatewayStreams());
   void fastify.register(async (scope) => {
     scope.addContentTypeParser("application/json", { parseAs: "buffer" }, parseProxyJsonBody);
     scope.addContentTypeParser("*", { parseAs: "buffer" }, (_request, _body, done) => {

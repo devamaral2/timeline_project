@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Browser, type Page, type Request } from "@playwright/test";
+import { seedChatConversation, waitForRun } from "./agent-runs-seam";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
@@ -23,6 +24,15 @@ interface Seed {
   projectId: string;
   noteName: string;
   noteId: string;
+  /** Uma execução de agente que já terminou: a página abre pelo log, sem stream, que deixaria uma requisição em aberto. */
+  runPrompt: string;
+  runId: string;
+  /** Uma tarefa agendada, para o detalhe e a edição dentro da área das execuções. */
+  scheduledName: string;
+  scheduledId: string;
+  /** Uma conversa de chat do `agents.db` (a criação nova): o resumo dela lê só `GET /api/requests/:id`. */
+  conversationTitle: string;
+  conversationId: string;
 }
 
 interface Scenario {
@@ -100,6 +110,12 @@ const CASES: PageCase[] = [
     ready: (page) => expect(page.getByRole("form", { name: "Campos da tarefa" })).toBeVisible(),
   },
   {
+    route: "/[userId]/conversas/[conversationId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/conversas/${seed.conversationId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.conversationTitle })).toBeVisible(),
+  },
+  {
     route: "/[userId]/projetos/[projectId]",
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/projetos/${seed.projectId}`,
@@ -110,6 +126,48 @@ const CASES: PageCase[] = [
     as: "owner",
     open: ({ userId }) => `/${userId}/notas`,
     ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.noteName })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/execucoes`,
+    ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.runPrompt })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/assistente",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/assistente`,
+    ready: (page) => expect(page.getByLabel("Mensagem para o assistente")).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/execucoes/agendadas`,
+    ready: (page, { seed }) => expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByText(seed.scheduledName)).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas/nova",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/execucoes/agendadas/nova`,
+    ready: (page) => expect(page.getByRole("textbox", { name: "Instrução" })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas/[agendadaId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/agendadas/${seed.scheduledId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.scheduledName })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas/[agendadaId]/editar",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/agendadas/${seed.scheduledId}/editar`,
+    ready: (page, { seed }) => expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(seed.scheduledName),
+  },
+  {
+    route: "/[userId]/execucoes/[runId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/${seed.runId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
     route: "/[userId]/notas/nova",
@@ -131,7 +189,7 @@ const CASES: PageCase[] = [
   },
 ];
 
-/** Páginas que não entram na varredura, cada uma com o motivo. Vazio de propósito: página nova entra em `CASES`. */
+/** Páginas que não entram na varredura, cada uma com o motivo. Página nova entra em `CASES`; só entra aqui com motivo. */
 const EXCEPTIONS: Record<string, string> = {};
 
 /**
@@ -157,7 +215,27 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     });
     const noteName = `Nota da varredura ${stamp}`;
     const noteId = await createNoteThroughApi(page, noteName, "Texto da nota para a varredura.");
-    return { taskName, taskId, projectName, projectId, noteName, noteId };
+    const runPrompt = `Execução da varredura ${stamp}`;
+    const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+    expect(created.status()).toBe(201);
+    const runId = ((await created.json()) as { id: string }).id;
+    // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
+    expect((await waitForRun(runId)).status).toBe("succeeded");
+    const scheduledName = `Agendada da varredura ${stamp}`;
+    const scheduled = await page.request.post(webUrl("/api/requests/scheduled"), {
+      data: {
+        name: scheduledName,
+        description: "Diga uma frase curta.",
+        projectId,
+        schedule: { mode: "repeat", date: "2030-01-01", time: "07:00", frequency: "daily", interval: 1, weekdays: 0, monthDay: 1, expression: "0 7 * * *", timeZone: "America/Sao_Paulo" },
+      },
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(scheduled.status()).toBe(201);
+    const scheduledId = ((await scheduled.json()) as { taskId: string }).taskId;
+    const conversationTitle = `Conversa da varredura ${stamp}`;
+    const conversationId = await seedChatConversation(userId, { title: conversationTitle, text: "Oi da varredura", finished: true });
+    return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId, scheduledName, scheduledId, conversationTitle, conversationId };
   })();
   seeded.set(userId, seed);
   return seed;

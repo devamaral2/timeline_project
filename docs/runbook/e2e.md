@@ -1,6 +1,6 @@
 # E2E (Playwright): cenários, ordem aleatória, orçamento de tempo e diagnóstico
 
-O e2e fica em `test/e2e/` e sobe a pilha inteira (web, auth e API em SQLite temporário, serviços externos simulados por
+O e2e fica em `test/e2e/` e sobe a pilha inteira (web, auth, API e worker de agentes em SQLite temporário, serviços externos e modelos de IA simulados por
 `external-mocks.mjs`). Este é o documento único do e2e: perfis, cenários, ordem aleatória, orçamento e rastro ficam
 aqui; `docs/runbook/pipeline-local.md` (passo `e2e` do pipeline) e `.agents/skills/running-tests/SKILL.md` só apontam
 para ele, e `.agents/skills/e2e-tests/SKILL.md` diz como escrever um cenário novo.
@@ -28,7 +28,7 @@ então os dois podem rodar na mesma execução.
 ## Cenários por arquivo
 
 Um usuário por arquivo (`signedInTest(__filename)`), seletores por papel e rótulo acessível, navegador sem acesso a
-host externo. Uma linha por arquivo (68 cenários na execução completa, contando o perfil `mobile`):
+host externo. Uma linha por arquivo (99 cenários em 25 arquivos na execução completa, contando o perfil `mobile`):
 
 | Arquivo | O que prova |
 | --- | --- |
@@ -36,19 +36,55 @@ host externo. Uma linha por arquivo (68 cenários na execução completa, contan
 | `invites` | convite válido cria a conta e entra; código ausente, inválido, expirado ou usado é recusado com mensagem |
 | `task-create` / `task-detail` / `task-subtasks` / `task-list-states` | criar tarefa (e recusar sem título), o que o detalhe mostra, editar, concluir e desfazer, conflito de edição e de status, subtarefas e contagem, lista vazia, com erro da API (com nova tentativa) e com muitas tarefas |
 | `task-boundary` / `projects` / `artifacts` / `share-link` | outro usuário não lê nem altera tarefa, projeto ou artefato (tela e API); projeto criado no formulário e projeto padrão; nota longa com acentos e emojis volta idêntica; link de compartilhamento gerado, inválido e revogado |
+| `tarefas-conversas` | a conversa que só existe no `agents.db` aparece na lista de Tarefas, na gaveta da situação, abre em `/conversas/<id>` e muda de gaveta pela própria linha (`PUT /api/requests/:id/skip-review`), e a tela não tem linha de agente: ao lado de uma tarefa de pessoa e de uma execução `food-generation` concluída pelo worker, só a tarefa e a conversa são linhas, e a lista de tarefas acompanhadas é lida com `actor=human` |
 | `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
 | `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa |
-| `chat-hermes` / `chat-hermes-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
+| `chat-agente` / `chat-agente-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
+| `chat-conversa` | a conversa criada pelo chat abre na página da conversa (`/conversas/<id>`), uma conversa que só existe no `agents.db` mostra o turno e muda a situação sem tocar em tarefas, aparece na gaveta de execução, e o endereço antigo de tarefa com o id da conversa ainda abre a conversa |
+| `agent-runs` | o assistente (`/{userId}/assistente`) e as execuções de agente (`/{userId}/execucoes`): mandar a mensagem abre a execução com o projeto escolhido (uma execução retida na fila aparece em "Em andamento" como "Na fila") e o histórico filtra por projeto no menu da barra; a resposta aparece ao vivo pelo SSE no turno do assistente (a ferramenta e o rascunho do texto) e recarregar no meio reconstrói pelo log e reabre o stream do cursor sem perder nem repetir; "Parar" cancela o turno; o detalhe segue a execução (aba Processo com as ferramentas), cancela (em andamento mostra "pedido" com a espera máxima até o worker fechá-la; na fila, para na hora) e lista tarefas e artefatos criados, com link que abre o registro, também no turno do assistente; o histórico separa o que terminou por situação (Para revisão, Para depois, Revisadas) e a troca de situação na linha sobrevive ao recarregar; as tarefas agendadas moram em `/{userId}/execucoes/agendadas` (criar, detalhe, editar), com o aviso quando a lista (`GET /api/requests/scheduled`, ainda sem backend) não carrega; a lista de tarefas e a agenda não mostram execuções; outro usuário não abre a execução. Os corpos por tipo (deploy, execução agendada, transcrição, conteúdo salvo) só têm teste de componente: o backend ainda não cria execuções desses tipos. O worker e o modelo são os de verdade (ver "Worker e modelo no e2e") |
+| `alimento-geracao` | um alimento criado pela API é preenchido pelo worker (a execução `food-generation`) e o pedido termina `completed` |
+| `deploy-run` | uma execução de deploy que falhou aparece no histórico de Execuções e o detalhe mostra o retrato do pipeline e o log da etapa; a de outro usuário não é encontrada |
+| `worker-smoke` | a execução criada pela API é pega pelo worker, que é outro processo, chama o mock HTTP do modelo e termina `succeeded` com a tarefa que o roteiro mandou criar, ligada à execução |
 | `pages-sweep` | toda página do web abre sem erro de página, `console.error` nem requisição externa, e toda rota nova precisa entrar na lista ou nas exceções |
-| `mobile-navigation` | barra inferior do celular (só no perfil `mobile`) |
+| `mobile-navigation` | barra inferior do celular (só no perfil `mobile`), com as quatro abas, a quarta (Execuções) inteira na largura de 390 px |
 
 Para a lista exata de títulos: `pnpm exec playwright test --config test/e2e/playwright.config.ts --list`.
 
 Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-in-test.ts` (`signedInTest`: `page`,
 `owner`, `other` e `otherPage` já logados; `E2eUser`, de `create-file-user.ts`, é o tipo do usuário), `login-screen.ts`
-(login pela tela), `web-url.ts` (`webUrl`, para páginas e `/api/...`), `task-api.ts` (dados pela API), `task-form.ts`
+(login pela tela), `web-url.ts` (`webUrl`, para páginas e `/api/...`), `task-api.ts` (dados pela API), `agent-runs-seam.ts` (lê o `agents.db` pelos repositórios do `@repo/agents/store`, sem pi: `readRun`, `waitForRun`, e `enqueueHeldRun`, uma execução que o worker nunca pega; o `global-setup` exporta `E2E_AGENTS_DATABASE_PATH` e `E2E_WORKER_PID`), `task-form.ts`
 (`createTaskThroughForm`), `chat.ts` (`sendChatMessage`, `chat`, `chatStatus`), `timeline-day.ts` (`TIMELINE_ZONE`,
 `todayInTimeline`), `session-status.ts` (`browserGetStatus`) e `profiles.ts` (`MOBILE`).
+
+## Worker e modelo no e2e
+
+O `global-setup` constrói e sobe também `apps/worker/dist/main.js`, um processo a parte como em produção, com o mesmo preload de
+MSW (`external-mocks.mjs`) e o mesmo ambiente dos outros serviços, mais `AGENT_LLM_PROVIDER=openrouter`,
+`AGENT_LLM_MODEL=openai/gpt-4o-mini` (um modelo do catálogo do pi-ai, que o worker resolve de verdade), `WORKER_AGENTS_LEASE_MS=9000`,
+`WORKER_AGENTS_CANCEL_POLL_MS=2000` (a API lê o mesmo valor: a espera máxima do cancelamento que a tela mostra é a consulta do worker, "até 2 s", e não depende do lease) e `WORKER_AGENTS_POLL_MS=100`.
+O worker não tem porta HTTP: o `global-setup` espera a linha `Worker pronto` do log (e confere que o processo não saiu).
+Como o worker pega **toda** execução `general-agent` do `agents.db`, nenhum cenário conduz o job por conta própria: cria a
+execução (tela ou API), deixa o worker rodar e lê o resultado (`waitForRun`). O que só existe enquanto a execução espera
+(a lista "Na fila", o cancelamento imediato) usa `enqueueHeldRun`.
+
+O modelo é simulado em HTTP: o provedor `openrouter` do pi-ai faz `POST https://openrouter.ai/api/v1/chat/completions` (SSE,
+`stream: true`, `tools`) com o `fetch` global, que o MSW do preload intercepta (o SDK da OpenAI lê o `fetch` global ao criar o
+cliente a cada chamada). O handler único em `model-mocks.mjs` responde a qualquer modelo desse endpoint como o agente (o do ambiente, `AGENT_MODEL`, ou o
+que o chat do web escolhe) e responde com stream ou, sem `stream`, com o corpo único. Desde o corte da S22b (#352) toda mensagem do
+chat vira um turno `chat-turn` rodado pelo worker: o JEV de entrada é simulado no mesmo arquivo e os cenários do
+chat (`chat-*.e2e.spec.ts`) são roteiros de `AGENT_SCRIPTS`; `falhaprimeiro` faz as primeiras tentativas do job falharem. **Roteirizar**: acrescente um
+item a `AGENT_SCRIPTS` (`{ match, steps }`) e escreva o prompt do cenário com a palavra que só ele casa e, no fim, um
+carimbo numérico (`Date.now()`); `steps[n]` é a resposta da rodada `n` do modelo e aceita `text`, `chunks` + `chunkDelayMs`,
+`toolCalls`, `delayMs`, `hold` (nunca responde: serve ao cancelamento), `status` e `error`; `text`, `chunks` e os `arguments`
+das ferramentas podem ser funções do prompt (a documentação completa está no topo de `AGENT_SCRIPTS`). Um prompt sem roteiro
+recebe a resposta padrão e um prompt com `simularfalha` recebe 400. O worker só grava o rascunho do texto a cada 400
+caracteres, então o texto curto só aparece na mensagem final.
+
+Nos testes de integração o mesmo mock serve sem processo: `test/integration/api-worker-seam.ts` hospeda a API de verdade e o
+runtime do worker no mesmo processo de teste (`apps/api` não importa `apps/worker`, então toda suíte "API + worker" mora numa
+pasta de `test/` e usa essa costura); `startApiWorkerSeam()` e `startWorker({ resolved })` (modelo roteirizado do pi) ou
+`startHttpModelMock()` + `startWorker({ http: true })` (provedor de verdade contra os roteiros do e2e). Exemplos:
+`test/agent-runs/agent-runs.test.ts` e `test/agent-runs/http-model.test.ts`.
 
 ## Rodar um só
 
@@ -99,9 +135,9 @@ Medido em 2026-12-04 (70 cenários, desktop + mobile, build do turbo já em cach
 | --- | --- | --- |
 | máquina local | 2 | ~1,8 min de testes (~1m50 com subida e build) |
 | máquina local, ordem aleatória | 2 e 4 | 1,8 a 2,0 min de testes (3 execuções, ver abaixo) |
-| máquina local, 1 worker (como o pipeline, que roda com `CI=true`) | 1 | ~2,8 min de testes (~2m50 com subida e build) |
+| máquina local, 1 worker (como o pipeline, que roda com `CI=true`) | 1 | ~4,5 min no total com o worker de agentes (77 cenários; a subida do worker e os cenários ao vivo de `agent-runs`, que esperam o modelo simulado, somam ~1,5 min) |
 
-O pipeline local roda com 1 worker (`CI=true`): ~3 minutos de testes. **Faixa esperada do passo `e2e` no pipeline: 2 a 5
+O pipeline local roda com 1 worker (`CI=true`): ~4,5 minutos (medido com o worker de agentes no e2e). **Faixa esperada do passo `e2e` no pipeline: 2 a 5
 minutos.** Antes de o e2e sair do GitHub Actions o passo levava 4 a 4,5 min no runner (2 vCPU, sem cache do turbo).
 
 Se estourar (passo acima da faixa de forma repetida), nesta ordem:

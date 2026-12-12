@@ -1,5 +1,5 @@
 import type { ProjectDto, ProjectInfoDto, ProjectMarkDto } from "@repo/contracts";
-import type { ProjectDetails, ProjectMark, ProjectRef } from "../../domain";
+import type { ProjectDetails, ProjectMark, ProjectRef } from "@repo/domain";
 
 function toProjectMarkDto(mark: ProjectMark): ProjectMarkDto {
   return { glyph: mark.glyph, hue: mark.hue };

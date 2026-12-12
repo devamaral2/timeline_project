@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/in-memory-artifact-task-link.query";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
-import { Artifact, Task } from "../../domain";
+import { Artifact, Task } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { updateArtifactRoute } from "./update-artifact.route";
@@ -150,7 +150,7 @@ test("PATCH /api/artifacts/:artifactId recusa editar artefato de skill ou rotead
 
   expect(response.statusCode).toBe(400);
   expect(JSON.parse(response.body)).toEqual({
-    error: "Skill and agent artifacts follow the files; ask Hermes to change the file",
+    error: "Skill and agent artifacts follow the files; ask the agent to change the file",
   });
   await app.close();
 });

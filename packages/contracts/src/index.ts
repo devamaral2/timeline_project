@@ -1,13 +1,14 @@
 /**
  * Shapes que a API HTTP fala. E o unico subpath que os clientes consomem,
  * com `import type`: o JS emitido aqui e vazio de proposito, para que nenhum
- * cliente carregue classe de dominio. A excecao sao os grupos de status de
- * agente (`agent-status-groups`) e o teto de tentativas da execucao agendada
+ * cliente carregue classe de dominio. A excecao sao os grupos de status
+ * (`task-status-groups`, `request-status-groups`) e o teto de tentativas da execucao agendada
  * (`schedule`): valores sem dependencia, que todo cliente pergunta em vez de
  * repetir.
  */
 export type * from "./tasks/task-types";
-export * from "./tasks/agent-status-groups";
+export * from "./tasks/task-status-groups";
+export * from "./agent/request-status-groups";
 export type * from "./tasks/task.dto";
 export type * from "./tasks/task.input";
 export * from "./tasks/schedule";
@@ -34,3 +35,7 @@ export type * from "./recurrences/recurrence.dto";
 export type * from "./agent/agent-trace.dto";
 export type * from "./agent/request.dto";
 export type * from "./agent/model.dto";
+export type * from "./agent-runs/agent-run.dto";
+export * from "./agent-runs/agent-run-status";
+export type * from "./agent-runs/updates";
+export type * from "./agent-runs/kinds";

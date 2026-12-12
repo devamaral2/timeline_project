@@ -74,18 +74,14 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.request.EditEntityType
-import app.braid.mobile.domain.task.RequestRelation
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskDetail
-import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskPriority
-import app.braid.mobile.domain.task.TaskRequest
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.cardWhenLabel
 import app.braid.mobile.domain.task.mapsGeoUri
 import app.braid.mobile.domain.task.mapsUrl
-import app.braid.mobile.domain.task.momentLabel
 import app.braid.mobile.domain.task.taskInfo
 import app.braid.mobile.ui.aiedit.EntityEditBar
 import app.braid.mobile.ui.project.ProjectDetailLink
@@ -106,42 +102,23 @@ fun TaskDetailPage(
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit = {},
     onEdit: (String) -> Unit = {},
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
+    onOpenChat: (conversationId: String) -> Unit = { _ -> },
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
-    /** "Editar" da tarefa agendada, que tem o próprio formulário. */
-    onEditScheduled: (String) -> Unit,
-    /** A tarefa agendada excluída: para a lista de tarefas. */
-    onScheduledDeleted: () -> Unit,
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // A tarefa de deploy não é um pedido: o detalhe dela lê o instantâneo que o pipeline relatou, antes do ramo de agente.
-    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Deploy) {
-        DeployTaskPage(onBack = onBack)
-        return
-    }
-    // A tarefa agendada não é um pedido: o detalhe dela lê o agendamento e as execuções, antes do ramo de agente.
-    if ((state as? TaskDetailUiState.Content)?.task?.card?.kind == TaskKind.Cron) {
-        ScheduledTaskPage(
-            onBack = onBack,
-            onOpenTask = onOpenTask,
-            onOpenProject = onOpenProject,
-            onEdit = onEditScheduled,
-            onDeleted = onScheduledDeleted,
-        )
-        return
-    }
-    // A tarefa de agente tem o próprio detalhe: o pedido, a sessão e o rodapé de continuar e cancelar.
-    if ((state as? TaskDetailUiState.Content)?.task?.actor == TaskActor.Agent) {
-        AgentTaskPage(
-            onBack = onBack,
-            onOpenTask = onOpenTask,
-            onOpenArtifact = onOpenArtifact,
-            onOpenChat = onOpenChat,
-            onOpenProject = onOpenProject,
-        )
-        return
+    when (detailPageOf(state)) {
+        // A conversa (a tarefa `chat` que ainda existe, ou o id que só a conversa tem) abre o resumo dela, que lê só o pedido.
+        DetailPage.Conversation -> {
+            ChatTaskPage(
+                onBack = onBack,
+                onOpenChat = onOpenChat,
+                onOpenProject = onOpenProject,
+            )
+            return
+        }
+        DetailPage.Person -> Unit
     }
     val deleted = (state as? TaskDetailUiState.Content)?.deleted == true
     LaunchedEffect(deleted) { if (deleted) onBack() }
@@ -246,6 +223,8 @@ fun TaskDetailScreen(
                 when (state) {
                     TaskDetailUiState.Loading -> Message("Carregando tarefa…")
                     TaskDetailUiState.Missing -> Message("Tarefa não encontrada.", alert = true)
+                    // A conversa é desenhada por `ChatTaskPage`, antes desta tela; o ramo só fecha o `when`.
+                    TaskDetailUiState.Conversation -> Message("Carregando conversa…")
                     TaskDetailUiState.Failed -> {
                         Message("Não foi possível carregar a tarefa. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
@@ -448,7 +427,6 @@ private fun Body(
         busy = content.saving,
         video = if (task.isDailyReading) ({ AddVideo(addVideo, addVideoActions) }) else null,
     )
-    RequestsSection(task.requests, onOpenTask)
     TaskRecordSection(task.createdAt, task.updatedAt, content.now)
 }
 
@@ -887,66 +865,6 @@ private fun LinkedRow(
                 TaskKindMark(card.kind, brand = true)
                 RelationMeta(cardWhenLabel(card, now))
             }
-        }
-    }
-}
-
-private val REQUEST_GROUPS = listOf(RequestRelation.Generates to "Criado por", RequestRelation.Updates to "Atualizado por")
-
-/** Os pedidos ao agente que criaram e alteraram a tarefa; sem pedido a seção não aparece, e com um lado só, só esse lado. */
-@Composable
-private fun RequestsSection(
-    requests: List<TaskRequest>,
-    onOpenTask: (String) -> Unit,
-) {
-    if (requests.isEmpty()) return
-    Section("Pedidos") {
-        REQUEST_GROUPS.forEach { (relation, label) ->
-            val group = requests.filter { it.relation == relation }
-            if (group.isNotEmpty()) {
-                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = label.uppercase(),
-                        modifier = Modifier.semantics { heading() },
-                        color = documentTokens().faint,
-                        fontFamily = BraidMonoFont,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        letterSpacing = 0.08.em,
-                    )
-                    group.forEachIndexed { index, request ->
-                        if (index > 0) HorizontalDivider(color = hairlineColor())
-                        RequestRow(request, onClick = { onOpenTask(request.id) })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RequestRow(
-    request: TaskRequest,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        // O ícone do tipo do pedido, só o desenho: o contorno verde da marca, sem borda e sem fundo, na altura da primeira linha.
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            TaskKindMark(request.kind, brand = true, showCode = false)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                request.name,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 14.5.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            RelationMeta(momentLabel(request.at))
         }
     }
 }

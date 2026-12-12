@@ -21,7 +21,6 @@ class TaskProjectDtoTest {
         val projects = page.items.associate { it.id to it.toDomain().project }
 
         assertEquals(timeline, projects.getValue("task-1"))
-        assertEquals(skills, projects.getValue("task-3"))
         assertEquals(personal, projects.getValue("task-2"))
     }
 

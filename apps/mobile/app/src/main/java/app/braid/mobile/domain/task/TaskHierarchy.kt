@@ -48,7 +48,7 @@ fun draftWithoutSubtask(
 ): TaskDraft = draft.copy(subtaskIds = draft.subtaskIds.filter { it != id })
 
 /**
- * Do que o pedido ao Hermes criou, só as tarefas de cima: as que o próprio pedido pôs como subtarefa de outra criada
+ * Do que o pedido ao agente criou, só as tarefas de cima: as que o próprio pedido pôs como subtarefa de outra criada
  * junto continuam onde ele as pôs.
  */
 fun topCreatedTasks(created: List<TaskDetail>): List<TaskDetail> {

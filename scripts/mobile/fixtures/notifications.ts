@@ -54,7 +54,7 @@ export const reminderCards = [
   reminderCard({ id: "cancelled", name: "Treino", kind: "training", status: "cancel", startedAt: "2026-09-14T16:00:00.000Z", notifyOffsetsMinutes: [10] }),
   reminderCard({ id: "no-date", name: "Ideia sem data", status: "toDefine", notifyOffsetsMinutes: [10] }),
   reminderCard({ id: "long-no-deadline", name: "Estudar sempre", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", notifyOffsetsMinutes: [10] }),
-  reminderCard({ id: "agent", name: "Buscar passagens", actor: "agent", kind: "search_request", status: "queued", startedAt: "2026-09-14T17:00:00.000Z", notifyOffsetsMinutes: [10] }),
+  reminderCard({ id: "agent", name: "Buscar passagens", status: "todo", startedAt: "2026-09-14T17:00:00.000Z", notifyOffsetsMinutes: [10] }),
   reminderCard({ id: "plain", name: "Sem aviso", status: "todo", startedAt: "2026-09-14T17:00:00.000Z" }),
   reminderCard({ id: "month-out", name: "Declarar imposto", status: "todo", startedAt: "2026-10-30T12:00:00.000Z", notifyOffsetsMinutes: [43200, 1] }),
 ];

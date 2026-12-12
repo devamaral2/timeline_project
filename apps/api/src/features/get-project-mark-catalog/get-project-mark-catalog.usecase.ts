@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ProjectMarkCatalogDto } from "@repo/contracts";
-import { PROJECT_MARK_GRID, PROJECT_MARK_STROKE_WIDTH } from "../../domain";
-import type { ProjectMarkCatalogQuery } from "../../domain/ports";
+import { PROJECT_MARK_GRID, PROJECT_MARK_STROKE_WIDTH } from "@repo/domain";
+import type { ProjectMarkCatalogQuery } from "@repo/domain";
 
 export class GetProjectMarkCatalogUseCase {
   constructor(private readonly catalog: ProjectMarkCatalogQuery) {}

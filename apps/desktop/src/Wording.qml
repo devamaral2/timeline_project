@@ -6,8 +6,6 @@ import QtQuick
 // number format live.
 QtObject {
     function routeName(route) {
-        if (route === "hermes")
-            return "Hermes";
         if (route === "claude")
             return "Claude Code";
         if (route === "local")

@@ -1,6 +1,6 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { startVoiceRequestBody } from "../../api-core/requests/request-input.schemas";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { StartStandaloneRequests } from "../../api-core/requests/start-standalone-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
 
@@ -12,10 +12,10 @@ export const startVoiceRequestOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `POST /api/requests/voice`: a fala vira um pedido, e o pedido gera a tarefa. A
- * tarefa criada aparece em `entities` de `GET /api/requests/:requestId`.
+ * `POST /api/requests/voice`: a fala vira uma execucao `voice` do `agents.db`, e a execucao gera a tarefa. A tarefa criada
+ * aparece em `entities` de `GET /api/requests/:requestId`. Reenviar o `clientMessageId` devolve o pedido ja aceito.
  */
-export function startVoiceRequestRoute(requests: Pick<RequestOperations, "startVoice">): ApiRoute {
+export function startVoiceRequestRoute(requests: Pick<StartStandaloneRequests, "startVoice">): ApiRoute {
   return {
     ...startVoiceRequestOperation,
     handler: async ({ body, actor }) => {

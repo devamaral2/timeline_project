@@ -3,8 +3,8 @@ import type { DeployRunSnapshot, DeploySession, DeployStep, DeployStepLogChunk }
 import type { FakeApi, FakeArea, FakeStore } from ".";
 
 /**
- * Área do detalhe da tarefa de deploy: `GET /api/tasks/:taskId/deploy`, o instantâneo que o pipeline relatou. O teste
- * semeia o instantâneo pelo id da tarefa (`seed.deployRuns`) e o avança entre duas leituras com `advanceDeployRun`,
+ * Área do detalhe do deploy: `GET /api/agent-runs/:runId/deploy`, o instantâneo que o pipeline relatou. O teste
+ * semeia o instantâneo pelo id da execução (`seed.deployRuns`) e o avança entre duas leituras com `advanceDeployRun`,
  * como o pipeline faria. Sem instantâneo para o id, responde 404, como a API faz para a tarefa que não é de deploy.
  */
 
@@ -97,24 +97,24 @@ export function deployLogSize(api: FakeApi, taskId: string, stepId: string): num
   return logs(api.store).get(logKey(taskId, stepId))?.size ?? 0;
 }
 
-export const deployArea: FakeArea = {
-  name: "deploy",
-  routes: [
+/** As duas rotas de leitura do deploy sob `base` (`/api/agent-runs/:runId`), com o id no parâmetro `param`. */
+function deployRoutes(base: string, param: string): FakeArea["routes"] {
+  return [
     {
       method: "GET",
-      path: "/api/tasks/:taskId/deploy",
+      path: `${base}/deploy`,
       output: deployRunSnapshotSchema,
       handle: (request, store) => {
-        const found = runs(store).get(request.params.taskId ?? "");
+        const found = runs(store).get(request.params[param] ?? "");
         return found ? { status: 200, body: found.snapshot } : { status: 404 };
       },
     },
     {
       method: "GET",
-      path: "/api/tasks/:taskId/deploy/steps/:stepId/log",
+      path: `${base}/deploy/steps/:stepId/log`,
       output: deployStepLogReadSchema,
       handle: (request, store) => {
-        const taskId = request.params.taskId ?? "";
+        const taskId = request.params[param] ?? "";
         const stepId = request.params.stepId ?? "";
         const found = runs(store).get(taskId);
         const step = found?.snapshot.sessions.flatMap((session) => session.steps).find((candidate) => candidate.id === stepId);
@@ -134,5 +134,8 @@ export const deployArea: FakeArea = {
         };
       },
     },
-  ],
-};
+  ];
+}
+
+/** O detalhe de deploy, lido pela execução de agente (`kind: "deploy"`): `GET /api/agent-runs/:runId/deploy` e o log da etapa (S23). */
+export const agentRunDeployArea: FakeArea = { name: "deploy da execução", routes: deployRoutes("/api/agent-runs/:runId", "runId") };

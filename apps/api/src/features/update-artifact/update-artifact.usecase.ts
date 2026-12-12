@@ -6,8 +6,8 @@ import {
   ArtifactValidationError,
   isAgentFileArtifactType,
   isRouterArtifactType,
-} from "../../domain";
-import type { ArtifactTaskLinkQuery, ArtifactRepository, EntityBatchWriter, TaskRepository } from "../../domain/ports";
+} from "@repo/domain";
+import type { ArtifactTaskLinkQuery, ArtifactRepository, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import type { UpdateArtifactRequest } from "@repo/contracts";
 import { planArtifactLinks, uniqueIds } from "../../api-core/artifacts/artifact-targets";
 import type { ArtifactBuilder } from "../../api-core/artifacts/services/artifact-builder.service";
@@ -26,9 +26,9 @@ export class UpdateArtifactUseCase {
     const existing = await this.artifactRepository.findById(input.artifactId);
     if (!existing) throw new ArtifactNotFoundError(`Artifact not found: ${input.artifactId}`);
     if (existing.userId !== actor.userId) throw new ArtifactOwnershipError();
-    // O texto vive no arquivo; o artefato so o referencia. Mudar o arquivo e pedir ao Hermes (ADR 0005).
+    // O texto vive no arquivo; o artefato so o referencia. Mudar o arquivo e pedir ao agente (ADR 0005).
     if (isAgentFileArtifactType(existing.type)) {
-      throw new ArtifactValidationError("Skill and agent artifacts follow the files; ask Hermes to change the file");
+      throw new ArtifactValidationError("Skill and agent artifacts follow the files; ask the agent to change the file");
     }
     if (isRouterArtifactType(existing.type)) {
       throw new ArtifactValidationError("Router artifacts follow the JEV config and cannot be edited");
@@ -53,9 +53,8 @@ export class UpdateArtifactUseCase {
         })
       : undefined;
 
-    // So as tarefas de pessoa entram na lista: os pedidos ao agente que tocaram o artefato nao sao editados por aqui.
     const links = (await this.linkQuery.linksOf([existing.id])).get(existing.id) ?? [];
-    const current = links.filter((link) => link.actor === "human").map((link) => link.taskId);
+    const current = links.map((link) => link.taskId);
     const desired = input.taskIds !== undefined ? uniqueIds(input.taskIds) : current;
     const tasks = await planArtifactLinks(existing.id, current, desired, this.taskRepository, actor.userId);
 

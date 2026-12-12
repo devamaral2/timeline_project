@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { AgentFilesService } from "../../api-core/agent/config/agent-files.service";
+import type { AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { listAgentFilesRoute } from "./list-agent-files.route";
@@ -21,7 +21,7 @@ async function setup() {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("GET /api/ai/config (arquivos do Hermes)", () => {
+describe("GET /api/ai/config (arquivos do agente)", () => {
   test("o dono lista as skills e os agentes sem o texto", async () => {
     vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
     const { app, entries } = await setup();

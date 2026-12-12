@@ -26,6 +26,7 @@ fi
 load_hook_environment
 acquire_provision_lock
 
+# O provision migra app.db, agents.db e auth.db, sobe web, api, auth e o worker e confere os quatro.
 # O install vem antes: o carregador do 1Password usado pelo provision vive no node_modules.
 pnpm install --frozen-lockfile --prefer-offline 9>&-
 pnpm worktree:provision 9>&-

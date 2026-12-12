@@ -1,5 +1,5 @@
-import { TaskNotFoundError, TaskOwnershipError, type Task, type TaskArtifactRelationKind } from "../../domain";
-import type { TaskRepository, StagedChange } from "../../domain/ports";
+import { TaskNotFoundError, TaskOwnershipError, type Task, type TaskArtifactRelationKind } from "@repo/domain";
+import type { TaskRepository, StagedChange } from "@repo/domain";
 
 /**
  * As mudancas nas tarefas que fazem o artefato aparecer exatamente em

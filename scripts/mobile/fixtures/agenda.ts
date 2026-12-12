@@ -8,7 +8,7 @@
  */
 import { agendaPageSchema, taskCardSchema } from "../../../packages/contracts/src/schemas";
 import { dayKeyRange, shiftDayKey, zonedDayEnd, zonedDayStart } from "../../../packages/timeline/src/index";
-import { agendaCardPosition, agendaHeading, agendaRowStatus, agendaTaskFromCard, agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
+import { agendaCardPosition, agendaHeading, agendaTaskFromCard, agendaTasksByDay, isAgendaCard } from "../../../apps/web/src/components/agenda/agenda-data";
 import { spanForExample } from "../../../apps/web/src/components/agenda/agenda-timing";
 import {
   freeTimeSlots, freeWindowGrade, MIN_FREE_WINDOW_MINUTES, type TimeSpan,
@@ -65,25 +65,25 @@ const GRADE_MINUTES = [1, 14, 15, 30, 60, 67, 120, 121, 180, 240, 241, 600, 1440
 
 const FREE_DAY = "2026-09-16";
 
-/** Um dia com pessoa, agente, sobreposição, tarefa sem fim e lacunas abaixo e acima de 15 minutos. */
+/** Um dia com sobreposição, tarefa sem fim e lacunas abaixo e acima de 15 minutos. */
 const FREE_CARDS = [
   card({ id: "free-1", name: "Primeira", startedAt: iso(FREE_DAY, "09:00"), estimatedFinishAt: iso(FREE_DAY, "10:00") }),
   card({ id: "free-2", name: "Dentro da primeira", startedAt: iso(FREE_DAY, "09:30"), estimatedFinishAt: iso(FREE_DAY, "09:45") }),
-  card({ id: "free-3", name: "Agente no vão", actor: "agent", kind: "search_request", status: "running", startedAt: iso(FREE_DAY, "10:30"), estimatedFinishAt: iso(FREE_DAY, "11:30") }),
+  card({ id: "free-3", name: "Pessoa no vão", status: "doing", startedAt: iso(FREE_DAY, "10:30"), estimatedFinishAt: iso(FREE_DAY, "11:30") }),
   card({ id: "free-4", name: "Sem hora de fim", startedAt: iso(FREE_DAY, "12:00") }),
   card({ id: "free-5", name: "Concluída antes do fim planejado", status: "done", startedAt: iso(FREE_DAY, "13:00"), estimatedFinishAt: iso(FREE_DAY, "14:00"), finishedAt: iso(FREE_DAY, "13:10") }),
   card({ id: "free-6", name: "Lacuna de 10 min", startedAt: iso(FREE_DAY, "14:10"), estimatedFinishAt: iso(FREE_DAY, "14:20") }),
   card({ id: "free-7", name: "Lacuna de 15 min", startedAt: iso(FREE_DAY, "14:35"), estimatedFinishAt: iso(FREE_DAY, "15:00") }),
   card({ id: "free-8", name: "Noite", startedAt: iso(FREE_DAY, "21:00"), estimatedFinishAt: iso(FREE_DAY, "23:50") }),
-  card({ id: "free-9", name: "Passo da pesquisa", actor: "agent", kind: "step", status: "completed", startedAt: iso(FREE_DAY, "16:00") }),
+  card({ id: "free-9", name: "Passo da pesquisa", status: "done", startedAt: iso(FREE_DAY, "16:00") }),
   card({ id: "free-10", name: "Tarefa longa", longRunning: true, startedAt: iso("2026-09-01", "12:00"), estimatedFinishAt: iso("2026-11-30", "12:00") }),
 ];
 
-/** Só tarefas de pessoa contam para o tempo livre; o fim é o planejado e, sem ele, o próprio início. */
+/** O fim é o planejado e, sem ele, o próprio início. */
 function agendaRows(cards: ReturnType<typeof card>[], dayKey: string, showFreeTime: boolean) {
   const tasks = (agendaTasksByDay(cards)[dayKey] ?? []);
   const spans = tasks.map((task) => spanForExample(task, dayKey));
-  const personSpans = tasks.filter((task) => task.card?.actor !== "agent").map((task) => spanForExample(task, dayKey));
+  const personSpans = spans;
   const slots = showFreeTime ? freeTimeSlots(personSpans, dayKey).filter((slot) => slot.minutes >= MIN_FREE_WINDOW_MINUTES) : [];
   const rows = [
     ...tasks.map((task, index) => ({ kind: "task" as const, id: task.id as string, startMs: spans[index].startMs })),
@@ -112,7 +112,7 @@ const POOL = [
   card({ id: "seq-2", name: "Dia 10", startedAt: iso("2026-09-10", "15:00"), estimatedFinishAt: iso("2026-09-10", "16:00") }),
   card({ id: "seq-3", name: "Atravessa o 13", startedAt: iso("2026-09-13", "23:00"), estimatedFinishAt: iso("2026-09-14", "01:00") }),
   card({ id: "seq-4", name: "Dia 14 cedo", startedAt: iso("2026-09-14", "07:00"), estimatedFinishAt: iso("2026-09-14", "08:00") }),
-  card({ id: "seq-5", name: "Agente no 14", actor: "agent", kind: "build_request", status: "queued", startedAt: iso("2026-09-14", "09:00") }),
+  card({ id: "seq-5", name: "Dia 14 manhã", status: "todo", startedAt: iso("2026-09-14", "09:00") }),
   card({ id: "seq-6", name: "Dia 16", startedAt: iso("2026-09-16", "12:00"), estimatedFinishAt: iso("2026-09-16", "13:00") }),
   card({ id: "seq-7", name: "Dia 21 tarde", startedAt: iso("2026-09-21", "16:00"), estimatedFinishAt: iso("2026-09-21", "17:00") }),
   card({ id: "seq-8", name: "Atravessa o 21", startedAt: iso("2026-09-21", "23:00"), estimatedFinishAt: iso("2026-09-22", "01:00") }),
@@ -151,9 +151,6 @@ const ROW_CARDS: ReturnType<typeof card>[] = [
   card({ id: "row-starts-now", name: "Começa agora, sem fim", startedAt: iso(D, "10:00") }),
   card({ id: "row-upcoming", name: "Ainda vem", startedAt: iso(D, "11:00") }),
   card({ id: "row-no-start", name: "Sem início", estimatedFinishAt: iso(D, "12:00") }),
-  // O contrato não deixa agente sem status, mas o app não quebra se a API mandar: a linha mostra "na fila".
-  (({ status: _status, ...rest }) => rest)(card({ id: "row-agent-queued", name: "Agente sem status", actor: "agent", status: "queued", startedAt: iso(D, "11:00") })),
-  card({ id: "row-agent-running", name: "Agente rodando", actor: "agent", status: "running", startedAt: iso(D, "09:00"), estimatedFinishAt: iso(D, "11:00") }),
   card({ id: "row-human-done", name: "Pessoa, feito", status: "done", startedAt: iso(D, "08:00"), estimatedFinishAt: iso(D, "09:00") }),
   (({ status: _status, ...rest }) => rest)(card({ id: "row-human-no-status", name: "Pessoa sem status", startedAt: iso(D, "12:00") })),
 ];
@@ -177,7 +174,7 @@ export function agendaFixtures(): Record<string, unknown> {
       rows: ROW_CARDS.map((item) => ({
         id: item.id,
         position: agendaCardPosition(item, new Date(ROW_NOW).getTime()),
-        status: agendaRowStatus(item.actor, item.status),
+        status: item.status ?? null,
       })),
       headings: HEADING_DAYS.map((dayKey) => ({ dayKey, heading: agendaHeading(dayKey) })),
     },

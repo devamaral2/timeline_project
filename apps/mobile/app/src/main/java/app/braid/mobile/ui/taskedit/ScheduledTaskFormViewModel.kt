@@ -6,10 +6,9 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectRepository
 import app.braid.mobile.domain.task.Schedule
+import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledTaskInput
 import app.braid.mobile.domain.task.ScheduledTaskRepository
-import app.braid.mobile.domain.task.TaskDetailRepository
-import app.braid.mobile.domain.task.TaskNotFoundException
 import app.braid.mobile.domain.task.editedSchedule
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.defaultSchedule
@@ -44,7 +43,7 @@ data class NewTaskCarry(
 sealed interface ScheduledFormUiState {
     data object Loading : ScheduledFormUiState
 
-    /** 404 e 403: "Tarefa não encontrada." */
+    /** 404 e 403: "Tarefa agendada não encontrada." */
     data object Missing : ScheduledFormUiState
 
     data object Failed : ScheduledFormUiState
@@ -67,6 +66,8 @@ sealed interface ScheduledFormUiState {
         val saving: Boolean = false,
         val failure: String? = null,
         val done: Boolean = false,
+        /** O id da tarefa que a criação devolveu: a tela abre o detalhe dela. `null` na edição. */
+        val createdId: String? = null,
     ) : ScheduledFormUiState {
         /** O que impede o agendamento de ser salvo. O gravado, enquanto não muda, não é validado de novo. */
         val problem: String? get() = problemAt(now)
@@ -88,7 +89,6 @@ class ScheduledTaskFormViewModel
     @Inject
     constructor(
         savedState: SavedStateHandle,
-        private val tasks: TaskDetailRepository,
         private val scheduledTasks: ScheduledTaskRepository,
         projects: ProjectRepository,
         private val clock: AppClock,
@@ -139,17 +139,17 @@ class ScheduledTaskFormViewModel
             mutableState.value = ScheduledFormUiState.Loading
             viewModelScope.launch {
                 try {
-                    val task = tasks.task(id)
-                    val saved = task.card.schedule
+                    val task = scheduledTasks.scheduled(id)
+                    val saved = task.schedule
                     mutableState.value =
                         if (saved == null) {
                             ScheduledFormUiState.NotEditable
                         } else {
                             ScheduledFormUiState.Form(
                                 taskId = id,
-                                name = task.card.name,
+                                name = task.name,
                                 description = task.description,
-                                project = task.card.project,
+                                project = task.project,
                                 schedule = saved,
                                 saved = saved,
                                 now = clock.now(),
@@ -157,7 +157,7 @@ class ScheduledTaskFormViewModel
                         }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (missing: TaskNotFoundException) {
+                } catch (missing: ScheduleNotFoundException) {
                     mutableState.value = ScheduledFormUiState.Missing
                 } catch (failure: Exception) {
                     mutableState.value = ScheduledFormUiState.Failed
@@ -204,12 +204,14 @@ class ScheduledTaskFormViewModel
             updateForm { it.copy(saving = true, failure = null) }
             viewModelScope.launch {
                 try {
-                    if (form.taskId == null) {
-                        scheduledTasks.create(input, keyFor(input))
-                    } else {
-                        scheduledTasks.update(form.taskId, input)
-                    }
-                    updateForm { it.copy(saving = false, done = true) }
+                    val createdId =
+                        if (form.taskId == null) {
+                            scheduledTasks.create(input, keyFor(input))
+                        } else {
+                            scheduledTasks.update(form.taskId, input)
+                            null
+                        }
+                    updateForm { it.copy(saving = false, done = true, createdId = createdId) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {

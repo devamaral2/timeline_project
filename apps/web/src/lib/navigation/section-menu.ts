@@ -8,7 +8,7 @@ import type { FacetView } from "@/lib/filters/facets";
  * continua na tela; o menu só chama as funções que ela entrega.
  */
 
-export type SectionId = "tasks" | "agenda" | "notes";
+export type SectionId = "tasks" | "agenda" | "notes" | "runs";
 
 /** Uma ficha de uma faceta: um valor que a tela sabe filtrar. */
 export interface SectionFacetOption {

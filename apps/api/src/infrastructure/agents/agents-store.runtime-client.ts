@@ -1,0 +1,212 @@
+import { randomUUID } from "node:crypto";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry } from "@repo/agents/store";
+import { DEFAULT_AGENT_RUN_KIND } from "@repo/contracts";
+import type {
+  AgentConversationRecord,
+  AgentRunRecord,
+  AgentRunUpdateRecord,
+  AgentRuntimeClient,
+  CancelAgentRunOutcome,
+  ConversationTurn,
+  CreateConversationTurnRequest,
+  CreateAgentRunRequest,
+  CreateAgentTurnRequest,
+  ReadUpdatesResult,
+} from "../../api-core/agent-runs/agent-runtime-client";
+import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-core/agent-runs/conversation-runtime-client";
+import type { StandaloneRun, StandaloneRunClient, StandaloneRunKind, StandaloneRunRequest } from "../../api-core/agent-runs/standalone-run-client";
+
+/**
+ * O `AgentRuntimeClient` sobre o `agents.db`: cria a execucao e o job na mesma transacao, e o worker, outro processo, os
+ * pega. A API so importa `@repo/agents/store`, o pedaco sem o pi. Cancelar entre processos so chega ao worker na
+ * consulta do cancelamento (`cancelPollMs`, 2 s por padrao, independente do lease): a resposta do cancelamento diz
+ * essa espera.
+ */
+export class AgentsStoreRuntimeClient implements AgentRuntimeClient, ConversationRuntimeClient, StandaloneRunClient {
+  constructor(
+    private readonly store: AgentsStore,
+    /** O tipo das execucoes que ela cria: o que escolhe o handler do worker. */
+    private readonly kind: string = DEFAULT_AGENT_RUN_KIND,
+  ) {}
+
+  async createRun(request: CreateAgentRunRequest): Promise<AgentRunRecord> {
+    const { run } = await this.store.enqueueRun({
+      userId: request.userId,
+      kind: this.kind,
+      projectId: request.projectId,
+      payload: { prompt: request.prompt },
+    });
+    return toRecord(run);
+  }
+
+  /**
+   * O turno entra pelo caminho da conversa do store (`enqueueTurn`): a chave de concorrencia e a conversa, a de deduplicacao
+   * e a chave do cliente (sem ela, um id novo: cada chamada e um turno). O tipo e o da execucao solta, para o mesmo handler a
+   * rodar com o mesmo `payload`.
+   */
+  async createTurn(request: CreateAgentTurnRequest): Promise<AgentRunRecord | undefined> {
+    try {
+      const { run } = await this.store.enqueueTurn(request.conversationId, {
+        userId: request.userId,
+        kind: this.kind,
+        turnId: request.idempotencyKey ?? randomUUID(),
+        payload: { prompt: request.prompt },
+      });
+      return toRecord(run);
+    } catch (error) {
+      if (error instanceof ConversationNotFoundError) return undefined;
+      throw error;
+    }
+  }
+
+  /**
+   * A execucao avulsa de um pedido (`entity-edit`, `voice`, `agent-file-edit`): o job tem o tipo dela, que
+   * escolhe o handler do worker, e a chave de deduplicacao e a identidade que o cliente deu.
+   */
+  async enqueueStandaloneRun<K extends StandaloneRunKind>(request: StandaloneRunRequest<K>): Promise<StandaloneRun> {
+    const { run, created } = await this.store.enqueueRun({
+      userId: request.userId,
+      kind: request.kind,
+      projectId: request.projectId,
+      payload: request.payload,
+      dedupeKey: request.dedupeKey,
+    });
+    return { run: toRecord(run), created };
+  }
+
+  /**
+   * O turno de chat (`chat-turn`) pelo caminho da conversa do store: a conversa nova nasce com a chave da primeira
+   * mensagem (repetida, devolve a mesma, sem uma conversa vazia sobrando) e o turno com a identidade dele. Um projeto no
+   * pedido vale sobre o da conversa.
+   */
+  async createConversationTurn(request: CreateConversationTurnRequest): Promise<ConversationTurn | undefined> {
+    let conversationId = request.conversationId;
+    if (conversationId === undefined) {
+      const { conversation } = await this.store.conversations.create({
+        userId: request.userId,
+        kind: "chat",
+        ...(request.projectId ? { projectId: request.projectId } : {}),
+        ...(request.conversationKey ? { externalKey: request.conversationKey } : {}),
+        ...(request.conversationMeta ? { meta: request.conversationMeta } : {}),
+      });
+      conversationId = conversation.id;
+    } else if (request.projectId !== undefined) {
+      if (!(await this.store.conversations.update(conversationId, { projectId: request.projectId }, request.userId))) return undefined;
+    }
+    try {
+      const { run, created } = await this.store.enqueueTurn(conversationId, {
+        userId: request.userId,
+        turnId: request.turnId,
+        payload: request.payload,
+      });
+      return { run: toRecord(run), conversationId: run.conversationId ?? conversationId, created };
+    } catch (error) {
+      if (error instanceof ConversationNotFoundError) return undefined;
+      throw error;
+    }
+  }
+
+  async getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined> {
+    const conversation = await this.store.conversations.get(conversationId, userId);
+    return conversation ? { id: conversation.id, kind: conversation.kind, projectId: conversation.projectId, meta: conversation.meta } : undefined;
+  }
+
+  async setRunMeta(userId: string, runId: string, patch: Record<string, unknown>): Promise<AgentRunRecord | undefined> {
+    const written = await this.store.runs.setMeta(runId, patch, { userId, allowFinished: true });
+    return written ? toRecord(written.run) : undefined;
+  }
+
+  async listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]> {
+    return (await this.store.runs.list(userId, filter)).map(toRecord);
+  }
+
+  async getRun(userId: string, runId: string): Promise<AgentRunRecord | undefined> {
+    const run = await this.store.runs.get(runId, userId);
+    return run ? toRecord(run) : undefined;
+  }
+
+  async cancelRun(userId: string, runId: string): Promise<CancelAgentRunOutcome | undefined> {
+    const result = await this.store.jobs.requestCancel(runId, userId);
+    if (result === "not_found") return undefined;
+    if (result === "requested") return { outcome: "requested", maxLatencyMs: this.store.cancelPollMs };
+    return { outcome: result, maxLatencyMs: 0 };
+  }
+
+  async readUpdates(userId: string, runId: string, afterSeq: number, limit: number): Promise<ReadUpdatesResult> {
+    const entries = await this.store.log.read(runId, { afterSeq, limit, userId });
+    const updates = entries.flatMap((entry) => {
+      const update = toUpdate(entry);
+      return update ? [update] : [];
+    });
+    return { updates, cursor: entries.at(-1)?.seq ?? afterSeq, drained: entries.length < limit };
+  }
+
+  async updateConversation(userId: string, conversationId: string, update: ConversationUpdate): Promise<boolean> {
+    const updated = await this.store.conversations.update(conversationId, update, userId);
+    return updated !== undefined;
+  }
+}
+
+function toRecord(run: AgentRun): AgentRunRecord {
+  // O pedido da pessoa: o `prompt` do agente geral e o `text` do turno do chat, da edicao e da voz (o historico de
+  // execucoes titula cada linha por ele).
+  const payload = run.payload as { prompt?: unknown; text?: unknown } | null;
+  const prompt = typeof payload?.prompt === "string" ? payload.prompt : payload?.text;
+  return {
+    id: run.id,
+    userId: run.userId,
+    kind: run.kind,
+    status: run.status,
+    prompt: typeof prompt === "string" ? prompt : "",
+    projectId: run.projectId,
+    result: run.result,
+    error: run.error,
+    createdAt: run.createdAt,
+    startedAt: run.startedAt,
+    finishedAt: run.finishedAt,
+    phase: run.phase,
+    conversationId: run.conversationId,
+    meta: run.meta,
+  };
+}
+
+interface TranscriptMessage {
+  role?: string;
+  content?: unknown;
+  toolName?: string;
+  isError?: boolean;
+}
+
+/** O texto de um conteudo do pi: uma string ou uma lista de blocos, dos quais so os de texto contam. */
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.flatMap((block: { type?: string; text?: string }) => (block.type === "text" && block.text ? [block.text] : [])).join("");
+}
+
+/**
+ * Uma linha do log do runtime vira uma atualizacao para o cliente. A mensagem da transcricao e reduzida a papel e texto
+ * (o prompt do sistema e o resto do formato do pi nao saem); as demais linhas vao como estao. `undefined`: a linha so
+ * existe para o runtime retomar a execucao.
+ */
+function toUpdate(entry: RunLogEntry): AgentRunUpdateRecord | undefined {
+  const base = { seq: entry.seq, at: entry.createdAt };
+  if (entry.type !== "message") return { ...base, type: entry.type, data: entry.payload };
+  const message = (entry.payload as { message?: TranscriptMessage } | null)?.message;
+  if (!message || message.role === "system") return undefined;
+  const toolCalls = Array.isArray(message.content)
+    ? message.content.flatMap((block: { type?: string; id?: string; name?: string }) =>
+        block.type === "toolCall" ? [{ id: block.id, name: block.name }] : [],
+      )
+    : [];
+  return {
+    ...base,
+    type: "message",
+    data: {
+      role: message.role === "toolResult" ? "tool" : message.role,
+      text: textOf(message.content),
+      ...(toolCalls.length ? { toolCalls } : {}),
+      ...(message.role === "toolResult" ? { toolName: message.toolName, isError: message.isError === true } : {}),
+    },
+  };
+}

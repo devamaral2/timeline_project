@@ -1,0 +1,219 @@
+import type { AgentRunUpdateDto } from "@repo/contracts";
+
+/** Uma fala da conversa: o pedido da pessoa ou a resposta do agente. */
+export interface MessageEntry {
+  kind: "message";
+  seq: number;
+  role: "user" | "assistant";
+  text: string;
+}
+
+/** Uma ferramenta que o agente chamou: rodando, concluida ou com erro. */
+export interface ToolEntry {
+  kind: "tool";
+  seq: number;
+  toolCallId: string;
+  name: string;
+  state: "running" | "done" | "failed";
+}
+
+/** O que aconteceu com a execucao que nao e fala: o processo caiu, tentou de novo, retomou. */
+export type NoticeKind = "lease_expired" | "retry" | "resumed";
+
+export interface NoticeEntry {
+  kind: "notice";
+  seq: number;
+  notice: NoticeKind;
+}
+
+/** Um passo do pedido (`step.started` / `step.finished`): o agente interno, o texto pronto e como acabou. */
+export interface StepEntry {
+  kind: "step";
+  seq: number;
+  stepId: string;
+  agent: string;
+  label: string;
+  state: "running" | "done" | "failed";
+  errorCode: string | null;
+}
+
+/** Para onde o roteador mandou o pedido (`routing.decision`): o destino, a certeza e quanto custou decidir. */
+export interface RoutingEntry {
+  kind: "routing";
+  seq: number;
+  destination: string;
+  confidence: number | null;
+  latencyMs: number | null;
+  model: string | null;
+}
+
+/** A fala virou um comando (`voice.parsed`): o que foi entendido e o modelo que entendeu. */
+export interface VoiceEntry {
+  kind: "voice";
+  seq: number;
+  command: string;
+  latencyMs: number | null;
+  model: string | null;
+}
+
+export type TimelineEntry = MessageEntry | ToolEntry | NoticeEntry | StepEntry | RoutingEntry | VoiceEntry;
+
+/** Uma tarefa ou artefato que a execucao criou, alterou ou apagou (`entity.touched`). */
+export interface TouchedEntity {
+  kind: "task" | "artifact";
+  id: string;
+  name: string;
+  artifactType: string | null;
+  operation: "create" | "update" | "delete";
+}
+
+/** O consumo do modelo (`usage`), somado entre as chamadas do turno. */
+export interface RunUsage {
+  provider: string | null;
+  model: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number | null;
+}
+
+/** Quem respondeu (`answered.by`). */
+export interface AnsweredBy {
+  provider: string | null;
+  model: string | null;
+  effort: string | null;
+}
+
+export interface RunOutcome {
+  status: string;
+  error: string | null;
+}
+
+export type Timeline = {
+  /** O `seq` da ultima atualizacao aplicada: o cursor com que o stream reconecta. */
+  cursor: number;
+  entries: TimelineEntry[];
+  /** O texto que o agente escreve agora, ainda sem a mensagem que o fecha: provisorio, some quando ela chega. */
+  pending: string;
+  /** Presente depois da atualizacao `run.finished`. */
+  finished?: RunOutcome;
+  /** O titulo que o agente deu a execucao (`title`); vazio ate ele chegar. */
+  title: string;
+  /** O que o agente faz agora (`progress`); vazio quando nao ha texto ou a execucao acabou. */
+  progress: string;
+  /** As tarefas e os artefatos que a execucao tocou, sem repetir: a ultima operacao de cada um vale. */
+  touched: TouchedEntity[];
+  usage: RunUsage | null;
+  answeredBy: AnsweredBy | null;
+};
+
+export function emptyTimeline(): Timeline {
+  return { cursor: 0, entries: [], pending: "", title: "", progress: "", touched: [], usage: null, answeredBy: null };
+}
+
+const text = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
+const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+
+function touch(touched: readonly TouchedEntity[], data: Record<string, unknown>): TouchedEntity[] {
+  const id = text(data.id);
+  if (!id || (data.kind !== "task" && data.kind !== "artifact")) return [...touched];
+  const operation = data.operation === "update" || data.operation === "delete" ? data.operation : "create";
+  const next: TouchedEntity = { kind: data.kind, id, name: text(data.name) ?? id, artifactType: text(data.artifactType), operation };
+  const known = touched.some((entity) => entity.kind === next.kind && entity.id === id);
+  // Criar e depois alterar segue "criada": o que a pessoa quer saber e que a execucao fez o registro nascer.
+  return known ? touched.map((entity) => (entity.kind === next.kind && entity.id === id ? { ...next, operation: entity.operation === "create" && operation === "update" ? "create" : operation } : entity)) : [...touched, next];
+}
+
+function stepEntry(state: Timeline, update: AgentRunUpdateDto, data: Record<string, unknown>, finished: boolean): TimelineEntry[] {
+  const stepId = text(data.id) ?? `seq-${update.seq}`;
+  const failed = finished && (data.status === "failed" || data.status === "cancelled" || data.status === "interrupted" || text(data.errorCode) !== null);
+  const next: StepEntry = {
+    kind: "step", seq: update.seq, stepId, agent: text(data.agent) ?? "", label: text(data.label) ?? stepId,
+    state: finished ? (failed ? "failed" : "done") : "running", errorCode: text(data.errorCode),
+  };
+  const known = state.entries.some((entry) => entry.kind === "step" && entry.stepId === stepId);
+  if (!known) return [...state.entries, next];
+  // O fim do passo atualiza a linha que o inicio abriu (a ordem na lista e a do inicio).
+  return state.entries.map((entry) => (entry.kind === "step" && entry.stepId === stepId ? { ...next, seq: entry.seq, label: text(data.label) ?? entry.label, agent: text(data.agent) ?? entry.agent } : entry));
+}
+
+const NOTICES: Record<string, NoticeKind> = {
+  "job.lease_expired": "lease_expired",
+  "run.retry": "retry",
+  "run.resumed": "resumed",
+};
+
+function applyOne(state: Timeline, update: AgentRunUpdateDto): Timeline {
+  if (update.seq <= state.cursor) return state;
+  const base = { ...state, cursor: update.seq };
+  const data = (update.data ?? {}) as Record<string, unknown>;
+
+  switch (update.type) {
+    case "message": {
+      if (data.role !== "user" && data.role !== "assistant") return base;
+      const entry: MessageEntry = { kind: "message", seq: update.seq, role: data.role, text: typeof data.text === "string" ? data.text : "" };
+      // A mensagem do agente traz o texto inteiro do turno: o que veio aos poucos era so o rascunho dela.
+      return { ...base, entries: [...state.entries, entry], pending: data.role === "assistant" ? "" : state.pending };
+    }
+    case "text":
+      return { ...base, pending: state.pending + (typeof data.delta === "string" ? data.delta : "") };
+    case "message.discarded":
+      return { ...base, pending: "" };
+    case "tool.started": {
+      const entry: ToolEntry = { kind: "tool", seq: update.seq, toolCallId: String(data.toolCallId), name: String(data.name), state: "running" };
+      return { ...base, entries: [...state.entries, entry] };
+    }
+    case "tool.finished": {
+      const toolCallId = String(data.toolCallId);
+      const outcome = data.isError === true ? "failed" : "done";
+      const known = state.entries.some((entry) => entry.kind === "tool" && entry.toolCallId === toolCallId);
+      if (!known) return { ...base, entries: [...state.entries, { kind: "tool", seq: update.seq, toolCallId, name: String(data.name), state: outcome }] };
+      return { ...base, entries: state.entries.map((entry) => (entry.kind === "tool" && entry.toolCallId === toolCallId ? { ...entry, state: outcome } : entry)) };
+    }
+    case "title":
+      return { ...base, title: text(data.text) ?? state.title };
+    case "progress":
+      return { ...base, progress: text(data.text) ?? "" };
+    case "step.started":
+      return { ...base, entries: stepEntry(state, update, data, false) };
+    case "step.finished":
+      return { ...base, entries: stepEntry(state, update, data, true) };
+    case "entity.touched":
+      return { ...base, touched: touch(state.touched, data) };
+    case "routing.decision": {
+      const entry: RoutingEntry = { kind: "routing", seq: update.seq, destination: text(data.destination) ?? "agent", confidence: num(data.confidence), latencyMs: num(data.latencyMs), model: text(data.model) };
+      return { ...base, entries: [...state.entries, entry] };
+    }
+    case "voice.parsed": {
+      const command = typeof data.command === "string" ? data.command : data.command === undefined ? "" : JSON.stringify(data.command);
+      const entry: VoiceEntry = { kind: "voice", seq: update.seq, command, latencyMs: num(data.latencyMs), model: text(data.model) };
+      return { ...base, entries: [...state.entries, entry] };
+    }
+    case "usage": {
+      const input = num(data.inputTokens) ?? 0;
+      const output = num(data.outputTokens) ?? 0;
+      const cost = num(data.costUsd);
+      const before = state.usage;
+      const usage: RunUsage = {
+        provider: text(data.provider) ?? before?.provider ?? null,
+        model: text(data.model) ?? before?.model ?? null,
+        inputTokens: (before?.inputTokens ?? 0) + input,
+        outputTokens: (before?.outputTokens ?? 0) + output,
+        costUsd: cost === null ? (before?.costUsd ?? null) : (before?.costUsd ?? 0) + cost,
+      };
+      return { ...base, usage };
+    }
+    case "answered.by":
+      return { ...base, answeredBy: { provider: text(data.provider), model: text(data.model), effort: text(data.effort) } };
+    case "run.finished":
+      return { ...base, pending: "", progress: "", finished: { status: String(data.status), error: typeof data.error === "string" ? data.error : null } };
+    default: {
+      const notice = NOTICES[update.type];
+      return notice ? { ...base, entries: [...state.entries, { kind: "notice", seq: update.seq, notice }] } : base;
+    }
+  }
+}
+
+/** Aplica as atualizacoes em ordem; as que o cursor ja passou (a pagina e o stream se sobrepoem) sao ignoradas. */
+export function applyUpdates(state: Timeline, updates: readonly AgentRunUpdateDto[]): Timeline {
+  return updates.reduce(applyOne, state);
+}

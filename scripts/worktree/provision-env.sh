@@ -5,11 +5,11 @@
 #   1. .env.local com portas livres e dominio proprio
 #   2. alias <slug>.braid.local: /etc/hosts + Caddy (HTTPS na 8443, CA local do Caddy)
 #   3. node_modules integros (pnpm install reaplicado + binarios conferidos)
-#   4. bancos SQLite da propria worktree: .data/api.sqlite e .data/auth.sqlite
-#      (ADR 0024 e 0025); nenhum Postgres
-#   5. build das dependencias de workspace da API e do Auth e migrations das duas
+#   4. bancos SQLite da propria worktree: .data/api.sqlite (app.db), .data/agents.sqlite (agents.db) e
+#      .data/auth.sqlite (ADR 0024 e 0025); nenhum Postgres
+#   5. build das dependencias de workspace da API, do worker e do Auth e as migrations dos tres bancos
 #   6. usuario admin (senha de ADMIN_PASSWORD) e a chave do transcritor (ADR 0029)
-#   7. build, sonda de saude (bases, tabela de jobs, admin) e servidores de dev
+#   7. build, sonda de saude (bases, tabelas de jobs, admin) e servidores de dev (web, api, auth e o worker)
 #   8. API respondendo, login de teste e link para abrir no navegador
 #
 # A fila de jobs de IA e a tabela `jobs` do banco da API (ADR 0013): nasce com as
@@ -114,6 +114,7 @@ fi
 # Trava: nunca migrar/criar admin se os caminhos nao apontam para os bancos desta worktree.
 # O SQLite da API fica dentro da worktree; um API_DATABASE_PATH herdado apontaria para o de outra.
 if [ -n "${API_DATABASE_PATH:-}" ]; then echo "API_DATABASE_PATH definido ('${API_DATABASE_PATH}'); a worktree usa o padrao .data/api.sqlite. Abortando." >&2; exit 1; fi
+if [ -n "${AGENTS_DATABASE_PATH:-}" ]; then echo "AGENTS_DATABASE_PATH definido ('${AGENTS_DATABASE_PATH}'); a worktree usa o padrao .data/agents.sqlite. Abortando." >&2; exit 1; fi
 if [ -n "${AUTH_DATABASE_PATH:-}" ]; then echo "AUTH_DATABASE_PATH definido ('${AUTH_DATABASE_PATH}'); a worktree usa o padrao .data/auth.sqlite. Abortando." >&2; exit 1; fi
 
 # --- 2. alias no Caddy + /etc/hosts -------------------------------------------
@@ -133,15 +134,16 @@ done
 echo "node_modules integros."
 
 # --- 4. bancos SQLite da worktree ------------------------------------------------
-step 4 "Bancos SQLite em .data/ (API e Auth)"
+step 4 "Bancos SQLite em .data/ (API, agentes e Auth)"
 mkdir -p .data
-echo "API em .data/api.sqlite e Auth em .data/auth.sqlite; as migrations do passo 5 criam os arquivos."
+echo "API em .data/api.sqlite, agentes em .data/agents.sqlite e Auth em .data/auth.sqlite; as migrations do passo 5 criam os arquivos."
 
 # --- 5. migrations -------------------------------------------------------------
-step 5 "Migrations (API e Auth)"
+step 5 "Migrations (API, agentes e Auth)"
 # As migrations importam os pacotes de workspace pelo dist/, que nao existe numa
 # worktree nova. O `^...` compila so as dependencias, na ordem certa, sem os apps.
-pnpm turbo run build --filter='@repo/api^...' --filter='@repo/auth^...'
+pnpm turbo run build --filter='@repo/api^...' --filter='@repo/worker^...' --filter='@repo/auth^...'
+# app.db e agents.db, nessa ordem e uma vez: a API e o worker so abrem os arquivos ja migrados (#350).
 pnpm db:migrate
 pnpm --filter @repo/auth run db:migrate
 
@@ -159,7 +161,7 @@ pnpm --filter @repo/auth run create-admin
 # Com a chave, o servico de transcricao desta maquina passa a atender os pedidos desta worktree.
 bash "$SCRIPT_DIR/transcriber-key.sh"
 # O MCP age como um usuario so (MCP_OWNER_USER_ID). Cada worktree tem o proprio banco do Auth, logo o proprio id do
-# admin: sem isto, o que o Hermes cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
+# admin: sem isto, o que o MCP cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
 if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then
   ADMIN_USER_ID="$(sqlite_value .data/auth.sqlite "SELECT id FROM users WHERE email = ?" "$ADMIN_EMAIL")"
   if [ "$(read_env_var "$ENV_FILE" MCP_OWNER_USER_ID)" != "$ADMIN_USER_ID" ]; then
@@ -175,15 +177,18 @@ step 7 "Build, sonda de saude e servidores de dev"
 pnpm turbo run build --filter='!@repo/mobile' --filter='!@repo/web'
 
 API_TABLES="$(sqlite_value .data/api.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
+AGENT_TABLES="$(sqlite_value .data/agents.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
 AUTH_TABLES="$(sqlite_value .data/auth.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table'")"
 ADMIN_ROWS="$(sqlite_value .data/auth.sqlite "SELECT count(*) FROM users WHERE email = ?" "$ADMIN_EMAIL")"
 # A fila de jobs de IA e uma tabela do banco da API; sem ela os workers nao tem o que ler.
 JOBS_TABLE="$(sqlite_value .data/api.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'jobs'")"
-if [ "$API_TABLES" -lt 1 ] || [ "$AUTH_TABLES" -lt 1 ] || [ "$ADMIN_ROWS" -ne 1 ] || [ "$JOBS_TABLE" -ne 1 ]; then
-  echo "Sonda falhou: tabelas api=$API_TABLES auth=$AUTH_TABLES admin=$ADMIN_ROWS jobs=$JOBS_TABLE." >&2
+# A fila dos agentes e do agents.db; o worker abre os dois arquivos e recusa um sem as tabelas.
+AGENT_JOBS_TABLE="$(sqlite_value .data/agents.sqlite "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'agent_jobs'")"
+if [ "$API_TABLES" -lt 1 ] || [ "$AGENT_TABLES" -lt 1 ] || [ "$AUTH_TABLES" -lt 1 ] || [ "$ADMIN_ROWS" -ne 1 ] || [ "$JOBS_TABLE" -ne 1 ] || [ "$AGENT_JOBS_TABLE" -ne 1 ]; then
+  echo "Sonda falhou: tabelas api=$API_TABLES agents=$AGENT_TABLES auth=$AUTH_TABLES admin=$ADMIN_ROWS jobs=$JOBS_TABLE agent_jobs=$AGENT_JOBS_TABLE." >&2
   exit 1
 fi
-echo "Sonda ok: bases prontas (api=${API_TABLES} tabelas, auth=${AUTH_TABLES} tabelas), tabela de jobs e admin presentes."
+echo "Sonda ok: bases prontas (api=${API_TABLES} tabelas, agents=${AGENT_TABLES} tabelas, auth=${AUTH_TABLES} tabelas), tabelas de jobs e admin presentes."
 
 bash "$SCRIPT_DIR/start-dev.sh"
 

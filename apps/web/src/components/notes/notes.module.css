@@ -52,7 +52,7 @@
 /* A faixa do topo leva o título e a contagem; a busca mora na própria lista. */
 .noteTitle { font-size: 24px; }
 
-/* Notas de skill e agente: o arquivo do Hermes, lido da pasta compartilhada. */
+/* Notas de skill e agente: o arquivo do agente, lido da pasta compartilhada. */
 .fileMeta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--muted); font-size: 13px; }
 .fileMeta code { color: var(--ink); font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
 .fileMissing { color: var(--ink); font-weight: 600; }

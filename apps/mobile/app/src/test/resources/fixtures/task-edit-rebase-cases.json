@@ -34,8 +34,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "next": {
       "id": "task-1",
@@ -69,8 +68,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "draft": {
       "kind": "common",
@@ -169,8 +167,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "next": {
       "id": "task-1",
@@ -204,8 +201,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "draft": {
       "kind": "common",
@@ -306,8 +302,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "next": {
       "id": "task-1",
@@ -341,8 +336,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "draft": {
       "kind": "common",
@@ -435,8 +429,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "next": {
       "id": "task-p",
@@ -463,8 +456,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "draft": {
       "kind": "common",
@@ -546,8 +538,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "next": {
       "id": "task-p",
@@ -574,8 +565,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "draft": {
       "kind": "common",
@@ -665,8 +655,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "next": {
       "id": "task-1",
@@ -701,8 +690,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "draft": {
       "kind": "common",

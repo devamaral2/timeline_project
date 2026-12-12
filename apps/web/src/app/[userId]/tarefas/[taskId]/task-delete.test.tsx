@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { TaskDto, RequestDto } from "@repo/contracts";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
-import { requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { requestsArea } from "@/test/fake-api/requests";
 
 const back = vi.fn();
 const push = vi.fn();
@@ -115,14 +115,4 @@ test("falha ao apagar mantém a tarefa aberta e avisa, sem voltar", async () => 
   expect(within(dialog).getByRole("button", { name: "Excluir" })).toBeEnabled();
   expect(back).not.toHaveBeenCalled();
   expect(api.store.table("tasks").has("ev-1")).toBe(true);
-});
-
-test("tarefa de agente não oferece Excluir", async () => {
-  const request = requestFixture({ id: "ev-1", title: "Pesquisar voos", text: "Pesquisar voos", status: "running" });
-  install([taskFixture({ id: "ev-1", actor: "agent", kind: "request", status: "running", name: "Pesquisar voos" })], [request]);
-  renderPage();
-  await loaded();
-
-  expect(screen.queryByRole("button", { name: "Mais ações" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("menuitem", { name: "Excluir" })).not.toBeInTheDocument();
 });

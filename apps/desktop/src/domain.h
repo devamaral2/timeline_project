@@ -155,11 +155,10 @@ struct TurnEntity {
     QVariantMap toVariant() const;
 };
 
-// Who answered a turn. `hermes` marks Hermes turns.
+// Who answered a turn.
 struct AnsweredBy {
     QString provider;
     QString model;
-    bool hermes = false;
 
     static AnsweredBy fromJson(const QJsonObject &object);
     QVariantMap toVariant() const;
@@ -168,7 +167,7 @@ struct AnsweredBy {
 // One user message and the answer to it.
 struct Turn {
     QString id; // the clientMessageId
-    QString route; // steps | hermes | model
+    QString route; // steps | model | local (turns of the removed `hermes` route may still come)
     QString status;
     QString text; // what the user sent
     QString createdAt;
@@ -210,7 +209,9 @@ struct RequestDto {
     // Route `local` (ticket 288): the id of the Claude Code session that holds the conversation on the
     // computer it ran in.
     QString localSessionId;
-    QList<Turn> turns;
+    QString createdAt; // ISO-8601; the list orders the execution drawer by it
+    QString updatedAt;
+    QList<Turn> turns; // GET /api/requests/{id} only: the list (GET /api/requests) never carries them
 
     bool isOpen() const { return isOpenRequestStatus(status); }
     bool isValid() const { return !id.isEmpty(); }
@@ -228,7 +229,7 @@ struct ArtifactChoice {
     QVariantMap toVariant() const;
 };
 
-// One message to send. `route` is steps (Assistente), hermes or model.
+// One message to send. `route` is steps (Assistente) or model.
 struct SendRequest {
     QString route = "steps";
     QString userId;
@@ -243,11 +244,10 @@ struct SendRequest {
 
 // ---- Tasks (ticket 261) ----
 
-// One card of GET /api/tasks/tracked (TaskCardDto), with what the left bar
-// reads: no dates for display, only `startedAt` to order the execution drawer.
+// One card of the left bar: a request of GET /api/requests (TaskItem::fromRequest) or a block of the agenda
+// (GET /api/tasks, TaskCardDto). No dates for display, only `startedAt` to order the execution drawer.
 struct TaskItem {
     QString id; // for kind "chat" this is the conversation id
-    QString actor; // "human" | "agent"
     QString kind;
     QString status; // empty for a reference task
     QString name;
@@ -257,14 +257,15 @@ struct TaskItem {
     bool personal = false;
     QString projectGlyph; // the project's mark in use, as in Project
     int projectHue = -1;
-    bool longRunning = false;
     QString startedAt; // ISO-8601, empty when it never started
     QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
-    bool hermes = false;
     bool local = false; // a chat of the Claude Code of a computer (route `local`, ADR 0032)
 
     static TaskItem fromJson(const QJsonObject &object);
+    // The card the left bar draws for a conversation of GET /api/requests (S32a): its id is the conversation's,
+    // whatever stores it (an agents.db conversation, or a task of the old store).
+    static TaskItem fromRequest(const RequestDto &request);
     QVariantMap toVariant() const;
 };
 

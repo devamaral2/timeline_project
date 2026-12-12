@@ -3,6 +3,12 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { getModelOptionsRoute } from "./get-model-options.route";
 
+// O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
+const probe = vi.hoisted(() => ({
+  status: vi.fn(async () => ({ available: true, subscription: "max", models: [{ id: "default", name: "Padrão do Claude Code" }], commands: [] })),
+}));
+vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOriginal<typeof import("@repo/claude-code")>()), claudeCodeProbe: probe }));
+
 const KEY = "gateway-key-with-at-least-32-characters";
 const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
 
@@ -41,5 +47,32 @@ test("sem nenhuma chave de provedor o modo nao existe: 404", async () => {
 
   expect(response.statusCode).toBe(404);
   expect(JSON.parse(response.body)).toEqual({ error: "Not Found" });
+  await app.close();
+});
+
+test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037), e para os outros o claude nem e consultado", async () => {
+  vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+  vi.stubEnv("BRAID_CLAUDE_CODE", "on");
+  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  probe.status.mockClear();
+  const app = setup();
+  const providersOf = async (userId: string) =>
+    JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": userId } })).body).providers.map((provider: { id: string }) => provider.id);
+
+  expect(await providersOf("someone-else")).toEqual(["anthropic"]);
+  expect(probe.status).not.toHaveBeenCalled();
+  expect(await providersOf("owner-1")).toEqual(["anthropic", "claude_code"]);
+  await app.close();
+});
+
+test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo como inexistente: 404", async () => {
+  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
+  vi.stubEnv("BRAID_CLAUDE_CODE", "on");
+  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  const app = setup();
+
+  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });
+
+  expect(response.statusCode).toBe(404);
   await app.close();
 });

@@ -5,8 +5,8 @@ import {
   NO_RECURRENCES,
   type RecurrenceMaterializer,
 } from "../../api-core/recurrences/materialize-recurrences.usecase";
-import { ProjectNotFoundError } from "../../domain";
-import type { ProjectQuery, TaskCardQuery } from "../../domain/ports";
+import { ProjectNotFoundError } from "@repo/domain";
+import type { ProjectQuery, TaskCardQuery } from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { ListArtifactsUseCase } from "../list-artifacts/list-artifacts.usecase";
 

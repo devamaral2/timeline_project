@@ -34,7 +34,6 @@ class TaskRowLayoutTest {
         tags: List<String> = emptyList(),
         project: Project = Project.Personal,
         model: ModelSelection? = null,
-        hermes: Boolean = false,
         local: Boolean = false,
         withTimes: Boolean = false,
     ) = TaskCard(
@@ -51,7 +50,6 @@ class TaskRowLayoutTest {
         priority = priority,
         project = project,
         model = model,
-        hermes = hermes,
         local = local,
     )
 
@@ -61,7 +59,6 @@ class TaskRowLayoutTest {
         project: Project = Project.Personal,
         model: ModelSelection? = null,
         kind: TaskKind = TaskKind.Request,
-        hermes: Boolean = false,
         withTimes: Boolean = false,
     ) = card(
         withTimes = withTimes,
@@ -71,7 +68,6 @@ class TaskRowLayoutTest {
         priority = priority,
         project = project,
         model = model,
-        hermes = hermes,
     )
 
     @Test
@@ -84,11 +80,11 @@ class TaskRowLayoutTest {
     @Test
     fun `the kind goes by its Portuguese name, not the contract code`() {
         val person = taskRowLayout(card(kind = TaskKind.Training), now)
-        val agent = taskRowLayout(agentCard(kind = TaskKind.Request), now)
+        val agent = taskRowLayout(agentCard(kind = TaskKind.Chat), now)
 
         assertEquals(TaskKind.Training, person.kind)
         assertEquals("Treino", person.kindName)
-        assertEquals("Pedido", agent.kindName)
+        assertEquals("Conversa", agent.kindName)
     }
 
     @Test

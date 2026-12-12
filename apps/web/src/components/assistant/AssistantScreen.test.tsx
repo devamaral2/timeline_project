@@ -1,0 +1,197 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { startThread, resetThread } from "@/lib/assistant/thread-store";
+import { resetRunSituations } from "@/lib/agent-runs/run-situation";
+import { createFakeApi, type FakeApi } from "@/test/fake-api";
+import { agentRunFixture, agentRunsArea, runUpdate } from "@/test/fake-api/agent-runs";
+import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { projectsArea } from "@/test/fake-api/projects";
+import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { FakeStream } from "@/test/fake-stream";
+import { projectFixture } from "@/test/project-fixture";
+
+const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+vi.mock("@/lib/api/authed-fetch", async (original) => ({
+  ...(await original<typeof import("@/lib/api/authed-fetch")>()),
+  authedFetch: net.authedFetch,
+}));
+
+const { AssistantScreen } = await import("./AssistantScreen");
+
+let api: FakeApi;
+const home = projectFixture("p-casa", "Casa");
+
+function install(seed: Parameters<typeof createFakeApi>[0]["seed"] = {}) {
+  api = createFakeApi({ areas: [agentRunsArea, projectsArea, tasksArea, artifactsArea], seed: { projects: [home], ...seed } });
+  net.authedFetch.mockImplementation(api.authedFetch);
+}
+
+const finishedTurn = (id: string, prompt: string, answer: string) => ({
+  run: agentRunFixture({ id, status: "succeeded", prompt, createdAt: "2026-12-11T12:00:00.000Z" }),
+  updates: [
+    runUpdate(id, 1, "message", { role: "user", text: prompt }),
+    runUpdate(id, 2, "message", { role: "assistant", text: answer }),
+    runUpdate(id, 3, "run.finished", { status: "succeeded", error: null }),
+  ],
+});
+
+beforeEach(() => {
+  net.authedFetch.mockReset();
+  resetThread();
+  resetRunSituations();
+  FakeStream.install();
+});
+afterEach(() => FakeStream.uninstall());
+
+test("conversa vazia explica, e o histórico leva às execuções com o número das que esperam revisão", async () => {
+  install({ "agent-runs": [agentRunFixture({ id: "r1", status: "succeeded" }), agentRunFixture({ id: "r2", status: "failed" })] });
+  render(<AssistantScreen userId="user-1" />);
+
+  expect(screen.getByRole("heading", { name: "Do que você precisa?" })).toBeInTheDocument();
+  const history = await screen.findByRole("link", { name: "Histórico de execuções (2 para revisão)" });
+  expect(history).toHaveAttribute("href", "/user-1/execucoes");
+});
+
+test("enviar abre uma execucao, a resposta chega ao vivo pelo stream e a conversa fica de pe depois de recarregar", async () => {
+  install();
+  const first = render(<AssistantScreen userId="user-1" />);
+
+  const input = screen.getByRole("textbox", { name: "Mensagem para o assistente" });
+  expect(screen.getByRole("button", { name: "Enviar" })).toBeDisabled();
+  fireEvent.change(input, { target: { value: "  organize a semana  " } });
+  await screen.findByRole("option", { name: "Casa" });
+  fireEvent.change(screen.getByRole("combobox", { name: "Projeto da execução" }), { target: { value: "p-casa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+  await waitFor(() => expect(FakeStream.last).toBeDefined());
+  expect(api.calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ prompt: "organize a semana", projectId: "p-casa" }]);
+  const turn = await screen.findByRole("region", { name: "Turno 1" });
+  expect(within(turn).getByText("organize a semana")).toBeInTheDocument();
+  expect(input).toHaveValue("");
+  // Com o turno aberto o botao vira "Parar".
+  expect(screen.getByRole("button", { name: "Parar" })).toBeInTheDocument();
+
+  act(() => FakeStream.last?.open());
+  act(() => {
+    FakeStream.last?.push({ seq: 2, type: "text", data: { delta: "Estou " } });
+    FakeStream.last?.push({ seq: 3, type: "text", data: { delta: "olhando a agenda." } });
+  });
+  expect(within(turn).getByText("Estou olhando a agenda.")).toHaveAttribute("data-draft");
+
+  api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", prompt: "organize a semana", projectId: "p-casa" }));
+  act(() => {
+    FakeStream.last?.push({ seq: 4, type: "message", data: { role: "assistant", text: "Estou olhando a agenda. Pronto." } });
+    FakeStream.last?.push({ seq: 5, type: "run.finished", data: { status: "succeeded", error: null } });
+  });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Enviar" })).toBeInTheDocument());
+  expect(within(turn).getByText("Estou olhando a agenda. Pronto.")).not.toHaveAttribute("data-draft");
+  expect(within(turn).getByRole("link", { name: "Ver execução completa" })).toHaveAttribute("href", "/user-1/execucoes/run-1");
+
+  // O log guardado pelo servidor e o que o stream entregou: e dele que a pagina recarregada reconstroi o turno.
+  for (const row of [
+    runUpdate("run-1", 2, "message", { role: "assistant", text: "Estou olhando a agenda. Pronto." }),
+    runUpdate("run-1", 3, "run.finished", { status: "succeeded", error: null }),
+  ]) api.store.table("agent-run-updates").set(row.id, row);
+
+  // Recarregar: a conversa volta do navegador e cada turno reconstroi o texto pelo log.
+  first.unmount();
+  FakeStream.install();
+  render(<AssistantScreen userId="user-1" />);
+  const again = await screen.findByRole("region", { name: "Turno 1" });
+  await waitFor(() => expect(within(again).getByText("Estou olhando a agenda. Pronto.")).toBeInTheDocument());
+});
+
+test("dois turnos, o que o turno produziu vira link, e a aba Processo traz as ferramentas de cada turno", async () => {
+  const a = finishedTurn("t-a", "crie o treino", "Criei o treino.");
+  const b = finishedTurn("t-b", "e uma nota", "Criei a nota.");
+  install({
+    "agent-runs": [a.run, b.run],
+    "agent-run-updates": [...a.updates, runUpdate("t-a", 4, "tool.started", { toolCallId: "c1", name: "create_task" }), ...b.updates],
+    tasks: [taskFixture({ id: "task-1", name: "Treino A", createdByRunId: "t-a" })],
+    artifacts: [artifactFixture({ id: "art-1", name: "Nota da semana", createdByRunId: "t-b" })],
+  });
+  startThread(["t-a", "t-b"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  const first = await screen.findByRole("region", { name: "Turno 1" });
+  await waitFor(() => expect(within(first).getByText("Criei o treino.")).toBeInTheDocument());
+  expect(within(first).getByRole("link", { name: /Treino A/ })).toHaveAttribute("href", "/user-1/tarefas/task-1");
+  expect(within(screen.getByRole("region", { name: "Turno 2" })).getByRole("link", { name: /Nota da semana/ })).toHaveAttribute("href", "/user-1/notas/art-1");
+
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  expect(await screen.findByRole("region", { name: "Processo do turno 1" })).toBeInTheDocument();
+  await waitFor(() => expect(within(screen.getByRole("region", { name: "Processo do turno 1" })).getByText("create_task")).toBeInTheDocument());
+});
+
+test("parar cancela o ultimo turno aberto e mostra que o pedido foi feito", async () => {
+  install({ "agent-runs": [agentRunFixture({ id: "t-a", status: "running", prompt: "algo longo" })], "agent-run-updates": [runUpdate("t-a", 1, "message", { role: "user", text: "algo longo" })] });
+  startThread(["t-a"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Parar" }));
+  expect(await screen.findByText(/Cancelamento pedido\. O agente para em até 2 s\./)).toBeInTheDocument();
+  expect(api.calls.filter((call) => call.method === "POST").map((call) => call.pathname)).toEqual(["/api/agent-runs/t-a/cancel"]);
+});
+
+test("os icones embaixo da ultima resposta marcam a execucao como revisada ou guardada e desmarcam ao repetir", async () => {
+  const a = finishedTurn("t-a", "oi", "Olá.");
+  install({ "agent-runs": [a.run], "agent-run-updates": a.updates });
+  startThread(["t-a"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  const reviewed = await screen.findByRole("button", { name: "Marcar como revisada" });
+  expect(reviewed).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(reviewed);
+  expect(reviewed).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Conversa marcada como “Revisada”")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Guardar para depois" }));
+  expect(screen.getByRole("button", { name: "Guardar para depois" })).toHaveAttribute("aria-pressed", "true");
+  expect(reviewed).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(screen.getByRole("button", { name: "Guardar para depois" }));
+  expect(screen.getByRole("button", { name: "Guardar para depois" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("marcar a ultima resposta grava a situacao no servidor, e a recusa desmarca e avisa", async () => {
+  const a = finishedTurn("t-a", "oi", "Olá.");
+  install({ "agent-runs": [a.run], "agent-run-updates": a.updates });
+  startThread(["t-a"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  const reviewed = await screen.findByRole("button", { name: "Marcar como revisada" });
+  fireEvent.click(reviewed);
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "PUT").map((call) => [call.pathname, call.body])).toEqual([["/api/agent-runs/t-a/situation", { situation: "reviewed" }]]));
+  await waitFor(() => expect(reviewed).toHaveAttribute("aria-pressed", "true"));
+
+  api.failNext("PUT", "/api/agent-runs/t-a/situation", 500);
+  fireEvent.click(screen.getByRole("button", { name: "Guardar para depois" }));
+  expect(await screen.findByText("Não foi possível guardar a condição. Tente de novo.")).toBeInTheDocument();
+  expect(reviewed).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Guardar para depois" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("nova conversa limpa os turnos; falha do servico e turno que sumiu viram aviso, sem derrubar a tela", async () => {
+  const a = finishedTurn("t-a", "oi", "Olá.");
+  install({ "agent-runs": [a.run], "agent-run-updates": a.updates });
+  startThread(["t-a", "sumiu"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  await screen.findByRole("region", { name: "Turno 1" });
+  // O turno que o servidor nao conhece mais sai da conversa.
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Turno 2" })).toBeNull());
+
+  api.failNext("POST", "/api/agent-runs", 503);
+  fireEvent.change(screen.getByRole("textbox", { name: "Mensagem para o assistente" }), { target: { value: "outra" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("O serviço de agentes está fora do ar");
+  // A repeticao do envio usa a mesma chave.
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+  await waitFor(() => {
+    const keys = api.calls.filter((call) => call.method === "POST").map((call) => call.idempotencyKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: /Turno/ })).toBeNull());
+  expect(screen.getByRole("heading", { name: "Do que você precisa?" })).toBeInTheDocument();
+});

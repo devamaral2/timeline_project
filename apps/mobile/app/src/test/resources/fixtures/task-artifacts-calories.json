@@ -141,8 +141,7 @@
           }
         }
       ],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "kcal": 403.5
   },
@@ -172,8 +171,7 @@
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
       "artifacts": [],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "kcal": 0
   },
@@ -286,8 +284,7 @@
           }
         }
       ],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "kcal": 0
   },
@@ -369,8 +366,7 @@
           }
         }
       ],
-      "subtaskIds": [],
-      "requests": []
+      "subtaskIds": []
     },
     "kcal": 0
   }

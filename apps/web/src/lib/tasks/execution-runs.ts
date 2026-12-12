@@ -1,13 +1,12 @@
-import { IN_PROGRESS_AGENT_STATUSES, isExecutionRun } from "@repo/contracts";
-import type { TaskCardDto, TaskStatus } from "@repo/contracts";
+import { isInProgressRequestStatus } from "@repo/contracts";
+import { isConversation } from "./conversation-cards";
+import type { ProjectDto, RequestDto, RequestStatus } from "@repo/contracts";
 
 /**
- * O que a gaveta de execução lê da lista de tarefas acompanhadas: as execuções de agente em andamento, da mais
- * recente para a mais antiga, e quantas linhas cada altura da gaveta deixa à mostra. Funções puras.
+ * O que a gaveta de execução lê: as conversas com turno em andamento, da mais recente para a mais antiga, e quantas linhas
+ * cada altura da gaveta deixa à mostra. Uma só fonte: a lista de pedidos (`GET /api/requests`). Depois do corte (S22b) a
+ * lista de tarefas acompanhadas não traz mais trabalho de agente em andamento. Funções puras.
  */
-
-/** O filtro de status da consulta: os status em andamento, vindos do grupo dos contratos. */
-export const EXECUTION_STATUS_FILTER: TaskStatus[] = [...IN_PROGRESS_AGENT_STATUSES];
 
 /** As alturas da gaveta: uma linha (padrão), três linhas ou todas. */
 export type ExecutionDrawerMode = "one" | "three" | "all";
@@ -28,15 +27,35 @@ export function drawerGrows(from: ExecutionDrawerMode, to: ExecutionDrawerMode):
   return RANK[to] > RANK[from];
 }
 
+/** Uma linha da gaveta: a conversa com turno em andamento. */
+export interface ExecutionRun {
+  id: string;
+  name: string;
+  status: RequestStatus;
+  project: ProjectDto;
+  /** Quando começou. */
+  startedAt: string;
+}
+
+const startOf = (run: ExecutionRun) => Date.parse(run.startedAt);
+
+const fromConversation = (request: RequestDto): ExecutionRun => ({
+  id: request.id,
+  name: request.title,
+  status: request.status,
+  project: request.project,
+  startedAt: request.createdAt,
+});
+
+/** A conversa (do `agents.db` ou a local) com turno em andamento. A que espera a pessoa (`waiting`) não é trabalho. */
+const isOpenConversation = (request: RequestDto) => isConversation(request) && isInProgressRequestStatus(request.status);
+
 /**
- * As execuções que a gaveta mostra: tarefa de agente em andamento que não é passo nem execução agendada, da que
- * começou há menos tempo para a que começou há mais. Sem início, vai para o fim; o desempate é o id.
+ * As conversas que a gaveta mostra, da que começou há menos tempo para a que começou há mais; o desempate é o id. Abrem
+ * em `/conversas/<id>`. O pedido avulso, a execução agendada e a conversa terminada ou à espera da pessoa ficam de fora.
  */
-export function executionRunsOf(cards: readonly TaskCardDto[]): TaskCardDto[] {
-  const startOf = (card: TaskCardDto) => (card.startedAt ? Date.parse(card.startedAt) : Number.NEGATIVE_INFINITY);
-  return cards
-    .filter(isExecutionRun)
-    .sort((a, b) => startOf(b) - startOf(a) || b.id.localeCompare(a.id));
+export function executionRunsOf(requests: readonly RequestDto[]): ExecutionRun[] {
+  return requests.filter(isOpenConversation).map(fromConversation).sort((a, b) => startOf(b) - startOf(a) || b.id.localeCompare(a.id));
 }
 
 /** Quantas linhas a altura deixa à mostra. */

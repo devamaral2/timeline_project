@@ -30,6 +30,11 @@
       "types": "./dist/youtube.d.ts",
       "default": "./dist/youtube.js"
     },
+    "./agent-runs": {
+      "react-native": "./src/agent-runs/index.ts",
+      "types": "./dist/agent-runs/index.d.ts",
+      "default": "./dist/agent-runs/index.js"
+    },
     "./artifact-types": {
       "react-native": "./src/artifact-types.ts",
       "types": "./dist/artifact-types.d.ts",

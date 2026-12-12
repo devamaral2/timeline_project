@@ -7,21 +7,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** Os onze ícones quadrados de status de agente: desenho, cor e movimento, conferidos contra a tabela do web (ticket 63). */
+/** Os oito ícones quadrados de status de agente: desenho, cor e movimento, conferidos contra a tabela do web (ticket 63). */
 class AgentStatusIconTest {
     private val agentStatuses =
         listOf(
             TaskStatus.Preparing,
             TaskStatus.Queued,
-            TaskStatus.Starting,
             TaskStatus.Running,
             TaskStatus.Waiting,
-            TaskStatus.AwaitingTranscription,
             TaskStatus.Completed,
             TaskStatus.Interrupted,
             TaskStatus.Failed,
             TaskStatus.Cancelled,
-            TaskStatus.RolledBack,
         )
 
     @Test
@@ -31,9 +28,6 @@ class AgentStatusIconTest {
                 TaskStatus.Preparing to AgentIconTone.Muted,
                 TaskStatus.Queued to AgentIconTone.Muted,
                 TaskStatus.Cancelled to AgentIconTone.Muted,
-                TaskStatus.AwaitingTranscription to AgentIconTone.Muted,
-                TaskStatus.RolledBack to AgentIconTone.Muted,
-                TaskStatus.Starting to AgentIconTone.Accent,
                 TaskStatus.Running to AgentIconTone.Accent,
                 TaskStatus.Waiting to AgentIconTone.Warning,
                 TaskStatus.Interrupted to AgentIconTone.Warning,
@@ -45,13 +39,12 @@ class AgentStatusIconTest {
     }
 
     @Test
-    fun `the square frame varies only for preparing, starting and completed`() {
+    fun `the square frame varies only for preparing and completed`() {
         val frames = agentStatuses.associateWith { agentStatusIcon(it).frame }
 
         assertEquals(AgentIconFrame.Dashed, frames.getValue(TaskStatus.Preparing))
-        assertEquals(AgentIconFrame.Dim, frames.getValue(TaskStatus.Starting))
         assertEquals(AgentIconFrame.Solid, frames.getValue(TaskStatus.Completed))
-        for (status in agentStatuses - setOf(TaskStatus.Preparing, TaskStatus.Starting, TaskStatus.Completed)) {
+        for (status in agentStatuses - setOf(TaskStatus.Preparing, TaskStatus.Completed)) {
             assertEquals("$status", AgentIconFrame.Plain, frames.getValue(status))
         }
     }
@@ -63,16 +56,8 @@ class AgentStatusIconTest {
     }
 
     @Test
-    fun `the eleven drawings are all different`() {
-        assertEquals(11, agentStatuses.map { agentStatusIcon(it) }.toSet().size)
-    }
-
-    @Test
-    fun `awaiting transcription is the plain square with a hollow ring of radius 3 at the centre`() {
-        val icon = agentStatusIcon(TaskStatus.AwaitingTranscription)
-
-        assertEquals(AgentIconFrame.Plain, icon.frame)
-        assertEquals(listOf<AgentIconShape>(AgentIconShape.Hollow(10f, 10f, 3f)), icon.inside)
+    fun `the eight drawings are all different`() {
+        assertEquals(8, agentStatuses.map { agentStatusIcon(it) }.toSet().size)
     }
 
     @Test
@@ -85,11 +70,10 @@ class AgentStatusIconTest {
     }
 
     @Test
-    fun `only starting spins and only running pulses`() {
+    fun `only running pulses`() {
         for (status in agentStatuses) {
             val expected =
                 when (status) {
-                    TaskStatus.Starting -> AgentIconMotion.Spin
                     TaskStatus.Running -> AgentIconMotion.Pulse
                     else -> AgentIconMotion.None
                 }
@@ -118,15 +102,12 @@ class AgentStatusIconTest {
             listOf(
                 "Preparando",
                 "Na fila",
-                "Iniciando",
                 "Trabalhando",
                 "Esperando",
-                "Esperando transcrição",
                 "Concluído",
                 "Interrompido",
                 "Falhou",
                 "Cancelado",
-                "Revertido",
             )
 
         assertEquals(names, agentStatuses.map { agentStatusLabel(it) })

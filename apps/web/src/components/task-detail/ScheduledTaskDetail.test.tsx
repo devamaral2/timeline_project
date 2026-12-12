@@ -1,12 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Schedule, TaskDto } from "@repo/contracts";
+import type { Schedule, ScheduledRunDto, ScheduledTaskDto } from "@repo/contracts";
 import { pickTime } from "@/components/edit/edit-test-helpers";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { SCHEDULED_IDLE_POLL_MS } from "@/lib/tasks/scheduled-task";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { finishRun, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
-import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
+import { finishRun, scheduledFixture, scheduledTasksArea } from "@/test/fake-api/scheduled-tasks";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -18,6 +17,7 @@ vi.mock("@/lib/api/authed-fetch", async (original) => ({
 }));
 
 const { ScheduledTaskDetailView } = await import("./ScheduledTaskDetailView");
+const { scheduledRoutes } = await import("@/components/agent-runs/scheduled/scheduled-routes");
 
 /** De segunda a sexta, às 07:00 de São Paulo. */
 const WEEKDAYS_AT_SEVEN: Schedule = {
@@ -25,34 +25,29 @@ const WEEKDAYS_AT_SEVEN: Schedule = {
   weekdays: 0b0111110, monthDay: 1, expression: "0 7 * * 1-5", timeZone: "America/Sao_Paulo",
 };
 
-const parent: TaskDto = taskFixture({
+const run: ScheduledRunDto = {
+  id: "execucao-1",
+  status: "completed",
+  attempt: 1,
+  startedAt: "2026-12-04T10:00:00.000Z",
+  finishedAt: "2026-12-04T10:00:40.000Z",
+};
+
+const parent: ScheduledTaskDto = scheduledFixture({
   id: "agendada-1",
-  actor: "agent",
-  kind: "cron",
   status: "preparing",
   name: "Resumo da manhã",
   description: "Resuma o que está marcado para hoje.",
   schedule: WEEKDAYS_AT_SEVEN,
-  subtaskIds: ["execucao-1"],
-});
-
-const run: TaskDto = taskFixture({
-  id: "execucao-1",
-  actor: "agent",
-  kind: "cron_run",
-  status: "completed",
-  name: "Resumo da manhã",
-  parentTaskId: parent.id,
-  startedAt: "2026-12-04T10:00:00.000Z",
-  finishedAt: "2026-12-04T10:00:40.000Z",
+  runs: [run],
 });
 
 let api: FakeApi;
 
-function show(task: TaskDto = parent, tasks: TaskDto[] = [task, run]) {
-  api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks } });
+function show(task: ScheduledTaskDto = parent, seeded: ScheduledTaskDto[] = [task]) {
+  api = createFakeApi({ areas: [scheduledTasksArea], seed: { scheduled: seeded } });
   net.authedFetch.mockImplementation(api.authedFetch);
-  return render(<ScheduledTaskDetailView userId="user-1" task={task} onPull={async () => {}} />);
+  return render(<ScheduledTaskDetailView userId="user-1" task={task} routes={scheduledRoutes("user-1", task.id)} onPull={async () => {}} />);
 }
 
 /** O texto de um fato do agendamento ("Quando", "Próxima execução", "Depois"). */
@@ -100,7 +95,7 @@ describe("o detalhe da tarefa agendada", () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
     // Outra aba trocou a instrução depois desta leitura.
-    api.store.table<TaskDto>("tasks").set(parent.id, { ...parent, description: "Resuma só o que é urgente." });
+    api.store.table<ScheduledTaskDto>("scheduled").set(parent.id, { ...parent, description: "Resuma só o que é urgente." });
 
     fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
     pickTime("Hora", "18:30");
@@ -116,7 +111,7 @@ describe("o detalhe da tarefa agendada", () => {
       body: { schedule: { ...WEEKDAYS_AT_SEVEN, time: "18:30" } },
     })]);
     expect(fact("Próxima execução")).toBe("Seg, 7 dez · 18:30");
-    expect(api.store.table<TaskDto>("tasks").get(parent.id)?.description).toBe("Resuma só o que é urgente.");
+    expect(api.store.table<ScheduledTaskDto>("scheduled").get(parent.id)?.description).toBe("Resuma só o que é urgente.");
     expect(screen.getByText("Resuma só o que é urgente.")).toBeInTheDocument();
   });
 
@@ -179,10 +174,10 @@ describe("o detalhe da tarefa agendada", () => {
 
     chooseAction("Editar");
 
-    expect(router.push).toHaveBeenCalledWith("/user-1/tarefas/agendada-1/editar");
+    expect(router.push).toHaveBeenCalledWith("/user-1/execucoes/agendadas/agendada-1/editar");
   });
 
-  it("Excluir pede confirmação, avisando das execuções, e volta para a lista de tarefas", async () => {
+  it("Excluir pede confirmação, avisando das execuções, e volta para a lista das agendadas", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
 
@@ -195,9 +190,9 @@ describe("o detalhe da tarefa agendada", () => {
     chooseAction("Excluir");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/tarefas"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user-1/execucoes/agendadas"));
     expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", pathname: "/api/requests/scheduled/agendada-1" })]);
-    expect(api.store.table("tasks").has("execucao-1")).toBe(false);
+    expect(api.store.table("scheduled").has("agendada-1")).toBe(false);
   });
 
   it("o agendamento e o histórico vêm de uma leitura só", async () => {
@@ -205,15 +200,14 @@ describe("o detalhe da tarefa agendada", () => {
 
     const history = await screen.findByRole("list", { name: /^Execuções/ });
 
-    expect(within(history).getByRole("link")).toHaveAttribute("href", "/user-1/tarefas/execucao-1");
+    expect(within(history).getByRole("link")).toHaveAttribute("href", "/user-1/execucoes/execucao-1");
     expect(history).toHaveTextContent("Concluída40 s");
     expect(api.calls.filter((call) => call.method === "GET").map((call) => call.pathname)).toEqual(["/api/requests/scheduled/agendada-1"]);
   });
 
   it("o histórico diz qual tentativa cada execução é", async () => {
-    const retried: TaskDto = { ...run, id: "execucao-2", attempt: 2, startedAt: "2026-12-04T10:05:00.000Z", finishedAt: "2026-12-04T10:05:40.000Z" };
-    const withRetry: TaskDto = { ...parent, subtaskIds: ["execucao-1", "execucao-2"] };
-    show(withRetry, [withRetry, { ...run, status: "failed", attempt: 1 }, retried]);
+    const retried: ScheduledRunDto = { ...run, id: "execucao-2", attempt: 2, startedAt: "2026-12-04T10:05:00.000Z", finishedAt: "2026-12-04T10:05:40.000Z" };
+    show({ ...parent, runs: [{ ...run, status: "failed", attempt: 1 }, retried] });
 
     const history = await screen.findByRole("list", { name: /^Execuções/ });
 
@@ -223,11 +217,11 @@ describe("o detalhe da tarefa agendada", () => {
   });
 
   it("a de uma vez que espera uma nova tentativa continua se relendo, sem horário marcado", async () => {
-    const waiting: TaskDto = {
-      ...parent, status: "queued", subtaskIds: [], updatedAt: "2026-12-07T12:00:00.000Z",
+    const waiting: ScheduledTaskDto = {
+      ...parent, status: "queued", runs: [], updatedAt: "2026-12-07T12:00:00.000Z",
       schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "09:00" },
     };
-    show(waiting, [waiting]);
+    show(waiting);
     await screen.findByText("Uma vez, 7 dez · 09:00");
     const reads = () => api.calls.filter((call) => call.method === "GET").length;
 
@@ -247,8 +241,8 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.getByRole("button", { name: "Executando…" })).toBeDisabled();
     const history = screen.getByRole("list", { name: /^Execuções/ });
     expect(within(history).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/user-1/tarefas/execucao-nova-1",
-      "/user-1/tarefas/execucao-1",
+      "/user-1/execucoes/execucao-nova-1",
+      "/user-1/execucoes/execucao-1",
     ]);
 
     finishRun(api, "execucao-nova-1");
@@ -289,8 +283,8 @@ describe("o detalhe da tarefa agendada", () => {
   });
 
   it("aguardando o horário, nota sem pressa que a execução começou; a de uma vez termina e para de se reler", async () => {
-    const once: TaskDto = { ...parent, schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "10:01" }, subtaskIds: [] };
-    show(once, [once]);
+    const once: ScheduledTaskDto = { ...parent, schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "10:01" }, runs: [] };
+    show(once);
     await screen.findByText("Uma vez, 7 dez · 10:01");
     const reads = () => api.calls.filter((call) => call.method === "GET").length;
 
@@ -313,14 +307,14 @@ describe("o detalhe da tarefa agendada", () => {
   });
 
   /** A de uma vez que já rodou: nada dela se relê sozinho. */
-  const done: TaskDto = {
-    ...parent, status: "completed", subtaskIds: [],
+  const done: ScheduledTaskDto = {
+    ...parent, status: "completed", runs: [],
     schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "09:00" },
   };
   const READ_BEHIND = "Não foi possível atualizar a tela. Tentando de novo…";
 
   it("Executar agora aceito com a releitura em falha avisa e relê sozinho, sem pedir outra execução", async () => {
-    show(done, [done]);
+    show(done);
     await screen.findByText("Uma vez, 7 dez · 09:00");
     api.failNext("GET", "/api/requests/scheduled/agendada-1", 500);
 
@@ -335,7 +329,7 @@ describe("o detalhe da tarefa agendada", () => {
   });
 
   it("o agendamento salvo com a releitura em falha avisa até a leitura voltar, sem gravar de novo", async () => {
-    show(done, [done]);
+    show(done);
     await screen.findByText("Uma vez, 7 dez · 09:00");
     fireEvent.click(screen.getByRole("button", { name: "Alterar agendamento" }));
     pickTime("Hora", "18:30");
@@ -364,7 +358,7 @@ describe("o detalhe da tarefa agendada", () => {
       await new Promise<void>((resolve) => { release = resolve; });
       return response;
     });
-    show(done, [done]);
+    show(done);
 
     fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
@@ -377,17 +371,17 @@ describe("o detalhe da tarefa agendada", () => {
   });
 
   it("uma tarefa agendada sem agendamento avisa, sem inventar um", async () => {
-    show(taskFixture({ id: "antiga", actor: "agent", kind: "cron", status: "preparing", name: "Antiga" }), []);
+    show(scheduledFixture({ id: "antiga", name: "Antiga", schedule: WEEKDAYS_AT_SEVEN }), []);
 
     expect(await screen.findByText("Esta tarefa não tem agendamento.")).toBeInTheDocument();
     expect(screen.queryByText("Quando", { selector: "dt" })).not.toBeInTheDocument();
   });
 
   it("a leitura que falha avisa, sem dizer que não há execuções", async () => {
-    api = createFakeApi({ areas: [tasksArea, scheduledTasksArea], seed: { tasks: [parent] } });
+    api = createFakeApi({ areas: [scheduledTasksArea], seed: { scheduled: [parent] } });
     api.failNext("GET", "/api/requests/scheduled/agendada-1", 500);
     net.authedFetch.mockImplementation(api.authedFetch);
-    render(<ScheduledTaskDetailView userId="user-1" task={parent} onPull={async () => {}} />);
+    render(<ScheduledTaskDetailView userId="user-1" task={parent} routes={scheduledRoutes("user-1", parent.id)} onPull={async () => {}} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar o agendamento e as execuções.");
     expect(screen.queryByText("Nenhuma execução ainda.")).not.toBeInTheDocument();

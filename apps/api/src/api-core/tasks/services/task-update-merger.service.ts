@@ -6,8 +6,8 @@ import {
   type ArtifactLink,
   type ArtifactWrites,
   type Task,
-} from "../../../domain/index";
-import type { ArtifactRepository, EntityBatch, TaskRepository, SubtaskChange } from "../../../domain/ports";
+} from "@repo/domain";
+import type { ArtifactRepository, EntityBatch, TaskRepository, SubtaskChange } from "@repo/domain";
 import type { UpdateTaskArtifactInput, UpdateTaskInput } from "@repo/contracts";
 import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 import type { ArtifactBuilder, ArtifactContentInput } from "../../artifacts/services/artifact-builder.service";

@@ -1,23 +1,22 @@
 "use client";
 
-import type { TaskCardDto } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { REQUEST_STARTED_SIGNAL } from "@/lib/api/requests";
-import { listTrackedTasks } from "@/lib/api/tasks";
-import { executionRunsOf, EXECUTION_STATUS_FILTER } from "@/lib/tasks/execution-runs";
+import { listRequests, REQUEST_STARTED_SIGNAL } from "@/lib/api/requests";
+import { CONVERSATION_REQUEST_LIMIT } from "@/lib/tasks/conversation-cards";
+import { type ExecutionRun, executionRunsOf } from "@/lib/tasks/execution-runs";
 import { useOpenAgentRefresh } from "@/lib/tasks/use-open-agent-refresh";
 
 /** De quanto em quanto tempo a gaveta se relê quando não há execução em andamento. */
 export const EXECUTION_IDLE_POLL_MS = 30_000;
 
 /**
- * As execuções de agente em andamento, lidas da lista de tarefas acompanhadas (executor agente, status em andamento).
- * Relê a cada 3 s enquanto houver alguma, que é o intervalo das listas. Parada, relê quando a janela volta ao foco,
- * logo depois de o próprio cliente abrir um pedido e a cada 30 s. Falha de leitura mantém o que já está à mostra.
- * Com `enabled` falso (a gaveta fora de cena) não lê; ao voltar, lê na hora.
+ * As conversas com turno em andamento da lista de pedidos (`GET /api/requests`, que traz também as locais). Relê a cada 3 s
+ * enquanto houver alguma, que é o intervalo das listas. Parada, relê quando a janela volta ao foco, logo depois de o
+ * próprio cliente abrir um pedido e a cada 30 s. Falha de leitura mantém o que já está à mostra. Com `enabled` falso (a
+ * gaveta fora de cena) não lê; ao voltar, lê na hora.
  */
-export function useExecutionRuns(enabled: boolean): TaskCardDto[] {
-  const [runs, setRuns] = useState<TaskCardDto[]>([]);
+export function useExecutionRuns(enabled: boolean): ExecutionRun[] {
+  const [runs, setRuns] = useState<ExecutionRun[]>([]);
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -27,10 +26,10 @@ export function useExecutionRuns(enabled: boolean): TaskCardDto[] {
 
   const refresh = useCallback(async () => {
     try {
-      const cards = await listTrackedTasks({ actor: "agent", status: EXECUTION_STATUS_FILTER });
-      if (aliveRef.current) setRuns(executionRunsOf(cards));
+      const requests = await listRequests(CONVERSATION_REQUEST_LIMIT);
+      if (aliveRef.current) setRuns(executionRunsOf(requests));
     } catch {
-      // A próxima batida tenta de novo; a gaveta segue com o que já mostra.
+      // A próxima batida tenta de novo; fica o que já estava à mostra.
     }
   }, []);
 

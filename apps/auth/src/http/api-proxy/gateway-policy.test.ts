@@ -64,9 +64,22 @@ describe("policyFor", () => {
     expect(policyFor(method, "/api/requests")).toEqual({ resource: "agent", action });
   });
 
+  it.each([
+    ["GET", "/api/agent-runs", "read"],
+    ["POST", "/api/agent-runs", "execute"],
+    ["GET", "/api/agent-runs/run-1", "read"],
+    ["GET", "/api/agent-runs/run-1/updates", "read"],
+    ["GET", "/api/agent-runs/run-1/stream", "read"],
+    ["POST", "/api/agent-runs/run-1/cancel", "execute"],
+  ])("maps %s %s on agent runs to the %s action of the agent resource, closed to the visitor", (method, path, action) => {
+    expect(policyFor(method, path)).toEqual({ resource: "agent", action });
+    expect(sharedReadResourceFor(method, path)).toBeNull();
+  });
+
   it("asks for the permission of a request to the assistant to create or run a scheduled task, closed to the visitor", () => {
     expect(policyFor("POST", "/api/requests/scheduled")).toEqual(policyFor("POST", "/api/requests"));
     expect(policyFor("POST", "/api/requests/scheduled/task-1/runs")).toEqual(policyFor("POST", "/api/requests"));
+    expect(policyFor("GET", "/api/requests/scheduled")).toEqual({ resource: "agent", action: "read" });
     expect(policyFor("GET", "/api/requests/scheduled/task-1")).toEqual({ resource: "agent", action: "read" });
     expect(sharedReadResourceFor("GET", "/api/requests/scheduled/task-1")).toBeNull();
   });

@@ -1,7 +1,7 @@
 package app.braid.mobile.ui.shell
 
-import app.braid.mobile.data.tasks.DefaultTaskRepository
-import app.braid.mobile.data.tasks.TasksApi
+import app.braid.mobile.data.requests.DefaultAgentRequestRepository
+import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
 import app.braid.mobile.domain.request.RequestStarted
 import app.braid.mobile.support.TestBackend
@@ -34,7 +34,7 @@ import org.junit.rules.TemporaryFolder
 /** A gaveta de execução pela rede: o que ela lê, quando relê, e a altura guardada que vale nas três abas. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExecutionDrawerViewModelTest {
-    private val listPath = "/api/tasks/tracked"
+    private val requestsPath = "/api/requests"
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -63,12 +63,12 @@ class ExecutionDrawerViewModelTest {
 
     private fun newViewModel(): ExecutionDrawerViewModel =
         ExecutionDrawerViewModel(
-            DefaultTaskRepository(graph.apis.create(TasksApi::class.java)),
+            DefaultAgentRequestRepository(graph.apis.create(RequestsApi::class.java)),
             viewModes.executionDrawer,
             started,
         ).also(created::add)
 
-    private fun reads(): Int = backend.requestsTo("GET", listPath).size
+    private fun reads(): Int = backend.requestsTo("GET", requestsPath).size
 
     private suspend fun awaitReads(count: Int) =
         withContext(Dispatchers.Default) {
@@ -88,7 +88,7 @@ class ExecutionDrawerViewModelTest {
     @Test
     fun `without runs in progress the drawer has nothing to show`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-empty"))
+            backend.route("GET", requestsPath, fixture("execution-requests-empty"))
             val viewModel = newViewModel()
             viewModel.show()
             awaitReads(1)
@@ -101,25 +101,77 @@ class ExecutionDrawerViewModelTest {
         }
 
     @Test
-    fun `it asks for the agent runs in progress and keeps no step, schedule or finished run`() =
+    fun `it reads only the requests list, with the API ceiling, and never the tracked tasks or a task by id`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-mixed"))
+            backend.route("GET", requestsPath, fixture("execution-requests-mixed"))
             val viewModel = newViewModel()
             viewModel.show()
 
-            assertEquals(listOf("run-newest", "run-preparing", "run-mid", "run-old", "run-nostart"), viewModel.ids())
-            val url = backend.requestsTo("GET", listPath).first().requestUrl!!
-            assertEquals("agent", url.queryParameter("actor"))
+            // Só a conversa com turno em andamento entra; o turno que acabou, o pedido avulso e a execução agendada ficam fora.
+            assertEquals(listOf("conv-new", "chat-dup", "conv-local", "conv-queued"), viewModel.ids())
             assertEquals(
-                setOf("preparing", "queued", "starting", "running", "awaiting_transcription"),
-                url.queryParameter("status")!!.split(",").toSet(),
+                "50",
+                backend
+                    .requestsTo("GET", requestsPath)
+                    .first()
+                    .requestUrl!!
+                    .queryParameter("limit"),
             )
+            assertTrue(backend.requests.none { it.requestUrl!!.encodedPath.startsWith("/api/tasks") })
+        }
+
+    @Test
+    fun `a read that fails on one beat keeps the last good read, and the next one that works brings the new list`() =
+        runTest {
+            var broken = false
+            var single = false
+            backend.route("GET", requestsPath) {
+                when {
+                    broken -> status(500)
+                    single -> fixture("execution-requests-single")
+                    else -> fixture("execution-requests-mixed")
+                }
+            }
+            val viewModel = newViewModel()
+            viewModel.show()
+            viewModel.state.first { it.runs.size == 4 }
+            val before = reads()
+
+            broken = true
+            advanceTimeBy(3_000)
+            runCurrent()
+            awaitReads(before + 1)
+            withContext(Dispatchers.Default) { delay(100) }
+            assertEquals(4, viewModel.state.value.runs.size)
+
+            broken = false
+            single = true
+            advanceTimeBy(3_000)
+            runCurrent()
+            viewModel.state.first { it.runs.size == 1 }
+        }
+
+    @Test
+    fun `a conversation that finishes leaves the drawer on the next read`() =
+        runTest {
+            var finished = false
+            backend.route("GET", requestsPath) {
+                if (finished) fixture("execution-requests-empty") else fixture("execution-requests-mixed")
+            }
+            val viewModel = newViewModel()
+            viewModel.show()
+            viewModel.state.first { it.runs.size == 4 }
+            finished = true
+
+            advanceTimeBy(3_000)
+            runCurrent()
+            viewModel.state.first { it.runs.isEmpty() }
         }
 
     @Test
     fun `it reads nothing until the drawer is on a screen with the bar and the app is in front`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-single"))
+            backend.route("GET", requestsPath, fixture("execution-requests-single"))
             val viewModel = newViewModel()
 
             viewModel.setForeground(true)
@@ -129,7 +181,7 @@ class ExecutionDrawerViewModelTest {
 
             viewModel.setActive(true)
             awaitReads(1)
-            assertEquals(listOf("run-only"), viewModel.ids())
+            assertEquals(listOf("conv-only"), viewModel.ids())
 
             viewModel.setForeground(false)
             val before = reads()
@@ -141,7 +193,7 @@ class ExecutionDrawerViewModelTest {
     @Test
     fun `with a run it re-reads every 3 seconds`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-single"))
+            backend.route("GET", requestsPath, fixture("execution-requests-single"))
             val viewModel = newViewModel()
             viewModel.show()
             viewModel.ids()
@@ -159,7 +211,10 @@ class ExecutionDrawerViewModelTest {
     fun `a run that finishes leaves the drawer on the next read and the reading slows to 30 seconds`() =
         runTest {
             var finished = false
-            backend.route("GET", listPath) { if (finished) fixture("execution-list-empty") else fixture("execution-list-single") }
+            backend.route(
+                "GET",
+                requestsPath,
+            ) { if (finished) fixture("execution-requests-empty") else fixture("execution-requests-single") }
             val viewModel = newViewModel()
             viewModel.show()
             viewModel.ids()
@@ -181,7 +236,7 @@ class ExecutionDrawerViewModelTest {
     @Test
     fun `with no run, coming back to the app, opening a request and the 30 second beat all read`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-empty"))
+            backend.route("GET", requestsPath, fixture("execution-requests-empty"))
             val viewModel = newViewModel()
             viewModel.show()
             awaitReads(1)
@@ -201,7 +256,7 @@ class ExecutionDrawerViewModelTest {
     @Test
     fun `a request the app opens while the drawer is out of the screen does not read`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-empty"))
+            backend.route("GET", requestsPath, fixture("execution-requests-empty"))
             val viewModel = newViewModel()
             viewModel.setForeground(true)
             started.notifyStarted()
@@ -219,7 +274,7 @@ class ExecutionDrawerViewModelTest {
     fun `a read that fails keeps the runs on show`() =
         runTest {
             var broken = false
-            backend.route("GET", listPath) { if (broken) status(503) else fixture("execution-list-single") }
+            backend.route("GET", requestsPath) { if (broken) status(503) else fixture("execution-requests-single") }
             val viewModel = newViewModel()
             viewModel.show()
             viewModel.ids()
@@ -232,7 +287,7 @@ class ExecutionDrawerViewModelTest {
             withContext(Dispatchers.Default) { delay(100) }
 
             assertEquals(
-                listOf("run-only"),
+                listOf("conv-only"),
                 viewModel.state.value.runs
                     .map { it.id },
             )
@@ -241,7 +296,7 @@ class ExecutionDrawerViewModelTest {
     @Test
     fun `the height starts at one line and each change is saved`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-empty"))
+            backend.route("GET", requestsPath, fixture("execution-requests-empty"))
             val viewModel = newViewModel()
             assertEquals(ExecutionDrawerMode.One, viewModel.state.first { it.ready }.mode)
 
@@ -264,7 +319,7 @@ class ExecutionDrawerViewModelTest {
     @Test
     fun `the height survives closing and opening the app and holds across the three tabs`() =
         runTest {
-            backend.route("GET", listPath, fixture("execution-list-single"))
+            backend.route("GET", requestsPath, fixture("execution-requests-single"))
             val first = newViewModel()
             first.state.first { it.ready }
             first.setMode(ExecutionDrawerMode.All)

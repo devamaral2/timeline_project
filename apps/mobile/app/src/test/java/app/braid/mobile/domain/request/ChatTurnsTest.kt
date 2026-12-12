@@ -20,13 +20,22 @@ class ChatTurnsTest {
 
     @Test
     fun `a turn carries what it did, the route, the status, the answer and the trace`() {
-        val turns = request("chat-open-hermes").turns
+        val turns = request("chat-open-steps").turns
 
         assertEquals(listOf("t1", "t2"), turns.map { it.id })
-        assertEquals(RequestRoute.Hermes, turns[0].route)
+        assertEquals(RequestRoute.Steps, turns[0].route)
         assertEquals(TaskStatus.Completed, turns[0].status)
         assertEquals("Criei os três treinos.", turns[0].message)
         assertEquals(1, turns[0].trace?.entries?.size)
+    }
+
+    @Test
+    fun `a turn of the old hermes route opens as the default assistant, with no route of its own`() {
+        val turns = request("chat-open-legacy-hermes").turns
+
+        assertEquals(listOf("t1", "t2"), turns.map { it.id })
+        assertEquals(listOf(RequestRoute.Steps, RequestRoute.Steps), turns.map { it.route })
+        assertEquals(RequestRoute.Steps, RequestRoute.fromCode("hermes"))
     }
 
     @Test

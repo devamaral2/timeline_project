@@ -1,10 +1,9 @@
 package app.braid.mobile.domain.execution
 
 import app.braid.mobile.core.network.BraidJson
-import app.braid.mobile.data.tasks.TaskCardDto
-import app.braid.mobile.data.tasks.toDomain
-import app.braid.mobile.domain.task.TaskCard
-import app.braid.mobile.domain.task.TaskKind
+import app.braid.mobile.data.requests.RequestDto
+import app.braid.mobile.data.requests.toDomain
+import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -15,80 +14,68 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A regra da gaveta de execução conferida contra as funções do web: as saídas de `executionRunsOf`, `shownRowCount` e
+ * A regra da gaveta de execução (S29a e S31b, spec 346) conferida contra as funções do web: as saídas de `executionRunsOf` (só a lista de pedidos), `shownRowCount` e
  * `drawerGrows` vêm de `scripts/mobile/fixtures/execution.ts`, geradas sobre as mesmas listas.
  */
 class ExecutionRunsTest {
     private val rules = Fixtures.json("execution-rules").jsonObject
 
-    private fun cards(name: String): List<TaskCard> =
-        BraidJson.decodeFromString(ListSerializer(TaskCardDto.serializer()), Fixtures.text(name)).map(TaskCardDto::toDomain)
+    private fun requests(name: String): List<AgentRequest> =
+        BraidJson.decodeFromString(ListSerializer(RequestDto.serializer()), Fixtures.text(name)).map(RequestDto::toDomain)
 
     private fun modeOf(code: String) = ExecutionDrawerMode.fromCode(code)
 
     @Test
-    fun `the runs match the web for every list, in the web's order`() {
-        val cases = rules.getValue("cases").jsonObject
-        assertEquals(7, cases.size)
-        for ((name, case) in cases) {
-            val input =
-                case.jsonObject
-                    .getValue("input")
-                    .jsonPrimitive.content
-            val expected =
-                case.jsonObject
-                    .getValue("runs")
-                    .jsonArray
-                    .map { it.jsonPrimitive.content }
+    fun `a conversation enters the drawer and opens the conversation, by its own id`() {
+        val runs = executionRunsOf(requests("execution-requests-mixed"))
 
-            assertEquals("case $name", expected, executionRunsOf(cards(input)).map { it.id })
+        assertEquals(listOf("conv-new", "chat-dup", "conv-local", "conv-queued"), runs.map { it.id })
+        assertEquals("Treinos da semana", runs.first().name)
+    }
+
+    @Test
+    fun `the final, failed and waiting turns and the plain and scheduled requests are not listed`() {
+        val ids = executionRunsOf(requests("execution-requests-mixed")).map { it.id }.toSet()
+
+        for (left in listOf("conv-done", "conv-failed", "conv-waiting", "req-plain", "cron-run-1")) {
+            assertFalse("$left should stay out", left in ids)
         }
     }
 
     @Test
-    fun `the mixed list keeps only the in-progress runs, newest first, without steps, schedules or finished ones`() {
-        // Esta é a lista escrita à mão no gerador: confere a regra do ticket, não só a igualdade com o web.
+    fun `a local conversation in progress is listed like the others`() {
+        val local = executionRunsOf(requests("execution-requests-mixed")).first { it.id == "conv-local" }
+
+        assertEquals("No Claude Code", local.name)
+    }
+
+    @Test
+    fun `the runs match the web, run by run`() {
+        val case = rules.getValue("conversations").jsonObject
+        val expected =
+            case.getValue("runs").jsonArray.map {
+                val run = it.jsonObject
+                run.getValue("id").jsonPrimitive.content to run.getValue("name").jsonPrimitive.content
+            }
+
         assertEquals(
-            listOf("run-newest", "run-preparing", "run-mid", "run-old", "run-nostart"),
-            executionRunsOf(cards("execution-list-mixed")).map { it.id },
+            expected,
+            executionRunsOf(requests(case.getValue("requests").jsonPrimitive.content)).map { it.id to it.name },
+        )
+        assertEquals(
+            case.getValue("empty").jsonArray.map { it.jsonPrimitive.content },
+            executionRunsOf(emptyList()).map { it.id },
         )
     }
 
     @Test
-    fun `saved content enters the drawer while it runs or waits for the transcription`() {
-        assertEquals(
-            listOf("page-running", "video-waiting"),
-            executionRunsOf(cards("execution-list-saved")).map { it.id },
-        )
-    }
-
-    @Test
-    fun `a running deploy enters the drawer, and a finished, failed or interrupted one leaves`() {
-        val deploys = cards("execution-list-deploy")
-        assertEquals(TaskKind.Deploy, deploys.first().kind)
-        assertEquals(listOf("deploy-running"), executionRunsOf(deploys).map { it.id })
-    }
-
-    @Test
-    fun `a chat conversation is an agent run, so running ones enter the drawer and the finished one leaves`() {
-        val chats = cards("execution-list-chat")
-        assertEquals(TaskKind.Chat, chats.first().kind)
-        assertEquals(
-            listOf("chat-new", "chat-old", "run-mixed"),
-            executionRunsOf(chats).map { it.id },
-        )
-    }
-
-    @Test
-    fun `a run that finishes leaves the list on the next read`() {
-        assertEquals(
-            listOf("run-preparing", "run-mid", "run-old", "run-nostart"),
-            executionRunsOf(cards("execution-list-finished")).map { it.id },
-        )
+    fun `a conversation that finishes leaves the list on the next read`() {
+        assertEquals(emptyList<String>(), executionRunsOf(requests("execution-requests-empty")).map { it.id })
     }
 
     @Test
@@ -116,14 +103,6 @@ class ExecutionRunsTest {
 
             assertEquals("$from to $to", item.getValue("grows").jsonPrimitive.boolean, from.growsTo(to))
         }
-    }
-
-    @Test
-    fun `the query asks for the in-progress group, not a loose list`() {
-        assertEquals(
-            setOf("preparing", "queued", "starting", "running", "awaiting_transcription"),
-            EXECUTION_STATUS_FILTER.map { it.code }.toSet(),
-        )
     }
 
     @Test

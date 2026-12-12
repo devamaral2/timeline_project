@@ -45,4 +45,3 @@
 .model { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .model svg { flex: none; width: 17px; height: 17px; }
 .modelMark { display: grid; flex: none; place-items: center; }
-.tags { color: var(--muted); font-weight: 400; }

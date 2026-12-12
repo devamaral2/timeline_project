@@ -9,7 +9,6 @@ import {
 import { RecordSection } from "@/components/detail/record-section";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
-import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -134,9 +133,7 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
 
   function taskRow(card: TaskCardDto) {
     const { Icon } = visualForItemType(card.kind);
-    const status = card.actor === "agent" && card.status
-      ? agentStatusNames[card.status as keyof typeof agentStatusNames]
-      : taskStatusName("human", (card.status ?? null) as Parameters<typeof taskStatusName>[1]);
+    const status = taskStatusName("human", card.status ?? null);
     return (
       <LinkRow
         key={card.id}

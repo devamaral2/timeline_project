@@ -1,0 +1,27 @@
+[
+  {
+    "id": "human-1",
+    "actor": "human",
+    "kind": "common",
+    "status": "todo",
+    "priority": "medium",
+    "name": "Revisar contrato",
+    "description": "",
+    "project": {
+      "id": "project-personal",
+      "name": "diario",
+      "personal": true,
+      "glyph": "wave",
+      "hue": null,
+      "glyphChosen": false
+    },
+    "startedAt": "2026-09-14T16:00:00.000Z",
+    "longRunning": false,
+    "notifyOffsetsMinutes": [],
+    "tags": [],
+    "artifactTypes": [],
+    "revision": 1,
+    "createdAt": "2026-09-01T12:00:00.000Z",
+    "updatedAt": "2026-09-01T12:00:00.000Z"
+  }
+]

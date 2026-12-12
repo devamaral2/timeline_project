@@ -30,8 +30,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidPill
 import app.braid.mobile.domain.task.TaskKind
+import app.braid.mobile.ui.scheduled.ScheduleFacts
 import app.braid.mobile.ui.taskdetail.Message
-import app.braid.mobile.ui.taskdetail.ScheduleFacts
 import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.tasks.TaskKindMark
 
@@ -44,12 +44,19 @@ private const val INSTRUCTION_LINES = 4
 @Composable
 fun ScheduledTaskFormPage(
     onLeave: () -> Unit,
+    /** A criação abre o detalhe da tarefa nova (S29b); sem isto, ou na edição, sai da tela. */
+    onCreated: ((String) -> Unit)? = null,
     onHumanKind: ((TaskKind, NewTaskCarry) -> Unit)? = null,
     viewModel: ScheduledTaskFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val done = (state as? ScheduledFormUiState.Form)?.done == true
-    LaunchedEffect(done) { if (done) onLeave() }
+    val createdId = (state as? ScheduledFormUiState.Form)?.createdId
+    LaunchedEffect(done) {
+        if (done) {
+            if (createdId != null && onCreated != null) onCreated(createdId) else onLeave()
+        }
+    }
     val form = state as? ScheduledFormUiState.Form
     Column(
         Modifier
@@ -59,16 +66,21 @@ fun ScheduledTaskFormPage(
             .imePadding(),
     ) {
         EditBar(
-            title = if (onHumanKind != null) "Nova tarefa" else "Editar tarefa",
+            title =
+                when {
+                    onHumanKind != null -> "Nova tarefa"
+                    onCreated != null -> "Nova tarefa agendada"
+                    else -> "Editar tarefa"
+                },
             onBack = if (form == null) onLeave else null,
         )
         Column(Modifier.padding(horizontal = 20.dp)) {
             when (state) {
-                ScheduledFormUiState.Loading -> Message("Carregando tarefa…")
-                ScheduledFormUiState.Missing -> Message("Tarefa não encontrada.", alert = true)
-                ScheduledFormUiState.NotEditable -> Message("Esta tarefa é do agente e não se edita aqui.")
+                ScheduledFormUiState.Loading -> Message("Carregando tarefa agendada…")
+                ScheduledFormUiState.Missing -> Message("Tarefa agendada não encontrada.", alert = true)
+                ScheduledFormUiState.NotEditable -> Message("Este agendamento não se edita aqui.")
                 ScheduledFormUiState.Failed -> {
-                    Message("Não foi possível carregar a tarefa. Tente novamente.", alert = true)
+                    Message("Não foi possível carregar a tarefa agendada. Tente novamente.", alert = true)
                     BraidPill(text = "Tentar de novo", onClick = viewModel::retry)
                 }
                 is ScheduledFormUiState.Form -> Unit

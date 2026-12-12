@@ -1,4 +1,4 @@
-import type { Recurrence } from "../../domain";
+import type { Recurrence } from "@repo/domain";
 import type { RecurrenceDto } from "@repo/contracts";
 
 export function toRecurrenceDto(recurrence: Recurrence): RecurrenceDto {

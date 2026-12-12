@@ -1,8 +1,7 @@
 import type { ClaudeCommandsDto } from "@repo/contracts";
 import { NotFoundError } from "../../common/http-errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
-import { claudeCodeOwner } from "../../infrastructure/claude-code/claude-code-env";
-import { claudeCodeProbe, type ClaudeCodeStatusSource } from "../../infrastructure/claude-code/claude-code-probe";
+import { claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 
 export const getClaudeCodeCommandsOperation = {
   method: "GET",

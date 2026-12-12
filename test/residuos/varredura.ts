@@ -25,6 +25,17 @@ export const RAIZES = [
   "apps/api",
   "apps/auth",
   "apps/mcp",
+  // O worker (ADR 0039) fala "update" como a API: so `packages/agents` fica de fora, onde a palavra e do log.
+  "apps/worker",
+  // O dominio de app.db saiu de apps/api: continua varrido como quando morava la.
+  "packages/domain",
+  // Roteamento e voz (#352) usam "update", nunca "event": so `packages/agents` fica de fora, onde a palavra e do log.
+  "packages/routing",
+  "packages/voice",
+  // As skills e os agentes como arquivos (ADR 0005), usadas pela API e pelo worker.
+  "packages/agent-files",
+  // O Claude Code da assinatura (#352): usa "update", nunca "event".
+  "packages/claude-code",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",
@@ -53,10 +64,6 @@ export const ARQUIVOS_COM_OUTRO_EVENTO: { motivo: string; arquivo: RegExp }[] = 
   {
     motivo: "evento de auditoria e de log do Auth: registro de seguranca, nao a entidade",
     arquivo: /^apps\/auth\/src\/(audit\/|common\/logger\.ts$|features\/login-with-password\/postgres-login\.repository\.ts$|auth-core\/persistence\/postgres-session\.repository\.ts$|cleanup\/cleanup-auth-data\.ts$|testing\/(create-test-app|in-memory-audit-log)\.ts$)/,
-  },
-  {
-    motivo: "eventos do stream de execucao do Hermes (`GET /v1/runs/{id}/events`): protocolo do Hermes, nao a entidade",
-    arquivo: /^apps\/api\/src\/infrastructure\/hermes\/(hermes-trace|hermes\.client)[\w.-]*\.ts$/,
   },
   {
     motivo: "licencas das fontes (texto em ingles: \"IN NO EVENT SHALL\")",
@@ -142,7 +149,7 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     palavras: /^(Event|CustomEvent)$/,
   },
   {
-    motivo: "eventos de protocolos externos e da plataforma: campo `event` do stream do Hermes (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName` da resposta de um hook do Claude Code",
+    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName` da resposta de um hook do Claude Code",
     linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']/,
     palavras: /^(event|events|Events|hookEventName)$/,
   },
@@ -153,7 +160,7 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
   },
   {
     motivo: "palavra da pessoa nos prompts: o pedido do chat diz \"evento\", e as instrucoes do JEV e do agente de escrita precisam citar a palavra para tratar o pedido como tarefa da agenda (ADR 0020)",
-    linha: /O que a pessoa chama de \*\*evento\*\*|Um evento ou um compromisso é uma tarefa da agenda do próprio app/,
+    linha: /O que a pessoa chama de \*\*evento\*\*|Um evento ou um compromisso é uma tarefa da agenda do próprio app|o que a pessoa chame de evento\)/,
     palavras: /^eventos?$/,
   },
 ];

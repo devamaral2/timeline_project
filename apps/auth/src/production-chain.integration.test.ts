@@ -2,7 +2,7 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer, type AddressInfo } from "node:net";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,7 +14,8 @@ import { openAuthDatabase, type AuthDatabase } from "./db/client";
  * A cadeia de produção: Auth e API executados a partir dos `dist/`.
  *
  * Cada processo é um `node apps/<app>/dist/main.js` de verdade, em portas
- * efêmeras, cada um com o próprio arquivo SQLite (ADR 0024 e 0025), que ele mesmo migra ao subir. Uma sessão
+ * efêmeras, cada um com o próprio arquivo SQLite (ADR 0024 e 0025). O Auth migra o dele ao subir; a API só abre os de `app.db` e
+ * `agents.db` já migrados, e quem os migra é o passo do entrypoint (`scripts/supervisor/migrate.cjs`), rodado aqui antes. Uma sessão
  * criada pelo Auth compilado atravessa o proxy e executa uma operação na API
  * compilada; autorização, correlation id, erros e encerramento são observados
  * pelo socket, nunca pela estrutura interna de cada processo.
@@ -183,13 +184,18 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     apiUrl = `http://127.0.0.1:${apiPort}`;
     authUrl = `http://127.0.0.1:${authPort}`;
 
+    const apiDatabases = { API_DATABASE_PATH: join(dataDir, "api.sqlite"), AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite") };
+    execFileSync(process.execPath, [resolve(repoRoot, "scripts/supervisor/migrate.cjs")], {
+      cwd: repoRoot,
+      env: { ...process.env, ...apiDatabases },
+      stdio: "pipe",
+    });
     api = startProcess("api", apiRoot, {
       NODE_ENV: "production",
-      API_DATABASE_PATH: join(dataDir, "api.sqlite"),
+      ...apiDatabases,
       AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       API_HOST: "127.0.0.1",
       API_PORT: String(apiPort),
-      AI_JOBS_POLL_MS: "50",
       WEB_PORT: "0",
     });
 
@@ -244,11 +250,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     expect(html.toLowerCase()).toContain("scalar");
   });
 
-  it("a API compilada traz as definições de agente e serve a documentação", async () => {
-    const agents = (dir: string) => readdirSync(resolve(apiRoot, dir, "api-core/requests/agents")).filter((name) => name.endsWith(".md")).sort();
-    expect(agents("dist")).toEqual(agents("src"));
-    expect(agents("dist").length).toBeGreaterThan(0);
-
+  it("a API compilada serve a documentação", async () => {
     const document = await fetch(`${apiUrl}/openapi.json`);
     expect(document.status).toBe(200);
     expect(await document.json()).toHaveProperty("paths");

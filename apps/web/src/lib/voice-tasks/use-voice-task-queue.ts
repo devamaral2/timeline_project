@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isSuccessAgentStatus } from "@repo/contracts";
+import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, RequestEntityDto } from "@repo/contracts";
 import { agentEndText } from "@/lib/agent-chat/use-agent-chat";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -77,7 +77,7 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
       } else {
         const request = job.cancelling ? await cancelRequest(job.requestId) : await getRequest(job.requestId);
         if (!activeRef.current || generationRef.current !== generation) return;
-        const created = isSuccessAgentStatus(request.status) ? createdTaskOf(request) : undefined;
+        const created = isSuccessRequestStatus(request.status) ? createdTaskOf(request) : undefined;
         if (isOpenRequest(request.status)) {
           commit(jobsRef.current.map((item) => item.id !== job.id ? item : { ...item, progress: request.progress }));
         } else if (created) {

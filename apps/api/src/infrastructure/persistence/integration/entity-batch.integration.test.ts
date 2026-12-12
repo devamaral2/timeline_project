@@ -1,19 +1,15 @@
 import { ulid } from "ulid";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { EntityBatchConflictError, TaskValidationError, type ArtifactLink, type Task } from "../../../domain";
-import type { EntityBatch } from "../../../domain/ports";
-import { jobContext, type CurrentJob } from "../../jobs/job-context";
-import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
-import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
-import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
-import { SqliteJobStore } from "../jobs/sqlite-job.store";
-import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-recurrence.repository";
-import { insertAgentTask } from "../requests/request-rows";
-import type { Tx } from "../shared/tx";
+import { EntityBatchConflictError, TaskValidationError, type ArtifactLink, type Task } from "@repo/domain";
+import type { EntityBatch } from "@repo/domain";
+import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
+import type { Tx } from "@repo/domain/persistence";
 import {
   OTHER_USER,
   USER,
-  agentTask,
   countRows,
   dailyRecurrence,
   foodArtifact,
@@ -21,9 +17,9 @@ import {
   selectRows,
   textArtifact,
   trackedTask,
-} from "../testing/fixtures";
+} from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { createSqliteTestContext, type SqliteTestContext } from "../testing/sqlite-test-context";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 
 const link = (artifactId: string, relation: ArtifactLink["relation"] = "uses"): ArtifactLink => ({
   artifactId,
@@ -294,16 +290,6 @@ describe("SqliteEntityBatchWriter", () => {
       expect((await tasks.findById(existing.id))?.subtaskIds).toEqual([fresh.id]);
     });
 
-    test("uma ponta pode ser tarefa de agente", async () => {
-      const request = await saved(agentTask(USER, "Montar o cardapio", { kind: "build_request" }));
-      const person = await saved(trackedTask(USER, "Fazer as compras"));
-
-      await writer.commit(batchOf({ subtasks: subtasks([request.id, person.id]) }));
-
-      expect(await tasks.findById(request.id)).toMatchObject({ subtaskIds: [person.id], revision: 1 });
-      expect((await tasks.findById(person.id))?.parentId).toBe(request.id);
-    });
-
     test("a hierarquia nao revisa a tarefa editada no mesmo lote alem da propria edicao", async () => {
       const a = await saved(trackedTask(USER, "A"));
       const b = await saved(trackedTask(USER, "B"));
@@ -403,7 +389,7 @@ describe("SqliteEntityBatchWriter", () => {
   describe("afterWrite", () => {
     test("roda na mesma transacao: enxerga o que o lote gravou e o que ele grava entra junto", async () => {
       const created = trackedTask(USER, "Criado pelo passo");
-      const stepId = ulid();
+      const tagId = ulid();
       let seenInsideTransaction = 0;
       let seenOutsideTransaction = -1;
 
@@ -414,19 +400,14 @@ describe("SqliteEntityBatchWriter", () => {
             const tx = transaction as Tx;
             seenInsideTransaction = (await tx.execute(sql`SELECT 1 FROM tasks WHERE id = ${created.id}`)).rows.length;
             seenOutsideTransaction = await countRows(ctx.db, "tasks");
-            await insertAgentTask(tx, { id: stepId, userId: USER, kind: "step", status: "completed", name: "Passo", data: {} });
-            await tx.execute(
-              sql`INSERT INTO task_task_relation (from_task_id, to_task_id, relation) VALUES (${stepId}, ${created.id}, 'generates')`,
-            );
+            await tx.execute(sql`INSERT INTO tags (id, user_id, name) VALUES (${tagId}, ${USER}, 'gravada-depois')`);
           },
         }),
       );
 
       expect(seenInsideTransaction).toBe(1);
       expect(seenOutsideTransaction).toBe(0);
-      expect(await selectRows(ctx.db, "SELECT from_task_id, to_task_id, relation FROM task_task_relation")).toEqual([
-        { from_task_id: stepId, to_task_id: created.id, relation: "generates" },
-      ]);
+      expect(await selectRows(ctx.db, "SELECT name FROM tags")).toEqual([{ name: "gravada-depois" }]);
     });
 
     test("se ele falha, nada do lote fica", async () => {
@@ -563,65 +544,6 @@ describe("SqliteEntityBatchWriter", () => {
       expect(await recurrences.findById(recurrence.id)).toBeNull();
       expect(await occurrenceIds()).toEqual([occurrences[0].id]);
       expect((await tasks.findById(occurrences[0].id))?.occurrence).toBeUndefined();
-    });
-  });
-
-  describe("dentro de um job", () => {
-    async function runningJob(): Promise<{ store: SqliteJobStore; current: CurrentJob }> {
-      const store = new SqliteJobStore(ctx.database, 3000, 3);
-      await store.enqueue({ kind: "agent-batch", userId: USER, actorId: USER, payload: {} });
-      const [job] = await store.claim(["agent-batch"], 1);
-      return { store, current: { id: job.id, token: job.leaseToken as string } };
-    }
-
-    test("o lote encerra o job na mesma transacao", async () => {
-      const { store, current } = await runningJob();
-      const created = trackedTask(USER, "Criado pelo job");
-
-      await jobContext.run(current, () => writer.commit(batchOf({ tasks: [{ op: "create", entity: created }] })));
-
-      expect(await store.get(current.id)).toMatchObject({ status: "succeeded", error: null });
-      expect(current.completed).toBe(true);
-      expect(await tasks.findById(created.id)).not.toBeNull();
-    });
-
-    test("com o lease vencido ou o job cancelado, o lote volta inteiro", async () => {
-      const losses = [
-        "UPDATE jobs SET lease_until = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 second')",
-        "UPDATE jobs SET lease_token = 'outro-worker'",
-        "UPDATE jobs SET status = 'cancelled'",
-      ];
-      for (const loss of losses) {
-        await ctx.reset();
-        const { current } = await runningJob();
-        const origin = await saved(trackedTask(USER, "Origem"));
-        const note = textArtifact(USER, "nasceria com o lote");
-        await exec(loss);
-
-        await expect(
-          jobContext.run(current, () =>
-            writer.commit(
-              batchOf({
-                artifacts: [{ op: "create", entity: note }],
-                tasks: [{ op: "update", entity: origin.revise({ name: "Nao deveria mudar" }), expectedRevision: 1 }],
-              }),
-            ),
-          ),
-          loss,
-        ).rejects.toThrow(/Job lease lost or cancelled/);
-
-        expect(current.completed, loss).toBeUndefined();
-        expect(await artifacts.findById(note.id), loss).toBeNull();
-        expect(await tasks.findById(origin.id), loss).toMatchObject({ name: "Origem", revision: 1 });
-      }
-    });
-
-    test("fora de um job, o lote nao toca na fila", async () => {
-      const { store, current } = await runningJob();
-
-      await writer.commit(batchOf({ tasks: [{ op: "create", entity: trackedTask(USER, "Sem job") }] }));
-
-      expect(await store.get(current.id)).toMatchObject({ status: "running" });
     });
   });
 });

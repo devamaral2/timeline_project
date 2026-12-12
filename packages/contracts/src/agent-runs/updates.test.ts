@@ -1,0 +1,100 @@
+import { expect, test } from "vitest";
+import { agentRunUpdateSchema } from "../schemas";
+import {
+  AGENT_RUN_UPDATE_TYPES,
+  agentRunUpdateDataSchemas,
+  parseAgentRunUpdateData,
+  typedAgentRunUpdateSchema,
+  type AgentRunUpdateData,
+  type AgentRunUpdateType,
+} from "./updates";
+
+/** Cada exemplo e o dado como o runtime o grava (ou o cliente o recebe): copiado de onde a atualizacao nasce. */
+const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
+  // agents-store.ts `enqueueRun`
+  "run.queued": { kind: "chat-turn" },
+  // run-agent.ts `replayUnanswered`
+  "run.resumed": { unansweredToolCalls: ["call-1", "call-2"] },
+  // jobs-repository.ts `settleRun`
+  "run.retry": { attempt: 1, error: "model overloaded" },
+  "run.finished": { status: "failed", error: "The run reached the limit of 25 turns" },
+  // jobs-repository.ts `recover`
+  "job.lease_expired": { attempt: 2 },
+  // agents-store.runtime-client.ts `toUpdate`
+  message: { role: "assistant", text: "Criei a tarefa.", toolCalls: [{ id: "call-1", name: "create_task" }] },
+  // run-agent.ts `sync`
+  "message.discarded": { stopReason: "error", error: "rate limited" },
+  // run-agent.ts `emit`
+  text: { delta: "Cri" },
+  "tool.started": { toolCallId: "call-1", name: "create_task", args: { name: "Pagar luz" } },
+  "tool.finished": { toolCallId: "call-1", name: "create_task", isError: false, replayed: true },
+  // D5: o que a roteadora, os passos, as entidades e o modelo registram
+  "routing.decision": {
+    destination: "write",
+    confidence: 0.93,
+    answers: { query: { choice: "no", confidence: 0.9, probability: 0.04 }, write: { choice: "yes", confidence: 0.93, probability: 0.97 } },
+    latencyMs: 412,
+    model: "jev-1",
+    source: "jev",
+  },
+  "step.started": { id: "s1", agent: "query", label: "Consultando a agenda", status: "running" },
+  "step.finished": {
+    id: "s1",
+    agent: "query",
+    label: "Consultando a agenda",
+    status: "completed",
+    result: { columns: ["name"], rows: [["Pagar luz"]], truncated: false },
+  },
+  "entity.touched": {
+    kind: "artifact",
+    id: "a1",
+    artifactType: "food",
+    operation: "create",
+    linkedTo: [{ kind: "task", id: "t1" }],
+  },
+  usage: { provider: "openrouter", model: "google/gemini-4-neon", inputTokens: 1200, outputTokens: 80, costUsd: 0.0021 },
+  progress: { text: "Lendo as notas" },
+  title: { text: "Plano da semana" },
+  "answered.by": { provider: "anthropic", model: "claude-opus-5-5", effort: "high" },
+  "voice.parsed": { command: { action: "create_task", name: "Pagar luz" }, latencyMs: 380, model: "voice-1" },
+};
+
+test("every update of the vocabulary round-trips through its schema, and the list covers them all", () => {
+  expect(Object.keys(examples).sort()).toEqual([...AGENT_RUN_UPDATE_TYPES].sort());
+  for (const type of AGENT_RUN_UPDATE_TYPES) {
+    const data = examples[type];
+    expect(parseAgentRunUpdateData(type, data), type).toEqual({ success: true, data });
+    // O mesmo caminho do fio: o JSON que o cliente recebe.
+    const wire = JSON.parse(JSON.stringify({ seq: 7, type, at: "2026-12-12T12:00:00.000Z", data }));
+    expect(agentRunUpdateSchema.parse(wire)).toEqual(wire);
+    expect(typedAgentRunUpdateSchema.parse(wire)).toEqual(wire);
+  }
+});
+
+test("a known type with a wrong shape is refused, and an unknown type is not this vocabulary's business", () => {
+  expect(parseAgentRunUpdateData("routing.decision", { destination: "hermes", confidence: 1, answers: {}, latencyMs: 0, model: null, source: "jev" })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("usage", { provider: "openrouter", model: "m", inputTokens: -1, outputTokens: 0, costUsd: 0 })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("title", { text: "" })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("text", { delta: "x", extra: 1 })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("run.finished", { status: "queued" })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("not.a.type", {})).toBeUndefined();
+  expect(typedAgentRunUpdateSchema.safeParse({ seq: 1, type: "not.a.type", at: "x", data: {} }).success).toBe(false);
+});
+
+test("the routing decision keeps the answers of the three destinations and the forced path has no model", () => {
+  const forced = { destination: "agent", confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" };
+  expect(parseAgentRunUpdateData("routing.decision", forced)).toEqual({ success: true, data: forced });
+  const down = { destination: "agent", confidence: 0, answers: {}, latencyMs: 30000, model: null, source: "fallback", reason: "jev unavailable" };
+  expect(parseAgentRunUpdateData("routing.decision", down)).toEqual({ success: true, data: down });
+});
+
+test("a step takes the request statuses only, and an entity may come without its name", () => {
+  expect(parseAgentRunUpdateData("step.finished", { id: "s", agent: "entity", label: "x", status: "preparing" })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("step.finished", { id: "s", agent: "entity", label: "x", status: "failed", errorCode: "invalid_input" })?.success).toBe(true);
+  expect(parseAgentRunUpdateData("entity.touched", { kind: "task", id: "t1", name: "Pagar luz", operation: "update", linkedTo: [] })?.success).toBe(true);
+  expect(parseAgentRunUpdateData("entity.touched", { kind: "task", id: "t1", operation: "purge", linkedTo: [] })?.success).toBe(false);
+});
+
+test("the registry has one schema per type of the list", () => {
+  expect(Object.keys(agentRunUpdateDataSchemas).sort()).toEqual([...AGENT_RUN_UPDATE_TYPES].sort());
+});

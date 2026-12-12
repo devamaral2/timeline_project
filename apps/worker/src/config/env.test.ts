@@ -1,0 +1,64 @@
+import { resolve } from "node:path";
+import { describe, expect, test } from "vitest";
+import { getWorkerEnv } from "./env";
+
+const root = resolve(__dirname, "../../../..");
+
+describe("o ambiente do worker", () => {
+  test("sem nada, usa os bancos da worktree e os intervalos de sempre", () => {
+    expect(getWorkerEnv({})).toEqual({
+      appDatabasePath: resolve(root, ".data/api.sqlite"),
+      agentsDatabasePath: resolve(root, ".data/agents.sqlite"),
+      agentsPollMs: 500,
+      agentsConcurrency: 4,
+      agentsLeaseMs: 60_000,
+      agentsCancelPollMs: 2000,
+      deploySweepMs: 60_000,
+      scheduledSweepMs: 30_000,
+    });
+  });
+
+  test("le os caminhos dos dois bancos e os numeros do ambiente", () => {
+    expect(
+      getWorkerEnv({
+        API_DATABASE_PATH: "/data/api.sqlite",
+        AGENTS_DATABASE_PATH: "/data/agents.sqlite",
+        WORKER_AGENTS_POLL_MS: "50",
+        WORKER_AGENTS_CONCURRENCY: "2",
+        WORKER_AGENTS_LEASE_MS: "9000",
+        WORKER_AGENTS_CANCEL_POLL_MS: "300",
+        WORKER_DEPLOY_SWEEP_MS: "250",
+        WORKER_SCHEDULED_SWEEP_MS: "5000",
+      }),
+    ).toEqual({
+      appDatabasePath: "/data/api.sqlite",
+      agentsDatabasePath: "/data/agents.sqlite",
+      agentsPollMs: 50,
+      agentsConcurrency: 2,
+      agentsLeaseMs: 9000,
+      agentsCancelPollMs: 300,
+      deploySweepMs: 250,
+      scheduledSweepMs: 5000,
+    });
+  });
+
+  test("valor vazio vale como ausente", () => {
+    expect(getWorkerEnv({ WORKER_AGENTS_POLL_MS: "" }).agentsPollMs).toBe(500);
+  });
+
+  test.each([["WORKER_AGENTS_POLL_MS", "0"], ["WORKER_AGENTS_CONCURRENCY", "abc"], ["WORKER_AGENTS_LEASE_MS", "-5"], ["WORKER_AGENTS_CANCEL_POLL_MS", "0"], ["WORKER_DEPLOY_SWEEP_MS", "1.5"], ["WORKER_SCHEDULED_SWEEP_MS", "0"]])(
+    "recusa %s=%s em vez de seguir com um intervalo que nao vale",
+    (key, value) => {
+      expect(() => getWorkerEnv({ [key]: value })).toThrow(key);
+    },
+  );
+
+  test("o provedor e o modelo do agente vem do ambiente, e sem eles ficam ausentes", () => {
+    expect(getWorkerEnv({}).agentLlmProvider).toBeUndefined();
+    expect(getWorkerEnv({ AGENT_LLM_PROVIDER: " ", AGENT_LLM_MODEL: "" }).agentLlmModel).toBeUndefined();
+    expect(getWorkerEnv({ AGENT_LLM_PROVIDER: "openrouter", AGENT_LLM_MODEL: "anthropic/claude" })).toMatchObject({
+      agentLlmProvider: "openrouter",
+      agentLlmModel: "anthropic/claude",
+    });
+  });
+});

@@ -10,7 +10,8 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | --- | --- | --- |
 | `apps/web` | Frontend web (porta 3000). Repassa `/api/*` para a API por `rewrites`. | Next.js 16, React |
 | `apps/mobile` | App Android nativo (`app.braid.mobile`, minSdk 26, targetSdk 37). | Kotlin, Jetpack Compose, Gradle |
-| `apps/api` | Backend com casos de uso, regras de negócio, roteamento de pedidos e worker de jobs de IA (porta 3001, só loopback por padrão). | Fastify, SQLite (`node:sqlite`) |
+| `apps/api` | Backend HTTP sobre `packages/domain`: casos de uso, regras de negócio e a criação, leitura e cancelamento das execuções de agente. Não roda IA (porta 3001, só loopback por padrão). | Fastify, SQLite (`node:sqlite`) |
+| `apps/worker` | Segundo processo do contêiner da API: executa as execuções de agente (`agents`) e os jobs sem IA (`domain`), uma pasta por funcionalidade. | Node, pi-ai, SQLite |
 | `apps/auth` | Identidade: convite, login, sessão e permissões, e proxy de autenticação na frente da API (porta 3002). | Fastify, SQLite |
 | `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
 | `apps/desktop` | App desktop do Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
@@ -19,6 +20,12 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `packages/contracts` | Contratos de dados compartilhados (`@repo/contracts`). | Zod |
 | `packages/timeline` | Datas, janelas, agrupamento e regras de agendamento (`@repo/timeline`). | TypeScript |
 | `packages/theme` | Tokens de cor do design system (`@repo/theme`). | TypeScript |
+| `packages/domain` | Entidades, regras, migrations e persistência SQLite do `app.db` (projetos, tarefas de pessoas, artefatos). | TypeScript, SQLite |
+| `packages/agents` | O runtime de agentes e o `agents.db` (execuções, atualizações, jobs, conversas, agendamentos). | TypeScript, pi-ai, SQLite |
+| `packages/routing` | O roteamento JEV (sim ou não por destino), puro, com portas injetadas. | TypeScript |
+| `packages/voice` | Da frase falada ao comando, puro. | TypeScript |
+| `packages/agent-files` | A pasta de skills e agentes em markdown (`AGENT_FILES_DIR`), com backup antes de escrever. | TypeScript |
+| `packages/claude-code` | O Claude Code da assinatura, usado pela API (opções) e pelo worker (turno `claude_code`). | TypeScript |
 | `packages/sqlite` | Cliente SQLite dividido entre API e auth: template `sql`, codecs, escritor único e migrador (`@repo/sqlite`). | TypeScript |
 
 Os pacotes compilam antes dos apps (`dependsOn: ["^build"]`). O Android é compilado pelo Gradle e o desktop pelo CMake, fora do build TypeScript.
@@ -52,16 +59,16 @@ Quem registra o artefato é uma tarefa, pela relação `creates`, `updates`, `us
 ### Regras de escrita
 
 - Pelo MCP não há exclusão: encerrar uma tarefa é mudar o status (por exemplo, para `done` ou `cancel`).
-- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há duas exceções. A situação da tarefa (`PUT /api/tasks/:taskId/situation`) recusa `expectedRevision` com HTTP 400 e grava sem conferir a revisão. E um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa. Para conferir a revisão do artefato, edite-o direto em `PATCH /api/artifacts/:artifactId`.
-- Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma tarefa `build_request` que calcula os nutrientes dentro do app. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
+- Editar uma tarefa ou um artefato exige a `revision` lida antes (`expectedRevision`), e a edição é recusada se a entidade mudou desde a leitura. Há uma exceção. Um artefato editado pelo campo `artifacts` do `PATCH /api/tasks/:taskId` é gravado sobre a versão atual dele: o `expectedRevision` dessa chamada confere só a tarefa. Para conferir a revisão do artefato, edite-o direto em `PATCH /api/artifacts/:artifactId`.
+- Uma refeição (`meal`) gera um artefato `food` com o nome da faixa do dia, os totais zerados e uma execução `food-generation` que calcula os nutrientes no worker. Para achar o que foi comido, leia a descrição do artefato ou a tarefa ligada, não o título.
 
 ## Roteamento de pedidos
 
-Antes de qualquer escrita, o JEV decide para qual agente segue cada pedido feito pelo chat, com perguntas de sim ou não numa só chamada (ADR 0020). As execuções de tarefas agendadas também passam por ele, mas sem a pergunta `schedule`. A configuração fica em `apps/api/src/api-core/requests/jev/dispatch.json`.
+Antes de qualquer escrita, o JEV decide para qual agente segue cada pedido feito pelo chat, com perguntas de sim ou não numa só chamada (ADR 0020). As execuções de tarefas agendadas também passam por ele, mas sem a pergunta `schedule`. O roteamento vive em `packages/routing` e é chamado pelo worker (ADR 0041).
 
 - **Endpoint:** `https://api.typesafe.ai/v1/systemone`, modelo `jev-latest`, tempo limite de 8 s.
 - **Certeza mínima:** 0,7 num `yes`. Como a confiança de uma pergunta de sim ou não é `2p - 1`, isso pede probabilidade acima de 0,85.
-- **Regra:** um único `yes` certo, entre todas as perguntas feitas (as de conversa incluídas), escolhe o destino. Todas `no`, um `yes` incerto, dois ou mais `yes` ou o JEV fora do ar mandam o pedido ao Hermes.
+- **Regra:** um único `yes` certo, entre todas as perguntas feitas (as de conversa incluídas), escolhe o destino. Todas `no`, um `yes` incerto, dois ou mais `yes` ou o JEV fora do ar mandam o pedido ao agente geral.
 - **Perguntas de conversa:** `conversation_project` e `conversation_review` só são feitas numa conversa de chat.
 
 | Pergunta | Destino |
@@ -71,13 +78,13 @@ Antes de qualquer escrita, o JEV decide para qual agente segue cada pedido feito
 | `config` | Modo modelo: configuração do app, do modelo e do provedor |
 | `schedule` | Agente que cria a tarefa agendada |
 | `conversation_project`, `conversation_review` | Ações sobre a própria conversa de chat, na API, sem modelo |
-| nenhuma | Hermes, o agente que executa tarefas de agente |
+| nenhuma | Agente geral: o agente que executa pedidos abertos, com as ferramentas do app |
 
-O texto de cada agente, as skills e os parâmetros editáveis (passos, custo, timeouts e o limiar do roteador) vivem no banco, com versões e reversão, e só o dono edita (ADR 0001 a 0004). Hermes é o nome técnico do agente que roda por baixo; na tela ele também se chama Candeia.
+O texto de cada agente e as skills vivem em markdown na pasta `AGENT_FILES_DIR`, com backup antes de cada escrita; só o dono edita, por uma execução `agent-file-edit` (ADR 0005 e ADR 0040). Na tela o agente se chama Candeia.
 
 ## Desenvolvimento local
 
-O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso a um Environment do 1Password. O Docker só é necessário para o Hermes e serviços auxiliares, porque API e auth usam arquivos SQLite.
+O ambiente local precisa de Node 24 ou superior, pnpm 11 (o repositório declara `pnpm@11.24.0`) e acesso a um Environment do 1Password. O Docker é opcional, porque API, worker e auth usam arquivos SQLite.
 
 1. Ative o pnpm e instale as dependências:
 
@@ -168,6 +175,6 @@ O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Action
 | `CONTEXT.md` | O vocabulário do domínio: tarefa, artefato, agenda, executor, agentes |
 | `docs/adr/` | As decisões de arquitetura, numeradas |
 | `docs/prd/` e `docs/tdd/` | Requisitos de produto e desenhos técnicos |
-| `docs/runbook/` | Procedimentos: 1Password, Android local, deploy no k3s, Hermes, pipeline local |
+| `docs/runbook/` | Procedimentos: 1Password, Android local, deploy no k3s, execuções de agente, worker, pipeline local |
 | `docs/mobile-release.md` | Assinatura, versão e publicação do APK |
 | `apps/desktop/README.md`, `apps/extension/README.md`, `apps/transcriber/README.md` | Build e uso de cada um desses apps |

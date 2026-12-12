@@ -13,6 +13,7 @@ export function DeployInfoSection({ run }: { run: DeployRunSnapshot }) {
     <DetailSection title="Informações" labelId="deploy-info">
       <DetailFacts label="Informações">
         <DetailFact label="Commit"><span className={styles.mono}>{facts.commit}</span></DetailFact>
+        {facts.message ? <DetailFact label="Mensagem">{facts.message}</DetailFact> : null}
         <DetailFact label="Disparo">{facts.trigger}</DetailFact>
         <DetailFact label="Destino"><span className={styles.mono}>{facts.destination}</span></DetailFact>
         <DetailFact label="Testes do mobile">{facts.mobileTests}</DetailFact>

@@ -7,10 +7,7 @@
 .tone { color: var(--muted-foreground); }
 .tone[data-status="queued"],
 .tone[data-status="preparing"],
-.tone[data-status="awaiting_transcription"],
-.tone[data-status="cancelled"],
-.tone[data-status="rolled_back"] { color: var(--muted-foreground); }
-.tone[data-status="starting"],
+.tone[data-status="cancelled"] { color: var(--muted-foreground); }
 .tone[data-status="running"] { color: var(--brand-accent); }
 .tone[data-status="waiting"],
 .tone[data-status="interrupted"] { color: var(--warning); }
@@ -36,15 +33,6 @@
 .icon [data-part="solid"] { fill: currentColor; }
 .icon [data-part="tick"] { stroke: var(--background); }
 
-/* starting: o contorno a 40% e o arco girando. */
-.icon [data-part="dim"] { opacity: 0.4; }
-.icon [data-part="spin"] {
-  stroke-dasharray: 19 7.7;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: agentIconSpin 0.9s linear infinite;
-}
-
 /* preparing: o contorno tracejado, sem nada dentro. */
 .icon [data-part="dashed"] {
   stroke-linecap: butt;
@@ -55,10 +43,8 @@
 /* running: o quadrado de dentro pulsa. */
 .icon [data-part="pulse"] { animation: agentIconPulse 1.4s ease-in-out infinite; }
 
-@keyframes agentIconSpin { to { transform: rotate(360deg); } }
 @keyframes agentIconPulse { 50% { opacity: 0.35; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon [data-part="spin"],
   .icon [data-part="pulse"] { animation: none; }
 }

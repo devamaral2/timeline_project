@@ -58,81 +58,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "task-3",
-      "actor": "agent",
-      "kind": "search_request",
-      "status": "running",
-      "priority": "medium",
-      "name": "Buscar passagens",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-4",
-      "actor": "agent",
-      "kind": "build_request",
-      "status": "queued",
-      "priority": "medium",
-      "name": "Montar relatório",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:57:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-5",
-      "actor": "agent",
-      "kind": "inquiry_request",
-      "status": "waiting",
-      "priority": "medium",
-      "name": "Qual hotel prefere?",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T13:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
       "id": "task-6",
       "actor": "human",
       "kind": "common",
@@ -208,81 +133,6 @@
       "tags": [
         "áurea"
       ],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-9",
-      "actor": "agent",
-      "kind": "review_request",
-      "status": "completed",
-      "priority": "medium",
-      "name": "Resumo pronto",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-12T15:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-10",
-      "actor": "agent",
-      "kind": "cron",
-      "status": "failed",
-      "priority": "medium",
-      "name": "Backup falhou",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T02:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-11",
-      "actor": "agent",
-      "kind": "request",
-      "status": "cancelled",
-      "priority": "medium",
-      "name": "Pedido cancelado",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T10:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
       "artifactTypes": [],
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
@@ -645,15 +495,9 @@
   "rowIds": [
     "task-1",
     "task-2",
-    "task-3",
-    "task-4",
-    "task-5",
     "task-6",
     "task-7",
     "task-8",
-    "task-9",
-    "task-10",
-    "task-11",
     "task-12",
     "task-13",
     "series-a-2",
@@ -673,21 +517,6 @@
       "when": "Hoje, 10:00"
     },
     {
-      "id": "task-3",
-      "showsRule": false,
-      "when": "há 12 min"
-    },
-    {
-      "id": "task-4",
-      "showsRule": false,
-      "when": "na fila · há 3 min"
-    },
-    {
-      "id": "task-5",
-      "showsRule": false,
-      "when": "aguarda sua resposta"
-    },
-    {
       "id": "task-6",
       "showsRule": false,
       "when": "Sem data"
@@ -701,21 +530,6 @@
       "id": "task-8",
       "showsRule": false,
       "when": "Hoje, 12:00"
-    },
-    {
-      "id": "task-9",
-      "showsRule": false,
-      "when": "há 2 dias"
-    },
-    {
-      "id": "task-10",
-      "showsRule": false,
-      "when": "há 13 h"
-    },
-    {
-      "id": "task-11",
-      "showsRule": false,
-      "when": "há 5 h"
     },
     {
       "id": "task-12",

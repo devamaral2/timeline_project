@@ -41,6 +41,8 @@ import app.braid.mobile.domain.chat.ChatCommand
 import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.ui.agenda.AgendaScreen
+import app.braid.mobile.ui.agentruns.AgentRunPage
+import app.braid.mobile.ui.agentruns.AgentRunsPage
 import app.braid.mobile.ui.auth.LoginScreen
 import app.braid.mobile.ui.chat.ChatCommandHandlers
 import app.braid.mobile.ui.chat.ChatEntityLinks
@@ -59,6 +61,8 @@ import app.braid.mobile.ui.documents.DocumentsScreen
 import app.braid.mobile.ui.notifications.NotificationsScreen
 import app.braid.mobile.ui.project.ProjectDetailPage
 import app.braid.mobile.ui.reminders.ReminderPrompts
+import app.braid.mobile.ui.scheduled.ScheduledTaskPage
+import app.braid.mobile.ui.scheduled.ScheduledTasksPage
 import app.braid.mobile.ui.search.SearchResult
 import app.braid.mobile.ui.search.SearchScreen
 import app.braid.mobile.ui.search.SearchViewModel
@@ -77,6 +81,7 @@ import app.braid.mobile.ui.shell.SectionMenuViewModel
 import app.braid.mobile.ui.shell.SectionMenus
 import app.braid.mobile.ui.shell.executionDrawerShown
 import app.braid.mobile.ui.shell.isSearchMode
+import app.braid.mobile.ui.taskdetail.ChatTaskPage
 import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
@@ -218,12 +223,25 @@ fun AppNavHost(
     val links =
         remember(navController) {
             ChatEntityLinks(
-                // "Ver tarefa" do chat aberto pelo detalhe volta a ele: com o detalhe dessa tarefa já à vista, só o chat se fecha.
+                // Os registros que a resposta tocou abrem o detalhe da tarefa; com o dessa tarefa já à vista, só o chat se fecha.
                 openTask = { id ->
                     val current = navController.currentBackStackEntry
                     val showing =
                         current?.destination?.hasRoute(TaskDetailRoute::class) == true && current.toRoute<TaskDetailRoute>().taskId == id
                     if (!showing) navController.navigate(TaskDetailRoute(id))
+                },
+                // "Ver conversa" do chat aberto pelo resumo volta a ele: com o resumo dessa conversa já à vista (pela rota própria ou
+                // pelo endereço da tarefa, que a conversa antiga também tem), só o chat se fecha.
+                openConversation = { id ->
+                    val current = navController.currentBackStackEntry
+                    val destination = current?.destination
+                    val showing =
+                        (
+                            destination?.hasRoute(ConversationRoute::class) == true &&
+                                current.toRoute<ConversationRoute>().conversationId == id
+                        ) ||
+                            (destination?.hasRoute(TaskDetailRoute::class) == true && current.toRoute<TaskDetailRoute>().taskId == id)
+                    if (!showing) navController.navigate(ConversationRoute(id))
                 },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
             )
@@ -323,23 +341,97 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
-                        onEditScheduled = { navController.navigate(ScheduledTaskEditRoute(it)) },
-                        // Excluída, as execuções vão junto: voltar poderia cair numa delas.
-                        onScheduledDeleted = { navController.openTab(MainTab.Tasks) },
-                        // A prévia da conversa abre o chat com ela carregada, como o web; "Ver tarefa" volta a este detalhe.
-                        onOpenChat = { conversationId, hermes ->
+                        // A prévia da conversa abre o chat com ela carregada, como o web; "Ver conversa" volta a este resumo.
+                        onOpenChat = { conversationId ->
                             menuOpen = false
-                            chat.openConversation(conversationId, hermes)
+                            chat.openConversation(conversationId)
                             chat.open()
                         },
                     )
                 }
-                composable<TaskEditRoute> { TaskEditPage(onLeave = { navController.popBackStack() }) }
+                composable<ConversationRoute> {
+                    ChatTaskPage(
+                        onBack = { navController.popBackStack() },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
+                        onOpenChat = { conversationId ->
+                            menuOpen = false
+                            chat.openConversation(conversationId)
+                            chat.open()
+                        },
+                    )
+                }
+                composable<TaskEditRoute> {
+                    TaskEditPage(
+                        onLeave = { navController.popBackStack() },
+                        // A tarefa agendada criada pelo formulário de tarefa abre o detalhe dela no lugar do formulário.
+                        onScheduledCreated = { id ->
+                            navController.navigate(ScheduledTaskRoute(id)) {
+                                popUpTo<TaskEditRoute> {
+                                    inclusive =
+                                        true
+                                }
+                            }
+                        },
+                    )
+                }
                 composable<ScheduledTaskEditRoute> { ScheduledTaskFormPage(onLeave = { navController.popBackStack() }) }
+                composable<ScheduledTaskNewRoute> {
+                    ScheduledTaskFormPage(
+                        onLeave = { navController.popBackStack() },
+                        // Criada, a tela abre o detalhe dela no lugar do formulário.
+                        onCreated = { id ->
+                            navController.navigate(ScheduledTaskRoute(id)) {
+                                popUpTo<ScheduledTaskNewRoute> {
+                                    inclusive =
+                                        true
+                                }
+                            }
+                        },
+                    )
+                }
+                composable<ScheduledTasksRoute> {
+                    ScheduledTasksPage(
+                        onBack = { navController.popBackStack() },
+                        onOpen = { navController.navigate(ScheduledTaskRoute(it)) },
+                        onNew = { navController.navigate(ScheduledTaskNewRoute) },
+                    )
+                }
+                composable<ScheduledTaskRoute> {
+                    ScheduledTaskPage(
+                        onBack = { navController.popBackStack() },
+                        onOpenRun = { navController.navigate(AgentRunRoute(it)) },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
+                        onEdit = { navController.navigate(ScheduledTaskEditRoute(it)) },
+                        // Excluída, as execuções vão junto: voltar poderia cair numa delas.
+                        onDeleted = {
+                            if (!navController.popBackStack<ScheduledTasksRoute>(inclusive = false)) {
+                                navController.navigate(ScheduledTasksRoute) { popUpTo<ScheduledTaskRoute> { inclusive = true } }
+                            }
+                        },
+                    )
+                }
+                composable<AgentRunsRoute> {
+                    AgentRunsPage(
+                        onBack = { navController.popBackStack() },
+                        onOpen = { navController.navigate(AgentRunRoute(it)) },
+                        onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
+                    )
+                }
+                composable<AgentRunRoute> {
+                    AgentRunPage(
+                        onBack = { navController.popBackStack() },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
+                        onOpenConversation = { navController.navigate(ConversationRoute(it)) },
+                        onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
+                    )
+                }
                 composable<TasksRoute> {
                     TasksScreen(
                         onNewTask = { navController.navigate(TaskEditRoute()) },
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                        // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
+                        onOpenCard = { navController.navigate(taskCardRoute(it)) },
+                        onOpenRuns = { navController.navigate(AgentRunsRoute) },
                     )
                 }
                 composable<DocumentsRoute> { DocumentsScreen(onOpenDocument = { navController.navigate(DocumentDetailRoute(it)) }) }
@@ -429,8 +521,8 @@ fun AppNavHost(
                     current = barTab,
                     menuOpen = menuOpen,
                     searching = searching,
-                    // Busca, ficha ou executor escolhido (Você ou Agentes) acendem o ponto da aba.
-                    filtered = model?.filtered == true || mode != ViewMode.All,
+                    // Busca, ficha ou, nos artefatos, o executor escolhido (Você ou Agentes) acendem o ponto da aba.
+                    filtered = model?.filtered == true || (barTab == MainTab.Documents && mode != ViewMode.All),
                     onSelectTab = { tab ->
                         when {
                             // Com o chat aberto, o toque numa aba só o fecha (e navega, se for outra).
@@ -474,7 +566,7 @@ fun AppNavHost(
                 shown = executionDrawerShown(barTab, executionState.runs.isNotEmpty(), chatState.open, menuOpen),
                 reserve = executionReserve,
                 onSetMode = execution::setMode,
-                onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
+                onOpenRun = { navController.navigate(executionRunRoute(it)) },
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)

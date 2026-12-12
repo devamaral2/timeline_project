@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import { listRequestsRoute } from "./list-requests.route";
 
 const KEY = "gateway-key-with-at-least-32-characters";
@@ -11,7 +11,7 @@ const listed = [{ id: "r1", status: "completed" }];
 function setup() {
   const list = vi.fn(async () => listed);
   const app = createFastifyInstance();
-  registerApiRoutes(app, [listRequestsRoute({ list } as unknown as RequestOperations)], {
+  registerApiRoutes(app, [listRequestsRoute({ list } as unknown as AgentRequests)], {
     authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });

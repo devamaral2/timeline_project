@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Encerra a aplicacao de desenvolvimento (web, api, auth, mcp) desta worktree.
+# Encerra a aplicacao de desenvolvimento (web, api, auth, mcp e o worker) desta worktree.
 #
 # Uso: bash scripts/worktree/stop-dev.sh
 set -euo pipefail

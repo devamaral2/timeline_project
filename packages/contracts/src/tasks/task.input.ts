@@ -103,7 +103,7 @@ export interface CreateProjectInput {
   name: string;
 }
 
-/** `PUT /api/tasks/:taskId/situation`: aceita qualquer um dos tres valores a partir de qualquer um. Responde com o cartao. */
+/** O corpo de `PUT /api/agent-runs/:runId/situation`: aceita qualquer um dos tres valores a partir de qualquer um (a rota por tarefa saiu na 0020). */
 export interface SetTaskSituationInput {
   situation: TaskSituation;
 }

@@ -1,5 +1,11 @@
 import {
   agendaPageSchema,
+  agentRunDetailSchema,
+  agentRunSchema,
+  agentRunUpdateSchema,
+  agentRunUpdatesPageSchema,
+  cancelAgentRunResultSchema,
+  createAgentRunInputSchema,
   artifactSchema,
   createArtifactRequestSchema,
   createArtifactResponseSchema,
@@ -46,7 +52,7 @@ import {
   updateRecurrenceInputSchema,
 } from "@repo/contracts/schemas";
 import { z } from "zod";
-import { ACTORS, AGENDA_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "../domain";
+import { TASK_KINDS, ARTIFACT_TYPES, TASK_STATUSES, PRIORITIES } from "@repo/domain";
 import { editRequestBody } from "../features/request-agent-file-edit/request-agent-file-edit.route";
 import {
   conversationProjectResultSchema, setConversationProjectBody,
@@ -57,7 +63,6 @@ import {
 import { restoreBody } from "../features/restore-agent-file/restore-agent-file.route";
 import {
   startEditRequestBody,
-  startHermesRequestBody,
   startModelRequestBody,
   startRequestBody,
   startVoiceRequestBody,
@@ -128,7 +133,6 @@ export const documentedSchemas = {
   Request: requestSchema,
   StartRequestInput: startRequestBody,
   StartEditRequestInput: startEditRequestBody,
-  StartHermesRequestInput: startHermesRequestBody,
   StartModelRequestInput: startModelRequestBody,
   ModelOptions: modelOptionsSchema,
   ClaudeCommands: claudeCommandsSchema,
@@ -145,6 +149,12 @@ export const documentedSchemas = {
   }),
   AgentFileEditRequest: editRequestBody,
   RestoreAgentFileRequest: restoreBody,
+  AgentRun: agentRunSchema,
+  AgentRunDetail: agentRunDetailSchema,
+  CreateAgentRunInput: createAgentRunInputSchema,
+  AgentRunUpdatesPage: agentRunUpdatesPageSchema,
+  AgentRunUpdate: agentRunUpdateSchema,
+  CancelAgentRunResult: cancelAgentRunResultSchema,
   Error: z.object({ error: z.string() }),
 } as const;
 
@@ -166,7 +176,8 @@ export const documentedTags = [
     name: "Relato de deploy",
     description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
-  { name: "Configuração do agente", description: "Skills e agentes do Hermes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Configuração do agente", description: "Skills e agentes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Execuções de agente", description: "Abrir, acompanhar em tempo real (SSE com replay por cursor), detalhar e cancelar execuções do runtime de agentes (`agent_runs`)." },
 ] as const;
 
 type TagName = (typeof documentedTags)[number]["name"];
@@ -188,9 +199,16 @@ export interface OperationDoc {
   description?: string;
   query?: Record<string, QueryDoc>;
   body?: SchemaName;
-  success: { status: 200 | 201 | 202 | 204; description: string; schema?: SchemaName; list?: boolean };
+  success: {
+    status: 200 | 201 | 202 | 204;
+    description: string;
+    schema?: SchemaName;
+    list?: boolean;
+    /** Ausente, `application/json`. Num stream, `schema` descreve o `data` de cada frame. */
+    contentType?: "text/event-stream";
+  };
   /** Alem de 401 e 403, que toda rota pode responder. */
-  errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 502, string>>;
+  errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 502 | 503, string>>;
   /** Aceita o header `Idempotency-Key`. */
   idempotent?: boolean;
   /** Leitura condicional: aceita `If-None-Match` e responde 304. */
@@ -210,8 +228,8 @@ const invalid = "Entrada inválida; `error` diz o campo.";
 const stale = "`expectedRevision` não é mais a revisão atual: alguém editou antes.";
 const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda está em andamento.";
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
-const hermesOff = "O Hermes está desligado neste servidor (`AI_AUTOMATION`).";
 const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
+const agentRuntimeOff = "A API não abriu o `agents.db` (`AGENTS_DATABASE_PATH`); o runtime dos agentes não está disponível.";
 const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
 
 /** Uma entrada por rota, na forma `METODO /caminho` do documento OpenAPI. */
@@ -223,8 +241,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     query: {
       from: instant("Início da janela."),
       to: instant("Fim da janela."),
-      actor: { description: "De quem é a tarefa.", enum: ACTORS },
-      kind: { description: "Só tarefas deste tipo.", enum: [...AGENDA_KINDS] },
+      kind: { description: "Só tarefas deste tipo.", enum: [...TASK_KINDS] },
       tag,
       projectId: projectFilter,
       cursor: { description: "O `nextCursor` da página anterior." },
@@ -238,7 +255,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Lista as tarefas",
     description: "As tarefas acompanhadas por status, com ou sem data. `status` e `priority` aceitam vários valores separados por vírgula.",
     query: {
-      actor: { description: "De quem é a tarefa.", enum: ACTORS },
       status: { description: `Um ou mais status, separados por vírgula: ${TASK_STATUSES.join(", ")}.` },
       priority: { description: `Uma ou mais prioridades, separadas por vírgula: ${PRIORITIES.join(", ")}.` },
       tag,
@@ -274,7 +290,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o resumo do WhatsApp na Leitura diária do dia",
     description:
-      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o Hermes, pelo MCP, por iniciativa dele.",
+      "Recebe o resumo das conversas do WhatsApp, já em markdown no formato das fichas, e o guarda como artefato `whatsapp_summary` na tarefa \"Leitura diária\" de hoje, criando a tarefa a fazer, às 18h do dia, quando ela ainda não existe. Salvar de novo no mesmo dia atualiza o mesmo resumo. Quem chama é o agente, pelo MCP, por iniciativa dele.",
     body: "WhatsAppSummaryInput",
     success: { status: 200, description: "O resumo está na leitura do dia.", schema: "DailyReadingResult" },
     errors: { 400: invalid },
@@ -283,7 +299,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda a noite de sono lida do relógio",
     description:
-      "Recebe a noite que o Hermes leu do relógio: `date` (o dia em que a pessoa acordou, `AAAA-MM-DD`), `trackedSleepTime` (minutos), `score` (0 a 100) e, se vieram, os horários `bedtime` e `wakeTime` (`HH:MM` locais), os minutos de cada estágio, a frequência cardíaca de repouso e os despertares. Na primeira vez cria o artefato de Sono \"Noite de DD/MM\" e a tarefa de referência \"Dormir\" (de pessoa, tipo sono, sem status), que o cria, no projeto padrão; a tarefa vai de `bedtime` a `wakeTime` em `America/Sao_Paulo`, começando no dia anterior quando a pessoa deitou antes da meia-noite. Sem os dois horários, a tarefa termina em `wakeTime` (ou às 07:00 de `date`) e começa a duração do sono antes. Salvar de novo a mesma data substitui os dados da noite no mesmo artefato e reposiciona a mesma tarefa, sem criar outros, e mantém o nome que a pessoa deu ao artefato. Valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP, por iniciativa dele.",
+      "Recebe a noite que o agente leu do relógio: `date` (o dia em que a pessoa acordou, `AAAA-MM-DD`), `trackedSleepTime` (minutos), `score` (0 a 100) e, se vieram, os horários `bedtime` e `wakeTime` (`HH:MM` locais), os minutos de cada estágio, a frequência cardíaca de repouso e os despertares. Na primeira vez cria o artefato de Sono \"Noite de DD/MM\" e a tarefa de referência \"Dormir\" (de pessoa, tipo sono, sem status), que o cria, no projeto padrão; a tarefa vai de `bedtime` a `wakeTime` em `America/Sao_Paulo`, começando no dia anterior quando a pessoa deitou antes da meia-noite. Sem os dois horários, a tarefa termina em `wakeTime` (ou às 07:00 de `date`) e começa a duração do sono antes. Salvar de novo a mesma data substitui os dados da noite no mesmo artefato e reposiciona a mesma tarefa, sem criar outros, e mantém o nome que a pessoa deu ao artefato. Valores inválidos são recusados com 400. Quem chama é o agente, pelo MCP, por iniciativa dele.",
     body: "SleepNightInput",
     success: { status: 200, description: "A noite está guardada; a resposta diz os ids e o que nasceu agora.", schema: "SleepNightResult" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
@@ -293,7 +309,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Guarda o treino lido do relógio",
     description:
-      "Recebe uma sessão que o Hermes leu do relógio: `type` (`walking_running`, `treadmill` ou `free_training`), `startedAt` (ISO 8601 com fuso), `durationSeconds` e só o que o relógio informou. Na primeira vez cria o artefato do treino e a tarefa de referência (de pessoa, tipo treino, sem status), que o cria, no projeto Saúde (criado quando falta). Salvar de novo com o mesmo `startedAt`, mesmo corrigindo o `type`, substitui os dados no mesmo artefato e reposiciona a mesma tarefa, e mantém o nome que a pessoa deu ao artefato ou à tarefa. Campos que não são do tipo e valores inválidos são recusados com 400. Quem chama é o Hermes, pelo MCP.",
+      "Recebe uma sessão que o agente leu do relógio: `type` (`walking_running`, `treadmill` ou `free_training`), `startedAt` (ISO 8601 com fuso), `durationSeconds` e só o que o relógio informou. Na primeira vez cria o artefato do treino e a tarefa de referência (de pessoa, tipo treino, sem status), que o cria, no projeto Saúde (criado quando falta). Salvar de novo com o mesmo `startedAt`, mesmo corrigindo o `type`, substitui os dados no mesmo artefato e reposiciona a mesma tarefa, e mantém o nome que a pessoa deu ao artefato ou à tarefa. Campos que não são do tipo e valores inválidos são recusados com 400. Quem chama é o agente, pelo MCP.",
     body: "WorkoutSessionInput",
     success: { status: 200, description: "O treino está guardado; a resposta diz os ids e o que nasceu agora.", schema: "WorkoutSessionResult" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },
@@ -303,7 +319,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Pede a transcrição de um vídeo do YouTube",
     description:
-      "Recebe o endereço de um vídeo do YouTube (`watch?v=`, `youtu.be/`, `shorts/`, `embed/` ou `live/`) e, numa gravação só, cria a tarefa de agente `save_content_with_transcription` em `awaiting_transcription`, o documento \"Transcrição na fila\" na Leitura diária do dia e o job que o serviço local de transcrição reserva. A Leitura diária nasce a fazer, às 18h do dia, ou volta para a fazer. O mesmo vídeo no mesmo dia, com o pedido ainda esperando ou rodando, devolve o pedido que existe (`created: false`); com o pedido já concluído ou falho, nasce outro que atualiza o mesmo documento. Canal, playlist e busca são recusados.",
+      "Recebe o endereço de um vídeo do YouTube (`watch?v=`, `youtu.be/`, `shorts/`, `embed/` ou `live/`) e, abre a execução `transcription` no agents.db (o pedido; a API de pedidos a mostra como `save_content_with_transcription`), grava o documento \"Transcrição na fila\" na Leitura diária do dia e libera a execução para o serviço local de transcrição reservar. Nenhuma linha de execução de agente nasce em app.db. Sem o agents.db configurado, responde 503. A Leitura diária nasce a fazer, às 18h do dia, ou volta para a fazer. O mesmo vídeo no mesmo dia, com o pedido ainda esperando ou rodando, devolve o pedido que existe (`created: false`); com o pedido já concluído, falho ou cancelado, nasce outro que atualiza o mesmo documento. Canal, playlist e busca são recusados.",
     body: "TranscriptionRequestInput",
     success: { status: 200, description: "O pedido está na fila de transcrição.", schema: "TranscriptionRequestResult" },
     errors: { 400: invalid },
@@ -336,13 +352,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Relato de deploy",
     summary: "Relata o estado da execução de deploy",
     description:
-      "Recebe o instantâneo inteiro da execução do pipeline local (sessões e etapas com estado e tempos, status, conclusão, commit, mensagem, disparo, início e fim). A identidade da execução é a do pipeline (`runId`) e vale por dono. A primeira chamada cria a tarefa de agente `deploy` \"Deploy braid DD/MM/YYYY HH:MM:SS\" (início no fuso `America/Sao_Paulo`, nome fixo depois), no projeto padrão, fora da agenda e sem situação; as seguintes substituem o estado, então reenviar o mesmo instantâneo é seguro, até a execução terminar (`completed` ou `failed`): o instantâneo final aceito não é mais substituído (o atrasado, mesmo com o mesmo status, responde 200 sem mudar nada). O status da tarefa segue o do pipeline (`running`, `completed`, `failed`, `interrupted`) e uma execução que terminou não volta a rodar. Uma execução `running` sem nenhum relato (instantâneo, batimento ou pedaço de log) por 10 minutos é dada como `interrupted` pela API (as etapas que rodavam viram `stopped`): ela é final, e o relato tardio dela responde 410. Duas execuções do mesmo commit, com identidades diferentes, são duas tarefas. O corpo aceita até 64 KiB.",
+      "Recebe o instantâneo inteiro da execução do pipeline local (sessões e etapas com estado e tempos, status, conclusão, commit, mensagem, disparo, início e fim). A identidade da execução é a do pipeline (`runId`) e vale por dono. A primeira chamada cria a execução de agente `deploy` do `agents.db` (`external_key` = `runId`; título \"Deploy braid DD/MM/YYYY HH:MM:SS\", início no fuso `America/Sao_Paulo`, fixo depois, em `meta.title`), que não é tarefa: não aparece na agenda nem nas tarefas acompanhadas e não escreve no `app.db`; as seguintes substituem o estado, então reenviar o mesmo instantâneo é seguro, até a execução terminar (`completed` ou `failed`): o instantâneo final aceito não é mais substituído (o atrasado, mesmo com o mesmo status, responde 200 sem mudar nada). O status da execução segue o do pipeline (`running` fica `running`, `completed` vira `succeeded`, `failed` e `interrupted` viram `failed`; a fase guarda o status do pipeline, `interrupted` entre eles) e uma execução que terminou não volta a rodar. Uma execução `running` sem nenhum relato (instantâneo, batimento ou pedaço de log) por 10 minutos é dada como `interrupted` pela API (as etapas que rodavam viram `stopped`): ela é final, e o relato tardio dela responde 410. Duas execuções do mesmo commit, com identidades diferentes, são duas execuções. O corpo aceita até 64 KiB.",
     body: "DeployRunSnapshot",
-    success: { status: 200, description: "A tarefa de deploy da execução, e se esta chamada a criou.", schema: "DeployRunReportResult" },
+    success: { status: 200, description: "O id da execução de deploy (no campo `taskId`, que o pipeline registra), e se esta chamada a criou.", schema: "DeployRunReportResult" },
     errors: {
       400: invalid,
       409: "O instantâneo final (`completed` ou `failed`) declara mais log (`logBytes`) do que a API recebeu: o relator deve mandar o log que falta (pedaços em `.../steps/{stepId}/log`) e repetir o instantâneo.",
       410: "A execução foi interrompida (sem relato por 10 minutos) e é final: não reabre. O relator deve parar de relatar esta execução; o pipeline que voltar abre uma nova.",
+      503: agentRuntimeOff,
     },
   },
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log": {
@@ -352,24 +369,24 @@ export const documentedOperations: Record<string, OperationDoc> = {
       "O relator manda o log da etapa em pedaços, por deslocamento em BYTES DO ARQUIVO de log do pipeline (`offset` e `bytes`; o mesmo espaço do `logBytes` do instantâneo). O `text` é o que saiu do computador, já com os segredos trocados por `***`, e por isso o tamanho dele não é `bytes`. A API só anexa quando `offset` é o tamanho que ela já tem da etapa; um pedaço que já está lá (`offset` menor) é ignorado e responde o tamanho atual; um buraco (`offset` maior) responde 409 com o tamanho atual, para o relator reenviar dali. O texto vai até 64 KiB por pedaço e o corpo até 512 KiB. Guarda até 1 MiB de texto por etapa e 8 MiB por execução: passando, guarda o começo e o fim e marca o corte, e o tamanho segue contando o arquivo inteiro. A execução e a etapa precisam existir (o instantâneo vem antes): senão é 404. Com o log declarado pelo instantâneo final ainda incompleto, o instantâneo responde 409. Numa execução já interrompida nada é anexado: 410; também 410 quando a retenção já apagou o texto da execução (30 dias depois do fim), para que texto novo não fique guardado nem legível.",
     body: "DeployLogChunkInput",
     success: { status: 200, description: "O tamanho que a API tem da etapa, em bytes do arquivo.", schema: "DeployLogAppendResult" },
-    errors: { 400: invalid, 404: "A execução (deste dono) ou a etapa não existem.", 409: "Buraco: `offset` passou do tamanho guardado; o corpo traz `size`, o tamanho atual.", 410: "A execução foi interrompida (sem relato por 10 minutos) e é final, ou a retenção já removeu o texto do log dela: não reabre e não recebe mais texto. O relator deve parar de relatar esta execução; o pipeline que voltar abre uma nova." },
+    errors: { 400: invalid, 404: "A execução (deste dono) ou a etapa não existem.", 409: "Buraco: `offset` passou do tamanho guardado; o corpo traz `size`, o tamanho atual.", 410: "A execução foi interrompida (sem relato por 10 minutos) e é final, ou a retenção já removeu o texto do log dela: não reabre e não recebe mais texto. O relator deve parar de relatar esta execução; o pipeline que voltar abre uma nova.", 503: agentRuntimeOff },
   },
-  "GET /api/tasks/{taskId}/deploy/steps/{stepId}/log": {
-    tag: "Tarefas",
+  "GET /api/agent-runs/{runId}/deploy/steps/{stepId}/log": {
+    tag: "Execuções de agente",
     summary: "Lê o log de uma etapa do deploy",
     description:
-      "Os pedaços do log que começam em `offset` (bytes do arquivo; zero sem `offset`) ou depois, cada um com a hora em que chegou. `nextOffset` é de onde a próxima leitura continua; `cut` diz que o teto de tamanho já cortou parte do log (os pedaços deixam de ser contíguos: o `offset` salta); `running` diz que a etapa ainda roda; `removed` diz que a retenção apagou o texto (30 dias depois do fim da execução; a tarefa, as etapas e os tempos ficam). Só o dono lê: quem não é o dono recebe a mesma resposta da leitura de tarefa de outro usuário. Tarefa que não existe ou não é de deploy, e etapa que o instantâneo não tem, respondem 404. Não vale para o visitante com o link da agenda.",
+      "Os pedaços do log que começam em `offset` (bytes do arquivo; zero sem `offset`) ou depois, cada um com a hora em que chegou. `nextOffset` é de onde a próxima leitura continua; `cut` diz que o teto de tamanho já cortou parte do log (os pedaços deixam de ser contíguos: o `offset` salta); `running` diz que a etapa ainda roda; `removed` diz que a retenção apagou o texto (30 dias depois do fim da execução; a execução, as etapas e os tempos ficam). Só o dono lê: a execução de outro usuário responde como a que não existe. Execução que não existe ou não é de deploy, e etapa que o instantâneo não tem, respondem 404. Não vale para o visitante com o link da agenda.",
     query: { offset: { description: "De onde ler, em bytes do arquivo de log.", type: "integer", minimum: 0, default: 0 } },
     success: { status: 200, description: "O log novo da etapa.", schema: "DeployStepLogRead" },
-    errors: { 400: invalid, 404: "Tarefa não encontrada, que não é de deploy, ou sem essa etapa." },
+    errors: { 400: invalid, 404: "Execução não encontrada, que não é de deploy, ou sem essa etapa.", 503: agentRuntimeOff },
   },
-  "GET /api/tasks/{taskId}/deploy": {
-    tag: "Tarefas",
-    summary: "Lê o detalhe de deploy de uma tarefa",
+  "GET /api/agent-runs/{runId}/deploy": {
+    tag: "Execuções de agente",
+    summary: "Lê o detalhe de deploy de uma execução",
     description:
-      "O último instantâneo que o pipeline relatou da execução (sessões e etapas com estado e tempos, status, conclusão), sem texto de log. Só o dono lê: quem não é o dono recebe a mesma resposta da leitura de tarefa de outro usuário. Uma tarefa que não existe ou que não é de deploy responde 404. Não vale para o visitante com o link da agenda.",
+      "O último instantâneo que o pipeline relatou da execução (sessões e etapas com estado e tempos, status, conclusão), sem texto de log. Só o dono lê: a execução de outro usuário responde como a que não existe. Uma execução que não existe ou que não é de deploy responde 404. Não vale para o visitante com o link da agenda.",
     success: { status: 200, description: "O instantâneo da execução de deploy.", schema: "DeployRunSnapshot" },
-    errors: { 404: "Tarefa não encontrada ou que não é de deploy." },
+    errors: { 404: "Execução não encontrada ou que não é de deploy.", 503: agentRuntimeOff },
   },
   "GET /api/tasks/{taskId}": {
     tag: "Tarefas",
@@ -384,14 +401,6 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "UpdateTaskInput",
     success: { status: 204, description: "A tarefa foi editada." },
     errors: { 400: invalid, 404: "Tarefa ou projeto não encontrado.", 409: stale },
-  },
-  "PUT /api/tasks/{taskId}/situation": {
-    tag: "Tarefas",
-    summary: "Define a situação do pedido de agente que terminou",
-    description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma. Vale a última gravação, sem `expectedRevision`.",
-    body: "SetTaskSituationInput",
-    success: { status: 200, description: "O cartão da tarefa com a situação nova.", schema: "TaskCard" },
-    errors: { 400: invalid, 404: "Tarefa não encontrada (não existe ou não é do usuário).", 409: "A tarefa não aceita situação: é de pessoa, passo, tarefa agendada, execução agendada ou ainda está aberta." },
   },
   "DELETE /api/tasks/{taskId}": {
     tag: "Tarefas",
@@ -549,27 +558,19 @@ export const documentedOperations: Record<string, OperationDoc> = {
 
   "POST /api/requests": {
     tag: "Pedidos ao agente",
-    summary: "Abre um pedido em texto",
-    description: "O agente desdobra o pedido em passos que criam ou alteram tarefas e artefatos. A resposta chega antes de o trabalho terminar: acompanhe em `GET /api/requests/{requestId}`.",
+    summary: "Manda uma mensagem ao chat",
+    description: "A mensagem vira um turno de conversa no `agents.db`, que o worker roda: o roteamento escolhe consulta, escrita, configuração ou o agente geral, que cria ou altera tarefas e artefatos. Sem `sessionId` nasce a conversa; com o id de uma conversa, acrescenta um turno a ela. A resposta (`requestId` é o id da conversa, o mesmo em toda mensagem) chega antes de o trabalho terminar: acompanhe em `GET /api/requests/{requestId}`. Reenviar o mesmo `clientMessageId` devolve o turno já aceito.",
     body: "StartRequestInput",
-    success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
-    errors: { 400: invalid, 404: "`sessionId` não é um pedido deste usuário." },
+    success: { status: 202, description: "O turno foi aceito.", schema: "StartedRequest" },
+    errors: { 400: invalid, 404: "`sessionId` não é uma conversa deste usuário, ou o `projectId` não é de um projeto dele.", 503: agentRuntimeOff },
   },
   "POST /api/requests/edit": {
     tag: "Pedidos ao agente",
     summary: "Pede a edição da entidade aberta",
-    description: "O pedido vale só para a entidade informada (ADR 0006). O servidor confere o `entityType` contra a entidade real.",
+    description: "O pedido vale só para a entidade informada (ADR 0006): o worker o roda como uma execução `entity-edit` do `agents.db` (a de `agent-file-edit` para uma skill ou um agente, só do dono) e `requestId` é o id da execução. O servidor confere o `entityType` contra a entidade real.",
     body: "StartEditRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
-    errors: { 400: invalid },
-  },
-  "POST /api/requests/hermes": {
-    tag: "Pedidos ao agente",
-    summary: "Manda uma mensagem ao Hermes",
-    description: "Reenviar o mesmo `clientMessageId` devolve o pedido já aceito, sem uma segunda mensagem. `sessionId` continua a conversa de um pedido anterior.",
-    body: "StartHermesRequestInput",
-    success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: invalid, 404: `${hermesOff} Ou \`sessionId\` não é um pedido deste usuário.` },
+    errors: { 400: invalid, 503: agentRuntimeOff },
   },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
@@ -588,18 +589,18 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/requests/model": {
     tag: "Pedidos ao agente",
     summary: "Manda uma mensagem ao modelo escolhido",
-    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda pelo MCP (ADR 0019). Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, só o dono do MCP (`MCP_OWNER_USER_ID`) usa o modo; os demais recebem 403. O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o mesmo `MCP_OWNER_USER_ID` o usa, sempre, e sem essa variável ele não liga.",
+    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda como ferramentas do worker (ADR 0019); a mensagem é um turno de conversa do `agents.db`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, só o dono do MCP (`MCP_OWNER_USER_ID`) usa o modo; os demais recebem 403 (a resposta de acesso negado de toda a API). O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o mesmo `MCP_OWNER_USER_ID` o usa, sempre, e sem essa variável ele não liga.",
     body: "StartModelRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: `${invalid} Ou o provedor não está ligado, ou o modelo não está na lista dele.`, 404: `${modelOff} Ou \`sessionId\` não é um pedido deste usuário.` },
+    errors: { 400: `${invalid} Ou o provedor não está ligado, ou o modelo não está na lista dele.`, 404: `${modelOff} Ou \`sessionId\` não é uma conversa deste usuário.`, 503: agentRuntimeOff },
   },
   "POST /api/requests/voice": {
     tag: "Pedidos ao agente",
     summary: "Transforma uma fala em tarefa",
-    description: "A tarefa criada aparece em `entities` de `GET /api/requests/{requestId}`.",
+    description: "A fala vira uma execução `voice` do `agents.db`, e a execução gera a tarefa; `requestId` é o id dela. A tarefa criada aparece em `entities` de `GET /api/requests/{requestId}`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito.",
     body: "StartVoiceRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
-    errors: { 400: invalid },
+    errors: { 400: invalid, 503: agentRuntimeOff },
   },
   "GET /api/requests": {
     tag: "Pedidos ao agente",
@@ -607,6 +608,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     query: { limit: limit(50, 20) },
     success: { status: 200, description: "Os pedidos, do mais novo para o mais antigo.", schema: "Request", list: true },
     errors: { 400: invalid },
+  },
+  "GET /api/requests/scheduled": {
+    tag: "Pedidos ao agente",
+    summary: "Lista as tarefas agendadas do usuário",
+    description:
+      "As tarefas agendadas (um agente com o agendamento, no `agents.db`), da mais nova para a mais antiga, cada uma com o agendamento, o próximo instante e as execuções mais recentes; o histórico completo (50) vem em `GET /api/requests/scheduled/{taskId}`. Só o dono enxerga. A lista de tarefas (`/api/tasks/tracked`) não traz mais tarefas agendadas.",
+    success: { status: 200, description: "As tarefas agendadas.", schema: "ScheduledTask", list: true },
   },
   "POST /api/requests/scheduled": {
     tag: "Pedidos ao agente",
@@ -650,7 +658,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Executa agora uma tarefa agendada",
     description:
-      "Cria uma execução agendada (subtarefa, no projeto da agendada) e roda a instrução pelo mesmo caminho de um pedido ao assistente. O `runId` é lido e cancelado como um pedido (`/api/requests/{runId}`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
     success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,
@@ -659,18 +667,19 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Relata a conversa com o Claude Code local",
     description:
-      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a tarefa `chat` de rota `local` no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela API. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
+      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
     body: "LocalChatReport",
-    success: { status: 200, description: "A tarefa de chat da conversa, se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
+    success: { status: 200, description: "A conversa local (`taskId` é o id dela), se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
     errors: {
       400: `${invalid} Ou é a primeira chamada e não traz \`projectId\`.`,
-      404: "O `projectId` não é um projeto deste usuário, ou a conversa foi apagada.",
+      404: "O `projectId` não é um projeto deste usuário.",
     },
   },
   "GET /api/requests/{requestId}": {
     tag: "Pedidos ao agente",
     summary: "Acompanha um pedido",
-    description: "Os passos com o estado de cada um, o que o pedido criou ou alterou e, no fim, a resposta.",
+    description:
+      "Os passos com o estado de cada um, o que o pedido criou ou alterou e, no fim, a resposta. O `agents.db` responde primeiro e o armazenamento antigo, para o id que ele não conhece. O id de uma conversa devolve a conversa inteira, com os turnos; o id de um turno (a execução) devolve a conversa dele, e o `id` da resposta é o da conversa.",
     success: { status: 200, description: "O pedido como está agora.", schema: "Request" },
     errors: { 404: "Pedido não encontrado." },
   },
@@ -678,7 +687,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Põe a conversa num projeto",
     description:
-      "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda.",
+      "A conversa nasce em `diario` e só passa a outro projeto quando a pessoa pede no chat; o agente chama isto com o nome que ela disse (sem ligar para caixa, acento ou o prefixo \"projeto\") ou o id. Um nome que não existe responde 200 com `moved: false` e a lista dos projetos, e nada muda. Vale para a conversa do `agents.db` (o id dela ou o de um turno) e para a do armazenamento antigo; a execução avulsa (voz, edição, alimento) não é conversa e responde 404.",
     body: "SetConversationProjectInput",
     success: { status: 200, description: "`moved: true` com o projeto que ficou, ou `moved: false` com os projetos que existem. `message` é a frase pronta.", schema: "ConversationProjectResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
@@ -687,7 +696,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Grava a escolha da conversa: Revisada, Guardada ou nenhuma",
     description:
-      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. A situação mudada em `PUT /api/tasks/{taskId}/situation` numa conversa muda a escolha do mesmo jeito.",
+      "A escolha da conversa de chat para os proximos turnos, uma de tres que se excluem (os icones Revisada e Guardada embaixo da ultima resposta do chat). `choice: \"reviewed\"` (Revisada, o padrao, a chave \"Pular revisão\" que já existia): o turno que termina bem deixa a situação `reviewed`. `choice: \"bookmarked\"` (Guardada): todo turno deixa `bookmarked`, até o que falha ou é interrompido. `choice: \"to_review\"` (os dois desligados): todo turno deixa `to_review`. Com a conversa fora de um turno, a situação muda na hora; com um turno em andamento só a escolha muda, e o fim do turno grava a situação. `skipReview` (`false` para revisão, que é o que a pessoa pedindo no chat \"manda esta conversa para revisão\" usa; `true` para Revisada) continua aceito no lugar de `choice`, nunca os dois. Vale a última gravação. Na conversa do `agents.db` (o id dela ou o de um turno) a escolha mora nos metadados da conversa.",
     body: "SetConversationSkipReviewInput",
     success: { status: 200, description: "A escolha que ficou (`skipReview`, `bookmarked`, `choice`), a situação da conversa (quando ela já terminou o turno) e `message`, a frase pronta.", schema: "ConversationSkipReviewResult" },
     errors: { 400: invalid, 404: "Conversa não encontrada (não existe, não é do usuário ou não é uma tarefa de chat)." },
@@ -695,7 +704,9 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/requests/{requestId}/cancel": {
     tag: "Pedidos ao agente",
     summary: "Cancela um pedido",
-    success: { status: 200, description: "O pedido, já cancelado ou no estado final em que estava.", schema: "Request" },
+    description:
+      "Para o que o agente ainda não terminou; o que já foi gravado fica. Numa conversa cancela o turno aberto mais antigo (os que esperam atrás dele seguem), e o id de um turno cancela esse turno. Um turno já em andamento só recebe o pedido: a resposta traz o pedido `running` com o progresso `Cancelando` até o worker cumprir (em geral em poucos segundos; os clientes consultam de novo), e um turno ainda na fila é cancelado na hora. Sem nada aberto, responde 200 com o pedido como está. A execução agendada se cancela como um pedido; a voz e a edição também. Não se cancelam (409): o pedido que calcula um alimento (apague o artefato) e a conversa local (`local`, o turno `local-chat-turn`), que só o desktop cancela.",
+    success: { status: 200, description: "O pedido, já cancelado, com o cancelamento pedido (`Cancelando`) ou no estado final em que estava.", schema: "Request" },
     errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local, que só o desktop cancela." },
   },
 
@@ -703,7 +714,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Configuração do agente",
     summary: "Lista as skills e os agentes",
     description: ownerOnly,
-    success: { status: 200, description: "Os arquivos da pasta do Hermes, sem o texto.", schema: "AgentFileList" },
+    success: { status: 200, description: "Os arquivos da pasta de skills e agentes, sem o texto.", schema: "AgentFileList" },
   },
   "GET /api/ai/config/file": {
     tag: "Configuração do agente",
@@ -731,10 +742,70 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "POST /api/ai/config/edit-request": {
     tag: "Configuração do agente",
-    summary: "Pede ao Hermes uma edição num arquivo",
-    description: `O Hermes avalia o impacto antes de editar. Acompanhe em \`GET /api/requests/{requestId}\`. ${ownerOnly}`,
+    summary: "Pede ao agente uma edição num arquivo",
+    description: `O agente avalia o impacto antes de editar: se a mudança comprometer o fluxo dos pedidos, não edita e explica o risco. É uma execução \`agent-file-edit\` do \`agents.db\`, que o worker faz na pasta \`AGENT_FILES_DIR\` (montada nele, senão a execução falha); acompanhe em \`GET /api/requests/{requestId}\`. ${ownerOnly}`,
     body: "AgentFileEditRequest",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: invalid, 404: hermesOff },
+    errors: { 400: invalid, 404: "O arquivo não existe na pasta de skills e agentes.", 503: agentRuntimeOff },
+  },
+
+  "GET /api/agent-runs": {
+    tag: "Execuções de agente",
+    summary: "Lista as execuções de agente",
+    description: "As execuções do usuário, da mais nova para a mais antiga.",
+    query: { projectId: projectFilter, limit: limit(100, 50) },
+    success: { status: 200, description: "As execuções.", schema: "AgentRun", list: true },
+    errors: { 400: invalid, 503: agentRuntimeOff },
+  },
+  "POST /api/agent-runs": {
+    tag: "Execuções de agente",
+    summary: "Abre uma execução de agente",
+    description: "Enfileira uma execução do agente geral para o worker. `projectId` liga a execução a um projeto do usuário: o que o agente criar fica nele. `conversationId` faz dela o próximo turno de uma conversa (`chat`) do usuário: os turnos de uma conversa rodam um por vez, na ordem, o projeto é o da conversa (um `projectId` diferente é 400) e o `Idempotency-Key` é a identidade do turno (repetir a mesma devolve o mesmo turno). A conversa que não existe, é de outro usuário ou é local responde 404; nenhuma rota cria a conversa ainda. Acompanhe em `GET /api/agent-runs/{runId}/stream`.",
+    body: "CreateAgentRunInput",
+    success: { status: 201, description: "A execução foi aberta e espera o worker.", schema: "AgentRun" },
+    errors: { 400: "Corpo inválido, ou o `projectId` não é o da conversa.", 404: "O projeto ou a conversa não existe ou é de outro usuário.", 503: agentRuntimeOff },
+    idempotent: true,
+  },
+  "GET /api/agent-runs/{runId}": {
+    tag: "Execuções de agente",
+    summary: "Detalha uma execução de agente",
+    description: "A execução, o projeto dela e as tarefas e os artefatos que ela criou (`createdByRunId`). Duas consultas independentes juntadas pela API: não há `JOIN` entre `agents.db` e `app.db`.",
+    success: { status: 200, description: "A execução e o que ela criou.", schema: "AgentRunDetail" },
+    errors: { 404: "Execução não encontrada (não existe ou é de outro usuário).", 503: agentRuntimeOff },
+  },
+  "POST /api/agent-runs/{runId}/cancel": {
+    tag: "Execuções de agente",
+    summary: "Cancela uma execução de agente",
+    description: "Uma execução que ainda espera na fila para na hora (`cancelled`). Uma que roda no worker, outro processo, só vê o pedido na consulta do cancelamento, a cada 2 s por padrão (`WORKER_AGENTS_CANCEL_POLL_MS`, independente do lease): a resposta é `requested` e `maxLatencyMs` diz a espera de pior caso.",
+    success: { status: 200, description: "O que o pedido fez: `cancelled`, `requested` ou `finished` (já tinha acabado).", schema: "CancelAgentRunResult" },
+    errors: { 404: "Execução não encontrada.", 503: agentRuntimeOff },
+  },
+  "PUT /api/agent-runs/{runId}/situation": {
+    tag: "Execuções de agente",
+    summary: "Define a situação da execução de agente que terminou",
+    description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma, gravada em `meta.situation`. Vale a última gravação.",
+    body: "SetTaskSituationInput",
+    success: { status: 200, description: "A execução com a situação nova em `meta.situation`.", schema: "AgentRun" },
+    errors: { 400: invalid, 404: "Execução não encontrada (não existe ou é de outro usuário).", 409: "A execução ainda está aberta (`queued` ou `running`).", 503: agentRuntimeOff },
+  },
+  "GET /api/agent-runs/{runId}/updates": {
+    tag: "Execuções de agente",
+    summary: "Lê as atualizações de uma execução, em páginas",
+    description: "As atualizações com `seq` maior que `after`, em ordem. Mesmo cursor do stream, para quem não usa SSE.",
+    query: {
+      after: { description: "O `seq` da última atualização que o cliente viu; sem ele, desde o começo.", type: "integer", minimum: 0 },
+      limit: limit(500, 200),
+    },
+    success: { status: 200, description: "Uma página, o cursor para a próxima e se a execução já acabou.", schema: "AgentRunUpdatesPage" },
+    errors: { 400: invalid, 404: "Execução não encontrada.", 503: agentRuntimeOff },
+  },
+  "GET /api/agent-runs/{runId}/stream": {
+    tag: "Execuções de agente",
+    summary: "Acompanha uma execução em tempo real (SSE)",
+    description:
+      "Responde `text/event-stream`: cada frame tem `id` (o `seq`) e `data` (uma `AgentRunUpdate` em JSON). Reconectar com `Last-Event-ID` (o `EventSource` o manda sozinho) ou `?after=` entrega de uma vez o que se perdeu: o log fica no `agents.db`, sem broker. O stream fecha depois da atualização `run.finished`; pedir o de uma execução que já acabou, sem nada depois do cursor, responde 204, que o `EventSource` entende como \"não reconecte\". Comentários `: keep-alive` chegam a cada 15 s sem atualização.",
+    query: { after: { description: "O cursor da primeira conexão; nas reconexões vale o `Last-Event-ID`.", type: "integer", minimum: 0 } },
+    success: { status: 200, description: "O stream; o `data` de cada frame é uma `AgentRunUpdate`.", schema: "AgentRunUpdate", contentType: "text/event-stream" },
+    errors: { 400: invalid, 404: "Execução não encontrada.", 503: agentRuntimeOff },
   },
 };

@@ -29,7 +29,7 @@
   {
     "id": "R00000000000000000000000C2",
     "kind": "chat",
-    "route": "hermes",
+    "route": "model",
     "status": "running",
     "title": "Resumir meu e-mail",
     "project": {

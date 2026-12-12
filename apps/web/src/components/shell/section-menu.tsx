@@ -88,7 +88,10 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
 
   // O padrão são os dois marcados. Com os dois, tocar numa ficha a desmarca e fica a outra; com um só, qualquer toque
   // devolve os dois (ninguém marcado não existe).
-  const narrowedWho = viewMode.id !== "all";
+  // "Quem" só existe nos artefatos (os seus e os dos agentes): a agenda e as tarefas são só da pessoa (o que o agente faz
+  // mora nas execuções).
+  const hasWho = !readOnly && section === "notes";
+  const narrowedWho = hasWho && viewMode.id !== "all";
   const pickWho = (other: "human" | "agent") => () => writeViewMode(narrowedWho ? "all" : other);
   const who: SectionFacet = {
     id: "who",
@@ -100,13 +103,13 @@ export function SectionMenu({ id, section, title, open, onClose, structuredSetti
   };
   /** Se a faceta está estreitando a lista: o padrão de "Quem" tem fichas marcadas e não filtra nada. */
   const narrows = (facet: SectionFacet) => (facet === who ? narrowedWho : facet.options.some((option) => option.selected));
-  const facets = [...(readOnly ? [] : [who]), ...(model?.facets ?? [])];
+  const facets = [...(hasWho ? [who] : []), ...(model?.facets ?? [])];
   const chosen = facets.filter(narrows).flatMap((facet) => facet.options.filter((option) => option.selected).map((option) => ({ key: `${facet.id}:${option.id}`, option })));
   const filtered = Boolean(model?.filtered) || narrowedWho;
 
   function clear() {
     model?.onClear?.();
-    writeViewMode("all");
+    if (hasWho) writeViewMode("all");
   }
 
   const lower = title.toLocaleLowerCase("pt-BR");

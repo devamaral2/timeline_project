@@ -7,8 +7,8 @@ import { AgentTrace, timelineBars, traceDuration } from "./agent-trace";
 const START = "2026-11-11T18:17:56.000Z";
 const at = (ms: number) => new Date(new Date(START).getTime() + ms).toISOString();
 
-const hermesTrace: AgentTraceDto = {
-  route: "hermes",
+const modelTrace: AgentTraceDto = {
+  route: "model",
   status: "done",
   startedAt: START,
   durationMs: 8000,
@@ -35,7 +35,7 @@ const hermesTrace: AgentTraceDto = {
 };
 
 const turn = (extra: Partial<AgentChatTrace> = {}): AgentChatTrace => ({
-  id: "m1", request: "liste os arquivos", route: "hermes", running: false, trace: hermesTrace, ...extra,
+  id: "m1", request: "liste os arquivos", route: "model", running: false, trace: modelTrace, ...extra,
 });
 
 /** A linha do passo na lista (a linha do tempo tem um botao de mesmo nome para cada passo). */
@@ -48,7 +48,7 @@ test("durations read as milliseconds, seconds and minutes", () => {
 });
 
 test("each step falls on the timeline where it happened, in its own lane", () => {
-  const { bars, totalMs } = timelineBars(hermesTrace);
+  const { bars, totalMs } = timelineBars(modelTrace);
 
   expect(totalMs).toBe(8000);
   expect(bars.map((bar) => [bar.entry.id, bar.lane, bar.left, bar.width])).toEqual([
@@ -86,7 +86,7 @@ test("a request shows who answered, its totals and every step with its state", (
   render(<AgentTrace traces={[turn()]} />);
 
   const article = within(screen.getByRole("article", { name: "Pedido: liste os arquivos" }));
-  expect(article.getByText("Hermes · concluído")).toBeInTheDocument();
+  expect(article.getByText("Modelo · concluído")).toBeInTheDocument();
   // A duracao aparece nos totais e no fim do eixo da linha do tempo.
   expect(article.getAllByText("8,0 s")).toHaveLength(2);
   expect(article.getByText("deepseek-chat")).toBeInTheDocument();
@@ -138,7 +138,7 @@ test("a bar of the timeline opens the same step as the list", () => {
 
 test("while the AI works the request says so; before the first step it waits", () => {
   const { rerender } = render(<AgentTrace traces={[turn({ running: true, trace: null })]} />);
-  expect(screen.getByText("Hermes · em andamento")).toBeInTheDocument();
+  expect(screen.getByText("Modelo · em andamento")).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Esperando o primeiro passo…");
 
   rerender(<AgentTrace traces={[turn({ running: false, trace: null, route: "steps" })]} />);
@@ -148,7 +148,7 @@ test("while the AI works the request says so; before the first step it waits", (
 
 test("the text of a step is shown as text, never as markup", () => {
   const trace: AgentTraceDto = {
-    ...hermesTrace,
+    ...modelTrace,
     entries: [{
       id: "t1", kind: "thought", label: "Pensou", status: "done",
       sections: [{ title: "Raciocínio", text: "<img src=x onerror=alert(1)>" }],

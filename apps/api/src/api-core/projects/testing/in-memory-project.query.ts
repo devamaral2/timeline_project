@@ -1,5 +1,5 @@
-import type { ProjectDetails, ProjectRef } from "../../../domain";
-import type { ProjectQuery } from "../../../domain/ports";
+import type { ProjectDetails, ProjectRef } from "@repo/domain";
+import type { ProjectQuery } from "@repo/domain";
 import type { InMemoryTaskDatabase } from "../../tasks/testing/in-memory-task-database";
 
 /** O `diario` de um usuario nos testes sem banco: nasce junto da primeira leitura, com um id que so depende do usuario. */

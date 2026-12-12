@@ -18,6 +18,7 @@ import {
 } from "@/lib/deploy/deploy-run-model";
 import { useNow } from "@/lib/tasks/use-now";
 import { DeployLogPanel } from "./DeployLogPanel";
+import type { ReadDeployStepLog } from "./use-deploy-step-log";
 import { DeployStepGlyph } from "./DeployStepGlyph";
 import styles from "./deploy-detail.module.css";
 
@@ -29,7 +30,7 @@ const SESSION_GLYPH: Record<DeploySessionState, DeployStep["state"]> = { failed:
  * pessoa escolher outra. Aberta, mostra as etapas como linhas escolhíveis, e a que falhou (senão a que roda, senão a
  * última) vem escolhida (`aria-pressed`, como no desenho), e abaixo da lista vem o log da etapa escolhida.
  */
-export function DeploySessionsSection({ taskId, run }: { taskId: string; run: DeployRunSnapshot }) {
+export function DeploySessionsSection({ runId, run, readLog }: { runId: string; run: DeployRunSnapshot; readLog: ReadDeployStepLog }) {
   const now = useNow() ?? new Date(run.finishedAt ?? run.startedAt);
   // `undefined` é "a pessoa ainda não escolheu": a sessão aberta acompanha o pipeline. `null` é "fechou todas".
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
@@ -43,7 +44,8 @@ export function DeploySessionsSection({ taskId, run }: { taskId: string; run: De
         {run.sessions.map((session) => (
           <SessionDrawer
             key={session.id}
-            taskId={taskId}
+            runId={runId}
+            readLog={readLog}
             session={session}
             now={now}
             open={open === session.id}
@@ -57,8 +59,8 @@ export function DeploySessionsSection({ taskId, run }: { taskId: string; run: De
   );
 }
 
-function SessionDrawer({ taskId, session, now, open, onToggle, selected, onSelect }: {
-  taskId: string; session: DeploySession; now: Date; open: boolean; onToggle: () => void; selected: string | null; onSelect: (stepId: string) => void;
+function SessionDrawer({ runId, readLog, session, now, open, onToggle, selected, onSelect }: {
+  runId: string; readLog: ReadDeployStepLog; session: DeploySession; now: Date; open: boolean; onToggle: () => void; selected: string | null; onSelect: (stepId: string) => void;
 }) {
   const state = deploySessionState(session);
   const duration = deploySessionDurationMs(session, now);
@@ -84,7 +86,7 @@ function SessionDrawer({ taskId, session, now, open, onToggle, selected, onSelec
               <StepRow key={step.id} step={step} now={now} selected={selected === step.id} onSelect={() => onSelect(step.id)} />
             ))}
           </ul>
-          {chosen ? <DeployLogPanel key={chosen.id} taskId={taskId} step={chosen} /> : null}
+          {chosen ? <DeployLogPanel key={chosen.id} runId={runId} step={chosen} readLog={readLog} /> : null}
         </div>
       ) : null}
     </li>

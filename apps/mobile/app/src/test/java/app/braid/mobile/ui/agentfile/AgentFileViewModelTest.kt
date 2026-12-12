@@ -507,7 +507,7 @@ class AgentFileViewModelTest {
         }
 
     @Test
-    fun `with the Hermes off the field gives way to the notice, without an error`() =
+    fun `with the file missing on the server the field gives way to the notice, without an error`() =
         runTest {
             serveOwner()
             backend.route("POST", editPath, status(404))
@@ -516,11 +516,11 @@ class AgentFileViewModelTest {
             viewModel.onDraftChange("Mude")
 
             viewModel.send()
-            val bar = viewModel.until { it.edit.hermesOff }.edit
+            val bar = viewModel.until { it.edit.notFound }.edit
 
             assertNull(bar.error)
             assertFalse(bar.sending)
-            assertEquals("O Hermes está desligado neste servidor.", HERMES_OFF_TEXT)
+            assertEquals("Este arquivo não foi encontrado neste servidor.", NOT_FOUND_TEXT)
         }
 
     @Test

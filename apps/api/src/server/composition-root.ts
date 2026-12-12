@@ -1,17 +1,13 @@
 import type { FastifyInstance } from "fastify";
-import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
-import { GenerateFoodUseCase } from "../api-core/artifacts/generate-food.usecase";
+import { AgentFilesService } from "@repo/agent-files";
 import { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
-import { DEPLOY_SWEEP_INTERVAL_MS, SweepDeployRunsUseCase } from "../api-core/deploy/deploy-lifecycle";
-import { LOCAL_CHAT_SWEEP_INTERVAL_MS, SweepLocalChatsUseCase } from "../api-core/local-chat/local-chat-lifecycle";
+import { unavailableLocalChats } from "../api-core/local-chat/unavailable-local-chats";
 import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materialize-recurrences.usecase";
-import { RequestOperations } from "../api-core/requests/request-operations";
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
-import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import { Logger, type LogSink } from "../common/logger";
-import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import type { LogSink } from "@repo/runtime";
+import { getDatabaseEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
 import { CreateArtifactUseCase } from "../features/create-artifact/create-artifact.usecase";
@@ -25,18 +21,20 @@ import { createRecurrenceRoute } from "../features/create-recurrence/create-recu
 import { CreateRecurrenceUseCase } from "../features/create-recurrence/create-recurrence.usecase";
 import { createTaskRoute } from "../features/create-task/create-task.route";
 import { CreateScheduledTaskUseCase } from "../api-core/scheduled-tasks/create-scheduled-task.usecase";
-import { RunDueScheduledTasksUseCase, SCHEDULE_SWEEP_INTERVAL_MS } from "../api-core/scheduled-tasks/scheduled-lifecycle";
 import { createScheduledTaskRoute } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
-import { SqliteScheduledTasks } from "../infrastructure/persistence/scheduled-tasks/sqlite-scheduled-tasks";
+import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
+import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
+import { listScheduledTasksRoute } from "../features/list-scheduled-tasks/list-scheduled-tasks.route";
+import { ListScheduledTasksUseCase } from "../features/list-scheduled-tasks/list-scheduled-tasks.usecase";
+import { ScheduledProjects } from "../features/list-scheduled-tasks/scheduled-projects";
 import { deleteScheduledTaskRoute } from "../features/delete-scheduled-task/delete-scheduled-task.route";
 import { DeleteScheduledTaskUseCase } from "../features/delete-scheduled-task/delete-scheduled-task.usecase";
 import { updateScheduledTaskRoute } from "../features/update-scheduled-task/update-scheduled-task.route";
 import { UpdateScheduledTaskUseCase } from "../features/update-scheduled-task/update-scheduled-task.usecase";
-import { hermesMayNotSchedule } from "../infrastructure/persistence/scheduled-tasks/scheduled-run-on-hermes";
 import { deleteArtifactRoute } from "../features/delete-artifact/delete-artifact.route";
 import { DeleteArtifactUseCase } from "../features/delete-artifact/delete-artifact.usecase";
 import { deleteRecurrenceRoute } from "../features/delete-recurrence/delete-recurrence.route";
@@ -59,7 +57,6 @@ import { listAgentFileBackupsRoute } from "../features/list-agent-file-backups/l
 import { listAgentFilesRoute } from "../features/list-agent-files/list-agent-files.route";
 import { listArtifactsRoute } from "../features/list-artifacts/list-artifacts.route";
 import { ListArtifactsUseCase } from "../features/list-artifacts/list-artifacts.usecase";
-import { ConversationActionsFromUseCases } from "../api-core/requests/conversation-actions";
 import { setConversationSkipReviewRoute } from "../features/set-conversation-skip-review/set-conversation-skip-review.route";
 import { SetConversationSkipReviewUseCase } from "../features/set-conversation-skip-review/set-conversation-skip-review.usecase";
 import { setConversationProjectRoute } from "../features/set-conversation-project/set-conversation-project.route";
@@ -70,6 +67,14 @@ import { listProjectsRoute } from "../features/list-projects/list-projects.route
 import { ListProjectsUseCase } from "../features/list-projects/list-projects.usecase";
 import { listRecurrencesRoute } from "../features/list-recurrences/list-recurrences.route";
 import { ListRecurrencesUseCase } from "../features/list-recurrences/list-recurrences.usecase";
+import { noConversationRuntimeClient } from "../api-core/agent-runs/conversation-runtime-client";
+import { DomainRequestAppData } from "../api-core/requests/app-request-data";
+import { AgentsStoreSavedContentRuns, unavailableSavedContentRuns } from "../api-core/saved-content/agents-store-saved-content-runs";
+import { AgentsStoreDeployRunReports } from "../api-core/deploy-reports/agents-store-deploy-run-reports";
+import { unavailableDeployRunReports } from "../api-core/deploy-reports/unavailable-deploy-run-reports";
+import { AgentsStoreRequestSource } from "../api-core/requests/compat";
+import { AgentRequests } from "../api-core/requests/agent-requests";
+import { NO_AGENTS_SOURCE, RequestTargets } from "../api-core/requests/request-targets";
 import { listRequestsRoute } from "../features/list-requests/list-requests.route";
 import { listTrackedTasksRoute } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { ListTrackedTasksUseCase } from "../features/list-tracked-tasks/list-tracked-tasks.usecase";
@@ -101,53 +106,59 @@ import { saveWhatsAppSummaryRoute } from "../features/save-whatsapp-summary/save
 import { SaveWhatsAppSummaryUseCase } from "../features/save-whatsapp-summary/save-whatsapp-summary.usecase";
 import { searchPlacesRoute } from "../features/search-places/search-places.route";
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
-import { setTaskSituationRoute } from "../features/set-task-situation/set-task-situation.route";
-import { SetTaskSituationUseCase } from "../features/set-task-situation/set-task-situation.usecase";
 import { suggestTagsRoute } from "../features/suggest-tags/suggest-tags.route";
 import { SuggestTagsUseCase } from "../features/suggest-tags/suggest-tags.usecase";
 import { startEditRequestRoute } from "../features/start-edit-request/start-edit-request.route";
-import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
+import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
+import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
+import { noStandaloneRunClient, type StandaloneRunClient } from "../api-core/agent-runs/standalone-run-client";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";
 import { UpdateArtifactUseCase } from "../features/update-artifact/update-artifact.usecase";
 import { updateRecurrenceRoute } from "../features/update-recurrence/update-recurrence.route";
 import { UpdateRecurrenceUseCase } from "../features/update-recurrence/update-recurrence.usecase";
 import { updateTaskRoute } from "../features/update-task/update-task.route";
 import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
-import type { ApiRoute } from "../http/api-route";
+import type { ApiDeclaredRoute } from "../http/api-route";
+import { AgentRunUpdatesUseCase, type AgentRunUpdatesOptions } from "../api-core/agent-runs/agent-run-updates.usecase";
+import type { AgentRuntimeClient } from "../api-core/agent-runs/agent-runtime-client";
+import { unavailableAgentRuntimeClient } from "../api-core/agent-runs/unavailable-agent-runtime-client";
+import { setAgentRunSituationRoute } from "../features/set-agent-run-situation/set-agent-run-situation.route";
+import { SetAgentRunSituationUseCase } from "../features/set-agent-run-situation/set-agent-run-situation.usecase";
+import { cancelAgentRunRoute } from "../features/cancel-agent-run/cancel-agent-run.route";
+import { CancelAgentRunUseCase } from "../features/cancel-agent-run/cancel-agent-run.usecase";
+import { createAgentRunRoute } from "../features/create-agent-run/create-agent-run.route";
+import { CreateAgentRunUseCase } from "../features/create-agent-run/create-agent-run.usecase";
+import { getAgentRunRoute } from "../features/get-agent-run/get-agent-run.route";
+import { GetAgentRunUseCase } from "../features/get-agent-run/get-agent-run.usecase";
+import { listAgentRunUpdatesRoute } from "../features/list-agent-run-updates/list-agent-run-updates.route";
+import { listAgentRunsRoute } from "../features/list-agent-runs/list-agent-runs.route";
+import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-runs.usecase";
+import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
+import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { LifecycleSweeper } from "../infrastructure/lifecycle-sweeper";
-import { JobsService } from "../infrastructure/jobs/jobs.service";
-import { SqliteEntityBatchWriter } from "../infrastructure/persistence/agent-batch/sqlite-entity-batch-writer";
-import { SqliteScopedSqlQuery } from "../infrastructure/persistence/agent-sql/sqlite-scoped-sql.query";
-import { SqliteWorkoutCatalog } from "../infrastructure/persistence/artifacts/sqlite-workout.catalog";
-import { SqliteArtifactTaskLinkQuery } from "../infrastructure/persistence/artifacts/queries/sqlite-artifact-task-link.query";
-import { SqliteArtifactRepository } from "../infrastructure/persistence/artifacts/repositories/sqlite-artifact.repository";
+import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { openUpToDateAppDatabase, SqliteEntityBatchWriter, useFoodGenerationRuns } from "@repo/domain/persistence";
+import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
+import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
+import { SqliteArtifactTaskLinkQuery } from "@repo/domain/persistence";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import { openApiDatabase } from "../infrastructure/persistence/database/api-database";
-import { SqliteIdempotencyStore } from "../infrastructure/persistence/idempotency/sqlite-idempotency.store";
-import { SqliteJobStore } from "../infrastructure/persistence/jobs/sqlite-job.store";
-import { SqliteProjectMarkCatalogQuery } from "../infrastructure/persistence/projects/sqlite-project-mark-catalog.query";
-import { SqliteProjectQuery } from "../infrastructure/persistence/projects/sqlite-project.query";
-import { SqliteProjectRepository } from "../infrastructure/persistence/projects/sqlite-project.repository";
-import { SqliteRecurrenceRepository } from "../infrastructure/persistence/recurrences/repositories/sqlite-recurrence.repository";
-import { SqliteRequestStore } from "../infrastructure/persistence/requests/sqlite-request.store";
-import { SqliteTaskCardQuery } from "../infrastructure/persistence/tasks/queries/sqlite-task-card.query";
-import { SqliteTaskRequestLinkQuery } from "../infrastructure/persistence/tasks/queries/sqlite-task-request-link.query";
-import { SqliteTaskRelations } from "../infrastructure/persistence/tasks/relations/sqlite-task-relations";
-import { SqliteTagRepository } from "../infrastructure/persistence/tasks/repositories/sqlite-tag.repository";
-import { SqliteTaskRepository } from "../infrastructure/persistence/tasks/repositories/sqlite-task.repository";
+import { SqliteIdempotencyStore } from "@repo/domain/persistence";
+import { SqliteProjectMarkCatalogQuery } from "@repo/domain/persistence";
+import { SqliteProjectQuery } from "@repo/domain/persistence";
+import { SqliteProjectRepository } from "@repo/domain/persistence";
+import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
+import { SqliteTaskCardQuery } from "@repo/domain/persistence";
+import { SqliteTagRepository } from "@repo/domain/persistence";
+import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { SqliteDeployRuns } from "../infrastructure/persistence/deploy/sqlite-deploy-runs";
-import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
-import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
-import {
-  createAgentFiles,
-  createDailyReading,
-  createRequestOperations,
-  registerFormatTranscriptionJob,
-} from "./request-workers";
+import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
+import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-food-generation-runs";
+import { AgentsStoreTranscriptionRuns, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
+import { createAgentFiles, createDailyReading } from "./shared-services";
 import { assertDeclaredOperations } from "./declared-operations";
 import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
@@ -156,13 +167,12 @@ export interface ApiRuntime {
   /** A instancia unica do Fastify para este processo. */
   fastify: FastifyInstance;
   /** As operacoes registradas, na mesma ordem da declaracao. */
-  routes: readonly ApiRoute[];
-  /** O worker unico da fila no SQLite da API (ADR 0013). */
-  jobs: JobsService;
-  /** O registro unico dos handlers dos pedidos. */
-  requestOperations: RequestOperations;
-  /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0036). */
-  dueScheduledTasks: RunDueScheduledTasksUseCase;
+  routes: readonly ApiDeclaredRoute[];
+  /**
+   * O `agents.db` (so quando `agentsDatabasePath` foi dado): a API o abre ja migrado, e as rotas de `agent-runs` criam e
+   * acompanham as execucoes dos agentes por ele, atras do `AgentRuntimeClient`.
+   */
+  agents?: AgentsStore;
   /** O servico unico das skills e agentes como arquivos (ADR 0005). */
   agentFiles: AgentFilesService;
   /** O bootstrap unico que inicia e encerra os watchers dos arquivos. */
@@ -176,6 +186,15 @@ export interface ApiRuntime {
 export interface CreateApiRuntimeOptions {
   /** O arquivo SQLite da API (ADR 0024). Sem valor, usa `API_DATABASE_PATH` do ambiente. */
   databasePath?: string;
+  /**
+   * `migrate` (padrao: os testes e o `pnpm db:migrate`) abre o arquivo e aplica as migrations pendentes; `existing` e
+   * o do container: o entrypoint ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
+   */
+  databaseMode?: "migrate" | "existing";
+  /** O `agents.db` (migrado pelo entrypoint). Sem valor, a API nao o abre e as rotas de `agent-runs` respondem 503. */
+  agentsDatabasePath?: string;
+  /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
+  agentRunUpdates?: AgentRunUpdatesOptions;
   /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
   authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
@@ -198,16 +217,20 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
   const authInternalServiceKey = options.authInternalServiceKey ?? serverEnv.AUTH_INTERNAL_SERVICE_KEY;
-  const jobsEnv = getJobsEnv();
 
-  // Abre o arquivo e aplica as migrations pendentes, com uma copia antes de mudar o schema.
-  const database = openApiDatabase(databasePath);
+  // Abre o arquivo e, no modo `migrate`, aplica as migrations pendentes, com uma copia antes de mudar o schema.
+  const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
+  let agents: AgentsStore | undefined;
   try {
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs() });
+    // Todo alimento que nasce pendente neste `app.db` abre a execucao `food-generation` no `agents.db` depois do commit (S14b,
+    // D11). Sem o `agents.db` (so os testes sobem assim; o supervisor sempre o configura) a abertura falha e o aviso sai no log:
+    // o alimento fica pendente ate o worker, que varre os pendentes sem execucao, o alcancar.
+    useFoodGenerationRuns(database, agents ? createFoodGenerationRuns(agents) : unavailableFoodGenerationRuns);
     const taskRepository = new SqliteTaskRepository(database);
     const tagRepository = new SqliteTagRepository(database);
     const placeSearch = new PhotonPlaceSearchGateway();
     const taskCardQuery = new SqliteTaskCardQuery(database);
-    const taskRequestLinkQuery = new SqliteTaskRequestLinkQuery(database);
     const projectQuery = new SqliteProjectQuery(database);
     const projectRepository = new SqliteProjectRepository(database);
     const artifactRepository = new SqliteArtifactRepository(database);
@@ -215,30 +238,25 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const recurrenceRepository = new SqliteRecurrenceRepository(database);
     const workoutCatalog = new SqliteWorkoutCatalog(database);
     const entityBatchWriter = new SqliteEntityBatchWriter(database);
-    const scopedSql = new SqliteScopedSqlQuery(database);
     const idempotencyStore = new SqliteIdempotencyStore(database);
-    const requestStore = new SqliteRequestStore(database, options.clock);
-    const transcriptionRequests = new SqliteTranscriptionRequests(database);
-    const taskRelations = new SqliteTaskRelations();
+    // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
+    const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents) : unavailableTranscriptionRuns;
 
     const artifactBuilder = new ArtifactBuilder(workoutCatalog);
     const materializeRecurrences = new MaterializeRecurrencesUseCase(recurrenceRepository, artifactRepository);
 
     const createTask = new CreateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter, requestClock);
     const updateTask = new UpdateTaskUseCase(taskRepository, artifactRepository, artifactBuilder, entityBatchWriter);
-    const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, taskRequestLinkQuery, projectQuery);
+    const getTask = new GetTaskUseCase(taskRepository, artifactRepository, recurrenceRepository, projectQuery);
     const deleteTask = new DeleteTaskUseCase(taskRepository);
-    const scheduledTasks = new SqliteScheduledTasks(database);
-    // Criar, editar e varrer contam os horarios no mesmo relogio, o do agendamento (`options.clock`).
-    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, options.clock);
-    // A tarefa vencida roda sozinha: a conferencia acontece ao subir e depois a cada intervalo (ADR 0036).
-    const scheduleLogger = options.logger ?? new Logger("ScheduleSweeper");
-    const dueScheduledTasks = new RunDueScheduledTasksUseCase(scheduledTasks, scheduleLogger, options.clock);
-    const scheduleSweeper = new LifecycleSweeper(dueScheduledTasks, scheduleLogger, SCHEDULE_SWEEP_INTERVAL_MS, "Scheduled task", { onStart: true });
-    const getScheduledTask = new GetScheduledTaskUseCase(taskCardQuery, scheduledTasks);
+    // A tarefa agendada vive no `agents.db` (S26); sem ele as rotas respondem 503. Quem a varre e roda e o worker.
+    const scheduledTasks = agents ? new AgentsStoreScheduledTasks(agents) : unavailableScheduledTaskStore;
+    const scheduledProjects = new ScheduledProjects(projectQuery);
+    const createScheduledTask = new CreateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
+    const getScheduledTask = new GetScheduledTaskUseCase(scheduledTasks, scheduledProjects);
+    const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
-    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, options.clock);
-    const setTaskSituation = new SetTaskSituationUseCase(taskRepository, taskCardQuery);
+    const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
     const listProjects = new ListProjectsUseCase(projectQuery);
@@ -266,10 +284,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const updateRecurrence = new UpdateRecurrenceUseCase(recurrenceRepository, createTask, taskRepository);
     const deleteRecurrence = new DeleteRecurrenceUseCase(recurrenceRepository);
 
-    // O worker unico da fila no SQLite da API: uma instancia por processo, um registro por handler.
-    const jobStore = new SqliteJobStore(database, jobsEnv.AI_JOBS_LEASE_MS, jobsEnv.AI_JOBS_MAX_ATTEMPTS);
-    const jobs = new JobsService(jobStore, jobsEnv);
-    const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks, jobs);
+    const deleteScheduledTask = new DeleteScheduledTaskUseCase(scheduledTasks);
 
     // A pasta de skills e agentes tem um servico e um watcher, compartilhados pelas rotas e pelo worker.
     const { files: agentFiles, bootstrap: agentFilesBootstrap } = createAgentFiles(serverEnv, artifactRepository);
@@ -282,56 +297,62 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       batchWriter: entityBatchWriter,
       recurrences: materializeRecurrences,
     });
-    const cancelTranscription = new CancelTranscriptionUseCase(dailyReading, transcriptionRequests, jobs);
+    const cancelTranscription = new CancelTranscriptionUseCase(dailyReading, transcriptionRuns);
     // A Leitura diaria e o servico local compartilham a porta da leitura e as
     // relacoes de tarefa montadas uma vez aqui.
-    const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRequests, taskRelations);
-    const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, taskRelations, requestTranscription);
-    const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, taskRelations);
+    const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRuns);
+    // Guardar conteudo e uma execucao `save-content` do `agents.db` (#354, D11): sem ele, as rotas respondem 503.
+    const savedContentRuns = agents ? new AgentsStoreSavedContentRuns(agents) : unavailableSavedContentRuns;
+    const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, savedContentRuns, requestTranscription);
+    const saveWhatsAppSummary = new SaveWhatsAppSummaryUseCase(dailyReading, savedContentRuns);
     const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
     const saveWorkout = new SaveWorkoutUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, entityBatchWriter, projectQuery, projectRepository);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
-    const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
-    const deployRuns = new SqliteDeployRuns(database);
-    const reportDeployRun = new ReportDeployRunUseCase(deployRuns);
-    const getDeployRun = new GetDeployRunUseCase(deployRuns);
-    const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
-    const readDeployLog = new ReadDeployLogUseCase(deployRuns);
-    // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai: varredura periodica (ADR 0031).
-    const deploySweeper = new LifecycleSweeper(new SweepDeployRunsUseCase(deployRuns), options.logger ?? new Logger("DeploySweeper"), DEPLOY_SWEEP_INTERVAL_MS, "Deploy");
+    const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, transcriptionRuns);
+    // O relato de deploy do pipeline mora no `agents.db` como execucao `deploy` (ADR 0031, #354): nada dele escreve no
+    // `app.db`. A execucao que some vira interrompida e o texto dos logs antigos sai na varredura `reported-runs` do
+    // contexto `agents` do apps/worker, nao aqui. Sem o `agents.db`, as rotas respondem 503.
+    const deployReports = agents ? new AgentsStoreDeployRunReports(agents) : unavailableDeployRunReports;
+    const reportDeployRun = new ReportDeployRunUseCase(deployReports);
+    const getDeployRun = new GetDeployRunUseCase(deployReports);
+    const appendDeployLog = new AppendDeployLogUseCase(deployReports);
+    const readDeployLog = new ReadDeployLogUseCase(deployReports);
 
-    // O chat local e so registrado pela API (sem job, worker ou fila); o turno sem sinal de vida vira interrompido (ADR 0032).
-    const localChats = new SqliteLocalChats(database);
-    const reportLocalChat = new ReportLocalChatUseCase(localChats);
-    const localChatSweeper = new LifecycleSweeper(new SweepLocalChatsUseCase(localChats), options.logger ?? new Logger("LocalChatSweeper"), LOCAL_CHAT_SWEEP_INTERVAL_MS, "Local chat");
+    // O chat local e so registrado pela API no `agents.db` (sem job, worker ou fila); o turno sem sinal de vida vira
+    // interrompido pela varredura do worker (contexto `agents`, feature `reported-runs`, ADR 0032). Sem o `agents.db`, 503.
+    const reportLocalChat = new ReportLocalChatUseCase(agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats);
 
-    const food = new GenerateFoodUseCase(artifactRepository, new OpenRouterFoodParsingGateway());
-    // A conversa age sobre si mesma pelos casos de uso das ferramentas do Hermes: a rota por passos nao depende dele.
-    const setConversationProject = new SetConversationProjectUseCase(requestStore, projectQuery);
-    const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestStore);
-    const requestOperations = createRequestOperations({
-      jobs,
-      store: requestStore,
-      database,
-      tasks: taskRepository,
-      artifacts: artifactRepository,
-      recurrences: recurrenceRepository,
-      createTask,
-      batchWriter: entityBatchWriter,
-      sql: scopedSql,
-      projects: projectQuery,
-      artifactBuilder,
-      files: agentFiles,
-      food,
-      env: serverEnv,
-      transcribe: requestTranscription,
-      conversation: new ConversationActionsFromUseCases(setConversationProject, setConversationSkipReview, projectQuery),
-      scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
-    });
+    // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
+    const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
+    const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery);
+    const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
+    const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
+    const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime, cancelTranscription);
+    const setAgentRunSituation = new SetAgentRunSituationUseCase(agentRuntime);
+    const agentRunUpdates = new AgentRunUpdatesUseCase(agentRuntime, options.agentRunUpdates);
+
+    // As rotas por id de `/api/requests` leem o `agents.db`. Sem ele a fonte nao conhece id nenhum e tudo responde 404.
+    const conversationRuntime = agents ? new AgentsStoreRuntimeClient(agents) : noConversationRuntimeClient;
+    const requestSource = agents ? new AgentsStoreRequestSource(agents) : NO_AGENTS_SOURCE;
+    const requestTargets = new RequestTargets(requestSource);
+    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
+    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets);
+    // A criacao das execucoes avulsas dos pedidos (S21): edicao, fala e edicao de arquivo de skill ou agente, no `agents.db`.
+    const standaloneRuns: StandaloneRunClient = agents ? new AgentsStoreRuntimeClient(agents) : noStandaloneRunClient;
+    const standaloneRequests = new StartStandaloneRequests(
+      standaloneRuns,
+      { tasks: taskRepository, artifacts: artifactRepository },
+      agentFiles,
+      (userId, id) => agentRequests.view(id, { userId }),
+    );
+    // A criacao do chat (S20, cutover da S22b): todo turno nasce no `agents.db`, sem ele as rotas respondem 503.
+    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => agentRequests.view(id, { userId }));
+    const setConversationProject = new SetConversationProjectUseCase(requestTargets, conversationRuntime, projectQuery);
+    const setConversationSkipReview = new SetConversationSkipReviewUseCase(requestTargets, conversationRuntime, agentRequests);
 
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
-    // `/api/requests/edit|hermes|model|voice` vem antes de `:requestId/cancel`.
-    const routes: ApiRoute[] = [
+    // `/api/requests/edit|model|voice` vem antes de `:requestId/cancel`.
+    const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
       createTaskRoute(createTask),
@@ -345,13 +366,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       renewTranscriptionLeaseRoute(transcriptionWorker),
       deliverTranscriptionRoute(transcriptionWorker),
       reportDeployRunRoute(reportDeployRun),
-      // Mais especifica que `/api/tasks/:taskId`: o detalhe de deploy da tarefa.
-      getDeployRunRoute(getDeployRun),
+      // Mais especificas que `/api/tasks/:taskId`: o detalhe de deploy pelo caminho antigo (o id da execucao); sai com as ultimas telas que o leem (S29b, S31b).
       appendDeployLogRoute(appendDeployLog),
+      getDeployRunRoute(getDeployRun),
       readDeployLogRoute(readDeployLog),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),
-      setTaskSituationRoute(setTaskSituation),
       deleteTaskRoute(deleteTask),
       listProjectsRoute(listProjects),
       createProjectRoute(createProject),
@@ -373,29 +393,36 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       deleteRecurrenceRoute(deleteRecurrence),
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
-      listRequestsRoute(requestOperations),
-      startRequestRoute(requestOperations),
-      startEditRequestRoute(requestOperations),
-      startHermesRequestRoute(requestOperations),
-      startModelRequestRoute(requestOperations),
-      startVoiceRequestRoute(requestOperations),
+      listRequestsRoute(agentRequests),
+      startRequestRoute(chatRequests),
+      startEditRequestRoute(standaloneRequests),
+      startModelRequestRoute(chatRequests),
+      startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
-      createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
+      listScheduledTasksRoute(listScheduledTasks),
+      createScheduledTaskRoute(createScheduledTask),
       getScheduledTaskRoute(getScheduledTask),
       updateScheduledTaskRoute(updateScheduledTask),
       deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
-      getRequestRoute(requestOperations),
-      cancelRequestRoute(requestOperations, cancelTranscription),
+      getRequestRoute(agentRequests),
+      cancelRequestRoute(agentRequests, cancelTranscription, agents ? scheduledTasks : undefined),
       setConversationProjectRoute(setConversationProject),
       setConversationSkipReviewRoute(setConversationSkipReview),
       listAgentFilesRoute(agentFiles),
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),
       restoreAgentFileRoute(agentFiles),
-      requestAgentFileEditRoute(agentFiles, requestOperations),
+      requestAgentFileEditRoute(agentFiles, standaloneRequests),
+      listAgentRunsRoute(listAgentRuns),
+      createAgentRunRoute(createAgentRun),
+      getAgentRunRoute(getAgentRun),
+      cancelAgentRunRoute(cancelAgentRun),
+      setAgentRunSituationRoute(setAgentRunSituation),
+      listAgentRunUpdatesRoute(agentRunUpdates),
+      streamAgentRunUpdatesRoute(agentRunUpdates),
     ];
 
     // Fora do loopback a API e alcancavel pela rede local: o CORS liga, como no Express.
@@ -409,29 +436,27 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     await registerDocumentation(fastify, routes);
 
     const lifecycle = createRuntimeLifecycle({
-      registerHandlers: () => {
-        requestOperations.startHandlers();
-        registerFormatTranscriptionJob(jobs, dailyReading, transcriptionRequests, serverEnv);
-      },
       agentFiles: agentFilesBootstrap,
       fastify,
-      jobs,
-      sweepers: [deploySweeper, localChatSweeper, scheduleSweeper],
-      database,
+      database: {
+        close: () => {
+          agents?.database.close();
+          database.close();
+        },
+      },
     });
 
     return {
+      agents,
       fastify,
       routes,
-      jobs,
-      requestOperations,
-      dueScheduledTasks,
       agentFiles,
       agentFilesBootstrap,
       start: lifecycle.start,
       close: lifecycle.close,
     };
   } catch (error) {
+    agents?.database.close();
     await database.close();
     throw error;
   }

@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { isBusy } from "./busy";
 import { DatabaseSync, type StatementSync } from "./node-sqlite";
 import type { RowDecoder } from "./columns";
 import type { SqlFragment } from "./sql";
@@ -14,8 +15,11 @@ import type { SqlFragment } from "./sql";
  *   instrucao de outro request cairia no meio da transacao aberta;
  * - **leitores somente leitura**: o que se le fora de uma transacao vai por outra conexao, aberta `readOnly`. Com
  *   WAL, ela le o ultimo commit sem esperar o escritor, como uma conexao do pool lia no Postgres;
- * - **`BEGIN IMMEDIATE`** em toda transacao: ela pega o lock de escrita ja no inicio, e nao falha com
- *   `SQLITE_BUSY_SNAPSHOT` quando passa de leitura a escrita.
+ * - **`BEGIN IMMEDIATE`** em toda transacao de escrita, inclusive na de uma instrucao so (`execute`, menos `SELECT`): ela pega o
+ *   lock de escrita ja no inicio, e nao falha com `SQLITE_BUSY_SNAPSHOT` quando passa de leitura a escrita;
+ * - **mais de um processo** no mesmo arquivo: o `busy_timeout` faz um esperar o commit do outro. A espera do
+ *   `node:sqlite` e sincrona (o event loop para junto) e, passado o tempo, a escrita falha com `SQLITE_BUSY`, sem
+ *   nova tentativa. Por isso a transacao e curta, e um processo nao abre duas vezes o mesmo arquivo.
  */
 
 export type Row = Record<string, unknown>;
@@ -38,6 +42,12 @@ export interface SqlExecutor {
 /** A transacao que os agregados compartilham: tudo o que um caso de uso grava entra numa so. */
 export interface Tx extends SqlExecutor {
   readonly inTransaction: true;
+  /**
+   * Registra o que roda depois que a transacao confirmou, com o banco em que ela confirmou e o escritor ja livre (a
+   * callback pode gravar de novo). Nao roda se a transacao desfaz. Roda na ordem do registro; uma que falha nao desfaz o
+   * commit nem impede as outras, e o primeiro erro sobe de `transaction` (que, a essa altura, ja gravou).
+   */
+  afterCommit(callback: (database: Db) => Promise<void> | void): void;
 }
 
 export interface Db extends SqlExecutor {
@@ -57,6 +67,8 @@ export class NestedTransactionError extends Error {
 const WAL_SIZE_LIMIT_BYTES = 64 * 1024 * 1024;
 const BUSY_TIMEOUT_MS = 5000;
 const STATEMENT_CACHE_LIMIT = 256;
+/** O que certamente nao grava. Comentario na frente ou `WITH` contam como escrita, por seguranca. */
+const READ_ONLY_STATEMENT = /^\s*SELECT\b/i;
 
 /** A fila de uma vaga do escritor. */
 class Mutex {
@@ -116,8 +128,27 @@ class Connection {
 class Transaction implements Tx {
   readonly inTransaction = true as const;
   active = true;
+  private readonly commitCallbacks: Array<(database: Db) => Promise<void> | void> = [];
 
   constructor(private readonly connection: Connection) {}
+
+  afterCommit(callback: (database: Db) => Promise<void> | void): void {
+    this.check();
+    this.commitCallbacks.push(callback);
+  }
+
+  /** Depois do commit e de soltar o escritor: todas rodam, e o primeiro erro e devolvido ao fim. */
+  async runAfterCommit(database: Db): Promise<void> {
+    let failure: { error: unknown } | undefined;
+    for (const callback of this.commitCallbacks) {
+      try {
+        await callback(database);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
+  }
 
   private check(): Connection {
     if (!this.active) throw new Error("Transaction already finished");
@@ -146,13 +177,32 @@ function configure(handle: DatabaseSync, writer: boolean): void {
   handle.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
   handle.exec("PRAGMA foreign_keys = ON");
   handle.exec("PRAGMA temp_store = MEMORY");
-  if (!writer) return;
-  handle.exec("PRAGMA journal_mode = WAL");
   // Com NORMAL o fsync fica para o checkpoint: um crash do processo nao perde nada; uma queda do sistema pode
   // desfazer os ultimos commits, sem corromper o banco.
   handle.exec("PRAGMA synchronous = NORMAL");
+  if (!writer) return;
+  // O modo e do arquivo: o escritor liga, e o leitor somente leitura o herda.
+  enableWal(handle);
   // Sem limite, o `-wal` fica do tamanho da maior transacao que ja houve.
   handle.exec(`PRAGMA journal_size_limit = ${WAL_SIZE_LIMIT_BYTES}`);
+}
+
+/**
+ * Ligar o WAL num arquivo novo pede o lock exclusivo, e o SQLite pode responder `SQLITE_BUSY` na hora, sem esperar o
+ * `busy_timeout`, quando outro processo esta fazendo o mesmo: a espera e feita aqui.
+ */
+function enableWal(handle: DatabaseSync): void {
+  const deadline = Date.now() + BUSY_TIMEOUT_MS;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    try {
+      handle.exec("PRAGMA journal_mode = WAL");
+      return;
+    } catch (error) {
+      if (!isBusy(error) || Date.now() >= deadline) throw error;
+      Atomics.wait(pause, 0, 0, 10);
+    }
+  }
 }
 
 export class SqliteDatabase implements Db {
@@ -206,8 +256,13 @@ export class SqliteDatabase implements Db {
     return this.reader.query(query, decoder).rows[0];
   }
 
+  /**
+   * Uma instrucao que grava tambem e transacao de escrita: ela abre com `BEGIN IMMEDIATE`, como as outras. Um `SELECT`
+   * so espera a vez na fila: o auth le por aqui, e uma leitura nao disputa o lock com outro processo.
+   */
   async execute<T = Row>(query: SqlFragment, decoder?: RowDecoder<T>): Promise<QueryResult<T>> {
     this.outside("execute");
+    if (!READ_ONLY_STATEMENT.test(query.text)) return this.transaction((tx) => tx.execute(query, decoder));
     const release = await this.lock.acquire();
     try {
       return this.writer.query(query, decoder);
@@ -220,12 +275,12 @@ export class SqliteDatabase implements Db {
     this.outside("transaction");
     const release = await this.lock.acquire();
     const tx = new Transaction(this.writer);
+    let result: T;
     try {
       this.writer.handle.exec("BEGIN IMMEDIATE");
       try {
-        const result = await this.current.run(tx, () => run(tx));
+        result = await this.current.run(tx, () => run(tx));
         this.writer.handle.exec("COMMIT");
-        return result;
       } catch (error) {
         if (this.writer.handle.isTransaction) this.writer.handle.exec("ROLLBACK");
         throw error;
@@ -234,6 +289,8 @@ export class SqliteDatabase implements Db {
       tx.active = false;
       release();
     }
+    await tx.runAfterCommit(this);
+    return result;
   }
 
   /** Uma copia consistente do banco, com ele no ar (`VACUUM INTO`). Nunca copie o arquivo e o `-wal` soltos. */

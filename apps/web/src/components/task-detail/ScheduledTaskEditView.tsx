@@ -1,6 +1,6 @@
 "use client";
 
-import type { CreateScheduledTaskInput, Schedule, TaskDto } from "@repo/contracts";
+import type { CreateScheduledTaskInput, Schedule, TaskCardDto } from "@repo/contracts";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { updateScheduledTask } from "@/lib/api/scheduled-tasks";
@@ -8,7 +8,7 @@ import { scheduledTaskFailure } from "./scheduled-task-failure";
 import { ScheduledTaskForm } from "./ScheduledTaskForm";
 
 interface ScheduledTaskEditViewProps {
-  task: TaskDto;
+  task: Pick<TaskCardDto, "id" | "name" | "description" | "project">;
   schedule: Schedule;
   /** Volta para a leitura, depois de salvar ou de descartar. */
   onLeave: () => void;

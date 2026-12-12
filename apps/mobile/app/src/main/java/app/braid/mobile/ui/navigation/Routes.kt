@@ -1,5 +1,8 @@
 package app.braid.mobile.ui.navigation
 
+import app.braid.mobile.domain.execution.ExecutionRun
+import app.braid.mobile.domain.task.TaskCard
+import app.braid.mobile.domain.task.TaskKind
 import kotlinx.serialization.Serializable
 
 /** Rotas tipadas do Navigation Compose; cada ticket de tela acrescenta as suas aqui. */
@@ -50,6 +53,15 @@ data class TaskDetailRoute(
 )
 
 /**
+ * O resumo de uma conversa do assistente (S31a, spec 346), aberto pelo "Ver conversa" do chat; o id é o da conversa, que não é de
+ * nenhuma tarefa. O ViewModel lê o [conversationId] do argumento.
+ */
+@Serializable
+data class ConversationRoute(
+    val conversationId: String,
+)
+
+/**
  * O formulário de tarefa: criar (sem [taskId]) ou editar. [name] é o título já digitado no `/tarefa comprar pão` do
  * chat; o ViewModel lê os dois do argumento.
  */
@@ -57,6 +69,33 @@ data class TaskDetailRoute(
 data class TaskEditRoute(
     val taskId: String? = null,
     val name: String? = null,
+)
+
+/** A lista das execuções de agente (S31b, spec 346), aberta pelo atalho "Execuções" da lista de Tarefas. */
+@Serializable
+data object AgentRunsRoute
+
+/**
+ * Uma execução de agente: o deploy, a agendada, o turno de conversa... O ViewModel lê o [runId] do argumento, e o corpo próprio
+ * do tipo (`kind`) é escolhido pela tela.
+ */
+@Serializable
+data class AgentRunRoute(
+    val runId: String,
+)
+
+/** A lista das tarefas agendadas, aberta pelo atalho "Tarefas agendadas" da lista de Tarefas e da de Execuções. */
+@Serializable
+data object ScheduledTasksRoute
+
+/** O formulário de uma tarefa agendada nova; criar abre o detalhe dela. */
+@Serializable
+data object ScheduledTaskNewRoute
+
+/** O detalhe de uma tarefa agendada; o ViewModel lê o [scheduleId] do argumento. */
+@Serializable
+data class ScheduledTaskRoute(
+    val scheduleId: String,
 )
 
 /** A edição da tarefa agendada, aberta pelo detalhe dela; o ViewModel lê o [taskId] do argumento. */
@@ -68,3 +107,15 @@ data class ScheduledTaskEditRoute(
 /** A tela "Notificações" do chat, aberta pelo `/notificacoes`; voltar reabre o chat. */
 @Serializable
 data object NotificationsRoute
+
+/**
+ * Aonde a linha da gaveta de execução leva: toda linha é uma conversa, e abre o resumo dela pelo id ([ConversationRoute], que lê
+ * só `GET /api/requests/{id}`).
+ */
+fun executionRunRoute(run: ExecutionRun): Any = ConversationRoute(run.id)
+
+/**
+ * Aonde a linha da lista de Tarefas leva: a conversa (tipo `chat`) abre o resumo dela pelo id ([ConversationRoute]); as demais
+ * linhas, o detalhe da tarefa.
+ */
+fun taskCardRoute(card: TaskCard): Any = if (card.kind == TaskKind.Chat) ConversationRoute(card.id) else TaskDetailRoute(card.id)

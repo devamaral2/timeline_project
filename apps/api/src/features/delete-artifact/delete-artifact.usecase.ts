@@ -1,6 +1,6 @@
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
-import { ArtifactOwnershipError, ArtifactValidationError, isAgentFileArtifactType, isRouterArtifactType } from "../../domain";
-import type { ArtifactRepository } from "../../domain/ports";
+import { ArtifactOwnershipError, ArtifactValidationError, isAgentFileArtifactType, isRouterArtifactType } from "@repo/domain";
+import type { ArtifactRepository } from "@repo/domain";
 
 export class DeleteArtifactUseCase {
   constructor(private readonly artifactRepository: Pick<ArtifactRepository, "findById" | "delete">) {}

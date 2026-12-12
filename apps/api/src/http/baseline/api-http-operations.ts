@@ -13,7 +13,7 @@ export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key";
 
 /** `json-or-empty` é a reserva do serviço local: 200 com pedido ou 204 sem corpo quando a fila está vazia. */
-export type ApiResponseFormat = "json" | "empty" | "json-or-empty";
+export type ApiResponseFormat = "json" | "empty" | "json-or-empty" | "event-stream";
 
 export interface ApiHttpOperation {
   method: ApiHttpMethod;
@@ -38,11 +38,10 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "POST", path: "/api/transcription-worker/deliver", successStatuses: [200], responseFormat: "json", authentication: "transcription-device-key" },
   { method: "PUT", path: "/api/deploy-report/runs/{runId}", successStatuses: [200], responseFormat: "json", authentication: "deploy-device-key" },
   { method: "PUT", path: "/api/deploy-report/runs/{runId}/steps/{stepId}/log", successStatuses: [200], responseFormat: "json", authentication: "deploy-device-key" },
-  { method: "GET", path: "/api/tasks/{taskId}/deploy", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
-  { method: "GET", path: "/api/tasks/{taskId}/deploy/steps/{stepId}/log", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}/deploy", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}/deploy/steps/{stepId}/log", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/tasks/{taskId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PATCH", path: "/api/tasks/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
-  { method: "PUT", path: "/api/tasks/{taskId}/situation", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/tasks/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
 
   { method: "GET", path: "/api/tags", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
@@ -68,11 +67,11 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
 
   { method: "POST", path: "/api/requests", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/edit", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
-  { method: "POST", path: "/api/requests/hermes", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/model/options", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/model/claude-code/commands", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/model", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/voice", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/requests/scheduled", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/scheduled", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/scheduled/{taskId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/requests/scheduled/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
@@ -90,6 +89,14 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/config/backups", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/restore", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/edit-request", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/agent-runs", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/agent-runs/{runId}/cancel", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "PUT", path: "/api/agent-runs/{runId}/situation", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}/updates", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  // O stream (SSE) responde 204, sem corpo, a quem pede o de uma execucao que ja acabou e nao tem nada depois do cursor.
+  { method: "GET", path: "/api/agent-runs/{runId}/stream", successStatuses: [200], responseFormat: "event-stream", authentication: "gateway-session" },
 ] as const;
 
 /** As duas rotas de documentação; nenhuma delas passa por autenticação. */

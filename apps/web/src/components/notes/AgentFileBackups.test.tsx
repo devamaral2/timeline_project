@@ -95,7 +95,7 @@ test("restaurar pede confirmação e, depois dela, mostra o texto restaurado", a
   expect(api.calls.some((call) => call.pathname === "/api/ai/config/restore")).toBe(false);
   fireEvent.click(within(dialog).getByRole("button", { name: "Restaurar" }));
 
-  const card = screen.getByRole("article", { name: "Arquivo do Hermes" });
+  const card = screen.getByRole("article", { name: "Arquivo do agente" });
   await expectText(card, "Passo único");
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   expect(api.calls.find((call) => call.pathname === "/api/ai/config/restore")).toMatchObject({
@@ -122,7 +122,7 @@ test("o texto substituído vira um backup novo, e restaurá-lo desfaz a restaura
 
   fireEvent.click((await restoreButtons())[1]);
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Restaurar" }));
-  const card = screen.getByRole("article", { name: "Arquivo do Hermes" });
+  const card = screen.getByRole("article", { name: "Arquivo do agente" });
   await expectText(card, "Passo único");
 
   // A lista foi recarregada: o texto que estava no arquivo entrou no topo, com o tamanho dele.
@@ -143,7 +143,7 @@ test("quem não é o dono não vê a seção de backups e não a consulta", asyn
   install({ owner: false });
   render(<NoteDetailScreen userId="user-1" noteId="skill-1" />);
 
-  const card = await screen.findByRole("article", { name: "Arquivo do Hermes" });
+  const card = await screen.findByRole("article", { name: "Arquivo do agente" });
   await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/ai/config/file")).toBe(true));
   expect(within(card).queryByText("Texto do arquivo")).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Backups" })).not.toBeInTheDocument();

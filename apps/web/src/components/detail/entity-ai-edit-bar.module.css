@@ -17,7 +17,7 @@
 .form:has(.input:focus) { border-color: var(--brand); }
 /* A pílula do `HermesComposer`, no chat e no detalhe (canvas "Input do detalhe da entidade"): uma linha só, com a onda
    num quadrado contornado de 36px (dentro dos 44px de toque) e a seta no círculo, sem nada do modelo à vista (a folha
-   da escolha abre pelo `/model`, por cima da tela: `hub/model-picker`). O pedido da tarefa de agente e o arquivo do Hermes seguem com o cartão de cima. */
+   da escolha abre pelo `/model`, por cima da tela: `hub/model-picker`). O pedido da tarefa de agente e o arquivo do agente seguem com o cartão de cima. */
 .form[data-layout="pill"] { gap: 0; padding: 5px; border-radius: 28px; }
 .form[data-layout="pill"] > .context { margin-bottom: 4px; }
 .form[data-layout="pill"] .row { gap: 4px; padding-left: 15px; }

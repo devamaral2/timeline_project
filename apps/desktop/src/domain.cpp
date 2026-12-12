@@ -147,11 +147,11 @@ QVariantMap TurnEntity::toVariant() const {
 }
 
 AnsweredBy AnsweredBy::fromJson(const QJsonObject &object) {
-    return {str(object, "provider"), str(object, "model"), object.value("hermes").toBool()};
+    return {str(object, "provider"), str(object, "model")};
 }
 
 QVariantMap AnsweredBy::toVariant() const {
-    return {{"provider", provider}, {"model", model}, {"hermes", hermes}};
+    return {{"provider", provider}, {"model", model}};
 }
 
 Turn Turn::fromJson(const QJsonObject &object) {
@@ -195,8 +195,8 @@ QVariantMap Turn::toVariant() const {
                             {"entries", entryList}};
     // "Rastro · N passos": the trace's own entries, else the route's steps.
     const int count = traceEntries.isEmpty() ? int(steps.size()) : int(traceEntries.size());
-    // Who is shown as the author: Hermes, else the model that answered.
-    const QString author = answeredBy.hermes ? QStringLiteral("Hermes") : answeredBy.model;
+    // Who is shown as the author: the model that answered.
+    const QString author = answeredBy.model;
     return {{"id", id},
             {"route", route},
             {"status", status},
@@ -230,6 +230,8 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.model = ModelChoice::fromJson(object.value("model").toObject());
     request.turnId = str(object, "turnId");
     request.localSessionId = str(object, "localSessionId");
+    request.createdAt = str(object, "createdAt");
+    request.updatedAt = str(object, "updatedAt");
     for (const QJsonValue &value : object.value("turns").toArray())
         request.turns << Turn::fromJson(value.toObject());
     return request;
@@ -252,6 +254,8 @@ QVariantMap RequestDto::toVariant() const {
             {"model", model.toVariant()},
             {"turnId", turnId},
             {"localSessionId", localSessionId},
+            {"createdAt", createdAt},
+            {"updatedAt", updatedAt},
             {"open", isOpen()},
             {"turns", turnList}};
 }
@@ -270,7 +274,6 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     const QJsonObject project = object.value("project").toObject();
     TaskItem task;
     task.id = object.value("id").toString();
-    task.actor = object.value("actor").toString();
     task.kind = object.value("kind").toString();
     task.status = object.value("status").toString();
     task.name = object.value("name").toString();
@@ -280,20 +283,36 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.personal = project.value("personal").toBool();
     task.projectGlyph = project.value("glyph").toString();
     task.projectHue = projectHueOf(project);
-    task.longRunning = object.value("longRunning").toBool();
     task.startedAt = object.value("startedAt").toString();
     task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
     task.modelProvider = object.value("model").toObject().value("provider").toString();
-    task.hermes = object.value("hermes").toBool();
     task.local = object.value("local").toBool();
     return task;
 }
 
+TaskItem TaskItem::fromRequest(const RequestDto &request) {
+    TaskItem task;
+    task.id = request.id;
+    task.kind = request.kind;
+    task.status = request.status;
+    task.name = request.title;
+    task.situation = request.situation;
+    task.projectId = request.project.id;
+    task.projectName = request.project.name;
+    task.personal = request.project.personal;
+    task.projectGlyph = request.project.glyph;
+    task.projectHue = request.project.hue;
+    task.startedAt = request.createdAt;
+    task.modelProvider = request.model.provider;
+    task.local = request.route == "local";
+    return task;
+}
+
 QVariantMap TaskItem::toVariant() const {
-    return {{"id", id},         {"actor", actor},         {"kind", kind},
-            {"status", status}, {"name", name},           {"situation", situation},
+    return {{"id", id},         {"kind", kind},           {"status", status},
+            {"name", name},     {"situation", situation},
             {"projectName", projectName}, {"personal", personal}, {"projectGlyph", projectGlyph},
-            {"projectHue", projectHue}, {"hermes", hermes}, {"local", local}, {"provider", modelProvider}};
+            {"projectHue", projectHue}, {"local", local}, {"provider", modelProvider}};
 }
 
 // ---- Local chat (ticket 288, ADR 0032) ----

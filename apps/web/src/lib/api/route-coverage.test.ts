@@ -2,15 +2,16 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, test, vi } from "vitest";
+import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, getAgentRunDeploy, getAgentRunDeployStepLog, listAgentRuns, listAgentRunUpdates, setAgentRunSituation } from "./agent-runs";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
 import { createProject, getProject, getProjectMarkCatalog, listProjects, projectsRoutes, updateProjectDescription } from "./projects";
-import { createTask, deleteTask, tasksRoutes, getTask, getDeployRun, getDeployStepLog, listAgenda, listTrackedTasks, setTaskSituation, suggestTags, updateTask } from "./tasks";
-import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendHermesMessage, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
+import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTasks, suggestTags, updateTask } from "./tasks";
+import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
-import { createScheduledTask, deleteScheduledTask, getScheduledTask, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
+import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 
 /**
  * Cobertura das rotas da API no cliente do web. O catálogo (`documentedOperations`, em `apps/api`) é a lista de rotas
@@ -33,6 +34,8 @@ function documentedRoutes(): string[] {
 const concrete = (route: string): string => route.replace(/\{[^}]+\}/g, "ID");
 
 const declaredRoutes: string[] = [
+  ...Object.values(agentRunsRoutes),
+  agentRunStreamRoute,
   ...Object.values(agentFilesRoutes),
   ...Object.values(artifactsRoutes),
   ...Object.values(tasksRoutes),
@@ -76,6 +79,10 @@ test("toda rota documentada tem uma função no cliente", () => {
 test("toda rota que o cliente declara existe no catálogo", () => {
   const unknown = declaredRoutes.filter((route) => !documentedRoutes().includes(route));
   expect(unknown, "rotas declaradas no cliente que o catálogo não tem").toEqual([]);
+});
+
+test("as rotas pendentes do backend ainda nao existem no catalogo (quando existirem, passam para as declaradas)", () => {
+  expect(Object.values(pendingAgentRunRoutes).filter((route) => documentedRoutes().includes(route)), "rotas pendentes que o catálogo já tem").toEqual([]);
 });
 
 test("as rotas de outros clientes existem no catálogo e o web não as declara", () => {
@@ -137,11 +144,8 @@ const cases: Case[] = [
     listTrackedTasks: () => listTrackedTasks(),
     createTask: () => createTask(anyBody(), { idempotencyKey: "k" }),
     getTask: () => getTask("ID"),
-    getDeployRun: () => getDeployRun("ID"),
-    getDeployStepLog: () => getDeployStepLog("ID", "ID", 0),
     updateTask: () => updateTask("ID", anyBody()),
     deleteTask: () => deleteTask("ID"),
-    setTaskSituation: () => setTaskSituation("ID", "reviewed"),
     suggestTags: () => suggestTags("a"),
   }),
   ...casesOf("locais", placesRoutes, {
@@ -171,7 +175,6 @@ const cases: Case[] = [
   ...casesOf("pedidos", requestsRoutes, {
     startRequest: () => startRequest(anyBody()),
     startEditRequest: () => startEditRequest(anyBody()),
-    sendHermesMessage: () => sendHermesMessage(anyBody()),
     sendModelMessage: () => sendModelMessage(anyBody()),
     getModelOptions: () => getModelOptions(),
     getClaudeCommands: () => getClaudeCommands(),
@@ -182,6 +185,7 @@ const cases: Case[] = [
     setConversationReview: () => setConversationReview("ID", "bookmarked"),
   }),
   ...casesOf("tarefas agendadas", scheduledTasksRoutes, {
+    listScheduledTasks: () => listScheduledTasks(),
     createScheduledTask: () => createScheduledTask(anyBody(), { idempotencyKey: "k" }),
     getScheduledTask: () => getScheduledTask("ID"),
     updateScheduledTask: () => updateScheduledTask("ID", anyBody()),
@@ -190,6 +194,16 @@ const cases: Case[] = [
   }),
   ...casesOf("transcrição", transcriptionRoutes, {
     requestTranscription: () => requestTranscription("https://youtu.be/dQw4w9WgXcQ"),
+  }),
+  ...casesOf("execuções de agente", agentRunsRoutes, {
+    listAgentRuns: () => listAgentRuns(),
+    createAgentRun: () => createAgentRun({ prompt: "a" }, { idempotencyKey: "k" }),
+    getAgentRun: () => getAgentRun("ID"),
+    cancelAgentRun: () => cancelAgentRun("ID"),
+    setAgentRunSituation: () => setAgentRunSituation("ID", "reviewed"),
+    listAgentRunUpdates: () => listAgentRunUpdates("ID", 0),
+    getAgentRunDeploy: () => getAgentRunDeploy("ID"),
+    getAgentRunDeployStepLog: () => getAgentRunDeployStepLog("ID", "ID", 0),
   }),
   ...casesOf("arquivos do agente", agentFilesRoutes, {
     listAgentFiles: () => listAgentFiles(),
@@ -206,4 +220,13 @@ test.each(cases)("$name chama $route, e só essa rota", async ({ route, call }) 
     ([url, init]) => `${init?.method ?? "GET"} ${url.split("?")[0]}`,
   );
   expect(sent).toEqual([concrete(route)]);
+});
+
+// O stream não passa por `authedFetch`: o navegador o abre com `EventSource`, que só precisa do endereço. A rota
+// declarada é conferida contra o endereço que o cliente monta.
+test("o endereço do stream é o da rota declarada, com o cursor em ?after=", () => {
+  expect(agentRunStreamUrl("ID", 0)).toBe(`${concrete(agentRunStreamRoute).split(" ")[1]}`);
+  expect(agentRunStreamUrl("ID", 7)).toBe(`${concrete(agentRunStreamRoute).split(" ")[1]}?after=7`);
+  expect(agentRunStreamRoute.split(" ")[0]).toBe("GET");
+  expect(agentRunStreamUrl("a/b", 0)).toBe("/api/agent-runs/a%2Fb/stream");
 });

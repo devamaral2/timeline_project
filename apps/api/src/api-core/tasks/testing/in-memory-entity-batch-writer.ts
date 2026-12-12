@@ -1,4 +1,4 @@
-import { EntityBatchConflictError } from "../../../domain/index";
+import { EntityBatchConflictError } from "@repo/domain";
 import type {
   ArtifactRepository,
   EntityBatch,
@@ -8,10 +8,10 @@ import type {
   RecurrenceRepository,
   SubtaskChange,
   StagedChange,
-} from "../../../domain/ports";
+} from "@repo/domain";
 
 interface Store<T> {
-  save(entity: T): Promise<void>;
+  save(entity: T): Promise<T | void>;
   update(entity: T, actorUserId: string, expectedRevision: number): Promise<void>;
   delete(id: string, actorUserId: string): Promise<void>;
   findById(id: string): Promise<(T & { userId: string | undefined; revision: number }) | null>;

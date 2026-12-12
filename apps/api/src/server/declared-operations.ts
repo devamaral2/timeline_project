@@ -31,6 +31,7 @@ import { listArtifactsOperation } from "../features/list-artifacts/list-artifact
 import { listProjectsOperation } from "../features/list-projects/list-projects.route";
 import { listRecurrencesOperation } from "../features/list-recurrences/list-recurrences.route";
 import { listRequestsOperation } from "../features/list-requests/list-requests.route";
+import { listScheduledTasksOperation } from "../features/list-scheduled-tasks/list-scheduled-tasks.route";
 import { createScheduledTaskOperation } from "../features/create-scheduled-task/create-scheduled-task.route";
 import { deleteScheduledTaskOperation } from "../features/delete-scheduled-task/delete-scheduled-task.route";
 import { getScheduledTaskOperation } from "../features/get-scheduled-task/get-scheduled-task.route";
@@ -48,9 +49,7 @@ import { saveSleepNightOperation } from "../features/save-sleep-night/save-sleep
 import { saveWorkoutOperation } from "../features/save-workout/save-workout.route";
 import { saveWhatsAppSummaryOperation } from "../features/save-whatsapp-summary/save-whatsapp-summary.route";
 import { searchPlacesOperation } from "../features/search-places/search-places.route";
-import { setTaskSituationOperation } from "../features/set-task-situation/set-task-situation.route";
 import { startEditRequestOperation } from "../features/start-edit-request/start-edit-request.route";
-import { startHermesRequestOperation } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestOperation } from "../features/start-model-request/start-model-request.route";
 import { startRequestOperation } from "../features/start-request/start-request.route";
 import { startVoiceRequestOperation } from "../features/start-voice-request/start-voice-request.route";
@@ -58,6 +57,13 @@ import { suggestTagsOperation } from "../features/suggest-tags/suggest-tags.rout
 import { updateArtifactOperation } from "../features/update-artifact/update-artifact.route";
 import { updateRecurrenceOperation } from "../features/update-recurrence/update-recurrence.route";
 import { updateTaskOperation } from "../features/update-task/update-task.route";
+import { cancelAgentRunOperation } from "../features/cancel-agent-run/cancel-agent-run.route";
+import { createAgentRunOperation } from "../features/create-agent-run/create-agent-run.route";
+import { getAgentRunOperation } from "../features/get-agent-run/get-agent-run.route";
+import { listAgentRunUpdatesOperation } from "../features/list-agent-run-updates/list-agent-run-updates.route";
+import { listAgentRunsOperation } from "../features/list-agent-runs/list-agent-runs.route";
+import { setAgentRunSituationOperation } from "../features/set-agent-run-situation/set-agent-run-situation.route";
+import { streamAgentRunUpdatesOperation } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import type { ApiRouteOperation } from "../http/api-route";
 
 /**
@@ -79,12 +85,11 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   renewTranscriptionLeaseOperation,
   deliverTranscriptionOperation,
   reportDeployRunOperation,
-  getDeployRunOperation,
   appendDeployLogOperation,
+  getDeployRunOperation,
   readDeployLogOperation,
   getTaskOperation,
   updateTaskOperation,
-  setTaskSituationOperation,
   deleteTaskOperation,
   listProjectsOperation,
   createProjectOperation,
@@ -108,9 +113,9 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listRequestsOperation,
   startRequestOperation,
   startEditRequestOperation,
-  startHermesRequestOperation,
   startModelRequestOperation,
   startVoiceRequestOperation,
+  listScheduledTasksOperation,
   createScheduledTaskOperation,
   getScheduledTaskOperation,
   updateScheduledTaskOperation,
@@ -126,6 +131,13 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listAgentFileBackupsOperation,
   restoreAgentFileOperation,
   requestAgentFileEditOperation,
+  listAgentRunsOperation,
+  createAgentRunOperation,
+  getAgentRunOperation,
+  cancelAgentRunOperation,
+  setAgentRunSituationOperation,
+  listAgentRunUpdatesOperation,
+  streamAgentRunUpdatesOperation,
 ];
 
 /**

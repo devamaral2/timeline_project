@@ -1,0 +1,341 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createAgentRunHandler } from "./agent-run-handler";
+import { AgentWorker, type JobHandler } from "./agent-worker";
+import { AgentsStore } from "./agents-store";
+import type { AgentCapability } from "./capability";
+import { RunFailedError } from "./errors";
+import { createFauxModel } from "./testing/faux";
+import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
+
+let temp: TempAgentsDatabase;
+let clock: { now: number } | undefined;
+
+beforeEach(() => {
+  temp = openTempAgentsDatabase();
+  clock = undefined;
+});
+afterEach(() => temp.cleanup());
+
+/** Um store sobre o mesmo banco; `fake` o poe num relogio que o teste move. */
+function openStore(options: { leaseMs: number; fake?: boolean }) {
+  if (options.fake && !clock) clock = { now: Date.UTC(2026, 11, 11, 12, 0, 0) };
+  const fake = options.fake ? clock : undefined;
+  return new AgentsStore(temp.database, {
+    leaseMs: options.leaseMs,
+    retryDelayMs: () => 0,
+    ...(fake ? { now: () => new Date(fake.now) } : {}),
+  });
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!(await condition())) {
+    if (Date.now() > deadline) throw new Error("waitFor: timed out");
+    await sleep(5);
+  }
+}
+
+describe("worker de agentes", () => {
+  it("roda o job e fecha a execucao com o resultado do handler", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "echo", payload: { value: 21 } });
+    const worker = new AgentWorker({
+      store,
+      handlers: { echo: async ({ run: current }) => ({ doubled: (current.payload as { value: number }).value * 2 }) },
+    });
+
+    expect(await worker.tick()).toBe(1);
+    await worker.idle();
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded", result: { doubled: 42 } });
+  });
+
+  it("o job de um tipo sem handler (reservado por quem esta fora do worker) nao e pego nem recuperado pelo tick", async () => {
+    const store = openStore({ leaseMs: 1000, fake: true });
+    const waiting = await store.enqueueRun({ userId: "u1", kind: "externo" });
+    const reserved = await store.enqueueRun({ userId: "u1", kind: "externo" });
+    // Quem o reserva por HTTP: o lease dele e maior que o do worker.
+    const [claimed] = await store.jobs.claim(["externo"], 1, { leaseMs: 300_000 });
+    expect(claimed?.runId).toBe(waiting.run.id);
+    const worker = new AgentWorker({ store, handlers: { echo: async () => ({}) }, externalKinds: ["externo"] });
+
+    // O worker passa por aqui antes e depois de o lease do worker (1 s) e o do dono (5 min) vencerem.
+    expect(await worker.tick()).toBe(0);
+    if (clock) clock.now += 301_000;
+    expect(await worker.tick()).toBe(0);
+
+    // O lease vencido do job reservado nao foi recuperado pelo worker, nem a fila do outro foi tocada.
+    expect((await store.jobs.get(claimed?.id ?? ""))).toMatchObject({ status: "running", attempts: 1 });
+    expect((await store.runs.get(reserved.run.id))?.status).toBe("queued");
+  });
+
+  it("respeita a concorrencia do worker e so pega os tipos que tem handler", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    await store.enqueueRun({ userId: "u1", kind: "echo" });
+    await store.enqueueRun({ userId: "u1", kind: "echo" });
+    await store.enqueueRun({ userId: "u1", kind: "outro" });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const worker = new AgentWorker({ store, concurrency: 1, handlers: { echo: async () => gate } });
+
+    expect(await worker.tick()).toBe(1);
+    expect(await worker.tick()).toBe(0);
+    release();
+    await worker.idle();
+    expect(await worker.tick()).toBe(1);
+    await worker.idle();
+    expect(await store.jobs.claim(["outro"], 5)).toHaveLength(1);
+  });
+
+  it("o heartbeat mantem o lease de um job mais longo que ele", async () => {
+    const store = openStore({ leaseMs: 300 });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "slow" });
+    const worker = new AgentWorker({ store, heartbeatMs: 50, handlers: { slow: () => sleep(800).then(() => "ok") } });
+
+    await worker.tick();
+    await sleep(600);
+    // O lease original (300 ms) ja vencou duas vezes: so o heartbeat o manteve.
+    expect(await store.jobs.recover()).toEqual([]);
+    await worker.idle();
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded" });
+    expect((await store.jobs.get(job.id))?.attempts).toBe(1);
+  });
+
+  it("sem heartbeatMs, renova o lease no ritmo do lease do store", async () => {
+    const store = openStore({ leaseMs: 300 });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "slow" });
+    const worker = new AgentWorker({ store, handlers: { slow: () => sleep(800).then(() => "ok") } });
+
+    await worker.tick();
+    await sleep(600);
+    expect(await store.jobs.recover()).toEqual([]);
+    await worker.idle();
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded" });
+    expect((await store.jobs.get(job.id))?.attempts).toBe(1);
+  });
+
+  it("uma falha que pode ser repetida roda de novo; a que nao pode termina falhando", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const flaky = await store.enqueueRun({ userId: "u1", kind: "flaky" });
+    const fatal = await store.enqueueRun({ userId: "u1", kind: "fatal" });
+    let attempts = 0;
+    const worker = new AgentWorker({
+      store,
+      handlers: {
+        flaky: async () => {
+          attempts += 1;
+          if (attempts === 1) throw new Error("rede caiu");
+          return "agora foi";
+        },
+        fatal: async () => {
+          throw new RunFailedError("configuracao invalida", false);
+        },
+      },
+    });
+
+    await worker.tick();
+    await worker.idle();
+    expect((await store.runs.get(flaky.run.id))?.status).toBe("queued");
+    expect(await store.runs.get(fatal.run.id)).toMatchObject({ status: "failed", error: "configuracao invalida" });
+
+    await worker.tick();
+    await worker.idle();
+    expect(await store.runs.get(flaky.run.id)).toMatchObject({ status: "succeeded", result: "agora foi" });
+  });
+});
+
+describe("falhas do proprio banco", () => {
+  it("se nem fechar o job funciona, o worker registra o erro e segue de pe", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    await store.enqueueRun({ userId: "u1", kind: "echo" });
+    const logged: string[] = [];
+    // O banco ficou ocupado alem do busy_timeout: nem o fechamento, nem o registro da falha entram.
+    store.jobs.complete = async () => {
+      throw new Error("database is locked");
+    };
+    const worker = new AgentWorker({
+      store,
+      handlers: { echo: async () => "ok" },
+      log: (message) => logged.push(message),
+    });
+
+    await worker.tick();
+    await expect(worker.idle()).resolves.toBeUndefined();
+
+    expect(logged.join("\n")).toContain("could not be closed");
+  });
+});
+
+describe("cancelamento", () => {
+  /** Um handler que so termina quando o signal aborta. */
+  const untilAborted: JobHandler = ({ signal }) =>
+    new Promise((_resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+
+  it("cancelar no processo que roda o job aborta o signal na hora", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, heartbeatMs: 0, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    expect(await worker.cancel(run.id, "u1")).toBe("requested");
+    await worker.idle();
+
+    expect((await store.runs.get(run.id))?.status).toBe("cancelled");
+  });
+
+  it("cancelar a partir de outro processo chega pelo heartbeat", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, heartbeatMs: 20, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    // A API, em outro processo, so grava o pedido: nao tem o worker na mao.
+    const api = openStore({ leaseMs: 5000 });
+    expect(await api.jobs.requestCancel(run.id, "u1")).toBe("requested");
+    await waitFor(async () => (await store.runs.get(run.id))?.status === "cancelled");
+
+    await worker.idle();
+  });
+
+  it("com o lease de 60 s e o batimento padrao (20 s), o cancelamento de outro processo chega em ate 3 s", async () => {
+    // Os padroes de verdade: lease de 60 s e consulta do cancelamento a cada 2 s, independente do lease.
+    const store = new AgentsStore(temp.database, { leaseMs: 60_000 });
+    expect(store.cancelPollMs).toBe(2000);
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, handlers: { wait: untilAborted } });
+    await worker.tick();
+    // A API, em outro processo, so grava o pedido.
+    const api = new AgentsStore(temp.database, { leaseMs: 60_000 });
+
+    const requestedAt = Date.now();
+    expect(await api.jobs.requestCancel(run.id, "u1")).toBe("requested");
+    await waitFor(async () => (await store.runs.get(run.id))?.status === "cancelled", 4000);
+    const latency = Date.now() - requestedAt;
+    await worker.idle();
+
+    expect(latency).toBeLessThanOrEqual(3000);
+    expect(await store.jobs.forRun(run.id)).toMatchObject({ status: "cancelled" });
+  });
+
+  it("a consulta do cancelamento nao depende do lease: com 100 ms ela chega em centenas de ms", async () => {
+    const store = new AgentsStore(temp.database, { leaseMs: 60_000, cancelPollMs: 100 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    const requestedAt = Date.now();
+    await store.jobs.requestCancel(run.id, "u1");
+    await waitFor(async () => (await store.runs.get(run.id))?.status === "cancelled", 2000);
+
+    expect(Date.now() - requestedAt).toBeLessThan(1000);
+    await worker.idle();
+  });
+
+  it("a consulta para quando nao ha job rodando, e 0 a desliga", async () => {
+    const store = new AgentsStore(temp.database, { leaseMs: 60_000, cancelPollMs: 20 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, cancelPollMs: 0, heartbeatMs: 0, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    await store.jobs.requestCancel(run.id, "u1");
+    await sleep(200);
+
+    expect((await store.runs.get(run.id))?.status).toBe("running");
+    await worker.shutdown();
+  });
+
+  it("o desligamento do worker deixa o job como esta para outro worker retomar", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run, job } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, heartbeatMs: 0, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    await worker.shutdown();
+
+    expect(await store.runs.get(run.id)).toMatchObject({ status: "running" });
+    expect((await store.jobs.get(job.id))?.status).toBe("running");
+  });
+});
+
+describe("worker atrasado", () => {
+  it("o job que outro worker retomou nao e fechado pelo atrasado", async () => {
+    const storeA = openStore({ leaseMs: 1000, fake: true });
+    const storeB = openStore({ leaseMs: 1000, fake: true });
+    const { run } = await storeA.enqueueRun({ userId: "u1", kind: "work" });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const workerA = new AgentWorker({ store: storeA, heartbeatMs: 0, handlers: { work: async () => gate.then(() => "do A") } });
+    const workerB = new AgentWorker({ store: storeB, heartbeatMs: 0, handlers: { work: async () => "do B" } });
+    await workerA.tick();
+
+    // O A trava (processo suspenso): o lease vence e o B recupera e termina o job.
+    if (clock) clock.now += 1001;
+    expect(await workerB.tick()).toBe(1);
+    await workerB.idle();
+    release();
+    await workerA.idle();
+
+    expect(await storeA.runs.get(run.id)).toMatchObject({ status: "succeeded", result: "do B" });
+    const finished = (await storeA.log.read(run.id)).filter((event) => event.type === "run.finished");
+    expect(finished).toHaveLength(1);
+  });
+});
+
+describe("ciclo completo pelo worker", () => {
+  it("o job de agente roda o modelo roteirizado e deixa o log, a transcricao e o resultado", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const notes: AgentCapability = {
+      name: "notes",
+      instruction: "Use note para anotar.",
+      tools: [
+        {
+          name: "note",
+          label: "note",
+          description: "anota",
+          parameters: { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
+          execute: async (_id, params: { text: string }) => ({ content: [{ type: "text", text: `anotado: ${params.text}` }], details: null }),
+        },
+      ],
+    };
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("note", { text: "comprar leite" }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("Anotei: comprar leite."),
+    ]);
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "agent", payload: { prompt: "anote: comprar leite" } });
+    const worker = new AgentWorker({
+      store,
+      heartbeatMs: 0,
+      handlers: {
+        agent: createAgentRunHandler(({ run: current }) => ({
+          model,
+          streamFn,
+          prompt: (current.payload as { prompt: string }).prompt,
+          capabilities: [notes],
+        })),
+      },
+    });
+
+    await worker.tick();
+    await worker.idle();
+
+    expect(await store.runs.get(run.id)).toMatchObject({
+      status: "succeeded",
+      result: { text: "Anotei: comprar leite.", turns: 2, resumed: false },
+    });
+    const types = (await store.log.read(run.id)).map((event) => event.type);
+    expect(types[0]).toBe("run.queued");
+    expect(types.at(-1)).toBe("run.finished");
+    expect(types).toContain("tool.finished");
+  });
+});
