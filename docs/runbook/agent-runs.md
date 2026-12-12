@@ -224,10 +224,16 @@ the same test as the legacy one): it enqueues a `food-generation` run `{ artifac
 - Call it AFTER the food is committed in `app.db`, not before: the handler ends `skipped` when the food is not there yet (a run
   claimed before the commit would leave the food `pending` forever). The gap this leaves (a crash between the commit and the
   enqueue) is repaired by calling the trigger again for the pending foods without a run.
-- The two call sites of the legacy trigger are the artifact repository insert (API: `POST /api/artifacts`, the apply-changes of the
-  chat; worker: the meal of the `voice` run). S22b must replace the legacy call there by this one, from a place that runs after the
-  commit and has a `StandaloneRunClient` (the API) or an `AgentsStore` (the worker), and stop registering the legacy
-  `FOOD_GENERATION_JOB` handler.
+- NOT delivered here (for S22b): the swap at the call sites. The legacy trigger is called inside the `app.db` transaction of
+  `SqliteArtifactRepository.insert` (`packages/domain`), which every writer reaches: the API (`POST /api/artifacts`, the artifact
+  builder, the batch writer behind `apply_changes`) and the worker (the batch writer of `agents/index.ts`, `voice.ts` for the spoken
+  meal, `entity-edit.ts`). `afterWrite` of the batch runs inside the transaction too, so there is no after-commit hook yet. S22b
+  must add one (a port on the repository or the batch writer that is called after the commit, with the committed food), wire it to
+  this function in the API and in the worker (the function lives in `apps/api`; the worker needs its own copy or the function moves
+  to a package both import: it only needs `AgentsStore.enqueueRun`), add a sweep that calls it for the pending foods with no run
+  (the repository already selects them by `generation.status = 'pending'`), and stop registering the legacy `FOOD_GENERATION_JOB`.
+  D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
+  when the artifact is not committed yet.
 - `POST /api/requests/:id/cancel` of a `food-generation` run is 409 `Delete the food artifact to stop its generation`, queued or
   running, and the run does not get a cancel request (a cancelled queued run would never reach the worker and would leave the
   food `pending`). `POST /api/agent-runs/:id/cancel` still cancels for real: the worker then closes the food as `failed`.
