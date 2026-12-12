@@ -170,6 +170,8 @@ function openConversation(overrides: Record<string, unknown> & { turns: ReturnTy
 }
 
 const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três treinos."), openTurn(2, "passe o de quinta para sexta", "Pronto: foi para sexta.")];
+/** O id de uma conversa sem tarefa: nenhuma fixture de tarefa usa este id. */
+const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
 
 /** Conversas sem `turns` (a API de 123 antes do contrato, ou um pedido antigo) valem um turno: o próprio pedido. */
@@ -268,6 +270,20 @@ export function agentRequestFixtures(): Record<string, unknown> {
     /** A conversa terminada e guardada: Guardada ligada, Revisada desligada. */
     "request-chat-bookmarked": request({ ...conversationDone, skipReview: false, bookmarked: true, situation: "bookmarked" }),
     /** As conversas que o chat abre, na escolha de revisão: guardada, sem nenhum dos dois ícones e com o turno rodando. */
+    /**
+     * A conversa que so existe no `agents.db` (S19/S22a, spec 346): o id e de conversa e nenhuma tarefa responde por ele. O
+     * `GET /api/requests/{id}` a devolve na forma de sempre, e o detalhe dela (S31a) le so isto.
+     */
+    "request-conversation": openConversation({ id: CONVERSATION_ONLY_ID, turns: openSteps, skipReview: true, bookmarked: false, situation: "reviewed" }),
+    "request-conversation-running": openConversation({
+      id: CONVERSATION_ONLY_ID, skipReview: true, bookmarked: false, status: "running", progress: "Editando a tarefa de quinta", message: undefined,
+      turns: [openSteps[0], { id: "t2", route: "steps", status: "running", text: "passe o de quinta para sexta", createdAt: "2026-09-14T14:58:00.000Z", steps: [], entities: [], progress: "Editando a tarefa de quinta" }],
+    }),
+    /** A conversa local (S24): so conversa, na rota `local`; o app so a le. */
+    "request-conversation-local": openConversation({
+      id: CONVERSATION_ONLY_ID, route: "local", situation: "reviewed",
+      turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
+    }),
     "chat-open-bookmarked": openConversation({ turns: openSteps, skipReview: false, bookmarked: true, situation: "bookmarked" }),
     "chat-open-to-review": openConversation({ turns: openSteps, skipReview: false, bookmarked: false, situation: "to_review" }),
     /** As respostas de `PUT /api/requests/{id}/skip-review` com `{ choice }` (`ConversationSkipReviewDto`): a escolha que ficou e a situação, na hora, num turno fechado. */
