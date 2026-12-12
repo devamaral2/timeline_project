@@ -135,7 +135,7 @@ describe("cancelar", () => {
     expect((await call("seam-user-2", "POST", `/api/agent-runs/${run.id}/cancel`)).status).toBe(404);
   });
 
-  test("uma execucao no worker, outro processo, cancela no batimento do lease e a latencia real cabe no que a API reportou", async () => {
+  test("uma execucao no worker, outro processo, cancela na consulta de cancelamento do worker e a latencia real cabe no que a API reportou", async () => {
     const user = "seam-user-5";
     // Um modelo lento: a execucao fica `running` tempo de sobra, no meio da resposta.
     const resolved = await createFauxModel({ tokensPerSecond: 8 });
@@ -146,12 +146,12 @@ describe("cancelar", () => {
 
     const requestedAt = Date.now();
     const cancel = await call<{ outcome: string; maxLatencyMs: number }>(user, "POST", `/api/agent-runs/${run.id}/cancel`);
-    expect(cancel.json).toEqual({ outcome: "requested", maxLatencyMs: seam.heartbeatMs });
+    expect(cancel.json).toEqual({ outcome: "requested", maxLatencyMs: seam.cancelPollMs });
     const detail = await finished(user, run.id);
     const latency = Date.now() - requestedAt;
 
     expect(detail.status).toBe("cancelled");
-    // O pior caso e um batimento; a folga cobre a leitura do banco e o poll do teste.
+    // O pior caso e uma consulta; a folga cobre a leitura do banco e o poll do teste.
     expect(latency).toBeLessThanOrEqual(cancel.json.maxLatencyMs + 1_000);
     const stream = await readStream(user, run.id);
     expect(stream.frames.at(-1)?.update).toMatchObject({ type: "run.finished", data: { status: "cancelled" } });

@@ -8,7 +8,30 @@ export interface StoreOptions {
   retryDelayMs?: (attempt: number) => number;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
   leaseMs?: number;
+  /** De quanto em quanto tempo o worker olha o pedido de cancelamento dos jobs que roda (ms); 0 desliga. */
+  cancelPollMs?: number;
+  /** Os tetos do log por fluxo; o que faltar fica com o padrao (1 MiB por fluxo, 8 MiB por execucao). */
+  logCaps?: Partial<LogCaps>;
 }
+
+/** Os tetos do log por fluxo (bytes de texto guardado): o meio sai, o comeco e o fim ficam. */
+export interface LogCaps {
+  /** O que um fluxo guarda, no maximo. */
+  streamBytes: number;
+  /** O que a execucao guarda somando os fluxos. */
+  runBytes: number;
+  /** O comeco que nunca sai: os primeiros pedacos ate esta soma (sempre o primeiro). */
+  headBytes: number;
+  /** O que cada fluxo guarda ao menos, mesmo com a execucao no teto. */
+  floorBytes: number;
+}
+
+export const DEFAULT_LOG_CAPS: LogCaps = {
+  streamBytes: 1024 * 1024,
+  runBytes: 8 * 1024 * 1024,
+  headBytes: 64 * 1024,
+  floorBytes: 128 * 1024,
+};
 
 export interface StoreContext {
   readonly database: SqliteDatabase;
@@ -16,9 +39,13 @@ export interface StoreContext {
   readonly newId: () => string;
   readonly retryDelayMs: (attempt: number) => number;
   readonly leaseMs: number;
+  readonly cancelPollMs: number;
+  readonly logCaps: LogCaps;
 }
 
 export const DEFAULT_LEASE_MS = 60_000;
+/** A latencia do cancelar entre processos: o worker olha o pedido a cada 2 s, qualquer que seja o lease. */
+export const DEFAULT_CANCEL_POLL_MS = 2_000;
 
 export function defaultRetryDelayMs(attempt: number): number {
   return Math.min(60_000, 1000 * 2 ** Math.min(attempt, 6));
@@ -32,5 +59,7 @@ export function createStoreContext(database: SqliteDatabase, options: StoreOptio
     newId: monotonicFactory(),
     retryDelayMs: options.retryDelayMs ?? defaultRetryDelayMs,
     leaseMs: options.leaseMs ?? DEFAULT_LEASE_MS,
+    cancelPollMs: options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS,
+    logCaps: { ...DEFAULT_LOG_CAPS, ...options.logCaps },
   };
 }

@@ -30,6 +30,8 @@ import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-moc
 const MOCK_API_KEY = "e2e-mocked-key";
 export const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
 export const DEFAULT_LEASE_MS = 900;
+/** A consulta do cancelamento do worker (e a espera maxima que a API reporta): independe do lease. */
+export const DEFAULT_CANCEL_POLL_MS = 200;
 
 export interface Frame {
   id: number;
@@ -83,6 +85,7 @@ export interface StartWorkerOptions {
 
 export interface ApiWorkerSeamOptions {
   leaseMs?: number;
+  cancelPollMs?: number;
   /** Variaveis extras da API de teste. */
   apiEnv?: Record<string, string>;
   /** O ritmo do SSE da API (o padrao do teste e curto). */
@@ -97,6 +100,7 @@ export interface ApiWorkerSeam {
   agentsPath: string;
   leaseMs: number;
   heartbeatMs: number;
+  cancelPollMs: number;
   headers(userId: string): Record<string, string>;
   call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }>;
   /** Le o stream SSE de uma execucao ate ele fechar (ou ate `stopAfter` frames) e devolve os frames. */
@@ -116,6 +120,7 @@ export interface ApiWorkerSeam {
 
 export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Promise<ApiWorkerSeam> {
   const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
+  const cancelPollMs = options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS;
   const appDb = await createSqliteTestContext();
   const dir = mkdtempSync(join(tmpdir(), "agent-runs-seam-"));
   const agentsPath = join(dir, "agents.sqlite");
@@ -132,6 +137,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       ANTHROPIC_API_KEY: "",
       OPENAI_API_KEY: "",
       WORKER_AGENTS_LEASE_MS: String(leaseMs),
+      WORKER_AGENTS_CANCEL_POLL_MS: String(cancelPollMs),
       ...options.apiEnv,
     },
     { agentsDatabasePath: agentsPath, agentRunUpdates: options.updates ?? { pollMs: 20, keepAliveMs: 200 } },
@@ -161,6 +167,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
     agentsPath,
     leaseMs,
     heartbeatMs: leaseMs / 3,
+    cancelPollMs,
     headers,
     call,
     async readStream(userId, runId, streamOptions = {}) {
@@ -201,7 +208,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       return (await call<DetailDto>(userId, "GET", `/api/agent-runs/${runId}`)).json;
     },
     async startWorker(workerOptions = {}) {
-      const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs });
+      const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs, cancelPollMs });
       const appDatabase = openUpToDateAppDatabase(appDb.path);
       const sink = workerOptions.warnings ?? [];
       let agent: NonNullable<Parameters<typeof createAgentsContext>[0]["agent"]>;

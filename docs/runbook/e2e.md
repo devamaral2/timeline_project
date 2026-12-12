@@ -56,8 +56,8 @@ Módulos de apoio em `test/e2e/` (procure aqui antes de criar um novo): `signed-
 
 O `global-setup` constrói e sobe também `apps/worker/dist/main.js`, um processo a parte como em produção, com o mesmo preload de
 MSW (`external-mocks.mjs`) e o mesmo ambiente dos outros serviços, mais `AGENT_LLM_PROVIDER=openrouter`,
-`AGENT_LLM_MODEL=openai/gpt-4o-mini` (um modelo do catálogo do pi-ai, que o worker resolve de verdade), `WORKER_AGENTS_LEASE_MS=9000`
-(a API lê o mesmo valor: a espera máxima do cancelamento que a tela mostra é um terço, "até 3 s") e `WORKER_AGENTS_POLL_MS=100`.
+`AGENT_LLM_MODEL=openai/gpt-4o-mini` (um modelo do catálogo do pi-ai, que o worker resolve de verdade), `WORKER_AGENTS_LEASE_MS=9000`,
+`WORKER_AGENTS_CANCEL_POLL_MS=2000` (a API lê o mesmo valor: a espera máxima do cancelamento que a tela mostra é a consulta do worker, "até 2 s", e não depende do lease) e `WORKER_AGENTS_POLL_MS=100`.
 O worker não tem porta HTTP: o `global-setup` espera a linha `Worker pronto` do log (e confere que o processo não saiu).
 Como o worker pega **toda** execução `general-agent` do `agents.db`, nenhum cenário conduz o job por conta própria: cria a
 execução (tela ou API), deixa o worker rodar e lê o resultado (`waitForRun`). O que só existe enquanto a execução espera

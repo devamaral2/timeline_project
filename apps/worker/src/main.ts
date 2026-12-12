@@ -29,7 +29,7 @@ async function bootstrap(): Promise<void> {
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
-        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs }),
+        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs }),
         appDatabase,
         logger,
         pollMs: env.agentsPollMs,

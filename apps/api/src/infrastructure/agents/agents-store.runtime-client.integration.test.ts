@@ -9,8 +9,8 @@ import { AgentsStoreRuntimeClient } from "./agents-store.runtime-client";
 let dir: string;
 let path: string;
 const opened: AgentsStore[] = [];
-const open = (leaseMs = 60_000): AgentsStore => {
-  const store = new AgentsStore(openUpToDateAgentsDatabase(path), { leaseMs });
+const open = (options: { leaseMs?: number; cancelPollMs?: number } = {}): AgentsStore => {
+  const store = new AgentsStore(openUpToDateAgentsDatabase(path), options);
   opened.push(store);
   return store;
 };
@@ -46,16 +46,16 @@ describe("AgentsStoreRuntimeClient", () => {
     expect((await client.listRuns("u1", { projectId: "p1" })).map((run) => run.id)).toEqual([inProject.id]);
   });
 
-  test("cancelar uma execucao que espera para na hora; uma que roda so e pedida, com a latencia do batimento", async () => {
-    const api = open(9_000);
-    const worker = open(9_000);
+  test("cancelar uma execucao que espera para na hora; uma que roda so e pedida, com a latencia da consulta do cancelamento, e nao a do lease", async () => {
+    const api = open({ leaseMs: 60_000, cancelPollMs: 750 });
+    const worker = open({ leaseMs: 60_000, cancelPollMs: 750 });
     const client = new AgentsStoreRuntimeClient(api);
     const claimed = await client.createRun({ userId: "u1", prompt: "a" });
     const waiting = await client.createRun({ userId: "u1", prompt: "b" });
     // O claim pega o job mais antigo: `claimed` passa a rodar no worker, e `waiting` ainda espera na fila.
     await worker.jobs.claim(["general-agent"], 1);
 
-    expect(await client.cancelRun("u1", claimed.id)).toEqual({ outcome: "requested", maxLatencyMs: 3_000 });
+    expect(await client.cancelRun("u1", claimed.id)).toEqual({ outcome: "requested", maxLatencyMs: 750 });
     expect(await client.cancelRun("u1", waiting.id)).toEqual({ outcome: "cancelled", maxLatencyMs: 0 });
     expect((await client.getRun("u1", waiting.id))?.status).toBe("cancelled");
     expect(await client.cancelRun("u1", waiting.id)).toEqual({ outcome: "finished", maxLatencyMs: 0 });

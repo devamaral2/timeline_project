@@ -186,6 +186,53 @@ describe("cancelamento", () => {
     await worker.idle();
   });
 
+  it("com o lease de 60 s e o batimento padrao (20 s), o cancelamento de outro processo chega em ate 3 s", async () => {
+    // Os padroes de verdade: lease de 60 s e consulta do cancelamento a cada 2 s, independente do lease.
+    const store = new AgentsStore(temp.database, { leaseMs: 60_000 });
+    expect(store.cancelPollMs).toBe(2000);
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, handlers: { wait: untilAborted } });
+    await worker.tick();
+    // A API, em outro processo, so grava o pedido.
+    const api = new AgentsStore(temp.database, { leaseMs: 60_000 });
+
+    const requestedAt = Date.now();
+    expect(await api.jobs.requestCancel(run.id, "u1")).toBe("requested");
+    await waitFor(async () => (await store.runs.get(run.id))?.status === "cancelled", 4000);
+    const latency = Date.now() - requestedAt;
+    await worker.idle();
+
+    expect(latency).toBeLessThanOrEqual(3000);
+    expect(await store.jobs.forRun(run.id)).toMatchObject({ status: "cancelled" });
+  });
+
+  it("a consulta do cancelamento nao depende do lease: com 100 ms ela chega em centenas de ms", async () => {
+    const store = new AgentsStore(temp.database, { leaseMs: 60_000, cancelPollMs: 100 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    const requestedAt = Date.now();
+    await store.jobs.requestCancel(run.id, "u1");
+    await waitFor(async () => (await store.runs.get(run.id))?.status === "cancelled", 2000);
+
+    expect(Date.now() - requestedAt).toBeLessThan(1000);
+    await worker.idle();
+  });
+
+  it("a consulta para quando nao ha job rodando, e 0 a desliga", async () => {
+    const store = new AgentsStore(temp.database, { leaseMs: 60_000, cancelPollMs: 20 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "wait" });
+    const worker = new AgentWorker({ store, cancelPollMs: 0, heartbeatMs: 0, handlers: { wait: untilAborted } });
+    await worker.tick();
+
+    await store.jobs.requestCancel(run.id, "u1");
+    await sleep(200);
+
+    expect((await store.runs.get(run.id))?.status).toBe("running");
+    await worker.shutdown();
+  });
+
   it("o desligamento do worker deixa o job como esta para outro worker retomar", async () => {
     const store = openStore({ leaseMs: 5000 });
     const { run, job } = await store.enqueueRun({ userId: "u1", kind: "wait" });

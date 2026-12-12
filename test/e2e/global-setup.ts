@@ -9,8 +9,10 @@ import { execFile } from "node:child_process";
 import { AGENT_MODEL, AGENT_PROVIDER } from "./model-mocks.mjs";
 
 const root = resolve(__dirname, "../..");
-/** O lease dos jobs de agente no e2e: curto para o cancelamento (heartbeat a cada um terco) aparecer em segundos. */
+/** O lease dos jobs de agente no e2e (o cancelamento nao depende dele: ver `AGENTS_CANCEL_POLL_MS`). */
 const AGENTS_LEASE_MS = 9000;
+/** A consulta do cancelamento do worker: a espera maxima que a tela mostra no cancelamento (independe do lease). */
+const AGENTS_CANCEL_POLL_MS = 2000;
 const exec = promisify(execFile);
 
 async function freePort(): Promise<number> {
@@ -125,10 +127,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       MCP_OWNER_USER_ID: "",
       // O worker de verdade roda as execucoes de agente no e2e (processo a parte, como em producao), com o provedor `openrouter`
       // do pi-ai simulado por `model-mocks.mjs` (o modelo existe no catalogo; a chave e a de mentira acima). A API e o worker
-      // leem o mesmo lease: dele sai a espera maxima que a tela mostra no cancelamento (um terco). Fila olhada a cada 100 ms.
+      // leem a mesma consulta de cancelamento: dela sai a espera maxima que a tela mostra no cancelamento. Fila olhada a cada 100 ms.
       AGENT_LLM_PROVIDER: AGENT_PROVIDER,
       AGENT_LLM_MODEL: AGENT_MODEL,
       WORKER_AGENTS_LEASE_MS: String(AGENTS_LEASE_MS),
+      WORKER_AGENTS_CANCEL_POLL_MS: String(AGENTS_CANCEL_POLL_MS),
       WORKER_AGENTS_POLL_MS: "100",
       WEB_PORT: String(webPort),
       E2E_NEXT_BUILD_ID: nextBuildId,
