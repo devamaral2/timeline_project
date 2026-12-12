@@ -42,9 +42,8 @@ function json(value: unknown): string {
 }
 
 /**
- * O rastro de um turno do Claude Code (ADR 0037), no formato do rastro do modo modelo (ADR 0019): copia de
- * `apps/api/src/infrastructure/model-agent/model-trace.ts`, que fica la ate o modo modelo antigo sair (S28). Um pacote nao
- * importa um app. O pedido: o pedido, cada resumo de raciocinio,
+ * O rastro de um turno do Claude Code (ADR 0037), no formato do rastro do modo modelo (ADR 0019): copia do
+ * rastro do modo modelo do worker (um pacote nao importa um app). O pedido: o pedido, cada resumo de raciocinio,
  * cada ferramenta da agenda com o que entrou e o que saiu e, no fim, a resposta com modelo e tokens. O chat
  * mostra pensamentos e ferramentas como passos; a aba "Processo" mostra o resto.
  */

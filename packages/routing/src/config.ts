@@ -1,8 +1,7 @@
 /**
  * Os parametros da roteadora (o JEV de entrada, ADR 0020) e as perguntas que ela responde. Uma pergunta de sim ou nao
  * por destino; um unico `yes` certo escolhe o destino, e tudo o mais vai ao agente geral (que substituiu o Hermes como
- * destino de fallback, ADR 0018). O texto das perguntas veio de `apps/api/.../requests/jev/dispatch.json`, onde foi
- * medido; as perguntas de agendamento e da propria conversa (`schedule`, `conversation_project`, `conversation_review`)
+ * destino de fallback, ADR 0018). O texto das perguntas foi medido no pipeline antigo da API (apagado na S28); as perguntas de agendamento e da propria conversa (`schedule`, `conversation_project`, `conversation_review`)
  * nao sao perguntadas aqui: esses pedidos caem no destino `agent`, sem `yes` certo em nenhuma das tres.
  */
 
