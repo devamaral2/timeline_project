@@ -83,6 +83,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       ...process.env,
       NODE_ENV: "test",
       API_DATABASE_PATH: join(dataDir, "api.sqlite"),
+      AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite"),
       AUTH_DATABASE_PATH: authDatabasePath,
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
       AUTH_INTERNAL_SERVICE_KEY: sharedKey,
@@ -114,8 +115,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     };
 
     await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/auth", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
+    // O entrypoint do container migra app.db e agents.db uma vez antes dos processos; aqui e o mesmo passo.
     await Promise.all([
-      command(["--filter", "@repo/api", "run", "db:migrate"], env),
+      command(["run", "db:migrate"], env),
       command(["--filter", "@repo/auth", "run", "db:migrate"], env),
     ]);
 

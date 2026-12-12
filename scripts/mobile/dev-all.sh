@@ -60,7 +60,8 @@ trap 'exit 130' INT TERM
 
 # 1. API e Auth -------------------------------------------------------------
 filters=()
-listening "$API_PORT" || filters+=("--filter=@repo/api")
+# O worker vai junto da API (os dois abrem os mesmos bancos e nao escutam porta propria).
+listening "$API_PORT" || filters+=("--filter=@repo/api" "--filter=@repo/worker")
 listening "$AUTH_PORT" || filters+=("--filter=@repo/auth")
 
 if [ "${#filters[@]}" -eq 0 ]; then
@@ -69,7 +70,8 @@ else
   echo "Subindo ${filters[*]#--filter=}..."
   # setsid dá ao backend um grupo de processos próprio: o Ctrl+C do terminal
   # passa pelo trap acima, que encerra o grupo inteiro (1Password, turbo, tsx).
-  setsid node scripts/onepassword/exec.mjs turbo run dev "${filters[@]}" < /dev/null &
+  # `dev:prepare` migra app.db e agents.db antes: a API e o worker so abrem bancos ja migrados.
+  setsid node scripts/onepassword/exec.mjs sh -c 'pnpm run dev:prepare && turbo run dev "$@"' sh "${filters[@]}" < /dev/null &
   backend_pid=$!
 fi
 
