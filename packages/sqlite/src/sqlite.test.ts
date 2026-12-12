@@ -121,6 +121,57 @@ describe("SqliteDatabase", () => {
     other.close();
   });
 
+  describe("afterCommit", () => {
+    it("runs the callbacks in order once the transaction committed, with the database and the lock free", async () => {
+      const seen: string[] = [];
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+        tx.afterCommit(async (committedOn) => {
+          // O escritor ja esta livre: a callback pode gravar de novo sem esperar por si mesma.
+          await committedOn.execute(sql`INSERT INTO t (v) VALUES ('b')`);
+          seen.push(`first:${committedOn === db}`);
+        });
+        tx.afterCommit(() => {
+          seen.push("second");
+        });
+        expect(seen).toEqual([]);
+      });
+      expect(seen).toEqual(["first:true", "second"]);
+      expect((await db.all(sql`SELECT v FROM t ORDER BY id`)).map((row) => (row as { v: string }).v)).toEqual(["a", "b"]);
+    });
+
+    it("never runs when the transaction rolls back", async () => {
+      let ran = false;
+      await expect(
+        db.transaction(async (tx) => {
+          tx.afterCommit(() => {
+            ran = true;
+          });
+          await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+          await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+        }),
+      ).rejects.toThrow();
+      expect(ran).toBe(false);
+    });
+
+    it("a callback that throws does not undo the commit, does not stop the others, and the first error is rethrown", async () => {
+      let second = false;
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.execute(sql`INSERT INTO t (v) VALUES ('a')`);
+          tx.afterCommit(() => {
+            throw new Error("depois do commit");
+          });
+          tx.afterCommit(() => {
+            second = true;
+          });
+        }),
+      ).rejects.toThrow("depois do commit");
+      expect(second).toBe(true);
+      expect(await db.all(sql`SELECT v FROM t`)).toHaveLength(1);
+    });
+  });
+
   it("does not ask for the write lock to read through execute", async () => {
     await db.execute(sql`INSERT INTO t (v) VALUES ('a')`);
     const other = new DatabaseSync(join(dir, "db.sqlite"));

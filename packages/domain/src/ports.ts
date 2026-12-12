@@ -12,6 +12,7 @@ export type * from "./projects/ports/project-mark-catalog-query";
 export type * from "./artifacts/ports/artifact-repository";
 export type * from "./artifacts/ports/artifact-task-link-query";
 export type * from "./artifacts/ports/food-generation-repository";
+export type * from "./artifacts/ports/food-generation-runs";
 export type * from "./artifacts/ports/workout-catalog";
 export type * from "./recurrences/ports/recurrence-repository";
 export type * from "./agent/ports/scoped-sql-query";

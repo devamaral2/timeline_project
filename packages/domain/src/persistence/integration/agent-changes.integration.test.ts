@@ -359,7 +359,8 @@ describe("as mudancas do agente em app.db", () => {
         taskEdits: [{ id: mine.id, status: "done" }],
       });
       expect(await humanTasks("created_by_run_id = 'run-1'")).toBe(1);
-      expect(await countRows(ctx.db, "jobs")).toBe(1);
+      // A refeicao nao abre job nem pedido no app.db: a execucao food-generation nasce no agents.db (S14b).
+      expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
     test("uma recusa ao preparar o lote (o projeto de outro usuario) derruba tudo antes de gravar", async () => {

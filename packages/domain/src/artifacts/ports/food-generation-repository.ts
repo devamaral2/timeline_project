@@ -1,6 +1,7 @@
 import type { Artifact } from "../entities/artifact.entity";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import type { FoodData } from "../types/food-data";
+import type { PendingFood } from "./food-generation-runs";
 
 /** O que o usuario escreveu, guardado quando o alimento foi inserido. Nunca lido de outro alimento. */
 export interface FoodGenerationPayload {
@@ -15,6 +16,11 @@ export type FoodGenerationOutcome = "completed" | "skipped" | "failed";
 
 export interface FoodGenerationRepository {
   findById(artifactId: string): Promise<Artifact | null>;
+  /**
+   * Os alimentos vivos de usuario que ainda esperam os nutrientes, gravados ate `updatedBefore` (a carencia que deixa
+   * a abertura direta da execucao chegar primeiro), em ordem de id, depois de `afterId`. A varredura do worker pagina por aqui.
+   */
+  listPendingFoods(options: { updatedBefore: Date; afterId?: string; limit: number }): Promise<PendingFood[]>;
   /**
    * Grava os nutrientes calculados se o alimento ainda esta na revisao em que
    * a geracao foi pedida; `data` nulo so registra que a geracao foi pulada.

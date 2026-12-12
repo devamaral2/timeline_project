@@ -24,7 +24,7 @@ import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
 import { upsertTagIds } from "../../shared/upsert-tag-ids";
 import { mapArtifactRow, type ArtifactRow } from "../mappers/artifact-row.mapper";
-import { startFoodGeneration } from "./food-generation";
+import { scheduleFoodGeneration, selectPendingFoods } from "./food-generation";
 
 export async function insertArtifact(tx: Tx, artifact: Artifact, scope?: ProjectScope): Promise<void> {
   // O artefato global nao e de ninguem e nao tem projeto.
@@ -50,7 +50,7 @@ export async function insertArtifact(tx: Tx, artifact: Artifact, scope?: Project
     }),
   );
   await insertArtifactTags(tx, artifact);
-  await startFoodGeneration(tx, artifact);
+  scheduleFoodGeneration(tx, artifact);
 }
 
 async function insertArtifactTags(tx: Tx, artifact: Artifact): Promise<void> {
@@ -225,6 +225,11 @@ export async function softDeleteArtifact(tx: Tx, artifactId: string, actorUserId
 export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerationRepository {
   constructor(private readonly db: Db) {}
 
+  listPendingFoods(options: { updatedBefore: Date; afterId?: string; limit: number }) {
+    const after = options.afterId === undefined ? sql.empty : sql`AND id > ${options.afterId}`;
+    return selectPendingFoods(this.db, sql`AND updated_at <= ${options.updatedBefore} ${after}`, options.limit);
+  }
+
   async finishFoodGeneration(
     payload: FoodGenerationPayload,
     data: FoodData | null,
@@ -283,7 +288,11 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
     return this.db.transaction(async (tx) => {
       if (artifact.userId !== undefined && artifact.idempotencyKey !== undefined) {
         const created = await findArtifactByIdempotencyKey(tx, artifact.userId, artifact.idempotencyKey);
-        if (created) return created;
+        if (created) {
+          // A repeticao de uma gravacao que caiu antes de abrir a execucao a repara (a porta e idempotente).
+          scheduleFoodGeneration(tx, created);
+          return created;
+        }
       }
       await insertArtifact(tx, artifact);
       return artifact;

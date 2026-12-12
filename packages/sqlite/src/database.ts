@@ -42,6 +42,12 @@ export interface SqlExecutor {
 /** A transacao que os agregados compartilham: tudo o que um caso de uso grava entra numa so. */
 export interface Tx extends SqlExecutor {
   readonly inTransaction: true;
+  /**
+   * Registra o que roda depois que a transacao confirmou, com o banco em que ela confirmou e o escritor ja livre (a
+   * callback pode gravar de novo). Nao roda se a transacao desfaz. Roda na ordem do registro; uma que falha nao desfaz o
+   * commit nem impede as outras, e o primeiro erro sobe de `transaction` (que, a essa altura, ja gravou).
+   */
+  afterCommit(callback: (database: Db) => Promise<void> | void): void;
 }
 
 export interface Db extends SqlExecutor {
@@ -122,8 +128,27 @@ class Connection {
 class Transaction implements Tx {
   readonly inTransaction = true as const;
   active = true;
+  private readonly commitCallbacks: Array<(database: Db) => Promise<void> | void> = [];
 
   constructor(private readonly connection: Connection) {}
+
+  afterCommit(callback: (database: Db) => Promise<void> | void): void {
+    this.check();
+    this.commitCallbacks.push(callback);
+  }
+
+  /** Depois do commit e de soltar o escritor: todas rodam, e o primeiro erro e devolvido ao fim. */
+  async runAfterCommit(database: Db): Promise<void> {
+    let failure: { error: unknown } | undefined;
+    for (const callback of this.commitCallbacks) {
+      try {
+        await callback(database);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
+  }
 
   private check(): Connection {
     if (!this.active) throw new Error("Transaction already finished");
@@ -250,12 +275,12 @@ export class SqliteDatabase implements Db {
     this.outside("transaction");
     const release = await this.lock.acquire();
     const tx = new Transaction(this.writer);
+    let result: T;
     try {
       this.writer.handle.exec("BEGIN IMMEDIATE");
       try {
-        const result = await this.current.run(tx, () => run(tx));
+        result = await this.current.run(tx, () => run(tx));
         this.writer.handle.exec("COMMIT");
-        return result;
       } catch (error) {
         if (this.writer.handle.isTransaction) this.writer.handle.exec("ROLLBACK");
         throw error;
@@ -264,6 +289,8 @@ export class SqliteDatabase implements Db {
       tx.active = false;
       release();
     }
+    await tx.runAfterCommit(this);
+    return result;
   }
 
   /** Uma copia consistente do banco, com ele no ar (`VACUUM INTO`). Nunca copie o arquivo e o `-wal` soltos. */

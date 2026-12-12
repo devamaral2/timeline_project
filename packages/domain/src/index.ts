@@ -24,6 +24,7 @@ export * from "./artifacts/types/agent-file-data";
 export * from "./artifacts/types/artifact-type-registry";
 export type * from "./artifacts/types/artifact-writes";
 export * from "./artifacts/types/food-data";
+export * from "./artifacts/pending-food";
 export * from "./artifacts/types/sleep-data";
 export * from "./artifacts/types/sleep-nights";
 export * from "./artifacts/types/text-data";

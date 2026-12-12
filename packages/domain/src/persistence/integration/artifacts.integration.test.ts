@@ -14,6 +14,9 @@ import { jobContext } from "../jobs/job-context";
 import { SqliteWorkoutCatalog } from "../artifacts/sqlite-workout.catalog";
 import { SqliteArtifactTaskLinkQuery } from "../artifacts/queries/sqlite-artifact-task-link.query";
 import { FOOD_GENERATION_JOB } from "../artifacts/repositories/food-generation";
+import { taskArtifactRelation } from "../database/tables";
+import { enqueueJobInTransaction } from "../jobs/job-context";
+import { insertAgentTask } from "../tasks/agent-task-rows";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
 import { SqliteTaskRepository } from "../tasks/repositories/sqlite-task.repository";
 import { SqliteJobStore } from "../jobs/sqlite-job.store";
@@ -303,14 +306,20 @@ describe("SqliteArtifactRepository (SQLite)", () => {
   });
 
   describe("alimento a espera dos nutrientes", () => {
+    /**
+     * O alimento pendente com o pedido de construcao e o job que o pipeline antigo abria (ja nao os abre: so o que estava na
+     * fila no deploy os tem): a escrita do resultado ainda os fecha, e e isso que estes testes cobrem.
+     */
     async function pendingFood(): Promise<{ food: Artifact; payload: FoodGenerationPayload; requestId: string }> {
       const food = await saved(Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") }));
-      const [job] = await selectRows<{ payload: string; task_id: string }>(
-        ctx.db,
-        "SELECT payload, task_id FROM jobs WHERE kind = $1",
-        [FOOD_GENERATION_JOB],
-      );
-      return { food, payload: JSON.parse(job.payload) as FoodGenerationPayload, requestId: job.task_id };
+      const requestId = "01KDVDNC0000000000000000AA";
+      const payload: FoodGenerationPayload = { artifactId: food.id, userId: USER, expectedRevision: 1, description: "feijoada completa", name: "Feijoada" };
+      await ctx.db.transaction(async (tx) => {
+        await insertAgentTask(tx, { id: requestId, userId: USER, kind: "build_request", status: "queued", name: "Calcular os nutrientes de Feijoada", data: { route: "food" } });
+        await tx.execute(taskArtifactRelation.insert({ taskId: requestId, artifactId: food.id, relation: "updates" }));
+        await enqueueJobInTransaction(tx, { kind: FOOD_GENERATION_JOB, userId: USER, actorId: USER, taskId: requestId, dedupeKey: food.id, payload });
+      });
+      return { food, payload, requestId };
     }
 
     /** O job pegou o pedido e o handler o marcou `running`: so de la ele conclui (ticket 56). */
@@ -330,50 +339,12 @@ describe("SqliteArtifactRepository (SQLite)", () => {
         )
       ).map((row) => ({ ...row, data: JSON.parse(row.data) as unknown }));
 
-    test("inserir abre o pedido de construcao, a relacao, a mensagem e o job", async () => {
-      const { food } = await pendingFood();
+    test("inserir nao abre pedido de construcao nem job no app.db: a execucao food-generation nasce no agents.db", async () => {
+      await saved(Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada completa") }));
 
-      const requests = await selectRows<Record<string, unknown>>(ctx.db, "SELECT * FROM tasks");
-      expect(requests).toHaveLength(1);
-      const [request] = requests;
-      expect({ ...request, data: JSON.parse(request.data as string) }).toMatchObject({
-        user_id: USER,
-        actor: "agent",
-        kind: "build_request",
-        status: "queued",
-        name: "Calcular os nutrientes de Feijoada",
-        data: { route: "food" },
-        finished_at: null,
-      });
-      expect(new Date(request.started_at as string).getTime()).not.toBeNaN();
-
-      expect(await selectRows(ctx.db, "SELECT task_id, artifact_id, relation, position FROM task_artifact_relation")).toEqual([
-        { task_id: request.id, artifact_id: food.id, relation: "updates", position: null },
-      ]);
-      expect(await selectRows(ctx.db, "SELECT task_id, user_id, kind, role, content FROM task_entries")).toEqual([
-        { task_id: request.id, user_id: USER, kind: "message", role: "user", content: "feijoada completa" },
-      ]);
-      const jobs = await selectRows<{ payload: string }>(
-        ctx.db,
-        "SELECT kind, user_id, actor_id, task_id, dedupe_key, status, payload FROM jobs",
-      );
-      expect(jobs.map((job) => ({ ...job, payload: JSON.parse(job.payload) as unknown }))).toEqual([
-        {
-          kind: "food-generation",
-          user_id: USER,
-          actor_id: USER,
-          task_id: request.id,
-          dedupe_key: food.id,
-          status: "queued",
-          payload: {
-            artifactId: food.id,
-            userId: USER,
-            expectedRevision: 1,
-            description: "feijoada completa",
-            name: "Feijoada",
-          },
-        },
-      ]);
+      expect(await countRows(ctx.db, "tasks")).toBe(0);
+      expect(await countRows(ctx.db, "task_entries")).toBe(0);
+      expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
     test("alimento com os nutrientes ja informados nao abre pedido nem job", async () => {
@@ -384,14 +355,36 @@ describe("SqliteArtifactRepository (SQLite)", () => {
       expect(await countRows(ctx.db, "jobs")).toBe(0);
     });
 
-    test("o alimento pendente que nasce com uma tarefa abre o pedido na mesma transacao", async () => {
+    test("o alimento pendente que nasce com uma tarefa tambem nao abre pedido nem job no app.db", async () => {
       const food = Artifact.create({ userId: USER, type: "food", name: "Feijoada", data: pendingFoodData("feijoada") });
       const meal = referenceTask(USER, "Almoco", "2026-11-10T15:00:00Z", { kind: "meal", artifactLinks: [link(food.id, "creates")] });
 
       await tasks.save(meal, { created: [food] });
 
-      expect(await countRows(ctx.db, "tasks", "actor = 'agent' AND kind = 'build_request'")).toBe(1);
-      expect(await countRows(ctx.db, "jobs", "kind = $1", [FOOD_GENERATION_JOB])).toBe(1);
+      expect(await countRows(ctx.db, "tasks", "actor = 'agent'")).toBe(0);
+      expect(await countRows(ctx.db, "jobs")).toBe(0);
+    });
+
+    test("listPendingFoods devolve so os alimentos vivos de usuario ainda pendentes, ate a carencia, em ordem de id e por pagina", async () => {
+      const first = await saved(Artifact.create({ userId: USER, type: "food", name: "A", data: pendingFoodData("arroz") }));
+      const second = await saved(Artifact.create({ userId: OTHER_USER, type: "food", name: "B", data: pendingFoodData("feijao") }));
+      const deleted = await saved(Artifact.create({ userId: USER, type: "food", name: "Apagado", data: pendingFoodData("x") }));
+      await artifacts.delete(deleted.id, USER);
+      await saved(foodArtifact(USER, "Pronto", 400));
+      await saved(Artifact.create({ type: "food", name: "Global", data: pendingFoodData("sem dono") }));
+      await saved(textArtifact(USER, "nota"));
+      const future = new Date(Date.now() + 60_000);
+
+      const all = await artifacts.listPendingFoods({ updatedBefore: future, limit: 10 });
+      expect(all.map((food) => food.id)).toEqual([first.id, second.id].sort());
+      expect(all.find((food) => food.id === first.id)).toMatchObject({ userId: USER, name: "A", revision: 1, description: "arroz" });
+
+      const page = await artifacts.listPendingFoods({ updatedBefore: future, limit: 1 });
+      expect(page).toHaveLength(1);
+      const next = await artifacts.listPendingFoods({ updatedBefore: future, afterId: page[0].id, limit: 1 });
+      expect(next.map((food) => food.id)).toEqual(all.slice(1, 2).map((food) => food.id));
+
+      expect(await artifacts.listPendingFoods({ updatedBefore: new Date(Date.now() - 60_000), limit: 10 })).toEqual([]);
     });
 
     test("concluir grava os nutrientes, encerra o pedido como done e acrescenta o resultado", async () => {

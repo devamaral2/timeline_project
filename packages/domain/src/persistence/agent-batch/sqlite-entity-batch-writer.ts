@@ -25,6 +25,7 @@ import {
   softDeleteArtifact,
   updateArtifactAggregate,
 } from "../artifacts/repositories/sqlite-artifact.repository";
+import { scheduleFoodGeneration } from "../artifacts/repositories/food-generation";
 import { applySubtaskChanges } from "../tasks/repositories/task-relations";
 import {
   findTaskByIdempotencyKey,
@@ -54,6 +55,8 @@ export class SqliteEntityBatchWriter implements EntityBatchWriter {
       // Um lote reenviado nao grava nada: o que ele trazia ja foi gravado, inteiro, pela primeira vez.
       const replayed = await findReplayed(tx, batch);
       if (replayed) {
+        // A repeticao de um lote que caiu antes de abrir a execucao do alimento a repara (a porta e idempotente).
+        for (const artifact of replayed.artifacts) scheduleFoodGeneration(tx, artifact);
         await completeCurrentJob(tx);
         return { replayed };
       }
