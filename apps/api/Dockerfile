@@ -5,8 +5,8 @@
 # um volume, cada processo com a sua conexao.
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API e o worker importam @repo/contracts, @repo/domain,
-# @repo/agents, @repo/routing, @repo/voice, @repo/runtime, @repo/sqlite e @repo/timeline, que sao workspaces irmaos
-# (o worker e quem usa @repo/routing e @repo/voice).
+# @repo/agents, @repo/claude-code, @repo/routing, @repo/voice, @repo/runtime, @repo/sqlite e @repo/timeline, que sao
+# workspaces irmaos (o worker usa @repo/routing e @repo/voice; os dois usam @repo/claude-code).
 #
 #   docker build -f apps/api/Dockerfile -t timeline-api .
 #
@@ -71,6 +71,7 @@ COPY --from=builder /app/packages/sqlite/dist ./packages/sqlite/dist
 COPY --from=builder /app/packages/domain/dist ./packages/domain/dist
 COPY --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --from=builder /app/packages/agents/dist ./packages/agents/dist
+COPY --from=builder /app/packages/claude-code/dist ./packages/claude-code/dist
 COPY --from=builder /app/packages/routing/dist ./packages/routing/dist
 COPY --from=builder /app/packages/voice/dist ./packages/voice/dist
 COPY --from=builder /app/apps/api/dist ./apps/api/dist

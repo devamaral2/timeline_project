@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { configModelFor, modelOwnerFor } from "./model-config";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
-vi.mock("../../infrastructure/claude-code/claude-code-probe", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../infrastructure/claude-code/claude-code-probe")>()),
+vi.mock("@repo/claude-code", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@repo/claude-code")>()),
   claudeCodeProbe: {
     status: async () => ({ available: true, subscription: "max", models: [{ id: "default", name: "Padrão do Claude Code" }], commands: [] }),
   },
