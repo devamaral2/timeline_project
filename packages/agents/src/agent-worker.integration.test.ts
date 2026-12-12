@@ -51,6 +51,25 @@ describe("worker de agentes", () => {
     expect(await store.runs.get(run.id)).toMatchObject({ status: "succeeded", result: { doubled: 42 } });
   });
 
+  it("o job de um tipo sem handler (reservado por quem esta fora do worker) nao e pego nem recuperado pelo tick", async () => {
+    const store = openStore({ leaseMs: 1000, fake: true });
+    const waiting = await store.enqueueRun({ userId: "u1", kind: "externo" });
+    const reserved = await store.enqueueRun({ userId: "u1", kind: "externo" });
+    // Quem o reserva por HTTP: o lease dele e maior que o do worker.
+    const [claimed] = await store.jobs.claim(["externo"], 1, { leaseMs: 300_000 });
+    expect(claimed?.runId).toBe(waiting.run.id);
+    const worker = new AgentWorker({ store, handlers: { echo: async () => ({}) } });
+
+    // O worker passa por aqui antes e depois de o lease do worker (1 s) e o do dono (5 min) vencerem.
+    expect(await worker.tick()).toBe(0);
+    if (clock) clock.now += 301_000;
+    expect(await worker.tick()).toBe(0);
+
+    // O lease vencido do job reservado nao foi recuperado pelo worker, nem a fila do outro foi tocada.
+    expect((await store.jobs.get(claimed?.id ?? ""))).toMatchObject({ status: "running", attempts: 1 });
+    expect((await store.runs.get(reserved.run.id))?.status).toBe("queued");
+  });
+
   it("respeita a concorrencia do worker e so pega os tipos que tem handler", async () => {
     const store = openStore({ leaseMs: 5000 });
     await store.enqueueRun({ userId: "u1", kind: "echo" });

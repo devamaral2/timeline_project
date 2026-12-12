@@ -1,5 +1,6 @@
-import { rowDecoder, sql, type Tx } from "@repo/sqlite";
+import { jsonMerge, rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { LeaseLostError } from "./errors";
+import { type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
 import { appendInTransaction } from "./events-repository";
 import type { AgentJob, JobFence, NewRunEvent } from "./records";
 import type { StoreContext } from "./store-context";
@@ -22,6 +23,51 @@ export interface HeartbeatResult {
 
 export type CancelResult = "cancelled" | "requested" | "finished" | "not_found";
 
+/**
+ * Quem reserva jobs fora do worker (a transcricao: a API os reserva para o servico local, por HTTP) escolhe pelo usuario e
+ * pela fase da execucao e traz o lease do proprio fluxo, que nao e o do worker.
+ */
+export interface ClaimOptions {
+  /** So os jobs deste usuario. */
+  userId?: string;
+  /** So os jobs cuja execucao esta nesta fase (`agent_runs.phase`). */
+  phase?: string;
+  /** O lease desta reserva, no lugar do `leaseMs` do store. */
+  leaseMs?: number;
+}
+
+export interface HeartbeatOptions {
+  /** O lease desta renovacao, no lugar do `leaseMs` do store (o mesmo de quem reservou). */
+  leaseMs?: number;
+}
+
+export interface CompleteOptions {
+  /**
+   * O fencing token basta: vale tambem com o lease vencido (o job ainda `running`) e com o job que a recuperacao devolveu
+   * a fila sem que ninguem o reservasse de novo (`queued`, mesmo token). Quem reserva por HTTP nao perde a entrega que
+   * chegou depois do lease. Uma nova reserva troca o token, e o antigo deixa de valer.
+   */
+  lenient?: boolean;
+  /** A fase em que a execucao termina. */
+  phase?: string;
+  /** Mesclado aos metadados da execucao. */
+  meta?: Record<string, unknown>;
+  /** A execucao que nasce na mesma transacao que o fim deste job (so se o fim valer): o proximo passo do fluxo. */
+  followUp?: EnqueueRunInput;
+}
+
+export interface RecoverOptions {
+  /** So os jobs deste usuario: quem reserva para uma pessoa recupera os dela. */
+  userId?: string;
+  /** So os jobs destes tipos: cada dono recupera os seus (o worker, os que tem handler; a API, os que ela reserva). */
+  kinds?: readonly string[];
+}
+
+export interface CancelOptions {
+  /** Cancela tambem o job que roda, sem esperar o worker: o de quem reserva por HTTP nao tem worker que olhe o pedido. */
+  immediate?: boolean;
+}
+
 export class JobsRepository {
   constructor(private readonly context: StoreContext) {}
 
@@ -41,9 +87,12 @@ export class JobsRepository {
    * `concurrency_key` so sai quando nenhum outro da chave roda ou espera antes dele. Escolher, marcar o job e marcar a
    * execucao sao uma escrita so: o escritor unico com `BEGIN IMMEDIATE` serializa dois `claim`.
    */
-  async claim(kinds: readonly string[], limit: number): Promise<AgentJob[]> {
+  async claim(kinds: readonly string[], limit: number, options: ClaimOptions = {}): Promise<AgentJob[]> {
     if (kinds.length === 0 || limit <= 0) return [];
-    const { database, now, leaseMs } = this.context;
+    const { database, now } = this.context;
+    const leaseMs = options.leaseMs ?? this.context.leaseMs;
+    const owner = options.userId === undefined ? sql.empty : sql` AND j.user_id = ${options.userId}`;
+    const phase = options.phase === undefined ? sql.empty : sql` AND j.run_id IN (SELECT id FROM agent_runs WHERE phase = ${options.phase})`;
     return database.transaction(async (tx) => {
       const at = now();
       const claimed = await tx.all(
@@ -52,7 +101,7 @@ export class JobsRepository {
           WHERE id IN (
             SELECT j.id FROM agent_jobs j
             WHERE j.status = 'queued' AND j.available_at <= ${at} AND j.cancel_requested = 0
-              AND j.kind IN ${sql.in(kinds)}
+              AND j.kind IN ${sql.in(kinds)}${owner}${phase}
               AND (j.concurrency_key IS NULL OR NOT EXISTS (
                 SELECT 1 FROM agent_jobs other
                 WHERE other.concurrency_key = j.concurrency_key AND other.id <> j.id
@@ -73,8 +122,9 @@ export class JobsRepository {
   }
 
   /** Renova o lease. Confere o fencing token: o worker atrasado nao renova o lease de quem o substituiu. */
-  async heartbeat(fence: JobFence): Promise<HeartbeatResult> {
-    const { database, now, leaseMs } = this.context;
+  async heartbeat(fence: JobFence, options: HeartbeatOptions = {}): Promise<HeartbeatResult> {
+    const { database, now } = this.context;
+    const leaseMs = options.leaseMs ?? this.context.leaseMs;
     const at = now();
     const result = await database.execute<{ cancelRequested: boolean }>(
       sql`UPDATE agent_jobs SET lease_until = ${new Date(at.getTime() + leaseMs)}, updated_at = ${at}
@@ -106,14 +156,15 @@ export class JobsRepository {
    * Fecha o job e a execucao juntos, so se o worker ainda e o dono (`LeaseLostError` se nao for). Uma falha
    * `retryable` com tentativa sobrando devolve o job para a fila, com espera crescente; o log recebe o registro.
    */
-  async complete(fence: JobFence, outcome: JobOutcome): Promise<AgentJob> {
+  async complete(fence: JobFence, outcome: JobOutcome, options: CompleteOptions = {}): Promise<AgentJob> {
     const { database, now, retryDelayMs } = this.context;
     return database.transaction(async (tx) => {
       const at = now();
+      const holding = options.lenient
+        ? sql`status IN ('running', 'queued')`
+        : sql`status = 'running' AND lease_until > ${at}`;
       const current = await tx.get(
-        sql`SELECT ${projection} FROM agent_jobs
-          WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken} AND status = 'running'
-            AND lease_until > ${at}`,
+        sql`SELECT ${projection} FROM agent_jobs WHERE id = ${fence.jobId} AND fencing_token = ${fence.fencingToken} AND ${holding}`,
         decoder,
       );
       if (!current) throw new LeaseLostError(fence.jobId);
@@ -129,6 +180,13 @@ export class JobsRepository {
           WHERE id = ${current.id}`,
       );
       await settleRun(tx, current, jobStatus, outcome, error, at, retry);
+      if (jobStatus !== "queued") {
+        if (options.phase !== undefined) await tx.execute(sql`UPDATE agent_runs SET phase = ${options.phase} WHERE id = ${current.runId}`);
+        if (options.meta !== undefined) {
+          await tx.execute(sql`UPDATE agent_runs SET meta = ${jsonMerge(sql.raw("meta"), options.meta)} WHERE id = ${current.runId}`);
+        }
+        if (options.followUp) await enqueueInTransaction(tx, this.context, options.followUp);
+      }
       return { ...current, status: jobStatus, error, leaseUntil: null, updatedAt: at, finishedAt: finished };
     });
   }
@@ -137,12 +195,16 @@ export class JobsRepository {
    * Devolve a fila os jobs cujo worker sumiu (lease vencido); um sem tentativa sobrando falha, e um com cancelamento
    * pedido termina cancelado. Devolve os jobs tocados.
    */
-  async recover(): Promise<AgentJob[]> {
+  async recover(options: RecoverOptions = {}): Promise<AgentJob[]> {
     const { database, now } = this.context;
+    if (options.kinds?.length === 0) return [];
+    const kinds = options.kinds === undefined ? sql.empty : sql` AND kind IN ${sql.in(options.kinds)}`;
+    const owner = options.userId === undefined ? sql.empty : sql` AND user_id = ${options.userId}`;
+    const scope = sql`${kinds}${owner}`;
     return database.transaction(async (tx) => {
       const at = now();
       const expired = await tx.all(
-        sql`SELECT ${projection} FROM agent_jobs WHERE status = 'running' AND lease_until <= ${at} ORDER BY id`,
+        sql`SELECT ${projection} FROM agent_jobs WHERE status = 'running' AND lease_until <= ${at}${scope} ORDER BY id`,
         decoder,
       );
       const touched: AgentJob[] = [];
@@ -176,7 +238,7 @@ export class JobsRepository {
    * pedido e o worker o ve na proxima consulta do cancelamento (`cancelPollMs`, 2 s por padrao: a latencia entre processos), ou
    * na hora, no processo que o roda.
    */
-  async requestCancel(runId: string, userId: string): Promise<CancelResult> {
+  async requestCancel(runId: string, userId: string, options: CancelOptions = {}): Promise<CancelResult> {
     const { database, now } = this.context;
     return database.transaction(async (tx) => {
       const at = now();
@@ -186,7 +248,7 @@ export class JobsRepository {
         decoder,
       );
       if (!job) return "not_found";
-      if (job.status === "queued") {
+      if (job.status === "queued" || (options.immediate && job.status === "running")) {
         await tx.execute(
           sql`UPDATE agent_jobs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${job.id}`,
         );

@@ -17,3 +17,4 @@ export * from "./runs-repository";
 export * from "./schedules-repository";
 export { DEFAULT_CANCEL_POLL_MS, DEFAULT_LEASE_MS, DEFAULT_LOG_CAPS, type LogCaps, type StoreOptions } from "./store-context";
 export { JOB_STATUSES, RUN_STATUSES } from "./tables";
+export * from "./transcription-run";

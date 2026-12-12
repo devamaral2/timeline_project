@@ -61,7 +61,8 @@ export class AgentWorker {
   /** Recupera, pega e comeca os jobs que cabem; devolve quantos comecou. Nao espera os handlers. */
   async tick(): Promise<number> {
     const { store, handlers } = this.options;
-    await store.jobs.recover();
+    // So os tipos que este worker roda: o job de quem o reserva por HTTP (a transcricao) tem o lease e as tentativas do dono.
+    await store.jobs.recover({ kinds: Object.keys(handlers) });
     const free = this.concurrency - this.running.size;
     if (free <= 0) return 0;
     const claimed = await store.jobs.claim(Object.keys(handlers), free);
