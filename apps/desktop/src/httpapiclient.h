@@ -31,6 +31,7 @@ public:
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    void listRequests(int limit, ApiCallback<QList<RequestDto>> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;

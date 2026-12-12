@@ -1,14 +1,15 @@
-import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule, type UpdateScheduledTaskInput } from "@repo/contracts";
+import { SCHEDULED_RUN_MAX_ATTEMPTS, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
-import { nextRuns, sameSchedule, scheduleProblem } from "@repo/timeline";
+import { nextRuns } from "@repo/timeline";
 import { isScheduledTaskKind, isSuccessAgentStatus } from "@repo/domain";
-import { InvalidInputError } from "../agent/errors/agent.errors";
 import type { AgentTaskStatus, Task } from "@repo/domain";
 import type { TurnRef } from "../requests/request-store";
 
 /**
- * A tarefa agendada (`cron`, ADR 0036): o agendamento, o proximo instante devido e a nova tentativa pendente moram em
- * `tasks.data`, junto com a tarefa, e cada vez que ela roda e uma `cron_run` subtarefa dela.
+ * A tarefa agendada LEGADA (`cron` em `app.db`, ADR 0036): o agendamento, o proximo instante e a nova tentativa em `tasks.data`,
+ * e cada vez que ela rodava, uma `cron_run` subtarefa. Desde o S26 ninguem cria mais essas linhas (a tarefa agendada e um
+ * agente com agendamento no `agents.db`: `scheduled-task-store.ts`); isto fica so para ler o que existe e para o pipeline
+ * antigo (`scheduled-run.ts`), que o S28 apaga.
  */
 
 /** O que `data` guarda da tarefa agendada. */
@@ -80,74 +81,8 @@ export function nextRunAtAfter(schedule: Schedule, now: Date): string | undefine
   return nextRuns(schedule, now, 1)[0]?.toISOString();
 }
 
-/**
- * O que a edicao muda em `data` quando o agendamento gravado deixa de valer: o proximo instante e contado de novo
- * (`null` o apaga) e a nova tentativa que esperava e abandonada. `undefined` quando o agendamento e o mesmo, e entao o
- * que venceu continua vencido. Recusa o agendamento novo que nao pode ser salvo.
- */
-export function reschedule(current: Schedule | undefined, next: Schedule, now: Date) {
-  if (current && sameSchedule(current, next)) return undefined;
-  const problem = scheduleProblem(next, now);
-  if (problem) throw new InvalidInputError(problem);
-  return { schedule: next, nextRunAt: nextRunAtAfter(next, now) ?? null, retry: null };
-}
-
-/**
- * A edicao: os campos da criacao (sem projeto, a tarefa vai para `diario`) ou so o agendamento, que mantem os gravados;
- * e o instante em que vale o agendamento novo.
- */
-export type ScheduledTaskEdit = UpdateScheduledTaskInput & { now: Date };
-
 /** A chave do turno que pediu a tarefa pelo chat (`data.createdFrom`): numa conversa, a mensagem; fora dela, o pedido. */
 export const originOf = ({ id, turnId }: TurnRef): string => (turnId ? `${id}:${turnId}` : id);
-
-/**
- * `limit`: a de uma unica vez ja encerrada voltaria a aguardar (tambem a que roda um "Executar agora" alem do teto),
- * mas a pessoa ja esta no teto. `not_found`: nao e uma tarefa agendada viva deste usuario.
- */
-export type UpdateScheduledTaskResult = "updated" | "not_found" | "limit";
-
-export interface ScheduledTasks {
-  /**
-   * Edita a tarefa agendada numa transacao so, com o que `reschedule` disser do agendamento. A que estava encerrada e
-   * ganhou um agendamento novo volta a aguardar, se a pessoa tem menos de `maxActive` ativas.
-   */
-  update(taskId: string, userId: string, edit: ScheduledTaskEdit, maxActive: number): Promise<UpdateScheduledTaskResult>;
-  /**
-   * Exclui a tarefa agendada e as execucoes dela, cancelando a aberta, numa transacao so: depois dela nada mais nasce
-   * nem roda, e os jobs vivos dela ficam gravados como cancelados. Devolve os ids desses jobs, para abortar os que este
-   * processo esta rodando, ou `undefined` quando nao e uma tarefa agendada viva deste usuario.
-   */
-  remove(taskId: string, userId: string): Promise<string[] | undefined>;
-  /** As tarefas agendadas, de qualquer usuario, cujo proximo instante ou nova tentativa ja chegou. */
-  dueTasks(now: Date): Promise<{ id: string; userId: string }[]>;
-  /**
-   * O disparo do que venceu: como `startRun`. No horario marcado, na mesma transacao o proximo instante passa para o
-   * primeiro depois de `now`, e a nova tentativa que esperava e abandonada. Assim um horario nunca gera duas execucoes e
-   * os horarios perdidos viram uma so. Sem horario vencido, roda a nova tentativa, e o proximo instante nao muda. Com
-   * uma execucao aberta nada muda: o que venceu continua vencido e roda quando ela terminar.
-   */
-  startDueRun(taskId: string, userId: string, now: Date): Promise<StartDueRunResult>;
-  /**
-   * A unica operacao que cria uma execucao agendada e a poe para rodar, usada por quem quer que a dispare. Numa
-   * transacao so: a `cron_run` subtarefa, a instrucao, o job que a executa e a tarefa agendada em `running`. Ha no maximo
-   * uma execucao aberta por tarefa agendada, o proximo horario marcado nao muda, e a nova tentativa que esperava deixa de
-   * existir: a execucao nova toma o lugar dela.
-   */
-  startRun(taskId: string, userId: string): Promise<StartRunResult>;
-  /**
-   * Grava a tarefa agendada nova, se a pessoa tem menos de `maxActive` ativas (em um status que nao e final). Conta e
-   * grava na mesma transacao: dois pedidos ao mesmo tempo nao passam do teto. Devolve o id dela, ou `undefined` quando o
-   * teto ja foi atingido. A pedida pelo `turn` do chat e idempotente: se ele ja criou a sua, vale o id dela e nada e
-   * gravado, nem o teto conta. Se o turno nao esta mais aberto (cancelado), nada e gravado e sobe
-   * `AgentRunCancelledError`.
-   */
-  create(task: Task, maxActive: number, turn?: TurnRef): Promise<string | undefined>;
-  /** A tarefa agendada que o turno `origin` criou, mesmo que ja excluida; `undefined` quando ele nao criou nenhuma. */
-  createdFrom(userId: string, origin: string): Promise<CreatedFromChat | undefined>;
-  /** As execucoes mais recentes da tarefa agendada, da mais nova para a mais antiga. */
-  runsOf(taskId: string, limit: number): Promise<ScheduledRun[]>;
-}
 
 const isRetry = (value: unknown): value is ScheduledRetry =>
   typeof (value as ScheduledRetry | null | undefined)?.at === "string" && typeof (value as ScheduledRetry).attempt === "number";

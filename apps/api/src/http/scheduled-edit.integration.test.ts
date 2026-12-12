@@ -1,10 +1,10 @@
 import type { Schedule } from "@repo/contracts";
+import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { newUser, NEW_TASK, NOTHING, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
+import { newUser, SCHEDULE, startScheduledApi, type ScheduledApi } from "../testing/scheduled-api-kit";
 
-/** Editar a tarefa agendada (spec #305, ADR 0036) pela API em HTTP, com o relogio controlado. */
+/** Editar a tarefa agendada (spec #305, ADR 0036) pela API em HTTP sobre o `agents.db`, com o relogio da API controlado. */
 
-/** O relogio da API: cada teste o leva ate onde precisa. */
 let now: Date;
 let api: ScheduledApi;
 
@@ -14,7 +14,7 @@ const at = (iso: string) => {
 
 beforeAll(async () => {
   at("2099-03-01T12:00:00.000Z");
-  api = await startScheduledApi({ clock: () => now, hermes: true });
+  api = await startScheduledApi({ clock: () => now });
 }, 180_000);
 
 afterAll(async () => {
@@ -22,12 +22,8 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await api.drain();
   await api.reset();
   at("2099-03-01T12:00:00.000Z");
-  api.ai.route = "write";
-  api.ai.entity = { ...NOTHING, tasks: [{ ...NEW_TASK, name: "Pagar o aluguel" }] };
-  api.ai.hermes = "failed";
 });
 
 /** O que a pessoa manda ao salvar: os mesmos campos da criacao, com o que ela mudou. */
@@ -43,20 +39,13 @@ async function edited(userId: string, taskId: string, patch: Record<string, unkn
   expect(response.status, JSON.stringify(response.json)).toBe(204);
 }
 
-/** Leva o relogio ate `iso`, deixa a API disparar o que venceu e roda o que ela disparou. */
-async function fireAt(iso: string): Promise<void> {
-  at(iso);
-  await api.sweep();
-  await api.drain();
-}
-
 /** Todo dia as 09:00 de Sao Paulo (12:00 UTC). */
 const AT_NINE: Schedule = { ...SCHEDULE, time: "09:00" };
 /** Uma vez, em 2 de marco de 2099 as 07:00 de Sao Paulo. */
 const ONCE: Schedule = { ...SCHEDULE, mode: "once" };
 
 describe("editar", () => {
-  test("nome, instrução e projeto mudam, e a próxima execução usa a instrução nova", async () => {
+  test("nome, instrução e projeto mudam, e a instrução nova é a que o worker lê na próxima execução", async () => {
     const userId = newUser();
     const taskId = await api.created(userId);
     const project = await api.call("POST", "/api/projects", userId, { name: "rotinas" });
@@ -71,9 +60,10 @@ describe("editar", () => {
       schedule: SCHEDULE,
       nextRunAt: "2099-03-02T10:00:00.000Z",
     });
-    await fireAt("2099-03-02T10:00:00.000Z");
-    const [run] = (await api.scheduled(userId, taskId)).runs;
-    expect(await api.request(userId, run?.id ?? "")).toMatchObject({ text: "Anote o que ficou para amanhã." });
+    expect(await api.store.agents.get(taskId, userId)).toMatchObject({ name: "Resumo da tarde", config: { instruction: "Anote o que ficou para amanhã." } });
+    await api.fire("2099-03-02T10:00:00.000Z");
+    const [run] = await api.store.runs.list(userId, { agentId: taskId });
+    expect(run).toMatchObject({ projectId: project.json.id });
   });
 
   test("editar o agendamento recalcula o próximo instante: o horário antigo não dispara e o novo sim", async () => {
@@ -83,9 +73,9 @@ describe("editar", () => {
     await edited(userId, taskId, { schedule: AT_NINE });
 
     expect(await api.scheduled(userId, taskId)).toMatchObject({ schedule: AT_NINE, nextRunAt: "2099-03-02T12:00:00.000Z" });
-    await fireAt("2099-03-02T10:00:00.000Z");
+    await api.fire("2099-03-02T10:00:00.000Z");
     expect((await api.scheduled(userId, taskId)).runs).toEqual([]);
-    await fireAt("2099-03-02T12:00:00.000Z");
+    await api.fire("2099-03-02T12:00:00.000Z");
     expect((await api.scheduled(userId, taskId)).runs).toHaveLength(1);
   });
 
@@ -99,35 +89,17 @@ describe("editar", () => {
     expect(await api.scheduled(userId, taskId)).toMatchObject({ nextRunAt: "2099-03-02T10:00:00.000Z" });
   });
 
-  test("editar o agendamento abandona a nova tentativa que esperava", async () => {
+  test("editar o agendamento abandona a nova tentativa que esperava e marca a execução aberta como sem direito a ela", async () => {
     const userId = newUser();
     const taskId = await api.created(userId);
-    api.ai.route = "none";
-    api.ai.hermes = "refused";
-    await fireAt("2099-03-02T10:00:00.000Z");
-    expect((await api.scheduled(userId, taskId)).runs).toMatchObject([{ status: "failed", attempt: 1 }]);
-    expect(await api.retryOf(taskId)).toEqual({ at: "2099-03-02T10:05:00.000Z", attempt: 2 });
+    await api.fire("2099-03-02T10:00:00.000Z");
+    const [open] = await api.store.runs.list(userId, { agentId: taskId });
+    // O varredor armou uma nova tentativa de uma execução anterior (aqui simulada) e outra execução ficou aberta.
+    await api.store.schedules.update(taskId, userId, { retryAt: new Date("2099-03-02T10:05:00.000Z"), attempt: 2 });
 
     await edited(userId, taskId, { schedule: AT_NINE });
-    await fireAt("2099-03-02T10:05:00.000Z");
 
-    expect((await api.scheduled(userId, taskId)).runs).toHaveLength(1);
-  });
-
-  test("a execução que já rodava quando o agendamento mudou não ganha nova tentativa", async () => {
-    const userId = newUser();
-    const taskId = await api.created(userId);
-    api.ai.route = "none";
-    api.ai.hermes = "refused";
-    await api.started(userId, taskId);
-
-    await edited(userId, taskId, { description: "Instrução nova.", schedule: AT_NINE });
-    await api.drain();
-
-    expect((await api.scheduled(userId, taskId)).runs).toMatchObject([{ status: "failed" }]);
-    expect(await api.retryOf(taskId)).toBeNull();
-    await fireAt("2099-03-01T12:05:00.000Z");
-    expect((await api.scheduled(userId, taskId)).runs).toHaveLength(1);
+    expect(await api.store.schedules.get(taskId, userId)).toMatchObject({ retryAt: null, attempt: 0, meta: { noRetryRunId: open?.id } });
   });
 
   test("um corpo só com o agendamento mantém o nome, a instrução e o projeto gravados", async () => {
@@ -154,7 +126,8 @@ describe("editar", () => {
   test("reagendar durante o \"Executar agora\" que passou do teto respeita as 20 ativas", async () => {
     const userId = newUser();
     const taskId = await api.created(userId, { schedule: ONCE });
-    await fireAt("2099-03-02T10:00:00.000Z");
+    await api.fire("2099-03-02T10:00:00.000Z");
+    await api.finish("succeeded");
     const others: string[] = [];
     for (let index = 0; index < 20; index += 1) others.push(await api.created(userId));
     await api.started(userId, taskId);
@@ -170,7 +143,8 @@ describe("editar", () => {
   test("a de uma única vez já terminada volta a aguardar e roda no horário novo", async () => {
     const userId = newUser();
     const taskId = await api.created(userId, { schedule: ONCE });
-    await fireAt("2099-03-02T10:00:00.000Z");
+    await api.fire("2099-03-02T10:00:00.000Z");
+    await api.finish("succeeded");
     expect(await api.scheduled(userId, taskId)).toMatchObject({ status: "completed" });
 
     // Só o nome não a faz voltar: o horário dela já passou.
@@ -183,7 +157,8 @@ describe("editar", () => {
     const waiting = await api.scheduled(userId, taskId);
     expect(waiting).toMatchObject({ status: "queued", nextRunAt: "2099-03-03T10:00:00.000Z" });
     expect(waiting.finishedAt).toBeUndefined();
-    await fireAt("2099-03-03T10:00:00.000Z");
+    await api.fire("2099-03-03T10:00:00.000Z");
+    await api.finish("succeeded");
     const after = await api.scheduled(userId, taskId);
     expect(after.runs).toHaveLength(2);
     expect(after).toMatchObject({ status: "completed" });
@@ -192,7 +167,8 @@ describe("editar", () => {
   test("voltar a aguardar respeita o teto de 20 ativas", async () => {
     const userId = newUser();
     const taskId = await api.created(userId, { schedule: ONCE });
-    await fireAt("2099-03-02T10:00:00.000Z");
+    await api.fire("2099-03-02T10:00:00.000Z");
+    await api.finish("succeeded");
     for (let index = 0; index < 20; index += 1) await api.created(userId);
 
     const response = await edit(userId, taskId, { schedule: { ...ONCE, date: "2099-03-03" } });
@@ -230,5 +206,18 @@ describe("editar", () => {
     expect((await edit(other, common.json.taskId as string)).status).toBe(404);
     expect((await edit(other, "nao-existe")).status).toBe(404);
     expect(await api.scheduled(owner, taskId)).toMatchObject({ name: "Resumo da manhã" });
+  });
+});
+
+describe("a conta e o worker nao se atropelam", () => {
+  test("editar sem o agendamento nao mexe no que o varredor gravou", async () => {
+    const userId = newUser();
+    const taskId = await api.created(userId);
+    await api.fire("2099-03-02T10:00:00.000Z");
+    await api.store.database.execute(sql`UPDATE agent_schedules SET meta = json_set(meta, '$.settledRunId', 'x') WHERE agent_id = ${taskId}`);
+
+    await edited(userId, taskId, { name: "Outro" });
+
+    expect(await api.store.schedules.get(taskId, userId)).toMatchObject({ meta: { settledRunId: "x" } });
   });
 });
