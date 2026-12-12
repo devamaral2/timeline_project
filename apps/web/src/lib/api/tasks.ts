@@ -38,7 +38,8 @@ export interface AgendaWindow {
 }
 
 export interface TrackedFilters {
-  actor?: "human" | "agent";
+  /** Só a tarefa de pessoa: depois do corte (S22b) o trabalho de agente não é mais tarefa e a lista só guarda o legado. */
+  actor?: "human";
   status?: TaskStatus[];
   priority?: TaskPriority[];
   tag?: string;
