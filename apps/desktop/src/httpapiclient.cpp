@@ -250,6 +250,16 @@ void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestD
     call("POST", path, body, [done](const Result &result) { answerRequest(done, result.error, result.json); });
 }
 
+void HttpApiClient::listRequests(int limit, ApiCallback<QList<RequestDto>> done) {
+    call("GET", "/api/requests?limit=" + QString::number(limit), QJsonValue(), [done](const Result &result) {
+        QList<RequestDto> requests;
+        if (result.error.ok())
+            for (const QJsonValue &value : result.json.array())
+                requests << RequestDto::fromJson(value.toObject());
+        done({result.error, requests});
+    });
+}
+
 void HttpApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
     call("GET", "/api/requests/" + QString::fromUtf8(QUrl::toPercentEncoding(id)), QJsonValue(),
          [done](const Result &result) { answerRequest(done, result.error, result.json); });

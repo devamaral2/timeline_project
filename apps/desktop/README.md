@@ -78,6 +78,12 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - `theme`, `translator`: the live Omarchy palette (Braid tokens derived from it), rounding and language.
 - `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
   one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
+- `tasklist`: the left bar's list. Its chats (and the execution drawer) come from `GET /api/requests?limit=50`
+  (`ApiClient::listRequests`; `TaskItem::fromRequest` turns each `RequestDto` into a card). The id is the conversation's,
+  whichever store holds it (an `agents.db` conversation, or a task of the old store: the API merges both), and
+  `getRequest`, `cancelRequest` and `moveConversationProject` take the same id. Only the newest 50 are listed (the
+  server's ceiling). Until the contraction slice (S32b) the other agent tasks, `cron` and `deploy`, still come from
+  `tasksTracked("agent")`; that call failing never fails the chat list.
 - `claudestore`, `claudetranscript`: what the app reads (never writes) of Claude Code's own folder, `$CLAUDE_CONFIG_DIR`
   or `~/.claude`. One session by its id (its history on disk, its folder and branch, and whether a live `claude` process
   has it open, from the processes' registry), for the local chat that resumes it, and the folders Claude Code worked in

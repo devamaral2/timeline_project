@@ -88,6 +88,11 @@ public:
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
+    // GET /api/requests: what the server holds, without turns (seeded order): the conversations of setRequests
+    // (agents.db) and the chat-like tasks of setTasks (the old store: every agent task but cron, deploy and
+    // steps); a task stands for a conversation with the same id (the seeded card is the one wanted). Capped at `limit`. A local chat
+    // is a conversation only (S24): no task is made for it.
+    void listRequests(int limit, ApiCallback<QList<RequestDto>> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;
