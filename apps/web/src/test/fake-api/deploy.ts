@@ -3,8 +3,8 @@ import type { DeployRunSnapshot, DeploySession, DeployStep, DeployStepLogChunk }
 import type { FakeApi, FakeArea, FakeStore } from ".";
 
 /**
- * Área do detalhe da tarefa de deploy: `GET /api/tasks/:taskId/deploy`, o instantâneo que o pipeline relatou. O teste
- * semeia o instantâneo pelo id da tarefa (`seed.deployRuns`) e o avança entre duas leituras com `advanceDeployRun`,
+ * Área do detalhe do deploy: `GET /api/agent-runs/:runId/deploy`, o instantâneo que o pipeline relatou. O teste
+ * semeia o instantâneo pelo id da execução (`seed.deployRuns`) e o avança entre duas leituras com `advanceDeployRun`,
  * como o pipeline faria. Sem instantâneo para o id, responde 404, como a API faz para a tarefa que não é de deploy.
  */
 
@@ -97,7 +97,7 @@ export function deployLogSize(api: FakeApi, taskId: string, stepId: string): num
   return logs(api.store).get(logKey(taskId, stepId))?.size ?? 0;
 }
 
-/** As duas rotas de leitura do deploy sob `base` (`/api/tasks/:taskId`, ou `/api/agent-runs/:runId` depois da S23), com o id no parâmetro `param`. */
+/** As duas rotas de leitura do deploy sob `base` (`/api/agent-runs/:runId`), com o id no parâmetro `param`. */
 function deployRoutes(base: string, param: string): FakeArea["routes"] {
   return [
     {
@@ -137,10 +137,5 @@ function deployRoutes(base: string, param: string): FakeArea["routes"] {
   ];
 }
 
-export const deployArea: FakeArea = { name: "deploy", routes: deployRoutes("/api/tasks/:taskId", "taskId") };
-
-/**
- * O mesmo detalhe de deploy, lido pela execução de agente (`kind: "deploy"`): `GET /api/agent-runs/:runId/deploy` e o
- * log da etapa. Rotas que o backend ainda não tem (S23); as mesmas tabelas, com o id da execução no lugar do da tarefa.
- */
+/** O detalhe de deploy, lido pela execução de agente (`kind: "deploy"`): `GET /api/agent-runs/:runId/deploy` e o log da etapa (S23). */
 export const agentRunDeployArea: FakeArea = { name: "deploy da execução", routes: deployRoutes("/api/agent-runs/:runId", "runId") };

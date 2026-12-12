@@ -21,8 +21,7 @@ import { scheduledDetailHref, scheduledNewHref } from "./scheduled-routes";
 /**
  * As tarefas agendadas do usuário, na área das execuções: o nome, o agendamento por extenso, o estado e a próxima vez.
  * Cada uma leva ao detalhe (executar agora, alterar o agendamento, as execuções, editar e excluir). A lista vem de
- * `GET /api/requests/scheduled`, que o backend ainda não tem (S26): enquanto isso a tela avisa que não carregou em vez
- * de fingir que não há tarefas.
+ * `GET /api/requests/scheduled`; se ela não carregar, a tela avisa em vez de fingir que não há tarefas.
  */
 export function ScheduledTasksScreen({ userId }: { userId: string }) {
   const [tasks, setTasks] = useState<ScheduledTaskDto[] | null>(null);
