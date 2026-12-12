@@ -20,10 +20,8 @@ test("a situacao so vale na execucao que acabou, fica em meta.situation e a exec
 });
 
 test("o turno entra na conversa semeada e herda o projeto; a que nao existe e a local sao 404, e outro projeto e 400", async () => {
-  const api = createFakeApi({
-    areas: [agentRunsArea, projectsArea],
-    seed: { "agent-conversations": [{ id: "c1", projectId: "p-casa", kind: "chat" }, { id: "c2", projectId: null, kind: "local" }] },
-  });
+  const conversations = [{ id: "c1", projectId: "p-casa", kind: "chat" }, { id: "c2", projectId: null, kind: "local" }];
+  const api = createFakeApi({ areas: [agentRunsArea, projectsArea], seed: { "agent-conversations": conversations } });
 
   await expect(send(api, "POST", "/api/agent-runs", { prompt: "e agora?", conversationId: "c1" })).resolves.toMatchObject({ conversationId: "c1", projectId: "p-casa" });
   await expect(send(api, "POST", "/api/agent-runs", { prompt: "x", conversationId: "nope" })).rejects.toMatchObject({ status: 404 });

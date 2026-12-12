@@ -85,7 +85,7 @@ function create(request: FakeRequest, store: FakeStore): FakeResult {
   if (input.conversationId !== undefined) {
     // Como a API: a conversa que não existe, a local e (aqui, só há a do usuário) a de outro respondem 404, e o turno herda o projeto dela.
     const conversation = store.table<StoredConversation>(CONVERSATIONS).get(input.conversationId);
-    if (!conversation || conversation.kind !== "chat") return { status: 404 };
+    if (conversation?.kind !== "chat") return { status: 404 };
     if (input.projectId !== undefined && input.projectId !== conversation.projectId) return { status: 400 };
     projectId = conversation.projectId;
   } else if (input.projectId !== undefined && !fakeProjectById(store, input.projectId)) return { status: 404 };
