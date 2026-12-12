@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { AgentFilesService } from "../../api-core/agent/config/agent-files.service";
+import type { AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { listAgentFilesRoute } from "./list-agent-files.route";

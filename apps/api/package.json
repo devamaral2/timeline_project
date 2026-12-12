@@ -12,6 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
     "@repo/claude-code": "workspace:*",
     "@repo/contracts": "workspace:*",
