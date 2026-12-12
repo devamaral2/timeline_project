@@ -161,17 +161,15 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteRequestStore } from "../infrastructure/persistence/requests/sqlite-request.store";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTaskRequestLinkQuery } from "@repo/domain/persistence";
-import { SqliteTaskRelations } from "../infrastructure/persistence/tasks/relations/sqlite-task-relations";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
-import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
+import { AgentsStoreTranscriptionRuns, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import {
   createAgentFiles,
   createDailyReading,
   createRequestOperations,
-  registerFormatTranscriptionJob,
 } from "./request-workers";
 import { assertDeclaredOperations } from "./declared-operations";
 import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
@@ -259,8 +257,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const scopedSql = new SqliteScopedSqlQuery(database);
     const idempotencyStore = new SqliteIdempotencyStore(database);
     const requestStore = new SqliteRequestStore(database, options.clock);
-    const transcriptionRequests = new SqliteTranscriptionRequests(database);
-    const taskRelations = new SqliteTaskRelations();
+    // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
+    const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents) : unavailableTranscriptionRuns;
 
     const artifactBuilder = new ArtifactBuilder(workoutCatalog);
     const materializeRecurrences = new MaterializeRecurrencesUseCase(recurrenceRepository, artifactRepository);
@@ -323,10 +321,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       batchWriter: entityBatchWriter,
       recurrences: materializeRecurrences,
     });
-    const cancelTranscription = new CancelTranscriptionUseCase(dailyReading, transcriptionRequests, jobs);
+    const cancelTranscription = new CancelTranscriptionUseCase(dailyReading, transcriptionRuns);
     // A Leitura diaria e o servico local compartilham a porta da leitura e as
     // relacoes de tarefa montadas uma vez aqui.
-    const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRequests, taskRelations);
+    const requestTranscription = new RequestTranscriptionUseCase(dailyReading, transcriptionRuns);
     // Guardar conteudo e uma execucao `save-content` do `agents.db` (#354, D11): sem ele, as rotas respondem 503.
     const savedContentRuns = agents ? new AgentsStoreSavedContentRuns(agents) : unavailableSavedContentRuns;
     const saveDailyReading = new SaveDailyReadingUseCase(dailyReading, savedContentRuns, requestTranscription);
@@ -334,7 +332,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const saveSleepNight = new SaveSleepNightUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, createTask, entityBatchWriter);
     const saveWorkout = new SaveWorkoutUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, entityBatchWriter, projectQuery, projectRepository);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
-    const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
+    const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, transcriptionRuns);
     // O relato de deploy do pipeline mora no `agents.db` como execucao `deploy` (ADR 0031, #354): nada dele escreve no
     // `app.db`. A execucao que some vira interrompida e o texto dos logs antigos sai na varredura `reported-runs` do
     // contexto `agents` do apps/worker, nao aqui. Sem o `agents.db`, as rotas respondem 503.
@@ -483,7 +481,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const lifecycle = createRuntimeLifecycle({
       registerHandlers: () => {
         requestOperations.startHandlers();
-        registerFormatTranscriptionJob(jobs, dailyReading, transcriptionRequests, serverEnv);
       },
       agentFiles: agentFilesBootstrap,
       fastify,

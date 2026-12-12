@@ -12,11 +12,13 @@ describe("shapeOf: quais execucoes sao pedido e como aparecem", () => {
     ["entity-edit", {}, { kind: "request", route: "steps" }],
     ["food-generation", {}, { kind: "request", route: "food" }],
     ["scheduled-run", {}, { kind: "cron_run", route: "steps" }],
+    ["save-content", {}, { kind: "save_content", route: "steps" }],
+    ["transcription", {}, { kind: "save_content_with_transcription", route: "steps" }],
   ])("%s %j -> %j", (kind, payload, expected) => {
     expect(shapeOf({ kind, payload })).toEqual(expected);
   });
 
-  test.each(["general-agent", "deploy", "save-content", "transcription", "transcription-format", "agent-file-edit", "outro"])(
+  test.each(["general-agent", "deploy", "transcription-format", "agent-file-edit", "outro"])(
     "%s nao e um pedido",
     (kind) => {
       expect(shapeOf({ kind, payload: {} })).toBeUndefined();
@@ -32,6 +34,8 @@ describe("textOf", () => {
     ["local-chat-turn", { message: "revisa" }, "revisa"],
     ["food-generation", { name: "Pão" }, "Pão"],
     ["chat-turn", {}, undefined],
+    ["transcription", { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
+    ["save-content", { source: "daily-reading", title: "Um artigo" }, "Um artigo"],
   ])("%s %j -> %s", (kind, payload, expected) => {
     expect(textOf({ kind, payload }, undefined)).toBe(expected);
   });

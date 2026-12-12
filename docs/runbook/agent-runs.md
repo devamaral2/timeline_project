@@ -108,11 +108,34 @@ environment variable, e.g. `OPENROUTER_API_KEY`) choose the model of the general
 worker still starts, logs a warning, and fails each run with a clear, non-retryable error naming the two variables.
 Nothing is read from code; tests use pi's scripted provider.
 
+## The `transcription` run (the request) and the `save-content` run
+
+The request for a YouTube transcription (extension, chat, "Adicionar vídeo") is a run of kind `transcription` in `agents.db`
+(S25 of #354, ADR 0029); the page saved to the daily reading (extension, WhatsApp summary) is a run of kind `save-content`.
+Neither writes a task row in `app.db`; `GET /api/requests/:id` and `POST /api/requests/:id/cancel` read and cancel them as
+`save_content_with_transcription` and `save_content` (route `steps`), and they are not in the request list. Without
+`agents.db` the three transcription routes and the two save routes answer 503, like the deploy report.
+
+D11, run first: the run is opened (idempotent), then the `app.db` document is written with `created_by_run_id` = the run, then
+the run is settled (`save-content`) or released (`transcription`). A crash between the steps leaves an orphan run that a worker
+sweeper closes (`apps/worker/src/agents/reported-runs/transcription/`: `save-content` stuck `running` 10 minutes becomes
+`failed`/`interrupted`; `transcription` stuck in phase `placing` 10 minutes is cancelled). A repeated request heals it first.
+
+`transcription`: `external_key` is `day:videoId:n` (the same video again on the same day, once the request ended, is `n+1`); the
+payload is `{url}` and `meta` is `{day, videoId, readingTaskId, artifactId, progress, failureCode, noticePlaced}`. Phases:
+`placing` (not claimable) then `awaiting_transcription` (queued, or running while the local transcriber holds it) then
+`delivered`, or `failed`. No worker handler claims its job: the API reserves it for the transcriber (by user and phase, lease 5
+minutes, 5 attempts; `leaseToken` = `jobId:fencingToken`), and the worker tick only recovers the kinds it has handlers for.
+Delivering the result closes the run `succeeded` with the raw `TranscriptionResult` and enqueues the `transcription-format` run
+in the same transaction. A failed delivery, a result above 2 MiB or the fifth expired lease fails the run (`error` is the closed
+code) and the next reserve writes the notice into the document (`noticePlaced`). Cancel takes the job out of the queue at once;
+after delivery it cancels the format run instead. See `test/agent-runs/transcription-request.test.ts`.
+
 ## The `transcription-format` run
 
-Kind `transcription-format` (`apps/worker/src/agents/format-transcription/`, payload `{transcriptionRunId, artifactId}`)
-turns the raw result the local transcriber delivered into the document of the day's daily reading. Nothing creates it
-yet: the delivery of the transcription (S25) will enqueue it. What that delivery must leave for the handler:
+Kind `transcription-format` (`apps/worker/src/agents/format-transcription/`, payload `{transcriptionRunId, artifactId}`;
+`external_key` is the transcription run id) turns the raw result the local transcriber delivered into the document of the day's
+daily reading. The delivery of the transcription (S25) enqueues it. What that delivery leaves for the handler:
 
 - the `transcription` run in `agents.db`, `succeeded`, with `payload.url` (the video link) and `result` (the raw
   `TranscriptionResult`); the day of the daily reading is the day (São Paulo) that run was created;

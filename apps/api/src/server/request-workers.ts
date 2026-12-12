@@ -39,7 +39,6 @@ import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrouter-food-parsing.gateway";
 import { OpenRouterTaskCommandParsingGateway } from "../api-core/tasks/gateways/openrouter-task-command-parsing.gateway";
 import { PlaceResolver } from "../api-core/tasks/services/place-resolver.service";
-import { TRANSCRIPTION_FORMAT_JOB, type TranscriptionRequests } from "../api-core/transcription/transcription-requests";
 import { hermesMcpTarget, type ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { HermesClient } from "../infrastructure/hermes/hermes.client";
@@ -55,8 +54,6 @@ import { McpAgendaTools } from "../infrastructure/model-agent/agenda-tools";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteCandidateQuery } from "../infrastructure/persistence/requests/sqlite-candidate.query";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { LlmUnavailableError } from "../api-core/agent/errors/agent.errors";
-import { FormatTranscriptionUseCase } from "../features/format-transcription/format-transcription.usecase";
 import type { RequestTranscriptionUseCase } from "../features/request-transcription/request-transcription.usecase";
 
 /** O modelo da configuracao editavel pertence ao dono configurado no ambiente (ADR 0004). */
@@ -229,42 +226,6 @@ export function createRequestOperations(deps: RequestOperationsDeps): RequestOpe
     title: new ChatTitleWorker({ store, runner }),
     food: deps.food,
   });
-}
-
-/** Sem chave da Anthropic neste ambiente, a formatacao falha e o pedido termina `failed`, em vez de ficar parado. */
-const NO_ANTHROPIC: StructuredCompletionGateway = {
-  complete: () => Promise.reject(new LlmUnavailableError("O provedor anthropic não está ligado neste ambiente.")),
-};
-
-/**
- * Registra o job interno `video-transcription-format` (spec #39, #46) no worker
- * da fila unica (ADR 0013). O composition root registra antes de o polling
- * comecar, como todos os outros handlers.
- */
-export function registerFormatTranscriptionJob(
-  jobs: Pick<JobsService, "register">,
-  gate: Pick<DailyReadingGate, "place">,
-  requests: TranscriptionRequests,
-  env: ServerEnv,
-): void {
-  const key = providerKeys(env).anthropic;
-  const format = new FormatTranscriptionUseCase(
-    gate,
-    requests,
-    key ? new AnthropicStructuredCompletionGateway(key) : NO_ANTHROPIC,
-  );
-  jobs.register(
-    TRANSCRIPTION_FORMAT_JOB,
-    async (raw, context) => {
-      await format.run((raw as { requestId: string }).requestId, context.userId);
-    },
-    {
-      // O job esgotou as tentativas: o pedido nao fica em `running` para sempre.
-      onFailure: async (raw, context) => {
-        await format.fail((raw as { requestId: string }).requestId, context.userId);
-      },
-    },
-  );
 }
 
 /** O pedido de transcrição como o agente do chat o usa: o vídeo, a pessoa e o id do documento que ele grava. */

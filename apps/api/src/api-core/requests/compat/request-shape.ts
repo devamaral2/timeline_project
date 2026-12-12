@@ -5,8 +5,9 @@ import type { CompatAgent, CompatRun } from "./ports";
 
 /**
  * Quais execucoes sao um pedido da API de pedidos e como cada uma aparece (`kind` e `route` do `RequestDto`). Uma execucao
- * fora desta tabela (`general-agent`, `deploy`, `save-content`, `transcription`) nao e um pedido: o modelo de leitura
- * responde que nao a conhece.
+ * fora desta tabela (`general-agent`, `deploy`) nao e um pedido: o modelo de leitura responde que nao a conhece. O
+ * conteudo salvo (`save-content`) e a transcricao de video (`transcription`, S25) sao pedidos que so se lem e se
+ * cancelam por id: nao entram na lista (`LISTED_STANDALONE_RUN_KINDS`).
  */
 export interface RequestShape {
   kind: AgentRequestKind;
@@ -20,6 +21,8 @@ const REQUEST_RUN_KINDS = {
   "entity-edit": "request",
   "food-generation": "request",
   "scheduled-run": "cron_run",
+  "save-content": "save_content",
+  transcription: "save_content_with_transcription",
 } as const satisfies Record<string, AgentRequestKind>;
 
 /** O que a lista de pedidos mostra alem das conversas: as execucoes avulsas. A execucao agendada fica fora dela (ADR 0036). */
@@ -49,6 +52,8 @@ export function shapeOf(run: Pick<CompatRun, "kind" | "payload">): RequestShape 
       return { kind, route: "food" };
     case "entity-edit":
     case "scheduled-run":
+    case "save-content":
+    case "transcription":
       return { kind, route: "steps" };
   }
 }
@@ -72,6 +77,10 @@ export function textOf(run: Pick<CompatRun, "kind" | "payload">, agent: CompatAg
       return field(run.payload, "name");
     case "scheduled-run":
       return field(agent?.config, "instruction");
+    case "transcription":
+      return field(run.payload, "url");
+    case "save-content":
+      return field(run.payload, "title");
     default:
       return undefined;
   }

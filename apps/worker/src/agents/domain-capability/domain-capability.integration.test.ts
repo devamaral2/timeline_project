@@ -35,7 +35,11 @@ beforeAll(async () => {
     projects: new SqliteProjectQuery(ctx.db),
     recurrences,
     workouts: new SqliteWorkoutCatalog(ctx.db),
-    transcriptions: new SqliteTranscriptionRequestPlanner({ db: ctx.db, taskCards, artifacts, recurrences }),
+    // Estes testes nao guardam video: a porta da execucao so existe para o planejador montar.
+    transcriptions: new SqliteTranscriptionRequestPlanner({
+      runs: { open: async () => ({ requestId: "unused", created: true }), placed: async () => {}, discard: async () => {} },
+      taskCards, artifacts, recurrences,
+    }),
     batchWriter: new SqliteEntityBatchWriter(ctx.db),
   });
 }, 60_000);

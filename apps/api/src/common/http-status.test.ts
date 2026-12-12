@@ -5,7 +5,7 @@ import {
   InvalidInputError,
   LlmUnavailableError,
 } from "../api-core/agent/errors/agent.errors";
-import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-requests";
+import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-runs";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,

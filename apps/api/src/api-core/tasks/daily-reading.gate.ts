@@ -28,24 +28,6 @@ export class PlacedArticle {
     this.artifactId = where.artifactId;
     this.artifactCreated = where.artifactCreated;
   }
-
-  /** O que a tarefa de agente que registra a gravação fez com o artefato: o criou ou o atualizou. */
-  artifactRelation(): "creates" | "updates" {
-    return this.artifactCreated ? "creates" : "updates";
-  }
-
-  /** O que a tarefa de agente que registra a gravação fez com a leitura do dia: a gerou ou a alterou. */
-  readingRelation(): "generates" | "updates" {
-    return this.readingCreated ? "generates" : "updates";
-  }
-}
-
-/** O que o chamador grava na mesma transação que o artigo (a tarefa de agente que o registra, as relações dela, um job). */
-export interface Companion {
-  /** Tarefas novas do lote; entram depois da leitura e do artefato. */
-  tasks?: StagedChange<Task>[];
-  /** Roda depois de todas as tarefas e artefatos do lote, na transação do escritor. */
-  afterWrite?: (tx: unknown) => Promise<void>;
 }
 
 export interface PlaceArticleInput {
@@ -66,8 +48,6 @@ export interface PlaceArticleInput {
    * leva o id dela em `created_by_run_id`; o que ja existia e atualizado no lugar e conserva a proveniencia de quem o criou.
    */
   createdByRunId?: string;
-  /** Recebe onde o artigo caiu, antes de gravar, e devolve o que entra no mesmo lote. */
-  companion?: (placed: PlacedArticle) => Companion;
 }
 
 /**
@@ -128,7 +108,7 @@ export class DailyReadingGate {
     return result;
   }
 
-  private async placeNow({ actor, article, day, artifactId, writer, createdByRunId, companion }: PlaceArticleInput): Promise<PlacedArticle> {
+  private async placeNow({ actor, article, day, artifactId, writer, createdByRunId }: PlaceArticleInput): Promise<PlacedArticle> {
     const signed = (artifact: Artifact) => (writer ? artifact.writtenBy(writer) : artifact);
     const born = (artifact: Artifact) => (createdByRunId ? signed(artifact).createdBy(createdByRunId) : signed(artifact));
     const now = this.clock();
@@ -153,7 +133,7 @@ export class DailyReadingGate {
       if (!artifact) throw new Error("Daily reading task was prepared without its artifact");
       const placed = new PlacedArticle({ readingTaskId: prepared.task.id, readingCreated: true, artifactId: artifact.id, artifactCreated: true });
       const batch = toEntityBatch({ ...prepared, artifacts: prepared.artifacts.map(born) });
-      await this.commit(batch, companion?.(placed));
+      await this.batchWriter.commit(batch);
       return placed;
     }
 
@@ -161,40 +141,23 @@ export class DailyReadingGate {
     if (saved) {
       const revised = signed(saved.revise({ type: article.type, name: article.name, data: { body: article.body } }));
       const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false });
-      await this.commit(
-        {
-          userId: actor.userId,
-          tasks: [backToTodo(reading, {}, now)],
-          artifacts: [{ op: "update", entity: revised, expectedRevision: saved.revision }],
-        },
-        companion?.(placed),
-      );
+      await this.batchWriter.commit({
+        userId: actor.userId,
+        tasks: [backToTodo(reading, {}, now)],
+        artifacts: [{ op: "update", entity: revised, expectedRevision: saved.revision }],
+      });
       return placed;
     }
 
     const artifact = born(await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, now));
     const artifactLinks = [...reading.artifactLinks, { artifactId: artifact.id, relation: "creates" as const, fromRecurrence: false }];
     const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: artifact.id, artifactCreated: true });
-    await this.commit(
-      {
-        userId: actor.userId,
-        tasks: [backToTodo(reading, { artifactLinks }, now)],
-        artifacts: [{ op: "create", entity: artifact }],
-      },
-      companion?.(placed),
-    );
-    return placed;
-  }
-
-  private async commit(
-    batch: Parameters<EntityBatchWriter["commit"]>[0],
-    companion: Companion | undefined,
-  ): Promise<void> {
     await this.batchWriter.commit({
-      ...batch,
-      tasks: [...batch.tasks, ...(companion?.tasks ?? [])],
-      ...(companion?.afterWrite ? { afterWrite: companion.afterWrite } : {}),
+      userId: actor.userId,
+      tasks: [backToTodo(reading, { artifactLinks }, now)],
+      artifacts: [{ op: "create", entity: artifact }],
     });
+    return placed;
   }
 
   /** A "Leitura diária" de pessoa que começa no dia; com mais de uma, a que começa mais cedo. */

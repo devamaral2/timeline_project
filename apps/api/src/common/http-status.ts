@@ -6,7 +6,7 @@ import {
 } from "../api-core/agent/errors/agent.errors";
 import { DeployRunInterruptedError } from "@repo/domain";
 import { DeployLogIncompleteError, DeployLogRemovedError } from "@repo/domain";
-import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-requests";
+import { TranscriptionLeaseLostError } from "../api-core/transcription/transcription-runs";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,

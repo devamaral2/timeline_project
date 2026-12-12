@@ -1,6 +1,7 @@
 import { runAgent } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
+import { createTranscriptionRunsPort } from "../reported-runs/transcription/transcription-runs-port";
 import { AgentWorkspace, Artifact } from "@repo/domain";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import {
@@ -31,6 +32,15 @@ let clock: number;
 
 beforeAll(async () => {
   app = await createSqliteTestContext();
+}, 60_000);
+afterAll(async () => {
+  await app?.stop();
+});
+beforeEach(async () => {
+  await app.reset();
+  clock = Date.UTC(2026, 11, 12, 12, 0, 0);
+  temp = openTempAgentsDatabase();
+  store = new AgentsStore(temp.database, { now: () => new Date(clock), leaseMs: LEASE_MS, retryDelayMs: () => 0 });
   const artifacts = new SqliteArtifactRepository(app.db);
   const taskCards = new SqliteTaskCardQuery(app.db);
   const recurrences = new SqliteRecurrenceRepository(app.db);
@@ -41,18 +51,9 @@ beforeAll(async () => {
     projects: new SqliteProjectQuery(app.db),
     recurrences,
     workouts: new SqliteWorkoutCatalog(app.db),
-    transcriptions: new SqliteTranscriptionRequestPlanner({ db: app.db, taskCards, artifacts, recurrences }),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(store), taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
-}, 60_000);
-afterAll(async () => {
-  await app?.stop();
-});
-beforeEach(async () => {
-  await app.reset();
-  clock = Date.UTC(2026, 11, 12, 12, 0, 0);
-  temp = openTempAgentsDatabase();
-  store = new AgentsStore(temp.database, { now: () => new Date(clock), leaseMs: LEASE_MS, retryDelayMs: () => 0 });
 });
 afterEach(() => temp.cleanup());
 
@@ -240,9 +241,11 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     await crashed.resume();
 
     expect((await app.query("SELECT 1 FROM projects WHERE name = 'Viagem ao Chile'")).rowCount).toBe(1);
-    expect((await app.query("SELECT 1 FROM tasks WHERE kind = 'save_content_with_transcription'")).rowCount).toBe(1);
+    // O pedido e uma execucao so do agents.db, liberada uma vez: a repeticao do lote nao abre outra.
+    expect(await store.runs.list("u1", { kind: "transcription" })).toMatchObject([{ status: "queued", phase: "awaiting_transcription" }]);
+    expect((await app.query("SELECT 1 FROM tasks WHERE kind = 'save_content_with_transcription'")).rowCount).toBe(0);
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'youtube_transcript'")).rowCount).toBe(1);
-    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(1);
+    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(0);
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'text'")).rowCount).toBe(0);
   });
 

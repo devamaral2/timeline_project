@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { TRANSCRIPTION_FORMAT_JOB, TRANSCRIPTION_JOB } from "../api-core/transcription/transcription-requests";
+import { TRANSCRIPTION_FORMAT_RUN_KIND, TRANSCRIPTION_RUN_KIND } from "../api-core/transcription/transcription-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
@@ -103,11 +103,11 @@ afterAll(async () => {
   await ctx?.stop();
 });
 
-const jobOf = async (taskId: string, kind: string) =>
-  (await ctx.query<{ id: string; status: string; kind: string }>(
-    "SELECT id, status, kind FROM jobs WHERE task_id = $1 AND kind = $2 ORDER BY id DESC LIMIT 1",
-    [taskId, kind],
-  )).rows[0];
+/** O job da execução do pedido, como o `agents.db` o guarda. */
+const jobOf = (runId: string) => agentsStore.jobs.forRun(runId);
+
+/** A execução de formatação aberta para o pedido (S17), se há. */
+const formatRunOf = (userId: string, requestId: string) => agentsStore.runs.findByExternalKey(userId, TRANSCRIPTION_FORMAT_RUN_KIND, requestId);
 
 describe("Leitura diária pela extensão", () => {
   test("guardar a página registra a execução save-content no agents.db, sem tarefa de agente em app.db", async () => {
@@ -197,11 +197,28 @@ describe("pedido de transcrição", () => {
     expect(again.status).toBe(200);
     expect(again.json).toEqual({ ...(first.json as object), created: false });
 
-    const rows = await ctx.query<{ count: number }>(
-      "SELECT count(*) AS count FROM tasks WHERE user_id = $1 AND kind = 'save_content_with_transcription'",
-      [user],
-    );
-    expect(rows.rows[0]?.count).toBe(1);
+    // O pedido é a execução do agents.db; o app.db não ganha tarefa de agente (D9).
+    expect(await agentsStore.runs.list(user, { kind: TRANSCRIPTION_RUN_KIND })).toHaveLength(1);
+    const agentTasks = await ctx.query<{ count: number }>("SELECT count(*) AS count FROM tasks WHERE user_id = $1 AND actor = 'agent'", [user]);
+    expect(agentTasks.rows[0]?.count).toBe(0);
+  });
+
+  test("o pedido aparece na API de pedidos como save_content_with_transcription e se cancela por ela", async () => {
+    const user = newUser();
+    const headers = session(user);
+    const requested = await call("POST", "/api/tasks/transcription-requests", { headers, body: { url: "https://www.youtube.com/watch?v=ccccccccccc" } });
+    const { requestId, artifactId } = requested.json as { requestId: string; artifactId: string };
+
+    const viewed = await call("GET", `/api/requests/${requestId}`, { headers });
+    expect(viewed.status).toBe(200);
+    expect(viewed.json).toMatchObject({ id: requestId, kind: "save_content_with_transcription", status: "queued" });
+
+    const cancelled = await call("POST", `/api/requests/${requestId}/cancel`, { headers });
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.json).toMatchObject({ id: requestId, status: "cancelled" });
+    const artifact = await call("GET", `/api/artifacts/${artifactId}`, { headers });
+    expect(artifact.json).toMatchObject({ data: { body: expect.stringContaining("Transcrição cancelada") } });
+    expect((await call("POST", "/api/transcription-worker/next", { headers: device(user) })).status).toBe(204);
   });
 });
 
@@ -230,8 +247,7 @@ describe("serviço local de transcrição", () => {
       leaseToken: expect.any(String),
     });
 
-    const job = await jobOf(requestId, TRANSCRIPTION_JOB);
-    expect(job?.status).toBe("running");
+    expect(await jobOf(requestId)).toMatchObject({ kind: TRANSCRIPTION_RUN_KIND, status: "running" });
 
     // Com o pedido em execução, a fila do dono está vazia.
     const empty = await call("POST", "/api/transcription-worker/next", { headers: device(user) });
@@ -257,7 +273,7 @@ describe("serviço local de transcrição", () => {
     expect((await call("POST", "/api/transcription-worker/next", { headers: device(user) })).status).toBe(204);
   });
 
-  test("a entrega concluída leva o pedido a running e enfileira a formatação", async () => {
+  test("a entrega concluída fecha a execução com o resultado e enfileira a formatação", async () => {
     const user = newUser();
     const headers = session(user);
     const requested = await call("POST", "/api/tasks/transcription-requests", {
@@ -275,8 +291,10 @@ describe("serviço local de transcrição", () => {
     expect(delivered.status).toBe(200);
     expect(delivered.json).toEqual({ requestId, status: "running" });
 
-    const formatJob = await jobOf(requestId, TRANSCRIPTION_FORMAT_JOB);
-    expect(formatJob).toMatchObject({ kind: TRANSCRIPTION_FORMAT_JOB, status: "queued" });
+    expect(await agentsStore.runs.get(requestId)).toMatchObject({ status: "succeeded", result: transcriptionResult });
+    const format = await formatRunOf(user, requestId);
+    expect(format).toMatchObject({ status: "queued", kind: TRANSCRIPTION_FORMAT_RUN_KIND });
+    expect(await jobOf(format?.id ?? "")).toMatchObject({ kind: TRANSCRIPTION_FORMAT_RUN_KIND, status: "queued" });
   });
 
   test("a entrega acima do teto de resultado falha com too_large sem enfileirar a formatação", async () => {
@@ -300,6 +318,6 @@ describe("serviço local de transcrição", () => {
     });
     expect(delivered.status).toBe(200);
     expect(delivered.json).toEqual({ requestId, status: "failed", code: "too_large" });
-    expect(await jobOf(requestId, TRANSCRIPTION_FORMAT_JOB)).toBeUndefined();
+    expect(await formatRunOf(user, requestId)).toBeUndefined();
   });
 });
