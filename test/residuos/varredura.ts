@@ -27,6 +27,9 @@ export const RAIZES = [
   "apps/mcp",
   // O dominio de app.db saiu de apps/api: continua varrido como quando morava la.
   "packages/domain",
+  // Roteamento e voz (#352) usam "update", nunca "event": so `packages/agents` fica de fora, onde a palavra e do log.
+  "packages/routing",
+  "packages/voice",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",
