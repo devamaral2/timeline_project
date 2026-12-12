@@ -7,6 +7,7 @@ import {
   createAgentRunInputSchema,
 } from "@repo/contracts/schemas";
 import { z } from "zod";
+import type { AgentRunExtras } from "@/lib/agent-runs/run-extras";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 import { artifactsCreatedByRun } from "./artifacts";
 import { fakeProjectById } from "./projects";
@@ -27,7 +28,19 @@ const EPOCH = "2026-12-11T12:00:00.000Z";
 /** O cancelamento de quem roda em outro processo: um terço do lease de 60 s, como na API. */
 export const FAKE_CANCEL_LATENCY_MS = 20_000;
 
-export function agentRunFixture(overrides: Partial<AgentRunDto> & { id: string }): AgentRunDto {
+/**
+ * O que a API de execuções vai acrescentar (`phase`, `conversationId`, `meta`): o esquema do contrato é estrito, então a
+ * API falsa aceita estes campos além dele, só para os testes das telas que já os leem.
+ */
+const extrasShape = {
+  phase: z.string().nullable().optional(),
+  conversationId: z.string().nullable().optional(),
+  meta: z.record(z.string(), z.unknown()).nullable().optional(),
+};
+const agentRunWireSchema = agentRunSchema.extend(extrasShape);
+const agentRunDetailWireSchema = agentRunDetailSchema.extend(extrasShape);
+
+export function agentRunFixture(overrides: Partial<AgentRunDto & AgentRunExtras> & { id: string }): AgentRunDto {
   return {
     kind: "general-agent",
     status: "queued",
@@ -111,9 +124,9 @@ function page(request: FakeRequest, store: FakeStore): FakeResult {
 export const agentRunsArea: FakeArea = {
   name: "execuções de agente",
   routes: [
-    { method: "GET", path: "/api/agent-runs", output: z.array(agentRunSchema), handle: list },
-    { method: "POST", path: "/api/agent-runs", input: createAgentRunInputSchema, output: agentRunSchema, idempotent: true, handle: create },
-    { method: "GET", path: "/api/agent-runs/:runId", output: agentRunDetailSchema, handle: read },
+    { method: "GET", path: "/api/agent-runs", output: z.array(agentRunWireSchema), handle: list },
+    { method: "POST", path: "/api/agent-runs", input: createAgentRunInputSchema, output: agentRunWireSchema, idempotent: true, handle: create },
+    { method: "GET", path: "/api/agent-runs/:runId", output: agentRunDetailWireSchema, handle: read },
     { method: "POST", path: "/api/agent-runs/:runId/cancel", output: cancelAgentRunResultSchema, handle: cancel },
     { method: "GET", path: "/api/agent-runs/:runId/updates", output: agentRunUpdatesPageSchema, handle: page },
   ],

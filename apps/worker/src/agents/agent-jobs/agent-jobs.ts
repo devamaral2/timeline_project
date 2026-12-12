@@ -19,8 +19,8 @@ export const DEFAULT_AGENT_POLL_MS = 500;
 
 /**
  * O laco que pega os jobs de `agent_jobs` e os roda com os handlers registrados. O `AgentWorker` nao agenda nada: o
- * timer e daqui. Pedir o cancelamento e outro processo (a API) e so chega ao job pelo batimento do lease (um terco do
- * lease do store, 20 s com o padrao de 60 s): e a latencia do cancelar entre processos.
+ * timer e daqui. Pedir o cancelamento e outro processo (a API) e so chega ao job na consulta do cancelamento do
+ * `AgentWorker` (`cancelPollMs` do store, 2 s por padrao, independente do lease): e a latencia do cancelar entre processos.
  */
 export function createAgentJobsFeature(options: AgentJobsOptions): WorkerFeature {
   const worker = new AgentWorker({

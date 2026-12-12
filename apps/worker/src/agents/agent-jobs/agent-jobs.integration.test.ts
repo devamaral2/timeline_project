@@ -17,7 +17,7 @@ const opened: AgentsStore[] = [];
 const warnings: string[] = [];
 const logger = { warn: (message: string) => warnings.push(message), error: (message: string) => warnings.push(message) };
 
-const open = (options: { leaseMs?: number } = {}): AgentsStore => {
+const open = (options: { leaseMs?: number; cancelPollMs?: number } = {}): AgentsStore => {
   const next = new AgentsStore(openUpToDateAgentsDatabase(path), options);
   opened.push(next);
   return next;
@@ -87,10 +87,10 @@ test("sem nenhum handler, o laco sobe e para sem tocar na fila", async () => {
   expect(await statusOf(run.id)).toBe("queued");
 });
 
-test("o cancelamento pedido por outro processo chega no batimento do lease (lease/3), nao na hora", async () => {
-  const leaseMs = 900;
-  const worker = open({ leaseMs });
-  const api = open({ leaseMs });
+test("o cancelamento pedido por outro processo chega na consulta do cancelamento, sem esperar o lease", async () => {
+  // O lease de 60 s tem o batimento a cada 20 s: o que ve o pedido aqui e a consulta, a cada 300 ms.
+  const worker = open({ leaseMs: 60_000, cancelPollMs: 300 });
+  const api = open({ leaseMs: 60_000, cancelPollMs: 300 });
   let started!: () => void;
   const running = new Promise<void>((resolve) => (started = resolve));
   const feature = createAgentJobsFeature({
@@ -115,8 +115,8 @@ test("o cancelamento pedido por outro processo chega no batimento do lease (leas
     await until(async () => (await api.runs.get(run.id))?.status === "cancelled");
     const latency = Date.now() - requestedAt;
 
-    // O worker so olha o pedido a cada batimento: um terco do lease. Margem para o relogio da maquina.
-    expect(latency).toBeLessThan(leaseMs / 3 + 600);
+    // O worker olha o pedido a cada consulta (300 ms), nunca a cada batimento (20 s). Margem para o relogio da maquina.
+    expect(latency).toBeLessThan(300 + 600);
     expect(latency).toBeGreaterThan(0);
   } finally {
     await feature.stop();

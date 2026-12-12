@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Browser, type Page, type Request } from "@playwright/test";
-import { appendUpdates, assistantMessage, claimRun, finishRun } from "./agent-runs-seam";
+import { waitForRun } from "./agent-runs-seam";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
@@ -27,6 +27,9 @@ interface Seed {
   /** Uma execução de agente que já terminou: a página abre pelo log, sem stream, que deixaria uma requisição em aberto. */
   runPrompt: string;
   runId: string;
+  /** Uma tarefa agendada, para o detalhe e a edição dentro da área das execuções. */
+  scheduledName: string;
+  scheduledId: string;
 }
 
 interface Scenario {
@@ -122,6 +125,30 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("link", { name: seed.runPrompt })).toBeVisible(),
   },
   {
+    route: "/[userId]/assistente",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/assistente`,
+    ready: (page) => expect(page.getByLabel("Mensagem para o assistente")).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas/nova",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/execucoes/agendadas/nova`,
+    ready: (page) => expect(page.getByRole("textbox", { name: "Instrução" })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas/[agendadaId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/agendadas/${seed.scheduledId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.scheduledName })).toBeVisible(),
+  },
+  {
+    route: "/[userId]/execucoes/agendadas/[agendadaId]/editar",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/agendadas/${seed.scheduledId}/editar`,
+    ready: (page, { seed }) => expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(seed.scheduledName),
+  },
+  {
     route: "/[userId]/execucoes/[runId]",
     as: "owner",
     open: ({ userId, seed }) => `/${userId}/execucoes/${seed.runId}`,
@@ -147,8 +174,11 @@ const CASES: PageCase[] = [
   },
 ];
 
-/** Páginas que não entram na varredura, cada uma com o motivo. Vazio de propósito: página nova entra em `CASES`. */
-const EXCEPTIONS: Record<string, string> = {};
+/** Páginas que não entram na varredura, cada uma com o motivo. Página nova entra em `CASES`; só entra aqui com motivo. */
+const EXCEPTIONS: Record<string, string> = {
+  "/[userId]/execucoes/agendadas":
+    "A lista chama GET /api/requests/scheduled, que a API ainda não tem (S26): o 404 vira console.error. Coberta por agent-runs.e2e.spec.ts (o aviso) e por scheduled.test.tsx (a lista, contra a API falsa).",
+};
 
 /**
  * Um dado só de cada tipo por usuário, criado pela API na primeira página que precisa. A chave é o usuário: com a ordem
@@ -177,10 +207,21 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
     expect(created.status()).toBe(201);
     const runId = ((await created.json()) as { id: string }).id;
-    const fence = await claimRun(runId);
-    await appendUpdates(runId, fence, [{ type: "message", payload: { message: { role: "user", content: runPrompt } } }, assistantMessage("Feito.")]);
-    await finishRun(fence, { status: "succeeded" });
-    return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId };
+    // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
+    expect((await waitForRun(runId)).status).toBe("succeeded");
+    const scheduledName = `Agendada da varredura ${stamp}`;
+    const scheduled = await page.request.post(webUrl("/api/requests/scheduled"), {
+      data: {
+        name: scheduledName,
+        description: "Diga uma frase curta.",
+        projectId,
+        schedule: { mode: "repeat", date: "2030-01-01", time: "07:00", frequency: "daily", interval: 1, weekdays: 0, monthDay: 1, expression: "0 7 * * *", timeZone: "America/Sao_Paulo" },
+      },
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(scheduled.status()).toBe(201);
+    const scheduledId = ((await scheduled.json()) as { taskId: string }).taskId;
+    return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId, scheduledName, scheduledId };
   })();
   seeded.set(userId, seed);
   return seed;

@@ -1,4 +1,4 @@
-import { agentsDatabasePath, agentsLeaseMs } from "@repo/agents/store";
+import { agentsCancelPollMs, agentsDatabasePath, agentsLeaseMs } from "@repo/agents/store";
 import { DEPLOY_SWEEP_INTERVAL_MS } from "@repo/domain";
 import { appDatabasePath } from "@repo/domain/persistence";
 
@@ -10,8 +10,10 @@ export interface WorkerEnv {
   /** De quanto em quanto tempo o laco dos agentes olha a fila. */
   agentsPollMs: number;
   agentsConcurrency: number;
-  /** O lease de cada job pego; o batimento (e o cancelamento vindo de outro processo) e um terco dele. */
+  /** O lease de cada job pego; o batimento que o renova e um terco dele. */
   agentsLeaseMs: number;
+  /** De quanto em quanto tempo o worker olha o pedido de cancelamento (outro processo): a latencia do cancelar. */
+  agentsCancelPollMs: number;
   deploySweepMs: number;
   /**
    * O provedor e o modelo do agente geral (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`), do catalogo do pi-ai. As credenciais
@@ -45,6 +47,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentsPollMs: positiveInteger(source, "WORKER_AGENTS_POLL_MS", 500),
     agentsConcurrency: positiveInteger(source, "WORKER_AGENTS_CONCURRENCY", 4),
     agentsLeaseMs: agentsLeaseMs(source),
+    agentsCancelPollMs: agentsCancelPollMs(source),
     deploySweepMs: positiveInteger(source, "WORKER_DEPLOY_SWEEP_MS", DEPLOY_SWEEP_INTERVAL_MS),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),

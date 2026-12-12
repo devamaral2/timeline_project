@@ -4,7 +4,8 @@
  * de verdade (o repositorio e CommonJS e o pi so existe em ESM). Roda dois processos separados contra o `dist`:
  *
  *   store      carrega `@repo/agents/store` com um hook que PROIBE resolver qualquer `@earendil-works/*` e usa o
- *              `agents.db` (migra, enfileira, pega o job, grava o log, le por cursor, fecha);
+ *              `agents.db` (migra, enfileira, pega o job, grava o log, le por cursor, fecha; e a migration 0001: execucao relatada, conversa e
+ *              turno, log por fluxo, agendamento);
  *   assembler  carrega `@repo/agents`, monta um agente com o provedor roteirizado do pi, roda um job com chamada de
  *              ferramenta pelo worker e confere o log e o resultado no banco.
  *
@@ -51,6 +52,29 @@ async function store() {
     );
     await queue.jobs.complete(fence, { status: "succeeded", result: "ok" });
     assert.equal((await queue.runs.get(run.id)).status, "succeeded");
+    // A migration 0001: execucao relatada, conversa e turno, log por fluxo, agendamento e cancelamento rapido.
+    const reported = await queue.recordRun({ userId: "u1", kind: "deploy", externalKey: "d1", payload: { steps: 1 } });
+    assert.equal((await queue.recordRun({ userId: "u1", kind: "deploy", externalKey: "d1" })).created, false);
+    assert.equal((await queue.settleRun(reported.run.id, { status: "succeeded", phase: "completed" })).settled, true);
+    const { conversation } = await queue.conversations.create({ userId: "u1", title: "chat" });
+    const turn = await queue.enqueueTurn(conversation.id, { userId: "u1", turnId: "t1", payload: { prompt: "oi" } });
+    assert.equal(turn.job.concurrencyKey, conversation.id);
+    const logged = await queue.recordRun({ userId: "u1", kind: "deploy", externalKey: "d2" });
+    assert.deepEqual(await queue.runLogs.append({ userId: "u1", runId: logged.run.id, stream: "build", offset: 0, bytes: 3, text: "abc" }), {
+      outcome: "appended",
+      size: 3,
+    });
+    assert.equal((await queue.runLogs.append({ userId: "u1", runId: logged.run.id, stream: "build", offset: 0, bytes: 3, text: "abc" })).outcome, "duplicate");
+    await queue.schedules.create({
+      userId: "u1",
+      agent: { name: "diario" },
+      schedule: { mode: "repeat" },
+      nextRunAt: new Date(Date.now() - 1000),
+    });
+    const due = await queue.schedules.claimDue({ advance: (_schedule, now) => new Date(now.getTime() + 3600_000) });
+    assert.equal(due.length, 1);
+    assert.equal(queue.cancelPollMs, 2000);
+    assert.equal(agents.agentsCancelPollMs({ WORKER_AGENTS_CANCEL_POLL_MS: "500" }), 500);
     database.close();
     agents.openUpToDateAgentsDatabase(join(dir, "agents.sqlite")).close();
   } finally {

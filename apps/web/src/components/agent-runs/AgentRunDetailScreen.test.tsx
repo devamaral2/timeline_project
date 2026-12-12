@@ -8,6 +8,8 @@ import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { FakeStream } from "@/test/fake-stream";
 import { projectFixture } from "@/test/project-fixture";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
   ...(await original<typeof import("@/lib/api/authed-fetch")>()),
@@ -34,6 +36,7 @@ const conversation = () => screen.getByRole("list", { name: "Conversa da execuç
 
 beforeEach(() => {
   net.authedFetch.mockReset();
+  router.push.mockReset();
   FakeStream.install();
 });
 afterEach(() => FakeStream.uninstall());
@@ -56,7 +59,11 @@ test("recarregar no meio reconstroi a conversa e o texto em andamento e segue o 
   });
   expect(within(conversation()).getAllByText(/Vou olhar as tarefas/)).toHaveLength(1);
   expect(within(conversation()).getByText("Vou olhar as tarefas e os artefatos.")).toBeInTheDocument();
-  expect(within(conversation()).getByText("create_task")).toBeInTheDocument();
+  // As ferramentas sao o processo: ficam na aba Processo, nao na conversa.
+  expect(within(conversation()).queryByText("create_task")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  expect(within(screen.getByRole("list", { name: "Processo da execução" })).getByText("create_task")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Conversa" }));
 
   act(() => FakeStream.last?.push({ seq: 7, type: "message", data: { role: "assistant", text: "Vou olhar as tarefas e os artefatos." } }));
   expect(within(conversation()).getAllByText("Vou olhar as tarefas e os artefatos.")).toHaveLength(1);
@@ -126,4 +133,62 @@ test("execucao que falhou mostra o motivo; a que nao existe, o aviso", async () 
 
   render(<AgentRunDetailScreen userId="user-1" runId="nao-existe" />);
   expect(await screen.findByText("Execução não encontrada.")).toBeInTheDocument();
+});
+
+test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento e uso, e o modelo entra nos fatos", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-3", status: "succeeded", prompt: "organize a semana", finishedAt: "2026-12-11T12:00:09.000Z", startedAt: "2026-12-11T12:00:00.000Z" })],
+    "agent-run-updates": [
+      runUpdate("run-3", 1, "title", { text: "Treino da semana" }),
+      runUpdate("run-3", 2, "routing.decision", { destination: "write", confidence: 0.91, latencyMs: 320, model: "jev" }),
+      runUpdate("run-3", 3, "step.started", { id: "s1", agent: "write", label: "Criando o treino" }),
+      runUpdate("run-3", 4, "step.finished", { id: "s1", agent: "write", label: "Treino criado", status: "completed" }),
+      runUpdate("run-3", 5, "usage", { provider: "openrouter", model: "m1", inputTokens: 3400, outputTokens: 680, costUsd: 0.01 }),
+      runUpdate("run-3", 6, "answered.by", { provider: "openrouter", model: "m1", effort: "medium" }),
+      runUpdate("run-3", 7, "message", { role: "assistant", text: "Pronto." }),
+      runUpdate("run-3", 8, "run.finished", { status: "succeeded", error: null }),
+    ],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-3" />);
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Treino da semana" })).toBeInTheDocument();
+  expect(screen.getByText("· m1")).toBeInTheDocument();
+  expect(screen.getByText(/durou 9 s/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));
+  const process = screen.getByRole("list", { name: "Processo da execução" });
+  expect(within(process).getByText("Destino: escrita · 91% de certeza · jev")).toBeInTheDocument();
+  expect(within(process).getByText("Treino criado")).toBeInTheDocument();
+  expect(screen.getByText("3,4k entrada · 680 saída")).toBeInTheDocument();
+});
+
+test("a execucao que terminou tem a situacao no cabecalho, que muda pela pilula; o registro automatico nao tem", async () => {
+  install({
+    "agent-runs": [
+      agentRunFixture({ id: "run-4", status: "succeeded", prompt: "resumo" }),
+      agentRunFixture({ id: "run-5", status: "succeeded", prompt: "pagina salva", kind: "save-content" }),
+    ],
+    "agent-run-updates": [runUpdate("run-4", 1, "run.finished", { status: "succeeded", error: null }), runUpdate("run-5", 1, "run.finished", { status: "succeeded", error: null })],
+  });
+  const first = render(<AgentRunDetailScreen userId="user-1" runId="run-4" />);
+  const pill = await screen.findByRole("button", { name: /Mudar a condição de “resumo”/ });
+  expect(pill).toHaveTextContent("Para revisão");
+  fireEvent.click(pill);
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Para depois" }));
+  expect(screen.getByRole("button", { name: /Mudar a condição/ })).toHaveTextContent("Para depois");
+  first.unmount();
+
+  render(<AgentRunDetailScreen userId="user-1" runId="run-5" />);
+  expect(await screen.findByText("Registro automático")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Mudar a condição/ })).toBeNull();
+});
+
+test("falha oferece 'Tentar novamente', que abre uma execucao nova com o mesmo pedido e projeto", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "run-6", status: "failed", prompt: "tente isto", projectId: "p-casa", error: "sem modelo" })],
+    "agent-run-updates": [runUpdate("run-6", 1, "run.finished", { status: "failed", error: "sem modelo" })],
+  });
+  render(<AgentRunDetailScreen userId="user-1" runId="run-6" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "POST").map((call) => call.body)).toEqual([{ prompt: "tente isto", projectId: "p-casa" }]));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/user-1/execucoes/run-1"));
 });

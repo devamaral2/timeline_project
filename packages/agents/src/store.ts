@@ -4,12 +4,16 @@
  */
 export * from "./agents-repository";
 export * from "./agents-store";
+export * from "./conversations-repository";
 export * from "./database";
+export * from "./enqueue";
 export * from "./env";
 export * from "./errors";
 export * from "./events-repository";
 export * from "./jobs-repository";
 export * from "./records";
+export * from "./run-logs-repository";
 export * from "./runs-repository";
-export { DEFAULT_LEASE_MS, type StoreOptions } from "./store-context";
+export * from "./schedules-repository";
+export { DEFAULT_CANCEL_POLL_MS, DEFAULT_LEASE_MS, DEFAULT_LOG_CAPS, type LogCaps, type StoreOptions } from "./store-context";
 export { JOB_STATUSES, RUN_STATUSES } from "./tables";

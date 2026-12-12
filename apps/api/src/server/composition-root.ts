@@ -132,7 +132,7 @@ import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
-import { AgentsStore, agentsLeaseMs, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery, SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
@@ -231,7 +231,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
   let agents: AgentsStore | undefined;
   try {
-    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs() });
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs(), cancelPollMs: agentsCancelPollMs() });
     const taskRepository = new SqliteTaskRepository(database);
     const tagRepository = new SqliteTagRepository(database);
     const placeSearch = new PhotonPlaceSearchGateway();

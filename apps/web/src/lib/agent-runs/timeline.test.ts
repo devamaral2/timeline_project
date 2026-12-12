@@ -1,3 +1,4 @@
+import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import type { AgentRunUpdateDto } from "@repo/contracts";
 import { expect, test } from "vitest";
 import { applyUpdates, emptyTimeline } from "./timeline";
@@ -112,4 +113,83 @@ test("as tool messages (resultado de ferramenta) nao viram fala", () => {
   const state = applyUpdates(emptyTimeline(), [update("message", { role: "tool", text: "{...}", toolName: "x", isError: false })]);
   expect(state.entries).toEqual([]);
   expect(state.cursor).toBe(1);
+});
+
+test("titulo, progresso, uso e quem respondeu entram no estado; o progresso some quando a execucao acaba", () => {
+  next = 0;
+  const midway = applyUpdates(emptyTimeline(), [
+    update("title", { text: "Treino da semana" }),
+    update("progress", { text: "Lendo a agenda" }),
+    update("usage", { provider: "openrouter", model: "m1", inputTokens: 100, outputTokens: 20, costUsd: 0.01 }),
+    update("usage", { inputTokens: 50, outputTokens: 5, costUsd: 0.005 }),
+    update("answered.by", { provider: "openrouter", model: "m1", effort: "medium" }),
+  ]);
+  expect(midway.title).toBe("Treino da semana");
+  expect(midway.progress).toBe("Lendo a agenda");
+  expect(midway.usage).toEqual({ provider: "openrouter", model: "m1", inputTokens: 150, outputTokens: 25, costUsd: 0.015 });
+  expect(midway.answeredBy).toEqual({ provider: "openrouter", model: "m1", effort: "medium" });
+  expect(applyUpdates(midway, [update("run.finished", { status: "succeeded" })]).progress).toBe("");
+});
+
+test("os passos abrem rodando e o fim atualiza a mesma linha, sem mudar a ordem", () => {
+  next = 0;
+  const state = applyUpdates(emptyTimeline(), [
+    update("step.started", { id: "s1", agent: "query", label: "Consultando a agenda" }),
+    update("step.started", { id: "s2", agent: "write", label: "Criando a tarefa" }),
+    update("step.finished", { id: "s1", agent: "query", label: "Agenda consultada", status: "completed" }),
+    update("step.finished", { id: "s2", errorCode: "conflict" }),
+  ]);
+  expect(state.entries.map((entry) => (entry.kind === "step" ? [entry.stepId, entry.label, entry.state, entry.errorCode] : null))).toEqual([
+    ["s1", "Agenda consultada", "done", null],
+    ["s2", "Criando a tarefa", "failed", "conflict"],
+  ]);
+});
+
+test("a decisao do roteador e a fala entendida viram linhas do processo", () => {
+  next = 0;
+  const state = applyUpdates(emptyTimeline(), [
+    update("routing.decision", { destination: "write", confidence: 0.91, latencyMs: 320, model: "jev" }),
+    update("voice.parsed", { command: { kind: "create_task", name: "Treino" }, latencyMs: 410, model: "m2" }),
+  ]);
+  expect(state.entries).toEqual([
+    { kind: "routing", seq: 1, destination: "write", confidence: 0.91, latencyMs: 320, model: "jev" },
+    { kind: "voice", seq: 2, command: '{"kind":"create_task","name":"Treino"}', latencyMs: 410, model: "m2" },
+  ]);
+});
+
+test("o que a execucao tocou nao se repete e criar seguido de alterar continua criado", () => {
+  next = 0;
+  const state = applyUpdates(emptyTimeline(), [
+    update("entity.touched", { kind: "task", id: "t1", name: "Treino A", operation: "create" }),
+    update("entity.touched", { kind: "artifact", id: "a1", name: "Notas", artifactType: "note", operation: "create" }),
+    update("entity.touched", { kind: "task", id: "t1", name: "Treino A (forca)", operation: "update" }),
+    update("entity.touched", { kind: "bogus", id: "x" }),
+  ]);
+  expect(state.touched).toEqual([
+    { kind: "task", id: "t1", name: "Treino A (forca)", artifactType: null, operation: "create" },
+    { kind: "artifact", id: "a1", name: "Notas", artifactType: "note", operation: "create" },
+  ]);
+});
+
+test("o reducer le as formas que o contrato das atualizacoes define (o mesmo vocabulario que o worker grava)", () => {
+  next = 0;
+  const wire: [string, Record<string, unknown>][] = [
+    ["title", { text: "Plano da semana" }],
+    ["step.started", { id: "s1", agent: "query", label: "Agenda", status: "running" }],
+    ["step.finished", { id: "s1", agent: "query", label: "Agenda", status: "completed" }],
+    ["routing.decision", { destination: "agent", confidence: 0.8, answers: {}, latencyMs: 12, model: null, source: "fallback" }],
+    ["voice.parsed", { command: { kind: "x" }, latencyMs: 5, model: "m" }],
+    ["entity.touched", { kind: "task", id: "t1", name: "Treino", operation: "create", linkedTo: [] }],
+    ["usage", { provider: "openrouter", model: "m", inputTokens: 10, outputTokens: 5, costUsd: 0.01 }],
+    ["answered.by", { provider: "openrouter", model: "m", effort: "low" }],
+    ["progress", { text: "Lendo a agenda" }],
+  ];
+  for (const [type, data] of wire) expect(parseAgentRunUpdateData(type, data)?.success, type).toBe(true);
+  const state = applyUpdates(emptyTimeline(), wire.map(([type, data]) => update(type, data)));
+  expect(state.title).toBe("Plano da semana");
+  expect(state.progress).toBe("Lendo a agenda");
+  expect(state.touched).toHaveLength(1);
+  expect(state.usage).toMatchObject({ inputTokens: 10, outputTokens: 5 });
+  expect(state.answeredBy).toMatchObject({ model: "m", effort: "low" });
+  expect(state.entries.map((entry) => entry.kind)).toEqual(["step", "routing", "voice"]);
 });
