@@ -10,7 +10,7 @@ import { OpenRouterFoodParsingGateway } from "../api-core/tasks/gateways/openrou
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { isOpenAgentStatus } from "@repo/domain";
-import { LifecycleSweeper, Logger, type LogSink } from "@repo/runtime";
+import type { LogSink } from "@repo/runtime";
 import { AgentRunCancelledError } from "../api-core/agent/errors/agent.errors";
 import { getDatabaseEnv, getJobsEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
