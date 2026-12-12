@@ -20,6 +20,8 @@ const heading = (page: Page) => page.getByRole("heading", { level: 1 }).locator(
 /** Abre o assistente, manda uma mensagem (com o projeto, se houver) e devolve o id da execucao que ela abriu. */
 async function startRunThroughAssistant(page: Page, userId: string, prompt: string, projectName?: string): Promise<string> {
   await page.goto(webUrl(`/${userId}/assistente`));
+  // A conversa fica no navegador: cada chamada comeca uma nova, para o turno sempre ser o "Turno 1".
+  await page.getByRole("button", { name: "Nova conversa" }).click();
   if (projectName) {
     await expect(page.getByRole("option", { name: projectName })).toBeAttached();
     await page.getByLabel("Projeto da execução").selectOption({ label: projectName });
@@ -323,6 +325,6 @@ test("the Execuções screen links to the scheduled tasks, and a list the API do
   await page.getByRole("link", { name: "Tarefas agendadas" }).click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes/agendadas`));
   // GET /api/requests/scheduled ainda nao existe (S26): a tela avisa, e o resto (Nova agendada) continua a mao.
-  await expect(page.getByRole("alert")).toContainText("Não foi possível carregar as tarefas agendadas.");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Não foi possível carregar as tarefas agendadas.");
   await expect(page.getByRole("link", { name: "Nova agendada" })).toBeVisible();
 });
