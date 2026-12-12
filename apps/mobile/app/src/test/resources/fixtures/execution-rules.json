@@ -50,6 +50,54 @@
       ]
     }
   },
+  "conversations": {
+    "cards": "execution-list-with-conversations",
+    "requests": "execution-requests-mixed",
+    "runs": [
+      {
+        "id": "conv-new",
+        "name": "Treinos da semana",
+        "target": "conversation"
+      },
+      {
+        "id": "chat-dup",
+        "name": "Conversa nas duas fontes",
+        "target": "conversation"
+      },
+      {
+        "id": "run-task",
+        "name": "Resumir a semana",
+        "target": "task"
+      },
+      {
+        "id": "conv-local",
+        "name": "No Claude Code",
+        "target": "conversation"
+      },
+      {
+        "id": "conv-queued",
+        "name": "E-mails da manhã",
+        "target": "conversation"
+      },
+      {
+        "id": "deploy-1",
+        "name": "Deploy braid",
+        "target": "task"
+      }
+    ],
+    "withoutRequests": [
+      {
+        "id": "run-task",
+        "name": "Resumir a semana",
+        "target": "task"
+      },
+      {
+        "id": "deploy-1",
+        "name": "Deploy braid",
+        "target": "task"
+      }
+    ]
+  },
   "shown": [
     {
       "mode": "one",

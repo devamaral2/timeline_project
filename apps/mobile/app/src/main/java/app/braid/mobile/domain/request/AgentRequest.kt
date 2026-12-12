@@ -272,6 +272,12 @@ interface AgentRequestRepository {
         selection: ModelSelection?,
     ): String
 
+    /**
+     * Os [limit] pedidos mais novos do usuário (`GET /api/requests?limit=`), do mais novo para o mais antigo, sem o rastro: as
+     * conversas do `agents.db`, as locais e as que ainda são tarefa vêm juntas, e a API trava em 50.
+     */
+    suspend fun list(limit: Int): List<AgentRequest>
+
     /** Cancela o que o agente não terminou e devolve o pedido. O 409 sobe como [RequestCancelRefusedException]: [FoodRequestCancelException] (alimento), [LocalChatCancelException] (chat local) ou o genérico. */
     suspend fun cancel(id: String): AgentRequest
 }

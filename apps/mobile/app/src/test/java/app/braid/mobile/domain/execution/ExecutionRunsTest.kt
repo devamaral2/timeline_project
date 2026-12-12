@@ -1,8 +1,11 @@
 package app.braid.mobile.domain.execution
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.requests.RequestDto
+import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.data.tasks.TaskCardDto
 import app.braid.mobile.data.tasks.toDomain
+import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.support.Fixtures
@@ -15,6 +18,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,6 +31,9 @@ class ExecutionRunsTest {
 
     private fun cards(name: String): List<TaskCard> =
         BraidJson.decodeFromString(ListSerializer(TaskCardDto.serializer()), Fixtures.text(name)).map(TaskCardDto::toDomain)
+
+    private fun requests(name: String): List<AgentRequest> =
+        BraidJson.decodeFromString(ListSerializer(RequestDto.serializer()), Fixtures.text(name)).map(RequestDto::toDomain)
 
     private fun modeOf(code: String) = ExecutionDrawerMode.fromCode(code)
 
@@ -74,13 +81,74 @@ class ExecutionRunsTest {
     }
 
     @Test
-    fun `a chat conversation is an agent run, so running ones enter the drawer and the finished one leaves`() {
+    fun `a chat task card no longer counts, the conversation comes from the requests list`() {
         val chats = cards("execution-list-chat")
         assertEquals(TaskKind.Chat, chats.first().kind)
-        assertEquals(
-            listOf("chat-new", "chat-old", "run-mixed"),
-            executionRunsOf(chats).map { it.id },
-        )
+        // Os três cartões `chat` (dois em andamento, um terminado) ficam de fora; só a execução comum entra.
+        assertEquals(listOf("run-mixed"), executionRunsOf(chats).map { it.id })
+    }
+
+    @Test
+    fun `a conversation only the requests list knows enters the drawer and opens the conversation, by its own id`() {
+        val runs = executionRunsOf(emptyList(), requests("execution-requests-mixed"))
+
+        assertEquals(listOf("conv-new", "chat-dup", "conv-local", "conv-queued"), runs.map { it.id })
+        assertTrue(runs.all { it.target == ExecutionTarget.Conversation })
+        assertEquals("Treinos da semana", runs.first().name)
+    }
+
+    @Test
+    fun `the final, failed and waiting turns and the plain and scheduled requests are not listed`() {
+        val ids = executionRunsOf(emptyList(), requests("execution-requests-mixed")).map { it.id }.toSet()
+
+        for (left in listOf("conv-done", "conv-failed", "conv-waiting", "req-plain", "cron-run-1")) {
+            assertFalse("$left should stay out", left in ids)
+        }
+    }
+
+    @Test
+    fun `a local conversation in progress is listed like the others`() {
+        val local = executionRunsOf(emptyList(), requests("execution-requests-mixed")).first { it.id == "conv-local" }
+
+        assertEquals(ExecutionTarget.Conversation, local.target)
+        assertEquals("No Claude Code", local.name)
+    }
+
+    @Test
+    fun `an id in both sources is one row, the conversation's, and the other runs keep opening the task`() {
+        val runs = executionRunsOf(cards("execution-list-with-conversations"), requests("execution-requests-mixed"))
+
+        assertEquals(1, runs.count { it.id == "chat-dup" })
+        assertEquals("Conversa nas duas fontes", runs.first { it.id == "chat-dup" }.name)
+        assertEquals(ExecutionTarget.Conversation, runs.first { it.id == "chat-dup" }.target)
+        assertEquals(ExecutionTarget.Task, runs.first { it.id == "run-task" }.target)
+        assertEquals(ExecutionTarget.Task, runs.first { it.id == "deploy-1" }.target)
+        // O cartão `chat` que nenhum pedido da lista confirma (fora dos 50 mais novos) não entra: a conversa é do pedido.
+        assertFalse(runs.any { it.id == "chat-legacy" })
+    }
+
+    @Test
+    fun `the two sources match the web, run by run`() {
+        val case = rules.getValue("conversations").jsonObject
+        val expected =
+            case.getValue("runs").jsonArray.map {
+                val run = it.jsonObject
+                Triple(
+                    run.getValue("id").jsonPrimitive.content,
+                    run.getValue("name").jsonPrimitive.content,
+                    run.getValue("target").jsonPrimitive.content,
+                )
+            }
+        val actual =
+            executionRunsOf(
+                cards(case.getValue("cards").jsonPrimitive.content),
+                requests(case.getValue("requests").jsonPrimitive.content),
+            ).map { Triple(it.id, it.name, if (it.target == ExecutionTarget.Conversation) "conversation" else "task") }
+
+        assertEquals(expected, actual)
+        val without =
+            executionRunsOf(cards(case.getValue("cards").jsonPrimitive.content)).map { it.id }
+        assertEquals(case.getValue("withoutRequests").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }, without)
     }
 
     @Test

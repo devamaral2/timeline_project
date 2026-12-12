@@ -2,18 +2,24 @@ package app.braid.mobile.ui.shell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.braid.mobile.domain.execution.EXECUTION_REQUEST_LIMIT
 import app.braid.mobile.domain.execution.EXECUTION_STATUS_FILTER
 import app.braid.mobile.domain.execution.ExecutionDrawerMode
 import app.braid.mobile.domain.execution.ExecutionDrawerModeRepository
+import app.braid.mobile.domain.execution.ExecutionRun
 import app.braid.mobile.domain.execution.executionRunsOf
 import app.braid.mobile.domain.polling.AGENT_POLL_MS
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.reminder.attempt
+import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.AgentRequestRepository
 import app.braid.mobile.domain.request.RequestStarted
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +37,7 @@ const val EXECUTION_IDLE_POLL_MS = 30_000L
  * a altura certa ao abrir o app.
  */
 data class ExecutionDrawerUiState(
-    val runs: List<TaskCard> = emptyList(),
+    val runs: List<ExecutionRun> = emptyList(),
     val mode: ExecutionDrawerMode = ExecutionDrawerMode.Default,
     val grow: Boolean = false,
     val ready: Boolean = false,
@@ -47,6 +53,7 @@ class ExecutionDrawerViewModel
     @Inject
     constructor(
         private val tasks: TaskRepository,
+        private val requests: AgentRequestRepository,
         private val modes: ExecutionDrawerModeRepository,
         requestStarted: RequestStarted,
     ) : ViewModel() {
@@ -60,6 +67,10 @@ class ExecutionDrawerViewModel
 
         /** Só a resposta da leitura mais recente entra na tela. */
         private var latestRequest = 0
+
+        /** A última leitura boa de cada fonte: a que falha numa batida não apaga o que a outra mostra. */
+        private var cards: List<TaskCard> = emptyList()
+        private var conversations: List<AgentRequest> = emptyList()
 
         private val enabled: Boolean get() = active && foreground
 
@@ -96,15 +107,18 @@ class ExecutionDrawerViewModel
 
         private suspend fun refresh() {
             val request = ++latestRequest
-            try {
-                val cards = tasks.tracked(actor = TaskActor.Agent, statuses = EXECUTION_STATUS_FILTER)
-                if (request != latestRequest) return
-                mutableState.update { it.copy(runs = executionRunsOf(cards)) }
-                syncPolling()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                // A próxima batida tenta de novo; a gaveta segue com o que já mostra.
-            }
+            // As duas fontes são independentes: as tarefas acompanhadas e as conversas da lista de pedidos.
+            val (readCards, readConversations) =
+                coroutineScope {
+                    val fromTasks = async { attempt { tasks.tracked(actor = TaskActor.Agent, statuses = EXECUTION_STATUS_FILTER) } }
+                    val fromRequests = async { attempt { requests.list(EXECUTION_REQUEST_LIMIT) } }
+                    fromTasks.await() to fromRequests.await()
+                }
+            if (request != latestRequest) return
+            // A próxima batida tenta de novo; a fonte que falhou segue com a última leitura boa.
+            readCards?.let { cards = it }
+            readConversations?.let { conversations = it }
+            mutableState.update { it.copy(runs = executionRunsOf(cards, conversations)) }
+            syncPolling()
         }
     }

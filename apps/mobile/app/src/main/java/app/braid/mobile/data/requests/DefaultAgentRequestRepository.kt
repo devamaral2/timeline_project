@@ -43,6 +43,8 @@ class DefaultAgentRequestRepository
                 throw failure
             }
 
+        override suspend fun list(limit: Int): List<AgentRequest> = api.list(limit).map { it.toDomain() }
+
         override suspend fun start(
             userId: String,
             text: String,

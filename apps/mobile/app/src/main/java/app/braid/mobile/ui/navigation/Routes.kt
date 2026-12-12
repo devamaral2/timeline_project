@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.navigation
 
+import app.braid.mobile.domain.execution.ExecutionRun
+import app.braid.mobile.domain.execution.ExecutionTarget
 import kotlinx.serialization.Serializable
 
 /** Rotas tipadas do Navigation Compose; cada ticket de tela acrescenta as suas aqui. */
@@ -77,3 +79,13 @@ data class ScheduledTaskEditRoute(
 /** A tela "Notificações" do chat, aberta pelo `/notificacoes`; voltar reabre o chat. */
 @Serializable
 data object NotificationsRoute
+
+/**
+ * Aonde a linha da gaveta de execução leva: a conversa abre o resumo dela pelo id da conversa ([ConversationRoute], que lê só
+ * `GET /api/requests/{id}`); as demais execuções abrem o detalhe da tarefa.
+ */
+fun executionRunRoute(run: ExecutionRun): Any =
+    when (run.target) {
+        ExecutionTarget.Conversation -> ConversationRoute(run.id)
+        ExecutionTarget.Task -> TaskDetailRoute(run.id)
+    }
