@@ -25,15 +25,19 @@ test("when the model fails the chat shows a clear message and trying again shows
   await expect(log.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
 
-test("the chat creates a conversation and Ver conversa opens its summary page, which stays linked to the chat", async ({ page, owner }) => {
+test("the chat creates a conversation and its thread, opened from the Execuções link, leads to the summary page, which stays linked to the chat", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Planeje minha semana de estudos");
 
   const log = page.getByRole("log");
   await expect(log.getByText(AGENT_DEFAULT_ANSWER)).toBeVisible();
 
-  // Aceita a primeira mensagem, a conversa existe no agents.db (o titulo e o que o worker deu a ela): "Ver conversa" leva ao
-  // resumo dela, na rota de conversa, que le so `GET /api/requests/:id`.
-  await chat(page).getByRole("link", { name: "Ver conversa" }).click();
+  // Aceita a primeira mensagem, a conversa e a thread dela existem no agents.db: o link Execuções do chat leva a lista, a thread
+  // da conversa abre e leva ao resumo dela, na rota de conversa, que le so `GET /api/requests/:id`.
+  await chat(page).getByRole("link", { name: "Execuções" }).click();
+  await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
+  await page.getByRole("list", { name: /^Threads:/ }).first().getByRole("link").first().click();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
+  await page.getByRole("link", { name: "Abrir a conversa" }).click();
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/[^/]+$`));
   const conversationId = new URL(page.url()).pathname.split("/").at(-1);
   await expect(page.getByRole("heading", { name: CHAT_TITLE_ANSWER })).toBeVisible();
@@ -48,6 +52,6 @@ test("the chat creates a conversation and Ver conversa opens its summary page, w
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   await expect(page.locator(`a[href$="/conversas/${conversationId}"]`)).toHaveCount(0);
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  await page.getByRole("link", { name: /Planeje minha semana de estudos/ }).first().click();
+  await page.getByRole("list", { name: /^Threads:/ }).first().getByRole("link").first().click();
   await expect(page.getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", `/${owner.id}/conversas/${conversationId}`);
 });

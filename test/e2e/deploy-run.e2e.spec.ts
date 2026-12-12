@@ -26,7 +26,10 @@ test("a failed deploy run is listed in the history and its detail shows the snap
   await page.goto(webUrl(`/${owner.id}/execucoes`));
   const row = page.getByRole("link", { name: new RegExp(`Deploy braid ${reportId}`) });
   await expect(row).toBeVisible();
+  // O deploy e uma execucao avulsa: ela abre a propria thread (de mesmo id), e a execucao esta dentro dela.
+  await expect(row).toHaveAttribute("href", `/${owner.id}/execucoes/threads/${runId}`);
   await row.click();
+  await page.getByRole("list", { name: "Execuções da thread" }).getByRole("link").first().click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes/${runId}`));
 
   // O instantaneo: a sessao que falhou vem aberta, a etapa que falhou vem escolhida e a conclusao do pipeline aparece.

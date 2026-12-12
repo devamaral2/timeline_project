@@ -52,23 +52,23 @@ test("sending from the assistant confirms at once, lists the run in the history 
 
   // O que foi gravado: execucao do usuario, ligada ao projeto so a primeira (o worker pode ja ter comecado a rodar).
   expect((await readRun(tiedId)).run).toMatchObject({ userId: owner.id, projectId });
-  expect((await readRun(looseId)).run).toMatchObject({ userId: owner.id, projectId: null });
+  // Toda execucao tem projeto: a que nao escolheu o seu leva o padrao da pessoa (o projeto pessoal, ja escolhido no assistente).
+  expect((await readRun(looseId)).run).toMatchObject({ userId: owner.id, projectId: expect.any(String) });
+  expect((await readRun(looseId)).run.projectId).not.toBe(projectId);
 
-  // O historico: o botao do assistente leva a ele; uma execucao que espera na fila (o worker nao a pega) fica em "Em andamento".
+  // As threads: o botao do assistente leva a lista; uma execucao que espera na fila (o worker nao a pega) e uma thread "Na fila".
   await page.getByRole("link", { name: /Histórico de execuções/ }).click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
-  await expect(page.getByRole("region", { name: "Execuções em andamento" }).getByRole("link", { name: waiting })).toContainText("Na fila");
+  await expect(page.getByRole("link", { name: waiting })).toContainText("Na fila");
   await expect(page.getByRole("link", { name: tied })).toBeVisible();
   await expect(page.getByRole("link", { name: loose })).toBeVisible();
 
-  // O filtro por projeto mora no menu da barra, como nas outras listas: tocar na aba atual o abre.
-  await page.getByRole("navigation", { name: "Navegação inferior" }).getByRole("link", { name: "Execuções" }).click();
-  const menu = page.getByRole("region", { name: "Opções de execuções" });
-  await menu.getByRole("button", { name: projectName }).click();
+  // O filtro por projeto mora na propria tela (a dock nao tem mais a aba): escolher o projeto deixa so a thread dele.
+  await page.getByRole("combobox", { name: "Filtrar por projeto" }).selectOption({ label: projectName });
   await expect(page.getByRole("link", { name: tied })).toBeVisible();
   await expect(page.getByRole("link", { name: loose })).toHaveCount(0);
   await expect(page.getByRole("link", { name: waiting })).toHaveCount(0);
-  await menu.getByRole("button", { name: "Limpar filtros" }).click();
+  await page.getByRole("button", { name: "Limpar", exact: true }).click();
   await expect(page.getByRole("link", { name: loose })).toBeVisible();
 });
 
@@ -240,7 +240,7 @@ test("the tasks and artifacts a run created are listed on the run screen and on 
   await expect(page.getByRole("heading", { level: 1, name: noteName })).toBeVisible();
 });
 
-test("agent runs stay off the task list and the agenda, and the Execuções tab leads to their own screen", async ({ page, owner }) => {
+test("agent runs stay off the task list and the agenda, and the Execuções link of the chat leads to their own screen", async ({ page, owner }) => {
   const prompt = `agente-rapido só aparece na tela de execuções ${Date.now()}`;
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
   await waitForRun(runId);
@@ -252,7 +252,10 @@ test("agent runs stay off the task list and the agenda, and the Execuções tab 
   await expect(page.getByRole("button", { name: "Buscar e criar" })).toBeVisible();
   await expect(page.getByText(prompt)).toHaveCount(0);
 
-  await page.getByRole("navigation", { name: "Navegação inferior" }).getByRole("link", { name: "Execuções" }).click();
+  // A dock nao tem a aba: o link fica no topo do chat, no lugar do antigo check.
+  await expect(page.getByRole("navigation", { name: "Navegação inferior" }).getByRole("link", { name: "Execuções" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Buscar e criar" }).click();
+  await page.getByRole("dialog", { name: "Buscar e criar" }).getByRole("link", { name: "Execuções" }).click();
   await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
   await expect(page.getByRole("link", { name: prompt })).toBeVisible();
 });
@@ -263,25 +266,36 @@ test("another user cannot open a run that is not theirs", async ({ page, otherPa
   await expect(otherPage.getByText("Execução não encontrada.")).toBeVisible();
 });
 
-test("the history splits finished runs by situation and a change made on the row survives a reload", async ({ page, owner }) => {
+test("the threads list groups by the decision made on the thread and the decision survives a reload", async ({ page, owner }) => {
   const prompt = `agente-rapido revisar depois ${Date.now()}`;
   const runId = await startRunThroughAssistant(page, owner.id, prompt);
   await waitForRun(runId);
 
+  // A thread comum nasce em Recentes; a execucao esta dentro dela, com o proprio status.
   await page.goto(webUrl(`/${owner.id}/execucoes`));
-  const toReview = page.getByRole("region", { name: "Para revisão" });
-  await expect(toReview.getByRole("link", { name: prompt })).toBeVisible();
-  await page.screenshot({ path: `${SHOTS}/historico.png` });
+  await expect(page.getByRole("region", { name: "Recentes" }).getByRole("link", { name: prompt })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/threads.png` });
+  await page.getByRole("region", { name: "Recentes" }).getByRole("link", { name: prompt }).click();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
+  await expect(page.getByRole("list", { name: "Execuções da thread" }).getByRole("link", { name: prompt })).toContainText("Concluída");
 
-  await toReview.getByRole("button", { name: new RegExp(`Mudar a condição de “${prompt}”`) }).click();
-  await page.getByRole("menuitemradio", { name: "Revisadas" }).click();
-  await expect(page.getByRole("region", { name: "Para revisão" }).getByRole("link", { name: prompt })).toHaveCount(0);
+  // Aguardar revisao: a thread vai para o grupo destacado, no topo da lista.
+  await page.getByRole("button", { name: "Aguardar revisão" }).click();
+  await expect(page.getByRole("button", { name: "Aguardar revisão" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto(webUrl(`/${owner.id}/execucoes`));
+  const awaiting = page.getByRole("region", { name: "Aguardando revisão" });
+  await expect(awaiting.getByRole("link", { name: prompt })).toBeVisible();
 
+  // Finalizar: sai de la e vai para Finalizadas (recolhida); a decisao ficou no servidor e sobrevive a recarregar.
+  await awaiting.getByRole("link", { name: prompt }).click();
+  await page.getByRole("button", { name: "Finalizar" }).click();
+  await expect(page.getByRole("button", { name: "Finalizar" })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  // A gaveta das revisadas vem recolhida: abre para ver a execucao.
-  const reviewed = page.getByRole("region", { name: "Revisadas" });
-  await reviewed.getByRole("button", { name: /Revisadas/ }).click();
-  await expect(reviewed.getByRole("link", { name: prompt })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Finalizar" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto(webUrl(`/${owner.id}/execucoes`));
+  await expect(page.getByRole("region", { name: "Aguardando revisão" })).toHaveCount(0);
+  await page.getByRole("region", { name: "Finalizadas" }).getByRole("button", { name: /Finalizadas/ }).click();
+  await expect(page.getByRole("region", { name: "Finalizadas" }).getByRole("link", { name: prompt })).toBeVisible();
 });
 
 test("the scheduled tasks live inside the runs area: create, open the detail and edit it without leaving /execucoes/agendadas", async ({ page, owner }) => {

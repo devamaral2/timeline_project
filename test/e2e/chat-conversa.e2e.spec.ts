@@ -13,11 +13,16 @@ import { webUrl } from "./web-url";
  */
 const { test } = signedInTest(__filename);
 
-test("the conversation of a chat created from the screen opens on the conversation page from the chat", async ({ page, owner }) => {
+test("the conversation of a chat created from the screen opens on the conversation page through its thread", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Planeje minha semana de leitura");
   await expect(page.getByRole("log").getByText(AGENT_DEFAULT_ANSWER)).toBeVisible();
 
-  await chat(page).getByRole("link", { name: "Ver conversa" }).click();
+  // O link do topo do chat (no lugar do antigo check) leva a Execuções; a thread da conversa abre a conversa.
+  await chat(page).getByRole("link", { name: "Execuções" }).click();
+  await expect(page).toHaveURL(webUrl(`/${owner.id}/execucoes`));
+  await page.getByRole("list", { name: /^Threads:/ }).first().getByRole("link").first().click();
+  await expect(page).toHaveURL(new RegExp(`/${owner.id}/execucoes/threads/[^/]+$`));
+  await page.getByRole("link", { name: "Abrir a conversa" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/[^/]+$`));
   await expect(page.getByRole("heading", { level: 1, name: CHAT_TITLE_ANSWER })).toBeVisible();

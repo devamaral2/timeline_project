@@ -170,6 +170,13 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
+    // A execucao avulsa abre a propria thread, de mesmo id da primeira execucao (ADR 0045).
+    route: "/[userId]/execucoes/threads/[threadId]",
+    as: "owner",
+    open: ({ userId, seed }) => `/${userId}/execucoes/threads/${seed.runId}`,
+    ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
+  },
+  {
     route: "/[userId]/notas/nova",
     as: "owner",
     open: ({ userId }) => `/${userId}/notas/nova`,

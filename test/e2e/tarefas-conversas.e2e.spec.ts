@@ -32,7 +32,7 @@ test("a conversation that only exists in agents.db is no row of the task list, e
   await expect(page.getByRole("link", { name: "Tarefas agendadas" })).toHaveCount(0);
 });
 
-test("the conversation shows in the Execuções history and its run opens the conversation page", async ({ page, owner }) => {
+test("the conversation shows in the Execuções threads list and its thread opens the conversation page", async ({ page, owner }) => {
   const title = `Conversa no historico ${Date.now()}`;
   const text = `Qual e o plano de ${title}?`;
   const conversationId = await seedChatConversation(owner.id, { title, text, answer: "Foco em leitura.", finished: true });
@@ -43,7 +43,8 @@ test("the conversation shows in the Execuções history and its run opens the co
 
   await page.goto(webUrl(`/${owner.id}/execucoes`));
   const row = page.getByRole("link", { name: new RegExp(text.slice(0, 40)) }).first();
-  await expect(row).toHaveAttribute("href", new RegExp(`^/${owner.id}/execucoes/[0-9A-Z]+$`));
+  // A lista e de threads: a conversa e a thread dela (o mesmo id), e a execucao esta dentro dela.
+  await expect(row).toHaveAttribute("href", `/${owner.id}/execucoes/threads/${conversationId}`);
   await row.click();
 
   await page.getByRole("link", { name: "Abrir a conversa" }).click();
