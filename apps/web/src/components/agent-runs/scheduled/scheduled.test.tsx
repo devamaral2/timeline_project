@@ -39,7 +39,7 @@ function install(tasks: TaskDto[] = [parent, execution]) {
 }
 
 beforeEach(() => {
-  Object.values(router).forEach((fn) => fn.mockReset());
+  for (const fn of Object.values(router)) fn.mockReset();
   net.authedFetch.mockReset();
   vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "America/Sao_Paulo" } as Intl.ResolvedDateTimeFormatOptions);
   vi.useFakeTimers({ shouldAdvanceTime: true });

@@ -42,7 +42,7 @@
 .empty { display: flex; flex-direction: column; gap: 8px; padding: 40px 8px; text-align: center; }
 .empty h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; }
 .empty p { max-width: 44ch; margin: 0 auto; color: var(--muted); }
-.review { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.review { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .reviewButton { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--faint); cursor: pointer; }
 .reviewButton:hover { background: var(--soft); }
 .reviewButton[aria-pressed="true"] { color: var(--brand-accent); }
