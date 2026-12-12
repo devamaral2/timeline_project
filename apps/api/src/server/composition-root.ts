@@ -116,6 +116,10 @@ import { startEditRequestRoute } from "../features/start-edit-request/start-edit
 import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
+import { startRequestAgentsRoute } from "../features/start-request/start-request.agents.route";
+import { startModelRequestAgentsRoute } from "../features/start-model-request/start-model-request.agents.route";
+import { startHermesRequestGoneRoute } from "../features/start-hermes-request/start-hermes-request.gone.route";
+import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";
 import { UpdateArtifactUseCase } from "../features/update-artifact/update-artifact.usecase";
@@ -213,6 +217,12 @@ export interface CreateApiRuntimeOptions {
   agentsDatabasePath?: string;
   /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
   agentRunUpdates?: AgentRunUpdatesOptions;
+  /**
+   * Onde os pedidos de chat nascem (S20/S22b da #352): `legacy` (padrao) cria as tarefas do armazenamento antigo e o worker
+   * da API as roda; `agents` cria os turnos `chat-turn` do `agents.db` (`POST /api/requests`, `/model`; o Hermes responde
+   * 404) e o worker os roda. A S22b vira o padrao para `agents` e apaga o caminho antigo; a chave exige `agentsDatabasePath`.
+   */
+  requestCreation?: "legacy" | "agents";
   /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
   authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
@@ -384,6 +394,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const requestTargets = new RequestTargets(requestSource);
     const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
     const dualReadRequests = new DualReadRequests(requestSource, requestAppData, new RequestOperationsLegacy(requestOperations), agentRuntime, requestTargets);
+    // A criacao do chat sobre o `agents.db` (S20): so entra na tabela de rotas com `requestCreation: "agents"` (S22b).
+    const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => dualReadRequests.view(id, { userId }));
+    const agentsCreation = options.requestCreation === "agents";
     const dualSetConversationProject = new DualReadSetConversationProject(setConversationProject, requestTargets, conversationRuntime, projectQuery);
     const dualSetConversationSkipReview = new DualReadSetConversationSkipReview(setConversationSkipReview, requestTargets, conversationRuntime, dualReadRequests);
 
@@ -432,10 +445,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(dualReadRequests),
-      startRequestRoute(requestOperations),
+      agentsCreation ? startRequestAgentsRoute(chatRequests) : startRequestRoute(requestOperations),
       startEditRequestRoute(requestOperations),
-      startHermesRequestRoute(requestOperations),
-      startModelRequestRoute(requestOperations),
+      agentsCreation ? startHermesRequestGoneRoute() : startHermesRequestRoute(requestOperations),
+      agentsCreation ? startModelRequestAgentsRoute(chatRequests) : startModelRequestRoute(requestOperations),
       startVoiceRequestRoute(requestOperations),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),

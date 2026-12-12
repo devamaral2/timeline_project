@@ -92,6 +92,8 @@ export interface ApiWorkerSeamOptions {
   apiEnv?: Record<string, string>;
   /** O ritmo do SSE da API (o padrao do teste e curto). */
   updates?: { pollMs: number; keepAliveMs: number };
+  /** Onde os pedidos de chat nascem (S20/S22b): `agents` cria os turnos do `agents.db`. Sem valor, o padrao da API. */
+  requestCreation?: "legacy" | "agents";
 }
 
 export interface ApiWorkerSeam {
@@ -142,7 +144,11 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
       WORKER_AGENTS_CANCEL_POLL_MS: String(cancelPollMs),
       ...options.apiEnv,
     },
-    { agentsDatabasePath: agentsPath, agentRunUpdates: options.updates ?? { pollMs: 20, keepAliveMs: 200 } },
+    {
+      agentsDatabasePath: agentsPath,
+      agentRunUpdates: options.updates ?? { pollMs: 20, keepAliveMs: 200 },
+      ...(options.requestCreation ? { requestCreation: options.requestCreation } : {}),
+    },
   );
 
   const headers = (userId: string): Record<string, string> => ({
