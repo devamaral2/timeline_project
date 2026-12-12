@@ -68,7 +68,7 @@ of `cron` tasks still exist until the cutover removes them.
 
 The reported-run sweeps (deploy and local chat) follow the same rule once those runs live in `agents.db`: they move to the
 `agents` context as the `reported-runs` feature (slices S23 and S24), and the `domain` context keeps only its skeleton until a
-deterministic job needs it. This is the amendment to ADR 0038 that slice S34 writes; nothing of it is implemented yet.
+deterministic job needs it. ADR 0038 still has to be amended for this move; nothing of it is implemented yet.
 
 ## Cancelling across processes
 
