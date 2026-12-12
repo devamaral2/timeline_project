@@ -8,7 +8,6 @@ import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactFacetDefs
-import app.braid.mobile.domain.task.AGENDA_HIDDEN_KINDS
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.taskFacetDefs
 import app.braid.mobile.domain.task.taskStatusFacetValue
@@ -218,23 +217,6 @@ class FacetsFixturesTest {
             val defs = taskFacetDefs(cards, now)
             assertEquals("$now $selection ids", case.getValue("ids").strings(), filterByFacets(cards, defs, selection).map { it.id })
             assertEquals("$now $selection views", expectedViews(case.getValue("views")), render(facetViews(cards, defs, selection)))
-        }
-    }
-
-    @Test
-    fun `the agenda hides the AI chat until its chip is chosen, as on the web`() {
-        val agenda = tasks.getValue("agenda").jsonObject
-        assertEquals(agenda.getValue("hiddenKinds").strings(), AGENDA_HIDDEN_KINDS)
-        val all = cards + BraidJson.decodeFromJsonElement(TaskCardDto.serializer(), agenda.getValue("chatCard")).toDomain()
-        val cases = agenda.getValue("cases").jsonArray
-        assertTrue(cases.size > 20)
-        for (raw in cases) {
-            val case = raw.jsonObject
-            val now = instantOf(case.getValue("now"))
-            val selection = selectionOf(case.getValue("selection"))
-            val defs = taskFacetDefs(all, now, AGENDA_HIDDEN_KINDS)
-            assertEquals("$now $selection ids", case.getValue("ids").strings(), filterByFacets(all, defs, selection).map { it.id })
-            assertEquals("$now $selection views", expectedViews(case.getValue("views")), render(facetViews(all, defs, selection)))
         }
     }
 

@@ -20,15 +20,15 @@ fun scheduledTaskStatusName(status: TaskStatus?): String =
     when (status) {
         TaskStatus.Preparing -> "Aguardando execução"
         TaskStatus.Queued, TaskStatus.Waiting -> "Aguardando próxima execução"
-        TaskStatus.Starting, TaskStatus.Running -> "Em execução"
+        TaskStatus.Running -> "Em execução"
         else -> agentStatusName(status) ?: "Agente"
     }
 
 /** O nome do status de uma execução. Terminada, é "Concluída" ou o nome de agente ("Falhou"). */
 fun scheduledRunStatusName(status: TaskStatus?): String =
     when (status) {
-        TaskStatus.Preparing, TaskStatus.Queued -> "Aguardando execução"
-        TaskStatus.Starting, TaskStatus.Running -> "Em execução"
+        TaskStatus.Queued -> "Aguardando execução"
+        TaskStatus.Running -> "Em execução"
         TaskStatus.Completed -> "Concluída"
         else -> agentStatusName(status) ?: "Agente"
     }

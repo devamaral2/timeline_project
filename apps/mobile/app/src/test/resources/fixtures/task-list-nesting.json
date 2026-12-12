@@ -105,32 +105,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "sub-3",
-      "actor": "human",
-      "kind": "common",
-      "status": "doing",
-      "priority": "medium",
-      "name": "Buscar roteiro",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "parentTaskId": "trip",
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
       "id": "sub-5",
       "actor": "human",
       "kind": "common",
@@ -391,7 +365,6 @@
         "sub-1",
         "trip",
         "sub-2",
-        "sub-3",
         "sub-5",
         "sub-7",
         "sub-8",
@@ -421,13 +394,11 @@
         "trip": [
           "sub-1",
           "sub-2",
-          "sub-3",
           "sub-7"
         ],
         "sub-2": [
           "sub-4"
         ],
-        "sub-3": [],
         "sub-5": [],
         "sub-7": [],
         "sub-8": [],
@@ -444,115 +415,109 @@
     },
     {
       "order": [
-        "sub-3",
-        "sub-5",
-        "orphan",
-        "sub-8",
-        "sub-6",
         "cyc-b",
-        "sub-1",
-        "cyc-a",
         "trip",
-        "cyc-tail",
         "sub-2",
-        "sub-4",
-        "closed-parent",
         "self",
-        "sub-7"
+        "sub-8",
+        "closed-parent",
+        "sub-1",
+        "orphan",
+        "sub-7",
+        "cyc-a",
+        "sub-4",
+        "sub-5",
+        "sub-6",
+        "cyc-tail"
       ],
       "roots": [
-        "orphan",
         "cyc-b",
-        "cyc-a",
         "trip",
-        "cyc-tail",
+        "self",
         "closed-parent",
-        "self"
+        "orphan",
+        "cyc-a",
+        "cyc-tail"
       ],
       "subtasks": {
-        "sub-3": [],
-        "sub-5": [],
-        "orphan": [],
-        "sub-8": [],
-        "sub-6": [],
         "cyc-b": [],
-        "sub-1": [],
-        "cyc-a": [],
         "trip": [
-          "sub-3",
-          "sub-1",
           "sub-2",
+          "sub-1",
           "sub-7"
         ],
-        "cyc-tail": [],
         "sub-2": [
           "sub-4"
         ],
-        "sub-4": [
-          "sub-5",
-          "sub-8"
-        ],
+        "self": [],
+        "sub-8": [],
         "closed-parent": [
           "sub-6"
         ],
-        "self": [],
-        "sub-7": []
+        "sub-1": [],
+        "orphan": [],
+        "sub-7": [],
+        "cyc-a": [],
+        "sub-4": [
+          "sub-8",
+          "sub-5"
+        ],
+        "sub-5": [],
+        "sub-6": [],
+        "cyc-tail": []
       }
     },
     {
       "order": [
-        "cyc-a",
-        "sub-2",
         "sub-1",
         "sub-7",
+        "sub-5",
+        "sub-8",
+        "sub-2",
         "orphan",
         "closed-parent",
-        "sub-5",
-        "sub-4",
-        "sub-8",
-        "trip",
         "cyc-tail",
-        "sub-3",
+        "trip",
         "sub-6",
         "self",
+        "sub-4",
+        "cyc-a",
         "cyc-b"
       ],
       "roots": [
-        "cyc-a",
         "orphan",
         "closed-parent",
-        "trip",
         "cyc-tail",
+        "trip",
         "self",
+        "cyc-a",
         "cyc-b"
       ],
       "subtasks": {
-        "cyc-a": [],
+        "sub-1": [],
+        "sub-7": [],
+        "sub-5": [],
+        "sub-8": [],
         "sub-2": [
           "sub-4"
         ],
-        "sub-1": [],
-        "sub-7": [],
         "orphan": [],
         "closed-parent": [
           "sub-6"
         ],
-        "sub-5": [],
+        "cyc-tail": [],
+        "trip": [
+          "sub-1",
+          "sub-7",
+          "sub-2"
+        ],
+        "sub-6": [],
+        "self": [],
         "sub-4": [
           "sub-5",
           "sub-8"
         ],
-        "sub-8": [],
-        "trip": [
-          "sub-2",
-          "sub-1",
-          "sub-7",
-          "sub-3"
-        ],
-        "cyc-tail": [],
-        "sub-3": [],
-        "sub-6": [],
-        "self": [],
+        "cyc-a": [],
         "cyc-b": []
       }
     },
@@ -568,7 +533,6 @@
         "sub-8",
         "sub-7",
         "sub-5",
-        "sub-3",
         "sub-2",
         "trip",
         "sub-1",
@@ -596,13 +560,11 @@
         "sub-8": [],
         "sub-7": [],
         "sub-5": [],
-        "sub-3": [],
         "sub-2": [
           "sub-4"
         ],
         "trip": [
           "sub-7",
-          "sub-3",
           "sub-2",
           "sub-1"
         ],
@@ -618,7 +580,6 @@
         "sub-4",
         "sub-1",
         "sub-2",
-        "sub-3",
         "sub-5",
         "sub-7",
         "sub-8",
@@ -633,7 +594,6 @@
       "roots": [
         "sub-1",
         "sub-2",
-        "sub-3",
         "sub-7",
         "closed-parent",
         "orphan",
@@ -651,7 +611,6 @@
         "sub-2": [
           "sub-4"
         ],
-        "sub-3": [],
         "sub-5": [],
         "sub-7": [],
         "sub-8": [],
@@ -671,7 +630,6 @@
         "sub-4",
         "sub-1",
         "trip",
-        "sub-3",
         "sub-5",
         "sub-7",
         "sub-8",
@@ -701,10 +659,8 @@
         "sub-1": [],
         "trip": [
           "sub-1",
-          "sub-3",
           "sub-7"
         ],
-        "sub-3": [],
         "sub-5": [],
         "sub-7": [],
         "sub-8": [],
@@ -740,11 +696,6 @@
       "id": "sub-2",
       "when": "Era ontem",
       "overdue": true
-    },
-    {
-      "id": "sub-3",
-      "when": "Hoje, 11:48",
-      "overdue": false
     },
     {
       "id": "sub-5",

@@ -58,7 +58,7 @@ class SubtaskNestingTest {
     fun `a subtask of a subtask goes inside its direct parent, not its grandparent`() {
         val tree = nestSubtasks(cards)
 
-        assertEquals(listOf("sub-1", "sub-2", "sub-3", "sub-7"), tree.subtasksOf("trip").map { it.id }.sorted())
+        assertEquals(listOf("sub-1", "sub-2", "sub-7"), tree.subtasksOf("trip").map { it.id }.sorted())
         assertEquals(listOf("sub-4"), tree.subtasksOf("sub-2").map { it.id })
         assertEquals(listOf("sub-5", "sub-8"), tree.subtasksOf("sub-4").map { it.id })
     }

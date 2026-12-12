@@ -39,23 +39,16 @@ function card(input: CardInput) {
 const cards = [
   card({ id: "task-1", name: "Reunião de planejamento", project: TIMELINE_PROJECT, status: "todo", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T12:50:00.000Z", tags: ["trabalho", "saúde"] }),
   card({ id: "task-2", name: "Almoço", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", estimatedFinishAt: "2026-09-14T16:30:00.000Z", tags: ["casa"] }),
-  card({ id: "task-3", name: "Buscar passagens", project: AGENT_SKILLS_PROJECT, status: "doing", startedAt: "2026-09-14T14:48:00.000Z" }),
-  card({ id: "task-4", name: "Montar relatório", status: "todo", startedAt: "2026-09-14T14:57:00.000Z" }),
-  card({ id: "task-5", name: "Qual hotel prefere?", status: "inHold", startedAt: "2026-09-14T13:00:00.000Z" }),
   card({ id: "task-6", name: "Dormir", kind: "sleep", status: "doing", startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T09:00:00.000Z" }),
   card({ id: "task-7", name: "Projeto longo", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
-  card({ id: "task-8", name: "Passo da pesquisa", status: "done", startedAt: "2026-09-14T14:00:00.000Z" }),
   card({ id: "task-9", name: "Pagar o condomínio", status: undefined, revision: 4, startedAt: "2026-09-14T03:00:00.000Z" }),
   card({ id: "task-10", name: "Ligar para o banco", status: "todo", startedAt: "2026-09-13T15:00:00.000Z", estimatedFinishAt: "2026-09-13T15:15:00.000Z" }),
   card({ id: "task-11", name: "Devolver o livro", status: "todo", startedAt: "2026-09-11T15:00:00.000Z" }),
   card({ id: "task-12", name: "Ideia sem data", status: "toDefine" }),
   card({ id: "task-13", name: "Declarar imposto", status: "todo", longRunning: true, startedAt: "2026-08-01T12:00:00.000Z", estimatedFinishAt: "2026-09-10T12:00:00.000Z" }),
   card({ id: "task-14", name: "Treino de amanhã", kind: "training", status: "todo", startedAt: "2026-09-15T11:00:00.000Z", tags: ["saúde"] }),
-  card({ id: "task-15", name: "Backup falhou", status: "missed", startedAt: "2026-09-14T02:00:00.000Z" }),
-  card({ id: "task-16", name: "Resumo pronto", status: "done", startedAt: "2026-09-12T15:00:00.000Z" }),
   card({ id: "task-17", name: "Jantar até a meia-noite", kind: "meal", status: "todo", startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T03:00:00.000Z" }),
   card({ id: "task-18", name: "Prova de 1h30", status: "todo", startedAt: "2026-09-16T12:00:00.000Z", estimatedFinishAt: "2026-09-16T13:30:00.000Z" }),
-  card({ id: "task-19", name: "Pedido cancelado", status: "cancel", startedAt: "2026-09-14T10:00:00.000Z" }),
   card({ id: "task-20", name: "Em espera", status: "inHold", startedAt: "2026-09-17T12:00:00.000Z", estimatedFinishAt: "2026-09-17T14:00:00.000Z" }),
 ];
 
@@ -95,10 +88,6 @@ export function tasksFixtures(): Record<string, unknown> {
     "tasks-agenda-empty": agendaPageSchema.parse({ items: [] }),
     "tasks-agenda-reference-doing": agendaPageSchema.parse({ items: [referenceCard("doing", 5)] }),
     "tasks-agenda-reference-done": agendaPageSchema.parse({ items: [referenceCard("done", 5)] }),
-    /** A semana depois que a tarefa em curso terminou. */
-    "tasks-agenda-agents-finished": agendaPageSchema.parse({
-      items: [card({ id: "task-3", name: "Buscar passagens", status: "done", startedAt: "2026-09-14T14:48:00.000Z" })],
-    }),
     /** As saídas de `statusPatch`, `humanStatusOptions` e `hasOpenAgentTask` do web, para todas as entradas que importam. */
     "tasks-status-change": {
       now: STATUS_NOW.toISOString(),

@@ -98,7 +98,7 @@ class ArtifactRepositoryTest {
             assertFalse(artifact.global)
             assertTrue((artifact.data as TextData).body.startsWith("# Ideias para o projeto"))
             assertEquals(listOf("creates", "uses"), artifact.tasks.map { it.relation })
-            assertEquals(TaskKind.SearchRequest, artifact.tasks[1].kind)
+            assertEquals(TaskKind.Training, artifact.tasks[1].kind)
             assertNotNull(artifact.tasks[0].startedAt)
         }
 

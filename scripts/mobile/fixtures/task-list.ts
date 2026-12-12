@@ -47,15 +47,9 @@ const WEEKLY = { frequency: "weekly", timeOfDay: "18:30", byWeekday: 2 + 8 + 32 
 const cards = [
   card({ id: "task-1", name: "Reunião de planejamento", status: "todo", priority: "high", startedAt: "2026-09-14T12:00:00.000Z", estimatedFinishAt: "2026-09-14T12:50:00.000Z", tags: ["trabalho", "saúde"], revision: 3 }),
   card({ id: "task-2", name: "Revisar contrato", status: "doing", priority: "urgent", startedAt: "2026-09-14T13:00:00.000Z", tags: ["trabalho"] }),
-  card({ id: "task-3", name: "Buscar passagens", status: "doing", startedAt: "2026-09-14T14:48:00.000Z" }),
-  card({ id: "task-4", name: "Montar relatório", status: "todo", startedAt: "2026-09-14T14:57:00.000Z" }),
-  card({ id: "task-5", name: "Qual hotel prefere?", status: "inHold", startedAt: "2026-09-14T13:00:00.000Z" }),
   card({ id: "task-6", name: "Ideia sem data", status: "toDefine", priority: "low", tags: ["casa"] }),
   card({ id: "task-7", name: "Esperando retorno do banco", status: "inHold", startedAt: "2026-09-16T12:00:00.000Z", tags: ["casa"] }),
   card({ id: "task-8", name: "Almoço", kind: "meal", status: "done", startedAt: "2026-09-14T15:00:00.000Z", estimatedFinishAt: "2026-09-14T16:30:00.000Z", tags: ["áurea"] }),
-  card({ id: "task-9", name: "Resumo pronto", status: "done", startedAt: "2026-09-12T15:00:00.000Z" }),
-  card({ id: "task-10", name: "Backup falhou", status: "missed", startedAt: "2026-09-14T02:00:00.000Z" }),
-  card({ id: "task-11", name: "Pedido cancelado", status: "cancel", startedAt: "2026-09-14T10:00:00.000Z" }),
   card({ id: "task-12", name: "Consulta perdida", status: "missed", startedAt: "2026-09-10T12:00:00.000Z" }),
   card({ id: "task-13", name: "Projeto longo", status: "doing", longRunning: true, startedAt: "2026-09-01T12:00:00.000Z", estimatedFinishAt: "2026-11-30T12:00:00.000Z", tags: ["trabalho"] }),
   // Série diária "Meditar": fica a aberta de menor `occurrenceOn`, na posição dela.
@@ -114,7 +108,6 @@ const subtaskCards = [
   card({ id: "sub-1", name: "Reservar hotel", status: "done", parentTaskId: "trip", startedAt: "2026-09-12T12:00:00.000Z" }),
   card({ id: "trip", name: "Planejar viagem", status: "doing", startedAt: "2026-09-14T12:00:00.000Z", revision: 5 }),
   card({ id: "sub-2", name: "Comprar passagens", status: "todo", parentTaskId: "trip", startedAt: "2026-09-13T12:00:00.000Z", revision: 3 }),
-  card({ id: "sub-3", name: "Buscar roteiro", status: "doing", parentTaskId: "trip", startedAt: "2026-09-14T14:48:00.000Z" }),
   card({ id: "sub-5", name: "Pagar o quarto", status: "done", parentTaskId: "sub-4" }),
   card({ id: "sub-7", name: "Sem dia ainda", status: "toDefine", parentTaskId: "trip", revision: 7 }),
   card({ id: "sub-8", name: "Conferir seguro", status: "cancel", parentTaskId: "sub-4", startedAt: "2026-09-16T12:00:00.000Z" }),

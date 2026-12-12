@@ -12,15 +12,12 @@ import app.braid.mobile.domain.filters.FacetView
 import app.braid.mobile.domain.filters.facetSelectionCount
 import app.braid.mobile.domain.filters.facetViews
 import app.braid.mobile.domain.filters.passesFacets
-import app.braid.mobile.domain.polling.PollingLoop
-import app.braid.mobile.domain.task.AGENDA_HIDDEN_KINDS
 import app.braid.mobile.domain.task.StaleRevisionException
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskRepository
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.agendaTasksByDay
-import app.braid.mobile.domain.task.hasOpenAgentTask
 import app.braid.mobile.domain.task.nameMatchesSearch
 import app.braid.mobile.domain.task.statusPatch
 import app.braid.mobile.domain.task.taskFacetDefs
@@ -131,7 +128,7 @@ data class AgendaUiState(
     }
 
     /** As mesmas fileiras da lista de Tarefas; a conversa com a IA só entra na agenda com a ficha dela marcada. */
-    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(loadedCards, now, AGENDA_HIDDEN_KINDS) }
+    private val facetDefs by lazy(LazyThreadSafetyMode.NONE) { taskFacetDefs(loadedCards, now) }
 
     /** As fileiras da gaveta, calculadas sobre as tarefas já lidas. */
     val facetRows: List<FacetView> by lazy(LazyThreadSafetyMode.NONE) { facetViews(loadedCards, facetDefs, selection) }
@@ -167,8 +164,6 @@ class AgendaViewModel
         private var loadingWeek: String? = null
         private var freeTimeChosen = false
         private var generation = 0
-        private var visible = false
-        private val polling = PollingLoop(viewModelScope)
 
         init {
             // A escolha guardada chega antes da primeira leitura; trocá-la depois relê a semana com o novo executor.
@@ -209,7 +204,6 @@ class AgendaViewModel
                 )
             }
             load(silent = false)
-            syncPolling()
         }
 
         /** O interruptor "Tempo livre": vale na hora e fica guardado. */
@@ -258,13 +252,11 @@ class AgendaViewModel
                 // Na lista contínua escolher um dia recomeça a janela nele, mesmo que a rolagem já o mostre.
                 mutableState.update { it.copy(selectedDay = dayKey, anchorDay = dayKey, before = 0, after = SEQUENCE_STEP_DAYS) }
                 if (mutableState.value.windowDays != current.windowDays) load(silent = false)
-                syncPolling()
                 return
             }
             if (dayKey == current.selectedDay) return
             mutableState.update { it.copy(selectedDay = dayKey) }
             if (dayKey !in current.tasksByDay && loadingWeek != weekOf(dayKey).first()) load(silent = false)
-            syncPolling()
         }
 
         /** O glifo de qualquer tarefa de pessoa abre a folha de status, com ou sem status; a de agente não muda status. */
@@ -296,29 +288,6 @@ class AgendaViewModel
                 } catch (failure: Exception) {
                     mutableState.update { it.copy(notice = FAILED_STATUS_NOTICE) }
                 }
-            }
-        }
-
-        /** A tela está à vista (resumida) ou não: a releitura das tarefas de agente só anda com ela à vista. */
-        fun setVisible(value: Boolean) {
-            visible = value
-            syncPolling()
-        }
-
-        private fun hasOpenAgentTaskInWindow(): Boolean {
-            val current = mutableState.value
-            return hasOpenAgentTask(current.windowDays.flatMap { current.tasksByDay[it].orEmpty() })
-        }
-
-        /**
-         * Com tarefa de agente em aberto na janela à vista (a semana, ou a lista contínua), relê a janela a cada [app.braid.mobile.domain.polling.AGENT_POLL_MS], sem o esqueleto
-         * e sem avisar de falha; para quando não sobra nenhuma ou a tela sai de vista. Uma leitura ainda em curso pula a batida.
-         */
-        private fun syncPolling() {
-            polling.sync(active = { visible && hasOpenAgentTaskInWindow() }) {
-                if (loadJob?.isActive == true) return@sync
-                load(silent = true)
-                loadJob?.join()
             }
         }
 
@@ -383,7 +352,6 @@ class AgendaViewModel
                                 refreshing = false,
                             )
                         }
-                        syncPolling()
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {

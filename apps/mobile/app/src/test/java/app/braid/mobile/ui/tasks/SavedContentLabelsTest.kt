@@ -12,11 +12,6 @@ import org.junit.Test
 /** O nome do status novo e o desenho dos dois tipos novos: o mesmo texto e o mesmo traço do web (`task-status-glyph.tsx`, `task-kind-mark.tsx`). */
 class SavedContentLabelsTest {
     @Test
-    fun `the status awaiting transcription is named for the screen reader as in the web`() {
-        assertEquals("Agente, esperando transcrição", taskStatusName(TaskActor.Agent, TaskStatus.AwaitingTranscription))
-    }
-
-    @Test
     fun `the new kinds keep the codes the contract uses`() {
         assertEquals("save_content", TaskKind.SaveContent.code)
         assertEquals("save_content_with_transcription", TaskKind.SaveContentWithTranscription.code)
@@ -30,7 +25,7 @@ class SavedContentLabelsTest {
         assertEquals("deploy", TaskKind.Deploy.code)
         assertEquals(TaskKind.Deploy, TaskKind.fromCode("deploy"))
         assertEquals(TaskActor.Agent, TaskKind.Deploy.actor)
-        assertEquals("Deploy", taskKindName(TaskKind.Deploy))
+        assertEquals("deploy", taskKindName(TaskKind.Deploy))
     }
 
     @Test

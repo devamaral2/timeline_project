@@ -17,20 +17,17 @@ val HUMAN_STATUS_NAMES: List<Pair<TaskStatus, String>> =
         TaskStatus.Missed to "Não realizado",
     )
 
-/** Os onze nomes de status de agente (na lista e no detalhe). */
+/** Os oito nomes de status de agente (na lista e no detalhe). */
 val AGENT_STATUS_NAMES: List<Pair<TaskStatus, String>> =
     listOf(
         TaskStatus.Preparing to "Preparando",
         TaskStatus.Queued to "Na fila",
-        TaskStatus.Starting to "Iniciando",
         TaskStatus.Running to "Trabalhando",
         TaskStatus.Waiting to "Esperando",
-        TaskStatus.AwaitingTranscription to "Esperando transcrição",
         TaskStatus.Completed to "Concluído",
         TaskStatus.Interrupted to "Interrompido",
         TaskStatus.Failed to "Falhou",
         TaskStatus.Cancelled to "Cancelado",
-        TaskStatus.RolledBack to "Revertido",
     )
 
 private val humanNames = HUMAN_STATUS_NAMES.toMap()

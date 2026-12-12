@@ -59,81 +59,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "task-3",
-      "actor": "human",
-      "kind": "common",
-      "status": "doing",
-      "priority": "medium",
-      "name": "Buscar passagens",
-      "description": "",
-      "project": {
-        "id": "project-skills",
-        "name": "agent-skills",
-        "personal": false,
-        "glyph": "cluster",
-        "hue": 338,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:48:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-4",
-      "actor": "human",
-      "kind": "common",
-      "status": "todo",
-      "priority": "medium",
-      "name": "Montar relatório",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:57:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-5",
-      "actor": "human",
-      "kind": "common",
-      "status": "inHold",
-      "priority": "medium",
-      "name": "Qual hotel prefere?",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T13:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
       "id": "task-6",
       "actor": "human",
       "kind": "sleep",
@@ -182,31 +107,6 @@
       "tags": [
         "trabalho"
       ],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-8",
-      "actor": "human",
-      "kind": "common",
-      "status": "done",
-      "priority": "medium",
-      "name": "Passo da pesquisa",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T14:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
       "artifactTypes": [],
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
@@ -365,56 +265,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "task-15",
-      "actor": "human",
-      "kind": "common",
-      "status": "missed",
-      "priority": "medium",
-      "name": "Backup falhou",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T02:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
-      "id": "task-16",
-      "actor": "human",
-      "kind": "common",
-      "status": "done",
-      "priority": "medium",
-      "name": "Resumo pronto",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-12T15:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
       "id": "task-17",
       "actor": "human",
       "kind": "meal",
@@ -467,31 +317,6 @@
       "updatedAt": "2026-09-01T12:00:00.000Z"
     },
     {
-      "id": "task-19",
-      "actor": "human",
-      "kind": "common",
-      "status": "cancel",
-      "priority": "medium",
-      "name": "Pedido cancelado",
-      "description": "",
-      "project": {
-        "id": "project-personal",
-        "name": "diario",
-        "personal": true,
-        "glyph": "wave",
-        "hue": null,
-        "glyphChosen": false
-      },
-      "startedAt": "2026-09-14T10:00:00.000Z",
-      "longRunning": false,
-      "notifyOffsetsMinutes": [],
-      "tags": [],
-      "artifactTypes": [],
-      "revision": 1,
-      "createdAt": "2026-09-01T12:00:00.000Z",
-      "updatedAt": "2026-09-01T12:00:00.000Z"
-    },
-    {
       "id": "task-20",
       "actor": "human",
       "kind": "common",
@@ -532,24 +357,6 @@
       "duration": "1h30"
     },
     {
-      "id": "task-3",
-      "when": "Hoje, 11:48",
-      "overdue": false,
-      "duration": null
-    },
-    {
-      "id": "task-4",
-      "when": "Hoje, 11:57",
-      "overdue": false,
-      "duration": null
-    },
-    {
-      "id": "task-5",
-      "when": "Hoje, 10:00",
-      "overdue": false,
-      "duration": null
-    },
-    {
       "id": "task-6",
       "when": "Hoje, 22:00",
       "overdue": false,
@@ -558,12 +365,6 @@
     {
       "id": "task-7",
       "when": "Prazo 30 nov",
-      "overdue": false,
-      "duration": null
-    },
-    {
-      "id": "task-8",
-      "when": "Hoje, 11:00",
       "overdue": false,
       "duration": null
     },
@@ -604,18 +405,6 @@
       "duration": null
     },
     {
-      "id": "task-15",
-      "when": "Ontem, 23:00",
-      "overdue": false,
-      "duration": null
-    },
-    {
-      "id": "task-16",
-      "when": "12 set, 12:00",
-      "overdue": false,
-      "duration": null
-    },
-    {
       "id": "task-17",
       "when": "Hoje, 22:00",
       "overdue": false,
@@ -626,12 +415,6 @@
       "when": "16 set, 09:00",
       "overdue": false,
       "duration": "1h30"
-    },
-    {
-      "id": "task-19",
-      "when": "Hoje, 07:00",
-      "overdue": false,
-      "duration": null
     },
     {
       "id": "task-20",
