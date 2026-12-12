@@ -1,5 +1,7 @@
 # Glossário do diálogo com IA
 
+> Histórico, de antes da spec #346: descreve o pipeline de IA que saiu (o JEV por passos, os agentes por entidade, o Hermes como destino e como editor dos arquivos). Não é instrução e nada daqui roda mais; o que vale hoje está nas ADRs 0039 a 0044 (`docs/adr`) e no glossário `CONTEXT.md`.
+
 | Termo | Significado neste plano |
 | --- | --- |
 | Turno | Pedido atual do usuário e resposta associada, via REST ou chat. |

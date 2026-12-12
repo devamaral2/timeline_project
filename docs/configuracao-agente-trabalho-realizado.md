@@ -1,4 +1,4 @@
-> **Substituído pela [ADR 0005](../adr/0005-skills-e-agentes-do-hermes-como-arquivos.md).** Este documento descreve a configuração do agente guardada no banco, que foi removida junto com o chat legado.
+> **Substituído pela [ADR 0005](adr/0005-skills-e-agentes-do-hermes-como-arquivos.md).** Este documento descreve a configuração do agente guardada no banco, que foi removida junto com o chat legado.
 
 # Configuração editável do agente: trabalho realizado
 
@@ -21,25 +21,25 @@ Permitir que o dono edite pela aplicação os textos e limites do agente de rote
 
 - [CONTEXT.md](../CONTEXT.md): linguagem ubíqua (11 termos).
 - ADRs 0001 a 0004 em `docs/adr/`, todas `accepted`: banco como fonte, publicação sem reinício com reversão, sincronização com o Hermes junto da publicação, edição restrita ao dono.
-- [TDD](tdd/configuracao-agente.md), [PRD](prd/configuracao-agente.md) e [runbook](runbook/configuracao-agente.md), em rascunho.
+- [TDD](tdd/configuracao-agente.md), [PRD](prd/configuracao-agente.md) e runbook (removido), em rascunho.
 
 ## Implementação (backend, pronta e testada)
 
 **Persistência**
-- Schema [agent-config.ts](../apps/api/src/infrastructure/persistence/database/schema/agent-config.ts): `agent_config_versions` (id, user_id, origin, source_version_id, documents jsonb, created_at) e `agent_config_active` (user_id, version_id, updated_at).
+- Schema `apps/api/src/infrastructure/persistence/database/schema/agent-config.ts`: `agent_config_versions` (id, user_id, origin, source_version_id, documents jsonb, created_at) e `agent_config_active` (user_id, version_id, updated_at).
 - Migração `apps/api/drizzle/0023_agent_config_versions.sql` (ainda não aplicada).
 - Repositório Postgres em `infrastructure/persistence/agent-config/`, registrado no `PersistenceModule` com o token `AGENT_CONFIG_REPOSITORY`.
 
 **Configuração viva**
-- [agent-config.ts](../apps/api/src/api-core/agent/config/agent-config.ts): schemas zod, `FACTORY_AGENT_CONFIG`, `parseAgentConfig` com checagem de referências cruzadas (rotas, skills, critérios), `activateAgentConfig` e visões vivas (`agentsConfig`, `jevRoutingConfig`, `promptsConfig`, `skillsConfig`) que leem a versão ativa a cada acesso.
+- `apps/api/src/api-core/agent/config/agent-config.ts`: schemas zod, `FACTORY_AGENT_CONFIG`, `parseAgentConfig` com checagem de referências cruzadas (rotas, skills, critérios), `activateAgentConfig` e visões vivas (`agentsConfig`, `jevRoutingConfig`, `promptsConfig`, `skillsConfig`) que leem a versão ativa a cada acesso.
 - Um pedido lê uma única versão do começo ao fim: `RunAgentUseCase.execute` roda dentro de `withConfigSnapshot`, que fixa a versão ativa no contexto assíncrono do pedido. Uma publicação que chega no meio vale só para o pedido seguinte (ADR 0002).
 - Consumidores ajustados para ler no momento do uso: skills (`defineAgentSkill` com getters), `run-agent.usecase`, gateway OpenRouter, prompt builder, planejador rápido, especialista de entidade e roteador JEV.
 
 **Serviço**
-- [agent-config.service.ts](../apps/api/src/api-core/agent/config/agent-config.service.ts): `start`, `publish`, `revert`, `restoreFactory`, `list`, `get`. Toda publicação é validada antes de ativar; se for inválida, a versão anterior continua. A validação recusa skill com código e sem entrada em `skills.json` (e o inverso), placeholder `{{x}}` que o texto não recebe, skill de escrita na rota de consulta e skill de leitura como destino de escrita. Campos fixos (`model` e `endpoint` do JEV, `targetSkills`, `prompt`/`readSkills`/`writeSkills` das rotas, `fast.skills`) vêm sempre do padrão de fábrica: uma edição que os toque é recusada, e reversão e restauração aplicam os valores de hoje ao instantâneo antigo. As publicações, reversões e restaurações entram numa fila (uma por vez), para o banco e a memória terminarem na mesma versão. Na subida, se a versão gravada não puder ser lida ou não validar, a API usa o padrão de fábrica e registra o erro. Reversão cria um instantâneo novo (origem `reversao`) apontando para o original.
+- `apps/api/src/api-core/agent/config/agent-config.service.ts`: `start`, `publish`, `revert`, `restoreFactory`, `list`, `get`. Toda publicação é validada antes de ativar; se for inválida, a versão anterior continua. A validação recusa skill com código e sem entrada em `skills.json` (e o inverso), placeholder `{{x}}` que o texto não recebe, skill de escrita na rota de consulta e skill de leitura como destino de escrita. Campos fixos (`model` e `endpoint` do JEV, `targetSkills`, `prompt`/`readSkills`/`writeSkills` das rotas, `fast.skills`) vêm sempre do padrão de fábrica: uma edição que os toque é recusada, e reversão e restauração aplicam os valores de hoje ao instantâneo antigo. As publicações, reversões e restaurações entram numa fila (uma por vez), para o banco e a memória terminarem na mesma versão. Na subida, se a versão gravada não puder ser lida ou não validar, a API usa o padrão de fábrica e registra o erro. Reversão cria um instantâneo novo (origem `reversao`) apontando para o original.
 
 **API (só o dono)**
-- [agent-config.controller.ts](../apps/api/src/features/agent-config/agent-config.controller.ts), em `/api/ai/config`: `GET /`, `GET /versions/:id`, `POST /versions`, `POST /versions/:id/revert`, `POST /padrao`.
+- `apps/api/src/features/agent-config/agent-config.controller.ts`, em `/api/ai/config`: `GET /`, `GET /versions/:id`, `POST /versions`, `POST /versions/:id/revert`, `POST /padrao`.
 - Dono definido por `AGENT_CONFIG_OWNER_USER_ID` (opcional em `env.ts`). Sem a variável, ou com outro usuário, a resposta é 403. Um bootstrap carrega a versão ativa na subida.
 
 **Testes**
