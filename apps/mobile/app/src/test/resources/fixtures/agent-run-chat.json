@@ -11,6 +11,7 @@
   "finishedAt": "2026-12-04T13:01:05.000Z",
   "phase": null,
   "conversationId": "conv-1",
+  "threadId": "thread-run-chat",
   "meta": {},
   "project": null,
   "tasks": [],

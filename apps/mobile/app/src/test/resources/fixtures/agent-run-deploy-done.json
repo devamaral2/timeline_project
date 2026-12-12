@@ -11,6 +11,7 @@
   "finishedAt": "2026-12-04T13:01:05.000Z",
   "phase": null,
   "conversationId": null,
+  "threadId": "thread-run-deploy",
   "meta": {
     "title": "Deploy 09a2a33"
   },

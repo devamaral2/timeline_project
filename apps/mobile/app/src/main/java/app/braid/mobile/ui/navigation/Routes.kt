@@ -53,7 +53,7 @@ data class TaskDetailRoute(
 )
 
 /**
- * O resumo de uma conversa do assistente (S31a, spec 346), aberto pelo "Ver conversa" do chat; o id é o da conversa, que não é de
+ * O resumo de uma conversa do assistente (S31a, spec 346), aberto pelo cartão da conversa na lista de Tarefas e pela thread de chat; o id é o da conversa, que não é de
  * nenhuma tarefa. O ViewModel lê o [conversationId] do argumento.
  */
 @Serializable
@@ -71,9 +71,18 @@ data class TaskEditRoute(
     val name: String? = null,
 )
 
-/** A lista das execuções de agente (S31b, spec 346), aberta pelo atalho "Execuções" da lista de Tarefas. */
+/**
+ * A lista de Execuções, que são threads (ADR 0045): aberta pelo link do topo do chat, no lugar do antigo "Ver conversa", e pelo
+ * atalho "Execuções" da lista de Tarefas.
+ */
 @Serializable
-data object AgentRunsRoute
+data object ThreadsRoute
+
+/** Uma thread aberta pela lista; o ViewModel lê o [threadId] do argumento. */
+@Serializable
+data class ThreadRoute(
+    val threadId: String,
+)
 
 /**
  * Uma execução de agente: o deploy, a agendada, o turno de conversa... O ViewModel lê o [runId] do argumento, e o corpo próprio

@@ -1,0 +1,78 @@
+{
+  "items": [
+    {
+      "id": "routine-vazia",
+      "kind": "routine",
+      "title": "Backup semanal",
+      "projectId": "project-personal",
+      "situation": "routines",
+      "status": null,
+      "phase": null,
+      "lastRun": null,
+      "runCount": 0,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T12:00:00.000Z"
+    },
+    {
+      "id": "thread-guardada",
+      "kind": "run",
+      "title": "Planejar a viagem",
+      "projectId": "project-personal",
+      "situation": "reserved",
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-guardada",
+        "kind": "general-agent",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T11:00:00.000Z"
+    },
+    {
+      "id": "thread-pronta",
+      "kind": "run",
+      "title": "Pesquisar passagens",
+      "projectId": "project-personal",
+      "situation": "finished",
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-pronta",
+        "kind": "general-agent",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "thread-recente",
+      "kind": "run",
+      "title": null,
+      "projectId": "project-personal",
+      "situation": null,
+      "status": "succeeded",
+      "phase": null,
+      "lastRun": {
+        "id": "run-recente",
+        "kind": "voice",
+        "status": "succeeded",
+        "phase": null,
+        "createdAt": "2026-12-04T13:00:00.000Z",
+        "finishedAt": "2026-12-04T13:01:05.000Z"
+      },
+      "runCount": 1,
+      "createdAt": "2026-12-04T12:00:00.000Z",
+      "updatedAt": "2026-12-04T09:00:00.000Z"
+    }
+  ],
+  "nextCursor": null
+}

@@ -42,7 +42,6 @@ import app.braid.mobile.domain.executor.ViewMode
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
-import app.braid.mobile.ui.agentruns.AgentRunsPage
 import app.braid.mobile.ui.auth.LoginScreen
 import app.braid.mobile.ui.chat.ChatCommandHandlers
 import app.braid.mobile.ui.chat.ChatEntityLinks
@@ -86,6 +85,8 @@ import app.braid.mobile.ui.taskdetail.TaskDetailPage
 import app.braid.mobile.ui.taskedit.ScheduledTaskFormPage
 import app.braid.mobile.ui.taskedit.TaskEditPage
 import app.braid.mobile.ui.tasks.TasksScreen
+import app.braid.mobile.ui.threads.ThreadPage
+import app.braid.mobile.ui.threads.ThreadsPage
 import kotlinx.coroutines.delay
 
 @Composable
@@ -230,18 +231,10 @@ fun AppNavHost(
                         current?.destination?.hasRoute(TaskDetailRoute::class) == true && current.toRoute<TaskDetailRoute>().taskId == id
                     if (!showing) navController.navigate(TaskDetailRoute(id))
                 },
-                // "Ver conversa" do chat aberto pelo resumo volta a ele: com o resumo dessa conversa já à vista (pela rota própria ou
-                // pelo endereço da tarefa, que a conversa antiga também tem), só o chat se fecha.
-                openConversation = { id ->
-                    val current = navController.currentBackStackEntry
-                    val destination = current?.destination
-                    val showing =
-                        (
-                            destination?.hasRoute(ConversationRoute::class) == true &&
-                                current.toRoute<ConversationRoute>().conversationId == id
-                        ) ||
-                            (destination?.hasRoute(TaskDetailRoute::class) == true && current.toRoute<TaskDetailRoute>().taskId == id)
-                    if (!showing) navController.navigate(ConversationRoute(id))
+                // O link "Execuções" do topo do chat abre a lista de threads; com ela já à vista, só o chat se fecha.
+                openThreads = {
+                    val showing = navController.currentBackStackEntry?.destination?.hasRoute(ThreadsRoute::class) == true
+                    if (!showing) navController.navigate(ThreadsRoute)
                 },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
             )
@@ -341,7 +334,7 @@ fun AppNavHost(
                         onOpenArtifact = { navController.navigate(DocumentDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(TaskEditRoute(taskId = it)) },
-                        // A prévia da conversa abre o chat com ela carregada, como o web; "Ver conversa" volta a este resumo.
+                        // A prévia da conversa abre o chat com ela carregada, como o web.
                         onOpenChat = { conversationId ->
                             menuOpen = false
                             chat.openConversation(conversationId)
@@ -410,11 +403,20 @@ fun AppNavHost(
                         },
                     )
                 }
-                composable<AgentRunsRoute> {
-                    AgentRunsPage(
+                composable<ThreadsRoute> {
+                    ThreadsPage(
                         onBack = { navController.popBackStack() },
-                        onOpen = { navController.navigate(AgentRunRoute(it)) },
+                        onOpen = { navController.navigate(ThreadRoute(it)) },
                         onOpenScheduled = { navController.navigate(ScheduledTasksRoute) },
+                    )
+                }
+                composable<ThreadRoute> {
+                    ThreadPage(
+                        onBack = { navController.popBackStack() },
+                        onOpenRun = { navController.navigate(AgentRunRoute(it)) },
+                        onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
+                        onOpenConversation = { navController.navigate(ConversationRoute(it)) },
+                        onOpenScheduled = { navController.navigate(ScheduledTaskRoute(it)) },
                     )
                 }
                 composable<AgentRunRoute> {
@@ -431,7 +433,7 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         // A conversa (tipo `chat`) abre o resumo pelo id dela; as demais linhas, o detalhe da tarefa.
                         onOpenCard = { navController.navigate(taskCardRoute(it)) },
-                        onOpenRuns = { navController.navigate(AgentRunsRoute) },
+                        onOpenRuns = { navController.navigate(ThreadsRoute) },
                     )
                 }
                 composable<DocumentsRoute> { DocumentsScreen(onOpenDocument = { navController.navigate(DocumentDetailRoute(it)) }) }

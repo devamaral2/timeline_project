@@ -13,6 +13,15 @@ object BraidIcons {
             SvgPart("M8 11l3.5 3.5L21.5 4"),
         )
 
+    /** Execuções: o robô de uma cabeça só, com a antena e os dois olhos (`RunsNavIcon` do web). */
+    val runsNav =
+        listOf(
+            SvgPart("M12 3v3"),
+            SvgPart(svgRect(4f, 6f, 16f, 13f, 3.5f)),
+            SvgPart("M9 12v1.5M15 12v1.5"),
+            SvgPart("M9.5 16.5h5"),
+        )
+
     /** Agenda: o calendário com um só dia marcado, à esquerda. */
     val agendaNav =
         listOf(
