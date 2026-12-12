@@ -37,6 +37,8 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_POLL_MS` | 500 | How often the job loop looks at `agent_jobs`. |
 | `WORKER_AGENTS_CONCURRENCY` | 4 | Jobs running at once. |
 | `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job. |
+| `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
+| `AGENT_LLM_MODEL` | none | Model id of the general agent. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the deploy sweep runs. |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
 
@@ -48,6 +50,9 @@ that long after the request, then becomes `cancelled`. Lowering `WORKER_AGENTS_L
 lease cancels within 3 s) and raises the write rate on `agents.db`. A cancel for a run in the same process (the worker
 itself, through `AgentWorker.cancel`) lands at once. The test
 `apps/worker/src/agents/agent-jobs/agent-jobs.integration.test.ts` measures it.
+
+The API reads `WORKER_AGENTS_LEASE_MS` too (the cancel latency it reports is a third of it). The runs, the SSE stream and
+the cancel endpoint are in `docs/runbook/agent-runs.md`.
 
 ## Development
 

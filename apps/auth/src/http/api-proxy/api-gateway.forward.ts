@@ -55,7 +55,7 @@ export async function forwardToApi(
   upstream.headers.forEach((value, name) => {
     if (name !== "content-length" && name !== "transfer-encoding") reply.header(name, value);
   });
-  if (upstream.body && isEventStream(upstream)) {
+  if (upstream.body && isStreamResponse(upstream)) {
     reply.header("x-accel-buffering", "no");
     const stream = Readable.fromWeb(upstream.body as never);
     stream.once("error", () => reply.raw.destroy());
@@ -68,6 +68,6 @@ export async function forwardToApi(
   reply.send(Buffer.from(await upstream.arrayBuffer()));
 }
 
-function isEventStream(response: Response): boolean {
+function isStreamResponse(response: Response): boolean {
   return (response.headers.get("content-type") ?? "").toLowerCase().startsWith("text/event-stream");
 }
