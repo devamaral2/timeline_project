@@ -8,7 +8,7 @@ import { acceptsSituation } from "./tasks/agent-status-groups";
  */
 const taskActorSchema = z.enum(["human", "agent"]);
 const humanTaskKindSchema = z.enum(["common", "meal", "sleep", "training"]);
-const agentRequestKindSchema = z.enum([
+export const agentRequestKindSchema = z.enum([
   "request", "chat", "save_content", "save_content_with_transcription", "search_request", "build_request", "inquiry_request", "review_request", "cron", "cron_run", "deploy",
 ]);
 const taskKindSchema = z.enum([...humanTaskKindSchema.options, ...agentRequestKindSchema.options, "step"]);
@@ -20,7 +20,7 @@ const taskSituationSchema = z.enum(["to_review", "reviewed", "bookmarked"]);
 const taskStatusSchema = z.enum([...humanTaskStatusSchema.options, ...agentTaskStatusSchema.options]);
 const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
-const artifactTypeSchema = z.enum([
+export const artifactTypeSchema = z.enum([
   "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
   "walking_running", "treadmill", "free_training", "skill", "agent", "router",
 ]);
@@ -231,7 +231,7 @@ export const artifactTaskLinkSchema = z.object({
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
 }).strict();
 
-const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
+export const modelProviderSchema = z.enum(["anthropic", "openai", "openrouter", "claude_code"]);
 const artifactModelSchema = z.object({ provider: modelProviderSchema, model: z.string().min(1).max(200) }).strict();
 
 const artifactBase = {
@@ -328,7 +328,7 @@ const taskRecurrenceSchema = z.object({
   id: z.string(), occurrenceOn: z.string(), detached: z.boolean(), rule: z.object(recurrenceRuleShape).strict(),
 }).strict();
 
-const modelEffortSchema = z.enum(["low", "medium", "high", "max"]);
+export const modelEffortSchema = z.enum(["low", "medium", "high", "max"]);
 
 export const modelSelectionSchema = z.object({
   provider: modelProviderSchema,
@@ -722,17 +722,19 @@ export const modelOptionsSchema = z.object({
   default: modelSelectionSchema,
 }).strict();
 
+/** `RequestQueryResult`: as linhas de uma consulta, limitadas pelo servidor. */
+export const requestQueryResultSchema = z.object({
+  columns: z.array(z.string()), rows: z.array(z.array(z.unknown())), truncated: z.boolean(),
+}).strict();
 const requestStepSchema = z.object({
   id: z.string(),
   agent: z.string(),
   label: z.string(),
   status: agentTaskStatusSchema,
   errorCode: z.string().optional(),
-  result: z.object({
-    columns: z.array(z.string()), rows: z.array(z.array(z.unknown())), truncated: z.boolean(),
-  }).strict().optional(),
+  result: requestQueryResultSchema.optional(),
 }).strict();
-const requestEntitySchema = z.object({
+export const requestEntitySchema = z.object({
   kind: z.enum(["task", "artifact"]),
   id: z.string(),
   name: z.string(),
@@ -740,6 +742,13 @@ const requestEntitySchema = z.object({
   operation: z.enum(["create", "update", "delete"]),
   linkedTo: z.array(z.object({ kind: z.enum(["task", "artifact"]), id: z.string() }).strict()),
 }).strict();
+/** `RequestStatus`: o que a leitura de um pedido devolve; as mesmas palavras que os clientes leem hoje, sem as de tarefa. */
+export const requestStatusSchema = z.enum(["queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
+/** `RequestKind`: os tipos que uma execucao de agente tem como pedido na API de pedidos. */
+export const requestKindSchema = z.enum(["chat", "request", "cron_run"]);
+export const requestEditEntityTypeSchema = z.enum([
+  "task", "artifact", "food_artifact", "sleep_artifact", "training_artifact", "skill_artifact", "agent_artifact",
+]);
 const requestRouteSchema = z.enum(["steps", "hermes", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum(["invalid_input", "forbidden", "limit_reached", "conflict", "unavailable", "cancelled", "internal"]);
 
@@ -868,4 +877,6 @@ export const contractSchemas = {
   createRecurrenceInput: createRecurrenceInputSchema,
   updateRecurrenceInput: updateRecurrenceInputSchema,
   request: requestSchema,
+  requestStatus: requestStatusSchema,
+  requestKind: requestKindSchema,
 } as const;

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Browser, type Page, type Request } from "@playwright/test";
-import { appendUpdates, assistantMessage, claimRun, finishRun } from "./agent-runs-seam";
+import { waitForRun } from "./agent-runs-seam";
 import { createNoteThroughApi, createProjectThroughApi, createTaskThroughApi } from "./task-api";
 import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eInviteForFile } from "./create-invite";
@@ -177,9 +177,8 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
     expect(created.status()).toBe(201);
     const runId = ((await created.json()) as { id: string }).id;
-    const fence = await claimRun(runId);
-    await appendUpdates(runId, fence, [{ type: "message", payload: { message: { role: "user", content: runPrompt } } }, assistantMessage("Feito.")]);
-    await finishRun(fence, { status: "succeeded" });
+    // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
+    expect((await waitForRun(runId)).status).toBe("succeeded");
     return { taskName, taskId, projectName, projectId, noteName, noteId, runPrompt, runId };
   })();
   seeded.set(userId, seed);

@@ -1,193 +1,32 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { openUpToDateAppDatabase } from "@repo/domain/persistence";
-import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
-import { createAgentsContext } from "../../apps/worker/src/agents";
+import { createApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { agentWriteKey } from "../../apps/worker/src/agents/domain-capability/domain-capability";
+import { type ApiWorkerSeam, type DetailDto, GATEWAY_KEY, type RunDto, startApiWorkerSeam, until } from "../integration/api-worker-seam";
 
 /**
  * A fatia vertical de `agent_runs` de ponta a ponta: a API de verdade (Fastify no loopback, `app.db` e `agents.db`
  * temporarios) e o runtime do worker no mesmo processo, cada um com as suas proprias conexoes aos dois bancos, como em
- * producao. O modelo e o provedor roteirizado do pi: nenhuma chamada de rede.
+ * producao (a costura e `test/integration/api-worker-seam.ts`). O modelo e o provedor roteirizado do pi: nenhuma chamada de rede.
  */
 
-const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
-const LEASE_MS = 900;
-/** A consulta do cancelamento do worker (e o que a API reporta): independe do lease. */
-const CANCEL_POLL_MS = 200;
+let seam: ApiWorkerSeam;
 
-let app: ApiTestApp;
-let appDb: SqliteTestContext;
-let dir: string;
-let agentsPath: string;
-const closers: (() => Promise<void> | void)[] = [];
-
-const headers = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
-});
-
-async function call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
-  const response = await fetch(`${app.url}${path}`, {
-    method,
-    headers: { ...headers(userId), ...(body === undefined ? {} : { "content-type": "application/json" }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await response.text();
-  return { status: response.status, json: (text ? JSON.parse(text) : undefined) as T };
-}
-
-interface Frame {
-  id: number;
-  update: { seq: number; type: string; data: unknown };
-}
-
-/** Le o stream SSE de uma execucao ate ele fechar (ou ate `stopAfter` frames) e devolve os frames. */
-async function readStream(
-  userId: string,
-  runId: string,
-  options: { lastEventId?: number; after?: number; stopAfter?: number } = {},
-): Promise<{ status: number; frames: Frame[]; contentType: string | null }> {
-  const query = options.after === undefined ? "" : `?after=${options.after}`;
-  const extra: Record<string, string> = options.lastEventId === undefined ? {} : { "last-event-id": String(options.lastEventId) };
-  const response = await fetch(`${app.url}/api/agent-runs/${runId}/stream${query}`, { headers: { ...headers(userId), ...extra } });
-  const contentType = response.headers.get("content-type");
-  if (response.status !== 200 || !response.body) return { status: response.status, frames: [], contentType };
-  const frames: Frame[] = [];
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let end: number;
-    while ((end = buffer.indexOf("\n\n")) >= 0) {
-      const block = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      const id = /^id: (\d+)$/m.exec(block)?.[1];
-      const data = /^data: (.*)$/m.exec(block)?.[1];
-      if (id && data) frames.push({ id: Number(id), update: JSON.parse(data) });
-    }
-    if (options.stopAfter !== undefined && frames.length >= options.stopAfter) {
-      await reader.cancel();
-      break;
-    }
-  }
-  return { status: 200, frames, contentType };
-}
-
-const until = async (check: () => Promise<boolean> | boolean, timeoutMs = 15_000, what = "a condicao") => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  throw new Error(`${what} nao veio a tempo`);
-};
-
-interface RunDto {
-  id: string;
-  status: string;
-  projectId: string | null;
-}
-interface DetailDto extends RunDto {
-  project: { id: string; name: string } | null;
-  tasks: { id: string; name: string; createdByRunId: string | null; project: { id: string } }[];
-  artifacts: { id: string; name: string; createdByRunId: string | null }[];
-}
-
-const FINAL = ["succeeded", "failed", "cancelled"];
-const finished = async (userId: string, runId: string): Promise<DetailDto> => {
-  await until(async () => FINAL.includes((await call<RunDto>(userId, "GET", `/api/agent-runs/${runId}`)).json.status), 20_000, `o fim da execucao ${runId}`);
-  return (await call<DetailDto>(userId, "GET", `/api/agent-runs/${runId}`)).json;
-};
-
-/** Um worker: as proprias conexoes aos dois bancos e o contexto `agents` do worker de verdade, com o modelo roteirizado. */
-interface Worker {
-  store: AgentsStore;
-  appDatabase: SqliteDatabase;
-  stop(): Promise<void>;
-  /** Some sem se despedir: o agents.db deste worker fecha, o lease deixa de ser renovado. */
-  crash(): void;
-}
-async function startWorker(options: {
-  resolved: Awaited<ReturnType<typeof createFauxModel>>;
-  appDatabase?: SqliteDatabase;
-  warnings?: string[];
-}): Promise<Worker> {
-  const store = new AgentsStore(openUpToDateAgentsDatabase(agentsPath), { leaseMs: LEASE_MS, cancelPollMs: CANCEL_POLL_MS });
-  const appDatabase = openUpToDateAppDatabase(appDb.path);
-  const { model, streamFn } = options.resolved;
-  const sink = options.warnings ?? [];
-  const context = createAgentsContext({
-    store,
-    appDatabase: options.appDatabase ?? appDatabase,
-    logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
-    pollMs: 15,
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) },
-  });
-  for (const feature of context.features) await feature.start();
-  let down = false;
-  const worker: Worker = {
-    store,
-    appDatabase,
-    async stop() {
-      if (down) return;
-      down = true;
-      for (const feature of [...context.features].reverse()) await feature.stop();
-      store.database.close();
-      appDatabase.close();
-    },
-    crash() {
-      down = true;
-      store.database.close();
-    },
-  };
-  closers.push(async () => {
-    if (!down) await worker.stop();
-  });
-  return worker;
-}
+const call = <T = unknown>(userId: string, method: string, path: string, body?: unknown) => seam.call<T>(userId, method, path, body);
+const readStream = (...args: Parameters<ApiWorkerSeam["readStream"]>) => seam.readStream(...args);
+const finished = (userId: string, runId: string) => seam.finished(userId, runId);
+const startWorker = (options: Parameters<ApiWorkerSeam["startWorker"]>[0]) => seam.startWorker(options);
+const headers = (userId: string) => seam.headers(userId);
+const appDb = { get path() { return seam.appDb.path; }, query: <T>(sql: string, params?: unknown[]) => seam.appDb.query<T>(sql, params) };
 
 beforeAll(async () => {
-  appDb = await createSqliteTestContext();
-  dir = mkdtempSync(join(tmpdir(), "agent-runs-seam-"));
-  agentsPath = join(dir, "agents.sqlite");
-  openAgentsDatabase(agentsPath).close();
-  app = await createApiTestApp(
-    {
-      API_DATABASE_PATH: appDb.path,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      AI_AUTOMATION: "off",
-      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
-      AGENT_FILES_DIR: dir,
-      AI_JOBS_POLL_MS: "60000",
-      OPENROUTER_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-      OPENAI_API_KEY: "",
-      WORKER_AGENTS_LEASE_MS: String(LEASE_MS),
-      WORKER_AGENTS_CANCEL_POLL_MS: String(CANCEL_POLL_MS),
-    },
-    { agentsDatabasePath: agentsPath, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 } },
-  );
+  seam = await startApiWorkerSeam();
 }, 120_000);
 
-afterEach(async () => {
-  for (const close of closers.splice(0).reverse()) await close();
-});
-afterAll(async () => {
-  await app?.close();
-  await appDb?.stop();
-  rmSync(dir, { recursive: true, force: true });
-});
+afterEach(() => seam.stopWorkers());
+afterAll(() => seam.close());
 
 const taskRows = async (runId: string) =>
   (await appDb.query<{ id: string; idempotency_key: string; created_by_run_id: string }>(
@@ -296,7 +135,7 @@ describe("cancelar", () => {
     expect((await call("seam-user-2", "POST", `/api/agent-runs/${run.id}/cancel`)).status).toBe(404);
   });
 
-  test("uma execucao no worker, outro processo, cancela na consulta do cancelamento e a latencia real cabe no que a API reportou", async () => {
+  test("uma execucao no worker, outro processo, cancela na consulta de cancelamento do worker e a latencia real cabe no que a API reportou", async () => {
     const user = "seam-user-5";
     // Um modelo lento: a execucao fica `running` tempo de sobra, no meio da resposta.
     const resolved = await createFauxModel({ tokensPerSecond: 8 });
@@ -307,7 +146,7 @@ describe("cancelar", () => {
 
     const requestedAt = Date.now();
     const cancel = await call<{ outcome: string; maxLatencyMs: number }>(user, "POST", `/api/agent-runs/${run.id}/cancel`);
-    expect(cancel.json).toEqual({ outcome: "requested", maxLatencyMs: CANCEL_POLL_MS });
+    expect(cancel.json).toEqual({ outcome: "requested", maxLatencyMs: seam.cancelPollMs });
     const detail = await finished(user, run.id);
     const latency = Date.now() - requestedAt;
 
@@ -418,7 +257,7 @@ describe("sem o runtime", () => {
       AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       AI_AUTOMATION: "off",
       AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
-      AGENT_FILES_DIR: dir,
+      AGENT_FILES_DIR: seam.dir,
       AI_JOBS_POLL_MS: "60000",
     });
     try {
