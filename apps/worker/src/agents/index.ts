@@ -13,7 +13,10 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
+import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
+import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
+import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 
 export interface AgentsContextOptions {
   /** O `agents.db`, aberto ja migrado. */
@@ -54,6 +57,8 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         handlers: {
           [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...options.agent }),
           [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, agent: options.agent, ...options.chatTurn }),
+          [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
+          [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
           ...options.handlers,
         },
         logger: options.logger,

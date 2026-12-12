@@ -120,6 +120,48 @@ export const AGENT_SCRIPTS = [
   },
   // A tela de execucoes e o fim do fluxo: responde de uma vez.
   { match: /agente-rapido/, steps: [{ text: "Feito." }] },
+  // Fala (`voice`) e geracao de nutrientes (`food-generation`): a chamada estruturada do runtime e uma chamada da ferramenta unica
+  // que ele oferece (`task_command`, `food_items`), com os argumentos no formato do schema do pacote de voz.
+  {
+    match: /voz-http-tarefa/,
+    steps: [
+      {
+        toolCalls: [
+          {
+            id: "call_voz_1",
+            name: "task_command",
+            arguments: {
+              type: "common", routineName: "Estudar pelo mock", foodInputText: "", sleepHours: null, sleepScore: null,
+              workoutKind: "free", workoutDurationMinutes: null, workoutCalories: null, workoutDistanceKm: null,
+              startTimeOfDay: "", startOffsetMinutes: -15, durationMinutes: 30, endTimeOfDay: "", placeName: "",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    match: /alimento-http-arroz/,
+    steps: [
+      {
+        toolCalls: [
+          {
+            id: "call_ali_1",
+            name: "food_items",
+            arguments: {
+              items: [
+                {
+                  food: "Arroz branco", portion: "4 colheres", approximateWeightGrams: 100, caloriesKcal: 130,
+                  macronutrients: { carbohydratesGrams: 28, proteinsGrams: 2.5, totalFatGrams: 0.3, fiberGrams: 0.4 },
+                },
+              ],
+              recipe: { source: "model", servings: 1, prepTimeMinutes: 20, ingredients: [{ name: "Arroz", quantity: "100 g" }], steps: ["Cozinhe o arroz."] },
+            },
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 /** O carimbo (so digitos) que o prompt do cenario carrega no fim, para os nomes dos dados criados serem so do cenario. */
