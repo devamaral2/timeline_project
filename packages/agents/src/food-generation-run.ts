@@ -18,6 +18,8 @@ export interface FoodGenerationRequest {
   revision: number;
   projectId?: string | null;
   description: string;
+  /** A execucao que criou o alimento (a proveniencia do artefato): o calculo entra na thread dela. */
+  createdByRunId?: string | null;
 }
 
 /**
@@ -32,6 +34,7 @@ export async function startFoodGenerationRun(store: AgentsStore, food: FoodGener
     payload: { artifactId: food.id, expectedRevision: food.revision, name: food.name, description: food.description },
     dedupeKey: food.id,
     ...(food.projectId ? { projectId: food.projectId } : {}),
+    ...(food.createdByRunId ? { originRunId: food.createdByRunId } : {}),
   });
   return { run, created };
 }

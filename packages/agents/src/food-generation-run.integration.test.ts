@@ -44,4 +44,16 @@ describe("startFoodGenerationRun", () => {
     const { run } = await startFoodGenerationRun(store, { ...food, projectId: null });
     expect(run.projectId).toBeNull();
   });
+
+  it("o alimento que uma execucao criou tem o calculo na thread dela, no projeto dela", async () => {
+    const { conversation } = await store.conversations.create({ userId: "u1", projectId: "p9" });
+    const { run: turn } = await store.enqueueTurn(conversation.id, { userId: "u1", turnId: "t1", payload: { text: "coma um ovo" } });
+
+    const { run } = await startFoodGenerationRun(store, { ...food, projectId: null, createdByRunId: turn.id });
+
+    expect(run).toMatchObject({ threadId: conversation.id, projectId: "p9" });
+    // Sem origem (o alimento que a pessoa criou na tela), o calculo abre a propria thread.
+    const alone = await startFoodGenerationRun(store, { ...food, id: "art-9" });
+    expect(alone.run.threadId).toBe(alone.run.id);
+  });
 });

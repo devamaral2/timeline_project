@@ -52,7 +52,7 @@ export interface CompleteOptions {
   phase?: string;
   /** Mesclado aos metadados da execucao. */
   meta?: Record<string, unknown>;
-  /** A execucao que nasce na mesma transacao que o fim deste job (so se o fim valer): o proximo passo do fluxo. */
+  /** A execucao que nasce na mesma transacao que o fim deste job (so se o fim valer): o proximo passo do fluxo, na thread desta. */
   followUp?: EnqueueRunInput;
 }
 
@@ -190,7 +190,8 @@ export class JobsRepository {
         if (options.meta !== undefined) {
           await tx.execute(sql`UPDATE agent_runs SET meta = ${jsonMerge(sql.raw("meta"), options.meta)} WHERE id = ${current.runId}`);
         }
-        if (options.followUp) await enqueueInTransaction(tx, this.context, options.followUp);
+        // O proximo passo e da mesma thread: a execucao que acabou o causou (a de formatacao da transcricao entregue).
+        if (options.followUp) await enqueueInTransaction(tx, this.context, { originRunId: current.runId, ...options.followUp });
       }
       return { ...current, status: jobStatus, error, leaseUntil: null, updatedAt: at, finishedAt: finished };
     });

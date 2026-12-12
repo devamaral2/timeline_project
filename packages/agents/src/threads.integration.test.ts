@@ -74,6 +74,19 @@ describe("a thread de cada execucao", () => {
     expect((await store.threads.summary(conversation.id, "u1"))?.runCount).toBe(2);
   });
 
+  it("o proximo passo que o fim de um job abre entra na thread da execucao que acabou", async () => {
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "transcription", projectId: "p1", payload: { url: "https://x" } });
+    const [job] = await store.jobs.claim(["transcription"], 1);
+    await store.jobs.complete(
+      { jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 },
+      { status: "succeeded" },
+      { followUp: { userId: "u1", kind: "transcription-format", externalKey: run.id, dedupeKey: run.id, payload: {} } },
+    );
+
+    const format = await store.runs.findByExternalKey("u1", "transcription-format", run.id);
+    expect(format).toMatchObject({ threadId: run.threadId, projectId: "p1" });
+  });
+
   it("uma thread dada vale, mas so a da mesma pessoa", async () => {
     const first = await store.enqueueRun({ userId: "u1", kind: "general-agent", projectId: "p1", payload: { prompt: "a" } });
     const second = await store.enqueueRun({ userId: "u1", kind: "general-agent", threadId: first.run.threadId, payload: { prompt: "b" } });

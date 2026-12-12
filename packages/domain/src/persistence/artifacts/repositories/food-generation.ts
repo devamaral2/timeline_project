@@ -9,12 +9,14 @@ const pendingFoodRow = rowDecoder({
   revision: c.integer,
   projectId: c.text.nullable(),
   description: c.text,
+  createdByRunId: c.text.nullable(),
 });
 
 /** Os alimentos vivos de usuario que ainda esperam os nutrientes, no estado em que o banco os tem agora. */
 export async function selectPendingFoods(db: Pick<Db | Tx, "all">, where: SqlFragment, limit: number): Promise<PendingFood[]> {
   const rows = await db.all(
-    sql`SELECT id, user_id AS "userId", name, revision, project_id AS "projectId", data->>'description' AS description
+    sql`SELECT id, user_id AS "userId", name, revision, project_id AS "projectId", data->>'description' AS description,
+          created_by_run_id AS "createdByRunId"
         FROM artifacts
         WHERE type = 'food' AND deleted_at IS NULL AND user_id IS NOT NULL
           AND data->'generation'->>'status' = 'pending' ${where}

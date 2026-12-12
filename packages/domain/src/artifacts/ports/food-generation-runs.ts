@@ -9,6 +9,8 @@ export type PendingFood = Pick<Artifact, "id" | "name" | "revision"> & {
   userId: string;
   projectId?: string | null;
   description: string;
+  /** A execucao que criou o alimento (proveniencia): o calculo dos nutrientes entra na thread dela. */
+  createdByRunId?: string | null;
 };
 
 /**
