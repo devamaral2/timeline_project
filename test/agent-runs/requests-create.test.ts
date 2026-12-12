@@ -205,7 +205,7 @@ test("o id que a criacao devolve e o que as rotas por id e o MCP usam: a convers
   expect((await store().runs.list(user, {})).map((run) => run.projectId)).toEqual([project, null]);
 });
 
-test("a validacao e o isolamento da API de verdade: modelo fora da lista 400, sessao de outro 404, outro usuario 403, Hermes 404", async () => {
+test("a validacao e o isolamento da API de verdade: modelo fora da lista 400, sessao de outro 404, outro usuario 403, a rota que saiu 404", async () => {
   const user = newUser();
   const other = newUser();
   const theirs = await post<{ requestId: string }>(other, "/api/requests", { userId: other, text: "oi", clientMessageId: "o-1" });
@@ -213,8 +213,9 @@ test("a validacao e o isolamento da API de verdade: modelo fora da lista 400, se
   expect((await post(user, "/api/requests/model", { userId: user, text: "oi", clientMessageId: "v-1", model: { ...haiku, model: "claude-3" } })).status).toBe(400);
   expect((await post(user, "/api/requests", { userId: user, text: "oi", sessionId: theirs.json.requestId })).status).toBe(404);
   expect((await post(user, "/api/requests", { userId: other, text: "oi" })).status).toBe(403);
-  const hermes = await post(user, "/api/requests/hermes", { userId: user, text: "oi", clientMessageId: "h-1" });
-  expect(hermes).toMatchObject({ status: 404, json: { error: "Not Found" } });
+  // A rota do agente externo que saiu (S27): os clientes antigos ainda a chamam e leem o 404 como "nao existe".
+  const removed = await post(user, "/api/requests/hermes", { userId: user, text: "oi", clientMessageId: "h-1" });
+  expect(removed).toMatchObject({ status: 404, json: { error: "Not Found" } });
   expect((await seam.call<RequestDto[]>(user, "GET", "/api/requests")).json).toEqual([]);
 });
 
