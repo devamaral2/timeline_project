@@ -97,6 +97,7 @@ export default defineWorkspace([
     },
   },
   {
+    resolve: { alias: packageAliases },
     test: {
       // O supervisor e o entrypoint do container, com processos e sinais de verdade (a API e o worker construidos).
       name: "supervisor",

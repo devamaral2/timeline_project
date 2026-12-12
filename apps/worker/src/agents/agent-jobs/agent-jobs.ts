@@ -50,8 +50,8 @@ export function createAgentJobsFeature(options: AgentJobsOptions): WorkerFeature
   return {
     name: "agent-jobs",
     start() {
+      // Sem `unref`: este timer e o que mantem o processo do worker de pe (a varredura do dominio e `unref`).
       timer = setInterval(tick, pollMs);
-      timer.unref();
       tick();
     },
     async stop() {
