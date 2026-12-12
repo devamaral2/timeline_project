@@ -13,6 +13,16 @@ import type { ModelProvider, ModelSelection } from "./model.dto";
  */
 export type RequestRoute = "steps" | "hermes" | "model" | "voice" | "food" | "local";
 
+/**
+ * O estado de um pedido lido da API de pedidos (`GET /api/requests*`): as mesmas palavras que web, Android, desktop e MCP
+ * leem hoje. A execucao de agente so tem cinco estados; `waiting` e `interrupted` saem da fase dela. Nao inclui os de
+ * tarefa (`preparing`, `starting`, `awaiting_transcription`, `rolled_back`).
+ */
+export type RequestStatus = "queued" | "running" | "waiting" | "completed" | "failed" | "cancelled" | "interrupted";
+
+/** O tipo de um pedido na API de pedidos: a conversa, o pedido avulso e a execucao de uma tarefa agendada. */
+export type RequestKind = "chat" | "request" | "cron_run";
+
 /** Por que um pedido falhou. */
 export type RequestErrorCode =
   | "invalid_input"
