@@ -162,8 +162,9 @@ describe("formatar a transcrição no worker", () => {
     await seam.startWorker({ resolved });
     await until(async () => (await seam.call<{ status: string }>(USER, "GET", `/api/agent-runs/${runId}`)).json.status === "running", 15_000, "a execucao rodar");
 
-    const cancel = await seam.call<{ outcome: string }>(USER, "POST", `/api/agent-runs/${runId}/cancel`);
-    expect(cancel.json.outcome).toBe("requested");
+    // A API recusa cancelar a formatacao (409: cancela-se o pedido); o pedido de cancelamento que chega ao worker e o do job.
+    expect((await seam.call(USER, "POST", `/api/agent-runs/${runId}/cancel`)).status).toBe(409);
+    expect(await openStore().jobs.requestCancel(runId, USER)).toBe("requested");
     const detail = await seam.finished(USER, runId);
 
     expect(detail.status).toBe("cancelled");

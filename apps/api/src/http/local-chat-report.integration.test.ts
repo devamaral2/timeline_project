@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { openAgentsDatabase, type AgentsStore } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 
 /**
@@ -184,6 +185,25 @@ describe("o relato é idempotente e não duplica turnos", () => {
     const result = await report(user, sessionId, { turns: [second] });
 
     expect((result.json as ReportResult).turns).toEqual([{ id: second.id, status: "running" }]);
+    const request = await requestOf(user, taskId);
+    expect(request.turns?.map((item) => [item.id, item.status])).toEqual([[first.id, "interrupted"], [second.id, "running"]]);
+  });
+
+  test("dois relatos do mesmo turno novo ao mesmo tempo: o que perdeu a corrida nao interrompe o turno que o outro abriu", async () => {
+    const user = newUser();
+    const { sessionId, taskId, first } = await openChat(user);
+    const second = turn({ message: "Faça aquilo" });
+    const chats = new AgentsStoreLocalChats(agents, { find: async () => ({}) as never });
+    await chats.report({ userId: user, sessionId, report: { turns: [second] } as never });
+    // O segundo relato leu a execucao antes de o primeiro grava-la: para ele, o turno ainda e novo.
+    const find = agents.runs.findByExternalKey.bind(agents.runs);
+    agents.runs.findByExternalKey = async (userId, kind, key) => (key === second.id ? undefined : find(userId, kind, key));
+    try {
+      await chats.report({ userId: user, sessionId, report: { turns: [second] } as never });
+    } finally {
+      agents.runs.findByExternalKey = find;
+    }
+
     const request = await requestOf(user, taskId);
     expect(request.turns?.map((item) => [item.id, item.status])).toEqual([[first.id, "interrupted"], [second.id, "running"]]);
   });

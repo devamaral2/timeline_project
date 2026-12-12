@@ -295,7 +295,9 @@ describe("cancelar", () => {
     await seam.startWorker({ resolved });
     await until(async () => (await call<RunDto>(user, "GET", `/api/agent-runs/${run.id}`)).json.status === "running", 15_000, "a execucao rodar");
 
-    await call(user, "POST", `/api/agent-runs/${run.id}/cancel`);
+    // A API recusa cancelar a geracao (409: apague o artefato); o que o worker cumpre e o pedido de cancelamento do job.
+    expect((await call(user, "POST", `/api/agent-runs/${run.id}/cancel`)).status).toBe(409);
+    expect(await agents.jobs.requestCancel(run.id, user)).toBe("requested");
     const detail: DetailDto = await seam.finished(user, run.id);
 
     expect(detail.status).toBe("cancelled");

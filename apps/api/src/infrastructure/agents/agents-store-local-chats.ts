@@ -87,14 +87,12 @@ export class AgentsStoreLocalChats implements LocalChats {
     return this.advance(context, existing, turn);
   }
 
-  /** Um turno novo: o que ainda estava aberto nao termina mais (o desktop so abre um turno por vez), fecha interrompido. */
+  /**
+   * Um turno novo: a execucao e gravada primeiro (e idempotente pelo id do turno) e so quem a criou fecha o que ainda estava
+   * aberto, interrompido (o desktop so abre um turno por vez). Assim o relato que perdeu a corrida para outro do mesmo
+   * turno nao interrompe o turno que o outro acabou de abrir.
+   */
   private async open(context: Report, turn: LocalChatTurnReport): Promise<LocalChatTurnStatus> {
-    for (const run of await this.openRuns(context)) {
-      await this.store.settleRun(run.id, { status: "failed", phase: "interrupted", error: INTERRUPTED_ERROR }, { userId: context.userId });
-    }
-    // A escolha de situacao de uma conversa que terminou nao vale para o turno novo: o fim seguinte segue as flags.
-    await this.store.conversations.update(context.conversationId, { meta: { situation: null } }, context.userId);
-
     const state = localTurnStateOf(turn.status);
     const final = isFinalTurn(turn.status);
     const { run, created } = await this.store.recordRun({
@@ -114,7 +112,14 @@ export class AgentsStoreLocalChats implements LocalChats {
     });
     context.written.add(run.id);
     // Dois relatos do mesmo turno novo ao mesmo tempo: o que perdeu a corrida e relato de turno que ja existe.
-    return created ? turn.status : this.advance(context, run, turn);
+    if (!created) return this.advance(context, run, turn);
+    for (const other of await this.openRuns(context)) {
+      if (other.id === run.id) continue;
+      await this.store.settleRun(other.id, { status: "failed", phase: "interrupted", error: INTERRUPTED_ERROR }, { userId: context.userId });
+    }
+    // A escolha de situacao de uma conversa que terminou nao vale para o turno novo: o fim seguinte segue as flags.
+    await this.store.conversations.update(context.conversationId, { meta: { situation: null } }, context.userId);
+    return turn.status;
   }
 
   private async advance(context: Report, run: AgentRun, turn: LocalChatTurnReport): Promise<LocalChatTurnStatus> {
