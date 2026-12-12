@@ -20,7 +20,7 @@ const previousJev = process.env.JEV_API_KEY;
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
-  seam = await startApiWorkerSeam({ leaseMs: 6000, requestCreation: "agents", apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
+  seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
   // A API de teste zera as chaves ao subir; a do JEV volta aqui, para o worker (mesmo processo) a ler a cada turno.
   process.env.JEV_API_KEY = "e2e-mocked-key";
 }, 120_000);

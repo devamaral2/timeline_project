@@ -2,16 +2,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { ChatCreationKit, GATEWAY_KEY, asUser } from "../../api-core/requests/testing/chat-creation-kit";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { startRequestOperation, startRequestRoute } from "./start-request.route";
-import { startRequestAgentsRoute } from "./start-request.on-agents";
+import { startRequestRoute } from "./start-request.route";
 
-/** `POST /api/requests` sobre o agents.db: as mesmas regras de entrada da rota antiga, o turno no lugar do pedido antigo. */
+/** `POST /api/requests` sobre o agents.db: as mesmas regras de entrada de antes da #352, o turno no lugar do pedido antigo. */
 let kit: ChatCreationKit;
 const body = { userId: "owner-1", text: "o que tenho amanhã?", context: { screen: "agenda" } };
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startRequestAgentsRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -28,11 +27,9 @@ afterEach(() => {
   kit.close();
 });
 
-test("a operacao e a da rota antiga: o documento da API nao muda", () => {
-  const agents = startRequestAgentsRoute(kit.starts);
-  const { method, path, status, authentication } = agents;
-  expect({ method, path, status, authentication }).toEqual(startRequestOperation);
-  expect(startRequestRoute({} as never).path).toBe(agents.path);
+test("a operacao e a de sempre: o documento da API nao muda", () => {
+  const { method, path, status, authentication } = startRequestRoute(kit.starts);
+  expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests", status: 202, authentication: "gateway-session" });
 });
 
 test("responde 202 com o id da conversa, sem modelo nao confere chave de provedor, e o turno espera o worker", async () => {

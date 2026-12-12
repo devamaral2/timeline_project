@@ -28,7 +28,7 @@ const DONE = ["completed", "failed", "cancelled", "interrupted"];
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
-  seam = await startApiWorkerSeam({ requestCreation: "agents" });
+  seam = await startApiWorkerSeam();
   agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
   appDatabase = openUpToDateAppDatabase(seam.appDb.path);
   tasks = new SqliteTaskRepository(appDatabase);

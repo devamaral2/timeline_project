@@ -1,10 +1,5 @@
-import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
-import { startHermesRequestBody } from "../../api-core/requests/request-input.schemas";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
 import { NotFoundError } from "../../common/http-errors";
-import { getServerEnv } from "../../config/env";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
-import { z } from "zod";
 
 export const startHermesRequestOperation = {
   method: "POST",
@@ -14,18 +9,15 @@ export const startHermesRequestOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `POST /api/requests/hermes`: manda uma mensagem ao Hermes (ADR 004).
- * Desligada por padrao (`AI_AUTOMATION`): o 404 vem antes de ler o corpo, e e
- * assim que o cliente descobre que a rota nao existe aqui.
+ * `POST /api/requests/hermes` depois da migracao para o runtime dos agentes (#352): o Hermes nao existe mais, e a rota
+ * responde 404 antes de ler o corpo, como respondia com `AI_AUTOMATION` desligado. E assim que os clientes ja descobrem que
+ * ele nao existe aqui (o `HermesOffError` do web, o Android e o desktop). A S27 apaga a rota e o documento dela.
  */
-export function startHermesRequestRoute(requests: Pick<RequestOperations, "startHermes">): ApiRoute {
+export function startHermesRequestRoute(): ApiRoute {
   return {
     ...startHermesRequestOperation,
-    handler: async ({ body, actor }) => {
-      if (getServerEnv().AI_AUTOMATION !== "on") throw new NotFoundError();
-      const parsed = startHermesRequestBody.safeParse(body);
-      if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
-      return requests.startHermes(parsed.data, actor);
+    handler: async () => {
+      throw new NotFoundError();
     },
   };
 }

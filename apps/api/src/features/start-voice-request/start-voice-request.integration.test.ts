@@ -2,15 +2,14 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { GATEWAY_KEY, StandaloneCreationKit, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { startVoiceRequestAgentsRoute } from "./start-voice-request.on-agents";
-import { startVoiceRequestOperation, startVoiceRequestRoute } from "./start-voice-request.route";
+import { startVoiceRequestRoute } from "./start-voice-request.route";
 
-/** `POST /api/requests/voice` sobre o agents.db: o mesmo corpo e a mesma resposta da rota antiga, a execucao `voice` no lugar do pedido antigo. */
+/** `POST /api/requests/voice` sobre o agents.db: o mesmo corpo e a mesma resposta de antes da #352, a execucao `voice` no lugar do pedido antigo. */
 let kit: StandaloneCreationKit;
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startVoiceRequestAgentsRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startVoiceRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -24,10 +23,9 @@ beforeEach(() => {
 });
 afterEach(() => kit.close());
 
-test("a operacao e a da rota antiga: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startVoiceRequestAgentsRoute(kit.starts);
-  expect({ method, path, status, authentication }).toEqual(startVoiceRequestOperation);
-  expect(startVoiceRequestRoute({} as never).path).toBe(path);
+test("a operacao e a de sempre: o documento da API nao muda", () => {
+  const { method, path, status, authentication } = startVoiceRequestRoute(kit.starts);
+  expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests/voice", status: 202, authentication: "gateway-session" });
 });
 
 test("responde 202 com o requestId da execucao voice, que espera o worker", async () => {

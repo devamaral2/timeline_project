@@ -166,13 +166,12 @@ describe("arquivos do agente (skills e agentes)", () => {
     expect(restored.status).toBe(201);
     expect(restored.json).toEqual({ files: [expect.objectContaining({ path: SKILL, description: "old" })] });
 
-    // Com a automacao desligada, a edicao por IA responde 404 sem abrir pedido.
+    // Sem o agents.db a edicao por IA responde 503 (a criacao e so dele desde a S22b), sem abrir pedido.
     const edit = await call("POST", "/api/ai/config/edit-request", {
       headers: owner,
       body: { path: SKILL, request: "mais curto", clientMessageId: "compatibility-edit-1" },
     });
-    expect(edit.status).toBe(404);
-    expect(edit.json).toEqual({ error: "Not Found" });
+    expect(edit.status).toBe(503);
 
     // So o dono configurado passa (ADR 0004).
     const stranger = await call("GET", "/api/ai/config", { headers: session(newUser()) });
@@ -181,6 +180,21 @@ describe("arquivos do agente (skills e agentes)", () => {
 
     const missing = await call("GET", "/api/ai/config/file?path=hermes/skills/nada/SKILL.md", { headers: owner });
     expect(missing.status).toBe(404);
+  });
+});
+
+describe("criacao dos pedidos sem o agents.db", () => {
+  test("todas as rotas de criacao respondem 503: nao ha mais caminho antigo (S22b)", async () => {
+    const user = newUser();
+    const headers = session(user);
+    for (const [path, body] of [
+      ["/api/requests", { userId: user, text: "oi" }],
+      ["/api/requests/edit", { userId: user, text: "mude", entityType: "task", entityId: "01H0TASK" }],
+      ["/api/requests/voice", { transcript: "comecei a estudar", clientMessageId: "v1" }],
+    ] as const) {
+      const response = await call("POST", path, { headers, body });
+      expect(response.status, path).toBe(503);
+    }
   });
 });
 

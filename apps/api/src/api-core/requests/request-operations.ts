@@ -1,14 +1,10 @@
-import type {
-  ModelSelection, RequestDto, RequestTurnDto, StartModelRequestInput, StartEditRequestInput, StartHermesRequestInput,
-  StartRequestInput, StartVoiceRequestInput,
-} from "@repo/contracts";
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "../../common/http-errors";
+import type { RequestDto, RequestTurnDto } from "@repo/contracts";
+import { ConflictError, NotFoundError } from "../../common/http-errors";
 import type { FoodGenerationPayload } from "@repo/domain";
 import { isChatKind, isInProgressAgentStatus, isOpenAgentStatus, isScheduledTaskKind} from "@repo/domain";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { jobErrorCode, WorkerAttemptsExhaustedError, type JobFailureHandler, type JobsService } from "../../infrastructure/jobs/jobs.service";
 import { FOOD_GENERATION_JOB } from "@repo/domain/persistence";
-import { assertConfigOwner } from "../agent/config/agent-config-access";
 import type { GenerateFoodUseCase } from "../artifacts/generate-food.usecase";
 import type { ModelTurnWorker } from "./model-turn-worker";
 import type { HermesTurnWorker } from "./hermes-turn-worker";
@@ -23,7 +19,7 @@ import type { RequestFinalizer } from "./request-finalizer";
 import type { RequestQueryWorker } from "./request-query-worker";
 import type { StepPayload } from "./request-step-common";
 import {
-  ENTITY_AGENT, ENTITY_EDIT_AGENTS, isAgent, parseFallbackCommand, REQUEST_JOBS, STEP_AGENTS, TARGET_EDIT_AGENTS,
+  ENTITY_AGENT, ENTITY_EDIT_AGENTS, isAgent, REQUEST_JOBS, STEP_AGENTS, TARGET_EDIT_AGENTS,
 } from "./request-steps";
 import { askedAt, type RequestRecord, type RequestStore, type RequestTurn } from "./request-store";
 import type { RequestTargetEditWorker } from "./request-target-edit-worker";
@@ -51,17 +47,11 @@ export interface RequestWorkers {
   food: GenerateFoodUseCase;
 }
 
-/** Registra os handlers da fila dos pedidos e expoe o que o transporte precisa: iniciar, acompanhar e cancelar. */
 /**
- * A escolha que um pedido por passos guarda. O Claude Code da assinatura so conversa (ADR 0037): os passos rodam no
- * modelo do servidor, e o pedido nao guarda essa escolha. Sem ela, o despacho nao entrega um pedido de configuracao ao
- * Claude Code (`request.model ?? padrao`), o artefato sai assinado pelo modelo que escreveu e a resposta nao diz que foi
- * o Claude Code.
+ * Registra os handlers da fila antiga dos pedidos e expoe o que o transporte precisa para os pedidos que ela guarda: ler e
+ * cancelar. Desde o corte da S22b (#352) nenhuma rota cria pedido aqui (a criacao e do `agents.db`): os handlers seguem so
+ * para terminar o que ficou em andamento no app.db na hora da troca. A S28 apaga a fila e esta classe.
  */
-function stepsModel(selection: ModelSelection | undefined): ModelSelection | undefined {
-  return selection?.provider === "claude_code" ? undefined : selection;
-}
-
 export class RequestOperations {
   private started = false;
 
@@ -155,90 +145,6 @@ export class RequestOperations {
     };
   }
 
-  /**
-   * `POST /api/requests`: a mensagem do chat. Sem `sessionId` nasce a conversa (uma tarefa `chat`) e o primeiro turno;
-   * com o id de uma conversa, acrescenta um turno a ela: a resposta e o id da conversa, o mesmo em toda mensagem, e o
-   * turno e o `clientMessageId`. O JEV de entrada decide o destino do turno (consulta, escrita, modo modelo ou Hermes).
-   * Quem confere se o provedor e o modelo escolhidos valem neste ambiente e a rota, antes daqui.
-   */
-  async start(input: StartRequestInput, actor: AuthenticatedUser): Promise<string> {
-    this.assertSelf(input.userId, actor);
-    await this.assertSession(input.sessionId, actor);
-    // `fallback: <pedido>`: o pedido guarda so o pedido e o despacho pula o JEV, direto ao Hermes.
-    const forced = parseFallbackCommand(input.text);
-    const model = stepsModel(input.model);
-    const { requestId } = await this.store.start({
-      kind: "chat", userId: input.userId, route: "steps", text: forced ?? input.text, context: input.context,
-      sessionId: input.sessionId, clientMessageId: input.clientMessageId, job: REQUEST_JOBS.dispatch,
-      ...(forced ? { forceFallback: true } : {}),
-      // A escolha do usuario fica no pedido: os agentes dos passos rodam com ela.
-      ...(model ? { model } : {}),
-      ...(input.projectId ? { projectId: input.projectId } : {}),
-    });
-    return requestId;
-  }
-
-  /**
-   * `POST /api/requests/edit`, a edicao pela tela de detalhe (ADR 006): o pedido nasce ja com o alvo; o worker
-   * escolhe o agente. Skills e agentes do Hermes mudam o comportamento de todos os pedidos, entao so o dono
-   * (ADR 0004) edita.
-   */
-  async startEdit(input: StartEditRequestInput, actor: AuthenticatedUser): Promise<string> {
-    this.assertSelf(input.userId, actor);
-    if (input.entityType === "skill_artifact" || input.entityType === "agent_artifact") assertConfigOwner(actor);
-    const model = stepsModel(input.model);
-    const { requestId } = await this.store.start({
-      userId: input.userId, route: "steps", text: input.text,
-      context: { screen: "detail", entityId: input.entityId },
-      target: { entityType: input.entityType, entityId: input.entityId },
-      job: REQUEST_JOBS.editTarget,
-      ...(model ? { model } : {}),
-    });
-    return requestId;
-  }
-
-  /**
-   * `POST /api/requests/hermes`: a mensagem vai para o Hermes (ADR 004). O Hermes e do dono: so ele fala com o proprio.
-   * A conversa com o Hermes e uma tarefa `chat` como a do assistente: o primeiro turno fixa a rota, os seguintes vao ao
-   * Hermes na mesma sessao (o id da conversa), e a resposta e o id da conversa.
-   */
-  async startHermes(input: StartHermesRequestInput, actor: AuthenticatedUser): Promise<RequestDto> {
-    if (input.userId !== actor.userId) throw new ForbiddenError();
-    await this.assertSession(input.sessionId, actor);
-    const { requestId } = await this.store.start({
-      kind: "chat", userId: input.userId, route: "hermes", text: input.text, sessionId: input.sessionId,
-      clientMessageId: input.clientMessageId, job: REQUEST_JOBS.hermes,
-      ...(input.projectId ? { projectId: input.projectId } : {}),
-    });
-    return this.view(requestId, actor);
-  }
-
-  /**
-   * `POST /api/requests/model`: a mensagem vai para o modelo escolhido (ADR 0019); a conversa e uma tarefa `chat` e o
-   * provedor, o modelo e o esforco do primeiro turno valem para todos. Com as ferramentas da agenda
-   * ligadas, o modelo age como o dono do MCP, entao so esse dono (`owner`) fala com ele; sem elas, cada um fala com o
-   * proprio. Quem confere se o provedor e o modelo valem neste ambiente e a rota, antes daqui.
-   */
-  async startModel(input: StartModelRequestInput, actor: AuthenticatedUser, owner?: string): Promise<RequestDto> {
-    if (input.userId !== actor.userId || (owner !== undefined && actor.userId !== owner)) throw new ForbiddenError();
-    await this.assertSession(input.sessionId, actor);
-    const { requestId } = await this.store.start({
-      kind: "chat", userId: input.userId, route: "model", text: input.text, sessionId: input.sessionId,
-      clientMessageId: input.clientMessageId, model: input.model, job: REQUEST_JOBS.model,
-      ...(input.projectId ? { projectId: input.projectId } : {}),
-    });
-    return this.view(requestId, actor);
-  }
-
-  /** `POST /api/requests/voice`: a fala vira um pedido, e o pedido gera a tarefa. */
-  async startVoice(input: StartVoiceRequestInput, actor: AuthenticatedUser): Promise<string> {
-    const { requestId } = await this.store.start({
-      userId: actor.userId, route: "voice", text: input.transcript,
-      clientMessageId: input.clientMessageId, job: REQUEST_JOBS.voice,
-    });
-    return requestId;
-  }
-
   async view(id: string, actor: AuthenticatedUser): Promise<RequestDto> {
     return this.toDto(await this.owned(id, actor), true);
   }
@@ -306,18 +212,6 @@ export class RequestOperations {
     const request = await this.store.find(id);
     if (!request || request.userId !== actor.userId) throw new NotFoundError("Request not found");
     return request;
-  }
-
-  private assertSelf(userId: string, actor: AuthenticatedUser): void {
-    if (userId !== actor.userId) throw new ForbiddenError("Sem permissão para acessar os dados deste usuário");
-  }
-
-  /** A sessao e o primeiro pedido dela: precisa ser do usuario e nao ser, ela mesma, uma continuacao. */
-  private async assertSession(sessionId: string | undefined, actor: AuthenticatedUser): Promise<void> {
-    if (!sessionId) return;
-    const first = await this.store.find(sessionId);
-    if (!first || first.userId !== actor.userId) throw new NotFoundError("Session not found");
-    if (first.sessionId) throw new BadRequestError("sessionId must be the first request of the session");
   }
 }
 

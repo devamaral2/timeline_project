@@ -4,17 +4,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { requestAgentFileEditAgentsRoute } from "./request-agent-file-edit.on-agents";
-import { requestAgentFileEditOperation } from "./request-agent-file-edit.route";
+import { requestAgentFileEditRoute } from "./request-agent-file-edit.route";
 
-/** `POST /api/ai/config/edit-request` sobre o agents.db: o dono, o corpo e a resposta (o pedido inteiro) da rota antiga; a execucao agent-file-edit no lugar do Hermes. */
+/** `POST /api/ai/config/edit-request` sobre o agents.db: o dono, o corpo e a resposta (o pedido inteiro) de antes da #352; a execucao agent-file-edit no lugar do Hermes. */
 let kit: StandaloneCreationKit;
 const OWNER = "owner-1";
 const BODY = { path: KNOWN_FILE, request: "seja mais curto", clientMessageId: "edit-1" };
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [requestAgentFileEditAgentsRoute(kitFiles(), kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [requestAgentFileEditRoute(kitFiles(), kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -38,9 +37,9 @@ afterEach(() => {
   kit.close();
 });
 
-test("a operacao e a da rota antiga: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = requestAgentFileEditAgentsRoute(kitFiles(), kit.starts);
-  expect({ method, path, status, authentication }).toEqual(requestAgentFileEditOperation);
+test("a operacao e a de sempre: o documento da API nao muda", () => {
+  const { method, path, status, authentication } = requestAgentFileEditRoute(kitFiles(), kit.starts);
+  expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/ai/config/edit-request", status: 202, authentication: "gateway-session" });
 });
 
 test("o dono abre o pedido: 202 com o pedido inteiro (RequestDto), e a execucao agent-file-edit espera o worker, mesmo com a AI_AUTOMATION desligada", async () => {

@@ -124,14 +124,8 @@ import { startEditRequestRoute } from "../features/start-edit-request/start-edit
 import { startHermesRequestRoute } from "../features/start-hermes-request/start-hermes-request.route";
 import { startModelRequestRoute } from "../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../features/start-request/start-request.route";
-import { startRequestAgentsRoute } from "../features/start-request/start-request.on-agents";
-import { startModelRequestAgentsRoute } from "../features/start-model-request/start-model-request.on-agents";
-import { startHermesRequestGoneRoute } from "../features/start-hermes-request/start-hermes-request.gone";
 import { StartChatRequests } from "../api-core/requests/start-chat-requests";
 import { startVoiceRequestRoute } from "../features/start-voice-request/start-voice-request.route";
-import { startVoiceRequestAgentsRoute } from "../features/start-voice-request/start-voice-request.on-agents";
-import { startEditRequestAgentsRoute } from "../features/start-edit-request/start-edit-request.on-agents";
-import { requestAgentFileEditAgentsRoute } from "../features/request-agent-file-edit/request-agent-file-edit.on-agents";
 import { StartStandaloneRequests } from "../api-core/requests/start-standalone-requests";
 import { noStandaloneRunClient, type StandaloneRunClient } from "../api-core/agent-runs/standalone-run-client";
 import { updateArtifactRoute } from "../features/update-artifact/update-artifact.route";
@@ -226,14 +220,6 @@ export interface CreateApiRuntimeOptions {
   agentsDatabasePath?: string;
   /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
   agentRunUpdates?: AgentRunUpdatesOptions;
-  /**
-   * Onde os pedidos de chat nascem (S20/S22b da #352): `legacy` (padrao) cria as tarefas do armazenamento antigo e o worker
-   * da API as roda; `agents` cria os turnos `chat-turn` do `agents.db` (`POST /api/requests`, `/model`; o Hermes responde
-   * 404) e o worker os roda. A S22b vira o padrao para `agents` e apaga o caminho antigo; a chave exige `agentsDatabasePath`.
-   * Na S21 a mesma chave leva tambem a edicao (`POST /api/requests/edit`), a fala (`/voice`) e o pedido de edicao de um
-   * arquivo de skill ou agente (`POST /api/ai/config/edit-request`) para as execucoes avulsas do `agents.db`.
-   */
-  requestCreation?: "legacy" | "agents";
   /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
   authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
@@ -415,7 +401,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const requestTargets = new RequestTargets(requestSource);
     const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
     const dualReadRequests = new DualReadRequests(requestSource, requestAppData, new RequestOperationsLegacy(requestOperations), agentRuntime, requestTargets);
-    // A criacao das execucoes avulsas dos pedidos (S21): so entra na tabela de rotas com `requestCreation: "agents"` (S22b).
+    // A criacao das execucoes avulsas dos pedidos (S21): edicao, fala e edicao de arquivo de skill ou agente, no `agents.db`.
     const standaloneRuns: StandaloneRunClient = agents ? new AgentsStoreRuntimeClient(agents) : noStandaloneRunClient;
     const standaloneRequests = new StartStandaloneRequests(
       standaloneRuns,
@@ -423,9 +409,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       agentFiles,
       (userId, id) => dualReadRequests.view(id, { userId }),
     );
-    // A criacao do chat sobre o `agents.db` (S20): so entra na tabela de rotas com `requestCreation: "agents"` (S22b).
+    // A criacao do chat (S20, cutover da S22b): todo turno nasce no `agents.db`, sem ele as rotas respondem 503.
     const chatRequests = new StartChatRequests(agentRuntime, requestTargets, projectQuery, (userId, id) => dualReadRequests.view(id, { userId }));
-    const agentsCreation = options.requestCreation === "agents";
     const dualSetConversationProject = new DualReadSetConversationProject(setConversationProject, requestTargets, conversationRuntime, projectQuery);
     const dualSetConversationSkipReview = new DualReadSetConversationSkipReview(setConversationSkipReview, requestTargets, conversationRuntime, dualReadRequests);
 
@@ -476,11 +461,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(dualReadRequests),
-      agentsCreation ? startRequestAgentsRoute(chatRequests) : startRequestRoute(requestOperations),
-      agentsCreation ? startEditRequestAgentsRoute(standaloneRequests) : startEditRequestRoute(requestOperations),
-      agentsCreation ? startHermesRequestGoneRoute() : startHermesRequestRoute(requestOperations),
-      agentsCreation ? startModelRequestAgentsRoute(chatRequests) : startModelRequestRoute(requestOperations),
-      agentsCreation ? startVoiceRequestAgentsRoute(standaloneRequests) : startVoiceRequestRoute(requestOperations),
+      startRequestRoute(chatRequests),
+      startEditRequestRoute(standaloneRequests),
+      startHermesRequestRoute(),
+      startModelRequestRoute(chatRequests),
+      startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       listScheduledTasksRoute(listScheduledTasks),
       createScheduledTaskRoute(createScheduledTask, () => hermesMayNotSchedule(database, getServerEnv().MCP_OWNER_USER_ID)),
@@ -498,7 +483,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),
       restoreAgentFileRoute(agentFiles),
-      agentsCreation ? requestAgentFileEditAgentsRoute(agentFiles, standaloneRequests) : requestAgentFileEditRoute(agentFiles, requestOperations),
+      requestAgentFileEditRoute(agentFiles, standaloneRequests),
       listAgentRunsRoute(listAgentRuns),
       createAgentRunRoute(createAgentRun),
       getAgentRunRoute(getAgentRun),

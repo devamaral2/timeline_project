@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { ChatCreationKit, GATEWAY_KEY, asUser } from "../../api-core/requests/testing/chat-creation-kit";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { startModelRequestAgentsRoute } from "./start-model-request.on-agents";
-import { startModelRequestOperation } from "./start-model-request.route";
+import { startModelRequestRoute } from "./start-model-request.route";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
 const probe = vi.hoisted(() => ({
@@ -19,7 +18,7 @@ const body = { userId: "owner-1", text: "oi", clientMessageId: "m1", model: haik
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startModelRequestAgentsRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startModelRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -37,9 +36,9 @@ afterEach(() => {
   kit.close();
 });
 
-test("a operacao e a da rota antiga: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startModelRequestAgentsRoute(kit.starts);
-  expect({ method, path, status, authentication }).toEqual(startModelRequestOperation);
+test("a operacao e a de sempre: o documento da API nao muda", () => {
+  const { method, path, status, authentication } = startModelRequestRoute(kit.starts);
+  expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests/model", status: 202, authentication: "gateway-session" });
 });
 
 test("e 404 sem nenhuma chave de provedor, antes mesmo de ler o corpo", async () => {

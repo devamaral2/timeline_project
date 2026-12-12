@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { openAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
@@ -6,14 +10,15 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
 /**
  * As operacoes dos pedidos no Fastify em coexistencia, com o comportamento que
  * os clientes ja conhecem: 202 para abrir, 200 para acompanhar e cancelar, 404
- * para o que nao existe neste ambiente e 400 para corpo invalido. O worker fica
- * parado (`AI_JOBS_POLL_MS` longo) para observar o pedido ainda na fila.
+ * para o que nao existe neste ambiente e 400 para corpo invalido. A criacao e do `agents.db` (S22b); nao ha worker de
+ * agentes aqui, entao o turno fica na fila para ser observado.
  */
 
 const GATEWAY_KEY = "requests-gateway-key-with-32-chars";
 const ORIGIN = "https://app.example.com";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
+let agentsDir: string;
 
 const session = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
@@ -51,6 +56,9 @@ async function call(
 
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
+  agentsDir = mkdtempSync(join(tmpdir(), "fastify-requests-"));
+  const agentsPath = join(agentsDir, "agents.sqlite");
+  openAgentsDatabase(agentsPath).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
@@ -60,12 +68,13 @@ beforeAll(async () => {
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
     OPENROUTER_API_KEY: "",
-  });
+  }, { agentsDatabasePath: agentsPath });
 }, 180_000);
 
 afterAll(async () => {
   await app?.close();
   await ctx?.stop();
+  rmSync(agentsDir, { recursive: true, force: true });
 });
 
 describe("pedidos pelo Fastify", () => {
@@ -87,7 +96,7 @@ describe("pedidos pelo Fastify", () => {
 
     const detail = await call("GET", `/api/requests/${requestId}`, { headers });
     expect(detail.status).toBe(200);
-    expect(detail.json).toMatchObject({ id: requestId, route: "steps", status: "preparing" });
+    expect(detail.json).toMatchObject({ id: requestId, route: "steps", status: "queued" });
 
     // Pedido de outra pessoa recebe o mesmo 404 de um id que nao existe.
     const other = await call("GET", `/api/requests/${requestId}`, { headers: session(newUser()) });

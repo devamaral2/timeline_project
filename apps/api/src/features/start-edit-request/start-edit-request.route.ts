@@ -1,7 +1,7 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { selectionProblem } from "../../api-core/requests/model-catalog";
 import { startEditRequestBody } from "../../api-core/requests/request-input.schemas";
-import type { RequestOperations } from "../../api-core/requests/request-operations";
+import type { StartStandaloneRequests } from "../../api-core/requests/start-standalone-requests";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { z } from "zod";
 
@@ -13,11 +13,11 @@ export const startEditRequestOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `POST /api/requests/edit`: o pedido de edicao da entidade aberta na tela de
- * detalhe (ADR 006). Com `model`, o provedor precisa estar ligado e o modelo na
- * lista dele.
+ * `POST /api/requests/edit`: o pedido de edicao da entidade aberta na tela de detalhe (ADR 006). Com `model`, o provedor
+ * precisa estar ligado e o modelo na lista dele. O pedido vira uma execucao `entity-edit` do `agents.db` (a `agent-file-edit`
+ * para a skill e o agente do dono); a resposta e o id da execucao.
  */
-export function startEditRequestRoute(requests: Pick<RequestOperations, "startEdit">): ApiRoute {
+export function startEditRequestRoute(requests: Pick<StartStandaloneRequests, "startEdit">): ApiRoute {
   return {
     ...startEditRequestOperation,
     handler: async ({ body, actor }) => {

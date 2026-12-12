@@ -2,16 +2,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, WORK, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { startEditRequestAgentsRoute } from "./start-edit-request.on-agents";
-import { startEditRequestOperation, startEditRequestRoute } from "./start-edit-request.route";
+import { startEditRequestRoute } from "./start-edit-request.route";
 
-/** `POST /api/requests/edit` sobre o agents.db: as mesmas regras de entrada da rota antiga, a execucao no lugar do pedido antigo. */
+/** `POST /api/requests/edit` sobre o agents.db: as mesmas regras de entrada de antes da #352, a execucao no lugar do pedido antigo. */
 let kit: StandaloneCreationKit;
 const body = { userId: "owner-1", text: "mude para 19h", entityType: "task", entityId: "t1" };
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startEditRequestAgentsRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startEditRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -29,10 +28,9 @@ afterEach(() => {
   kit.close();
 });
 
-test("a operacao e a da rota antiga: o documento da API nao muda", () => {
-  const { method, path, status, authentication } = startEditRequestAgentsRoute(kit.starts);
-  expect({ method, path, status, authentication }).toEqual(startEditRequestOperation);
-  expect(startEditRequestRoute({} as never).path).toBe(path);
+test("a operacao e a de sempre: o documento da API nao muda", () => {
+  const { method, path, status, authentication } = startEditRequestRoute(kit.starts);
+  expect({ method, path, status, authentication }).toEqual({ method: "POST", path: "/api/requests/edit", status: 202, authentication: "gateway-session" });
 });
 
 test.each(["task", "artifact", "food_artifact", "sleep_artifact", "training_artifact"])(

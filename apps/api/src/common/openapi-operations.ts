@@ -230,7 +230,6 @@ const invalid = "Entrada inválida; `error` diz o campo.";
 const stale = "`expectedRevision` não é mais a revisão atual: alguém editou antes.";
 const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda está em andamento.";
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
-const hermesOff = "O Hermes está desligado neste servidor (`AI_AUTOMATION`).";
 const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
 const agentRuntimeOff = "A API não abriu o `agents.db` (`AGENTS_DATABASE_PATH`); o runtime dos agentes não está disponível.";
 const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
@@ -588,27 +587,26 @@ export const documentedOperations: Record<string, OperationDoc> = {
 
   "POST /api/requests": {
     tag: "Pedidos ao agente",
-    summary: "Abre um pedido em texto",
-    description: "O agente desdobra o pedido em passos que criam ou alteram tarefas e artefatos. A resposta chega antes de o trabalho terminar: acompanhe em `GET /api/requests/{requestId}`.",
+    summary: "Manda uma mensagem ao chat",
+    description: "A mensagem vira um turno de conversa no `agents.db`, que o worker roda: o roteamento escolhe consulta, escrita, configuração ou o agente geral, que cria ou altera tarefas e artefatos. Sem `sessionId` nasce a conversa; com o id de uma conversa, acrescenta um turno a ela. A resposta (`requestId` é o id da conversa, o mesmo em toda mensagem) chega antes de o trabalho terminar: acompanhe em `GET /api/requests/{requestId}`. Reenviar o mesmo `clientMessageId` devolve o turno já aceito.",
     body: "StartRequestInput",
-    success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
-    errors: { 400: invalid, 404: "`sessionId` não é um pedido deste usuário." },
+    success: { status: 202, description: "O turno foi aceito.", schema: "StartedRequest" },
+    errors: { 400: invalid, 404: "`sessionId` não é uma conversa deste usuário, ou o `projectId` não é de um projeto dele.", 503: agentRuntimeOff },
   },
   "POST /api/requests/edit": {
     tag: "Pedidos ao agente",
     summary: "Pede a edição da entidade aberta",
-    description: "O pedido vale só para a entidade informada (ADR 0006). O servidor confere o `entityType` contra a entidade real.",
+    description: "O pedido vale só para a entidade informada (ADR 0006): o worker o roda como uma execução `entity-edit` do `agents.db` (a de `agent-file-edit` para uma skill ou um agente, só do dono) e `requestId` é o id da execução. O servidor confere o `entityType` contra a entidade real.",
     body: "StartEditRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
-    errors: { 400: invalid },
+    errors: { 400: invalid, 503: agentRuntimeOff },
   },
   "POST /api/requests/hermes": {
     tag: "Pedidos ao agente",
     summary: "Manda uma mensagem ao Hermes",
-    description: "Reenviar o mesmo `clientMessageId` devolve o pedido já aceito, sem uma segunda mensagem. `sessionId` continua a conversa de um pedido anterior.",
-    body: "StartHermesRequestInput",
-    success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: invalid, 404: `${hermesOff} Ou \`sessionId\` não é um pedido deste usuário.` },
+    description: "O Hermes não existe mais (#352): a rota fica só para os clientes antigos descobrirem isso, e responde 404 sempre, antes de ler o corpo. Use `POST /api/requests`.",
+    success: { status: 202, description: "Nunca: o Hermes não existe mais.", schema: "Request" },
+    errors: { 404: "O Hermes não existe neste servidor." },
   },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
@@ -627,18 +625,18 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/requests/model": {
     tag: "Pedidos ao agente",
     summary: "Manda uma mensagem ao modelo escolhido",
-    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda pelo MCP (ADR 0019). Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, só o dono do MCP (`MCP_OWNER_USER_ID`) usa o modo; os demais recebem 403. O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o mesmo `MCP_OWNER_USER_ID` o usa, sempre, e sem essa variável ele não liga.",
+    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda como ferramentas do worker (ADR 0019); a mensagem é um turno de conversa do `agents.db`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, só o dono do MCP (`MCP_OWNER_USER_ID`) usa o modo; os demais recebem 403 (a resposta de acesso negado de toda a API). O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o mesmo `MCP_OWNER_USER_ID` o usa, sempre, e sem essa variável ele não liga.",
     body: "StartModelRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: `${invalid} Ou o provedor não está ligado, ou o modelo não está na lista dele.`, 404: `${modelOff} Ou \`sessionId\` não é um pedido deste usuário.` },
+    errors: { 400: `${invalid} Ou o provedor não está ligado, ou o modelo não está na lista dele.`, 404: `${modelOff} Ou \`sessionId\` não é uma conversa deste usuário.`, 503: agentRuntimeOff },
   },
   "POST /api/requests/voice": {
     tag: "Pedidos ao agente",
     summary: "Transforma uma fala em tarefa",
-    description: "A tarefa criada aparece em `entities` de `GET /api/requests/{requestId}`.",
+    description: "A fala vira uma execução `voice` do `agents.db`, e a execução gera a tarefa; `requestId` é o id dela. A tarefa criada aparece em `entities` de `GET /api/requests/{requestId}`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito.",
     body: "StartVoiceRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "StartedRequest" },
-    errors: { 400: invalid },
+    errors: { 400: invalid, 503: agentRuntimeOff },
   },
   "GET /api/requests": {
     tag: "Pedidos ao agente",
@@ -781,10 +779,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/ai/config/edit-request": {
     tag: "Configuração do agente",
     summary: "Pede ao agente uma edição num arquivo",
-    description: `O agente avalia o impacto antes de editar: se a mudança comprometer o fluxo dos pedidos, não edita e explica o risco. É uma execução \`agent-file-edit\`; acompanhe em \`GET /api/requests/{requestId}\`. ${ownerOnly}`,
+    description: `O agente avalia o impacto antes de editar: se a mudança comprometer o fluxo dos pedidos, não edita e explica o risco. É uma execução \`agent-file-edit\` do \`agents.db\`, que o worker faz na pasta \`AGENT_FILES_DIR\` (montada nele, senão a execução falha); acompanhe em \`GET /api/requests/{requestId}\`. ${ownerOnly}`,
     body: "AgentFileEditRequest",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
-    errors: { 400: invalid, 404: "O arquivo não existe na pasta de skills e agentes, ou a edição não está disponível neste servidor." },
+    errors: { 400: invalid, 404: "O arquivo não existe na pasta de skills e agentes.", 503: agentRuntimeOff },
   },
 
   "GET /api/agent-runs": {

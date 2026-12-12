@@ -27,7 +27,7 @@ const DONE = ["completed", "failed", "cancelled", "interrupted"];
 beforeAll(async () => {
   stopMock = startHttpModelMock();
   // Lease folgado: a API e o worker dividem a thread do teste.
-  seam = await startApiWorkerSeam({ leaseMs: 6000, requestCreation: "agents" });
+  seam = await startApiWorkerSeam({ leaseMs: 6000 });
   agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
   appDatabase = openUpToDateAppDatabase(seam.appDb.path);
   artifacts = new SqliteArtifactRepository(appDatabase);
