@@ -30,7 +30,6 @@ const QByteArray kConversation = R"json({
 TaskItem task(const QString &id, const QString &kind, const QString &glyph, int hue) {
     TaskItem item;
     item.id = id;
-    item.actor = kind == "chat" ? "agent" : "human";
     item.kind = kind;
     item.status = kind == "chat" ? "completed" : "todo";
     item.situation = kind == "chat" ? "to_review" : "";

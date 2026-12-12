@@ -51,7 +51,7 @@ using ApiCallback = std::function<void(const ApiReply<T> &)>;
 // offscreen tests and `--demo` run on FakeApiClient. Every method is
 // asynchronous: it returns at once and calls `done` later, on the GUI thread,
 // exactly once. New tickets append their methods under their own heading, in
-// the same style (`void tasksTracked(..., ApiCallback<QList<TaskItem>> done)`),
+// the same style (`void listRequests(..., ApiCallback<QList<RequestDto>> done)`),
 // and implement them in both HttpApiClient and FakeApiClient.
 class ApiClient : public QObject {
     Q_OBJECT
@@ -105,11 +105,6 @@ public:
     virtual void modelOptions(ApiCallback<ModelOptions> done) = 0;
     // GET /api/artifacts?limit=20: what "@ Anexar" lists.
     virtual void listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done) = 0;
-    // ---- Tasks (ticket 261) ----
-
-    // GET /api/tasks/tracked?actor=<actor> (empty: both): every tracked task
-    // card, in the server's order. There is no limit and no cursor.
-    virtual void tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) = 0;
 
     // ---- Agenda and artifacts (ticket 262) ----
 
