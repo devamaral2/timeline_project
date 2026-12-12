@@ -20,6 +20,7 @@ import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./f
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
+import { createReportedRunsFeature } from "./reported-runs/reported-runs";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 
@@ -31,6 +32,8 @@ export interface AgentsContextOptions {
   logger: LogSink;
   pollMs?: number;
   concurrency?: number;
+  /** De quanto em quanto tempo a varredura das execucoes relatadas de fora roda (padrao: um minuto). */
+  reportedRunsSweepMs?: number;
   /** O modelo do agente geral. Ausente, o worker sobe e recusa as execucoes dele. */
   agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
   /** Handlers de outros fluxos de IA, que entram ao lado dos do contexto. */
@@ -80,6 +83,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         pollMs: options.pollMs,
         concurrency: options.concurrency,
       }),
+      createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
     ],
   };
 }

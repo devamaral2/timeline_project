@@ -71,6 +71,8 @@ import { listRecurrencesRoute } from "../features/list-recurrences/list-recurren
 import { ListRecurrencesUseCase } from "../features/list-recurrences/list-recurrences.usecase";
 import { noConversationRuntimeClient } from "../api-core/agent-runs/conversation-runtime-client";
 import { DomainRequestAppData } from "../api-core/requests/app-request-data";
+import { AgentsStoreDeployRunReports } from "../api-core/deploy-reports/agents-store-deploy-run-reports";
+import { unavailableDeployRunReports } from "../api-core/deploy-reports/unavailable-deploy-run-reports";
 import { AgentsStoreRequestSource } from "../api-core/requests/compat";
 import { DualReadRequests } from "../api-core/requests/dual-read-requests";
 import { RequestOperationsLegacy } from "../api-core/requests/legacy-requests";
@@ -92,9 +94,9 @@ import { saveDailyReadingRoute } from "../features/save-daily-reading/save-daily
 import { SaveDailyReadingUseCase } from "../features/save-daily-reading/save-daily-reading.usecase";
 import { appendDeployLogRoute } from "../features/append-deploy-log/append-deploy-log.route";
 import { AppendDeployLogUseCase } from "../features/append-deploy-log/append-deploy-log.usecase";
-import { readDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
+import { readDeployLogRoute, readTaskDeployLogRoute } from "../features/read-deploy-log/read-deploy-log.route";
 import { ReadDeployLogUseCase } from "../features/read-deploy-log/read-deploy-log.usecase";
-import { getDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
+import { getDeployRunRoute, getTaskDeployRunRoute } from "../features/get-deploy-run/get-deploy-run.route";
 import { GetDeployRunUseCase } from "../features/get-deploy-run/get-deploy-run.usecase";
 import { reportLocalChatRoute } from "../features/report-local-chat/report-local-chat.route";
 import { ReportLocalChatUseCase } from "../features/report-local-chat/report-local-chat.usecase";
@@ -162,7 +164,6 @@ import { SqliteTaskRelations } from "../infrastructure/persistence/tasks/relatio
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
-import { SqliteDeployRuns } from "@repo/domain/persistence";
 import { SqliteLocalChats } from "../infrastructure/persistence/local-chat/sqlite-local-chats";
 import { SqliteTranscriptionRequests } from "../infrastructure/persistence/transcription/sqlite-transcription-requests";
 import {
@@ -331,13 +332,14 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const saveWorkout = new SaveWorkoutUseCase(artifactRepository, artifactTaskLinkQuery, taskRepository, entityBatchWriter, projectQuery, projectRepository);
     const createArtifact = new CreateArtifactUseCase(artifactBuilder, taskRepository, entityBatchWriter, undefined, requestTranscription, artifactRepository);
     const transcriptionWorker = new TranscriptionWorkerUseCase(dailyReading, entityBatchWriter, transcriptionRequests);
-    const deployRuns = new SqliteDeployRuns(database);
-    const reportDeployRun = new ReportDeployRunUseCase(deployRuns);
-    const getDeployRun = new GetDeployRunUseCase(deployRuns);
-    const appendDeployLog = new AppendDeployLogUseCase(deployRuns);
-    const readDeployLog = new ReadDeployLogUseCase(deployRuns);
-    // A execucao de deploy que some vira interrompida e o texto dos logs antigos sai (ADR 0031): a varredura roda no
-    // contexto `domain` do apps/worker, nao aqui.
+    // O relato de deploy do pipeline mora no `agents.db` como execucao `deploy` (ADR 0031, #354): nada dele escreve no
+    // `app.db`. A execucao que some vira interrompida e o texto dos logs antigos sai na varredura `reported-runs` do
+    // contexto `agents` do apps/worker, nao aqui. Sem o `agents.db`, as rotas respondem 503.
+    const deployReports = agents ? new AgentsStoreDeployRunReports(agents) : unavailableDeployRunReports;
+    const reportDeployRun = new ReportDeployRunUseCase(deployReports);
+    const getDeployRun = new GetDeployRunUseCase(deployReports);
+    const appendDeployLog = new AppendDeployLogUseCase(deployReports);
+    const readDeployLog = new ReadDeployLogUseCase(deployReports);
 
     // O chat local e so registrado pela API (sem job, worker ou fila); o turno sem sinal de vida vira interrompido (ADR 0032).
     const localChats = new SqliteLocalChats(database);
@@ -403,9 +405,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       renewTranscriptionLeaseRoute(transcriptionWorker),
       deliverTranscriptionRoute(transcriptionWorker),
       reportDeployRunRoute(reportDeployRun),
-      // Mais especifica que `/api/tasks/:taskId`: o detalhe de deploy da tarefa.
-      getDeployRunRoute(getDeployRun),
+      // Mais especificas que `/api/tasks/:taskId`: o detalhe de deploy pelo caminho antigo (o id da execucao); sai em S28/S33.
+      getTaskDeployRunRoute(getDeployRun),
       appendDeployLogRoute(appendDeployLog),
+      readTaskDeployLogRoute(readDeployLog),
+      getDeployRunRoute(getDeployRun),
       readDeployLogRoute(readDeployLog),
       getTaskRoute(getTask),
       updateTaskRoute(updateTask),

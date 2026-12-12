@@ -14,7 +14,7 @@ export interface RuntimeResources {
   jobs: { start(): void; shutdown(): Promise<void> };
   /**
    * As varreduras do ciclo de vida que ainda rodam na API (turno do chat local sem sinal de vida, ADR 0032, e as
-   * tarefas agendadas vencidas, ADR 0036; a do deploy, ADR 0031, roda no apps/worker): comecam com o polling e param primeiro.
+   * tarefas agendadas vencidas, ADR 0036; a do deploy, ADR 0031, roda na feature `reported-runs` do apps/worker): comecam com o polling e param primeiro.
    */
   sweepers: readonly { start(): void; stop(): Promise<void> }[];
   database: { close(): void | Promise<void> };
