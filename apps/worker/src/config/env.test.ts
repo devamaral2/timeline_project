@@ -14,6 +14,7 @@ describe("o ambiente do worker", () => {
       agentsLeaseMs: 60_000,
       agentsCancelPollMs: 2000,
       deploySweepMs: 60_000,
+      scheduledSweepMs: 30_000,
     });
   });
 
@@ -27,6 +28,7 @@ describe("o ambiente do worker", () => {
         WORKER_AGENTS_LEASE_MS: "9000",
         WORKER_AGENTS_CANCEL_POLL_MS: "300",
         WORKER_DEPLOY_SWEEP_MS: "250",
+        WORKER_SCHEDULED_SWEEP_MS: "5000",
       }),
     ).toEqual({
       appDatabasePath: "/data/api.sqlite",
@@ -36,6 +38,7 @@ describe("o ambiente do worker", () => {
       agentsLeaseMs: 9000,
       agentsCancelPollMs: 300,
       deploySweepMs: 250,
+      scheduledSweepMs: 5000,
     });
   });
 
@@ -43,7 +46,7 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ WORKER_AGENTS_POLL_MS: "" }).agentsPollMs).toBe(500);
   });
 
-  test.each([["WORKER_AGENTS_POLL_MS", "0"], ["WORKER_AGENTS_CONCURRENCY", "abc"], ["WORKER_AGENTS_LEASE_MS", "-5"], ["WORKER_AGENTS_CANCEL_POLL_MS", "0"], ["WORKER_DEPLOY_SWEEP_MS", "1.5"]])(
+  test.each([["WORKER_AGENTS_POLL_MS", "0"], ["WORKER_AGENTS_CONCURRENCY", "abc"], ["WORKER_AGENTS_LEASE_MS", "-5"], ["WORKER_AGENTS_CANCEL_POLL_MS", "0"], ["WORKER_DEPLOY_SWEEP_MS", "1.5"], ["WORKER_SCHEDULED_SWEEP_MS", "0"]])(
     "recusa %s=%s em vez de seguir com um intervalo que nao vale",
     (key, value) => {
       expect(() => getWorkerEnv({ [key]: value })).toThrow(key);
