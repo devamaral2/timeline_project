@@ -76,6 +76,26 @@ environment variable, e.g. `OPENROUTER_API_KEY`) choose the model of the general
 worker still starts, logs a warning, and fails each run with a clear, non-retryable error naming the two variables.
 Nothing is read from code; tests use pi's scripted provider.
 
+## The `transcription-format` run
+
+Kind `transcription-format` (`apps/worker/src/agents/format-transcription/`, payload `{transcriptionRunId, artifactId}`)
+turns the raw result the local transcriber delivered into the document of the day's daily reading. Nothing creates it
+yet: the delivery of the transcription (S25) will enqueue it. What that delivery must leave for the handler:
+
+- the `transcription` run in `agents.db`, `succeeded`, with `payload.url` (the video link) and `result` (the raw
+  `TranscriptionResult`); the day of the daily reading is the day (São Paulo) that run was created;
+- the provisional document in `app.db`, linked to the day's "Leitura diária" (the handler updates it in place; if the
+  person deleted it or the reading, the handler creates them again).
+
+The model is fixed (anthropic `claude-haiku-5-5`, effort `medium`), so the worker environment needs `ANTHROPIC_API_KEY`;
+without it every format run fails and leaves the failure notice in the document. A model failure writes the notice
+("Transcrição indisponível: a formatação do resultado falhou."), sets the reading back to `todo` and fails the run with
+the fixed message `A formatação da transcrição falhou` (never the provider text: `run.error` reaches clients). A comments
+summary that fails only drops its section (`result.commentsSummaryFailed`). A cancelled run, a shutdown or a lost lease
+write nothing to `app.db`. The document write is `created_by_run_id` + `sha256(runId:transcription-document)` when it
+creates a row (slot 1 for a recreated reading) and an in-place update otherwise, so a retry or a late worker never
+duplicates (`test/agent-runs/format-transcription.test.ts`).
+
 ## Through the proxies
 
 What was observed (2026-12-11), and what was not. Hops exercised with `curl -N` against a run held open, in this order:
