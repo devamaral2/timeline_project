@@ -58,6 +58,12 @@ import { suggestTagsOperation } from "../features/suggest-tags/suggest-tags.rout
 import { updateArtifactOperation } from "../features/update-artifact/update-artifact.route";
 import { updateRecurrenceOperation } from "../features/update-recurrence/update-recurrence.route";
 import { updateTaskOperation } from "../features/update-task/update-task.route";
+import { cancelAgentRunOperation } from "../features/cancel-agent-run/cancel-agent-run.route";
+import { createAgentRunOperation } from "../features/create-agent-run/create-agent-run.route";
+import { getAgentRunOperation } from "../features/get-agent-run/get-agent-run.route";
+import { listAgentRunUpdatesOperation } from "../features/list-agent-run-updates/list-agent-run-updates.route";
+import { listAgentRunsOperation } from "../features/list-agent-runs/list-agent-runs.route";
+import { streamAgentRunUpdatesOperation } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import type { ApiRouteOperation } from "../http/api-route";
 
 /**
@@ -126,6 +132,12 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   listAgentFileBackupsOperation,
   restoreAgentFileOperation,
   requestAgentFileEditOperation,
+  listAgentRunsOperation,
+  createAgentRunOperation,
+  getAgentRunOperation,
+  cancelAgentRunOperation,
+  listAgentRunUpdatesOperation,
+  streamAgentRunUpdatesOperation,
 ];
 
 /**

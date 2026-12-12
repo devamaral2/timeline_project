@@ -9,3 +9,6 @@ export function isFinishedAgentRun(status: AgentRunStatus): boolean {
 
 /** O tipo da atualizacao que fecha a execucao: o stream termina depois dela. */
 export const AGENT_RUN_FINISHED_UPDATE = "run.finished";
+
+/** O tipo de execucao que o `POST /api/agent-runs` cria: o agente geral. */
+export const DEFAULT_AGENT_RUN_KIND = "general-agent";

@@ -1,0 +1,116 @@
+import type { AgentRun, AgentsStore, RunLogEntry } from "@repo/agents/store";
+import { DEFAULT_AGENT_RUN_KIND } from "@repo/contracts";
+import type {
+  AgentRunRecord,
+  AgentRunUpdateRecord,
+  AgentRuntimeClient,
+  CancelAgentRunOutcome,
+  CreateAgentRunRequest,
+  ReadUpdatesResult,
+} from "../../api-core/agent-runs/agent-runtime-client";
+
+/**
+ * O `AgentRuntimeClient` sobre o `agents.db`: cria a execucao e o job na mesma transacao, e o worker, outro processo, os
+ * pega. A API so importa `@repo/agents/store`, o pedaco sem o pi. Cancelar entre processos so chega ao worker no
+ * batimento do lease (um terco dele): a resposta do cancelamento diz essa espera.
+ */
+export class AgentsStoreRuntimeClient implements AgentRuntimeClient {
+  constructor(
+    private readonly store: AgentsStore,
+    /** O tipo das execucoes que ela cria: o que escolhe o handler do worker. */
+    private readonly kind: string = DEFAULT_AGENT_RUN_KIND,
+  ) {}
+
+  async createRun(request: CreateAgentRunRequest): Promise<AgentRunRecord> {
+    const { run } = await this.store.enqueueRun({
+      userId: request.userId,
+      kind: this.kind,
+      projectId: request.projectId,
+      payload: { prompt: request.prompt },
+    });
+    return toRecord(run);
+  }
+
+  async listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]> {
+    return (await this.store.runs.list(userId, filter)).map(toRecord);
+  }
+
+  async getRun(userId: string, runId: string): Promise<AgentRunRecord | undefined> {
+    const run = await this.store.runs.get(runId, userId);
+    return run ? toRecord(run) : undefined;
+  }
+
+  async cancelRun(userId: string, runId: string): Promise<CancelAgentRunOutcome | undefined> {
+    const result = await this.store.jobs.requestCancel(runId, userId);
+    if (result === "not_found") return undefined;
+    if (result === "requested") return { outcome: "requested", maxLatencyMs: Math.floor(this.store.leaseMs / 3) };
+    return { outcome: result, maxLatencyMs: 0 };
+  }
+
+  async readUpdates(userId: string, runId: string, afterSeq: number, limit: number): Promise<ReadUpdatesResult> {
+    const entries = await this.store.log.read(runId, { afterSeq, limit, userId });
+    const updates = entries.flatMap((entry) => {
+      const update = toUpdate(entry);
+      return update ? [update] : [];
+    });
+    return { updates, cursor: entries.at(-1)?.seq ?? afterSeq, drained: entries.length < limit };
+  }
+}
+
+function toRecord(run: AgentRun): AgentRunRecord {
+  const prompt = (run.payload as { prompt?: unknown } | null)?.prompt;
+  return {
+    id: run.id,
+    userId: run.userId,
+    kind: run.kind,
+    status: run.status,
+    prompt: typeof prompt === "string" ? prompt : "",
+    projectId: run.projectId,
+    result: run.result,
+    error: run.error,
+    createdAt: run.createdAt,
+    startedAt: run.startedAt,
+    finishedAt: run.finishedAt,
+  };
+}
+
+interface TranscriptMessage {
+  role?: string;
+  content?: unknown;
+  toolName?: string;
+  isError?: boolean;
+}
+
+/** O texto de um conteudo do pi: uma string ou uma lista de blocos, dos quais so os de texto contam. */
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.flatMap((block: { type?: string; text?: string }) => (block.type === "text" && block.text ? [block.text] : [])).join("");
+}
+
+/**
+ * Uma linha do log do runtime vira uma atualizacao para o cliente. A mensagem da transcricao e reduzida a papel e texto
+ * (o prompt do sistema e o resto do formato do pi nao saem); as demais linhas vao como estao. `undefined`: a linha so
+ * existe para o runtime retomar a execucao.
+ */
+function toUpdate(entry: RunLogEntry): AgentRunUpdateRecord | undefined {
+  const base = { seq: entry.seq, at: entry.createdAt };
+  if (entry.type !== "message") return { ...base, type: entry.type, data: entry.payload };
+  const message = (entry.payload as { message?: TranscriptMessage } | null)?.message;
+  if (!message || message.role === "system") return undefined;
+  const toolCalls = Array.isArray(message.content)
+    ? message.content.flatMap((block: { type?: string; id?: string; name?: string }) =>
+        block.type === "toolCall" ? [{ id: block.id, name: block.name }] : [],
+      )
+    : [];
+  return {
+    ...base,
+    type: "message",
+    data: {
+      role: message.role === "toolResult" ? "tool" : message.role,
+      text: textOf(message.content),
+      ...(toolCalls.length ? { toolCalls } : {}),
+      ...(message.role === "toolResult" ? { toolName: message.toolName, isError: message.isError === true } : {}),
+    },
+  };
+}

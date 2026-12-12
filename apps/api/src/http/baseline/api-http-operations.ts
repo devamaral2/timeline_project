@@ -13,7 +13,7 @@ export type ApiHttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 export type ApiAuthentication = "gateway-session" | "transcription-device-key" | "deploy-device-key";
 
 /** `json-or-empty` é a reserva do serviço local: 200 com pedido ou 204 sem corpo quando a fila está vazia. */
-export type ApiResponseFormat = "json" | "empty" | "json-or-empty";
+export type ApiResponseFormat = "json" | "empty" | "json-or-empty" | "event-stream";
 
 export interface ApiHttpOperation {
   method: ApiHttpMethod;
@@ -90,6 +90,13 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "GET", path: "/api/ai/config/backups", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/restore", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/config/edit-request", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/agent-runs", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/agent-runs/{runId}/cancel", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}/updates", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  // O stream (SSE) responde 204, sem corpo, a quem pede o de uma execucao que ja acabou e nao tem nada depois do cursor.
+  { method: "GET", path: "/api/agent-runs/{runId}/stream", successStatuses: [200], responseFormat: "event-stream", authentication: "gateway-session" },
 ] as const;
 
 /** As duas rotas de documentação; nenhuma delas passa por autenticação. */

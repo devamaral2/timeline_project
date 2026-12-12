@@ -103,7 +103,7 @@ describe("composition root", () => {
         expect(keys, key).toContain(key);
       }
       // A leitura condicional e declarada na rota (`entityTag`) e no documento (`conditional`): as mesmas operacoes.
-      expect(runtime.routes.filter((route) => route.entityTag).map(declaredOperationKey)).toEqual(
+      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey)).toEqual(
         Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key),
       );
       // As estaticas vem antes das parametrizadas.

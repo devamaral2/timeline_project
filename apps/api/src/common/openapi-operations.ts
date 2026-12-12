@@ -1,5 +1,11 @@
 import {
   agendaPageSchema,
+  agentRunDetailSchema,
+  agentRunSchema,
+  agentRunUpdateSchema,
+  agentRunUpdatesPageSchema,
+  cancelAgentRunResultSchema,
+  createAgentRunInputSchema,
   artifactSchema,
   createArtifactRequestSchema,
   createArtifactResponseSchema,
@@ -145,6 +151,12 @@ export const documentedSchemas = {
   }),
   AgentFileEditRequest: editRequestBody,
   RestoreAgentFileRequest: restoreBody,
+  AgentRun: agentRunSchema,
+  AgentRunDetail: agentRunDetailSchema,
+  CreateAgentRunInput: createAgentRunInputSchema,
+  AgentRunUpdatesPage: agentRunUpdatesPageSchema,
+  AgentRunUpdate: agentRunUpdateSchema,
+  CancelAgentRunResult: cancelAgentRunResultSchema,
   Error: z.object({ error: z.string() }),
 } as const;
 
@@ -167,6 +179,7 @@ export const documentedTags = [
     description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
   { name: "Configuração do agente", description: "Skills e agentes do Hermes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Execuções de agente", description: "Abrir, acompanhar em tempo real (SSE com replay por cursor), detalhar e cancelar execuções do runtime de agentes (`agent_runs`)." },
 ] as const;
 
 type TagName = (typeof documentedTags)[number]["name"];
@@ -188,9 +201,16 @@ export interface OperationDoc {
   description?: string;
   query?: Record<string, QueryDoc>;
   body?: SchemaName;
-  success: { status: 200 | 201 | 202 | 204; description: string; schema?: SchemaName; list?: boolean };
+  success: {
+    status: 200 | 201 | 202 | 204;
+    description: string;
+    schema?: SchemaName;
+    list?: boolean;
+    /** Ausente, `application/json`. Num stream, `schema` descreve o `data` de cada frame. */
+    contentType?: "text/event-stream";
+  };
   /** Alem de 401 e 403, que toda rota pode responder. */
-  errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 502, string>>;
+  errors?: Partial<Record<400 | 404 | 409 | 410 | 422 | 502 | 503, string>>;
   /** Aceita o header `Idempotency-Key`. */
   idempotent?: boolean;
   /** Leitura condicional: aceita `If-None-Match` e responde 304. */
@@ -212,6 +232,7 @@ const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
 const hermesOff = "O Hermes está desligado neste servidor (`AI_AUTOMATION`).";
 const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
+const agentRuntimeOff = "A API não abriu o `agents.db` (`AGENTS_DATABASE_PATH`); o runtime dos agentes não está disponível.";
 const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
 
 /** Uma entrada por rota, na forma `METODO /caminho` do documento OpenAPI. */
@@ -736,5 +757,57 @@ export const documentedOperations: Record<string, OperationDoc> = {
     body: "AgentFileEditRequest",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
     errors: { 400: invalid, 404: hermesOff },
+  },
+
+  "GET /api/agent-runs": {
+    tag: "Execuções de agente",
+    summary: "Lista as execuções de agente",
+    description: "As execuções do usuário, da mais nova para a mais antiga.",
+    query: { projectId: projectFilter, limit: limit(100, 50) },
+    success: { status: 200, description: "As execuções.", schema: "AgentRun", list: true },
+    errors: { 400: invalid, 503: agentRuntimeOff },
+  },
+  "POST /api/agent-runs": {
+    tag: "Execuções de agente",
+    summary: "Abre uma execução de agente",
+    description: "Enfileira uma execução do agente geral para o worker. `projectId` liga a execução a um projeto do usuário: o que o agente criar fica nele. Acompanhe em `GET /api/agent-runs/{runId}/stream`.",
+    body: "CreateAgentRunInput",
+    success: { status: 201, description: "A execução foi aberta e espera o worker.", schema: "AgentRun" },
+    errors: { 400: invalid, 404: "O projeto não existe ou é de outro usuário.", 503: agentRuntimeOff },
+    idempotent: true,
+  },
+  "GET /api/agent-runs/{runId}": {
+    tag: "Execuções de agente",
+    summary: "Detalha uma execução de agente",
+    description: "A execução, o projeto dela e as tarefas e os artefatos que ela criou (`createdByRunId`). Duas consultas independentes juntadas pela API: não há `JOIN` entre `agents.db` e `app.db`.",
+    success: { status: 200, description: "A execução e o que ela criou.", schema: "AgentRunDetail" },
+    errors: { 404: "Execução não encontrada (não existe ou é de outro usuário).", 503: agentRuntimeOff },
+  },
+  "POST /api/agent-runs/{runId}/cancel": {
+    tag: "Execuções de agente",
+    summary: "Cancela uma execução de agente",
+    description: "Uma execução que ainda espera na fila para na hora (`cancelled`). Uma que roda no worker, outro processo, só vê o pedido no batimento do lease, um terço dele (20 s com o padrão de 60 s, `WORKER_AGENTS_LEASE_MS`): a resposta é `requested` e `maxLatencyMs` diz a espera de pior caso.",
+    success: { status: 200, description: "O que o pedido fez: `cancelled`, `requested` ou `finished` (já tinha acabado).", schema: "CancelAgentRunResult" },
+    errors: { 404: "Execução não encontrada.", 503: agentRuntimeOff },
+  },
+  "GET /api/agent-runs/{runId}/updates": {
+    tag: "Execuções de agente",
+    summary: "Lê as atualizações de uma execução, em páginas",
+    description: "As atualizações com `seq` maior que `after`, em ordem. Mesmo cursor do stream, para quem não usa SSE.",
+    query: {
+      after: { description: "O `seq` da última atualização que o cliente viu; sem ele, desde o começo.", type: "integer", minimum: 0 },
+      limit: limit(500, 200),
+    },
+    success: { status: 200, description: "Uma página, o cursor para a próxima e se a execução já acabou.", schema: "AgentRunUpdatesPage" },
+    errors: { 400: invalid, 404: "Execução não encontrada.", 503: agentRuntimeOff },
+  },
+  "GET /api/agent-runs/{runId}/stream": {
+    tag: "Execuções de agente",
+    summary: "Acompanha uma execução em tempo real (SSE)",
+    description:
+      "Responde `text/event-stream`: cada frame tem `id` (o `seq`) e `data` (uma `AgentRunUpdate` em JSON). Reconectar com `Last-Event-ID` (o `EventSource` o manda sozinho) ou `?after=` entrega de uma vez o que se perdeu: o log fica no `agents.db`, sem broker. O stream fecha depois da atualização `run.finished`; pedir o de uma execução que já acabou, sem nada depois do cursor, responde 204, que o `EventSource` entende como \"não reconecte\". Comentários `: keep-alive` chegam a cada 15 s sem atualização.",
+    query: { after: { description: "O cursor da primeira conexão; nas reconexões vale o `Last-Event-ID`.", type: "integer", minimum: 0 } },
+    success: { status: 200, description: "O stream; o `data` de cada frame é uma `AgentRunUpdate`.", schema: "AgentRunUpdate", contentType: "text/event-stream" },
+    errors: { 400: invalid, 404: "Execução não encontrada.", 503: agentRuntimeOff },
   },
 };

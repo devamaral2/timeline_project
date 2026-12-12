@@ -115,12 +115,26 @@ import { updateRecurrenceRoute } from "../features/update-recurrence/update-recu
 import { UpdateRecurrenceUseCase } from "../features/update-recurrence/update-recurrence.usecase";
 import { updateTaskRoute } from "../features/update-task/update-task.route";
 import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
-import type { ApiRoute } from "../http/api-route";
+import type { ApiDeclaredRoute } from "../http/api-route";
+import { AgentRunUpdatesUseCase, type AgentRunUpdatesOptions } from "../api-core/agent-runs/agent-run-updates.usecase";
+import type { AgentRuntimeClient } from "../api-core/agent-runs/agent-runtime-client";
+import { unavailableAgentRuntimeClient } from "../api-core/agent-runs/unavailable-agent-runtime-client";
+import { cancelAgentRunRoute } from "../features/cancel-agent-run/cancel-agent-run.route";
+import { CancelAgentRunUseCase } from "../features/cancel-agent-run/cancel-agent-run.usecase";
+import { createAgentRunRoute } from "../features/create-agent-run/create-agent-run.route";
+import { CreateAgentRunUseCase } from "../features/create-agent-run/create-agent-run.usecase";
+import { getAgentRunRoute } from "../features/get-agent-run/get-agent-run.route";
+import { GetAgentRunUseCase } from "../features/get-agent-run/get-agent-run.usecase";
+import { listAgentRunUpdatesRoute } from "../features/list-agent-run-updates/list-agent-run-updates.route";
+import { listAgentRunsRoute } from "../features/list-agent-runs/list-agent-runs.route";
+import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-runs.usecase";
+import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
+import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
-import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { AgentsStore, agentsLeaseMs, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter } from "@repo/domain/persistence";
-import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
+import { SqliteCreatedByRunQuery, SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
 import { SqliteArtifactTaskLinkQuery } from "@repo/domain/persistence";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
@@ -155,7 +169,7 @@ export interface ApiRuntime {
   /** A instancia unica do Fastify para este processo. */
   fastify: FastifyInstance;
   /** As operacoes registradas, na mesma ordem da declaracao. */
-  routes: readonly ApiRoute[];
+  routes: readonly ApiDeclaredRoute[];
   /** O worker unico da fila no SQLite da API (ADR 0013). */
   jobs: JobsService;
   /** O registro unico dos handlers dos pedidos. */
@@ -163,8 +177,8 @@ export interface ApiRuntime {
   /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0036). */
   dueScheduledTasks: RunDueScheduledTasksUseCase;
   /**
-   * O `agents.db` (so quando `agentsDatabasePath` foi dado): a API o abre ja migrado, e quem cria e acompanha as
-   * execucoes dos agentes passa por ele. Nada o usa ainda; a primeira fatia vertical (#351) comeca por aqui.
+   * O `agents.db` (so quando `agentsDatabasePath` foi dado): a API o abre ja migrado, e as rotas de `agent-runs` criam e
+   * acompanham as execucoes dos agentes por ele, atras do `AgentRuntimeClient`.
    */
   agents?: AgentsStore;
   /** O servico unico das skills e agentes como arquivos (ADR 0005). */
@@ -185,8 +199,10 @@ export interface CreateApiRuntimeOptions {
    * o do container: o entrypoint ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
    */
   databaseMode?: "migrate" | "existing";
-  /** O `agents.db` (migrado pelo entrypoint). Sem valor, a API nao o abre. */
+  /** O `agents.db` (migrado pelo entrypoint). Sem valor, a API nao o abre e as rotas de `agent-runs` respondem 503. */
   agentsDatabasePath?: string;
+  /** O ritmo do stream das atualizacoes de uma execucao; os testes o aceleram. */
+  agentRunUpdates?: AgentRunUpdatesOptions;
   /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
   authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
@@ -215,7 +231,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
   let agents: AgentsStore | undefined;
   try {
-    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath));
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath), { leaseMs: agentsLeaseMs() });
     const taskRepository = new SqliteTaskRepository(database);
     const tagRepository = new SqliteTagRepository(database);
     const placeSearch = new PhotonPlaceSearchGateway();
@@ -342,9 +358,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       scheduling: { create: createScheduledTask, scheduled: scheduledTasks },
     });
 
+    // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
+    const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
+    const createAgentRun = new CreateAgentRunUseCase(agentRuntime, projectQuery);
+    const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
+    const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
+    const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime);
+    const agentRunUpdates = new AgentRunUpdatesUseCase(agentRuntime, options.agentRunUpdates);
+
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
     // `/api/requests/edit|hermes|model|voice` vem antes de `:requestId/cancel`.
-    const routes: ApiRoute[] = [
+    const routes: ApiDeclaredRoute[] = [
       listTrackedTasksRoute(listTrackedTasks),
       listAgendaTasksRoute(listAgendaTasks),
       createTaskRoute(createTask),
@@ -409,6 +433,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       listAgentFileBackupsRoute(agentFiles),
       restoreAgentFileRoute(agentFiles),
       requestAgentFileEditRoute(agentFiles, requestOperations),
+      listAgentRunsRoute(listAgentRuns),
+      createAgentRunRoute(createAgentRun),
+      getAgentRunRoute(getAgentRun),
+      cancelAgentRunRoute(cancelAgentRun),
+      listAgentRunUpdatesRoute(agentRunUpdates),
+      streamAgentRunUpdatesRoute(agentRunUpdates),
     ];
 
     // Fora do loopback a API e alcancavel pela rede local: o CORS liga, como no Express.

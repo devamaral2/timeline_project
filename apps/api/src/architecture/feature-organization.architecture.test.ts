@@ -67,6 +67,12 @@ const MIGRATED = [
   "run-scheduled-task",
   "update-scheduled-task",
   "delete-scheduled-task",
+  "create-agent-run",
+  "list-agent-runs",
+  "get-agent-run",
+  "cancel-agent-run",
+  "list-agent-run-updates",
+  "stream-agent-run-updates",
 ];
 
 test("does not retain the old feature aggregators or artificial HTTP areas", () => {
