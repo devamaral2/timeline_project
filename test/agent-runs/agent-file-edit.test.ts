@@ -104,8 +104,28 @@ describe("o pedido de edicao de ponta a ponta", () => {
       "o artefato seguir o arquivo",
     );
     expect(backupsOnDisk(skill.path)).toHaveLength(1);
-    const listed = await call<{ backups?: unknown[] } | unknown[]>(OWNER, "GET", `/api/ai/config/backups?path=${encodeURIComponent(skill.path)}`);
+
+    // As rotas de listar e restaurar continuam na API e enxergam o backup que o WORKER guardou.
+    const listed = await call<{ id: string }[] | { backups: { id: string }[] }>(OWNER, "GET", `/api/ai/config/backups?path=${encodeURIComponent(skill.path)}`);
     expect(listed.status).toBe(200);
+    const backupIds = (Array.isArray(listed.json) ? listed.json : listed.json.backups).map((backup) => backup.id);
+    expect(backupIds).toEqual(backupsOnDisk(skill.path));
+    const restored = await call(OWNER, "POST", "/api/ai/config/restore", { path: skill.path, backupId: backupIds[0] });
+    expect(restored.status).toBe(201);
+    // O texto de antes da edicao volta, o texto editado vira backup (a restauracao se desfaz), e o artefato segue o arquivo.
+    expect(onDisk(skill.path)).toBe(skill.text);
+    expect(backupsOnDisk(skill.path)).toHaveLength(2);
+    const texts = backupsOnDisk(skill.path).map((id) => readFileSync(join(seam.dir, ".backups", skill.path, id), "utf8"));
+    expect(texts.sort()).toEqual([skill.next, skill.text].sort());
+    await until(
+      async () => {
+        const [row] = (await seam.appDb.query<{ data: string }>("SELECT data FROM artifacts WHERE id = $1", [skill.artifactId])).rows;
+        return (JSON.parse(row?.data ?? "{}") as { hash?: string }).hash === sha(skill.text);
+      },
+      15_000,
+      "o artefato voltar ao hash do texto restaurado",
+    );
+    expect(backupsOnDisk(skill.path)).toHaveLength(2);
 
     const types = (await seam.readStream(OWNER, run.id)).frames.map((frame) => frame.update.type);
     expect(types).toEqual(expect.arrayContaining(["progress", "entity.touched", "run.finished"]));
@@ -188,15 +208,22 @@ describe("cancelar e repetir", () => {
     workerA.crash();
 
     const second = await createFauxModel();
-    // O modelo que retoma nao lembra da edicao: ele a pede de novo, com o mesmo texto, e conclui.
+    // O modelo que retoma recebe a transcricao da primeira tentativa (a chamada c1 e o resultado dela); mesmo assim pede a edicao
+    // de novo, com o mesmo texto, e conclui.
+    const seen: string[] = [];
     second.faux.setResponses([
-      second.ai.fauxAssistantMessage([second.ai.fauxToolCall("edit_agent_file", { path: skill.path, text: skill.next }, { id: "c2" })], { stopReason: "toolUse" }),
+      (context: { messages: unknown[] }) => {
+        seen.push(JSON.stringify(context.messages));
+        return second.ai.fauxAssistantMessage([second.ai.fauxToolCall("edit_agent_file", { path: skill.path, text: skill.next }, { id: "c2" })], { stopReason: "toolUse" });
+      },
       second.ai.fauxAssistantMessage("Acrescentei o leite."),
     ]);
     await seam.startWorker({ resolved: second });
     const detail = await seam.finished(OWNER, run.id);
 
     expect(detail.status).toBe("succeeded");
+    expect(seen[0]).toContain("c1");
+    expect(seen[0]).toContain(`Changed ${skill.path}`);
     expect(onDisk(skill.path)).toBe(skill.next);
     expect(backupsOnDisk(skill.path)).toHaveLength(1);
     expect(await updatesOfType(OWNER, run.id, "entity.touched")).toHaveLength(1);

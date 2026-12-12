@@ -318,7 +318,14 @@ export class AgentFilesService {
    * ser um link (um volume montado); o que nao pode e uma pasta de dentro dela apontar para fora.
    */
   private async assertInside(absolute: string): Promise<void> {
-    const root = await realpath(this.dir);
+    let root: string;
+    try {
+      root = await realpath(this.dir);
+    } catch (error) {
+      // A pasta ainda nao existe (ou sumiu): nada dentro dela pode ser um link. A leitura marca tudo como sumido.
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
     let probe = absolute;
     for (;;) {
       try {

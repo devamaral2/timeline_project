@@ -8,6 +8,7 @@ import {
   runAgent,
   WorkerShutdownError,
 } from "@repo/agents";
+import type { AgentsStore } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, type AgentRunUpdateType, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { type AgentFileData, isAgentFileArtifactType } from "@repo/domain";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
@@ -163,8 +164,19 @@ function updatesWriter({ store, run, fence }: JobContext) {
     async once<T extends AgentRunUpdateType>(type: T, data: unknown): Promise<void> {
       const parsed = agentRunUpdateDataSchemas[type].safeParse(data);
       if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-      const written = (await store.log.read(run.id)).some((entry) => entry.type === type);
-      if (!written) await store.log.append(run.id, [{ type, payload: parsed.data }], fence);
+      if (!(await hasUpdate(store, run.id, type))) await store.log.append(run.id, [{ type, payload: parsed.data }], fence);
     },
   };
+}
+
+const PAGE = 500;
+
+/** O log da execucao tem uma atualizacao deste tipo? Le todas as paginas: numa execucao longa o `usage` fica depois da primeira. */
+async function hasUpdate(store: AgentsStore, runId: string, type: string): Promise<boolean> {
+  for (let afterSeq = 0; ; ) {
+    const page = await store.log.read(runId, { afterSeq, limit: PAGE });
+    if (page.some((entry) => entry.type === type)) return true;
+    if (page.length < PAGE) return false;
+    afterSeq = page[page.length - 1]?.seq ?? afterSeq;
+  }
 }

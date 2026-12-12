@@ -282,6 +282,19 @@ describe("confinement to the folder", () => {
   });
 });
 
+describe("a pasta some", () => {
+  it("a leitura marca os arquivos como sumidos em vez de falhar, e o texto continua guardado", async () => {
+    await writeSkill("# v1");
+    await service.start();
+    await rm(dir, { recursive: true, force: true });
+
+    await service.reload();
+
+    expect(service.entries()).toEqual([expect.objectContaining({ path: SKILL, missing: true })]);
+    expect(service.read(SKILL).text).toBe("# v1");
+  });
+});
+
 describe("backup before write", () => {
   it("keeps one backup when the same change is applied by a second process that scans after the first wrote", async () => {
     await writeSkill("# v1");
