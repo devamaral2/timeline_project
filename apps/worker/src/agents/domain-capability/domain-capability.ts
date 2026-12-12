@@ -333,9 +333,9 @@ function describeChanges(result: AgentChangesResult): string {
     return `${entity.operation === "create" ? "created" : "updated"} ${entity.kind} ${entity.id} | ${entity.name}${linked ? ` (linked to ${linked})` : ""}`;
   });
   // A serie nao e uma linha: a ocorrencia dela e. Os ids das series e dos projetos novos vao junto, para o passo seguinte.
-  result.seriesIds.forEach((id) => lines.push(`created series ${id} (its first occurrence is listed above)`));
-  result.seriesEditedIds.forEach((id) => lines.push(`updated series ${id}`));
-  result.createdProjects.forEach((project) => lines.push(`created project ${project.id} | ${project.name}`));
+  for (const id of result.seriesIds) lines.push(`created series ${id} (its first occurrence is listed above)`);
+  for (const id of result.seriesEditedIds) lines.push(`updated series ${id}`);
+  for (const project of result.createdProjects) lines.push(`created project ${project.id} | ${project.name}`);
   const head = result.replayed ? "These changes were already saved" : "Changes saved";
   return lines.length ? `${head}:\n${lines.join("\n")}` : `${head}: nothing needed to change.`;
 }

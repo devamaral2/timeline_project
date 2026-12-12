@@ -17,6 +17,11 @@ describe("as series do agente em app.db", () => {
   let ctx: SqliteTestContext;
   let workspace: AgentWorkspace;
   let recurrences: SqliteRecurrenceRepository;
+  const loadSeries = async (id: string) => {
+    const series = await recurrences.findById(id);
+    if (!series) throw new Error(`series ${id} not found`);
+    return series;
+  };
   let tasks: SqliteTaskRepository;
   // Quarta-feira, 04/11/2026, meio-dia em Sao Paulo.
   let now = new Date("2026-11-04T15:00:00.000Z");
@@ -172,7 +177,7 @@ describe("as series do agente em app.db", () => {
 
     test("renomear troca o template e o local; a ocorrencia que ja passou fica e a futura sai para a nova entrar", async () => {
       const id = await seed();
-      const series = (await recurrences.findById(id))!;
+      const series = await loadSeries(id);
       const past = await tasks.save(occurrenceOf(series, "2026-11-02"));
 
       await apply("call-2", { seriesEdits: [{ id, name: "Corrida longa", location: "Parque" }] });
@@ -200,7 +205,7 @@ describe("as series do agente em app.db", () => {
       // A ocorrencia da edicao ja aconteceu (segunda, 09/11). Uma pessoa muda a hora na terca; depois o worker que fez a
       // primeira edicao acorda e repete a chamada: a chave da ocorrencia que ele gravou ainda esta la e o reenvio e reconhecido.
       // (Uma edicao que apaga essa ocorrencia leva a ancora junto: o reenvio seguinte vale como edicao absoluta.)
-      const current = (await recurrences.findById(id))!;
+      const current = await loadSeries(id);
       await recurrences.update(current.revise({ rule: { timeOfDay: "10:00" } }), USER, current.revision, "2026-11-10");
       now = new Date("2026-11-10T15:00:00.000Z");
 
