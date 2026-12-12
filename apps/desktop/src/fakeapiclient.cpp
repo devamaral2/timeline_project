@@ -220,7 +220,7 @@ RequestDto requestOfTask(const TaskItem &task) {
 }
 
 bool isListedKind(const TaskItem &task) {
-    return task.actor == "agent" && task.kind != "cron" && task.kind != "cron_run" && task.kind != "deploy" && task.kind != "step";
+    return task.kind == "chat" || task.kind == "request";
 }
 
 } // namespace
@@ -296,16 +296,6 @@ void FakeApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done)
 }
 
 // ---- Tasks (ticket 261) ----
-
-void FakeApiClient::tasksTracked(const QString &actor, ApiCallback<QList<TaskItem>> done) {
-    answer<QList<TaskItem>>("tasksTracked", {{"actor", actor}}, std::move(done), [this, actor] {
-        QList<TaskItem> tasks;
-        for (const TaskItem &task : m_tasks)
-            if (actor.isEmpty() || task.actor == actor)
-                tasks << task;
-        return tasks;
-    });
-}
 
 void FakeApiClient::agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) {
     answer<QList<TaskItem>>("agendaBlocks", {{"from", from}, {"to", to}}, std::move(done), [this, from, to] {

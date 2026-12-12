@@ -274,7 +274,6 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     const QJsonObject project = object.value("project").toObject();
     TaskItem task;
     task.id = object.value("id").toString();
-    task.actor = object.value("actor").toString();
     task.kind = object.value("kind").toString();
     task.status = object.value("status").toString();
     task.name = object.value("name").toString();
@@ -284,7 +283,6 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
     task.personal = project.value("personal").toBool();
     task.projectGlyph = project.value("glyph").toString();
     task.projectHue = projectHueOf(project);
-    task.longRunning = object.value("longRunning").toBool();
     task.startedAt = object.value("startedAt").toString();
     task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
     task.modelProvider = object.value("model").toObject().value("provider").toString();
@@ -296,7 +294,6 @@ TaskItem TaskItem::fromJson(const QJsonObject &object) {
 TaskItem TaskItem::fromRequest(const RequestDto &request) {
     TaskItem task;
     task.id = request.id;
-    task.actor = "agent";
     task.kind = request.kind;
     task.status = request.status;
     task.name = request.title;
@@ -314,8 +311,8 @@ TaskItem TaskItem::fromRequest(const RequestDto &request) {
 }
 
 QVariantMap TaskItem::toVariant() const {
-    return {{"id", id},         {"actor", actor},         {"kind", kind},
-            {"status", status}, {"name", name},           {"situation", situation},
+    return {{"id", id},         {"kind", kind},           {"status", status},
+            {"name", name},     {"situation", situation},
             {"projectName", projectName}, {"personal", personal}, {"projectGlyph", projectGlyph},
             {"projectHue", projectHue}, {"hermes", hermes}, {"local", local}, {"provider", modelProvider}};
 }

@@ -245,11 +245,10 @@ struct SendRequest {
 
 // ---- Tasks (ticket 261) ----
 
-// One card of GET /api/tasks/tracked (TaskCardDto), with what the left bar
-// reads: no dates for display, only `startedAt` to order the execution drawer.
+// One card of the left bar: a request of GET /api/requests (TaskItem::fromRequest) or a block of the agenda
+// (GET /api/tasks, TaskCardDto). No dates for display, only `startedAt` to order the execution drawer.
 struct TaskItem {
     QString id; // for kind "chat" this is the conversation id
-    QString actor; // "human" | "agent"
     QString kind;
     QString status; // empty for a reference task
     QString name;
@@ -259,7 +258,6 @@ struct TaskItem {
     bool personal = false;
     QString projectGlyph; // the project's mark in use, as in Project
     int projectHue = -1;
-    bool longRunning = false;
     QString startedAt; // ISO-8601, empty when it never started
     QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
