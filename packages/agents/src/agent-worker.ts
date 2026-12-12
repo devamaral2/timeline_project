@@ -1,6 +1,7 @@
 import type { AgentsStore } from "./agents-store";
 import { LeaseLostError, RunCancelledError, RunFailedError, WorkerShutdownError } from "./errors";
 import type { AgentJob, AgentRun, JobFence } from "./records";
+import { EXTERNALLY_CLAIMED_KINDS } from "./transcription-run";
 
 /** Tudo o que um handler recebe do job que o worker pegou. */
 export interface JobContext {
@@ -24,6 +25,8 @@ export interface AgentWorkerOptions {
   concurrency?: number;
   /** De quanto em quanto tempo renova o lease (o heartbeat tambem ve o pedido de cancelamento). Padrao: um terco do lease; 0 desliga. */
   heartbeatMs?: number;
+  /** Os tipos cujo job quem os reserva por HTTP conduz: o worker nao recupera o lease deles (padrao: a transcricao). */
+  externalKinds?: readonly string[];
   /**
    * De quanto em quanto tempo olha o pedido de cancelamento dos jobs que roda, independente do lease. Padrao:
    * `store.cancelPollMs` (2 s); 0 desliga (o pedido so chega no heartbeat).
@@ -61,8 +64,8 @@ export class AgentWorker {
   /** Recupera, pega e comeca os jobs que cabem; devolve quantos comecou. Nao espera os handlers. */
   async tick(): Promise<number> {
     const { store, handlers } = this.options;
-    // So os tipos que este worker roda: o job de quem o reserva por HTTP (a transcricao) tem o lease e as tentativas do dono.
-    await store.jobs.recover({ kinds: Object.keys(handlers) });
+    // O job de quem o reserva por HTTP (a transcricao) tem o lease e as tentativas do dono: o worker nao o recupera.
+    await store.jobs.recover({ excludeKinds: this.options.externalKinds ?? EXTERNALLY_CLAIMED_KINDS });
     const free = this.concurrency - this.running.size;
     if (free <= 0) return 0;
     const claimed = await store.jobs.claim(Object.keys(handlers), free);

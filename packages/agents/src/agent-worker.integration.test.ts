@@ -58,7 +58,7 @@ describe("worker de agentes", () => {
     // Quem o reserva por HTTP: o lease dele e maior que o do worker.
     const [claimed] = await store.jobs.claim(["externo"], 1, { leaseMs: 300_000 });
     expect(claimed?.runId).toBe(waiting.run.id);
-    const worker = new AgentWorker({ store, handlers: { echo: async () => ({}) } });
+    const worker = new AgentWorker({ store, handlers: { echo: async () => ({}) }, externalKinds: ["externo"] });
 
     // O worker passa por aqui antes e depois de o lease do worker (1 s) e o do dono (5 min) vencerem.
     expect(await worker.tick()).toBe(0);

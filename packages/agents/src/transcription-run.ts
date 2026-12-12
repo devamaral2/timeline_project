@@ -10,6 +10,9 @@ import type { AgentRun } from "./records";
 /** O tipo da execucao do pedido (`agent_runs.kind`); nenhum handler do worker o pega, o job dele e reservado por HTTP. */
 export const TRANSCRIPTION_RUN_KIND = "transcription";
 
+/** Os tipos cujo job quem o reserva por HTTP conduz: o worker nao os pega nem recupera o lease deles. */
+export const EXTERNALLY_CLAIMED_KINDS: readonly string[] = [TRANSCRIPTION_RUN_KIND];
+
 /** O tipo da execucao que formata o resultado entregue (`apps/worker`, S17). */
 export const TRANSCRIPTION_FORMAT_RUN_KIND = "transcription-format";
 

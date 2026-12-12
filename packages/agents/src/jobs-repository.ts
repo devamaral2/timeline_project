@@ -61,6 +61,8 @@ export interface RecoverOptions {
   userId?: string;
   /** So os jobs destes tipos: cada dono recupera os seus (o worker, os que tem handler; a API, os que ela reserva). */
   kinds?: readonly string[];
+  /** Nao os jobs destes tipos: o worker deixa os de quem os reserva por HTTP, que tem o lease e as tentativas do dono. */
+  excludeKinds?: readonly string[];
 }
 
 export interface CancelOptions {
@@ -200,7 +202,8 @@ export class JobsRepository {
     if (options.kinds?.length === 0) return [];
     const kinds = options.kinds === undefined ? sql.empty : sql` AND kind IN ${sql.in(options.kinds)}`;
     const owner = options.userId === undefined ? sql.empty : sql` AND user_id = ${options.userId}`;
-    const scope = sql`${kinds}${owner}`;
+    const excluded = options.excludeKinds?.length ? sql` AND kind NOT IN ${sql.in(options.excludeKinds)}` : sql.empty;
+    const scope = sql`${kinds}${owner}${excluded}`;
     return database.transaction(async (tx) => {
       const at = now();
       const expired = await tx.all(
