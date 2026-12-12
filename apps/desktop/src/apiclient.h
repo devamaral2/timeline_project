@@ -93,6 +93,10 @@ public:
     // route answers with nothing else); 404 on Hermes or the model route means
     // the route is off on this server.
     virtual void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) = 0;
+    // GET /api/requests?limit=N (S32a): the conversations and standalone requests of the user, newest first, each
+    // without turns (the server caps `limit` at 50). The ids are the conversations', which `getRequest`, `cancelRequest`
+    // and `moveConversationProject` take whatever store holds them.
+    virtual void listRequests(int limit, ApiCallback<QList<RequestDto>> done) = 0;
     // GET /api/requests/{id}: the conversation with all its turns.
     virtual void getRequest(const QString &id, ApiCallback<RequestDto> done) = 0;
     // POST /api/requests/{id}/cancel (no body): stops the running turn.

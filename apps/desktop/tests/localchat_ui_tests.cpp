@@ -620,7 +620,7 @@ private slots:
                                       {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
         l.h.claudeFolder.setLive(4343, l.h.claudeFolder.procStartOf(4343));
         l.start();
-        QTRY_VERIFY(l.h.api.callCount("tasksTracked") >= 1);
+        QTRY_VERIFY(l.h.api.callCount("listRequests") >= 1);
         QCOMPARE(l.h.find("executionDrawer")->property("total").toInt(), 0);
         QVERIFY(!l.h.find("executionRow-claude-" + kSession));
     }

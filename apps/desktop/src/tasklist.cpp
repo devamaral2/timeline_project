@@ -137,6 +137,7 @@ void TaskList::stop() {
     ++m_generation; // an answer still on its way is for somebody else
     m_timer.stop();
     m_tasks.clear();
+    m_others.clear();
     m_pending.clear();
     m_loaded = false;
     m_failed = false;
@@ -156,19 +157,38 @@ void TaskList::refresh() {
     m_timer.stop();
     const quint64 generation = m_generation;
     QPointer<TaskList> self(this);
-    m_api->tasksTracked("agent", [self, generation](const ApiReply<QList<TaskItem>> &reply) {
-        if (self)
-            self->answered(reply, generation);
+    auto round = std::make_shared<Round>();
+    auto settle = [self, generation, round] {
+        if (self && round->requests && round->others)
+            self->answered(*round, generation);
+    };
+    m_api->listRequests(kRequestListLimit, [round, settle](const ApiReply<QList<RequestDto>> &reply) {
+        round->requests = reply;
+        settle();
+    });
+    m_api->tasksTracked("agent", [round, settle](const ApiReply<QList<TaskItem>> &reply) {
+        round->others = reply;
+        settle();
     });
 }
 
-void TaskList::answered(const ApiReply<QList<TaskItem>> &reply, quint64 generation) {
+void TaskList::answered(const Round &round, quint64 generation) {
     if (generation != m_generation)
         return;
     m_inFlight = false;
     const bool wasFailed = m_failed, wasLoaded = m_loaded;
-    if (reply.ok()) {
-        m_tasks = reply.value;
+    if (round.requests->ok()) {
+        if (round.others->ok()) {
+            // Requests are listed by the request list, whatever store holds them: the task list only adds what is not one.
+            m_others.clear();
+            for (const TaskItem &task : round.others->value)
+                if (task.kind == "cron" || task.kind == "deploy")
+                    m_others << task;
+        }
+        m_tasks.clear();
+        for (const RequestDto &request : round.requests->value)
+            m_tasks << TaskItem::fromRequest(request);
+        m_tasks << m_others;
         m_failed = false;
         m_loaded = true;
         m_anythingOpen = false;

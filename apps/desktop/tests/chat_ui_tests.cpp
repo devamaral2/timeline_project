@@ -139,6 +139,29 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(h);
     }
 
+    // S32a: a conversation of agents.db has no task behind it; the left bar lists it from GET /api/requests and
+    // its row opens it by the conversation id (GET /api/requests/{id}).
+    void aRunBackedConversationOfTheListOpensByItsConversationId() {
+        Harness h;
+        QVERIFY(open(h));
+        QJsonObject listed = QJsonDocument::fromJson(kConversation).object();
+        listed.insert("id", "01CONV");
+        listed.insert("situation", "to_review");
+        h.api.setRequests({RequestDto::fromJson(listed)}); // and no setTasks: nothing is a task
+        h.tasks.refresh();
+        QTRY_VERIFY(h.shown("taskRow-01CONV"));
+        QTest::qWait(30); // the layout of the row
+        h.click(h.find("taskRow-01CONV"));
+        QTRY_COMPARE(h.chat.activeConversationId(), QString("01CONV"));
+        QTRY_VERIFY(h.shown("turnMessage"));
+        QVERIFY(h.find("turnMessage")->property("text").toString().contains("tudo certo"));
+        bool askedById = false;
+        for (const auto &call : h.api.calls())
+            askedById = askedById || (call.method == "getRequest" && call.args.value("id").toString() == "01CONV");
+        QVERIFY(askedById);
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void theTraceIsCollapsedUntilItsButtonIsClicked() {
         Harness h;
         QVERIFY(open(h));

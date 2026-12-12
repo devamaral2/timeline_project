@@ -210,7 +210,9 @@ struct RequestDto {
     // Route `local` (ticket 288): the id of the Claude Code session that holds the conversation on the
     // computer it ran in.
     QString localSessionId;
-    QList<Turn> turns;
+    QString createdAt; // ISO-8601; the list orders the execution drawer by it
+    QString updatedAt;
+    QList<Turn> turns; // GET /api/requests/{id} only: the list (GET /api/requests) never carries them
 
     bool isOpen() const { return isOpenRequestStatus(status); }
     bool isValid() const { return !id.isEmpty(); }
@@ -265,6 +267,9 @@ struct TaskItem {
     bool local = false; // a chat of the Claude Code of a computer (route `local`, ADR 0032)
 
     static TaskItem fromJson(const QJsonObject &object);
+    // The card the left bar draws for a conversation of GET /api/requests (S32a): its id is the conversation's,
+    // whatever stores it (an agents.db conversation, or a task of the old store).
+    static TaskItem fromRequest(const RequestDto &request);
     QVariantMap toVariant() const;
 };
 
