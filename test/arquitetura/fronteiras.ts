@@ -23,6 +23,10 @@ interface Regra {
   modulos?: readonly string[];
   /** Os testes rodam so no Node, e podem usar o que o codigo do pacote nao pode. */
   semNode?: boolean;
+  /** Subcaminhos de `areas`/`modulos` que a area pode importar (`nome` ou `nome/...`), apesar do resto do pacote. */
+  exceto?: readonly string[];
+  /** A area declara no package.json o pacote de que importa so uma parte: o manifesto nao e conferido. */
+  semManifesto?: boolean;
 }
 
 const NOMES: Record<string, string> = {
@@ -30,6 +34,8 @@ const NOMES: Record<string, string> = {
   "packages/domain": "@repo/domain",
   "packages/agents": "@repo/agents",
   "packages/sqlite": "@repo/sqlite",
+  "packages/routing": "@repo/routing",
+  "packages/voice": "@repo/voice",
   "packages/runtime": "@repo/runtime",
   "apps/api": "@repo/api",
   "apps/worker": "@repo/worker",
@@ -39,8 +45,8 @@ const PI = "@earendil-works";
 
 const REGRAS: readonly Regra[] = [
   // O dominio nao conhece os agentes nem os apps que o consomem: a dependencia vai so de fora para dentro.
-  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker"] },
-  { area: "packages/agents", areas: ["packages/domain"] },
+  { area: "packages/domain", areas: ["packages/agents", "apps/api", "apps/worker", "packages/routing", "packages/voice"] },
+  { area: "packages/agents", areas: ["packages/domain", "packages/routing", "packages/voice"] },
   { area: "apps/api", areas: ["apps/worker"] },
   { area: "apps/worker", areas: ["apps/api"] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
@@ -54,6 +60,17 @@ const REGRAS: readonly Regra[] = [
   // O pi e so ESM e o dominio e puro: a API e o dominio nao o carregam (a API le o `agents.db` por `@repo/agents/store`).
   { area: "apps/api", areas: [], modulos: [PI] },
   { area: "packages/domain", areas: [], modulos: [PI] },
+  // O roteamento (JEV) e a voz so conhecem portas injetadas pelo worker: nem o dominio, nem os agentes, nem banco algum
+  // (o rastro deles e atualizacao de execucao no agents.db, escrita por quem os chama), nem o pi, e nenhum app.
+  ...["packages/routing", "packages/voice"].map(
+    (area): Regra => ({
+      area,
+      areas: ["packages/domain", "packages/agents", "packages/sqlite", "apps/api", "apps/worker"],
+      modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+    }),
+  ),
+  // A API le o `agents.db` so pelo store sem o pi: o resto de `@repo/agents` (runtime, testing, catalogo) e do worker.
+  { area: "apps/api", areas: ["packages/agents"], exceto: ["@repo/agents/store"], semManifesto: true },
   {
     area: "packages/contracts",
     // O dominio e os agentes guardam em SQLite: importar um deles traz o banco junto.
@@ -103,7 +120,10 @@ function packageJsonDe(raiz: string, area: string): PackageJson | undefined {
 
 const dentroDe = (caminho: string, pasta: string) => caminho === pasta || caminho.startsWith(pasta + sep);
 
+const ehSubcaminho = (especificador: string, nome: string) => especificador === nome || especificador.startsWith(`${nome}/`);
+
 function proibe(raiz: string, regra: Regra, arquivo: string, especificador: string): boolean {
+  if (regra.exceto?.some((permitido) => ehSubcaminho(especificador, permitido))) return false;
   if (especificador.startsWith(".")) {
     const destino = resolve(raiz, dirname(arquivo), especificador);
     return regra.areas.some((area) => dentroDe(destino, join(raiz, area)));
@@ -111,7 +131,7 @@ function proibe(raiz: string, regra: Regra, arquivo: string, especificador: stri
   if (regra.semNode && especificador.startsWith("node:")) return true;
   const pacotes = regra.areas.flatMap((area) => [NOMES[area], packageJsonDe(raiz, area)?.name]);
   return [...pacotes, ...(regra.modulos ?? [])].some(
-    (nome) => nome !== undefined && (especificador === nome || especificador.startsWith(`${nome}/`)),
+    (nome) => nome !== undefined && ehSubcaminho(especificador, nome),
   );
 }
 
@@ -137,7 +157,7 @@ function globaisDoNode(arquivo: string, codigo: string): string[] {
 export function violacoes(raiz: string): Violacao[] {
   return REGRAS.flatMap((regra) => {
     const declaradas = packageJsonDe(raiz, regra.area);
-    const manifesto = DEPENDENCIAS.flatMap((secao) => Object.keys(declaradas?.[secao] ?? {}))
+    const manifesto = (regra.semManifesto ? [] : DEPENDENCIAS).flatMap((secao) => Object.keys(declaradas?.[secao] ?? {}))
       // Os builtins do Node tem nomes que tambem sao de pacotes do npm (`events`, `buffer`): so o import conta.
       .filter((nome) => !builtinModules.includes(nome) && proibe(raiz, regra, "package.json", nome))
       .map((alvo) => ({ arquivo: `${regra.area}/package.json`, alvo }));

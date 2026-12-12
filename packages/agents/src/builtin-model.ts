@@ -22,6 +22,15 @@ export class ModelUnavailableError extends Error {
   }
 }
 
+export interface ResolveBuiltinOptions {
+  /**
+   * Aceita um modelo do OpenRouter que o catalogo embutido do pi ainda nao tem. A lista do seletor vem da API do
+   * OpenRouter, que anda na frente do pi: o modelo e chamado como os demais do OpenRouter, sem tarifa (custo zero) e
+   * sem raciocinio. Fora do OpenRouter, ou sem a opcao, um modelo desconhecido continua recusado.
+   */
+  unlistedOpenRouter?: boolean;
+}
+
 let loading: Promise<ProvidersModule> | undefined;
 
 function loadProviders(): Promise<ProvidersModule> {
@@ -36,14 +45,29 @@ function loadProviders(): Promise<ProvidersModule> {
  * Acha o modelo no catalogo dos provedores embutidos do pi-ai e confere que ha credencial para ele, para recusar com
  * clareza antes de a execucao comecar a falhar em cada chamada. So o worker carrega isto: a API nunca.
  */
-export async function resolveBuiltinModel(selection: ModelSelection): Promise<ResolvedModel> {
+export async function resolveBuiltinModel(
+  selection: ModelSelection,
+  options: ResolveBuiltinOptions = {},
+): Promise<ResolvedModel> {
   const { builtinModels } = await loadProviders();
   const models = builtinModels();
   const provider = models.getProvider(selection.provider);
   if (!provider) {
     throw new ModelUnavailableError(`The LLM provider "${selection.provider}" is not one the agent runtime knows`);
   }
-  const model = models.getModel(selection.provider, selection.model);
+  const template = options.unlistedOpenRouter && selection.provider === "openrouter" ? models.getModels("openrouter")[0] : undefined;
+  const model =
+    models.getModel(selection.provider, selection.model) ??
+    (template
+      ? ({
+          ...template,
+          id: selection.model,
+          name: selection.model,
+          reasoning: false,
+          thinkingLevelMap: undefined,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        } as typeof template)
+      : undefined);
   if (!model) {
     throw new ModelUnavailableError(`The model "${selection.model}" is not in the catalog of the provider "${selection.provider}"`);
   }

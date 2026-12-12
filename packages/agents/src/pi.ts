@@ -47,3 +47,5 @@ export type Model<A extends Api = Api> = import("@earendil-works/pi-ai", { with:
 export type ToolCall = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).ToolCall;
 export type Usage = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Usage;
 export type AgentOptions = import("@earendil-works/pi-agent-core", { with: { "resolution-mode": "import" } }).AgentOptions;
+export type Message = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Message;
+export type ThinkingLevel = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).ThinkingLevel;
