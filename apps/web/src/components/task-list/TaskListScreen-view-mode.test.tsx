@@ -99,3 +99,25 @@ test("trocar o modo na mesma aba refaz a lista", async () => {
   expect(api.calls.filter((call) => call.pathname === "/api/tasks/tracked").length).toBeGreaterThan(reads);
   expect(screen.queryByRole("link", { name: /Qual hotel/ })).toBeNull();
 });
+
+test("a tarefa agendada nao e linha da lista, mas a lista leva a elas: o link Tarefas agendadas aparece nos modos que incluem agentes e some no modo de pessoa", async () => {
+  const api = serve();
+  const view = render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+  expect(screen.getByRole("link", { name: "Tarefas agendadas" })).toHaveAttribute("href", "/user-1/execucoes/agendadas");
+  view.unmount();
+
+  writeViewMode("agent");
+  serve();
+  const agents = render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Qual hotel prefere\?/ });
+  expect(screen.getByRole("link", { name: "Tarefas agendadas" })).toHaveAttribute("href", "/user-1/execucoes/agendadas");
+  agents.unmount();
+
+  writeViewMode("human");
+  serve();
+  render(<TaskListScreen userId="user-1" />);
+  await screen.findByRole("link", { name: /Pagar conta de luz/ });
+  expect(screen.queryByRole("link", { name: "Tarefas agendadas" })).toBeNull();
+  expect(api.calls.some((call) => call.pathname.startsWith("/api/requests/scheduled"))).toBe(false);
+});

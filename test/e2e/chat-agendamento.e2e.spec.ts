@@ -20,7 +20,7 @@ test("asking the chat for a routine without a time gets a question, and the answ
   await expect(log).toContainText("Regra: Dias úteis · 07:00");
   await expect(log).toContainText("Próxima execução:");
 
-  // A tarefa agendada vive no agents.db (S26): ela sai da lista de tarefas e aparece na das agendadas (a tela volta no S29b).
+  // A tarefa agendada vive no agents.db (S26): ela sai da lista de tarefas e aparece na das agendadas (`/execucoes/agendadas`, S29b).
   const listed = (await (await page.request.get(webUrl("/api/requests/scheduled"))).json()) as { name: string }[];
   expect(listed.map((task) => task.name)).toContain("Resumo dos e-mails");
 });

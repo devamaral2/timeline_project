@@ -55,6 +55,9 @@ test("a scheduled task is created on the form, listed, run now, edited and delet
   await expect(page.getByRole("list", { name: "Lista de tarefas agendadas" }).getByRole("link", { name })).toBeVisible();
   await page.goto(webUrl(`/${owner.id}/tarefas`));
   await expect(page.getByRole("link", { name })).toHaveCount(0);
+  // A lista de tarefas leva as agendadas: o atalho do cabeçalho abre a lista delas.
+  await page.getByRole("link", { name: "Tarefas agendadas" }).click();
+  await expect(page).toHaveURL(listUrl);
 
   await page.goto(taskUrl);
   await page.getByRole("button", { name: "Executar agora" }).click();

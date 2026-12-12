@@ -79,7 +79,8 @@ test("a tarefa de agente que sobrou no app.db (inclusive o cartão `chat` antigo
 
   expect(await screen.findByRole("link", { name: /Título do pedido/ })).toHaveAttribute("href", "/user-1/conversas/mesma");
   expect(screen.getByRole("link", { name: /Pagar conta de luz/ })).toHaveAttribute("href", "/user-1/tarefas/luz");
-  expect(screen.getAllByRole("link")).toHaveLength(2);
+  // As duas linhas, mais o atalho "Tarefas agendadas" do cabeçalho.
+  expect(screen.getAllByRole("link").filter((link) => link.closest("li"))).toHaveLength(2);
   expect(api.calls.find((call) => call.pathname === "/api/tasks/tracked")?.query).toMatchObject({ actor: "human" });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, ListChecks } from "lucide-react";
+import { CalendarClock, ChevronDown, ListChecks } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HumanTaskStatus, RequestDto, TaskCardDto, TaskSituation } from "@repo/contracts";
 import { agendaRefreshEvent } from "@/components/agenda/agenda-refresh";
@@ -249,6 +250,13 @@ export function TaskListScreen({ userId }: { userId: string }) {
         <div className={styles.headRow}>
           <h1 className={page.eyebrow}>{cards && now ? toNowLabel(toNow) : "Tarefas"}</h1>
         </div>
+        {/* A tarefa agendada vive no `agents.db` (S26) e não é linha da lista: o modo que inclui agentes leva a ela. */}
+        {viewMode.actor !== "human" && !readOnly ? (
+          <Link href={`/${userId}/execucoes/agendadas`} className={styles.sideLink}>
+            <CalendarClock aria-hidden />
+            Tarefas agendadas
+          </Link>
+        ) : null}
       </section>
 
       <section className={`${page.body} ${styles.body}`} aria-label="Lista de tarefas">
