@@ -173,12 +173,21 @@ async function format(setup: Setup, request: Awaited<ReturnType<typeof delivered
   for (let round = 0; round < 6; round += 1) {
     await worker.tick();
     await worker.idle();
-    if (["succeeded", "failed", "cancelled"].includes((await store.runs.get(run.id))!.status)) break;
+    if (["succeeded", "failed", "cancelled"].includes((await runOf(run.id)).status)) break;
   }
-  return { runId: run.id, worker, handler, finished: async () => (await store.runs.get(run.id))! };
+  return { runId: run.id, worker, handler, finished: () => runOf(run.id) };
 }
 
-const bodyOf = async (id: string) => ((await artifacts.findById(id))?.data as { body: string }).body;
+const bodyOf = async (id: string) => {
+  const found = await artifacts.findById(id);
+  if (!found) throw new Error(`sem documento ${id}`);
+  return (found.data as { body: string }).body;
+};
+const runOf = async (id: string) => {
+  const found = await store.runs.get(id);
+  if (!found) throw new Error(`sem execucao ${id}`);
+  return found;
+};
 const updatesOf = async (runId: string) => (await store.log.read(runId)).map((entry) => ({ type: entry.type, payload: entry.payload as Record<string, unknown> }));
 const FORMAT_THEN_COMMENTS = (model: Faux) => [model.reply("transcription_format", FORMAT_REPLY), model.reply("comments_summary", COMMENTS_REPLY)];
 
@@ -533,7 +542,7 @@ describe("formatar a transcrição entregue", () => {
     expect(created.rowCount).toBe(1);
     expect(created.rows[0]).toMatchObject({ created_by_run_id: runId });
     expect((run.result as { artifactId: string }).artifactId).toBe(created.rows[0]?.id);
-    expect(await bodyOf(created.rows[0]!.id)).toBe(FULL_BODY);
+    expect(await bodyOf(String(created.rows[0]?.id))).toBe(FULL_BODY);
   });
 
   it("um erro que não é do modelo na última tentativa deixa o aviso de falha no documento (o job que morreu)", async () => {

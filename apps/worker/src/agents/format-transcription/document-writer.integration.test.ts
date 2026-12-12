@@ -54,7 +54,11 @@ const article = (text = "## Transcrição\n\nOi") => composeVideoArticle(VIDEO, 
 const input = (artifactId: string, overrides: Partial<Parameters<ReturnType<typeof writer>["place"]>[0]> = {}) => ({
   userId: USER, runId: "run-1", day: DAY, artifactId, article: article(), writer: WRITER, ...overrides,
 });
-const bodyOf = async (id: string) => ((await artifacts.findById(id))?.data as { body: string }).body;
+const bodyOf = async (id: string) => {
+  const found = await artifacts.findById(id);
+  if (!found) throw new Error(`sem documento ${id}`);
+  return (found.data as { body: string }).body;
+};
 const rows = (table: string) => ctx.query<{ id: string; created_by_run_id: string | null; idempotency_key: string | null }>(
   `SELECT id, created_by_run_id, idempotency_key FROM ${table} WHERE deleted_at IS NULL AND user_id = '${USER}'`,
 );
