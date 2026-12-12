@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { agentsDatabasePath } from "./env";
+import { agentsDatabasePath, agentsLeaseMs } from "./env";
 
 const root = resolve(__dirname, "../../..");
 
@@ -13,5 +13,21 @@ describe("agentsDatabasePath", () => {
   it("aceita um caminho absoluto e resolve o relativo a partir da raiz", () => {
     expect(agentsDatabasePath({ AGENTS_DATABASE_PATH: "/data/agents.sqlite" })).toBe("/data/agents.sqlite");
     expect(agentsDatabasePath({ AGENTS_DATABASE_PATH: "tmp/x.sqlite" })).toBe(resolve(root, "tmp/x.sqlite"));
+  });
+});
+
+describe("agentsLeaseMs", () => {
+  it("sem valor, e o lease padrao do store", () => {
+    expect(agentsLeaseMs({})).toBe(60_000);
+    expect(agentsLeaseMs({ WORKER_AGENTS_LEASE_MS: "" })).toBe(60_000);
+  });
+
+  it("le WORKER_AGENTS_LEASE_MS, o mesmo valor do worker", () => {
+    expect(agentsLeaseMs({ WORKER_AGENTS_LEASE_MS: "9000" })).toBe(9000);
+  });
+
+  it("recusa um valor que nao e inteiro positivo", () => {
+    expect(() => agentsLeaseMs({ WORKER_AGENTS_LEASE_MS: "0" })).toThrow(/WORKER_AGENTS_LEASE_MS/);
+    expect(() => agentsLeaseMs({ WORKER_AGENTS_LEASE_MS: "abc" })).toThrow(/WORKER_AGENTS_LEASE_MS/);
   });
 });

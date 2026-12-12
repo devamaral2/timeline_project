@@ -39,6 +39,9 @@ export interface AgentRunEvent {
   createdAt: Date;
 }
 
+/** `AgentRunEvent` com o nome neutro de quem esta fora deste pacote (ver `AgentsStore.log`). */
+export type RunLogEntry = AgentRunEvent;
+
 export interface NewRunEvent {
   type: string;
   payload?: unknown;

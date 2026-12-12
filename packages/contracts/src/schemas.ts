@@ -786,7 +786,64 @@ export const requestSchema = z.object({
   turns: z.array(requestTurnSchema).optional(),
 }).strict();
 
+const agentRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed", "cancelled"]);
+
+/** `AgentRunDto`. */
+export const agentRunSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  status: agentRunStatusSchema,
+  prompt: z.string(),
+  projectId: z.string().nullable(),
+  result: z.unknown(),
+  error: z.string().nullable(),
+  createdAt: z.string(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+}).strict();
+
+/** `GET /api/agent-runs/:runId` (`AgentRunDetailDto`). */
+export const agentRunDetailSchema = z.object({
+  ...agentRunSchema.shape,
+  project: projectSchema.nullable(),
+  tasks: z.array(taskCardSchema),
+  artifacts: z.array(artifactSchema),
+}).strict();
+
+/** `POST /api/agent-runs` (`CreateAgentRunInput`). */
+export const createAgentRunInputSchema = z.object({
+  prompt: z.string().trim().min(1).max(20_000),
+  projectId: z.string().min(1).max(128).optional(),
+}).strict();
+
+/** `AgentRunUpdateDto`. */
+export const agentRunUpdateSchema = z.object({
+  seq: z.number().int().min(1),
+  type: z.string().min(1),
+  at: z.string(),
+  data: z.unknown(),
+}).strict();
+
+/** `GET /api/agent-runs/:runId/updates` (`AgentRunUpdatesPageDto`). */
+export const agentRunUpdatesPageSchema = z.object({
+  items: z.array(agentRunUpdateSchema),
+  cursor: z.number().int().min(0),
+  finished: z.boolean(),
+}).strict();
+
+/** `POST /api/agent-runs/:runId/cancel` (`CancelAgentRunResultDto`). */
+export const cancelAgentRunResultSchema = z.object({
+  outcome: z.enum(["cancelled", "requested", "finished"]),
+  maxLatencyMs: z.number().int().min(0),
+}).strict();
+
 export const contractSchemas = {
+  agentRun: agentRunSchema,
+  agentRunDetail: agentRunDetailSchema,
+  createAgentRunInput: createAgentRunInputSchema,
+  agentRunUpdate: agentRunUpdateSchema,
+  agentRunUpdatesPage: agentRunUpdatesPageSchema,
+  cancelAgentRunResult: cancelAgentRunResultSchema,
   modelOptions: modelOptionsSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,

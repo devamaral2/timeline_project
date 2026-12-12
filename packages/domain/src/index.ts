@@ -32,6 +32,7 @@ export * from "./artifacts/types/workout-data";
 export * from "./artifacts/errors/artifact.errors";
 
 export * from "./agent/errors/entity-batch.errors";
+export * from "./agent/agent-workspace";
 
 export * from "./time-zone";
 export * from "./deploy/deploy-lifecycle";

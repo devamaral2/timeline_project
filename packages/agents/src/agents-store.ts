@@ -38,6 +38,11 @@ export class AgentsStore {
   readonly agents: AgentsRepository;
   readonly runs: RunsRepository;
   readonly events: RunEventsRepository;
+  /**
+   * O mesmo log da execucao com o nome neutro que quem esta fora de `packages/agents` usa: a API e os contratos dizem
+   * "atualizacao", e a palavra do log fica so aqui dentro.
+   */
+  readonly log: RunEventsRepository;
   readonly jobs: JobsRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
@@ -49,6 +54,7 @@ export class AgentsStore {
     this.agents = new AgentsRepository(this.context);
     this.runs = new RunsRepository(this.context);
     this.events = new RunEventsRepository(this.context);
+    this.log = this.events;
     this.jobs = new JobsRepository(this.context);
   }
 

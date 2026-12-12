@@ -3,6 +3,7 @@
  * a fila de jobs. Fica fora da entrada `@repo/domain` para que o modelo (entidades, regras e portas) nao puxe o banco.
  */
 export * from "./agent-batch/sqlite-entity-batch-writer";
+export * from "./agent-runs/sqlite-created-by-run.query";
 export * from "./agent-sql/agent-sql-sandbox";
 export * from "./agent-sql/logical-schema";
 export * from "./agent-sql/sql-policy";
