@@ -15,10 +15,9 @@ using Drawers::Drawer;
 namespace {
 
 TaskItem task(const QString &id, const QString &status, const QString &situation = {}, const QString &kind = "chat",
-              const QString &project = "timeline_project", const QString &actor = "agent") {
+              const QString &project = "timeline_project") {
     TaskItem item;
     item.id = id;
-    item.actor = actor;
     item.kind = kind;
     item.status = status;
     item.name = "Task " + id;
@@ -108,36 +107,6 @@ private slots:
         QCOMPARE(Drawers::drawerOf(task("x", "")), Drawer::None);
     }
 
-    void aScheduledRunIsAlwaysContinuous() {
-        for (const char *status : {"queued", "running", "waiting", "completed", "failed"})
-            QCOMPARE(Drawers::drawerOf(task("x", status, "reviewed", "cron")), Drawer::Continuous);
-    }
-
-    void humanStatusesAndLongRunningTasks_data() {
-        QTest::addColumn<QString>("status");
-        QTest::addColumn<bool>("longRunning");
-        QTest::addColumn<int>("drawer");
-        QTest::newRow("todo") << "todo" << false << int(Drawer::Now);
-        QTest::newRow("doing") << "doing" << false << int(Drawer::Now);
-        QTest::newRow("toDefine") << "toDefine" << false << int(Drawer::Later);
-        QTest::newRow("inHold") << "inHold" << false << int(Drawer::Later);
-        QTest::newRow("done") << "done" << false << int(Drawer::Ended);
-        QTest::newRow("cancel") << "cancel" << false << int(Drawer::Ended);
-        QTest::newRow("missed") << "missed" << false << int(Drawer::Ended);
-        QTest::newRow("long todo") << "todo" << true << int(Drawer::Continuous);
-        QTest::newRow("long inHold") << "inHold" << true << int(Drawer::Continuous);
-        QTest::newRow("long done") << "done" << true << int(Drawer::Ended);
-        QTest::newRow("long missed") << "missed" << true << int(Drawer::Ended);
-    }
-    void humanStatusesAndLongRunningTasks() {
-        QFETCH(QString, status);
-        QFETCH(bool, longRunning);
-        QFETCH(int, drawer);
-        TaskItem item = task("x", status, {}, "common", "diario", "human");
-        item.longRunning = longRunning;
-        QCOMPARE(int(Drawers::drawerOf(item)), drawer);
-    }
-
     void theStatusGroupsMatchTheContracts() {
         QVERIFY(Drawers::isOpenAgentStatus("waiting"));
         QVERIFY(!Drawers::isInProgressAgentStatus("waiting"));
@@ -147,13 +116,11 @@ private slots:
         QVERIFY(!Drawers::isOpenAgentStatus("completed"));
     }
 
-    void theExecutionDrawerTakesEveryKindExceptStepsAndCron() {
-        QVERIFY(Drawers::isExecutionRun(task("x", "running", {}, "deploy")));
-        QVERIFY(Drawers::isExecutionRun(task("x", "awaiting_transcription", {}, "save_content_with_transcription")));
-        QVERIFY(!Drawers::isExecutionRun(task("x", "running", {}, "step")));
-        QVERIFY(!Drawers::isExecutionRun(task("x", "running", {}, "cron")));
+    void theExecutionDrawerTakesTheRequestsInProgress() {
+        QVERIFY(Drawers::isExecutionRun(task("x", "running", {}, "request")));
+        QVERIFY(Drawers::isExecutionRun(task("x", "awaiting_transcription", {}, "request")));
         QVERIFY(!Drawers::isExecutionRun(task("x", "waiting")));
-        QVERIFY(!Drawers::isExecutionRun(task("x", "doing", {}, "common", "diario", "human")));
+        QVERIFY(!Drawers::isExecutionRun(task("x", "completed", "to_review")));
     }
 
     void executionRunsAreNewestFirstWithNoStartLastAndIdBreakingTies() {
@@ -176,40 +143,27 @@ private slots:
 
     // ---- the list ----
 
-    void theListHoldsTheTasksOfTheAgentInTheFourDrawersAndNeverTheSteps() {
+    void theListHoldsTheRequestsInTheThreeDrawersAndNothingThatIsNotOne() {
         FakeApiClient api;
         Workspace workspace;
+        // Only chats and requests are listed (the fake answers like the server): a scheduled run, a deploy, a step
+        // and a task of a person are not requests.
         api.setTasks(sample() + QList<TaskItem>{task("F", "completed", {}, "deploy"),
                                                task("G", "running", {}, "cron"),
                                                task("S", "completed", {}, "step"),
-                                               task("V", "completed", {}, "save_content"),
                                                task("Q", "waiting", {}, "request"),
-                                               task("H", "done", {}, "common", "diario", "human")});
+                                               task("H", "done", {}, "common", "diario")});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
         QCOMPARE(api.calls().first().method, QString("listRequests"));
         QCOMPARE(api.calls().first().args.value("limit").toInt(), 50);
         QCOMPARE(ids(list.nowRows()), QStringList({"A", "Q"}));
-        QCOMPARE(ids(list.continuousRows()), QStringList({"G"}));
         QCOMPARE(ids(list.laterRows()), QStringList({"B"}));
-        QCOMPARE(ids(list.doneRows()), QStringList({"C", "D", "V", "F"})); // the requests, then the deploy
-        QCOMPARE(list.continuousCount(), 1);
+        QCOMPARE(ids(list.doneRows()), QStringList({"C", "D"}));
         QCOMPARE(list.laterCount(), 1);
-        QCOMPARE(list.doneCount(), 4);
+        QCOMPARE(list.doneCount(), 2);
         QVERIFY(!list.empty());
-    }
-
-    void theContinuousDrawerStartsOpenAndFollowsTheWorkspace() {
-        FakeApiClient api;
-        Workspace workspace;
-        TaskList list(&api, &workspace);
-        QVERIFY(workspace.drawerContinuousOpen());
-        QVERIFY(list.continuousOpen());
-        QSignalSpy spy(&list, &TaskList::openChanged);
-        workspace.setDrawerContinuousOpen(false);
-        QVERIFY(!list.continuousOpen());
-        QCOMPARE(spy.count(), 1);
     }
 
     void everyStatusGivesTheRowItsStatusAndTheGlyphOfItsStatus() {
@@ -217,7 +171,7 @@ private slots:
         Workspace workspace;
         api.setTasks({task("w", "waiting"), task("f", "failed", "to_review"), task("i", "interrupted", "bookmarked"),
                       task("c", "cancelled", "reviewed"), task("r", "rolled_back", "reviewed"),
-                      task("k", "completed", {}, "deploy")});
+                      task("k", "completed")});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
@@ -230,7 +184,7 @@ private slots:
             QCOMPARE(row.value("status").toString(), QString(status));
             QCOMPARE(row.value("glyph").toString(), QString(status));
         }
-        // Finished well without a Situation (a deploy): the status glyph too.
+        // Finished well without a Situation: the status glyph too.
         QCOMPARE(byId.value("k").value("glyph").toString(), QString("completed"));
     }
 
@@ -248,22 +202,18 @@ private slots:
         QCOMPARE(list.doneRows().value(0).toMap().value("status").toString(), QString("completed"));
     }
 
-    void aTaskThatIsNotAChatShowsItsKindInPlaceOfTheRouteAndDoesNotOpen() {
+    void aRequestThatIsNotAChatShowsItsKindInPlaceOfTheRouteAndDoesNotOpen() {
         FakeApiClient api;
         Workspace workspace;
-        api.setTasks({task("c", "running", {}, "cron"), task("d", "completed", {}, "deploy"), task("a", "waiting")});
+        api.setTasks({task("c", "waiting", {}, "request"), task("a", "waiting")});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
-        const QVariantMap cron = list.continuousRows().value(0).toMap();
-        QCOMPARE(cron.value("routeKind").toString(), QString("type"));
-        QCOMPARE(cron.value("kind").toString(), QString("cron"));
-        QVERIFY(!cron.value("openable").toBool());
-        const QVariantMap deploy = list.doneRows().value(0).toMap();
-        QCOMPARE(deploy.value("routeKind").toString(), QString("type"));
-        QCOMPARE(deploy.value("kind").toString(), QString("deploy"));
-        QVERIFY(!deploy.value("openable").toBool());
-        const QVariantMap chat = list.nowRows().value(0).toMap();
+        const QVariantMap request = list.nowRows().value(0).toMap();
+        QCOMPARE(request.value("routeKind").toString(), QString("type"));
+        QCOMPARE(request.value("kind").toString(), QString("request"));
+        QVERIFY(!request.value("openable").toBool());
+        const QVariantMap chat = list.nowRows().value(1).toMap();
         QVERIFY(chat.value("openable").toBool());
         QCOMPARE(chat.value("routeKind").toString(), QString("assistant"));
     }
@@ -271,7 +221,7 @@ private slots:
     void anExecutionRunCarriesItsStatusAndGlyph() {
         FakeApiClient api;
         Workspace workspace;
-        api.setTasks({task("a", "preparing"), task("b", "awaiting_transcription", {}, "save_content_with_transcription")});
+        api.setTasks({task("a", "preparing"), task("b", "awaiting_transcription", {}, "request")});
         TaskList list(&api, &workspace);
         list.start();
         QTRY_VERIFY(list.loaded());
@@ -355,28 +305,6 @@ private slots:
         QCOMPARE(list.nowRows().size() + list.laterRows().size() + list.doneRows().size(), 4);
     }
 
-    void aSearchAlsoFindsTheOtherAgentTasksByTitleAndProjectAndOpensContinuous() {
-        FakeApiClient api;
-        Workspace workspace;
-        api.setTasks(sample() + QList<TaskItem>{named(task("G", "running", {}, "cron", "casa"), "Nightly backup"),
-                                               named(task("F", "completed", {}, "deploy", "omarchy-notes"), "Ship the notes")});
-        TaskList list(&api, &workspace);
-        list.start();
-        QTRY_VERIFY(list.loaded());
-        workspace.setDrawerContinuousOpen(false);
-        workspace.setSidebarSearch("backup");
-        QCOMPARE(ids(list.continuousRows()), QStringList({"G"}));
-        QVERIFY(list.continuousOpen()); // forced open by the match
-        QVERIFY(list.nowRows().isEmpty() && list.doneRows().isEmpty());
-        workspace.setSidebarSearch("omarchy");
-        QVERIFY(ids(list.doneRows()).contains("F"));
-        QVERIFY(list.continuousRows().isEmpty());
-        QVERIFY(!list.continuousOpen());
-        QVERIFY(!list.noMatches());
-        workspace.setSidebarSearch("");
-        QVERIFY(!list.continuousOpen()); // the user's choice is back
-    }
-
     void aSearchWithNoMatchSaysSoAndLeavesTheExecutionDrawerAlone() {
         FakeApiClient api;
         Workspace workspace;
@@ -434,7 +362,7 @@ private slots:
         FakeApiClient api;
         Workspace workspace;
         api.setTasks({started(task("1", "running"), "2026-12-05T09:00:00.000Z"),
-                      started(task("2", "queued", {}, "deploy"), "2026-12-05T10:00:00.000Z"),
+                      started(task("2", "queued", {}, "request"), "2026-12-05T10:00:00.000Z"),
                       started(task("3", "preparing"), "2026-12-05T11:00:00.000Z")});
         TaskList list(&api, &workspace);
         list.start();
@@ -445,8 +373,8 @@ private slots:
         workspace.setExecDrawerExpanded(true);
         QCOMPARE(ids(list.visibleRunRows()), QStringList({"3", "2", "1"}));
         QCOMPARE(list.runExtra(), 0);
-        const QVariantMap deploy = list.runRows().value(1).toMap();
-        QVERIFY(!deploy.value("openable").toBool());
+        const QVariantMap request = list.runRows().value(1).toMap();
+        QVERIFY(!request.value("openable").toBool());
         QVERIFY(list.runRows().value(0).toMap().value("openable").toBool());
     }
 
@@ -682,34 +610,6 @@ private slots:
         QCOMPARE(list.runCount(), 1); // the card is the server's now, not a second one
     }
 
-    void theOtherAgentTasksStillComeFromTheTaskListAndNeverDuplicateAChat() {
-        FakeApiClient api;
-        Workspace workspace;
-        api.setTasks({task("D", "completed", {}, "deploy"), task("C", "running", {}, "cron"),
-                      task("A", "completed", "to_review")});
-        api.setRequests({conversation("01CONV-A", "completed", "to_review")});
-        TaskList list(&api, &workspace);
-        list.start();
-        QTRY_VERIFY(list.loaded());
-        QCOMPARE(api.callCount("tasksTracked"), 1);
-        QCOMPARE(ids(list.continuousRows()), QStringList({"C"}));
-        QCOMPARE(list.doneRows().size(), 1); // the deploy
-        QCOMPARE(ids(list.nowRows()).size(), 2); // A and 01CONV-A, once each
-    }
-
-    void theOtherTasksFailingNeverFailsTheChatList() {
-        FakeApiClient api;
-        Workspace workspace;
-        api.setTasks({task("C", "running", {}, "cron")});
-        api.setRequests({conversation("01CONV-A", "completed", "to_review")});
-        api.failNext("tasksTracked", {ApiError::Network, 0, 0, {}}, -1);
-        TaskList list(&api, &workspace);
-        list.start();
-        QTRY_VERIFY(list.loaded());
-        QVERIFY(!list.failed());
-        QCOMPARE(ids(list.nowRows()), QStringList({"01CONV-A"}));
-    }
-
     void theHttpClientListsTheRequestsAndReadsTheCompatDto() {
         testsupport::HttpStub server;
         server.setHandler([](const testsupport::HttpStub::Request &) {
@@ -747,7 +647,6 @@ private slots:
 
         const TaskItem card = TaskItem::fromRequest(reply->value[0]);
         QCOMPARE(card.id, QString("01CONV-A"));
-        QCOMPARE(card.actor, QString("agent"));
         QCOMPARE(card.kind, QString("chat"));
         QCOMPARE(card.status, QString("completed"));
         QCOMPARE(card.name, QString("Plan the move"));
@@ -780,34 +679,6 @@ private slots:
 
     // ---- the real client ----
 
-    void theHttpClientAsksForTheAgentTasksAndReadsTheCards() {
-        testsupport::HttpStub server;
-        server.setHandler([](const testsupport::HttpStub::Request &) {
-            return testsupport::HttpStub::Response{200, R"([
-              {"id":"01A","actor":"agent","kind":"chat","status":"running","priority":"medium","name":"Plan the move",
-               "project":{"id":"P1","name":"timeline_project","personal":false},"startedAt":"2026-12-05T03:10:00.000Z",
-               "longRunning":false,"model":{"provider":"openai","model":"gpt","effort":"high"}},
-              {"id":"01B","actor":"agent","kind":"chat","status":"completed","situation":"bookmarked","name":"Hermes thing",
-               "project":{"id":"P2","name":"diario","personal":true},"hermes":true,"unknownField":1}
-            ])", {}};
-        });
-        HttpApiClient client(server.url());
-        client.setSession({"access", "refresh", "u", "e", "n", server.url()});
-        std::optional<ApiReply<QList<TaskItem>>> reply;
-        client.tasksTracked("agent", [&](const ApiReply<QList<TaskItem>> &r) { reply = r; });
-        QTRY_VERIFY(reply.has_value());
-        QVERIFY(reply->ok());
-        QCOMPARE(server.requests().first().path, QByteArray("/api/tasks/tracked?actor=agent"));
-        QCOMPARE(reply->value.size(), 2);
-        QCOMPARE(reply->value[0].id, QString("01A"));
-        QCOMPARE(reply->value[0].status, QString("running"));
-        QCOMPARE(reply->value[0].modelProvider, QString("openai"));
-        QCOMPARE(reply->value[0].startedAt, QString("2026-12-05T03:10:00.000Z"));
-        QVERIFY(!reply->value[0].hermes);
-        QCOMPARE(reply->value[1].situation, QString("bookmarked"));
-        QVERIFY(reply->value[1].hermes);
-        QVERIFY(reply->value[1].personal);
-    }
 };
 
 QTEST_MAIN(TaskListTests)

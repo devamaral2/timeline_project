@@ -169,7 +169,6 @@ void seedTasks(FakeApiClient &api) {
                    const QString &project, const QString &startedAt = {}) {
         TaskItem task;
         task.id = "01DEMOCHAT" + id.rightJustified(16, '0');
-        task.actor = "agent";
         task.kind = "chat";
         task.status = status;
         task.name = name;
@@ -198,26 +197,12 @@ void seedTasks(FakeApiClient &api) {
     runOne.modelProvider = "anthropic";
     TaskItem runTwo = chat("10", "Check the grocery list against the pantry", "queued", {}, "casa", "2026-12-05T10:30:00.000Z");
     runTwo.hermes = true;
-    TaskItem deploy = chat("11", "Deploy the preview", "running", {}, "timeline_project", "2026-12-05T10:00:00.000Z");
-    deploy.kind = "deploy";
-    // The other agent tasks and the other ways a task ends: a scheduled run (Continuous), a saved page
-    // and a video waiting for the transcriber, a deploy that failed, a chat that was interrupted
-    // and one that was cancelled, a chat just asked (preparing), and a step (never listed).
-    TaskItem cron = chat("13", "Nightly backup of the notes", "running", {}, "omarchy-notes");
-    cron.kind = "cron";
-    TaskItem savedPage = chat("14", "Saved page: Hyprland rounding", "completed", {}, "omarchy-notes");
-    savedPage.kind = "save_content";
-    TaskItem video = chat("15", "Video: the Qt Quick scene graph", "awaiting_transcription", {}, "omarchy-notes", "2026-12-05T09:30:00.000Z");
-    video.kind = "save_content_with_transcription";
-    TaskItem failedDeploy = chat("16", "Deploy the API to the VPS", "failed", {}, "timeline_project");
-    failedDeploy.kind = "deploy";
+    // The other ways a chat ends: one that was interrupted and one that was cancelled, and a chat just asked (preparing).
     TaskItem interrupted = chat("17", "Rebuild the search index", "interrupted", "to_review", "timeline_project");
     TaskItem cancelled = chat("18", "Plan the trip to Gramado", "cancelled", "reviewed", "casa");
     TaskItem preparing = chat("19", "Which plants need water this week?", "preparing", {}, "casa", "2026-12-05T10:45:00.000Z");
-    TaskItem step = chat("20", "Step: read the config", "completed", {}, "timeline_project");
-    step.kind = "step";
-    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, deploy,
-                  cron, savedPage, video, failedDeploy, interrupted, cancelled, preparing, step});
+    api.setTasks({finished, modelReview, waiting, laterOne, laterTwo, doneOne, doneTwo, doneThree, runOne, runTwo, interrupted,
+                  cancelled, preparing});
     // Ticket 288: chats with the Claude Code of a computer, one done and one still working. The
     // demo has no session of theirs on disk, so they open read only.
     const Project project = demoProject("timeline_project");
@@ -250,7 +235,6 @@ void seedAgenda(FakeApiClient &api) {
                    const QString &project, const QString &kind = "common") {
         TaskItem block;
         block.id = "01DEMOBLOCK" + id.rightJustified(14, '0');
-        block.actor = kind == "chat" ? "agent" : "human";
         block.kind = kind;
         block.status = kind == "chat" ? "completed" : "todo";
         block.name = name;
