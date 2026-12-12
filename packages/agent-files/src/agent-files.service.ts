@@ -4,8 +4,8 @@ import { dirname, join, normalize, resolve, sep } from "node:path";
 import { AgentFileInputError, AgentFileNotFoundError } from "./errors";
 
 /**
- * Skills e agentes do Hermes como arquivos numa pasta compartilhada entre a API e o Hermes (ADR 0005).
- * Os conteudos so existem aqui; o banco guarda artefatos que apontam para os arquivos. O Hermes edita a
+ * Skills e agentes como arquivos numa pasta compartilhada entre a API e o worker (ADR 0005; a pasta guarda `hermes/` por compatibilidade, ADR 0044).
+ * Os conteudos so existem aqui; o banco guarda artefatos que apontam para os arquivos. O agente de edicao de arquivo (worker) edita a
  * pasta; a API le de tempos em tempos, registra o que mudou e guarda o texto anterior em `.backups/`,
  * para que qualquer edicao possa ser desfeita.
  */
@@ -59,7 +59,7 @@ function kindOf(path: string): AgentFileKind {
 
 /**
  * So o que e skill ou agente: `SKILL.md` de cada skill e os `.md` de `hermes/agents/`. O resto da pasta de
- * skills (DESCRIPTION.md, referencias, scripts, estado do Hermes) e do Hermes e nao vira artefato.
+ * skills (DESCRIPTION.md, referencias, scripts, estado do agente) e do agente e nao vira artefato.
  */
 function isTracked(path: string): boolean {
   if (path.startsWith(`${HERMES_DIR}/agents/`)) return path.endsWith(".md");
@@ -218,7 +218,7 @@ export class AgentFilesService {
   /**
    * Grava o texto novo de um arquivo que ja e conhecido (edicao pelo app, ADR 0006). O texto anterior vai para
    * backup antes, entao a edicao tambem se desfaz. Quem escreve nao cria arquivos nem escolhe caminho: so troca
-   * o texto de um skill ou agente que a pasta ja tem. Sessoes do Hermes que ja leram o arquivo nao mudam; as novas
+   * o texto de um skill ou agente que a pasta ja tem. Sessoes de agente que ja leram o arquivo nao mudam; as novas
    * leem o texto novo.
    */
   write(path: string, text: string): Promise<AgentFileEntry[]> {
@@ -262,7 +262,7 @@ export class AgentFilesService {
       return;
     }
     for (const name of names) {
-      // Pastas ocultas (.locks, .curator_backups...) sao estado do Hermes, nao skills.
+      // Pastas ocultas (.locks, .curator_backups...) sao estado do agente, nao skills.
       if (name.startsWith(".")) continue;
       const childAbsolute = join(absolute, name);
       const childRelative = `${relative}/${name}`;
@@ -298,7 +298,7 @@ export class AgentFilesService {
     }
   }
 
-  /** Escreve em arquivo temporario e renomeia: quem le (o Hermes) nunca ve o arquivo pela metade. */
+  /** Escreve em arquivo temporario e renomeia: quem le (o agente) nunca ve o arquivo pela metade. */
   private async atomicWrite(path: string, text: string): Promise<void> {
     const target = join(this.dir, normalize(path));
     if (!target.startsWith(this.dir + sep)) throw new AgentFileInputError("Caminho fora da pasta.");
@@ -352,6 +352,6 @@ export class AgentFilesService {
   }
 
   private logError(error: unknown): void {
-    console.error("[AgentFilesService] falha ao ler a pasta de skills e agentes do Hermes", error);
+    console.error("[AgentFilesService] falha ao ler a pasta de skills e agentes", error);
   }
 }
