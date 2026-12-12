@@ -1,3 +1,4 @@
+import type { ModelEffort } from "./model-catalog";
 import type { Api, Model, StreamFn } from "./pi";
 
 type ProvidersModule = typeof import("@earendil-works/pi-ai/providers/all", { with: { "resolution-mode": "import" } });
@@ -12,6 +13,11 @@ export interface ResolvedModel {
   model: Model<Api>;
   /** Como o modelo e chamado; as credenciais saem do ambiente do processo, pela resolucao do proprio pi-ai. */
   streamFn: StreamFn;
+}
+
+/** O modelo pronto para chamar e o esforco que o usuario escolheu (`completeStructured({ model, effort })`). */
+export interface ResolvedChoice extends ResolvedModel {
+  effort: ModelEffort;
 }
 
 /** O modelo pedido nao pode ser usado: nao existe no catalogo ou o provedor nao tem credencial. Uma nova tentativa nao muda isso. */

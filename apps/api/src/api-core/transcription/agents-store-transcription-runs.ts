@@ -1,4 +1,4 @@
-import type { TranscriptionFailureCode, TranscriptionResult, TranscriptionStage } from "@repo/contracts";
+import { isOpenAgentRun, type TranscriptionFailureCode, type TranscriptionResult, type TranscriptionStage } from "@repo/contracts";
 import {
   type AgentRun,
   type AgentsStore,
@@ -40,7 +40,7 @@ function fenceOf(leaseToken: string): JobFence | undefined {
   return { jobId: leaseToken.slice(0, separator), fencingToken };
 }
 
-const isOpen = (run: Pick<AgentRun, "status">) => run.status === "queued" || run.status === "running";
+const isOpen = (run: Pick<AgentRun, "status">) => isOpenAgentRun(run.status);
 
 function dataOf(run: AgentRun): TranscriptionRequestData {
   const payload = run.payload as { url?: string } | null;

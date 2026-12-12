@@ -10,4 +10,3 @@ export * from "./builtin-model";
 export type { AgentToolResult, AnyAgentTool } from "./pi";
 export * from "./complete-structured";
 export * from "./model-catalog";
-export * from "./model-selection";

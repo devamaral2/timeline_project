@@ -7,6 +7,11 @@ export function isFinishedAgentRun(status: AgentRunStatus): boolean {
   return status === "succeeded" || status === "failed" || status === "cancelled";
 }
 
+/** A execucao ainda anda: espera na fila ou roda. */
+export function isOpenAgentRun(status: AgentRunStatus): boolean {
+  return status === "queued" || status === "running";
+}
+
 /** O tipo da atualizacao que fecha a execucao: o stream termina depois dela. */
 export const AGENT_RUN_FINISHED_UPDATE = "run.finished";
 

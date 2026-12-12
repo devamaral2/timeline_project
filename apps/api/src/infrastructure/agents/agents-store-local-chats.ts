@@ -1,5 +1,5 @@
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
-import type { LocalChatReport, LocalChatReportResult, LocalChatTurnReport, LocalChatTurnStatus } from "@repo/contracts";
+import { isOpenAgentRun, type LocalChatReport, type LocalChatReportResult, type LocalChatTurnReport, type LocalChatTurnStatus } from "@repo/contracts";
 import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { localTurnStateOf, localTurnStatusOf } from "../../api-core/local-chat/local-turn-state";
@@ -29,7 +29,7 @@ function canReportLocalTurn(from: LocalChatTurnStatus, to: LocalChatTurnStatus):
   return isOpenTurn(to) && to !== "preparing";
 }
 
-const isOpen = (run: Pick<AgentRun, "status">): boolean => run.status === "queued" || run.status === "running";
+const isOpen = (run: Pick<AgentRun, "status">): boolean => isOpenAgentRun(run.status);
 
 /** O que a conversa ja tem dentro de um relato: o titulo vale o que o relato mudou, e as execucoes escritas contam como relato. */
 interface Report {

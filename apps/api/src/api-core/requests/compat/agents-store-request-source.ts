@@ -1,4 +1,5 @@
 import type { AgentRun, AgentConversation, AgentsStore, RunLogEntry } from "@repo/agents/store";
+import { isOpenAgentRun } from "@repo/contracts";
 import type { CompatAgent, CompatConversation, CompatRun, CompatUpdate, RequestSource } from "./ports";
 
 const PAGE = 500;
@@ -129,7 +130,7 @@ export class AgentsStoreRequestSource implements RequestSource {
       updatedAt: run.updatedAt,
       finishedAt: run.finishedAt,
       turnId: typeof metaTurn === "string" && metaTurn ? metaTurn : (job?.dedupeKey ?? null),
-      cancelRequested: job?.cancelRequested === true && (run.status === "queued" || run.status === "running"),
+      cancelRequested: job?.cancelRequested === true && isOpenAgentRun(run.status),
     };
   }
 }

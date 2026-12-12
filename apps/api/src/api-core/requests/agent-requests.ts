@@ -1,4 +1,4 @@
-import type { RequestDto } from "@repo/contracts";
+import { isOpenAgentRun, type RequestDto } from "@repo/contracts";
 import { ConflictError, NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import type { AgentRuntimeClient } from "../agent-runs/agent-runtime-client";
@@ -70,4 +70,4 @@ export class AgentRequests {
 }
 
 /** A execucao ainda nao terminou (o job esta na fila ou rodando); `waiting` e o pedido esperando a pessoa, nao trabalho. */
-const isRunning = (run: Pick<CompatRun, "status">): boolean => run.status === "queued" || run.status === "running";
+const isRunning = (run: Pick<CompatRun, "status">): boolean => isOpenAgentRun(run.status);

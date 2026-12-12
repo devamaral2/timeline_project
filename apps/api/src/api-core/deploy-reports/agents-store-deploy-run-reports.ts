@@ -1,5 +1,5 @@
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
-import type { DeployRunReportResult, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
+import { type DeployRunReportResult, type DeployRunSnapshot, type DeployStepLogRead, isFinishedAgentRun } from "@repo/contracts";
 import { DeployLogIncompleteError, DeployLogRemovedError, DeployRunInterruptedError, deployTaskName } from "@repo/domain";
 import { type AppendDeployLogInput, type AppendDeployLogOutcome, DEPLOY_RUN_KIND, type DeployRunReports } from "./deploy-run-reports";
 
@@ -8,7 +8,7 @@ const INTERRUPTED = "interrupted";
 
 const stepsOf = (snapshot: DeployRunSnapshot) => snapshot.sessions.flatMap((session) => session.steps);
 const snapshotOf = (run: AgentRun) => run.payload as DeployRunSnapshot;
-const isFinished = (run: AgentRun) => run.status !== "queued" && run.status !== "running";
+const isFinished = (run: AgentRun) => isFinishedAgentRun(run.status);
 
 /**
  * `DeployRunReports` sobre o `agents.db`: a execucao `deploy` e idempotente por `external_key = runId`, o instantaneo
