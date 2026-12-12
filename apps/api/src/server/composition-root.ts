@@ -118,7 +118,8 @@ import { UpdateTaskUseCase } from "../features/update-task/update-task.usecase";
 import type { ApiRoute } from "../http/api-route";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
 import { JobsService } from "../infrastructure/jobs/jobs.service";
-import { SqliteEntityBatchWriter } from "@repo/domain/persistence";
+import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { openUpToDateAppDatabase, SqliteEntityBatchWriter } from "@repo/domain/persistence";
 import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import { SqliteWorkoutCatalog } from "@repo/domain/persistence";
 import { SqliteArtifactTaskLinkQuery } from "@repo/domain/persistence";
@@ -161,6 +162,11 @@ export interface ApiRuntime {
   requestOperations: RequestOperations;
   /** A conferencia das tarefas agendadas vencidas, que o runtime roda sozinho (ADR 0036). */
   dueScheduledTasks: RunDueScheduledTasksUseCase;
+  /**
+   * O `agents.db` (so quando `agentsDatabasePath` foi dado): a API o abre ja migrado, e quem cria e acompanha as
+   * execucoes dos agentes passa por ele. Nada o usa ainda; a primeira fatia vertical (#351) comeca por aqui.
+   */
+  agents?: AgentsStore;
   /** O servico unico das skills e agentes como arquivos (ADR 0005). */
   agentFiles: AgentFilesService;
   /** O bootstrap unico que inicia e encerra os watchers dos arquivos. */
@@ -174,6 +180,13 @@ export interface ApiRuntime {
 export interface CreateApiRuntimeOptions {
   /** O arquivo SQLite da API (ADR 0024). Sem valor, usa `API_DATABASE_PATH` do ambiente. */
   databasePath?: string;
+  /**
+   * `migrate` (padrao: os testes e o `pnpm db:migrate`) abre o arquivo e aplica as migrations pendentes; `existing` e
+   * o do container: o entrypoint ja migrou, e a API recusa o arquivo que nao existe ou tem migration pendente.
+   */
+  databaseMode?: "migrate" | "existing";
+  /** O `agents.db` (migrado pelo entrypoint). Sem valor, a API nao o abre. */
+  agentsDatabasePath?: string;
   /** Sem valor, usa `AUTH_INTERNAL_SERVICE_KEY` do ambiente. */
   authInternalServiceKey?: string;
   /** Silencia a saida nos testes. */
@@ -198,9 +211,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
   const authInternalServiceKey = options.authInternalServiceKey ?? serverEnv.AUTH_INTERNAL_SERVICE_KEY;
   const jobsEnv = getJobsEnv();
 
-  // Abre o arquivo e aplica as migrations pendentes, com uma copia antes de mudar o schema.
-  const database = openApiDatabase(databasePath);
+  // Abre o arquivo e, no modo `migrate`, aplica as migrations pendentes, com uma copia antes de mudar o schema.
+  const database = options.databaseMode === "existing" ? openUpToDateAppDatabase(databasePath) : openApiDatabase(databasePath);
+  let agents: AgentsStore | undefined;
   try {
+    if (options.agentsDatabasePath !== undefined) agents = new AgentsStore(openUpToDateAgentsDatabase(options.agentsDatabasePath));
     const taskRepository = new SqliteTaskRepository(database);
     const tagRepository = new SqliteTagRepository(database);
     const placeSearch = new PhotonPlaceSearchGateway();
@@ -415,10 +430,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       fastify,
       jobs,
       sweepers: [localChatSweeper, scheduleSweeper],
-      database,
+      database: {
+        close: () => {
+          agents?.database.close();
+          database.close();
+        },
+      },
     });
 
     return {
+      agents,
       fastify,
       routes,
       jobs,
@@ -430,6 +451,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       close: lifecycle.close,
     };
   } catch (error) {
+    agents?.database.close();
     await database.close();
     throw error;
   }

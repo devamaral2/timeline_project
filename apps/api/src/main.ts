@@ -1,3 +1,4 @@
+import { agentsDatabasePath } from "@repo/agents/store";
 import { loadRootEnv, Logger } from "@repo/runtime";
 import { getDatabaseEnv, getServerEnv } from "./config/env";
 import { createApiRuntime } from "./server/composition-root";
@@ -16,11 +17,17 @@ async function bootstrap(): Promise<void> {
   // chaves do OpenRouter no construtor, durante a criacao dos providers.
   loadRootEnv();
 
-  // O arquivo SQLite da API (ADR 0024): o runtime o abre e aplica as migrations antes de ouvir.
+  // Os arquivos SQLite (ADR 0024): o entrypoint do container migra `app.db` e `agents.db` uma vez, antes dos processos,
+  // e a API os abre ja migrados (recusa o que esta pendente), sem disputar o schema com o worker.
   const databasePath = getDatabaseEnv().API_DATABASE_PATH;
 
   const { API_PORT, API_HOST, AUTH_INTERNAL_SERVICE_KEY } = getServerEnv();
-  const runtime = await createApiRuntime({ databasePath, authInternalServiceKey: AUTH_INTERNAL_SERVICE_KEY });
+  const runtime = await createApiRuntime({
+    databasePath,
+    databaseMode: "existing",
+    agentsDatabasePath: agentsDatabasePath(),
+    authInternalServiceKey: AUTH_INTERNAL_SERVICE_KEY,
+  });
 
   const shutdown = async (): Promise<void> => {
     await runtime.close();
