@@ -6,6 +6,11 @@ import { TaskNotFoundError } from "../tasks/errors/task.errors";
 import type { EntityBatchWriter } from "./ports/entity-batch-writer";
 import { EntityBatchConflictError } from "./errors/entity-batch.errors";
 import {
+  AgentChangeStager,
+  type AgentChangesInput,
+  type AgentChangesResult,
+} from "./agent-changes";
+import {
   reviseArtifactWith,
   reviseTaskWith,
   type AgentArtifactFields,
@@ -177,6 +182,30 @@ export class AgentWorkspace {
       });
       return { artifact: revised, changed: true };
     });
+  }
+
+  /**
+   * O lote de uma chamada de ferramenta: criacoes e edicoes de tarefas e artefatos numa transacao so (ADR 0020: a refeicao com o
+   * alimento ligado, a nota ligada a tarefa). Ha uma chave por coisa criada (`input.writeKey(posicao)`): repetir a chamada
+   * (o retry, o worker atrasado) nao grava nada e devolve o que ja existia. Nao ha remocao. Se uma edicao conflita com a
+   * revisao de outra escrita, o lote e preparado de novo uma vez.
+   */
+  async applyChanges(input: AgentChangesInput): Promise<AgentChangesResult> {
+    const dependencies = { ...this.dependencies };
+    const attempt = async (): Promise<{ stager: AgentChangeStager; stored: Awaited<ReturnType<EntityBatchWriter["commit"]>> }> => {
+      const stager = new AgentChangeStager(dependencies, input);
+      await stager.stage();
+      if (stager.isEmpty) return { stager, stored: {} };
+      return { stager, stored: await this.dependencies.batchWriter.commit(stager.toBatch()) };
+    };
+    let done: Awaited<ReturnType<typeof attempt>>;
+    try {
+      done = await attempt();
+    } catch (error) {
+      if (!(error instanceof EntityBatchConflictError)) throw error;
+      done = await attempt();
+    }
+    return done.stager.result(done.stored.replayed);
   }
 
   async findTasks(search: TaskSearch): Promise<AgentTaskSummary[]> {

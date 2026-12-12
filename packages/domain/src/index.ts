@@ -33,6 +33,8 @@ export * from "./artifacts/errors/artifact.errors";
 
 export * from "./agent/errors/entity-batch.errors";
 export * from "./agent/agent-workspace";
+export type * from "./agent/agent-changes";
+export { AgentChangeStager } from "./agent/agent-changes";
 export type { AgentArtifactFields, AgentTaskFields, PlaceResolver } from "./agent/agent-edits";
 
 export * from "./time-zone";

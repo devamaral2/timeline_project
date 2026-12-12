@@ -207,4 +207,207 @@ describe("as mudancas do agente em app.db", () => {
       expect((await selectRows(ctx.db, "SELECT revision FROM artifacts WHERE id = ?", [mine.id]))[0]).toEqual({ revision: 3 });
     });
   });
+
+  describe("applyChanges", () => {
+    const apply = (call: string, changes: Parameters<AgentWorkspace["applyChanges"]>[0] extends infer T ? Omit<T, "userId" | "runId" | "writeKey"> : never, userId = USER) =>
+      workspace.applyChanges({ userId, runId: "run-1", writeKey: (slot) => `${call}:${slot}`, ...changes });
+    const humanTasks = (where = "1") => countRows(ctx.db, "tasks", `actor = 'human' AND ${where}`);
+
+    test("a refeicao nasce com o alimento ligado, no mesmo lote, os dois com a execucao e uma chave por posicao", async () => {
+      const result = await apply("call-1", {
+        tasks: [{ name: "Almoco", kind: "meal", foods: "arroz, feijao e bife", foodName: "Prato feito" }],
+      });
+
+      const [task] = await selectRows<{ id: string; name: string; kind: string; created_by_run_id: string; idempotency_key: string }>(
+        ctx.db, "SELECT id, name, kind, created_by_run_id, idempotency_key FROM tasks WHERE actor = 'human'");
+      const [food] = await selectRows<{ id: string; name: string; type: string; created_by_run_id: string; idempotency_key: string; data: string }>(
+        ctx.db, "SELECT id, name, type, created_by_run_id, idempotency_key, data FROM artifacts WHERE created_by_run_id = 'run-1'");
+      expect(task).toMatchObject({ name: "Prato feito", kind: "meal", created_by_run_id: "run-1", idempotency_key: "call-1:0" });
+      expect(food).toMatchObject({ name: "Prato feito", type: "food", created_by_run_id: "run-1", idempotency_key: "call-1:1" });
+      expect(JSON.parse(food?.data ?? "{}")).toMatchObject({ description: "arroz, feijao e bife", generation: { status: "pending" } });
+      const links = await selectRows<{ task_id: string; artifact_id: string; relation: string }>(
+        ctx.db, "SELECT task_id, artifact_id, relation FROM task_artifact_relation WHERE task_id = ?", [task?.id]);
+      expect(links).toEqual([{ task_id: task?.id, artifact_id: food?.id, relation: "creates" }]);
+      expect(result.touched).toEqual([
+        { kind: "task", id: task?.id, name: "Prato feito", operation: "create", linkedTo: [{ kind: "artifact", id: food?.id }] },
+        { kind: "artifact", id: food?.id, name: "Prato feito", artifactType: "food", operation: "create", linkedTo: [{ kind: "task", id: task?.id }] },
+      ]);
+      expect(result.replayed).toBe(false);
+    });
+
+    test("a nota nasce ligada a tarefa nova do lote (pela posicao) e a uma tarefa que ja existe (pelo id)", async () => {
+      const existing = await tasks.save(trackedTask(USER, "Reuniao"));
+
+      const result = await apply("call-1", {
+        tasks: [{ name: "Preparar a pauta", status: "todo" }],
+        notes: [
+          { name: "Pauta", content: "# Pauta\n- item", taskIndex: 0 },
+          { name: "Ata anterior", content: "texto", taskId: existing.id },
+        ],
+      });
+
+      const newTask = (await selectRows<{ id: string }>(ctx.db, "SELECT id FROM tasks WHERE name = 'Preparar a pauta'"))[0];
+      const links = await selectRows<{ task_id: string; relation: string; name: string }>(
+        ctx.db,
+        "SELECT r.task_id, r.relation, a.name FROM task_artifact_relation r JOIN artifacts a ON a.id = r.artifact_id ORDER BY a.name");
+      expect(links).toEqual([
+        { task_id: existing.id, relation: "creates", name: "Ata anterior" },
+        { task_id: newTask?.id, relation: "creates", name: "Pauta" },
+      ]);
+      expect(result.taskIds).toEqual([newTask?.id]);
+      expect(result.touched.filter((entity) => entity.operation === "update").map((entity) => entity.id)).toEqual([existing.id]);
+    });
+
+    test("subtaskOf poe a tarefa sob a principal da mesma lista", async () => {
+      await apply("call-1", { tasks: [{ name: "Viagem", status: "todo" }, { name: "Comprar passagem", status: "todo", subtaskOf: 0 }] });
+
+      const rows = await selectRows<{ name: string; parent: string }>(
+        ctx.db,
+        "SELECT child.name AS name, parent.name AS parent FROM task_task_relation r JOIN tasks child ON child.id = r.to_task_id JOIN tasks parent ON parent.id = r.from_task_id");
+      expect(rows).toEqual([{ name: "Comprar passagem", parent: "Viagem" }]);
+    });
+
+    test("repetir a chamada devolve as mesmas linhas e nao grava de novo", async () => {
+      const input = { tasks: [{ name: "Almoco", kind: "meal" as const, foods: "arroz" }], notes: [{ name: "Nota", content: "oi", taskIndex: 0 }] };
+      const first = await apply("call-1", input);
+      const before = await humanTasks();
+
+      const again = await apply("call-1", input);
+
+      expect(again.replayed).toBe(true);
+      expect(again.taskIds).toEqual(first.taskIds);
+      expect(again.noteIds).toEqual(first.noteIds);
+      expect(again.touched).toEqual(first.touched);
+      expect(await humanTasks()).toBe(before);
+      expect(await countRows(ctx.db, "artifacts", "created_by_run_id = 'run-1'")).toBe(2);
+    });
+
+    test("outra chamada da mesma execucao cria outras linhas", async () => {
+      await apply("call-1", { tasks: [{ name: "A", status: "todo" }] });
+      await apply("call-2", { tasks: [{ name: "A", status: "todo" }] });
+
+      expect(await humanTasks()).toBe(2);
+    });
+
+    test("duas escritas atrasadas da mesma chamada gravam uma vez so", async () => {
+      const input = { tasks: [{ name: "Almoco", kind: "meal" as const, foods: "arroz" }] };
+
+      const [one, two] = await Promise.all([apply("call-1", input), apply("call-1", input)]);
+
+      expect(await humanTasks()).toBe(1);
+      expect(await countRows(ctx.db, "artifacts", "created_by_run_id = 'run-1'")).toBe(1);
+      expect(one.taskIds).toEqual(two.taskIds);
+      expect([one.replayed, two.replayed].sort()).toEqual([false, true]);
+    });
+
+    test("o lote e atomico: uma ligacao que falha desfaz tarefas e artefatos que o lote ja trazia", async () => {
+      await expect(
+        apply("call-1", {
+          tasks: [{ name: "Almoco", kind: "meal", foods: "arroz" }],
+          notes: [{ name: "Nota", content: "oi", taskId: "nao-existe" }],
+        }),
+      ).rejects.toThrow(/not found/i);
+
+      expect(await humanTasks()).toBe(0);
+      expect(await countRows(ctx.db, "artifacts", "created_by_run_id = 'run-1'")).toBe(0);
+    });
+
+    test("o lote e atomico tambem na gravacao: o projeto de outro usuario derruba tudo", async () => {
+      await ctx.db.transaction((tx) => insertProject(tx, { id: "p9", userId: OTHER_USER, name: "Alheio", personal: false }));
+      const mine = await tasks.save(trackedTask(USER, "Minha"));
+
+      await expect(
+        apply("call-1", {
+          tasks: [{ name: "Nova", status: "todo" }, { name: "Invasora", status: "todo", projectId: "p9" }],
+          taskEdits: [{ id: mine.id, name: "Renomeada" }],
+        }),
+      ).rejects.toBeInstanceOf(ProjectNotFoundError);
+
+      expect(await humanTasks()).toBe(1);
+      expect((await tasks.findById(mine.id))?.name).toBe("Minha");
+    });
+
+    test("a edicao de tarefa e artefato entra no mesmo lote das criacoes, e a revisao conflitante o desfaz", async () => {
+      const mine = await tasks.save(trackedTask(USER, "Minha"));
+      const note = await artifacts.save(textArtifact(USER, "antigo"));
+
+      const result = await apply("call-1", {
+        tasks: [{ name: "Nova", status: "todo" }],
+        taskEdits: [{ id: mine.id, status: "done", subtasks: [{ name: "Parte 1" }] }],
+        artifactEdits: [{ id: note.id, content: "novo" }],
+      });
+
+      expect((await tasks.findById(mine.id))?.status).toBe("done");
+      expect((await artifacts.findById(note.id))?.data).toEqual({ body: "novo" });
+      expect(await humanTasks("name = 'Parte 1' AND status = 'todo'")).toBe(1);
+      expect(result.touched.map((entity) => `${entity.operation}:${entity.kind}`).sort()).toEqual(
+        ["create:task", "create:task", "update:artifact", "update:task"].sort(),
+      );
+      const keys = await selectRows<{ idempotency_key: string }>(ctx.db, "SELECT idempotency_key FROM tasks WHERE created_by_run_id = 'run-1' ORDER BY idempotency_key");
+      expect(keys).toEqual([{ idempotency_key: "call-1:0" }, { idempotency_key: "call-1:1" }]);
+
+      await expect(
+        apply("call-2", { tasks: [{ name: "Outra", status: "todo" }], taskEdits: [{ id: "nao-existe", name: "x" }] }),
+      ).rejects.toThrow(/not found/i);
+      expect(await humanTasks("name = 'Outra'")).toBe(0);
+    });
+
+    test("so edita o que e do usuario e de pessoa; a repeticao de uma edicao ja feita nao conflita", async () => {
+      const theirs = await tasks.save(trackedTask(OTHER_USER, "Alheia"));
+      const mine = await tasks.save(trackedTask(USER, "Minha"));
+
+      await expect(apply("call-1", { taskEdits: [{ id: theirs.id, name: "x" }] })).rejects.toThrow(/not found/i);
+      await apply("call-2", { taskEdits: [{ id: mine.id, status: "done" }] });
+      const again = await apply("call-2", { taskEdits: [{ id: mine.id, status: "done" }] });
+
+      expect(again.touched).toEqual([expect.objectContaining({ kind: "task", id: mine.id, operation: "update" })]);
+      expect((await tasks.findById(mine.id))?.revision).toBe(mine.revision + 1);
+    });
+
+    test("o conflito de revisao na gravacao desfaz o lote inteiro, e uma escrita de outro so uma vez e lida de novo", async () => {
+      const mine = await tasks.save(trackedTask(USER, "Minha"));
+      const writer = new SqliteEntityBatchWriter(ctx.db);
+      let commits = 0;
+      const bumping = (times: number) =>
+        new AgentWorkspace({
+          tasks,
+          artifacts,
+          taskCards: new SqliteTaskCardQuery(ctx.db),
+          projects: new SqliteProjectQuery(ctx.db),
+          batchWriter: {
+            commit: async (batch) => {
+              commits += 1;
+              if (commits <= times) {
+                const latest = await tasks.findById(mine.id);
+                await tasks.update(latest!.revise({ description: `outro ${commits}` }), USER, latest!.revision);
+              }
+              return writer.commit(batch);
+            },
+          },
+        });
+      const changes = {
+        userId: USER,
+        runId: "run-1",
+        writeKey: (slot: number) => `call-1:${slot}`,
+        tasks: [{ name: "Nova", status: "todo" as const }],
+        taskEdits: [{ id: mine.id, name: "Renomeada" }],
+      };
+
+      await expect(bumping(2).applyChanges(changes)).rejects.toBeInstanceOf(EntityBatchConflictError);
+      expect(await humanTasks("name = 'Nova'")).toBe(0);
+      expect((await tasks.findById(mine.id))?.name).toBe("Minha");
+
+      commits = 0;
+      await bumping(1).applyChanges(changes);
+      expect(await humanTasks("name = 'Nova'")).toBe(1);
+      expect(await tasks.findById(mine.id)).toMatchObject({ name: "Renomeada", description: "outro 1" });
+    });
+
+    test("recusa referencias de posicao invalidas e a nota com dois destinos, sem gravar nada", async () => {
+      await expect(apply("c1", { tasks: [{ name: "A", status: "todo", subtaskOf: 0 }] })).rejects.toThrow(/subtaskOf/);
+      await expect(apply("c2", { tasks: [{ name: "A", status: "todo" }], notes: [{ name: "n", content: "c", taskIndex: 3 }] })).rejects.toThrow(/taskIndex/);
+      await expect(apply("c3", { tasks: [{ name: "A", status: "todo" }], notes: [{ name: "n", content: "c", taskIndex: 0, taskId: "x" }] })).rejects.toThrow(/one of/);
+      expect(await humanTasks()).toBe(0);
+    });
+  });
 });
