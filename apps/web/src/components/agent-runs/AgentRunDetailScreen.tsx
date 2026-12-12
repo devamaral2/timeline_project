@@ -54,8 +54,9 @@ const tokens = (count: number) => (count >= 1000 ? `${(count / 1000).toFixed(1).
 export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId: string }) {
   const now = useNow();
   const router = useMotionRouter();
-  const situations = useRunSituations();
   const { detail, timeline, status, connection, error, refreshDetail } = useAgentRun(runId);
+  // A escolha vai ao servidor; aceita, o detalhe é relido (a falha da releitura deixa a escolha confirmada valendo).
+  const situations = useRunSituations(() => refreshDetail(true));
   const [pane, setPane] = useState("conversa");
   const [cancelling, setCancelling] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -158,7 +159,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
           ) : (
             <div className={styles.controlRow}>
               {situation ? (
-                <SituationPicker current={situation} title={title} align="left" className={styles.situationPill} onPick={(next) => situations.set(runId, next)}>
+                <SituationPicker current={situation} title={title} align="left" className={styles.situationPill} onPick={(next) => void situations.set(runId, next).then((saved) => saved || setNotice({ text: "Não foi possível guardar a condição. Tente de novo.", alert: true }))}>
                   <TaskSituationGlyph situation={situation} size={16} decorative />
                   <span>{DRAWER_TITLES[situation]}</span>
                 </SituationPicker>

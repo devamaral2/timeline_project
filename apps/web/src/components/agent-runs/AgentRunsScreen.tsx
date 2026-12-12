@@ -33,19 +33,21 @@ const LOAD_FAILURE = "Não foi possível carregar as execuções.";
  */
 export function AgentRunsScreen({ userId }: { userId: string }) {
   const now = useNow();
-  const situations = useRunSituations();
   const [runs, setRuns] = useState<AgentRunDto[] | null>(null);
   const [projects, setProjects] = useState<ProjectDto[]>([]);
   const [failed, setFailed] = useState(false);
   const [selection, setSelection] = useState<FacetSelection>({});
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ reviewed: true });
+  const [situationFailed, setSituationFailed] = useState(false);
 
   const load = useCallback(async () => {
     const found = await listAgentRuns();
     setRuns(found);
     setFailed(false);
   }, []);
+  // A escolha da situação vai ao servidor; aceita, a lista é relida e passa a trazer o que ele guardou.
+  const situations = useRunSituations(load);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,6 +126,7 @@ export function AgentRunsScreen({ userId }: { userId: string }) {
           </div>
         ) : (
           <>
+            {situationFailed ? <p role="alert" className={styles.message}>Não foi possível guardar a condição. Tente de novo.</p> : null}
             <RunStrip runs={active} userId={userId} />
             {HISTORY_DRAWERS.map((drawer) => {
               const list = groups[drawer];
@@ -148,7 +151,8 @@ export function AgentRunsScreen({ userId }: { userId: string }) {
                           reviewed={drawer === "reviewed"}
                           now={now}
                           onSituation={(next) => {
-                            situations.set(run.id, next);
+                            setSituationFailed(false);
+                            void situations.set(run.id, next).then((saved) => setSituationFailed(!saved));
                             if (next !== "reviewed") setCollapsed((current) => ({ ...current, [next]: false }));
                           }}
                         />

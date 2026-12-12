@@ -151,6 +151,24 @@ test("os icones embaixo da ultima resposta marcam a execucao como revisada ou gu
   expect(screen.getByRole("button", { name: "Guardar para depois" })).toHaveAttribute("aria-pressed", "false");
 });
 
+test("marcar a ultima resposta grava a situacao no servidor, e a recusa desmarca e avisa", async () => {
+  const a = finishedTurn("t-a", "oi", "Olá.");
+  install({ "agent-runs": [a.run], "agent-run-updates": a.updates });
+  startThread(["t-a"]);
+  render(<AssistantScreen userId="user-1" />);
+
+  const reviewed = await screen.findByRole("button", { name: "Marcar como revisada" });
+  fireEvent.click(reviewed);
+  await waitFor(() => expect(api.calls.filter((call) => call.method === "PUT").map((call) => [call.pathname, call.body])).toEqual([["/api/agent-runs/t-a/situation", { situation: "reviewed" }]]));
+  await waitFor(() => expect(reviewed).toHaveAttribute("aria-pressed", "true"));
+
+  api.failNext("PUT", "/api/agent-runs/t-a/situation", 500);
+  fireEvent.click(screen.getByRole("button", { name: "Guardar para depois" }));
+  expect(await screen.findByText("Não foi possível guardar a condição. Tente de novo.")).toBeInTheDocument();
+  expect(reviewed).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Guardar para depois" })).toHaveAttribute("aria-pressed", "false");
+});
+
 test("nova conversa limpa os turnos; falha do servico e turno que sumiu viram aviso, sem derrubar a tela", async () => {
   const a = finishedTurn("t-a", "oi", "Olá.");
   install({ "agent-runs": [a.run], "agent-run-updates": a.updates });

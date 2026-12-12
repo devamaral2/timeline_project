@@ -50,6 +50,15 @@ data class TaskDetailRoute(
 )
 
 /**
+ * O resumo de uma conversa do assistente (S31a, spec 346), aberto pelo "Ver conversa" do chat; o id é o da conversa, que não é de
+ * nenhuma tarefa. O ViewModel lê o [conversationId] do argumento.
+ */
+@Serializable
+data class ConversationRoute(
+    val conversationId: String,
+)
+
+/**
  * O formulário de tarefa: criar (sem [taskId]) ou editar. [name] é o título já digitado no `/tarefa comprar pão` do
  * chat; o ViewModel lê os dois do argumento.
  */

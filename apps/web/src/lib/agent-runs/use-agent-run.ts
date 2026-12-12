@@ -22,7 +22,7 @@ export interface AgentRunView {
   /** O detalhe nao abriu (execucao inexistente ou API fora do ar). */
   error: "not_found" | "failed" | null;
   /** Relê o detalhe: as tarefas e os artefatos que a execucao criou, ou o status depois de um cancelamento. */
-  refreshDetail: () => Promise<void>;
+  refreshDetail: (strict?: boolean) => Promise<void>;
 }
 
 const statusOfOutcome = (status: string): AgentRunStatus | null =>
@@ -42,12 +42,13 @@ export function useAgentRun(runId: string): AgentRunView {
   const timelineRef = useRef<Timeline>(emptyTimeline());
   const aliveRef = useRef(true);
 
-  const refreshDetail = useCallback(async () => {
+  const refreshDetail = useCallback(async (strict = false) => {
     try {
       const next = await getAgentRun(runId);
       if (aliveRef.current) setDetail(next);
-    } catch {
-      // A releitura e um complemento: a que falhou deixa o que ja esta na tela.
+    } catch (error) {
+      // A releitura e um complemento: a que falhou deixa o que ja esta na tela. `strict` avisa quem precisa saber que falhou.
+      if (strict) throw error;
     }
   }, [runId]);
 
