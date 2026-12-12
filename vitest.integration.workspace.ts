@@ -113,6 +113,21 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
+      // A fatia vertical de agent_runs: a API de verdade (Fastify no loopback) e o runtime do worker no mesmo processo,
+      // sobre app.db e agents.db temporarios e o provedor roteirizado do pi.
+      name: "agent-runs",
+      root: "./test/agent-runs",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
+      fileParallelism: false,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
       name: "auth-integration",
       root: "./apps/auth",
       environment: "node",
