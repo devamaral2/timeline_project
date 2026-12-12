@@ -1,46 +1,37 @@
-import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput } from "@repo/contracts";
+import { isFinishedAgentRun } from "@repo/contracts";
+import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput, TaskSituation } from "@repo/contracts";
 import {
   agentRunDetailSchema,
   agentRunSchema,
   agentRunUpdatesPageSchema,
   cancelAgentRunResultSchema,
   createAgentRunInputSchema,
+  setTaskSituationInputSchema,
 } from "@repo/contracts/schemas";
 import { z } from "zod";
-import type { AgentRunExtras } from "@/lib/agent-runs/run-extras";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 import { artifactsCreatedByRun } from "./artifacts";
 import { fakeProjectById } from "./projects";
 import { taskCardsCreatedByRun } from "./tasks";
 
 /**
- * Área das execuções de agente: lista, criação, detalhe, cancelamento e as páginas do log. O stream SSE não passa
+ * Área das execuções de agente: lista, criação (solta ou como turno de uma conversa), detalhe, cancelamento, a situação e as
+ * páginas do log. O stream SSE não passa
  * pelo `authedFetch` e fica de fora: os testes do que ele alimenta trocam o `EventSource`.
  *
  * `store.table("agent-runs")` guarda as execuções e `store.table("agent-run-updates")` o log, uma linha por
- * `"<runId>:<seq>"` (o seed usa `runUpdate`). As tarefas e os artefatos que a execução criou são os das tabelas das
+ * `"<runId>:<seq>"` (o seed usa `runUpdate`). `store.table("agent-conversations")` guarda as conversas (`{ id, projectId, kind }`):
+ * a API de verdade ainda não tem rota que as crie, então os testes as semeiam. As tarefas e os artefatos que a execução criou são os das tabelas das
  * outras áreas com `createdByRunId` igual ao id dela.
  */
 
 const RUNS = "agent-runs";
 const UPDATES = "agent-run-updates";
 const EPOCH = "2026-12-11T12:00:00.000Z";
-/** O cancelamento de quem roda em outro processo: um terço do lease de 60 s, como na API. */
-export const FAKE_CANCEL_LATENCY_MS = 20_000;
+/** O cancelamento de quem roda em outro processo: a consulta de cancelamento do worker, 2 s por padrão, como na API. */
+export const FAKE_CANCEL_LATENCY_MS = 2_000;
 
-/**
- * O que a API de execuções vai acrescentar (`phase`, `conversationId`, `meta`): o esquema do contrato é estrito, então a
- * API falsa aceita estes campos além dele, só para os testes das telas que já os leem.
- */
-const extrasShape = {
-  phase: z.string().nullable().optional(),
-  conversationId: z.string().nullable().optional(),
-  meta: z.record(z.string(), z.unknown()).nullable().optional(),
-};
-const agentRunWireSchema = agentRunSchema.extend(extrasShape);
-const agentRunDetailWireSchema = agentRunDetailSchema.extend(extrasShape);
-
-export function agentRunFixture(overrides: Partial<AgentRunDto & AgentRunExtras> & { id: string }): AgentRunDto {
+export function agentRunFixture(overrides: Partial<AgentRunDto> & { id: string }): AgentRunDto {
   return {
     kind: "general-agent",
     status: "queued",
@@ -51,6 +42,9 @@ export function agentRunFixture(overrides: Partial<AgentRunDto & AgentRunExtras>
     createdAt: EPOCH,
     startedAt: null,
     finishedAt: null,
+    phase: null,
+    conversationId: null,
+    meta: {},
     ...overrides,
   };
 }
@@ -65,7 +59,15 @@ export function runUpdate(runId: string, seq: number, type: string, data: unknow
 const runs = (store: FakeStore) => store.table<AgentRunDto>(RUNS);
 const updatesOf = (store: FakeStore, runId: string) =>
   [...store.table<StoredUpdate>(UPDATES).values()].filter((row) => row.runId === runId).sort((a, b) => a.seq - b.seq);
-const isFinal = (run: AgentRunDto) => run.status === "succeeded" || run.status === "failed" || run.status === "cancelled";
+const isFinal = (run: AgentRunDto) => isFinishedAgentRun(run.status);
+
+/** Uma conversa semeada: o que a API de verdade confere para aceitar um turno. */
+interface StoredConversation {
+  id: string;
+  projectId: string | null;
+  kind: "chat" | "local";
+}
+const CONVERSATIONS = "agent-conversations";
 
 function list(request: FakeRequest, store: FakeStore): FakeResult {
   const projectId = request.query.get("projectId");
@@ -79,9 +81,16 @@ function list(request: FakeRequest, store: FakeStore): FakeResult {
 
 function create(request: FakeRequest, store: FakeStore): FakeResult {
   const input = request.body as CreateAgentRunInput;
-  if (input.projectId !== undefined && !fakeProjectById(store, input.projectId)) return { status: 404 };
+  let projectId = input.projectId ?? null;
+  if (input.conversationId !== undefined) {
+    // Como a API: a conversa que não existe, a local e (aqui, só há a do usuário) a de outro respondem 404, e o turno herda o projeto dela.
+    const conversation = store.table<StoredConversation>(CONVERSATIONS).get(input.conversationId);
+    if (!conversation || conversation.kind !== "chat") return { status: 404 };
+    if (input.projectId !== undefined && input.projectId !== conversation.projectId) return { status: 400 };
+    projectId = conversation.projectId;
+  } else if (input.projectId !== undefined && !fakeProjectById(store, input.projectId)) return { status: 404 };
   const id = store.nextId("run");
-  const run = agentRunFixture({ id, prompt: input.prompt, projectId: input.projectId ?? null, createdAt: new Date().toISOString() });
+  const run = agentRunFixture({ id, prompt: input.prompt, projectId, conversationId: input.conversationId ?? null, createdAt: new Date().toISOString() });
   runs(store).set(id, run);
   store.table<StoredUpdate>(UPDATES).set(`${id}:1`, runUpdate(id, 1, "run.queued", { kind: run.kind }));
   return { status: 201, body: run };
@@ -110,6 +119,16 @@ function cancel(request: FakeRequest, store: FakeStore): FakeResult {
   return { status: 200, body: { outcome: "cancelled", maxLatencyMs: 0 } };
 }
 
+function setSituation(request: FakeRequest, store: FakeStore): FakeResult {
+  const run = runs(store).get(request.params.runId ?? "");
+  if (!run) return { status: 404 };
+  if (!isFinal(run)) return { status: 409 };
+  const { situation } = request.body as { situation: TaskSituation };
+  const next = { ...run, meta: { ...run.meta, situation } };
+  runs(store).set(run.id, next);
+  return { status: 200, body: next };
+}
+
 function page(request: FakeRequest, store: FakeStore): FakeResult {
   const run = runs(store).get(request.params.runId ?? "");
   if (!run) return { status: 404 };
@@ -124,10 +143,11 @@ function page(request: FakeRequest, store: FakeStore): FakeResult {
 export const agentRunsArea: FakeArea = {
   name: "execuções de agente",
   routes: [
-    { method: "GET", path: "/api/agent-runs", output: z.array(agentRunWireSchema), handle: list },
-    { method: "POST", path: "/api/agent-runs", input: createAgentRunInputSchema, output: agentRunWireSchema, idempotent: true, handle: create },
-    { method: "GET", path: "/api/agent-runs/:runId", output: agentRunDetailWireSchema, handle: read },
+    { method: "GET", path: "/api/agent-runs", output: z.array(agentRunSchema), handle: list },
+    { method: "POST", path: "/api/agent-runs", input: createAgentRunInputSchema, output: agentRunSchema, idempotent: true, handle: create },
+    { method: "GET", path: "/api/agent-runs/:runId", output: agentRunDetailSchema, handle: read },
     { method: "POST", path: "/api/agent-runs/:runId/cancel", output: cancelAgentRunResultSchema, handle: cancel },
+    { method: "PUT", path: "/api/agent-runs/:runId/situation", input: setTaskSituationInputSchema, output: agentRunSchema, handle: setSituation },
     { method: "GET", path: "/api/agent-runs/:runId/updates", output: agentRunUpdatesPageSchema, handle: page },
   ],
 };

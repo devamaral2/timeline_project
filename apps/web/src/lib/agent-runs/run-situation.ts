@@ -7,9 +7,10 @@ import { runMeta } from "./run-extras";
 import { runKindMeta } from "./run-kinds";
 
 /**
- * A situação de revisão de uma execução que terminou (Para revisar, Guardada, Revisada). O backend vai guardá-la em
- * `meta.situation` (pendente em `docs/runbook/agent-runs.md`); até lá a escolha mora neste navegador, e um valor que a
- * API mandar em `meta.situation` vale mais que o guardado aqui.
+ * A situação de revisão de uma execução que terminou (Para revisar, Guardada, Revisada). O backend a guarda em
+ * `meta.situation` (`PUT /api/agent-runs/{runId}/situation`, `setAgentRunSituation` em `lib/api/agent-runs.ts`); a tela ainda
+ * não chama essa rota: a escolha mora neste navegador, e um valor que a API mandar em `meta.situation` vale mais que o
+ * guardado aqui.
  */
 const SITUATIONS: readonly TaskSituation[] = ["to_review", "bookmarked", "reviewed"];
 

@@ -4,7 +4,7 @@ import { filterRuns, groupByDrawer, historySummary, NO_FILTER } from "./history"
 
 const run = (overrides: Partial<AgentRunDto> & { id: string }): AgentRunDto => ({
   kind: "general-agent", status: "succeeded", prompt: "pedido", projectId: null, result: null, error: null,
-  createdAt: "2026-12-11T12:00:00.000Z", startedAt: null, finishedAt: null, ...overrides,
+  createdAt: "2026-12-11T12:00:00.000Z", startedAt: null, finishedAt: null, phase: null, conversationId: null, meta: {}, ...overrides,
 });
 
 test("a busca olha o pedido e a falha; projeto e tipo estreitam; 'sem projeto' tambem filtra", () => {

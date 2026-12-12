@@ -1,3 +1,4 @@
+import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { openUpToDateAppDatabase } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -266,5 +267,153 @@ describe("sem o runtime", () => {
     } finally {
       await bare.close();
     }
+  });
+});
+
+/**
+ * Por ultimo no arquivo, de proposito: estes testes deixam execucoes na fila (sem worker), e um worker de um teste anterior
+ * as pegaria no lugar das execucoes dele.
+ */
+/** Uma chamada com cabecalhos a mais (o `Idempotency-Key`), que a `call` da costura nao leva. */
+async function post(userId: string, path: string, body: unknown, extra: Record<string, string> = {}) {
+  const response = await fetch(`${seam.app.url}${path}`, {
+    method: "POST",
+    headers: { ...headers(userId), "content-type": "application/json", ...extra },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  return { status: response.status, replayed: response.headers.get("idempotent-replayed"), json: (text ? JSON.parse(text) : undefined) as RunDto & { error?: string } };
+}
+
+/** O `agents.db` da costura aberto de fora, como o worker o abre: onde as conversas sao criadas (nenhuma rota as cria ainda). */
+function openAgentsStore(): AgentsStore {
+  return new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
+}
+
+describe("fase, conversa e metadados da execucao", () => {
+  test("a execucao solta sai com fase nula, sem conversa e sem metadados, na lista e no detalhe", async () => {
+    const user = "seam-meta-1";
+    const created = await call<RunDto>(user, "POST", "/api/agent-runs", { prompt: "solta" });
+    expect(created.json).toMatchObject({ phase: null, conversationId: null, meta: {} });
+
+    expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json[0]).toMatchObject({ id: created.json.id, phase: null, conversationId: null, meta: {} });
+    expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${created.json.id}`)).json).toMatchObject({ phase: null, conversationId: null, meta: {} });
+  });
+
+  test("a fase e os metadados do banco chegam tipados, sem as chaves que o contrato nao conhece nem o valor de tipo errado", async () => {
+    const user = "seam-meta-2";
+    const run = (await call<RunDto>(user, "POST", "/api/agent-runs", { prompt: "com metadados" })).json;
+    const store = openAgentsStore();
+    try {
+      await store.runs.update(run.id, { phase: "awaiting_transcription", meta: { title: "Tinta", url: "https://x.test", attempt: 2, segredo: "x", situation: "lixo" } });
+    } finally {
+      store.database.close();
+    }
+
+    const detail = (await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json as DetailDto & { phase: string; meta: unknown };
+    expect(detail.phase).toBe("awaiting_transcription");
+    expect(detail.meta).toEqual({ title: "Tinta", url: "https://x.test", attempt: 2 });
+  });
+});
+
+describe("a situacao da execucao", () => {
+  test("o dono grava qualquer das tres na execucao que acabou, e o detalhe e a lista a trazem em meta.situation", async () => {
+    const user = "seam-situation-1";
+    const run = (await call<RunDto>(user, "POST", "/api/agent-runs", { prompt: "revise" })).json;
+    await call(user, "POST", `/api/agent-runs/${run.id}/cancel`);
+
+    const bookmarked = await call<RunDto & { meta: { situation?: string } }>(user, "PUT", `/api/agent-runs/${run.id}/situation`, { situation: "bookmarked" });
+    expect(bookmarked.status).toBe(200);
+    expect(bookmarked.json).toMatchObject({ id: run.id, status: "cancelled", meta: { situation: "bookmarked" } });
+    const reviewed = await call<RunDto>(user, "PUT", `/api/agent-runs/${run.id}/situation`, { situation: "reviewed" });
+    expect(reviewed.json).toMatchObject({ meta: { situation: "reviewed" } });
+
+    expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${run.id}`)).json).toMatchObject({ meta: { situation: "reviewed" } });
+    expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json[0]).toMatchObject({ id: run.id, meta: { situation: "reviewed" } });
+  });
+
+  test("execucao de outro usuario e inexistente sao 404, valor ou campo invalido e 400, e execucao ainda aberta e 409", async () => {
+    const user = "seam-situation-2";
+    const finished = (await call<RunDto>(user, "POST", "/api/agent-runs", { prompt: "acabou" })).json;
+    await call(user, "POST", `/api/agent-runs/${finished.id}/cancel`);
+    const open = (await call<RunDto>(user, "POST", "/api/agent-runs", { prompt: "na fila" })).json;
+    const path = (id: string) => `/api/agent-runs/${id}/situation`;
+
+    expect((await call("seam-situation-other", "PUT", path(finished.id), { situation: "reviewed" })).status).toBe(404);
+    expect((await call(user, "PUT", path("nao-existe"), { situation: "reviewed" })).status).toBe(404);
+    expect((await call(user, "PUT", path(finished.id), { situation: "arquivada" })).status).toBe(400);
+    expect((await call(user, "PUT", path(finished.id), {})).status).toBe(400);
+    expect((await call(user, "PUT", path(finished.id), { situation: "reviewed", extra: 1 })).status).toBe(400);
+    expect((await call(user, "PUT", path(open.id), { situation: "reviewed" })).status).toBe(409);
+    // Nada disso gravou: o dono ainda nao escolheu, e a de outro usuario nao foi tocada.
+    expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${finished.id}`)).json).toMatchObject({ meta: {} });
+  });
+});
+
+describe("turnos de uma conversa", () => {
+  async function conversation(userId: string, extra: { projectId?: string; kind?: "chat" | "local" } = {}): Promise<string> {
+    const store = openAgentsStore();
+    try {
+      return (await store.conversations.create({ userId, ...extra })).conversation.id;
+    } finally {
+      store.database.close();
+    }
+  }
+
+  test("o turno entra na conversa do usuario, e o detalhe e a lista dizem de que conversa ele e", async () => {
+    const user = "seam-turn-1";
+    const conversationId = await conversation(user);
+
+    const first = await post(user, "/api/agent-runs", { prompt: "primeiro", conversationId }, { "idempotency-key": "turn-1-a" });
+    const second = await post(user, "/api/agent-runs", { prompt: "segundo", conversationId }, { "idempotency-key": "turn-1-b" });
+
+    expect(first.status).toBe(201);
+    expect(first.json).toMatchObject({ status: "queued", conversationId, prompt: "primeiro", kind: "general-agent" });
+    expect(second.json.id).not.toBe(first.json.id);
+    expect((await call<DetailDto>(user, "GET", `/api/agent-runs/${first.json.id}`)).json).toMatchObject({ conversationId });
+    expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json.map((run) => [run.id, (run as { conversationId?: string }).conversationId])).toEqual([
+      [second.json.id, conversationId],
+      [first.json.id, conversationId],
+    ]);
+  });
+
+  test("repetir a mesma chave de idempotencia devolve o mesmo turno, e nao abre um segundo", async () => {
+    const user = "seam-turn-2";
+    const conversationId = await conversation(user);
+
+    const first = await post(user, "/api/agent-runs", { prompt: "uma vez so", conversationId }, { "idempotency-key": "turn-2-a" });
+    const again = await post(user, "/api/agent-runs", { prompt: "uma vez so", conversationId }, { "idempotency-key": "turn-2-a" });
+    const different = await post(user, "/api/agent-runs", { prompt: "outra coisa", conversationId }, { "idempotency-key": "turn-2-a" });
+
+    expect(again).toMatchObject({ status: 201, replayed: "true" });
+    expect(again.json.id).toBe(first.json.id);
+    expect(different.status).toBe(422);
+    expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json).toHaveLength(1);
+  });
+
+  test("a conversa que nao existe, a de outro usuario e a local sao 404 iguais, e nada e aberto", async () => {
+    const user = "seam-turn-3";
+    const theirs = await conversation("seam-turn-3-other");
+    const local = await conversation(user, { kind: "local" });
+
+    for (const conversationId of ["nao-existe", theirs, local]) {
+      const refused = await post(user, "/api/agent-runs", { prompt: "x", conversationId });
+      expect(refused.status).toBe(404);
+      expect(refused.json.error).toBe("Conversation not found");
+    }
+    expect((await call<RunDto[]>(user, "GET", "/api/agent-runs")).json).toEqual([]);
+    expect((await call<RunDto[]>("seam-turn-3-other", "GET", "/api/agent-runs")).json).toEqual([]);
+  });
+
+  test("o turno herda o projeto da conversa; um projectId diferente e 400 e o mesmo passa; conversationId vazio e 400", async () => {
+    const user = "seam-turn-4";
+    const projectId = await project(user, "Casa");
+    const conversationId = await conversation(user, { projectId });
+
+    const inherited = await post(user, "/api/agent-runs", { prompt: "herda", conversationId });
+    expect(inherited.json).toMatchObject({ projectId, conversationId });
+    expect((await post(user, "/api/agent-runs", { prompt: "mesmo", conversationId, projectId })).status).toBe(201);
+    expect((await post(user, "/api/agent-runs", { prompt: "outro", conversationId, projectId: "outro" })).status).toBe(400);
+    expect((await post(user, "/api/agent-runs", { prompt: "vazio", conversationId: "" })).status).toBe(400);
   });
 });
