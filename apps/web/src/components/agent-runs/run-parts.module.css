@@ -1,0 +1,74 @@
+/*
+ * As peças que as telas do assistente e das execuções repartem: o ícone de status, a gaveta, a linha de duas linhas do
+ * histórico e o seletor de situação. Os tokens (--ink, --muted, --faint, --line, --hairline, --card, --soft, --brand,
+ * --brand-accent, --destructive) vêm do shell e trocam sozinhos entre Névoa e Noite.
+ */
+.statusIcon { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.statusIcon[data-status="running"] { color: var(--brand-accent); }
+.statusIcon[data-status="succeeded"] { color: var(--brand); }
+.statusIcon[data-status="failed"] { color: var(--destructive); }
+.statusIcon [data-part="dot"], .statusIcon [data-part="pulse"] { fill: currentColor; stroke: none; }
+.statusIcon [data-part="solid"] { fill: currentColor; }
+.statusIcon [data-part="tick"] { stroke: var(--background); }
+.statusIcon [data-part="pulse"] { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .34; } }
+@media (prefers-reduced-motion: reduce) { .statusIcon [data-part="pulse"] { animation: none; } }
+
+/* A gaveta do histórico: título em caixa alta com contagem e uma seta que recolhe. */
+.drawer { display: flex; flex-direction: column; gap: 4px; }
+.drawerToggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.drawerToggle::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+.drawerToggle svg { width: 14px; height: 14px; flex: none; transition: transform 200ms var(--ease-out, ease-out); }
+.drawerToggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.drawerCount { color: var(--faint); font-weight: 400; }
+.drawerList { list-style: none; margin: 0; padding: 0; }
+
+/* A linha de duas linhas de altura fixa: o título e o status em cima; o tipo, o projeto e o quando embaixo. */
+.row { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: 70px; padding: 13px 0; box-sizing: border-box; }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 38px; right: 0; height: 1px; background: var(--hairline); }
+.row[data-reviewed="true"] { opacity: .82; }
+.rowSituation { position: relative; flex: none; }
+.glyphButton { display: grid; place-items: center; width: 38px; height: 38px; margin: -6px 0 -6px -8px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.glyphButton:hover { background: var(--soft); }
+.glyphButton svg { color: var(--muted); }
+.glyphButton svg[data-situation="bookmarked"] { color: var(--routine, var(--brand)); }
+.glyphButton svg[data-situation="reviewed"] { color: var(--brand); }
+.inertDot { flex: none; width: 24px; height: 24px; display: grid; place-items: center; }
+.inertDot::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); opacity: .4; }
+.rowBody { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; color: inherit; }
+.rowBody:hover .rowTitle { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
+.rowTop, .rowBottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.rowTop { height: 22px; }
+.rowBottom { height: 20px; gap: 10px; }
+.rowTitle { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.row[data-reviewed="true"] .rowTitle { color: var(--muted); }
+.rowStatus { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.rowStatus[data-status="failed"] { color: var(--destructive); }
+.rowMeta { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 18px; }
+.rowMeta > * { flex: none; }
+.rowMeta .rowOutcome { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rowMeta .rowOutcome[data-tone="error"] { color: var(--destructive); }
+.dot { color: var(--hairline); }
+.kind { display: inline-flex; align-items: center; gap: 6px; }
+.when { flex: none; color: var(--faint); font-family: var(--font-mono); font-size: 11.5px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* O menu de situação: três opções com o glifo, ancorado ao botão. */
+.popover { position: absolute; left: 0; top: 36px; z-index: 20; min-width: 210px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 12px 28px oklch(0 0 0 / .18); }
+.popoverRight { left: auto; right: 0; }
+.popoverItem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.popoverItem:hover, .popoverItem[aria-checked="true"] { background: var(--soft); }
+.popoverItem span:first-of-type { flex: 1; }
+
+/* A faixa "Em andamento" no topo do histórico e do chat. */
+.strip { border-bottom: 1px solid var(--hairline); background: var(--card); border-radius: 12px; }
+.stripHead { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 14px; color: var(--faint); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; }
+.stripHead button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.stripTitle { display: inline-flex; align-items: center; gap: 8px; }
+.liveDot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-accent); animation: pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .liveDot { animation: none; } }
+.stripCount { padding: 0 6px; border: 1px solid var(--hairline); border-radius: 999px; color: var(--muted); font-size: 10px; letter-spacing: 0; }
+.stripRow { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px; border-top: 1px solid var(--hairline); color: var(--ink); font-size: 13px; }
+.stripRow:hover .stripRowTitle { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--hairline); }
+.stripRowTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stripRowState { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 11.5px; }
+.stripRowState[data-status="running"] { color: var(--brand-accent); }
