@@ -23,8 +23,9 @@
 -- `tasks` e reconstruida (o SQLite nao altera CHECK): sem `actor` e sem `situation`, so com os tipos e os status de
 -- pessoa. As chaves estrangeiras estao desligadas no runner, entao `DELETE` e `DROP` NAO cascateiam: os filhos sao
 -- apagados aqui, um por um, antes de a tabela mae ser reconstruida. O `foreign_key_check` do runner confere o resto.
--- Esta migration pode ser repetida sem dano: o runner a registra e nao a roda de novo, e num banco ja contraido todos
--- os `DELETE` seriam no-ops (a tabela de origem nao existe mais, e por isso nao ha `IF EXISTS` a esconder um erro).
+-- Esta migration NAO e repetivel: o runner a registra e nunca a roda de novo, e num banco ja contraido ela falharia (a
+-- coluna `actor` e as tabelas apagadas nao existem mais, e de proposito nao ha `IF EXISTS` a esconder o erro). Ela so roda
+-- uma vez, no banco que ainda tem o esquema da 0019.
 
 -- 1) Os filhos das tarefas de agente.
 DELETE FROM task_tags WHERE task_id IN (SELECT id FROM tasks WHERE actor = 'agent');
