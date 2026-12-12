@@ -12,6 +12,9 @@ Substitui em parte a [ADR 0019](./0019-modo-modelo-no-chat.md): o modo modelo ro
 catálogo e a restrição ao dono continuam como estavam. Tem efeito sobre a
 [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): o provedor `claude_code` roda no worker.
 
+> **Nota (ADR 0045).** Toda execução pertence a uma **thread** e tem projeto (o padrão da pessoa quando o pedido não nomeia
+> um). A tela de Execuções lista threads, não execuções; cada execução segue com o seu status e a thread mostra o da última.
+
 ## Contexto
 
 A IA do produto tinha quatro caminhos, cada um com o seu armazenamento: o pedido por passos (JEV mais agentes pelo

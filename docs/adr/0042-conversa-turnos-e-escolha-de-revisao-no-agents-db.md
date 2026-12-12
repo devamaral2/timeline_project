@@ -10,6 +10,10 @@ Substitui a [ADR 0026](./0026-tarefa-de-chat.md) (a conversa como tarefa de agen
 dela) e, na [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md), os status de agente, a situação como campo da
 tarefa e as gavetas da lista e de execução que contavam tarefas de agente. As notas sobre as ADRs 0021, 0031, 0032 e 0036 estão na [ADR 0043](./0043-execucoes-relatadas-e-agendamento-no-agents-db.md) e a da 0033, na [ADR 0044](./0044-o-hermes-sai-do-repositorio.md). Segue a [ADR 0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md).
 
+> **Nota (ADR 0045).** O item 5 (a escolha de revisão) mudou de lugar: a decisão não é mais `meta` da conversa nem da execução,
+> é a **situação da thread** (`agent_threads`), e a tela Execuções lista threads em grupos. As duas rotas `PUT` deste item
+> seguem, apontadas para a thread, com o mesmo corpo. Os demais itens valem como estão.
+
 ## Contexto
 
 A conversa do assistente era uma tarefa `chat` em `app.db`, com os turnos como entradas (ADR 0026) e a revisão (a situação

@@ -8,11 +8,11 @@ agent writes tasks and artifacts in `app.db`, and the client follows it live. Th
 
 | Operation | Notes |
 | --- | --- |
-| `POST /api/agent-runs` | Body `{ prompt, projectId?, conversationId? }`. 201 with the queued run. `Idempotency-Key` is honoured. An unknown project is 404. With `conversationId` the run is the next turn of that conversation (see "Conversations" below). |
+| `POST /api/agent-runs` | Body `{ prompt, projectId?, conversationId?, threadId? }`. 201 with the queued run, which always has a project (the one named, the conversation's, or the caller's default) and a `threadId`. `Idempotency-Key` is honoured. An unknown project is 404. With `conversationId` the run is the next turn of that conversation (see "Conversations" below). |
 | `GET /api/agent-runs?projectId=&limit=` | The caller's runs, newest first. |
 | `GET /api/agent-runs/:runId` | The run, its project, and the tasks and artifacts whose `created_by_run_id` is the run. |
 | `POST /api/agent-runs/:runId/cancel` | `{ outcome: "cancelled" \| "requested" \| "finished", maxLatencyMs }`. |
-| `PUT /api/agent-runs/:runId/situation` | Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (validated by `assertSituationBody`; the old task route that took the same body is gone). Stored in the run `meta.situation` through `runs.setMeta(..., { allowFinished: true })`; answers 200 with the `AgentRunDto`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
+| `PUT /api/agent-runs/:runId/situation` | Compat route (ADR 0045). Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (validated by `assertSituationBody`). Written to the **thread** of the run (`reviewed` clears it); answers 200 with the `AgentRunDto` carrying the derived `meta.situation`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
 | `GET /api/agent-runs/:runId/updates?after=&limit=` | The log as pages, same cursor as the stream. |
 | `GET /api/agent-runs/:runId/stream` | SSE (`text/event-stream`). |
 
@@ -24,6 +24,31 @@ wrong type, say `situation: "garbage"`, is dropped, so a response always passes 
 
 Without `AGENTS_DATABASE_PATH` opened, every route answers 503 instead of failing at boot. The API only imports
 `@repo/agents/store` (no pi). "Update" is the API vocabulary for a log row; the other word stays inside `packages/agents`.
+
+### Threads (ADR 0045)
+
+Every run belongs to a thread (`agent_runs.thread_id`, migration 0002 of `agents.db`, enforced by two triggers) and has a
+project. `insertRun` picks the thread, in this order: the `threadId` asked for; the conversation (thread id = conversation
+id, so the `requestId`/`sessionId` of the clients do not change); the thread of the run that caused it (`originRunId`, same
+user: the food calculation a chat turn created); the routine thread of the agent (one per scheduled task, id = agent id, one
+run per firing); otherwise a new thread whose id is the first run id. The project is the one named or, without one, the
+caller's default (`defaultProject(userId)`, injected into the store: the personal project `diario`, created on demand).
+
+| Operation | Notes |
+| --- | --- |
+| `GET /api/threads?situation=&projectId=&limit=&cursor=` | The caller's threads, latest activity first (`situation` accepts `none` for the ordinary ones). `ThreadDto` carries `situation`, the `status`/`phase`/`lastRun` of the last run and `runCount`. |
+| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. |
+| `PUT /api/threads/:threadId/situation` | Body `{ situation: "awaiting_review" \| "reserved" \| "finished" \| null }`. `null` clears (a routine goes back to `routines`); `routines` is 400. Last write wins; answers the thread detail. |
+
+The old routes are compat and point at the thread: `PUT /api/agent-runs/:id/situation` and `PUT /api/requests/:id/skip-review`
+write `to_review` → `awaiting_review`, `bookmarked` → `reserved`, `reviewed` → clear. Reads translate back (`RequestDto.skipReview`
+/ `bookmarked` / `situation` and the `meta.situation` of a finished run: `awaiting_review` → `to_review`, `reserved` →
+`bookmarked`, anything else → `reviewed`), so Android and desktop keep working without a contract change. A new message in a
+conversation clears `awaiting_review`, `reserved` and `finished`. The `send_conversation_to_review` tool of the worker sets
+`awaiting_review`.
+
+To check by hand: `sqlite3 .data/agents.sqlite "select count(*) from agent_runs where thread_id is null"` must be 0, and
+`select kind, situation, count(*) from agent_threads group by 1, 2` shows what migration 0002 made of the old data.
 
 ### Conversations (`conversationId`)
 
@@ -396,7 +421,8 @@ The assistant and the agent runs live in `apps/web` (spec #346, mockup `agent-ru
 | Route | Screen | Where |
 | --- | --- | --- |
 | `/{userId}/assistente` | the conversation with the assistant: one turn is one agent run, answers arrive live over SSE, tools used and the project link sit in the turn's "Processo" tab, "Nova conversa" starts over | `components/assistant/`, `lib/assistant/thread-store.ts` |
-| `/{userId}/execucoes` | the history: runs split into drawers by situation (Para revisão, Para depois, Revisadas), running ones on top, filters in the bar menu (project, status, kind) | `components/agent-runs/AgentRunsScreen.tsx`, `lib/agent-runs/history.ts` |
+| `/{userId}/execucoes` | the threads (ADR 0045): grouped Aguardando revisão (highlighted, on top), Rotinas, Reservados, Finalizadas (collapsed) and Recentes; each row has the title, the project, the status of the last run, the run count and the time; search and project filter in the page. The link to it is the robot icon at the top-left of the chat header (the bottom bar has three tabs and the assistant button) | `components/threads/ThreadsScreen.tsx`, `lib/threads/thread-groups.ts` |
+| `/{userId}/execucoes/threads/{threadId}` | the thread: the controls Aguardar revisão / Reservar / Finalizar / Limpar, the facts and the runs, each with its own status, linking to the run | `components/threads/ThreadDetailScreen.tsx` |
 | `/{userId}/execucoes/{runId}` | the run detail: conversation, "Processo" (steps, routing decisions, voice parsing, tools, cost) and a body chosen by run `kind` (`RunKindBody`) | `components/agent-runs/AgentRunDetailScreen.tsx`, `RunKindBody.tsx` |
 | `/{userId}/execucoes/agendadas` (+ `nova`, `{id}`, `{id}/editar`) | scheduled-task management: the screens of the old task detail, re-hosted; each scheduled execution links to `/execucoes/{runId}` | `components/agent-runs/scheduled/` |
 
