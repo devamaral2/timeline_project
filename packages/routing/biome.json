@@ -1,0 +1,35 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+	"extends": "//",
+	"linter": {
+		"rules": {
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"patterns": [
+							{
+								"group": [
+									"@repo/domain",
+									"@repo/domain/*",
+									"@repo/agents",
+									"@repo/agents/*",
+									"@repo/sqlite",
+									"@repo/sqlite/*",
+									"@repo/api",
+									"@repo/api/*",
+									"@repo/worker",
+									"@repo/worker/*",
+									"@earendil-works/*",
+									"node:sqlite",
+									"better-sqlite3"
+								],
+								"message": "@repo/routing so conhece portas injetadas: nem dominio, nem agentes, nem banco, nem o pi (spec #346)."
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}
