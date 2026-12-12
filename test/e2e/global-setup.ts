@@ -117,7 +117,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       OPENROUTER_PROCESS_MODEL: "e2e/modelo",
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
-      // O chat segue JEV -> Hermes; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
+      // O chat segue JEV -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
       JEV_API_KEY: "e2e-mocked-key",
       AI_AUTOMATION: "on",
       HERMES_URL: "http://hermes.e2e.test",

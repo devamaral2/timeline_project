@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { chatStatus, sendChatMessage } from "./chat";
+import { AGENT_DEFAULT_ANSWER } from "./model-mocks.mjs";
 import { signedInTest } from "./signed-in-test";
 
 const { test } = signedInTest(__filename);
@@ -9,8 +10,9 @@ test("a message sent in the chat shows the current step while the agent works an
 
   const log = page.getByRole("log");
   await expect(log.getByText("Qual é o meu treino de hoje?")).toBeVisible();
-  // Enquanto o Hermes trabalha, a linha de status diz o passo em que ele esta e a resposta ainda nao existe.
-  await expect(chatStatus(page)).toHaveText("Pesquisou na web…");
+  // Enquanto o agente do worker trabalha, a linha de status diz o passo em que ele esta (a ferramenta que acabou de usar, no roteiro
+  // de `model-mocks.mjs`) e a resposta ainda nao existe.
+  await expect(chatStatus(page)).toHaveText("Listou as tarefas…");
   await expect(log.getByText("Seu treino de hoje é corrida leve de 30 minutos.")).toHaveCount(0);
 
   await expect(log.getByText("Seu treino de hoje é corrida leve de 30 minutos.")).toBeVisible();
@@ -22,6 +24,6 @@ test("a message with the failure word makes the simulated model fail and the cha
   await sendChatMessage(page, owner.id, "Pesquise algo simularfalha");
 
   await expect(page.getByRole("log").getByText("Pesquise algo simularfalha")).toBeVisible();
-  await expect(chatStatus(page)).toHaveText("Não deu certo");
-  await expect(page.getByRole("log").getByText("Resposta simulada do Hermes.")).toHaveCount(0);
+  await expect(chatStatus(page)).toHaveText("Não deu certo", { timeout: 25_000 });
+  await expect(page.getByRole("log").getByText(AGENT_DEFAULT_ANSWER)).toHaveCount(0);
 });

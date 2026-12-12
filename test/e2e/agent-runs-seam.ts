@@ -60,9 +60,8 @@ export async function enqueueHeldRun(userId: string, prompt: string): Promise<st
 }
 
 /**
- * Uma conversa de chat do `agents.db` com um turno, como o worker a deixaria: e como o cenario tem a conversa "da criacao
- * nova" sem ligar `requestCreation: "agents"` na API do e2e (o `main.js` ainda nao tem essa chave, S22b a vira por padrao).
- * O job nasce segurado (o worker nunca o pega) e, com `finished`, e fechado aqui com a resposta, pelas mesmas portas do
+ * Uma conversa de chat do `agents.db` com um turno, como o worker a deixaria: serve ao cenario que controla o titulo, o
+ * turno e a situacao da conversa sem esperar o worker. O job nasce segurado (o worker nunca o pega) e, com `finished`, e fechado aqui com a resposta, pelas mesmas portas do
  * worker: `jobs.complete` com a cerca do lease. Devolve o id da conversa, que e o que `GET /api/requests/:id` serve.
  */
 export async function seedChatConversation(

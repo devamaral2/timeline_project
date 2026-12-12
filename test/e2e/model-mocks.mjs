@@ -1,31 +1,24 @@
 import { http, HttpResponse } from "msw";
 
-// Respostas fixas dos servicos de IA que o chat usa, para o e2e sem rede e sem aleatoriedade. Carregado so pelos
-// processos API/Auth (via `external-mocks.mjs`); o navegador nunca chega a eles.
+// Respostas fixas dos servicos de IA que o chat usa, para o e2e sem rede e sem aleatoriedade. Carregado pelos processos
+// API/Auth/worker (via `external-mocks.mjs`); o navegador nunca chega a eles.
 //
-// O que a API chama quando uma mensagem sai do chat do web (sem `/hermes`):
-//   1. JEV de entrada (POST api.typesafe.ai/v1/systemone): aqui responde `no` a todas as perguntas, e o pedido
-//      cai na rota do Hermes ("tarefa de agente").
-//   2. Hermes (HERMES_URL, `AI_AUTOMATION=on` em `global-setup.ts`): POST /v1/runs cria a execucao e
-//      GET /v1/runs/{id}/events devolve o stream SSE que vira o passo atual e a resposta final do chat.
-// O provedor OpenRouter (modelo fixo dos agentes por passos, modo modelo) nao e chamado por essa rota: so o agente
-// de agendamento e simulado. Outro cenario que passe pelo JEV com `query`/`write`/`config` acrescenta o dele.
-// AGENDAMENTO: uma mensagem com SCHEDULE_PHRASE recebe `yes` do JEV so na pergunta `schedule`; o agente simulado so
-// devolve o horario quando "às 7h" aparece na conversa (sem ele, o assistente pergunta).
+// O que acontece quando uma mensagem sai do chat do web (desde o corte da S22b, #352): a API abre um turno `chat-turn` no
+// `agents.db` e o WORKER o roda. Quem chama os servicos de IA e ele:
+//   1. JEV de entrada (POST api.typesafe.ai/v1/systemone, `JEV_API_KEY`): responde `no` a todas as perguntas, e o turno
+//      cai no agente geral. As palavras `jev-query`, `jev-write`, `jev-config`, `jev-incerto` e `jev-fora` escolhem outro
+//      destino (ver `JEV_ROUTE_WORDS`).
+//   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
+//      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
+//      catalogo `openrouter`): o mock responde a qualquer modelo desse endpoint pelo mesmo roteiro. O roteiro de cada pedido
+//      sai de AGENT_SCRIPTS (abaixo): casa pela PRIMEIRA mensagem da pessoa na conversa e cada rodada do modelo e um passo do
+//      roteiro, escolhido pelo numero de mensagens do assistente que ja estao no pedido. Veja "COMO ROTEIRIZAR".
 //
-// AGENTE (worker de verdade, `apps/worker/dist/main.js`): o provedor `openrouter` do pi-ai chama o MESMO endpoint de chat
-// completions acima, com o modelo `AGENT_MODEL` (`AGENT_LLM_MODEL` do worker em `global-setup.ts`), `stream: true` e `tools`.
-// O mesmo handler tambem responde sem `stream` (corpo unico). O roteiro de cada pedido sai de AGENT_SCRIPTS (abaixo): casa
-// pela PRIMEIRA mensagem da pessoa na conversa e cada rodada do modelo e um passo do roteiro, escolhido pelo numero de
-// mensagens do assistente que ja estao no pedido. Veja "COMO ROTEIRIZAR" perto de AGENT_SCRIPTS.
-//
-// FALHA: uma mensagem com a palavra FAILURE_WORD faz a execucao do Hermes terminar em `run.failed`, sempre.
-// FALHA SO NA PRIMEIRA VEZ: uma mensagem com FAILURE_ONCE_WORD falha na primeira vez que esse texto chega e responde
-// normalmente nas seguintes (cenario de "Tentar de novo"). A contagem e por texto de mensagem e vive no processo da
-// API durante a execucao inteira: use um texto diferente em cada cenario que dependa dela.
-// MAIS RESPOSTAS: acrescente um item a REPLIES (o primeiro cujo `match` casa com a mensagem vence; a ultima entrada
-// e a padrao). Mais modos de falha: um novo `if` em `POST /v1/runs` (por exemplo `503` para a fila tentar de novo)
-// ou um novo evento de falha em `eventsFor`.
+// FALHA: uma mensagem com a palavra FAILURE_WORD faz o modelo falhar sempre (HTTP 400), e a execucao termina `failed`.
+// FALHA SO NA PRIMEIRA EXECUCAO: uma mensagem com FAILURE_ONCE_WORD falha nas primeiras chamadas desse texto e responde
+// normalmente depois (cenario de "Tentar de novo"): a execucao tem `FAILURE_ONCE_CALLS` tentativas (as do job, 3) e todas
+// falham, entao o pedido seguinte com o mesmo texto ja encontra o modelo bom. A contagem e por texto de mensagem e vive no
+// processo do worker durante a execucao inteira: use um texto diferente em cada cenario que dependa dela.
 
 /** A palavra que, escrita na mensagem, faz o modelo simulado falhar. */
 export const FAILURE_WORD = "simularfalha";
@@ -33,25 +26,8 @@ export const FAILURE_WORD = "simularfalha";
 export const FAILURE_ONCE_WORD = "falhaprimeiro";
 export const FAILURE_ERROR = "Falha simulada do modelo.";
 
-/** Quanto o passo em andamento fica a vista antes de a resposta chegar (o chat consulta o pedido a cada 1 s). */
-export const STEP_HOLD_MS = 4000;
-
-/** Cada resposta: o passo (ferramenta do Hermes) que o chat mostra enquanto trabalha e o texto final. */
-export const REPLIES = [
-  {
-    match: /treino/i,
-    tool: "web_search",
-    preview: "treino de hoje",
-    answer: "Seu treino de hoje é corrida leve de 30 minutos.",
-  },
-  {
-    match: /./s,
-    tool: "web_search",
-    preview: "pesquisa simulada",
-    answer: "Resposta simulada do Hermes.",
-  },
-];
-
+/** Quantas chamadas seguidas ao modelo falham para um texto com FAILURE_ONCE_WORD: as tentativas do job do turno (3). */
+export const FAILURE_ONCE_CALLS = 3;
 
 /** O modelo que o worker usa no e2e: tem de existir no catalogo `openrouter` do pi-ai (a resolucao confere). */
 export const AGENT_PROVIDER = "openrouter";
@@ -162,6 +138,36 @@ export const AGENT_SCRIPTS = [
       },
     ],
   },
+  // O chat do web (specs `chat-*.e2e.spec.ts`): o agente geral responde a pergunta depois de consultar as tarefas, e a
+  // resposta demora o bastante para a linha de status mostrar o passo em andamento.
+  {
+    match: /Qual é o meu treino de hoje/,
+    steps: [
+      { toolCalls: [{ id: "call_treino_1", name: "list_tasks", arguments: {} }] },
+      { delayMs: 5000, text: "Seu treino de hoje é corrida leve de 30 minutos." },
+    ],
+  },
+  // O agendamento pelo chat: sem horario o agente pergunta; com o horario ele cria a tarefa agendada (ferramenta
+  // `create_scheduled_task` do worker) e repete a regra que a ferramenta devolveu.
+  { match: /resuma meus e-mails/i, steps: [{ text: "A que horas devo fazer isso?" }] },
+  {
+    match: /^às 7h/,
+    steps: [
+      {
+        toolCalls: [
+          {
+            id: "call_agenda_1",
+            name: "create_scheduled_task",
+            arguments: {
+              name: "Resumo dos e-mails", instruction: "Resuma meus e-mails.", mode: "repeat", frequency: "weekly",
+              weekdays: ["mon", "tue", "wed", "thu", "fri"], time: "07:00",
+            },
+          },
+        ],
+      },
+      { text: "Criei a tarefa agendada “Resumo dos e-mails”.\nRegra: Dias úteis · 07:00\nPróxima execução: na próxima segunda a sexta, às 07:00." },
+    ],
+  },
 ];
 
 /** O carimbo (so digitos) que o prompt do cenario carrega no fim, para os nomes dos dados criados serem so do cenario. */
@@ -178,9 +184,18 @@ function firstUserText(messages) {
 /** O titulo que o modelo simulado da a toda conversa (a chamada estruturada `chat_title` do worker). */
 export const CHAT_TITLE_ANSWER = "Titulo simulado";
 
+/** texto da mensagem -> quantas chamadas ao modelo ja chegaram com ele (so para FAILURE_ONCE_WORD). */
+const onceFailures = new Map();
+
 const agentStep = (body) => {
   const prompt = firstUserText(body.messages ?? []);
   if (prompt.includes(FAILURE_WORD)) return { status: 400, error: FAILURE_ERROR };
+  // O titulo da conversa nao conta: so as chamadas do pedido gastam as falhas do texto.
+  if (prompt.includes(FAILURE_ONCE_WORD) && !(body.tools ?? []).some((tool) => tool?.function?.name === "chat_title")) {
+    const calls = (onceFailures.get(prompt) ?? 0) + 1;
+    onceFailures.set(prompt, calls);
+    if (calls <= FAILURE_ONCE_CALLS) return { status: 400, error: FAILURE_ERROR };
+  }
   // O titulo da conversa: uma chamada com a ferramenta `chat_title` e a unica que o roteiro do pedido nao responde.
   if ((body.tools ?? []).some((tool) => tool?.function?.name === "chat_title")) {
     return { toolCalls: [{ id: "call_title", name: "chat_title", arguments: { title: CHAT_TITLE_ANSWER } }] };
@@ -285,7 +300,6 @@ async function agentCompletionResponse(body, signal) {
 
 const JEV_ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-const SCHEDULE_PHRASE = /resuma meus e-mails/i;
 // ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe a resposta do JEV. `jev-query`,
 // `jev-write` e `jev-config` respondem `yes` so naquela pergunta; `jev-incerto` junto faz esse `yes` vir incerto;
 // `jev-fora` faz o JEV responder 503. Sem palavra, todas `no` (o pedido vai ao agente geral).
@@ -296,10 +310,6 @@ const JEV_ROUTE_WORDS = [
 ];
 const JEV_UNCERTAIN_WORD = /jev-incerto/i;
 const JEV_DOWN_WORD = /jev-fora/i;
-const hermesOrigin = () => new URL(process.env.HERMES_URL ?? "http://hermes.e2e.test").origin;
-
-/** run_id -> { message, attempt } da execucao. */
-const runs = new Map();
 let counter = 0;
 
 const sleep = (ms, signal) =>
@@ -308,44 +318,17 @@ const sleep = (ms, signal) =>
     signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
   });
 
-function eventsFor(message, attempt) {
-  if (message.includes(FAILURE_WORD) || (message.includes(FAILURE_ONCE_WORD) && attempt === 1)) {
-    return [{ after: 300, event: { event: "run.failed", error: FAILURE_ERROR } }];
-  }
-  const reply = REPLIES.find((candidate) => candidate.match.test(message)) ?? REPLIES.at(-1);
-  return [
-    { after: 100, event: { event: "tool.started", tool: reply.tool, preview: reply.preview, tool_call_id: "call_1" } },
-    { after: STEP_HOLD_MS, event: { event: "tool.completed", tool: reply.tool, duration: 1, error: false, tool_call_id: "call_1" } },
-    { after: 100, event: { event: "run.completed", output: reply.answer } },
-  ];
-}
-
-function sseStream(events, signal) {
-  const encoder = new TextEncoder();
-  return new ReadableStream({
-    async start(controller) {
-      for (const { after, event } of events) {
-        await sleep(after, signal);
-        if (signal?.aborted) break;
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
-      }
-      controller.close();
-    },
-  });
-}
-
 export const modelMockHandlers = () => [
   http.post(JEV_ENDPOINT, async ({ request }) => {
     const { state, questions = {} } = await request.json();
     const message = String(state?.message ?? "");
     // JEV fora do ar: o roteamento cai no agente geral (`reason: jev_provider`).
     if (JEV_DOWN_WORD.test(message)) return HttpResponse.json({ error: "indisponivel" }, { status: 503 });
-    const scheduling = SCHEDULE_PHRASE.test(message);
     const uncertain = JEV_UNCERTAIN_WORD.test(message);
     const routed = JEV_ROUTE_WORDS.find(({ word }) => word.test(message))?.route;
     const answers = Object.fromEntries(
       Object.keys(questions).map((name) => {
-        const choice = (scheduling && name === "schedule") || name === routed ? "yes" : "no";
+        const choice = name === routed ? "yes" : "no";
         // Incerto: o `yes` do destino vem com probabilidade 0,6, abaixo do minimo (0,85): a decisao cai no agente geral.
         const probability = uncertain && name === routed ? 0.6 : 1;
         return [name, { type: "choice", choice, confidence: probability, probabilities: { [choice]: probability } }];
@@ -353,42 +336,6 @@ export const modelMockHandlers = () => [
     );
     return HttpResponse.json({ model: "jev-e2e", answers });
   }),
-  http.post(OPENROUTER_ENDPOINT, async ({ request }) => {
-    const body = await request.json();
-    // O agente do worker (modelo AGENT_MODEL, com ferramentas e stream) tem o roteiro proprio; o resto e o caminho antigo.
-    if (body.model === AGENT_MODEL) return agentCompletionResponse(body, request.signal);
-    const { messages = [], response_format: format } = body;
-    // Qualquer outra chamada (o titulo da conversa) falha, e o app segue como quando nao ha modelo.
-    if (format?.json_schema?.name !== "schedule") return new HttpResponse(null, { status: 400 });
-    const schedule = {
-      isSchedule: true,
-      name: "Resumo dos e-mails",
-      instruction: "Resuma meus e-mails.",
-      mode: "repeat",
-      frequency: "weekly",
-      weekdays: ["mon", "tue", "wed", "thu", "fri"],
-      time: String(messages.at(-1)?.content ?? "").includes("às 7h") ? "07:00" : null,
-    };
-    return HttpResponse.json({ choices: [{ message: { content: JSON.stringify(schedule) } }] });
-  }),
-  http.post(`${hermesOrigin()}/v1/runs`, async ({ request }) => {
-    const { input } = await request.json();
-    counter += 1;
-    const runId = `run_e2e_${counter}`;
-    const message = String(input);
-    // `attempt`: quantas vezes este texto ja chegou ao Hermes (1 = a primeira).
-    const attempt = [...runs.values()].filter((entry) => entry.message === message).length + 1;
-    runs.set(runId, { message, attempt });
-    return HttpResponse.json({ run_id: runId });
-  }),
-  http.get(`${hermesOrigin()}/v1/runs/:runId/events`, ({ params, request }) => {
-    const run = runs.get(String(params.runId));
-    if (run === undefined) return new HttpResponse(null, { status: 404 });
-    return new HttpResponse(sseStream(eventsFor(run.message, run.attempt), request.signal), {
-      headers: { "Content-Type": "text/event-stream" },
-    });
-  }),
-  http.post(`${hermesOrigin()}/v1/runs/:runId/stop`, () => HttpResponse.json({})),
-  // Sem modelo configurado: o rastro fica sem os campos "Modelo" e "Provedor".
-  http.get(`${hermesOrigin()}/api/model/options`, () => new HttpResponse(null, { status: 404 })),
+  // Qualquer modelo do endpoint e o agente: o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe.
+  http.post(OPENROUTER_ENDPOINT, async ({ request }) => agentCompletionResponse(await request.json(), request.signal)),
 ];
