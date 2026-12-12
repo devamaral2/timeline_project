@@ -202,6 +202,16 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
     let result: Extract<ClaudeMessage, { type: "result" }> | undefined;
     const sessions: Promise<void>[] = [];
     const started = new Map<string, ClaudeToolCall>();
+    // A recusa de quem observa (o lease perdido, por exemplo) sobe como veio: nao e falha do Claude Code.
+    let observerFailure: { error: unknown } | undefined;
+    const observe = async (call: () => void | Promise<void> | undefined): Promise<void> => {
+      try {
+        await call();
+      } catch (error) {
+        observerFailure = { error };
+        throw error;
+      }
+    };
 
     const agenda = this.config.agenda;
     const options: ClaudeQueryOptions = {
@@ -286,9 +296,9 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
           if (texts.length > 0) lastText = texts.join("\n\n");
           if (changed) onTrace?.(trace.snapshot());
           if (texts.length > 0 || calls.length > 0) {
-            await observer?.assistantMessage?.({ text: texts.join("\n\n"), toolCalls: calls.map(({ id, name }) => ({ id, name })) });
+            await observe(() => observer?.assistantMessage?.({ text: texts.join("\n\n"), toolCalls: calls.map(({ id, name }) => ({ id, name })) }));
           }
-          for (const call of calls) await observer?.toolStarted?.(call);
+          for (const call of calls) await observe(() => observer?.toolStarted?.(call));
           continue;
         }
         if (message.type === "user") {
@@ -303,13 +313,14 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
             changed = true;
           }
           if (changed) onTrace?.(trace.snapshot());
-          for (const result of finished) await observer?.toolFinished?.(result);
+          for (const result of finished) await observe(() => observer?.toolFinished?.(result));
           continue;
         }
         if (message.type === "result") result = message;
       }
     } catch (error) {
       await Promise.all(sessions);
+      if (observerFailure && observerFailure.error === error) throw error;
       if (signal.aborted) {
         onTrace?.(trace.finish({ error: "A execução foi cancelada." }, { model, effort }));
         throw error;

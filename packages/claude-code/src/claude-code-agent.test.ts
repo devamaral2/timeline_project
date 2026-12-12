@@ -162,17 +162,18 @@ test("quem observa recebe, em dados e na ordem, a mensagem do assistente, cada f
   expect(reply).toMatchObject({ model: "claude-haiku-5-5", costUsd: 0.0123, usage: { calls: 2, input: 100, output: 20 } });
 });
 
-test("a recusa de quem observa (o lease perdido) para o turno: o erro dele sobe, sem virar falha do Claude Code", async () => {
-  const { sdk } = fakeSdk([
-    { type: "system", subtype: "init", session_id: "sess-4", model: "m" },
-    { type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id: "toolu_1", name: "Bash", input: {} }] } },
-    success("nunca chega"),
-  ]);
-  const controller = new AbortController();
+test("a recusa de quem observa (o lease perdido) para o turno: o erro dele sobe como veio, sem virar falha do Claude Code", async () => {
   const lost = new Error("lease perdido");
+  const turnWith = (signal: AbortSignal) => {
+    const { sdk } = fakeSdk([
+      { type: "system", subtype: "init", session_id: "sess-4", model: "m" },
+      { type: "assistant", parent_tool_use_id: null, message: { content: [{ type: "tool_use", id: "toolu_1", name: "Bash", input: {} }] } },
+      success("nunca chega"),
+    ]);
+    return agent(sdk).chat(input({ signal, observer: { toolStarted: () => { throw lost; } } }));
+  };
 
-  await expect(agent(sdk).chat(input({
-    signal: controller.signal,
-    observer: { toolStarted: () => { controller.abort(lost); throw lost; } },
-  }))).rejects.toBe(lost);
+  // Com o sinal ainda de pe (o heartbeat nao notou o lease perdido) e com ele ja abortado: o mesmo erro.
+  await expect(turnWith(new AbortController().signal)).rejects.toBe(lost);
+  await expect(turnWith(AbortSignal.abort(lost))).rejects.toBe(lost);
 });

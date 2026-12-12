@@ -1,5 +1,8 @@
+import { createClaudeCodeProviderTurn } from "../claude-code/claude-code-turn";
 import type { ProviderTurn } from "../destination";
-import { notImplementedProviderTurn } from "../stubs";
 
-/** O turno do provedor `claude_code` (ADR 0037). Dono: S13. Troque o corpo deste arquivo; nenhum outro precisa mudar. */
-export const claudeCodeProviderTurn: ProviderTurn = notImplementedProviderTurn(["claude_code"]);
+/**
+ * O turno do provedor `claude_code` (ADR 0037). Dono: S13; o corpo mora em `../claude-code/` (so este arquivo e o do slot).
+ * Le o ambiente de cada turno (`MCP_OWNER_USER_ID`, `BRAID_CLAUDE_*`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`), nao o da subida.
+ */
+export const claudeCodeProviderTurn: ProviderTurn = createClaudeCodeProviderTurn();

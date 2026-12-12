@@ -1,0 +1,153 @@
+import { LeaseLostError, RunCancelledError, RunFailedError, WorkerShutdownError } from "@repo/agents";
+import {
+  ClaudeCodeAgent,
+  type ClaudeCodeAgentConfig,
+  type ClaudeCodeChat,
+  claudeCodeEnabled,
+  claudeCodeEnvFrom,
+  claudeCodeOwner,
+} from "@repo/claude-code";
+import type { ModelProvider, ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
+import { claudeCodeContext, claudeCodeSystemPrompt } from "./prompt";
+import { createTraceWriter, readFence } from "./trace-writer";
+
+/** O que o turno responde quando o Claude Code da assinatura nao esta ligado neste ambiente (ou nao ha dono configurado). */
+export const CLAUDE_CODE_OFF_MESSAGE = "O Claude Code da assinatura está desligado neste ambiente.";
+
+/** O pedido de outra pessoa que chega ao Claude Code da assinatura: o `claude` desta maquina so atende o dono. */
+export const CLAUDE_CODE_OWNER_ONLY_MESSAGE = "O Claude Code da assinatura só atende o dono desta máquina.";
+
+/**
+ * O turno do Claude Code que ja tinha recebido a mensagem quando a execucao voltou para a fila (o worker caiu no meio):
+ * repetir refaria os comandos e as edicoes que ele ja fez.
+ */
+export const CLAUDE_CODE_INTERRUPTED_MESSAGE =
+  "O turno parou no meio (o worker reiniciou) e não foi repetido, para o Claude Code não refazer o que já fez. Mande de novo se quiser continuar.";
+
+const PROVIDER: ModelProvider = "claude_code";
+
+/** O `claude` anota a sessao dele na conversa; o turno seguinte a retoma (ADR 0037, item 5). */
+const SESSION_META_KEY = "claudeSessionId";
+
+/** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (a primeira da faixa 3900-3999), como na API. */
+const DEFAULT_MCP_PORT = "3900";
+
+type Source = Record<string, string | undefined>;
+
+export interface ClaudeCodeProviderTurnOptions {
+  /** O ambiente de cada turno (lido no turno, nao na subida); o padrao e `process.env`. */
+  env?: () => Source;
+  /** O relogio do contexto que o Claude Code recebe (agora, fuso). */
+  now?: () => Date;
+  /** Como o agente nasce; os testes entregam um `claude` de mentira. */
+  createAgent?: (config: ClaudeCodeAgentConfig) => ClaudeCodeChat;
+}
+
+/** O MCP da agenda que o Claude Code usa: so com o token e o dono conhecidos, como na API. A URL padrao e a do loopback. */
+function agendaOf(source: Source, owner: string): { url: string; token: string } | undefined {
+  const token = source.MCP_TOKEN || undefined;
+  const url = source.MCP_URL || `http://127.0.0.1:${source.MCP_PORT || DEFAULT_MCP_PORT}/mcp`;
+  return token && owner ? { url, token } : undefined;
+}
+
+/** O log ja registra que o Claude Code recebeu a mensagem deste turno (uma tentativa anterior chegou a entrega-la). */
+async function delivered(ctx: TurnContext): Promise<boolean> {
+  for (let afterSeq = 0; ; ) {
+    const page = await ctx.store.log.read(ctx.run.id, { afterSeq, limit: 500 });
+    if (page.some((entry) => entry.type === "answered.by" && (entry.payload as { provider?: string } | null)?.provider === PROVIDER)) return true;
+    if (page.length < 500) return false;
+    afterSeq = page[page.length - 1]?.seq ?? afterSeq;
+  }
+}
+
+/** Erros que sao do runtime (cancelamento, lease, desligamento): sobem como vieram, o worker sabe o que fazer com eles. */
+const isRuntimeStop = (error: unknown): boolean =>
+  error instanceof LeaseLostError || error instanceof RunCancelledError || error instanceof WorkerShutdownError;
+
+/**
+ * O turno do provedor `claude_code` (ADR 0037) no ramo de modelo do `chat-turn`: conduz o `ClaudeCodeAgent` (o laco e do
+ * proprio Claude Code, nao do pi) e escreve no log da execucao o mesmo que o ramo do pi: o rastro (`message`, `tool.*`),
+ * `usage` e `answered.by`. O `resultado` do turno e a resposta, e vai para o historico dos turnos seguintes.
+ *
+ * - So o dono desta maquina (`MCP_OWNER_USER_ID`), e so com o ambiente ligado (`BRAID_CLAUDE_CODE`, ou desenvolvimento).
+ * - `answered.by` (o modelo do seletor) e gravado antes de entregar a mensagem ao `claude`: e a marca de "ja entregue"; no fim
+ *   ele e gravado de novo com o modelo que o `claude` diz ter usado, se for outro. Uma nova tentativa que
+ *   a encontra termina com o aviso em vez de repetir (o Claude Code pode ja ter rodado comandos e editado arquivos); uma
+ *   que cai antes da marca roda normal.
+ * - Depois da entrega, toda falha do agente falha a execucao sem nova tentativa.
+ * - A conversa e a sessao do Claude Code: o id dela fica em `agent_conversations.meta.claudeSessionId` e o turno seguinte
+ *   a retoma; o historico nao e reenviado.
+ */
+export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOptions = {}): ProviderTurn {
+  const readEnv = options.env ?? (() => process.env as Source);
+  const now = options.now ?? (() => new Date());
+  const createAgent = options.createAgent ?? ((config: ClaudeCodeAgentConfig) => new ClaudeCodeAgent(config));
+
+  return {
+    providers: [PROVIDER],
+    async run(ctx: TurnContext, request: ProviderTurnRequest): Promise<TurnOutcome> {
+      const source = readEnv();
+      const env = claudeCodeEnvFrom(source);
+      const owner = claudeCodeOwner(env);
+      if (!owner || !claudeCodeEnabled(env)) throw new RunFailedError(CLAUDE_CODE_OFF_MESSAGE, false);
+      // O `claude` roda com as permissoes do dono: o turno de outra pessoa nao chega a ele, venha de que rota vier.
+      if (ctx.run.userId !== owner) throw new RunFailedError(CLAUDE_CODE_OWNER_ONLY_MESSAGE, false);
+      if (await delivered(ctx)) throw new RunFailedError(CLAUDE_CODE_INTERRUPTED_MESSAGE, false);
+
+      const { choice } = request;
+      const fence = await readFence(ctx.store, ctx.run.id, ctx.signal);
+      const trace = createTraceWriter(ctx.store, ctx.run.id, fence, now);
+      const conversationId = ctx.run.conversationId;
+      const resume = conversationId
+        ? ((await ctx.store.conversations.get(conversationId, ctx.run.userId))?.meta[SESSION_META_KEY] as string | undefined)
+        : undefined;
+      const agenda = agendaOf(source, owner);
+      const agent = createAgent({ owner, system: claudeCodeSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}), env: () => env });
+      const model = choice.model;
+
+      // A marca de "ja entregue" vai antes da mensagem sair daqui.
+      await ctx.store.log.append(ctx.run.id, [{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }], fence);
+
+      let lastAnswer: string | undefined;
+      try {
+        const reply = await agent.chat({
+          selection: { provider: PROVIDER, model, effort: choice.effort },
+          text: request.prompt,
+          context: claudeCodeContext({ now: now(), conversationId: conversationId ?? ctx.run.id, model }),
+          ...(resume ? { resume } : {}),
+          signal: ctx.signal,
+          onSession: async (sessionId) => {
+            if (conversationId) await ctx.store.conversations.update(conversationId, { meta: { [SESSION_META_KEY]: sessionId } }, ctx.run.userId);
+          },
+          observer: {
+            async assistantMessage(message) {
+              await trace.assistantMessage({ ...message, model });
+              lastAnswer = message.toolCalls.length === 0 ? message.text : undefined;
+            },
+            toolStarted: (call) => trace.toolStarted({ id: call.id, name: call.name, args: call.input }),
+            toolFinished: (result) => trace.toolFinished({ id: result.id, name: result.name, isError: result.isError }),
+          },
+        });
+        // A resposta que o assistente nao disse numa mensagem (um comando local do Claude Code, por exemplo) tambem fecha o log.
+        if (lastAnswer?.trim() !== reply.text.trim()) await trace.assistantMessage({ text: reply.text, toolCalls: [], model });
+        await ctx.updates.write("usage", {
+          provider: PROVIDER,
+          model: reply.model ?? model,
+          inputTokens: reply.usage.input,
+          outputTokens: reply.usage.output,
+          costUsd: reply.costUsd,
+        });
+        // O modelo que o `claude` diz ter usado (o seletor pode ter dito `default` ou um apelido): quem responde, no fim, e ele.
+        if (reply.model && reply.model !== model) {
+          await ctx.updates.write("answered.by", { provider: PROVIDER, model: reply.model, effort: choice.effort });
+        }
+        return { text: reply.text };
+      } catch (error) {
+        if (isRuntimeStop(error)) throw error;
+        if (ctx.signal.aborted) throw ctx.signal.reason instanceof Error ? ctx.signal.reason : error;
+        // Depois da entrega repetir refaria o que o Claude Code ja fez: a falha encerra a execucao.
+        throw new RunFailedError(error instanceof Error ? error.message : String(error), false);
+      }
+    },
+  };
+}
