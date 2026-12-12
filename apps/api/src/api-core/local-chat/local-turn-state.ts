@@ -1,4 +1,5 @@
-import type { LocalChatTurnStatus } from "@repo/contracts";
+import type { AgentRunStatus, LocalChatTurnStatus } from "@repo/contracts";
+import { requestStatusOf } from "../requests/compat/status-map";
 
 /** O estado de um turno local na execucao (`agent_runs`): o status de cinco valores e a fase, que diz o resto. */
 export interface LocalTurnState {
@@ -22,20 +23,14 @@ export function localTurnStateOf(reported: LocalChatTurnStatus): LocalTurnState 
 }
 
 /**
- * O status que a API guarda de volta, na palavra do desktop (nao a do `RequestDto`, que nao tem `preparing`). Sem fase, vale
- * o do status; `failed` com a fase `interrupted` e o turno interrompido (o que a varredura do worker grava).
+ * O status que a API guarda de volta, na palavra do desktop (nao a do `RequestDto`, que nao tem `preparing`). A tabela
+ * (status, fase) -> palavra e a de `requestStatusOf`, a unica; aqui so entra o que o desktop distingue: o turno na fila e
+ * `preparing`, e o que o pedido mostra como `queued` com a execucao ja rodando (`running` na fase `preparing`) e `running`.
  */
 export function localTurnStatusOf(run: { status: string; phase: string | null }): LocalChatTurnStatus {
-  switch (run.status) {
-    case "queued":
-      return "preparing";
-    case "running":
-      return run.phase === "waiting" ? "waiting" : "running";
-    case "succeeded":
-      return "completed";
-    case "cancelled":
-      return "cancelled";
-    default:
-      return run.phase === "interrupted" ? "interrupted" : "failed";
-  }
+  if (run.status === "queued") return "preparing";
+  // O turno local fecha com a fase final (nunca `waiting`): a execucao que acabou acabou.
+  if (run.status === "succeeded") return "completed";
+  const status = requestStatusOf(run.status as AgentRunStatus, run.phase);
+  return status === "queued" ? "running" : status;
 }
