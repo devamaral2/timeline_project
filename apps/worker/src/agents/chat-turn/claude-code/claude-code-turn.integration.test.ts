@@ -175,6 +175,16 @@ test("a entrada grande de uma ferramenta (um arquivo inteiro) entra no log so pe
   expect(args.truncated.startsWith('{"content":"xxx')).toBe(true);
 });
 
+test("a entrada do consumo soma o cache lido e gravado, como no ramo do pi", async () => {
+  const claude = fakeClaude(async () => reply("ok", { usage: { ...emptyUsage(), input: 100, output: 20, cacheRead: 50, cacheWrite: 7, calls: 1 } }));
+  const { ctx, run } = await turn("oi");
+
+  await claude.provider().run(ctx, REQUEST("oi"));
+
+  const usage = (await log(run.id)).find((entry) => entry.type === "usage");
+  expect(usage?.payload).toMatchObject({ inputTokens: 157, outputTokens: 20 });
+});
+
 describe("a agenda (MCP)", () => {
   test("com a URL, o token e o dono, o Claude Code ve a agenda pelo MCP e o prompt diz que ela existe", async () => {
     const claude = fakeClaude(async () => reply("ok"));

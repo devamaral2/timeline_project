@@ -133,7 +133,8 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
         await ctx.updates.write("usage", {
           provider: PROVIDER,
           model: reply.model ?? model,
-          inputTokens: reply.usage.input,
+          // Como o ramo do pi: a entrada conta o que veio do cache e o que foi gravado nele.
+          inputTokens: reply.usage.input + reply.usage.cacheRead + reply.usage.cacheWrite,
           outputTokens: reply.usage.output,
           costUsd: reply.costUsd,
         });

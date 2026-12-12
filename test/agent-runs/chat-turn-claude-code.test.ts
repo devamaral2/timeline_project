@@ -5,13 +5,13 @@ import { type ClaudeCodeChat, ClaudeCodeError, type ClaudeCodeReply, type Claude
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { AgentsStoreRequestSource, RequestReadModel } from "../../apps/api/src/api-core/requests/compat";
 import { createClaudeCodeProviderTurn } from "../../apps/worker/src/agents/chat-turn/claude-code/claude-code-turn";
-import type { Destination } from "../../apps/worker/src/agents/chat-turn/destination";
 import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worker-seam";
 
 /**
  * O turno `claude_code` de ponta a ponta na costura API + worker, com um Claude Code de mentira no lugar do `claude`: o worker
  * pega o `chat-turn`, o provedor conduz o agente e grava o rastro no `agents.db`, e a API entrega o log (`/updates`) e a forma
- * compativel (`RequestDto`). O destino `model` de producao ainda e do S12, entao um destino so de teste chama o provedor.
+ * compativel (`RequestDto`). Os destinos sao os de producao: a rota `model` vai ao destino `model` (S12), que entrega o turno ao
+ * provedor `claude_code`; so o `claude` e de mentira.
  */
 let seam: ApiWorkerSeam;
 const stores: AgentsStore[] = [];
@@ -36,15 +36,6 @@ function enqueuer() {
   return store;
 }
 
-const viaClaudeCode: Destination = {
-  name: "claude",
-  async run(ctx) {
-    const choice = ctx.model.choice;
-    if (!choice) throw new Error("the turn has no model choice");
-    return ctx.providers.require(choice.provider).run(ctx, { choice, prompt: ctx.turn.text, history: await ctx.history() });
-  },
-};
-
 const reply = (text: string): ClaudeCodeReply => ({
   text,
   trace: { route: "model", status: "done", startedAt: "2026-12-12T00:00:00.000Z", fields: [], entries: [] },
@@ -67,7 +58,8 @@ function turns(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeReply>,
       }),
     }),
   ];
-  return { seen, chatTurn: { destinations: [viaClaudeCode], providers, resolveDestination: () => "claude" } };
+  // Os destinos e a roteadora sao os de producao: a rota `model` vai ao destino `model`, que entrega o turno a este provedor.
+  return { seen, chatTurn: { providers } };
 }
 
 test("o turno do Claude Code grava o rastro, o consumo e quem respondeu; a API o entrega e a forma compativel o le", async () => {
@@ -80,7 +72,7 @@ test("o turno do Claude Code grava o rastro, o consumo e quem respondeu; a API o
     await input.observer?.assistantMessage?.({ text: "Nada amanhã.", toolCalls: [] });
     return reply("Nada amanhã.");
   });
-  const { conversation } = await store.conversations.create({ userId: OWNER, projectId: PROJECT });
+  const { conversation } = await store.conversations.create({ userId: OWNER, projectId: PROJECT, title: "Ja tem nome" });
   const { run } = await store.enqueueTurn(conversation.id, { userId: OWNER, turnId: "c1", payload: { text: "o que tenho amanhã?", route: "model", model: CHOICE } });
 
   await seam.startWorker({ resolved: await createFauxModel(), chatTurn });
@@ -125,7 +117,7 @@ test("o turno seguinte da conversa retoma a sessao do Claude Code, sem mandar o 
     await input.onSession?.(input.resume ?? "sess-1");
     return reply(`resposta a ${input.text}`);
   });
-  const { conversation } = await store.conversations.create({ userId: OWNER, projectId: PROJECT });
+  const { conversation } = await store.conversations.create({ userId: OWNER, projectId: PROJECT, title: "Ja tem nome" });
   const first = await store.enqueueTurn(conversation.id, { userId: OWNER, turnId: "r1", payload: { text: "um", route: "model", model: CHOICE } });
   const second = await store.enqueueTurn(conversation.id, { userId: OWNER, turnId: "r2", payload: { text: "dois", route: "model", model: CHOICE } });
 
