@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AgentFileNotFoundError } from "./errors";
+import { AgentFileInputError, AgentFileNotFoundError } from "./errors";
 import { AgentFilesService, parseFrontmatterDescription, parseFrontmatterTags } from "./agent-files.service";
 
 let dir: string;
@@ -172,3 +172,144 @@ describe("parseFrontmatterDescription", () => {
     });
   });
 });
+
+/** O que e de fora da pasta nunca e lido nem gravado, por mais que o caminho ou um link tente (ADR 0005: a pasta e a fronteira). */
+describe("confinement to the folder", () => {
+  let outside: string;
+
+  beforeEach(async () => {
+    outside = await mkdtemp(join(tmpdir(), "agent-files-outside-"));
+  });
+  afterEach(async () => {
+    await rm(outside, { recursive: true, force: true });
+  });
+
+  it.each([
+    ["a traversal", "../etc/passwd"],
+    ["a traversal inside a tracked-looking path", "hermes/skills/cafe/../../../../etc/passwd"],
+    ["an absolute path", "/etc/passwd"],
+    ["an absolute path that points at a real file of the folder", "ABSOLUTE"],
+    ["a backslash path", "hermes\\skills\\cafe\\SKILL.md"],
+    ["a NUL byte", "hermes/skills/cafe/SKILL.md\0.md"],
+  ])("refuses to read or write %s", async (_what, given) => {
+    await writeSkill("# v1");
+    await service.start();
+    const path = given === "ABSOLUTE" ? join(dir, SKILL) : given;
+
+    expect(() => service.read(path)).toThrow(AgentFileNotFoundError);
+    await expect(service.write(path, "x")).rejects.toThrow(AgentFileNotFoundError);
+    await expect(service.listBackups(path)).rejects.toThrow(AgentFileNotFoundError);
+    expect(service.read(SKILL).text).toBe("# v1");
+  });
+
+  it("does not follow a symlinked skill file to a file outside the folder", async () => {
+    await writeFile(join(outside, "secret.md"), "# segredo");
+    await mkdir(join(dir, "hermes/skills/espiao"), { recursive: true });
+    await symlink(join(outside, "secret.md"), join(dir, "hermes/skills/espiao/SKILL.md"));
+    await writeSkill("# cafe");
+
+    await service.start();
+
+    expect(service.entries().map((entry) => entry.path)).toEqual([SKILL]);
+    expect(() => service.read("hermes/skills/espiao/SKILL.md")).toThrow(AgentFileNotFoundError);
+  });
+
+  it("does not walk into a symlinked directory", async () => {
+    await mkdir(join(outside, "viajante"), { recursive: true });
+    await writeFile(join(outside, "viajante/SKILL.md"), "# fora");
+    await mkdir(join(dir, "hermes/skills"), { recursive: true });
+    await symlink(outside, join(dir, "hermes/skills/atalho"));
+
+    await service.start();
+
+    expect(service.entries()).toEqual([]);
+  });
+
+  it("refuses to write when the folder of a tracked file was swapped for a symlink after the scan", async () => {
+    await writeSkill("# v1");
+    await service.start();
+    await mkdir(join(outside, "cafe"), { recursive: true });
+    await rename(join(dir, "hermes/skills/cafe"), join(outside, "cafe-original"));
+    await symlink(join(outside, "cafe"), join(dir, "hermes/skills/cafe"));
+
+    await expect(service.write(SKILL, "# invadido")).rejects.toBeInstanceOf(AgentFileInputError);
+
+    expect(await readdir(join(outside, "cafe"))).toEqual([]);
+  });
+
+  it("refuses to write through a tracked file that became a symlink after the scan", async () => {
+    await writeSkill("# v1");
+    await service.start();
+    await writeFile(join(outside, "alvo.md"), "# intocado");
+    await rm(join(dir, SKILL));
+    await symlink(join(outside, "alvo.md"), join(dir, SKILL));
+
+    await expect(service.write(SKILL, "# invadido")).rejects.toBeInstanceOf(AgentFileInputError);
+
+    expect(await readFile(join(outside, "alvo.md"), "utf8")).toBe("# intocado");
+  });
+
+  it("refuses to keep backups through a symlinked backups folder", async () => {
+    await writeSkill("# v1");
+    await service.start();
+    await symlink(outside, join(dir, ".backups"));
+
+    await expect(service.write(SKILL, "# v2")).rejects.toBeInstanceOf(AgentFileInputError);
+
+    expect(await readdir(outside)).toEqual([]);
+    expect(await readFile(join(dir, SKILL), "utf8")).toBe("# v1");
+  });
+
+  it("works when the folder itself is reached through a symlink (a mounted volume)", async () => {
+    await writeFile(join(outside, "x"), "");
+    const real = await mkdtemp(join(tmpdir(), "agent-files-real-"));
+    const link = join(tmpdir(), `agent-files-link-${process.pid}`);
+    await symlink(real, link);
+    try {
+      await mkdir(join(real, "hermes/skills/cafe"), { recursive: true });
+      await writeFile(join(real, SKILL), "# v1");
+      const mounted = new AgentFilesService(link, { pollMs: 0 });
+      await mounted.start();
+
+      await mounted.write(SKILL, "# v2");
+
+      expect(await readFile(join(real, SKILL), "utf8")).toBe("# v2");
+      expect(await mounted.listBackups(SKILL)).toHaveLength(1);
+    } finally {
+      await rm(link, { force: true });
+      await rm(real, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("backup before write", () => {
+  it("keeps one backup when the same change is applied by a second process that scans after the first wrote", async () => {
+    await writeSkill("# v1");
+    await service.start();
+    await service.write(SKILL, "# v2");
+    // A API (outro processo) le a pasta depois da gravacao do worker: o texto anterior ja esta guardado e nao se duplica.
+    const other = new AgentFilesService(dir, { pollMs: 0, retention: 3 });
+    await other.start();
+    await writeFile(join(dir, SKILL), "# v3");
+    await other.reload();
+    await writeFile(join(dir, SKILL), "# v2");
+    await other.reload();
+
+    const texts = await Promise.all((await other.listBackups(SKILL)).map((backup) => readFile(join(dir, ".backups", SKILL, backup.id), "utf8")));
+    expect(texts.sort()).toEqual(["# v1", "# v2", "# v3"]);
+  });
+
+  it("does not store the same text twice in a row", async () => {
+    await writeSkill("# v1");
+    await service.start();
+    // O servico do worker gravou v2 (backup de v1); o da API, que ainda tem v1 na memoria, le v2 da pasta e quer guardar v1 de novo.
+    const stale = new AgentFilesService(dir, { pollMs: 0 });
+    await stale.start();
+    await service.write(SKILL, "# v2");
+    await stale.reload();
+
+    const backups = await stale.listBackups(SKILL);
+    expect(backups).toHaveLength(1);
+  });
+});
+
