@@ -50,6 +50,16 @@ run one at a time, in order (conversations run in parallel with each other), and
 - This route does not create conversations. The ones that do are the compat chat routes below (`POST /api/requests`,
   `POST /api/requests/model`), which create `chat-turn` runs (kind `chat-turn`, payload `{ text, route, context?, model? }`).
 
+### Reading `/api/requests` (the compat read model)
+
+`GET /api/requests?limit=` (default 20, at most 50) returns the conversations and the standalone runs (voice, edit, food,
+transcription, saved content) of the caller, **ordered by last activity** (`updatedAt` of the request, the id breaks ties), so an
+old conversation that got a new turn stays inside the window of the drawer and the lists. The read is bounded, whatever the size of
+the history: the source lists at most `limit` conversations and `limit` runs per kind, merges them by activity and builds only
+the `limit` most active; for each one the list reads at most `LIST_UPDATE_LIMIT` (1000) rows of the log of its last turn. The detail
+`GET /api/requests/:id` returns at most `DETAIL_TURN_LIMIT` (200) turns, the most recent, and `DETAIL_UPDATE_LIMIT` (10,000) log
+rows per turn (`apps/api/src/api-core/requests/compat/request-read-model.ts`).
+
 ### Chat creation on `/api/requests` (S20, the only path since the S22b cutover)
 
 `POST /api/requests` and `POST /api/requests/model` are the routes in
@@ -97,6 +107,12 @@ another process: the API writes `cancel_requested` and the worker sees it on its
 `WORKER_AGENTS_CANCEL_POLL_MS` (2 s by default), independent of the lease. The response is `outcome: "requested"` with
 `maxLatencyMs` equal to that value, so the client can say how long it may take. The API and the worker must run with the
 same value for that number to be true (they do inside the one container).
+
+`POST /api/agent-runs/:id/cancel` follows the rule of each kind, the same as `POST /api/requests/:id/cancel`: `food-generation`
+and `local-chat-turn` answer 409 (delete the food; only the desktop cancels a local turn), `transcription-format` answers 409
+(cancel the transcription request) and `transcription` first settles the document and the daily reading, then leaves the queue.
+Every other kind goes to the runtime. A job with a retry pending when the cancel was requested ends `cancelled`, not `queued`
+(`jobs.fail` honours `cancel_requested` before scheduling the next attempt).
 
 ## The store beyond job runs (`@repo/agents/store`, migration 0001)
 
@@ -212,7 +228,11 @@ payload is `{url}` and `meta` is `{day, videoId, readingTaskId, artifactId, prog
 minutes, 5 attempts; `leaseToken` = `jobId:fencingToken`), and the worker tick only recovers the kinds it has handlers for.
 Delivering the result closes the run `succeeded` with the raw `TranscriptionResult` and enqueues the `transcription-format` run
 in the same transaction. A failed delivery, a result above 2 MiB or the fifth expired lease fails the run (`error` is the closed
-code) and the next reserve writes the notice into the document (`noticePlaced`). Cancel takes the job out of the queue at once;
+code) and the notice goes into the document (`noticePlaced`). The reserve of the same user writes it, and so does the worker
+sweep `SweepExpiredTranscriptionLeasesUseCase` (feature `agents/reported-runs/transcription/`, same tick as the other reported-run
+sweeps): with the transcriber off nobody reserves, so the sweep recovers the expired lease of any user by kind and, once the
+attempts are spent, fails the run and places the notice. The placing sweep lists only the `placing` phase (`runs.listIdle`
+takes `phase`), so a long list of idle runs of other phases cannot starve it. Cancel takes the job out of the queue at once;
 after delivery it cancels the format run instead. See `test/agent-runs/transcription-request.test.ts`.
 
 ## The `transcription-format` run
@@ -313,12 +333,16 @@ The legacy build request and `app.db` job are no longer created.
 - Sweep: the worker feature `agents/reported-runs/food/` (`SweepPendingFoodsUseCase`, runs at start and every
   `reportedRunsSweepMs`, default 1 min) pages through the pending foods of `app.db` that are older than 60 s
   (`PENDING_FOOD_GRACE_MS`, so the direct enqueue wins), at most 5000 per tick, and calls the same idempotent port for each. A pending
-  food whose run is already terminal gets that run back (same `dedupeKey`) and stays pending: nothing recovers it yet.
+  food whose run is already `failed` or `cancelled` gets that run back (same `dedupeKey`) and the sweep closes the food as `failed`
+  (`finishFoodGeneration` with `failedFoodData`), because a `pending` food cannot be edited and the dedupe key would never open a
+  second run. This is the design for a failed generation: the run ends terminal, the food ends `failed`, and the person edits the
+  food to try again. A run that ends `failed` with the food still `pending` (the lease expired on the last attempt, or the write
+  of the end failed) is repaired by this sweep within one `reportedRunsSweepMs`.
 - D11 asks for run -> artifact -> settle; for food the run is opened after the commit because the handler ends `skipped` (final)
   when the artifact is not committed yet.
 - `POST /api/requests/:id/cancel` of a `food-generation` run is 409 `Delete the food artifact to stop its generation`, queued or
   running, and the run does not get a cancel request (a cancelled queued run would never reach the worker and would leave the
-  food `pending`). `POST /api/agent-runs/:id/cancel` still cancels for real: the worker then closes the food as `failed`.
+  food `pending`). `POST /api/agent-runs/:id/cancel` answers the same 409.
 - The legacy consumer of the `app.db` food job (`GenerateFoodUseCase`, `OpenRouterFoodParsingGateway`) is gone (S28), and
   `finishFoodGeneration` no longer closes a legacy `build_request`: it only writes the nutrients.
 
