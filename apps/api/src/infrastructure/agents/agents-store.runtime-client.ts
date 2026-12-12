@@ -1,11 +1,14 @@
-import type { AgentRun, AgentsStore, RunLogEntry } from "@repo/agents/store";
+import { randomUUID } from "node:crypto";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry } from "@repo/agents/store";
 import { DEFAULT_AGENT_RUN_KIND } from "@repo/contracts";
 import type {
+  AgentConversationRecord,
   AgentRunRecord,
   AgentRunUpdateRecord,
   AgentRuntimeClient,
   CancelAgentRunOutcome,
   CreateAgentRunRequest,
+  CreateAgentTurnRequest,
   ReadUpdatesResult,
 } from "../../api-core/agent-runs/agent-runtime-client";
 import type { ConversationRuntimeClient, ConversationUpdate } from "../../api-core/agent-runs/conversation-runtime-client";
@@ -31,6 +34,36 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
       payload: { prompt: request.prompt },
     });
     return toRecord(run);
+  }
+
+  /**
+   * O turno entra pelo caminho da conversa do store (`enqueueTurn`): a chave de concorrencia e a conversa, a de deduplicacao
+   * e a chave do cliente (sem ela, um id novo: cada chamada e um turno). O tipo e o da execucao solta, para o mesmo handler a
+   * rodar com o mesmo `payload`.
+   */
+  async createTurn(request: CreateAgentTurnRequest): Promise<AgentRunRecord | undefined> {
+    try {
+      const { run } = await this.store.enqueueTurn(request.conversationId, {
+        userId: request.userId,
+        kind: this.kind,
+        turnId: request.idempotencyKey ?? randomUUID(),
+        payload: { prompt: request.prompt },
+      });
+      return toRecord(run);
+    } catch (error) {
+      if (error instanceof ConversationNotFoundError) return undefined;
+      throw error;
+    }
+  }
+
+  async getConversation(userId: string, conversationId: string): Promise<AgentConversationRecord | undefined> {
+    const conversation = await this.store.conversations.get(conversationId, userId);
+    return conversation ? { id: conversation.id, kind: conversation.kind, projectId: conversation.projectId } : undefined;
+  }
+
+  async setRunMeta(userId: string, runId: string, patch: Record<string, unknown>): Promise<AgentRunRecord | undefined> {
+    const written = await this.store.runs.setMeta(runId, patch, { userId, allowFinished: true });
+    return written ? toRecord(written.run) : undefined;
   }
 
   async listRuns(userId: string, filter: { projectId?: string; limit?: number }): Promise<AgentRunRecord[]> {
@@ -78,6 +111,9 @@ function toRecord(run: AgentRun): AgentRunRecord {
     createdAt: run.createdAt,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
+    phase: run.phase,
+    conversationId: run.conversationId,
+    meta: run.meta,
   };
 }
 

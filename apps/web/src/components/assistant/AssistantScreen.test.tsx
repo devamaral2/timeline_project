@@ -129,7 +129,7 @@ test("parar cancela o ultimo turno aberto e mostra que o pedido foi feito", asyn
   render(<AssistantScreen userId="user-1" />);
 
   fireEvent.click(await screen.findByRole("button", { name: "Parar" }));
-  expect(await screen.findByText(/Cancelamento pedido\. O agente para em até 20 s\./)).toBeInTheDocument();
+  expect(await screen.findByText(/Cancelamento pedido\. O agente para em até 2 s\./)).toBeInTheDocument();
   expect(api.calls.filter((call) => call.method === "POST").map((call) => call.pathname)).toEqual(["/api/agent-runs/t-a/cancel"]);
 });
 

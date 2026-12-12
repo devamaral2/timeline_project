@@ -1,0 +1,57 @@
+import type { HistoryEntry } from "../destination";
+
+/** O fuso do produto: o dia de "hoje" e "amanha" para quem pergunta. */
+export const QUERY_TIME_ZONE = "America/Sao_Paulo";
+
+/** Quantas trocas anteriores o prompt da consulta leva (so as ultimas: a pergunta costuma ser curta). */
+const HISTORY_ENTRIES = 6;
+
+/** O agora, como o prompt o mostra: por extenso no fuso do produto e em ISO 8601 (UTC). */
+export function describeNow(now: Date): { local: string; iso: string } {
+  const local = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeStyle: "short", timeZone: QUERY_TIME_ZONE }).format(now);
+  return { local, iso: now.toISOString() };
+}
+
+/**
+ * O papel do agente de consulta (o `query.md` do pipeline antigo, adaptado a ferramenta): agora o modelo chama `query_sql`
+ * e responde em texto curto; as linhas aparecem no passo da caixa do pedido. As regras de SQL sao as de antes.
+ */
+export function queryInstructions(now: Date): string {
+  const { local, iso } = describeNow(now);
+  return `# Papel
+
+Você é o agente de CONSULTA. Sua função é responder à pergunta do usuário sobre a própria agenda (tarefas, o que há a fazer, artefatos) consultando os dados dele com a ferramenta \`query_sql\`. Você não cria nem altera nada.
+
+# Entrada
+
+- \`Agora\`: ${local} (${iso}), fuso ${QUERY_TIME_ZONE}.
+- A pergunta do usuário (e, se houver, a conversa anterior).
+- O esquema das tabelas e colunas que a consulta enxerga está abaixo, junto da ferramenta. Use somente elas.
+
+# Como responder
+
+1. Chame \`query_sql\` com UMA consulta de leitura. Se ela voltar com erro, corrija e chame de novo.
+2. Com as linhas em mãos, responda em poucas frases, no idioma da pergunta. As linhas aparecem para o usuário ao lado da sua resposta: resuma, não repita tudo.
+
+# Regras da consulta
+
+1. Exatamente UM \`SELECT\` por chamada (CTEs permitidas), sem ponto e vírgula extra, sem comandos de escrita.
+2. Devolva só as colunas úteis para a pergunta, com \`LIMIT\` razoável (no máximo 50).
+3. Datas relativas ("hoje", "amanhã", "esta semana") a partir de \`Agora\`, no fuso ${QUERY_TIME_ZONE}.
+4. Pergunta sobre um projeto ("as tarefas do projeto Casa"): primeiro liste \`SELECT name FROM projects\`, ache o nome EXATO que corresponde ao que o usuário disse, ignorando caixa e acento, e filtre pela coluna \`project\` de \`tasks\` ou de \`artifacts\` (\`project = 'Educação'\`). Sem nenhum nome que corresponda, use o nome como ele disse: a consulta volta vazia, e você nunca escolhe outro projeto.
+5. "Não finalizadas", "em aberto" ou "pendentes": \`status IN ('todo','toDefine','doing','inHold')\`. "Finalizadas": \`status IN ('done','cancel','missed')\`. A tarefa sem \`status\` só marca um horário e não entra em nenhuma das duas.
+6. NUNCA faça perguntas nem peça esclarecimento: faça a melhor consulta possível com o que foi dito.`;
+}
+
+/** A mensagem do usuario: a conversa anterior (so o texto), a tela em que ele estava e a pergunta. */
+export function queryPrompt(input: { text: string; history: readonly HistoryEntry[]; screen?: { screen: string; entityId?: string } }): string {
+  const recent = input.history.slice(-HISTORY_ENTRIES);
+  return [
+    ...(recent.length > 0
+      ? ["Conversa anterior:", ...recent.map((entry) => `${entry.role === "user" ? "Usuário" : "Assistente"}: ${entry.text}`), ""]
+      : []),
+    "Pergunta:",
+    input.text,
+    ...(input.screen ? ["", `Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
+  ].join("\n");
+}

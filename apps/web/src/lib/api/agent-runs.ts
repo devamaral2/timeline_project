@@ -1,4 +1,4 @@
-import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdatesPageDto, CancelAgentRunResultDto, CreateAgentRunInput, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
+import type { AgentRunDetailDto, AgentRunDto, TaskSituation, AgentRunUpdatesPageDto, CancelAgentRunResultDto, CreateAgentRunInput, DeployRunSnapshot, DeployStepLogRead } from "@repo/contracts";
 import { apiRequest } from "./client-request";
 
 /** Rota que cada funcao desta area chama, no formato do catalogo da API. `route-coverage.test.ts` confere. */
@@ -7,6 +7,7 @@ export const agentRunsRoutes = {
   createAgentRun: "POST /api/agent-runs",
   getAgentRun: "GET /api/agent-runs/{runId}",
   cancelAgentRun: "POST /api/agent-runs/{runId}/cancel",
+  setAgentRunSituation: "PUT /api/agent-runs/{runId}/situation",
   listAgentRunUpdates: "GET /api/agent-runs/{runId}/updates",
 } as const;
 
@@ -29,7 +30,10 @@ export function listAgentRuns(filters: { projectId?: string; limit?: number } = 
   return apiRequest<AgentRunDto[]>("GET", "/api/agent-runs", { query: { projectId: filters.projectId, limit: filters.limit } });
 }
 
-/** Abre a execucao: volta enfileirada (201). A mesma chave devolve a mesma execucao. */
+/**
+ * Abre a execucao: volta enfileirada (201). A mesma chave devolve a mesma execucao. Com `conversationId` ela e o proximo
+ * turno dessa conversa (404 se a conversa nao existe ou nao e do usuario; nenhuma rota cria a conversa ainda).
+ */
 export function createAgentRun(input: CreateAgentRunInput, options: { idempotencyKey: string }): Promise<AgentRunDto> {
   return apiRequest<AgentRunDto>("POST", "/api/agent-runs", { body: input, idempotencyKey: options.idempotencyKey });
 }
@@ -40,11 +44,17 @@ export function getAgentRun(runId: string): Promise<AgentRunDetailDto> {
 }
 
 /**
- * Pede o cancelamento. `cancelled`: parou na hora. `requested`: roda em outro processo, que so ve o pedido no proximo
- * batimento; `maxLatencyMs` e a espera de pior caso. `finished`: ja tinha acabado.
+ * Pede o cancelamento. `cancelled`: parou na hora. `requested`: roda em outro processo, que so ve o pedido na proxima
+ * consulta de cancelamento do worker (2 s por padrao, `WORKER_AGENTS_CANCEL_POLL_MS`); `maxLatencyMs` e a espera de pior
+ * caso. `finished`: ja tinha acabado.
  */
 export function cancelAgentRun(runId: string): Promise<CancelAgentRunResultDto> {
   return apiRequest<CancelAgentRunResultDto>("POST", `/api/agent-runs/${encodeURIComponent(runId)}/cancel`);
+}
+
+/** A revisao da execucao que terminou; vale a ultima gravacao. Devolve a execucao, com a situacao em `meta.situation`. */
+export function setAgentRunSituation(runId: string, situation: TaskSituation): Promise<AgentRunDto> {
+  return apiRequest<AgentRunDto>("PUT", `/api/agent-runs/${encodeURIComponent(runId)}/situation`, { body: { situation } });
 }
 
 /** Uma pagina do log depois do cursor (o mesmo `seq` do stream). */

@@ -8,15 +8,47 @@ agent writes tasks and artifacts in `app.db`, and the client follows it live. Th
 
 | Operation | Notes |
 | --- | --- |
-| `POST /api/agent-runs` | Body `{ prompt, projectId? }`. 201 with the queued run. `Idempotency-Key` is honoured. An unknown project is 404. |
+| `POST /api/agent-runs` | Body `{ prompt, projectId?, conversationId? }`. 201 with the queued run. `Idempotency-Key` is honoured. An unknown project is 404. With `conversationId` the run is the next turn of that conversation (see "Conversations" below). |
 | `GET /api/agent-runs?projectId=&limit=` | The caller's runs, newest first. |
 | `GET /api/agent-runs/:runId` | The run, its project, and the tasks and artifacts whose `created_by_run_id` is the run. |
 | `POST /api/agent-runs/:runId/cancel` | `{ outcome: "cancelled" \| "requested" \| "finished", maxLatencyMs }`. |
+| `PUT /api/agent-runs/:runId/situation` | Body `{ situation: "to_review" \| "bookmarked" \| "reviewed" }` (the body of `PUT /api/tasks/:taskId/situation`, validated by the same `assertSituationBody`). Stored in the run `meta.situation` through `runs.setMeta(..., { allowFinished: true })`; answers 200 with the `AgentRunDto`. Another user's or unknown run is 404, a bad value or an extra field 400, a run still `queued`/`running` 409 (only a finished run has a situation, as with tasks). The last write wins. |
 | `GET /api/agent-runs/:runId/updates?after=&limit=` | The log as pages, same cursor as the stream. |
 | `GET /api/agent-runs/:runId/stream` | SSE (`text/event-stream`). |
 
+Every `AgentRunDto` (list, detail, create, situation) carries `phase` (`string | null`, the fine state inside `status`, for
+example `awaiting_transcription`), `conversationId` (`string | null`) and `meta`, a typed object whose keys are all
+optional: `title`, `situation` (`to_review|bookmarked|reviewed`), `url`, `scheduledTaskId`, `attempt`. `agents.db` keeps
+`meta` as free json; `toAgentRunDto` reduces it to the known keys with the right type (an unknown key or a value of the
+wrong type, say `situation: "garbage"`, is dropped, so a response always passes `agentRunSchema`).
+
 Without `AGENTS_DATABASE_PATH` opened, every route answers 503 instead of failing at boot. The API only imports
 `@repo/agents/store` (no pi). "Update" is the API vocabulary for a log row; the other word stays inside `packages/agents`.
+
+### Conversations (`conversationId`)
+
+`POST /api/agent-runs` with `conversationId` goes through the store's turn path (`AgentsStore.enqueueTurn`, through
+`AgentRuntimeClient.createTurn`): the job gets `concurrency_key` = the conversation id, so the turns of one conversation
+run one at a time, in order (conversations run in parallel with each other), and the conversation is touched
+(`updated_at`). Rules:
+
+- The conversation must exist, belong to the caller and be of kind `chat`. A missing id, another user's conversation and a
+  `local` one (the desktop's local chat, reported from outside) all answer the same 404 `Conversation not found`, so the
+  route never leaks that an id exists. There is no implicit creation: the store generates conversation ids, and the route
+  would need a way to ask for a new one.
+- The turn takes the project of the conversation. A body `projectId` that differs is 400 (never dropped silently); the same
+  one is accepted.
+- The turn keeps the run `kind` of a loose run (`general-agent`, payload `{ prompt }`), so the handler that exists today
+  runs it. The `Idempotency-Key` header is the dedupe key of the job (`turnId`): the same key returns the same turn (the
+  HTTP layer replays the stored response first; the store dedupe is the second line of defense, for example after a
+  released key). Without the header each call is a new turn (a random id).
+- Delivered here: the route, the link and the ordering. Not delivered: the turn "remembering" the earlier ones. Only the
+  `chat-turn` handler (`apps/worker/src/agents/chat-turn/context.ts`, payload `{ text, route, ... }`) reads the final text of
+  the earlier turns of the `conversation_id`; `general-agent` does not. A turn created by this route is a `general-agent`
+  run (payload `{ prompt }`), so it has no memory yet. Which kind this route should create for a conversation (`chat-turn`
+  needs a `route`) is an open decision.
+- No route creates a conversation yet (the compat layer of `/api/requests` and, later, the web need one, for example a
+  `POST` that returns a conversation id, or a flag on the first turn). The web does not send `conversationId` today.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
@@ -166,13 +198,14 @@ the ones of `kinds.ts`; kinds the web has no body for open with the generic one.
 
 ### Backend needs (what the web already reads but the API does not serve yet)
 
-1. `AgentRunDto` and `AgentRunDetailDto`: `phase` (string, with `awaiting_transcription`), `conversationId` and `meta`
-   (object: `title`, `situation` of `to_review|bookmarked|reviewed`, `url`, `scheduledTaskId`, `attempt`). Until then the
-   web falls back to the first line of `prompt` for the title and keeps the situation in `localStorage`
-   (`lib/agent-runs/run-situation.ts`); `meta.situation` wins once it exists.
-2. `PUT /api/agent-runs/{id}/situation` (the equivalent of `PUT /api/tasks/{id}/situation`).
-3. `conversationId` accepted by `POST /api/agent-runs`, so that a turn keeps the memory of the earlier ones. Today a
-   thread is a client-side list of run ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn is independent.
+1. Delivered (S35a). `AgentRunDto` and `AgentRunDetailDto` carry `phase`, `conversationId` and `meta` (see above). The web
+   reads `meta.title` and `meta.situation` first; the first line of `prompt` and the `localStorage` situation
+   (`lib/agent-runs/run-situation.ts`) stay as fallbacks until the screens write through the API.
+2. Delivered (S35a). `PUT /api/agent-runs/{runId}/situation`; the web client is `setAgentRunSituation`
+   (`lib/api/agent-runs.ts`), not wired to the UI yet (the picker still writes `localStorage`, and `meta.situation` wins).
+3. Delivered (S35a). `conversationId` accepted by `POST /api/agent-runs` (see "Conversations"). Still open: a way to create
+   a conversation, and the worker feeding the earlier turns to the next one. Until then a thread is a client-side list of run
+   ids (`braid.assistant-thread.v1`, at most 40 turns) and each turn is independent.
 4. `GET /api/agent-runs/{id}/deploy` and `GET /api/agent-runs/{id}/deploy/steps/{stepId}/log` (same bodies as
    `/api/tasks/{id}/deploy...`). Declared in `pendingAgentRunRoutes`; `route-coverage.test.ts` fails when one of them
    lands in the catalog, to move it to the real list.

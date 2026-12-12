@@ -127,6 +127,8 @@ import type { ApiDeclaredRoute } from "../http/api-route";
 import { AgentRunUpdatesUseCase, type AgentRunUpdatesOptions } from "../api-core/agent-runs/agent-run-updates.usecase";
 import type { AgentRuntimeClient } from "../api-core/agent-runs/agent-runtime-client";
 import { unavailableAgentRuntimeClient } from "../api-core/agent-runs/unavailable-agent-runtime-client";
+import { setAgentRunSituationRoute } from "../features/set-agent-run-situation/set-agent-run-situation.route";
+import { SetAgentRunSituationUseCase } from "../features/set-agent-run-situation/set-agent-run-situation.usecase";
 import { cancelAgentRunRoute } from "../features/cancel-agent-run/cancel-agent-run.route";
 import { CancelAgentRunUseCase } from "../features/cancel-agent-run/cancel-agent-run.usecase";
 import { createAgentRunRoute } from "../features/create-agent-run/create-agent-run.route";
@@ -372,6 +374,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const listAgentRuns = new ListAgentRunsUseCase(agentRuntime);
     const getAgentRun = new GetAgentRunUseCase(agentRuntime, projectQuery, new SqliteCreatedByRunQuery(database), taskCardQuery, artifactRepository);
     const cancelAgentRun = new CancelAgentRunUseCase(agentRuntime);
+    const setAgentRunSituation = new SetAgentRunSituationUseCase(agentRuntime);
     const agentRunUpdates = new AgentRunUpdatesUseCase(agentRuntime, options.agentRunUpdates);
 
     // As rotas por id de `/api/requests` leem o `agents.db` primeiro e caem no armazenamento antigo (D6 da #352). Sem o
@@ -455,6 +458,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       createAgentRunRoute(createAgentRun),
       getAgentRunRoute(getAgentRun),
       cancelAgentRunRoute(cancelAgentRun),
+      setAgentRunSituationRoute(setAgentRunSituation),
       listAgentRunUpdatesRoute(agentRunUpdates),
       streamAgentRunUpdatesRoute(agentRunUpdates),
     ];

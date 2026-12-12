@@ -773,10 +773,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/agent-runs": {
     tag: "Execuções de agente",
     summary: "Abre uma execução de agente",
-    description: "Enfileira uma execução do agente geral para o worker. `projectId` liga a execução a um projeto do usuário: o que o agente criar fica nele. Acompanhe em `GET /api/agent-runs/{runId}/stream`.",
+    description: "Enfileira uma execução do agente geral para o worker. `projectId` liga a execução a um projeto do usuário: o que o agente criar fica nele. `conversationId` faz dela o próximo turno de uma conversa (`chat`) do usuário: os turnos de uma conversa rodam um por vez, na ordem, o projeto é o da conversa (um `projectId` diferente é 400) e o `Idempotency-Key` é a identidade do turno (repetir a mesma devolve o mesmo turno). A conversa que não existe, é de outro usuário ou é local responde 404; nenhuma rota cria a conversa ainda. Acompanhe em `GET /api/agent-runs/{runId}/stream`.",
     body: "CreateAgentRunInput",
     success: { status: 201, description: "A execução foi aberta e espera o worker.", schema: "AgentRun" },
-    errors: { 400: invalid, 404: "O projeto não existe ou é de outro usuário.", 503: agentRuntimeOff },
+    errors: { 400: "Corpo inválido, ou o `projectId` não é o da conversa.", 404: "O projeto ou a conversa não existe ou é de outro usuário.", 503: agentRuntimeOff },
     idempotent: true,
   },
   "GET /api/agent-runs/{runId}": {
@@ -792,6 +792,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     description: "Uma execução que ainda espera na fila para na hora (`cancelled`). Uma que roda no worker, outro processo, só vê o pedido na consulta do cancelamento, a cada 2 s por padrão (`WORKER_AGENTS_CANCEL_POLL_MS`, independente do lease): a resposta é `requested` e `maxLatencyMs` diz a espera de pior caso.",
     success: { status: 200, description: "O que o pedido fez: `cancelled`, `requested` ou `finished` (já tinha acabado).", schema: "CancelAgentRunResult" },
     errors: { 404: "Execução não encontrada.", 503: agentRuntimeOff },
+  },
+  "PUT /api/agent-runs/{runId}/situation": {
+    tag: "Execuções de agente",
+    summary: "Define a situação da execução de agente que terminou",
+    description: "Para revisar, revisada ou guardada: qualquer uma a partir de qualquer uma, gravada em `meta.situation`. Vale a última gravação. O equivalente de `PUT /api/tasks/{taskId}/situation` para as execuções.",
+    body: "SetTaskSituationInput",
+    success: { status: 200, description: "A execução com a situação nova em `meta.situation`.", schema: "AgentRun" },
+    errors: { 400: invalid, 404: "Execução não encontrada (não existe ou é de outro usuário).", 409: "A execução ainda está aberta (`queued` ou `running`).", 503: agentRuntimeOff },
   },
   "GET /api/agent-runs/{runId}/updates": {
     tag: "Execuções de agente",
