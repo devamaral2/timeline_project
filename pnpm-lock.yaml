@@ -295,6 +295,31 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  apps/worker:
+    dependencies:
+      '@repo/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
+      '@repo/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@repo/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@repo/sqlite':
+        specifier: workspace:*
+        version: link:../../packages/sqlite
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   packages/agents:
     dependencies:
       '@earendil-works/pi-agent-core':

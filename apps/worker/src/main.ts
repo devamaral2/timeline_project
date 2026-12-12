@@ -1,0 +1,65 @@
+import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { openUpToDateAppDatabase } from "@repo/domain/persistence";
+import { loadRootEnv, Logger } from "@repo/runtime";
+import { getWorkerEnv } from "./config/env";
+import { createAgentsContext } from "./agents";
+import { createDomainContext } from "./domain";
+import { createWorkerRuntime } from "./runtime/worker-runtime";
+
+/**
+ * O segundo processo do container (ao lado da API): jobs dos agentes e jobs deterministicos do dominio. Os dois bancos
+ * ja foram migrados pelo entrypoint, uma vez, antes de este processo subir: aqui so se abrem (e se recusa o que esta
+ * pendente).
+ */
+async function bootstrap(): Promise<void> {
+  // Antes de qualquer coisa que leia process.env.
+  loadRootEnv();
+  const env = getWorkerEnv();
+  const logger = new Logger("Worker");
+
+  const appDatabase = openUpToDateAppDatabase(env.appDatabasePath);
+  let agentsDatabase: ReturnType<typeof openUpToDateAgentsDatabase>;
+  try {
+    agentsDatabase = openUpToDateAgentsDatabase(env.agentsDatabasePath);
+  } catch (error) {
+    appDatabase.close();
+    throw error;
+  }
+
+  const runtime = createWorkerRuntime({
+    contexts: [
+      createAgentsContext({
+        store: new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs }),
+        logger,
+        pollMs: env.agentsPollMs,
+        concurrency: env.agentsConcurrency,
+      }),
+      createDomainContext({ database: appDatabase, logger, deploySweepMs: env.deploySweepMs }),
+    ],
+    databases: [agentsDatabase, appDatabase],
+    logger,
+  });
+
+  let shuttingDown = false;
+  const shutdown = async (): Promise<void> => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try {
+      await runtime.close();
+      process.exit(0);
+    } catch (error) {
+      logger.error(`Worker nao encerrou limpo: ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
+  };
+  process.on("SIGINT", () => void shutdown());
+  process.on("SIGTERM", () => void shutdown());
+
+  await runtime.start();
+  logger.log(`Worker pronto (app.db ${env.appDatabasePath}, agents.db ${env.agentsDatabasePath})`);
+}
+
+bootstrap().catch((error: unknown) => {
+  new Logger("Worker").error(`Worker nao subiu: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+});

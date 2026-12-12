@@ -1,0 +1,49 @@
+import { resolve } from "node:path";
+import { describe, expect, test } from "vitest";
+import { getWorkerEnv } from "./env";
+
+const root = resolve(__dirname, "../../../..");
+
+describe("o ambiente do worker", () => {
+  test("sem nada, usa os bancos da worktree e os intervalos de sempre", () => {
+    expect(getWorkerEnv({})).toEqual({
+      appDatabasePath: resolve(root, ".data/api.sqlite"),
+      agentsDatabasePath: resolve(root, ".data/agents.sqlite"),
+      agentsPollMs: 500,
+      agentsConcurrency: 4,
+      agentsLeaseMs: 60_000,
+      deploySweepMs: 60_000,
+    });
+  });
+
+  test("le os caminhos dos dois bancos e os numeros do ambiente", () => {
+    expect(
+      getWorkerEnv({
+        API_DATABASE_PATH: "/data/api.sqlite",
+        AGENTS_DATABASE_PATH: "/data/agents.sqlite",
+        WORKER_AGENTS_POLL_MS: "50",
+        WORKER_AGENTS_CONCURRENCY: "2",
+        WORKER_AGENTS_LEASE_MS: "9000",
+        WORKER_DEPLOY_SWEEP_MS: "250",
+      }),
+    ).toEqual({
+      appDatabasePath: "/data/api.sqlite",
+      agentsDatabasePath: "/data/agents.sqlite",
+      agentsPollMs: 50,
+      agentsConcurrency: 2,
+      agentsLeaseMs: 9000,
+      deploySweepMs: 250,
+    });
+  });
+
+  test("valor vazio vale como ausente", () => {
+    expect(getWorkerEnv({ WORKER_AGENTS_POLL_MS: "" }).agentsPollMs).toBe(500);
+  });
+
+  test.each([["WORKER_AGENTS_POLL_MS", "0"], ["WORKER_AGENTS_CONCURRENCY", "abc"], ["WORKER_AGENTS_LEASE_MS", "-5"], ["WORKER_DEPLOY_SWEEP_MS", "1.5"]])(
+    "recusa %s=%s em vez de seguir com um intervalo que nao vale",
+    (key, value) => {
+      expect(() => getWorkerEnv({ [key]: value })).toThrow(key);
+    },
+  );
+});

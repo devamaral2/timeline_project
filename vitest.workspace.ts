@@ -81,6 +81,16 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
+      name: "worker",
+      root: "./apps/worker",
+      environment: "node",
+      include: ["src/**/*.{test,spec}.ts"],
+      exclude: ["src/**/*.integration.{test,spec}.ts"],
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
       name: "auth",
       root: "./apps/auth",
       environment: "node",

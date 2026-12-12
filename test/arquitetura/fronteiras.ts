@@ -45,6 +45,12 @@ const REGRAS: readonly Regra[] = [
   { area: "apps/worker", areas: ["apps/api"] },
   // Os agentes nao conhecem os contratos do produto, e um pacote nao importa um app.
   { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker"] },
+  // Dentro do worker os dois contextos sao ilhas: `agents` (fluxos de IA) e `domain` (jobs deterministicos) so se
+  // encontram no main.ts. O dominio do worker nao carrega os agentes nem o pi, e o `runtime` compartilhado nao
+  // conhece nenhum contexto (a dependencia vai dos contextos para ele).
+  { area: "apps/worker/src/domain", areas: ["apps/worker/src/agents", "packages/agents"], modulos: [PI] },
+  { area: "apps/worker/src/agents", areas: ["apps/worker/src/domain"] },
+  { area: "apps/worker/src/runtime", areas: ["apps/worker/src/agents", "apps/worker/src/domain"] },
   // O pi e so ESM e o dominio e puro: a API e o dominio nao o carregam (a API le o `agents.db` por `@repo/agents/store`).
   { area: "apps/api", areas: [], modulos: [PI] },
   { area: "packages/domain", areas: [], modulos: [PI] },

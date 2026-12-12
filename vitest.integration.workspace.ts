@@ -86,6 +86,19 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
+      // O worker sobre app.db e agents.db de verdade, em arquivos temporarios.
+      name: "worker-integration",
+      root: "./apps/worker",
+      environment: "node",
+      include: ["src/**/*.integration.test.ts"],
+      setupFiles: ["../../test/integration/network-guard.ts"],
+      hookTimeout: 30_000,
+      testTimeout: 30_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
       name: "auth-integration",
       root: "./apps/auth",
       environment: "node",

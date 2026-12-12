@@ -15,6 +15,10 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "apps/api").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/contracts").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agents").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "apps/worker/src/runtime").length).toBeGreaterThan(0);
   });
 });
 
@@ -63,6 +67,28 @@ describe("regras de fronteira", () => {
     escrever(`${area}/${arquivo}`, `import { x } from "${proibido}";`);
 
     expect(atravessadas()).toEqual([`${area}/${arquivo} -> ${proibido}`]);
+  });
+
+  it.each([
+    ["apps/worker/src/domain/sweep/a.ts", `import { x } from "../../agents/agent-jobs/agent-jobs";`, "../../agents/agent-jobs/agent-jobs"],
+    ["apps/worker/src/domain/sweep/a.ts", `import { AgentWorker } from "@repo/agents";`, "@repo/agents"],
+    ["apps/worker/src/domain/sweep/a.ts", `import { AgentsStore } from "@repo/agents/store";`, "@repo/agents/store"],
+    ["apps/worker/src/domain/sweep/a.ts", `const pi = import("@earendil-works/pi-ai");`, "@earendil-works/pi-ai"],
+    ["apps/worker/src/agents/jobs/a.ts", `import { x } from "../../domain/sweep/sweep";`, "../../domain/sweep/sweep"],
+    ["apps/worker/src/runtime/a.ts", `import { x } from "../agents";`, "../agents"],
+    ["apps/worker/src/runtime/a.ts", `import { x } from "../domain/index";`, "../domain/index"],
+  ])("no worker, %s nao atravessa os contextos (%s)", (arquivo, codigo, alvo) => {
+    escrever(arquivo, codigo);
+
+    expect(atravessadas()).toEqual([`${arquivo} -> ${alvo}`]);
+  });
+
+  it("no worker, os contextos podem usar o runtime compartilhado, o dominio e (os agentes) o pi", () => {
+    escrever("apps/worker/src/agents/jobs/a.ts", `import { x } from "../../runtime/worker-runtime";\nimport { AgentWorker } from "@repo/agents";\nimport { d } from "@repo/domain";`);
+    escrever("apps/worker/src/domain/sweep/a.ts", `import { x } from "../../runtime/worker-runtime";\nimport { d } from "@repo/domain/persistence";\nimport { l } from "@repo/runtime";`);
+    escrever("apps/worker/src/main.ts", `import { a } from "./agents";\nimport { d } from "./domain";`);
+
+    expect(violacoes(raiz)).toEqual([]);
   });
 
   it("os agentes ficam fora do dominio mesmo pelo caminho relativo ou declarado no package.json", () => {
