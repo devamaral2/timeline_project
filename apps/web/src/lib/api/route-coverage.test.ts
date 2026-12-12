@@ -62,6 +62,13 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
+  // As execucoes de agente (#351): o cliente do web chega com a tela (#353), que tira estas linhas daqui.
+  "GET /api/agent-runs",
+  "POST /api/agent-runs",
+  "GET /api/agent-runs/{runId}",
+  "POST /api/agent-runs/{runId}/cancel",
+  "GET /api/agent-runs/{runId}/updates",
+  "GET /api/agent-runs/{runId}/stream",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
