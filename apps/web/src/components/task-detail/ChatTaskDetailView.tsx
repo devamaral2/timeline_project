@@ -43,7 +43,7 @@ export function ChatTaskDetailView({ userId, conversationId }: ChatTaskDetailVie
   );
 
   return (
-    <DetailFrame type="chat" leadLabel="Resumo da conversa" bodyLabel="Conteúdo da conversa" lead={lead}>
+    <DetailFrame type="chat" leadLabel="Resumo da tarefa" bodyLabel="Conteúdo da tarefa" lead={lead}>
       {request ? (
         <>
           <ChatConversationSection request={request} hermes={request.route === "hermes"} local={request.route === "local"} />

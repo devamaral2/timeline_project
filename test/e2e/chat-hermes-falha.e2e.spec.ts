@@ -23,7 +23,7 @@ test("when the model fails the chat shows a clear message and trying again shows
   await expect(log.getByRole("button", { name: "Tentar de novo" })).toHaveCount(0);
 });
 
-test("the chat creates a conversation and "Ver conversa" opens its summary page, which stays linked to the chat", async ({ page, owner }) => {
+test("the chat creates a conversation and Ver conversa opens its summary page, which stays linked to the chat", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Planeje minha semana de estudos");
 
   const log = page.getByRole("log");

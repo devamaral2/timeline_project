@@ -21,21 +21,22 @@ test("the conversation of a chat created the old way opens on the conversation p
 
   await expect(page).toHaveURL(new RegExp(`/${owner.id}/conversas/[^/]+$`));
   await expect(page.getByRole("heading", { level: 1, name: "Planeje minha semana de leitura" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Conversa" }).getByText("1 turno")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Conversa", exact: true }).getByText("1 turno")).toBeVisible();
 });
 
 test("a conversation that only exists in agents.db opens on its page, shows its turn and changes its situation without touching tasks", async ({ page, owner }) => {
   const title = `Conversa do agents.db ${Date.now()}`;
   const conversationId = await seedChatConversation(owner.id, { title, text: "Qual e o plano da semana?", answer: "Foco em leitura.", finished: true });
+  // A casca do app le listas de tarefas (agenda, acompanhadas); o que a conversa nao pode e pedir a tarefa dela pelo id.
   const taskReads: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/tasks")) taskReads.push(request.url());
+    if (new URL(request.url()).pathname.startsWith(`/api/tasks/${conversationId}`)) taskReads.push(request.url());
   });
 
   await page.goto(webUrl(`/${owner.id}/conversas/${conversationId}`));
 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  const conversation = page.getByRole("region", { name: "Conversa" });
+  const conversation = page.getByRole("region", { name: "Conversa", exact: true });
   await expect(conversation.getByText("1 turno")).toBeVisible();
   await expect(conversation.getByText("Qual e o plano da semana?")).toBeVisible();
   // A opcao "pular revisao" nasce ligada: o turno concluido fecha a conversa revisada.
@@ -62,5 +63,5 @@ test("the old task address of a conversation id still opens the conversation", a
   await page.goto(webUrl(`/${owner.id}/tarefas/${conversationId}`));
 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Conversa" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Conversa", exact: true })).toBeVisible();
 });
