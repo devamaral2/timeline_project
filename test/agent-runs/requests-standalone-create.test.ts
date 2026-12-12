@@ -14,8 +14,8 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } fro
 /**
  * A criacao das execucoes avulsas dos pedidos de ponta a ponta na costura API + worker (S21, spec #346): `POST /api/requests/edit`,
  * `/voice`, `/api/ai/config/edit-request` e o gatilho do alimento criam a execucao no `agents.db`, o worker (handlers de producao)
- * a roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. A API sobe com `requestCreation: "agents"`,
- * o que a S22b vira por padrao. O dono e a pasta das skills sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`).
+ * a roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. Desde a S22b (#352) esse e o unico
+ * caminho de criacao da API. O dono e a pasta das skills sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`).
  */
 let seam: ApiWorkerSeam;
 let agents: AgentsStore;

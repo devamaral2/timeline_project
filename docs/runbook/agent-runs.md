@@ -50,15 +50,13 @@ run one at a time, in order (conversations run in parallel with each other), and
 - This route does not create conversations. The ones that do are the compat chat routes below (`POST /api/requests`,
   `POST /api/requests/model`), which create `chat-turn` runs (kind `chat-turn`, payload `{ text, route, context?, model? }`).
 
-### Chat creation on `/api/requests` (S20, `requestCreation`)
+### Chat creation on `/api/requests` (S20, the only path since the S22b cutover)
 
-`POST /api/requests`, `POST /api/requests/model` and `POST /api/requests/hermes` have a second implementation on the agents
-runtime, in `apps/api/src/features/start-request/start-request.on-agents.ts`,
-`start-model-request/start-model-request.on-agents.ts` and `start-hermes-request/start-hermes-request.gone.ts`
-(use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`). They reuse the operation constants of the legacy
-routes, so the OpenAPI document is the same. They are NOT in the live route table: `CreateApiRuntimeOptions.requestCreation`
-(default `"legacy"`) swaps the three factories in the same slots of `composition-root.ts`; the cutover (S22b) flips the default
-to `"agents"` and deletes the legacy path. The flag needs `agentsDatabasePath` (without it the routes answer 503).
+`POST /api/requests`, `POST /api/requests/model` and `POST /api/requests/hermes` are the routes in
+`apps/api/src/features/start-request/start-request.route.ts`, `start-model-request/start-model-request.route.ts` and
+`start-hermes-request/start-hermes-request.route.ts` (use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`).
+Since the cutover (S22b) there is no `requestCreation` switch and no legacy route: these are the routes in the table of
+`composition-root.ts`, and without `agentsDatabasePath` (no `agents.db`) they answer 503. See "Cutover (S22b)" below.
 
 - No `sessionId`: a new `chat` conversation (title empty: the title step of the worker names it) and its first turn. With the
   conversation id (the clients send the `requestId` they got back, as `sessionId`): the next turn of that conversation.
@@ -73,8 +71,7 @@ to `"agents"` and deletes the legacy path. The flag needs `agentsDatabasePath` (
 - `/model`: 404 when no provider is on (before reading the body); 400 for a provider without a key or a model outside its
   list; 403 for whoever is not the owner the choice requires (the MCP owner when the agenda tools are on; always the machine
   owner for `claude_code`), checked before the `claude` probe. `GET /api/requests/model/options` lists `claude_code` only to that owner.
-- `POST /api/requests/hermes` answers 404 (the same as with `AI_AUTOMATION` off).
-- Gap kept for S26: the chat can no longer create scheduled tasks, set the conversation project or send it to review through model tools.
+- `POST /api/requests/hermes` answers 404 before reading the body (the Hermes does not exist any more; S27 deletes the route).
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
@@ -117,6 +114,61 @@ Flows that are not worker jobs (deploy reports, local chat, saved content, conve
 | `schedules.create/update/claimDue/startExecution/openExecution` | The schedule of an agent; `claimDue` creates the execution run and advances `next_run_at` in one transaction, with at most one open execution per agent. The next instant comes from the caller (`@repo/timeline`). |
 
 Only one slice at a time adds an `agents.db` migration (0002 and on); name it in the PR.
+
+## Cutover (S22b of #352/#354): `agents.db` is the only place where requests are created
+
+State after the cutover:
+
+- `POST /api/requests`, `/model`, `/edit`, `/voice` and `POST /api/ai/config/edit-request` create a run (or a conversation turn)
+  in `agents.db` and nothing else. There is no switch: `CreateApiRuntimeOptions.requestCreation` and the legacy route factories
+  (`startRequestRoute(requestOperations)` and its siblings) are gone, and `RequestOperations` no longer has `start`,
+  `startEdit`, `startHermes`, `startModel` or `startVoice`. `POST /api/requests/hermes` answers 404 (S20 behaviour, deleted by S27).
+  Without `AGENTS_DATABASE_PATH` the creation routes answer 503 (the container always has it).
+- No code path creates `tasks` rows with `actor = 'agent'` (request, step, `build_request`, chat, deploy, cron) or rows of
+  the `jobs` table in `app.db` any more: chat turns, edits, voice, food generation, saved content, transcription, deploy
+  reports, local chat and scheduled runs are all `agents.db` runs. `test/agent-runs/cutover-sem-linhas-antigas.test.ts` drives
+  every creation route and the worker and asserts that `app.db` holds no agent task and no job; `food-generation-trigger.test.ts`
+  asserts it for the food.
+- Reads stay dual (`GET /api/requests`, `/:id`, `PUT :id/project`, `PUT :id/skip-review`, `POST :id/cancel`): `agents.db` first,
+  then the legacy rows of `app.db`. Those rows are not touched by the cutover; deleting them is the app.db migration of S33.
+- The legacy job handlers (`request-dispatch`, `request-step`, `hermes-turn`, `model-turn`, `voice-task`, `food-generation`...)
+  are still registered in the API (`RequestOperations.startHandlers`) only so that a request that was open in `app.db` when the
+  new build started finishes. Nothing enqueues new jobs for them (S28 deletes them with `JobsService`).
+- The turn status of a queued chat is `queued` (the legacy store said `preparing`); the requests of the new path are
+  `route: "steps"` (chat-turn on the routing destinations) or `model`, and their `id` is the conversation id.
+
+### Rollback
+
+`agents.db` is the new source of truth for everything created after the cutover. Rolling back is redeploying the previous image:
+it comes up with its own creation path (legacy `app.db` rows and queue), and the legacy rows were never touched by the cutover, so
+they keep working. What was created in `agents.db` after the cutover stays there: a previous build that already has the
+dual-read of S22a (every build of the integration branch before this slice) still lists and opens those requests and
+conversations; a build older than S22a does not show them, but loses nothing (the file is not rewritten). Nothing needs to be
+copied or deleted, and there is no schema rollback: `agents.db` 0001 is additive and this slice adds no migration.
+
+### Production prerequisites (ops)
+
+1. `AGENT_FILES_DIR` mounted in the API container and in the worker (the same pod, `ops/production/apps.template.yaml` has no
+   volume or env for it yet) and `ops/production/backup.sh` taking that folder into the backup. Until then
+   `POST /api/ai/config/edit-request` and the skill/agent edits of `/api/requests/edit` answer 404 / fail (see above).
+   `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
+2. The worker needs the model credentials the legacy API had for the chat: at least the provider key of the default model
+   (`AGENT_LLM_PROVIDER` + `AGENT_LLM_MODEL` + the key, for example `OPENROUTER_API_KEY`), `JEV_API_KEY` (routing; without it every
+   turn goes to the general agent), `ANTHROPIC_API_KEY` (the transcription formatter) and, for the `claude_code` provider,
+   the `MCP_*`/`BRAID_CLAUDE_*` variables listed in `docs/runbook/worker.md`. Check them in the `api-runtime` scope of 1Password
+   before the first deploy: a missing model makes turns fail with a clear non-retryable error, it does not break the API.
+3. First real run: send one chat message, one voice phrase and create one food in the app, and see them reach `completed`
+   in `GET /api/requests/:id` (the e2e does this against the mocks, production providers were never exercised by the suites).
+
+### What is still legacy (kept on purpose, with the slice that deletes it)
+
+- S27 (Hermes): the 404 route `POST /api/requests/hermes` and its OpenAPI entry, `HermesTurnWorker`, the Hermes client.
+- S28 (legacy LLM pipelines and `JobsService`): `RequestOperations` (handlers, view/cancel of legacy rows), the dispatcher, steps
+  and workers (`request-*-worker`, `model-turn-worker`, `chat-title-worker`, `voice-task-worker`), `ConversationActionsFromUseCases`
+  and the `conversation` option of the dispatcher, `RequestStore`/`SqliteRequestStore` (its `start` is now used only by tests, through
+  `testing/legacy-request-starts.ts`), `GenerateFoodUseCase` + the `FOOD_GENERATION_JOB` consumer, the dual-read fallback and the
+  `request-flow.integration.test.ts` of the old machine.
+- S33: the app.db migration that deletes the legacy agent rows, the `RequestKind`/`RequestStatus` shrink in `packages/contracts`.
 
 ## Writes to `app.db` and late workers
 
@@ -201,16 +253,13 @@ compromise the flow of the requests.
   or a model that repeats the same edit never writes twice or duplicates the backup or the update
   (`test/agent-runs/agent-file-edit.test.ts`).
 
-## Standalone request runs (S21, `requestCreation: "agents"`)
+## Standalone request runs (S21, the only path since the S22b cutover)
 
-`POST /api/requests/edit`, `POST /api/requests/voice` and `POST /api/ai/config/edit-request` have a second implementation on the
-agents runtime, in `apps/api/src/features/{start-edit-request,start-voice-request,request-agent-file-edit}/*.on-agents.ts` (use
+`POST /api/requests/edit`, `POST /api/requests/voice` and `POST /api/ai/config/edit-request` are the routes in
+`apps/api/src/features/{start-edit-request,start-voice-request,request-agent-file-edit}/*.route.ts` (use
 case `StartStandaloneRequests`, `api-core/requests/start-standalone-requests.ts`, over `StandaloneRunClient`,
-`api-core/agent-runs/standalone-run-client.ts`, implemented by `AgentsStoreRuntimeClient`). They reuse the operation constants
-of the legacy routes, so the OpenAPI document keeps the same paths, methods and bodies. They are NOT in the live route table:
-the same `CreateApiRuntimeOptions.requestCreation` flag as the chat routes (default `"legacy"`) swaps the three factories in the
-same slots of `composition-root.ts`; the cutover (S22b) flips the default to `"agents"` and deletes the legacy path. The flag
-needs `agentsDatabasePath` (without it the routes answer 503).
+`api-core/agent-runs/standalone-run-client.ts`, implemented by `AgentsStoreRuntimeClient`). The OpenAPI document keeps the same
+paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
 
 | Route | Run | Response | Identity |
 | --- | --- | --- | --- |
@@ -234,7 +283,8 @@ needs `agentsDatabasePath` (without it the routes answer 503).
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
 - PRODUCTION: `AGENT_FILES_DIR` is not mounted in the production containers yet (ADR 0005, Consequences). Until the folder is
   mounted in the API and in the worker, and `backup.sh` covers it, every `agent-file-edit` run fails without retries
-  ("AGENT_FILES_DIR is not set..."), and the API cannot read the file, so `edit-request` answers 404. Mount it before S22b flips.
+  ("AGENT_FILES_DIR is not set..."), and the API cannot read the file, so `edit-request` answers 404. See "Production
+  prerequisites" in "Cutover (S22b)".
 
 ### Food generation trigger
 

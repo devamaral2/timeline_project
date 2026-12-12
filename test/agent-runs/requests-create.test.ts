@@ -10,8 +10,8 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } fro
 /**
  * A criacao dos pedidos de chat de ponta a ponta na costura API + worker (S20, spec #346): `POST /api/requests` e
  * `POST /api/requests/model` criam o turno `chat-turn` no `agents.db`, o worker (destinos de producao, JEV simulado por HTTP
- * e modelo roteirizado do pi) o roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. A API sobe
- * com `requestCreation: "agents"`, o que a S22b vira por padrao.
+ * e modelo roteirizado do pi) o roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. Desde a S22b
+ * (#352) esse e o unico caminho de criacao da API.
  */
 let seam: ApiWorkerSeam;
 let stopMock: () => void;
