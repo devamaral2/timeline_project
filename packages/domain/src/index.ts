@@ -36,6 +36,8 @@ export * from "./agent/agent-workspace";
 export type * from "./agent/agent-changes";
 export { AgentChangeStager } from "./agent/agent-changes";
 export type { AgentArtifactFields, AgentTaskFields, PlaceResolver } from "./agent/agent-edits";
+export { ProjectPlan } from "./agent/project-plan";
+export { youtubeSaveOf } from "./agent/youtube-save";
 
 export * from "./time-zone";
 export * from "./deploy/deploy-lifecycle";
@@ -45,6 +47,8 @@ export * from "./recurrences/contracts/recurrence-rule";
 export * from "./recurrences/entities/recurrence.entity";
 export * from "./recurrences/errors/recurrence.errors";
 export * from "./recurrences/types/occurrence-link";
+export type { AgentNewSeries, AgentSeriesEdit, SeriesCadence, Weekday } from "./recurrences/services/series-rules";
+export { DEFAULT_TIME_OF_DAY, RuleError, WEEKDAYS } from "./recurrences/services/series-rules";
 
 export type * from "./ports";
 export * from "./provenance";

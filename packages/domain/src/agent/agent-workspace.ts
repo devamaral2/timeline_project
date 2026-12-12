@@ -17,6 +17,7 @@ import {
   type AgentTaskFields,
   type PlaceResolver,
 } from "./agent-edits";
+import type { RecurrenceRepository } from "../recurrences/ports/recurrence-repository";
 import type { ProjectQuery } from "../projects/ports/project-query";
 import type { ArtifactRepository } from "../artifacts/ports/artifact-repository";
 import type { TaskCardQuery } from "../tasks/ports/task-card-query";
@@ -29,6 +30,8 @@ export interface AgentWorkspaceDependencies {
   artifacts: ArtifactRepository;
   taskCards: Pick<TaskCardQuery, "tracked">;
   projects: Pick<ProjectQuery, "find">;
+  /** As series que o agente altera. Ausente, ele nao altera series. */
+  recurrences?: Pick<RecurrenceRepository, "findById">;
   /** Grava as edicoes e os lotes numa transacao so; e o mesmo escritor do lote dos pedidos de IA (ADR 0020). */
   batchWriter: EntityBatchWriter;
   /** Procura no mapa o endereco do lugar dito. Ausente, o local fica como foi dito. */
