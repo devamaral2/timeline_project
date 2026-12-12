@@ -67,8 +67,10 @@ describe("o turno de escrita pela costura", () => {
     const tasks = await rows<{ name: string; kind: string; created_by_run_id: string; idempotency_key: string | null; recurrence_id: string | null }>(
       "SELECT name, kind, created_by_run_id, idempotency_key, recurrence_id FROM tasks WHERE actor = 'human' ORDER BY name",
     );
-    expect(tasks.map((task) => task.name)).toEqual(["Arroz e feijão", "Corrida", "Planejar a viagem"]);
-    expect(tasks.every((task) => task.created_by_run_id === run.id && task.idempotency_key)).toBe(true);
+    // "Leitura diária" e a tarefa do dia que o pedido de transcricao do video cria.
+    expect(tasks.map((task) => task.name)).toEqual(["Arroz e feijão", "Corrida", "Leitura diária", "Planejar a viagem"]);
+    const written = tasks.filter((task) => task.name !== "Leitura diária");
+    expect(written.every((task) => task.created_by_run_id === run.id && task.idempotency_key)).toBe(true);
     expect(tasks.filter((task) => task.recurrence_id)).toHaveLength(1);
     expect(await rows("SELECT 1 FROM recurrences")).toHaveLength(1);
     expect(await rows("SELECT 1 FROM projects WHERE name = 'Viagem ao Chile' AND user_id = ?", [user])).toHaveLength(1);
@@ -95,19 +97,22 @@ describe("o turno de escrita pela costura", () => {
 });
 
 /** O app.db de um worker que cai logo depois da escrita (ou antes dela): o lote entra ou nao, e o outro worker retoma. */
-function heldDatabase(real: SqliteDatabase, mode: "before" | "after") {
+function heldDatabase(real: SqliteDatabase, mode: "before" | "after", skip = 0) {
   let reachedResolve!: () => void;
   const reached = new Promise<void>((resolve) => (reachedResolve = resolve));
   let release!: () => void;
   const gate = new Promise<void>((resolve) => (release = resolve));
+  let toSkip = skip;
   let first = true;
   const proxy = new Proxy(real, {
     get(target, property) {
       const value = Reflect.get(target, property, target) as unknown;
       if (property !== "transaction") return typeof value === "function" ? value.bind(target) : value;
       return async (...args: unknown[]) => {
-        const hold = first;
-        first = false;
+        // As primeiras `skip` transacoes passam (a leitura dos projetos do contexto abre uma): a seguinte e a do lote.
+        const hold = toSkip === 0 && first;
+        if (toSkip > 0) toSkip -= 1;
+        else first = false;
         if (hold && mode === "before") {
           reachedResolve();
           await gate;
@@ -131,7 +136,7 @@ describe("queda do worker no meio da escrita", () => {
     resolved.faux.setResponses([toolCall(resolved, { tasks: [{ name: "Estudar", status: "todo" }], series: BATCH.series }, "call-1")]);
     const { run } = await store.enqueueRun({ userId: user, kind: "chat-turn", payload: { text: "quero estudar e corrida toda segunda e quarta", route: "steps" } });
     const heldDb = openUpToDateAppDatabase(seam.appDb.path);
-    const held = heldDatabase(heldDb, mode);
+    const held = heldDatabase(heldDb, mode, 1);
     const workerA = await seam.startWorker({ resolved, appDatabase: held.database, chatTurn: WRITE_TURNS });
     await held.reached;
     // A cai: o agents.db dele fecha, nada renova o lease. O app.db segue aberto (um processo atrasado, nao morto).
@@ -140,6 +145,7 @@ describe("queda do worker no meio da escrita", () => {
 
     await seam.startWorker({ resolved, chatTurn: WRITE_TURNS });
     const detail = await seam.finished(user, run.id);
+    if (detail.status !== "succeeded") throw new Error(`a execucao nao terminou: ${JSON.stringify((await store.runs.get(run.id))?.error)}`);
     return { run, detail, held, heldDb, store };
   }
 
