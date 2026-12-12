@@ -1,0 +1,190 @@
+import type { AgentRun, AgentsStore } from "@repo/agents/store";
+import type { LocalChatReport, LocalChatReportResult, LocalChatTurnReport, LocalChatTurnStatus } from "@repo/contracts";
+import { canReportLocalTurn, isFinalAgentStatus, ProjectNotFoundError, type AgentTaskStatus, type ProjectQuery } from "@repo/domain";
+import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
+import { localTurnStateOf, localTurnStatusOf } from "../../api-core/local-chat/local-turn-state";
+import type { LocalChats } from "../../api-core/local-chat/local-chats";
+import { chatRequestTitleOf } from "../persistence/requests/request-store/request-titles";
+
+/** O tipo da execucao de um turno local, o do contrato (`agentRunPayloadSchemas`). */
+const TURN_KIND = "local-chat-turn";
+const CONVERSATION_KIND = "local";
+
+/** Por que o turno ficou `failed` ou `interrupted`: o desktop e quem sabe, a API so guarda o codigo que o pedido mostra. */
+const FAILED_ERROR = "internal: the local turn ended as failed on the desktop";
+const INTERRUPTED_ERROR = "unavailable: the desktop reported the turn as interrupted";
+
+const isOpen = (run: Pick<AgentRun, "status">): boolean => run.status === "queued" || run.status === "running";
+
+/** O que a conversa ja tem dentro de um relato: o titulo vale o que o relato mudou, e as execucoes escritas contam como relato. */
+interface Report {
+  userId: string;
+  conversationId: string;
+  projectId: string | null;
+  title: string | null;
+  written: Set<string>;
+}
+
+/**
+ * O chat local sobre o `agents.db` (S24 da #354): uma conversa `kind=local` por sessao do Claude Code (`external_key` =
+ * a sessao) e uma execucao `local-chat-turn` por turno (`external_key` = o id que o desktop escolheu), gravadas com
+ * `recordRun`, sem job. O status que o desktop relata fica no status da execucao mais a fase (`local-turn-state.ts`); o fim
+ * grava a resposta, o rastro, o modelo e o uso no `payload`, que o modelo de leitura dos pedidos (S19) le. O `app.db` nao
+ * recebe linha nenhuma. O relato nao e uma transacao so (a API nao tem o banco, so o `AgentsStore`), mas cada passo e
+ * idempotente: repetir o relato refaz o que faltou e nunca duplica nem reabre.
+ */
+export class AgentsStoreLocalChats implements LocalChats {
+  constructor(
+    private readonly store: AgentsStore,
+    private readonly projects: Pick<ProjectQuery, "find">,
+  ) {}
+
+  async report(input: Parameters<LocalChats["report"]>[0]): Promise<LocalChatReportResult> {
+    const { userId, sessionId, report } = input;
+    const found = await this.store.conversations.findByExternalKey(userId, CONVERSATION_KIND, sessionId);
+    const { conversation, created } = found ? { conversation: found, created: false } : await this.create(userId, sessionId, report);
+    const context: Report = {
+      userId, conversationId: conversation.id, projectId: conversation.projectId, title: conversation.title, written: new Set(),
+    };
+
+    const turns: LocalChatReportResult["turns"] = [];
+    for (const turn of report.turns) turns.push({ id: turn.id, status: await this.apply(context, turn) });
+    if (report.title) await this.retitle(context, report.title);
+    await this.heartbeat(context);
+    return { taskId: conversation.id, created, turns };
+  }
+
+  private async create(userId: string, sessionId: string, report: LocalChatReport) {
+    if (!report.projectId) throw new InvalidInputError("projectId is required on the first report of a local chat");
+    if (!(await this.projects.find(userId, report.projectId))) throw new ProjectNotFoundError();
+    const first = report.turns[0] as LocalChatTurnReport;
+    return this.store.conversations.create({
+      userId, kind: CONVERSATION_KIND, externalKey: sessionId, projectId: report.projectId,
+      title: report.title?.trim() || chatRequestTitleOf(first.message),
+    });
+  }
+
+  /** O turno do relato: novo, aberto ou fechado. Devolve o status que a API guarda dele depois do relato. */
+  private async apply(context: Report, turn: LocalChatTurnReport): Promise<LocalChatTurnStatus> {
+    const existing = await this.store.runs.findByExternalKey(context.userId, TURN_KIND, turn.id);
+    if (!existing) return this.open(context, turn);
+    if (existing.conversationId !== context.conversationId) throw new InvalidInputError("turn id already belongs to another conversation");
+    return this.advance(context, existing, turn);
+  }
+
+  /** Um turno novo: o que ainda estava aberto nao termina mais (o desktop so abre um turno por vez), fecha interrompido. */
+  private async open(context: Report, turn: LocalChatTurnReport): Promise<LocalChatTurnStatus> {
+    for (const run of await this.openRuns(context)) {
+      await this.store.settleRun(run.id, { status: "failed", phase: "interrupted", error: INTERRUPTED_ERROR }, { userId: context.userId });
+    }
+    // A escolha de situacao de uma conversa que terminou nao vale para o turno novo: o fim seguinte segue as flags.
+    await this.store.conversations.update(context.conversationId, { meta: { situation: null } }, context.userId);
+
+    const state = localTurnStateOf(turn.status);
+    const final = isFinalAgentStatus(turn.status);
+    const { run, created } = await this.store.recordRun({
+      userId: context.userId,
+      kind: TURN_KIND,
+      externalKey: turn.id,
+      conversationId: context.conversationId,
+      ...(context.projectId ? { projectId: context.projectId } : {}),
+      status: state.status,
+      phase: state.phase,
+      payload: final ? finalPayload(turn) : { message: turn.message },
+      meta: { turnId: turn.id, route: "local" },
+      ...(final && turn.answer ? { result: { text: turn.answer } } : {}),
+      ...(final && errorOf(turn.status) ? { error: errorOf(turn.status) } : {}),
+      ...(turn.startedAt ? { startedAt: new Date(turn.startedAt) } : {}),
+      ...(final && turn.finishedAt ? { finishedAt: new Date(turn.finishedAt) } : {}),
+    });
+    context.written.add(run.id);
+    // Dois relatos do mesmo turno novo ao mesmo tempo: o que perdeu a corrida e relato de turno que ja existe.
+    return created ? turn.status : this.advance(context, run, turn);
+  }
+
+  private async advance(context: Report, run: AgentRun, turn: LocalChatTurnReport): Promise<LocalChatTurnStatus> {
+    const current = localTurnStatusOf(run);
+    if (!isOpen(run)) return current;
+
+    await this.rewriteMessage(context, run, turn.message);
+    if (turn.status === current || !canReportLocalTurn(current as AgentTaskStatus, turn.status as AgentTaskStatus)) return current;
+    const state = localTurnStateOf(turn.status);
+    if (isFinalAgentStatus(turn.status)) {
+      const settled = await this.store.settleRun(run.id, {
+        status: state.status as "succeeded" | "failed" | "cancelled",
+        phase: state.phase,
+        payload: finalPayload(turn),
+        ...(turn.answer ? { result: { text: turn.answer } } : {}),
+        ...(errorOf(turn.status) ? { error: errorOf(turn.status) } : {}),
+        ...(turn.finishedAt ? { finishedAt: new Date(turn.finishedAt) } : {}),
+      }, { userId: context.userId });
+      context.written.add(run.id);
+      return settled && !settled.settled ? localTurnStatusOf(settled.run) : turn.status;
+    }
+    await this.store.runs.update(run.id, { status: state.status as "queued" | "running", phase: state.phase }, { userId: context.userId });
+    context.written.add(run.id);
+    return turn.status;
+  }
+
+  /**
+   * O turno aberto aceita a mensagem nova: o Claude Code junta num so turno as mensagens que esperavam na fila, e o
+   * desktop relata o texto inteiro. O titulo por codigo, se ainda e o da conversa, acompanha a primeira mensagem.
+   */
+  private async rewriteMessage(context: Report, run: AgentRun, message: string): Promise<void> {
+    const payload = (run.payload ?? {}) as { message?: unknown };
+    if (payload.message === message) return;
+    await this.store.runs.setPayload(run.id, { ...payload, message }, { userId: context.userId });
+    context.written.add(run.id);
+    const first = await this.firstTurn(context);
+    if (first?.id !== run.id || typeof payload.message !== "string") return;
+    if (context.title !== chatRequestTitleOf(payload.message)) return;
+    context.title = chatRequestTitleOf(message);
+    await this.store.conversations.update(context.conversationId, { title: context.title }, context.userId);
+  }
+
+  private async firstTurn(context: Report): Promise<AgentRun | undefined> {
+    const [first] = await this.store.runs.list(context.userId, { conversationId: context.conversationId, kind: TURN_KIND, order: "asc", limit: 1 });
+    return first;
+  }
+
+  /** O titulo curto do desktop so vale enquanto o nome ainda e o por codigo: o que a pessoa deu vale mais. */
+  private async retitle(context: Report, title: string): Promise<void> {
+    const trimmed = title.trim();
+    const first = await this.firstTurn(context);
+    const message = (first?.payload as { message?: unknown } | undefined)?.message;
+    if (!trimmed || typeof message !== "string" || context.title !== chatRequestTitleOf(message)) return;
+    context.title = trimmed;
+    await this.store.conversations.update(context.conversationId, { title: trimmed }, context.userId);
+  }
+
+  /** Todo relato e sinal de vida, ate o que nao muda nada: o do turno aberto (o que a varredura le) e o da conversa. */
+  private async heartbeat(context: Report): Promise<void> {
+    for (const run of await this.openRuns(context)) {
+      if (!context.written.has(run.id)) await this.store.runs.update(run.id, {}, { userId: context.userId });
+    }
+    await this.store.conversations.update(context.conversationId, {}, context.userId);
+  }
+
+  private async openRuns(context: Report): Promise<AgentRun[]> {
+    const runs = await this.store.runs.list(context.userId, { conversationId: context.conversationId, kind: TURN_KIND, order: "desc", limit: 50 });
+    return runs.filter(isOpen);
+  }
+}
+
+/** O que o desktop relatou do fim do turno: a mensagem, a resposta, o rastro, o modelo, o esforco e o uso. */
+function finalPayload(turn: LocalChatTurnReport) {
+  return {
+    message: turn.message,
+    ...(turn.answer ? { answer: turn.answer } : {}),
+    ...(turn.trace ? { trace: turn.trace } : {}),
+    ...(turn.model ? { model: turn.model } : {}),
+    ...(turn.effort ? { effort: turn.effort } : {}),
+    ...(turn.usage ? { usage: turn.usage } : {}),
+  };
+}
+
+function errorOf(status: LocalChatTurnStatus): string | undefined {
+  if (status === "failed") return FAILED_ERROR;
+  if (status === "interrupted") return INTERRUPTED_ERROR;
+  return undefined;
+}

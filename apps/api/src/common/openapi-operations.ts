@@ -357,13 +357,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Relato de deploy",
     summary: "Relata o estado da execução de deploy",
     description:
-      "Recebe o instantâneo inteiro da execução do pipeline local (sessões e etapas com estado e tempos, status, conclusão, commit, mensagem, disparo, início e fim). A identidade da execução é a do pipeline (`runId`) e vale por dono. A primeira chamada cria a tarefa de agente `deploy` \"Deploy braid DD/MM/YYYY HH:MM:SS\" (início no fuso `America/Sao_Paulo`, nome fixo depois), no projeto padrão, fora da agenda e sem situação; as seguintes substituem o estado, então reenviar o mesmo instantâneo é seguro, até a execução terminar (`completed` ou `failed`): o instantâneo final aceito não é mais substituído (o atrasado, mesmo com o mesmo status, responde 200 sem mudar nada). O status da tarefa segue o do pipeline (`running`, `completed`, `failed`, `interrupted`) e uma execução que terminou não volta a rodar. Uma execução `running` sem nenhum relato (instantâneo, batimento ou pedaço de log) por 10 minutos é dada como `interrupted` pela API (as etapas que rodavam viram `stopped`): ela é final, e o relato tardio dela responde 410. Duas execuções do mesmo commit, com identidades diferentes, são duas tarefas. O corpo aceita até 64 KiB.",
+      "Recebe o instantâneo inteiro da execução do pipeline local (sessões e etapas com estado e tempos, status, conclusão, commit, mensagem, disparo, início e fim). A identidade da execução é a do pipeline (`runId`) e vale por dono. A primeira chamada cria a execução de agente `deploy` do `agents.db` (`external_key` = `runId`; título \"Deploy braid DD/MM/YYYY HH:MM:SS\", início no fuso `America/Sao_Paulo`, fixo depois, em `meta.title`), que não é tarefa: não aparece na agenda nem nas tarefas acompanhadas e não escreve no `app.db`; as seguintes substituem o estado, então reenviar o mesmo instantâneo é seguro, até a execução terminar (`completed` ou `failed`): o instantâneo final aceito não é mais substituído (o atrasado, mesmo com o mesmo status, responde 200 sem mudar nada). O status da execução segue o do pipeline (`running` fica `running`, `completed` vira `succeeded`, `failed` e `interrupted` viram `failed`; a fase guarda o status do pipeline, `interrupted` entre eles) e uma execução que terminou não volta a rodar. Uma execução `running` sem nenhum relato (instantâneo, batimento ou pedaço de log) por 10 minutos é dada como `interrupted` pela API (as etapas que rodavam viram `stopped`): ela é final, e o relato tardio dela responde 410. Duas execuções do mesmo commit, com identidades diferentes, são duas execuções. O corpo aceita até 64 KiB.",
     body: "DeployRunSnapshot",
-    success: { status: 200, description: "A tarefa de deploy da execução, e se esta chamada a criou.", schema: "DeployRunReportResult" },
+    success: { status: 200, description: "O id da execução de deploy (no campo `taskId`, que o pipeline registra), e se esta chamada a criou.", schema: "DeployRunReportResult" },
     errors: {
       400: invalid,
       409: "O instantâneo final (`completed` ou `failed`) declara mais log (`logBytes`) do que a API recebeu: o relator deve mandar o log que falta (pedaços em `.../steps/{stepId}/log`) e repetir o instantâneo.",
       410: "A execução foi interrompida (sem relato por 10 minutos) e é final: não reabre. O relator deve parar de relatar esta execução; o pipeline que voltar abre uma nova.",
+      503: agentRuntimeOff,
     },
   },
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log": {
@@ -373,22 +374,39 @@ export const documentedOperations: Record<string, OperationDoc> = {
       "O relator manda o log da etapa em pedaços, por deslocamento em BYTES DO ARQUIVO de log do pipeline (`offset` e `bytes`; o mesmo espaço do `logBytes` do instantâneo). O `text` é o que saiu do computador, já com os segredos trocados por `***`, e por isso o tamanho dele não é `bytes`. A API só anexa quando `offset` é o tamanho que ela já tem da etapa; um pedaço que já está lá (`offset` menor) é ignorado e responde o tamanho atual; um buraco (`offset` maior) responde 409 com o tamanho atual, para o relator reenviar dali. O texto vai até 64 KiB por pedaço e o corpo até 512 KiB. Guarda até 1 MiB de texto por etapa e 8 MiB por execução: passando, guarda o começo e o fim e marca o corte, e o tamanho segue contando o arquivo inteiro. A execução e a etapa precisam existir (o instantâneo vem antes): senão é 404. Com o log declarado pelo instantâneo final ainda incompleto, o instantâneo responde 409. Numa execução já interrompida nada é anexado: 410; também 410 quando a retenção já apagou o texto da execução (30 dias depois do fim), para que texto novo não fique guardado nem legível.",
     body: "DeployLogChunkInput",
     success: { status: 200, description: "O tamanho que a API tem da etapa, em bytes do arquivo.", schema: "DeployLogAppendResult" },
-    errors: { 400: invalid, 404: "A execução (deste dono) ou a etapa não existem.", 409: "Buraco: `offset` passou do tamanho guardado; o corpo traz `size`, o tamanho atual.", 410: "A execução foi interrompida (sem relato por 10 minutos) e é final, ou a retenção já removeu o texto do log dela: não reabre e não recebe mais texto. O relator deve parar de relatar esta execução; o pipeline que voltar abre uma nova." },
+    errors: { 400: invalid, 404: "A execução (deste dono) ou a etapa não existem.", 409: "Buraco: `offset` passou do tamanho guardado; o corpo traz `size`, o tamanho atual.", 410: "A execução foi interrompida (sem relato por 10 minutos) e é final, ou a retenção já removeu o texto do log dela: não reabre e não recebe mais texto. O relator deve parar de relatar esta execução; o pipeline que voltar abre uma nova.", 503: agentRuntimeOff },
+  },
+  "GET /api/agent-runs/{runId}/deploy/steps/{stepId}/log": {
+    tag: "Execuções de agente",
+    summary: "Lê o log de uma etapa do deploy",
+    description:
+      "Os pedaços do log que começam em `offset` (bytes do arquivo; zero sem `offset`) ou depois, cada um com a hora em que chegou. `nextOffset` é de onde a próxima leitura continua; `cut` diz que o teto de tamanho já cortou parte do log (os pedaços deixam de ser contíguos: o `offset` salta); `running` diz que a etapa ainda roda; `removed` diz que a retenção apagou o texto (30 dias depois do fim da execução; a execução, as etapas e os tempos ficam). Só o dono lê: a execução de outro usuário responde como a que não existe. Execução que não existe ou não é de deploy, e etapa que o instantâneo não tem, respondem 404. Não vale para o visitante com o link da agenda.",
+    query: { offset: { description: "De onde ler, em bytes do arquivo de log.", type: "integer", minimum: 0, default: 0 } },
+    success: { status: 200, description: "O log novo da etapa.", schema: "DeployStepLogRead" },
+    errors: { 400: invalid, 404: "Execução não encontrada, que não é de deploy, ou sem essa etapa.", 503: agentRuntimeOff },
+  },
+  "GET /api/agent-runs/{runId}/deploy": {
+    tag: "Execuções de agente",
+    summary: "Lê o detalhe de deploy de uma execução",
+    description:
+      "O último instantâneo que o pipeline relatou da execução (sessões e etapas com estado e tempos, status, conclusão), sem texto de log. Só o dono lê: a execução de outro usuário responde como a que não existe. Uma execução que não existe ou que não é de deploy responde 404. Não vale para o visitante com o link da agenda.",
+    success: { status: 200, description: "O instantâneo da execução de deploy.", schema: "DeployRunSnapshot" },
+    errors: { 404: "Execução não encontrada ou que não é de deploy.", 503: agentRuntimeOff },
   },
   "GET /api/tasks/{taskId}/deploy/steps/{stepId}/log": {
     tag: "Tarefas",
-    summary: "Lê o log de uma etapa do deploy",
+    summary: "Lê o log de uma etapa do deploy (caminho antigo)",
     description:
-      "Os pedaços do log que começam em `offset` (bytes do arquivo; zero sem `offset`) ou depois, cada um com a hora em que chegou. `nextOffset` é de onde a próxima leitura continua; `cut` diz que o teto de tamanho já cortou parte do log (os pedaços deixam de ser contíguos: o `offset` salta); `running` diz que a etapa ainda roda; `removed` diz que a retenção apagou o texto (30 dias depois do fim da execução; a tarefa, as etapas e os tempos ficam). Só o dono lê: quem não é o dono recebe a mesma resposta da leitura de tarefa de outro usuário. Tarefa que não existe ou não é de deploy, e etapa que o instantâneo não tem, respondem 404. Não vale para o visitante com o link da agenda.",
+      "O mesmo que `GET /api/agent-runs/{runId}/deploy/steps/{stepId}/log`, pelo caminho que as telas antigas leem: `taskId` é o id da execução de deploy (o `taskId` que o relato devolve). Fica por um slice e sai com a limpeza das rotas de tarefa. Execução que não existe, é de outro usuário ou não é de deploy, e etapa que o instantâneo não tem, respondem 404.",
     query: { offset: { description: "De onde ler, em bytes do arquivo de log.", type: "integer", minimum: 0, default: 0 } },
     success: { status: 200, description: "O log novo da etapa.", schema: "DeployStepLogRead" },
     errors: { 400: invalid, 404: "Tarefa não encontrada, que não é de deploy, ou sem essa etapa." },
   },
   "GET /api/tasks/{taskId}/deploy": {
     tag: "Tarefas",
-    summary: "Lê o detalhe de deploy de uma tarefa",
+    summary: "Lê o detalhe de deploy de uma execução (caminho antigo)",
     description:
-      "O último instantâneo que o pipeline relatou da execução (sessões e etapas com estado e tempos, status, conclusão), sem texto de log. Só o dono lê: quem não é o dono recebe a mesma resposta da leitura de tarefa de outro usuário. Uma tarefa que não existe ou que não é de deploy responde 404. Não vale para o visitante com o link da agenda.",
+      "O mesmo que `GET /api/agent-runs/{runId}/deploy`, pelo caminho que as telas antigas leem: `taskId` é o id da execução de deploy (o `taskId` que o relato devolve). Fica por um slice e sai com a limpeza das rotas de tarefa.",
     success: { status: 200, description: "O instantâneo da execução de deploy.", schema: "DeployRunSnapshot" },
     errors: { 404: "Tarefa não encontrada ou que não é de deploy." },
   },
@@ -687,12 +705,12 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Relata a conversa com o Claude Code local",
     description:
-      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a tarefa `chat` de rota `local` no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela API. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
+      "O desktop relata a conversa com o `claude` da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). A identidade da conversa é o id da sessão do Claude Code (`sessionId`) e vale por usuário. A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
     body: "LocalChatReport",
-    success: { status: 200, description: "A tarefa de chat da conversa, se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
+    success: { status: 200, description: "A conversa local (`taskId` é o id dela), se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
     errors: {
       400: `${invalid} Ou é a primeira chamada e não traz \`projectId\`.`,
-      404: "O `projectId` não é um projeto deste usuário, ou a conversa foi apagada.",
+      404: "O `projectId` não é um projeto deste usuário.",
     },
   },
   "GET /api/requests/{requestId}": {

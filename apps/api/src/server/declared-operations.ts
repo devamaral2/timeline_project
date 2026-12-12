@@ -11,8 +11,8 @@ import { createRecurrenceOperation } from "../features/create-recurrence/create-
 import { createTaskOperation } from "../features/create-task/create-task.route";
 import { deliverTranscriptionOperation } from "../features/deliver-transcription/deliver-transcription.route";
 import { appendDeployLogOperation } from "../features/append-deploy-log/append-deploy-log.route";
-import { readDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
-import { getDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
+import { readDeployLogOperation, readTaskDeployLogOperation } from "../features/read-deploy-log/read-deploy-log.route";
+import { getDeployRunOperation, getTaskDeployRunOperation } from "../features/get-deploy-run/get-deploy-run.route";
 import { reportLocalChatOperation } from "../features/report-local-chat/report-local-chat.route";
 import { reportDeployRunOperation } from "../features/report-deploy-run/report-deploy-run.route";
 import { deleteArtifactOperation } from "../features/delete-artifact/delete-artifact.route";
@@ -87,8 +87,10 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   renewTranscriptionLeaseOperation,
   deliverTranscriptionOperation,
   reportDeployRunOperation,
-  getDeployRunOperation,
+  getTaskDeployRunOperation,
   appendDeployLogOperation,
+  readTaskDeployLogOperation,
+  getDeployRunOperation,
   readDeployLogOperation,
   getTaskOperation,
   updateTaskOperation,

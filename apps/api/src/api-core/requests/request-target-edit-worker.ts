@@ -5,7 +5,7 @@ import {
 import type { EntityBatchWriter } from "@repo/domain";
 import { AgentRunCancelledError, InvalidInputError } from "../agent/errors/agent.errors";
 import { AgentChangeSession } from "../agent/services/agent-change-session";
-import type { AgentFilesService } from "../agent/config/agent-files.service";
+import { AgentFileInputError, type AgentFilesService } from "@repo/agent-files";
 import type { ArtifactBuilder } from "../artifacts/services/artifact-builder.service";
 import type { CreateTaskUseCase } from "../tasks/create-task.usecase";
 import type { FoodParsingGateway } from "../tasks/gateways/food-parsing.gateway";
@@ -26,7 +26,7 @@ async function rejecting<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof ArtifactValidationError || error instanceof TaskValidationError || error instanceof InvalidInputError) {
+    if (error instanceof ArtifactValidationError || error instanceof TaskValidationError || error instanceof InvalidInputError || error instanceof AgentFileInputError) {
       throw new StepFailure("rejected");
     }
     throw error;

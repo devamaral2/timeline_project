@@ -9,17 +9,16 @@ export const agentRunsRoutes = {
   cancelAgentRun: "POST /api/agent-runs/{runId}/cancel",
   setAgentRunSituation: "PUT /api/agent-runs/{runId}/situation",
   listAgentRunUpdates: "GET /api/agent-runs/{runId}/updates",
-} as const;
-
-/**
- * Rotas que as telas por tipo de execucao ja chamam e que o backend ainda nao tem (planos #352/#354, slices S23 e S26).
- * `route-coverage.test.ts` confere que elas continuam fora do catalogo: quando a API as ganhar, o teste falha e elas
- * passam para `agentRunsRoutes`. Ate la, contra a API real essas telas mostram o aviso de que nao carregaram.
- */
-export const pendingAgentRunRoutes = {
   getAgentRunDeploy: "GET /api/agent-runs/{runId}/deploy",
   getAgentRunDeployStepLog: "GET /api/agent-runs/{runId}/deploy/steps/{stepId}/log",
 } as const;
+
+/**
+ * Rotas que as telas por tipo de execucao ja chamam e que o backend ainda nao tem (planos #352/#354, slice S26).
+ * `route-coverage.test.ts` confere que elas continuam fora do catalogo: quando a API as ganhar, o teste falha e elas
+ * passam para `agentRunsRoutes`. Ate la, contra a API real essas telas mostram o aviso de que nao carregaram.
+ */
+export const pendingAgentRunRoutes = {} as const;
 
 /** O stream SSE da execucao. Quem o abre e o `EventSource` (use-agent-run), nao o `authedFetch`. */
 export const agentRunStreamRoute = "GET /api/agent-runs/{runId}/stream";
@@ -69,12 +68,12 @@ export function agentRunStreamUrl(runId: string, after: number): string {
   return `/api/agent-runs/${encodeURIComponent(runId)}/stream${after > 0 ? `?after=${after}` : ""}`;
 }
 
-/** O instantaneo do deploy que o pipeline relatou para esta execucao (`kind: "deploy"`). Pendente no backend (S23). */
+/** O instantaneo do deploy que o pipeline relatou para esta execucao (`kind: "deploy"`). */
 export function getAgentRunDeploy(runId: string): Promise<DeployRunSnapshot> {
   return apiRequest<DeployRunSnapshot>("GET", `/api/agent-runs/${encodeURIComponent(runId)}/deploy`);
 }
 
-/** O log de uma etapa do deploy a partir de um deslocamento em bytes (o mesmo contrato do log da tarefa). Pendente (S23). */
+/** O log de uma etapa do deploy a partir de um deslocamento em bytes (o mesmo contrato do log da tarefa). */
 export function getAgentRunDeployStepLog(runId: string, stepId: string, offset: number): Promise<DeployStepLogRead> {
   return apiRequest<DeployStepLogRead>("GET", `/api/agent-runs/${encodeURIComponent(runId)}/deploy/steps/${encodeURIComponent(stepId)}/log`, { query: { offset } });
 }

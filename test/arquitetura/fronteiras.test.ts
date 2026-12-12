@@ -18,6 +18,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/routing").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/voice").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);
@@ -223,6 +224,8 @@ describe("regras de fronteira", () => {
     ["packages/domain", "@repo/voice"],
     ["packages/agents", "@repo/routing"],
     ["packages/agents", "@repo/voice"],
+    ["packages/domain", "@repo/agent-files"],
+    ["packages/agents", "@repo/agent-files"],
   ])("%s nao importa %s", (area, proibido) => {
     escrever(`${area}/src/a.ts`, `import { x } from "${proibido}";`);
     escrever(`${area}/src/b.ts`, `import { y } from "../../${proibido.slice("@repo/".length)}/src/index";`);
@@ -231,6 +234,41 @@ describe("regras de fronteira", () => {
       `${area}/src/a.ts -> ${proibido}`,
       `${area}/src/b.ts -> ../../${proibido.slice("@repo/".length)}/src/index`,
     ]);
+  });
+
+  describe("packages/agent-files (so o sistema de arquivos)", () => {
+    it.each([
+      "@repo/domain",
+      "@repo/domain/persistence",
+      "@repo/agents",
+      "@repo/agents/store",
+      "@repo/contracts",
+      "@repo/sqlite",
+      "node:sqlite",
+      "better-sqlite3",
+      "@earendil-works/pi-ai",
+      "@repo/api",
+      "@repo/worker",
+    ])("nao importa %s", (proibido) => {
+      escrever("packages/agent-files/src/a.ts", `import { x } from "${proibido}";`);
+
+      expect(atravessadas()).toEqual([`packages/agent-files/src/a.ts -> ${proibido}`]);
+    });
+
+    it("recusa a dependencia declarada no package.json, mesmo sem import", () => {
+      escrever("packages/agent-files/package.json", JSON.stringify({ dependencies: { "@repo/domain": "workspace:*" } }));
+
+      expect(atravessadas()).toEqual(["packages/agent-files/package.json -> @repo/domain"]);
+    });
+
+    it("aceita o node de arquivos e o proprio codigo; a API e o worker o podem usar", () => {
+      escrever("packages/agent-files/src/a.ts", `import { readFile } from "node:fs/promises";\nimport "./b";`);
+      escrever("apps/api/src/a.ts", `import { s } from "@repo/agent-files";`);
+      escrever("apps/worker/src/a.ts", `import { s } from "@repo/agent-files";`);
+      escrever("apps/worker/package.json", JSON.stringify({ dependencies: { "@repo/agent-files": "workspace:*" } }));
+
+      expect(violacoes(raiz)).toEqual([]);
+    });
   });
 
   it("o worker usa o roteamento e a voz; a API tambem os pode usar", () => {

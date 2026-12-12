@@ -47,8 +47,34 @@ run one at a time, in order (conversations run in parallel with each other), and
   the earlier turns of the `conversation_id`; `general-agent` does not. A turn created by this route is a `general-agent`
   run (payload `{ prompt }`), so it has no memory yet. Which kind this route should create for a conversation (`chat-turn`
   needs a `route`) is an open decision.
-- No route creates a conversation yet (the compat layer of `/api/requests` and, later, the web need one, for example a
-  `POST` that returns a conversation id, or a flag on the first turn). The web does not send `conversationId` today.
+- This route does not create conversations. The ones that do are the compat chat routes below (`POST /api/requests`,
+  `POST /api/requests/model`), which create `chat-turn` runs (kind `chat-turn`, payload `{ text, route, context?, model? }`).
+
+### Chat creation on `/api/requests` (S20, `requestCreation`)
+
+`POST /api/requests`, `POST /api/requests/model` and `POST /api/requests/hermes` have a second implementation on the agents
+runtime, in `apps/api/src/features/start-request/start-request.on-agents.ts`,
+`start-model-request/start-model-request.on-agents.ts` and `start-hermes-request/start-hermes-request.gone.ts`
+(use case `StartChatRequests`, `api-core/requests/start-chat-requests.ts`). They reuse the operation constants of the legacy
+routes, so the OpenAPI document is the same. They are NOT in the live route table: `CreateApiRuntimeOptions.requestCreation`
+(default `"legacy"`) swaps the three factories in the same slots of `composition-root.ts`; the cutover (S22b) flips the default
+to `"agents"` and deletes the legacy path. The flag needs `agentsDatabasePath` (without it the routes answer 503).
+
+- No `sessionId`: a new `chat` conversation (title empty: the title step of the worker names it) and its first turn. With the
+  conversation id (the clients send the `requestId` they got back, as `sessionId`): the next turn of that conversation.
+  The conversation id is the `requestId` of `POST /api/requests` and the `id` of the `RequestDto` of `/model` (202, the whole
+  request as `GET /api/requests/:id` shows it). The id the MCP tools receive is the conversation id too.
+- `clientMessageId` is the turn identity (`dedupe_key`); a new conversation is also keyed by it (`agent_conversations.external_key`),
+  so a retried first message returns the same conversation, not a second empty one. One turn at a time per conversation
+  (`concurrency_key` = conversation id): a message sent while a turn is open is accepted (202) and waits its turn.
+- The model of the first turn is kept in the conversation `meta.model` and wins on the later turns. On the steps route a
+  `claude_code` choice is dropped (it only converses, ADR 0037). A `sessionId` that is a standalone run (voice, edit) opens a
+  new conversation linked to it (`meta.sessionId`); a legacy request id is 404 (no production data to carry over).
+- `/model`: 404 when no provider is on (before reading the body); 400 for a provider without a key or a model outside its
+  list; 403 for whoever is not the owner the choice requires (the MCP owner when the agenda tools are on; always the machine
+  owner for `claude_code`), checked before the `claude` probe. `GET /api/requests/model/options` lists `claude_code` only to that owner.
+- `POST /api/requests/hermes` answers 404 (the same as with `AI_AUTOMATION` off).
+- Gap kept for S26: the chat can no longer create scheduled tasks, set the conversation project or send it to review through model tools.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
@@ -127,6 +153,30 @@ summary that fails only drops its section (`result.commentsSummaryFailed`). A ca
 write nothing to `app.db`. The document write is `created_by_run_id` + `sha256(runId:transcription-document)` when it
 creates a row (slot 1 for a recreated reading) and an in-place update otherwise, so a retry or a late worker never
 duplicates (`test/agent-runs/format-transcription.test.ts`).
+
+## The `agent-file-edit` run
+
+Kind `agent-file-edit` (`apps/worker/src/agents/agent-file-edit/`, payload `{path, request}`) is the owner asking, from the app,
+for a change to a skill or agent file under `AGENT_FILES_DIR` (ADR 0005, decision 6). It replaces the Hermes-only flow of
+`POST /api/ai/config/edit-request`; nothing enqueues it yet (that route flips in S21). The worker runs the general model
+with the `agent-files` capability (`list_agent_files`, `read_agent_file`, `edit_agent_file`): the prompt tells it to read the
+file and the ones that depend on it, evaluate the impact first, and not edit (explaining the risk) when the change would
+compromise the flow of the requests.
+
+- The worker reads `AGENT_FILES_DIR` and `AGENT_CONFIG_OWNER_USER_ID` at each run (the same variables the API reads; both are
+  already declared in `turbo.json`, `.env.example` and the 1Password `api-runtime` scope, which the worker shares). Without
+  the folder, or when the run's user is not the owner, the run fails without retries and nothing is written.
+- Confinement is in `@repo/agent-files`: only the `SKILL.md` / `hermes/agents/*.md` files the folder tracks can be read or
+  written; `..`, absolute paths, backslashes, NUL, symlinked files or folders and a `.backups` link are refused. The tool edits
+  only the run's `path`, never creates a file and refuses a text that loses the `---` header.
+- Every write keeps the previous text in `.backups/<path>/` first (retention 50, same as the API). The API also scans the
+  folder and does not store a backup twice when the worker already did. The `skill`/`agent` artifact follows the file through
+  the API's reconciler (hash updated within the poll of about 2 s); the run only records `entity.touched` for it.
+- Updates: `progress` ("Avaliando o impacto da mudanca"), `entity.touched` (the artifact, `update`) only when the file changed,
+  `usage` for catalog providers. `result` is `{outcome: "edited" | "declined", path, text}`; `text` is the model's answer.
+- A retry resumes the transcript; the file hash before the first attempt is kept in `meta.agentFile`, so a retry, a late worker
+  or a model that repeats the same edit never writes twice or duplicates the backup or the update
+  (`test/agent-runs/agent-file-edit.test.ts`).
 
 ## Through the proxies
 

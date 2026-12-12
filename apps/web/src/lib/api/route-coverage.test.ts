@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, test, vi } from "vitest";
-import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, listAgentRuns, listAgentRunUpdates, setAgentRunSituation } from "./agent-runs";
+import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunStreamUrl, cancelAgentRun, createAgentRun, getAgentRun, getAgentRunDeploy, getAgentRunDeployStepLog, listAgentRuns, listAgentRunUpdates, setAgentRunSituation } from "./agent-runs";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, artifactsRoutes } from "./artifacts";
 import { placesRoutes, searchPlaces } from "./places";
@@ -206,6 +206,8 @@ const cases: Case[] = [
     cancelAgentRun: () => cancelAgentRun("ID"),
     setAgentRunSituation: () => setAgentRunSituation("ID", "reviewed"),
     listAgentRunUpdates: () => listAgentRunUpdates("ID", 0),
+    getAgentRunDeploy: () => getAgentRunDeploy("ID"),
+    getAgentRunDeployStepLog: () => getAgentRunDeployStepLog("ID", "ID", 0),
   }),
   ...casesOf("arquivos do agente", agentFilesRoutes, {
     listAgentFiles: () => listAgentFiles(),

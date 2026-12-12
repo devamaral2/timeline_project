@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getServerEnv } from "../../../config/env";
 import type { AuthenticatedUser } from "../../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../errors/agent.errors";
-import { AgentFileNotFoundError } from "./agent-files.service";
+import { AgentFileInputError, AgentFileNotFoundError } from "@repo/agent-files";
 
 /** So o dono, definido em `AGENT_CONFIG_OWNER_USER_ID`, le e altera; sem essa variavel ninguem altera. */
 export function assertConfigOwner(actor: AuthenticatedUser): void {
@@ -17,12 +17,13 @@ export function parseConfigInput<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data;
 }
 
-/** Arquivo ou backup que nao existe vira 404; o resto segue como estava. */
+/** Arquivo ou backup que nao existe vira 404 e o pedido que o servico recusa (caminho fora da pasta, arquivo grande) vira 400; o resto segue como estava. */
 export function configAsNotFound<T>(run: () => Promise<T> | T): Promise<T> {
   return Promise.resolve()
     .then(run)
     .catch((error: unknown) => {
       if (error instanceof AgentFileNotFoundError) throw new NotFoundError(error.message);
+      if (error instanceof AgentFileInputError) throw new InvalidInputError(error.message);
       throw error;
     });
 }

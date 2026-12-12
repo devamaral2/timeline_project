@@ -1,7 +1,7 @@
 import type { EntityBatchWriter, RecurrenceRepository, ScopedSqlQuery, TaskRepository, ProjectQuery } from "@repo/domain";
 import type { ArtifactRepository } from "@repo/domain";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
-import { AgentFilesService } from "../api-core/agent/config/agent-files.service";
+import { AgentFilesService } from "@repo/agent-files";
 import {
   OpenRouterStructuredCompletionGateway,
   SelectedModelCompletionGateway,

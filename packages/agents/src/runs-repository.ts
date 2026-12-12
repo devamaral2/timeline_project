@@ -56,12 +56,24 @@ export interface SettleRunInput {
   meta?: Record<string, unknown>;
   /** O instante do fim, quando nao e agora (o varredor fecha no instante do ultimo relato). */
   finishedAt?: Date;
+  /**
+   * So fecha se a execucao continua sem sinal de vida desde este instante (`updated_at <=`): o varredor que listou as
+   * paradas nao fecha a que relatou entre a lista e o fim. Sem isso o fim vale incondicional.
+   */
+  ifIdleSince?: Date;
 }
 
 export interface SettledRun {
   run: AgentRun;
   /** Falso: a execucao ja estava encerrada e nada mudou. */
   settled: boolean;
+}
+
+export interface IdleRunFilter {
+  kind: string;
+  /** As execucoes cujo ultimo sinal de vida (`updated_at`) e deste instante ou anterior. */
+  idleSince: Date;
+  limit?: number;
 }
 
 export interface RunPatch {
@@ -117,6 +129,19 @@ export class RunsRepository {
     );
   }
 
+  /**
+   * As execucoes abertas (`queued` ou `running`) do tipo, de qualquer usuario, sem sinal de vida desde `idleSince`, da
+   * mais antiga para a mais nova: o que o varredor das execucoes relatadas fecha (nenhum job as conduz).
+   */
+  async listIdle(filter: IdleRunFilter): Promise<AgentRun[]> {
+    return this.context.database.all(
+      sql`SELECT ${projection} FROM agent_runs
+        WHERE kind = ${filter.kind} AND status IN ('queued', 'running') AND updated_at <= ${filter.idleSince}
+        ORDER BY updated_at, id LIMIT ${filter.limit ?? 200}`,
+      decoder,
+    );
+  }
+
   /** A execucao pela identidade que o relator escolheu. */
   async findByExternalKey(userId: string, kind: string, externalKey: string): Promise<AgentRun | undefined> {
     return findRunByExternalKeyIn(this.context.database, userId, kind, externalKey);
@@ -164,6 +189,9 @@ export class RunsRepository {
       const current = await tx.get(sql`SELECT ${projection} FROM agent_runs WHERE id = ${runId}${owner}`, decoder);
       if (!current) return undefined;
       if (isTerminal(current.status)) return { run: current, settled: false };
+      if (input.ifIdleSince !== undefined && current.updatedAt.getTime() > input.ifIdleSince.getTime()) {
+        return { run: current, settled: false };
+      }
       await assertNoOpenJob(tx, runId);
 
       const at = now();

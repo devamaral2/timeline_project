@@ -40,6 +40,8 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "PUT", path: "/api/deploy-report/runs/{runId}/steps/{stepId}/log", successStatuses: [200], responseFormat: "json", authentication: "deploy-device-key" },
   { method: "GET", path: "/api/tasks/{taskId}/deploy", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/tasks/{taskId}/deploy/steps/{stepId}/log", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}/deploy", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "GET", path: "/api/agent-runs/{runId}/deploy/steps/{stepId}/log", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/tasks/{taskId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PATCH", path: "/api/tasks/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "PUT", path: "/api/tasks/{taskId}/situation", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },

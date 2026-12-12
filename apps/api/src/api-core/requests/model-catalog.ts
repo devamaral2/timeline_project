@@ -2,7 +2,7 @@ import type {
   ModelEffort, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection,
 } from "@repo/contracts";
 import { getServerEnv, type ServerEnv } from "../../config/env";
-import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
+import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 
 /**
  * Os modelos que o seletor do modo modelo oferece (ADR 0019), por provedor, na ordem em que aparecem. Na Anthropic e
@@ -147,12 +147,17 @@ export class CatalogModelLists implements ModelLists {
 
 const sharedLists = new CatalogModelLists();
 
-/** `GET /api/requests/model/options`; `undefined` sem nenhum provedor. */
+/**
+ * `GET /api/requests/model/options`; `undefined` sem nenhum provedor. Com `viewer` (o usuario que pergunta), o Claude Code
+ * da assinatura so entra para o dono da maquina (ADR 0037), e a lista dele, que abre o `claude`, nem e consultada para os outros.
+ */
 export async function modelOptions(
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
+  viewer?: string,
 ): Promise<ModelOptionsDto | undefined> {
-  const listed = await Promise.all(enabledProviders(env).map(async (id): Promise<ModelProviderOptionDto | undefined> => {
+  const offered = enabledProviders(env).filter((provider) => provider !== "claude_code" || viewer === undefined || viewer === claudeCodeOwner());
+  const listed = await Promise.all(offered.map(async (id): Promise<ModelProviderOptionDto | undefined> => {
     const models = await lists.models(id);
     // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
     if (models.length === 0) return undefined;

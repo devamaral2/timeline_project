@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@repo/agent-files": "workspace:*",
     "@repo/agents": "workspace:*",
     "@repo/claude-code": "workspace:*",
     "@repo/contracts": "workspace:*",

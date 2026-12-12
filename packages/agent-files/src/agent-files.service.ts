@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join, normalize, sep } from "node:path";
-import { InvalidInputError } from "../errors/agent.errors";
+import { lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join, normalize, resolve, sep } from "node:path";
+import { AgentFileInputError, AgentFileNotFoundError } from "./errors";
 
 /**
  * Skills e agentes do Hermes como arquivos numa pasta compartilhada entre a API e o Hermes (ADR 0005).
@@ -36,13 +36,6 @@ export interface AgentFileBackup {
   path: string;
   createdAt: Date;
   sizeBytes: number;
-}
-
-export class AgentFileNotFoundError extends Error {
-  constructor(what: string) {
-    super(`Arquivo ou backup não encontrado: ${what}`);
-    this.name = "AgentFileNotFoundError";
-  }
 }
 
 interface Tracked {
@@ -122,6 +115,7 @@ export function parseFrontmatterDescription(text: string): string {
 }
 
 export class AgentFilesService {
+  private readonly dir: string;
   private readonly retention: number;
   private readonly pollMs: number;
   private readonly tracked = new Map<string, Tracked>();
@@ -130,9 +124,10 @@ export class AgentFilesService {
   private listeners: Array<(entries: AgentFileEntry[]) => void> = [];
 
   constructor(
-    private readonly dir: string,
+    dir: string,
     options: AgentFilesOptions = {},
   ) {
+    this.dir = resolve(dir);
     this.retention = options.retention ?? 50;
     this.pollMs = options.pollMs ?? 2000;
   }
@@ -185,6 +180,7 @@ export class AgentFilesService {
   async listBackups(path: string): Promise<AgentFileBackup[]> {
     this.assertTracked(path);
     const folder = join(this.dir, BACKUP_DIR, path);
+    await this.assertInside(folder);
     let names: string[];
     try {
       names = await readdir(folder);
@@ -204,6 +200,7 @@ export class AgentFilesService {
     return this.serial(async () => {
       this.assertTracked(path);
       if (!BACKUP_ID.test(id)) throw new AgentFileNotFoundError(id);
+      await this.assertInside(join(this.dir, BACKUP_DIR, path));
       let text: string;
       try {
         text = await readFile(join(this.dir, BACKUP_DIR, path, id), "utf8");
@@ -227,7 +224,7 @@ export class AgentFilesService {
   write(path: string, text: string): Promise<AgentFileEntry[]> {
     return this.serial(async () => {
       this.assertTracked(path);
-      if (Buffer.byteLength(text, "utf8") > MAX_FILE_BYTES) throw new InvalidInputError("O arquivo passou do limite de 256 KB.");
+      if (Buffer.byteLength(text, "utf8") > MAX_FILE_BYTES) throw new AgentFileInputError("O arquivo passou do limite de 256 KB.");
       const current = this.tracked.get(path);
       if (current && !current.missing && current.text === text) return this.entries();
       if (current && !current.missing) await this.backup(path, current.text);
@@ -243,6 +240,7 @@ export class AgentFilesService {
 
   private async scan(): Promise<void> {
     const found = new Map<string, string>();
+    await this.assertInside(join(this.dir, HERMES_DIR));
     await this.walk(join(this.dir, HERMES_DIR), HERMES_DIR, found);
     for (const [path, text] of found) {
       const known = this.tracked.get(path);
@@ -268,7 +266,9 @@ export class AgentFilesService {
       if (name.startsWith(".")) continue;
       const childAbsolute = join(absolute, name);
       const childRelative = `${relative}/${name}`;
-      const info = await stat(childAbsolute);
+      // `lstat`: um link (para arquivo ou pasta) nunca e seguido; ele poderia apontar para fora da pasta.
+      const info = await lstat(childAbsolute);
+      if (info.isSymbolicLink()) continue;
       if (info.isDirectory()) await this.walk(childAbsolute, childRelative, found);
       else if (info.isFile() && isTracked(childRelative) && info.size <= MAX_FILE_BYTES) {
         found.set(childRelative, await readFile(childAbsolute, "utf8"));
@@ -282,9 +282,16 @@ export class AgentFilesService {
 
   private async backup(path: string, text: string): Promise<void> {
     const folder = join(this.dir, BACKUP_DIR, path);
+    await this.assertInside(folder);
     await mkdir(folder, { recursive: true });
+    await this.assertInside(folder);
+    const hash = sha(text).slice(0, 8);
+    const existing = (await readdir(folder)).filter((name) => BACKUP_ID.test(name)).sort();
+    // O mesmo texto que o backup mais novo ja guarda (outro processo gravou antes e este so o viu depois) nao se guarda de novo.
+    const newest = existing.at(-1);
+    if (newest?.endsWith(`.${hash}.bak`) && (await readFile(join(folder, newest), "utf8")) === text) return;
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    await writeFile(join(folder, `${stamp}.${sha(text).slice(0, 8)}.bak`), text, "utf8");
+    await writeFile(join(folder, `${stamp}.${hash}.bak`), text, "utf8");
     const names = (await readdir(folder)).filter((name) => BACKUP_ID.test(name)).sort();
     for (const old of names.slice(0, Math.max(0, names.length - this.retention))) {
       await rm(join(folder, old), { force: true });
@@ -294,11 +301,45 @@ export class AgentFilesService {
   /** Escreve em arquivo temporario e renomeia: quem le (o Hermes) nunca ve o arquivo pela metade. */
   private async atomicWrite(path: string, text: string): Promise<void> {
     const target = join(this.dir, normalize(path));
-    if (!target.startsWith(this.dir + sep)) throw new InvalidInputError("Caminho fora da pasta.");
+    if (!target.startsWith(this.dir + sep)) throw new AgentFileInputError("Caminho fora da pasta.");
+    await this.assertInside(dirname(target));
+    // O alvo que virou um link (depois da leitura da pasta) nao e gravado: o rename o trocaria, mas quem le o seguiria antes.
+    const info = await lstat(target).catch(() => undefined);
+    if (info?.isSymbolicLink()) throw new AgentFileInputError("O arquivo virou um link; a edição foi recusada.");
     await mkdir(dirname(target), { recursive: true });
+    await this.assertInside(dirname(target));
     const temporary = `${target}.${process.pid}.tmp`;
     await writeFile(temporary, text, "utf8");
     await rename(temporary, target);
+  }
+
+  /**
+   * O caminho (ou o ancestral mais proximo que existe) resolve, com links e tudo, para dentro da pasta. A pasta em si pode
+   * ser um link (um volume montado); o que nao pode e uma pasta de dentro dela apontar para fora.
+   */
+  private async assertInside(absolute: string): Promise<void> {
+    let root: string;
+    try {
+      root = await realpath(this.dir);
+    } catch (error) {
+      // A pasta ainda nao existe (ou sumiu): nada dentro dela pode ser um link. A leitura marca tudo como sumido.
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+    let probe = absolute;
+    for (;;) {
+      try {
+        const real = await realpath(probe);
+        if (real !== root && !real.startsWith(root + sep)) throw new AgentFileInputError("Caminho fora da pasta.");
+        return;
+      } catch (error) {
+        if (error instanceof AgentFileInputError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        const parent = dirname(probe);
+        if (parent === probe) throw new AgentFileInputError("Caminho fora da pasta.");
+        probe = parent;
+      }
+    }
   }
 
   private serial<T>(run: () => Promise<T>): Promise<T> {

@@ -33,7 +33,7 @@ describe("abrir uma execucao", () => {
   });
 
   test("com conversa, entra como o proximo turno dela, com a chave do cliente como identidade do turno", async () => {
-    const { useCase, runtime } = build({ id: "c1", kind: "chat", projectId: "p1" });
+    const { useCase, runtime } = build({ id: "c1", kind: "chat", projectId: "p1", meta: {} });
 
     const dto = await useCase.execute({ prompt: "e agora?", conversationId: "c1" }, actor, { idempotencyKey: "k1" });
 
@@ -44,25 +44,25 @@ describe("abrir uma execucao", () => {
 
   test("a conversa que nao existe, a de outro usuario e a local sao 404 iguais", async () => {
     await expect(build().useCase.execute({ prompt: "x", conversationId: "c9" }, actor, {})).rejects.toBeInstanceOf(NotFoundError);
-    await expect(build({ id: "c1", kind: "local", projectId: null }).useCase.execute({ prompt: "x", conversationId: "c1" }, actor, {})).rejects.toBeInstanceOf(NotFoundError);
+    await expect(build({ id: "c1", kind: "local", projectId: null, meta: {} }).useCase.execute({ prompt: "x", conversationId: "c1" }, actor, {})).rejects.toBeInstanceOf(NotFoundError);
   });
 
   test("a conversa que some entre a conferencia e a gravacao tambem e 404", async () => {
-    const { useCase, runtime } = build({ id: "c1", kind: "chat", projectId: null });
+    const { useCase, runtime } = build({ id: "c1", kind: "chat", projectId: null, meta: {} });
     runtime.createTurn.mockResolvedValueOnce(undefined as never);
 
     await expect(useCase.execute({ prompt: "x", conversationId: "c1" }, actor, {})).rejects.toBeInstanceOf(NotFoundError);
   });
 
   test("o projeto do corpo precisa ser o da conversa: outro e 400, e o mesmo passa", async () => {
-    const mismatch = build({ id: "c1", kind: "chat", projectId: "p1" });
+    const mismatch = build({ id: "c1", kind: "chat", projectId: "p1", meta: {} });
     await expect(mismatch.useCase.execute({ prompt: "x", conversationId: "c1", projectId: "p2" }, actor, {})).rejects.toBeInstanceOf(InvalidInputError);
     expect(mismatch.runtime.createTurn).not.toHaveBeenCalled();
 
-    const loose = build({ id: "c2", kind: "chat", projectId: null });
+    const loose = build({ id: "c2", kind: "chat", projectId: null, meta: {} });
     await expect(loose.useCase.execute({ prompt: "x", conversationId: "c2", projectId: "p1" }, actor, {})).rejects.toBeInstanceOf(InvalidInputError);
 
-    const same = build({ id: "c1", kind: "chat", projectId: "p1" });
+    const same = build({ id: "c1", kind: "chat", projectId: "p1", meta: {} });
     await same.useCase.execute({ prompt: "x", conversationId: "c1", projectId: "p1" }, actor, {});
     expect(same.runtime.createTurn).toHaveBeenCalledOnce();
   });
