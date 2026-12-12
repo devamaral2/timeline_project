@@ -312,7 +312,57 @@ describe("as mudancas do agente em app.db", () => {
       expect(await countRows(ctx.db, "artifacts", "created_by_run_id = 'run-1'")).toBe(0);
     });
 
-    test("o lote e atomico tambem na gravacao: o projeto de outro usuario derruba tudo", async () => {
+    test("o lote e atomico na gravacao: uma falha depois de tudo escrito desfaz tarefas, artefatos, ligacoes, edicoes e o job do alimento", async () => {
+      const mine = await tasks.save(trackedTask(USER, "Minha"));
+      const writer = new SqliteEntityBatchWriter(ctx.db);
+      // `afterWrite` roda na transacao do escritor, depois das tarefas, dos artefatos, das relacoes e da geracao do alimento.
+      const failing = new AgentWorkspace({
+        tasks,
+        artifacts,
+        taskCards: new SqliteTaskCardQuery(ctx.db),
+        projects: new SqliteProjectQuery(ctx.db),
+        batchWriter: {
+          commit: (batch) =>
+            writer.commit({
+              ...batch,
+              afterWrite: async () => {
+                throw new Error("boom");
+              },
+            }),
+        },
+      });
+
+      await expect(
+        failing.applyChanges({
+          userId: USER,
+          runId: "run-1",
+          writeKey: (slot) => `call-1:${slot}`,
+          tasks: [{ name: "Almoco", kind: "meal", foods: "arroz" }],
+          notes: [{ name: "Nota", content: "oi", taskId: mine.id }],
+          taskEdits: [{ id: mine.id, status: "done" }],
+        }),
+      ).rejects.toThrow("boom");
+
+      expect(await countRows(ctx.db, "tasks")).toBe(1);
+      expect(await countRows(ctx.db, "artifacts", "created_by_run_id IS NOT NULL")).toBe(0);
+      expect(await countRows(ctx.db, "task_artifact_relation")).toBe(0);
+      expect(await countRows(ctx.db, "jobs")).toBe(0);
+      expect(await tasks.findById(mine.id)).toMatchObject({ status: "todo", revision: mine.revision });
+
+      // Sem a falha, a mesma chamada grava tudo: as chaves nao ficaram presas a uma gravacao que nao houve.
+      await workspace.applyChanges({
+        userId: USER,
+        runId: "run-1",
+        writeKey: (slot) => `call-1:${slot}`,
+        tasks: [{ name: "Almoco", kind: "meal", foods: "arroz" }],
+        notes: [{ name: "Nota", content: "oi", taskId: mine.id }],
+        taskEdits: [{ id: mine.id, status: "done" }],
+      });
+      expect(await humanTasks("created_by_run_id = 'run-1'")).toBe(1);
+      expect(await countRows(ctx.db, "jobs")).toBe(1);
+    });
+
+    test("uma recusa ao preparar o lote (o projeto de outro usuario) derruba tudo antes de gravar", async () => {
       await ctx.db.transaction((tx) => insertProject(tx, { id: "p9", userId: OTHER_USER, name: "Alheio", personal: false }));
       const mine = await tasks.save(trackedTask(USER, "Minha"));
 
@@ -407,6 +457,9 @@ describe("as mudancas do agente em app.db", () => {
       await expect(apply("c1", { tasks: [{ name: "A", status: "todo", subtaskOf: 0 }] })).rejects.toThrow(/subtaskOf/);
       await expect(apply("c2", { tasks: [{ name: "A", status: "todo" }], notes: [{ name: "n", content: "c", taskIndex: 3 }] })).rejects.toThrow(/taskIndex/);
       await expect(apply("c3", { tasks: [{ name: "A", status: "todo" }], notes: [{ name: "n", content: "c", taskIndex: 0, taskId: "x" }] })).rejects.toThrow(/one of/);
+      await expect(
+        apply("c4", { tasks: [{ name: "A", status: "todo", subtaskOf: 1 }, { name: "B", status: "todo", subtaskOf: 0 }] }),
+      ).rejects.toThrow(/its own subtask/);
       expect(await humanTasks()).toBe(0);
     });
   });
