@@ -12,7 +12,7 @@ export interface ConversationSkipReviewResult {
   message: string;
 }
 
-const MESSAGES: Record<ReviewChoice, string> = {
+export const REVIEW_CHOICE_MESSAGES: Record<ReviewChoice, string> = {
   reviewed: "A conversa está revisada: cada turno concluído termina revisado.",
   bookmarked: "A conversa está guardada: cada turno termina guardado.",
   to_review: "A conversa está para revisão: Revisada e Guardada ficaram desligadas.",
@@ -30,6 +30,6 @@ export class SetConversationSkipReviewUseCase {
   async execute(input: { conversationId: string; choice: ReviewChoice }, actor: AuthenticatedUser): Promise<ConversationSkipReviewResult> {
     const result = await this.requests.setReviewChoice(input.conversationId, actor.userId, input.choice);
     if (!result) throw new NotFoundError(`Conversation not found: ${input.conversationId}`);
-    return { ...result, choice: input.choice, message: MESSAGES[input.choice] };
+    return { ...result, choice: input.choice, message: REVIEW_CHOICE_MESSAGES[input.choice] };
   }
 }

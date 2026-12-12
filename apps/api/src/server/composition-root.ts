@@ -69,6 +69,14 @@ import { listProjectsRoute } from "../features/list-projects/list-projects.route
 import { ListProjectsUseCase } from "../features/list-projects/list-projects.usecase";
 import { listRecurrencesRoute } from "../features/list-recurrences/list-recurrences.route";
 import { ListRecurrencesUseCase } from "../features/list-recurrences/list-recurrences.usecase";
+import { noConversationRuntimeClient } from "../api-core/agent-runs/conversation-runtime-client";
+import { DomainRequestAppData } from "../api-core/requests/app-request-data";
+import { AgentsStoreRequestSource } from "../api-core/requests/compat";
+import { DualReadRequests } from "../api-core/requests/dual-read-requests";
+import { RequestOperationsLegacy } from "../api-core/requests/legacy-requests";
+import { NO_AGENTS_SOURCE, RequestTargets } from "../api-core/requests/request-targets";
+import { DualReadSetConversationProject } from "../features/set-conversation-project/set-conversation-project.dual-read";
+import { DualReadSetConversationSkipReview } from "../features/set-conversation-skip-review/set-conversation-skip-review.dual-read";
 import { listRequestsRoute } from "../features/list-requests/list-requests.route";
 import { listTrackedTasksRoute } from "../features/list-tracked-tasks/list-tracked-tasks.route";
 import { ListTrackedTasksUseCase } from "../features/list-tracked-tasks/list-tracked-tasks.usecase";
@@ -369,6 +377,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     const setAgentRunSituation = new SetAgentRunSituationUseCase(agentRuntime);
     const agentRunUpdates = new AgentRunUpdatesUseCase(agentRuntime, options.agentRunUpdates);
 
+    // As rotas por id de `/api/requests` leem o `agents.db` primeiro e caem no armazenamento antigo (D6 da #352). Sem o
+    // `agents.db` a fonte nao conhece id nenhum, e tudo segue o caminho antigo, sem 503.
+    const conversationRuntime = agents ? new AgentsStoreRuntimeClient(agents) : noConversationRuntimeClient;
+    const requestSource = agents ? new AgentsStoreRequestSource(agents) : NO_AGENTS_SOURCE;
+    const requestTargets = new RequestTargets(requestSource);
+    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
+    const dualReadRequests = new DualReadRequests(requestSource, requestAppData, new RequestOperationsLegacy(requestOperations), agentRuntime, requestTargets);
+    const dualSetConversationProject = new DualReadSetConversationProject(setConversationProject, requestTargets, conversationRuntime, projectQuery);
+    const dualSetConversationSkipReview = new DualReadSetConversationSkipReview(setConversationSkipReview, requestTargets, conversationRuntime, dualReadRequests);
+
     // Estaticas antes das parametrizadas: `/api/requests/model/options` nao pode cair em `:requestId`, e
     // `/api/requests/edit|hermes|model|voice` vem antes de `:requestId/cancel`.
     const routes: ApiDeclaredRoute[] = [
@@ -413,7 +431,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       deleteRecurrenceRoute(deleteRecurrence),
       getModelOptionsRoute(),
       getClaudeCodeCommandsRoute(),
-      listRequestsRoute(requestOperations),
+      listRequestsRoute(dualReadRequests),
       startRequestRoute(requestOperations),
       startEditRequestRoute(requestOperations),
       startHermesRequestRoute(requestOperations),
@@ -427,10 +445,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       runScheduledTaskRoute(runScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
-      getRequestRoute(requestOperations),
-      cancelRequestRoute(requestOperations, cancelTranscription),
-      setConversationProjectRoute(setConversationProject),
-      setConversationSkipReviewRoute(setConversationSkipReview),
+      getRequestRoute(dualReadRequests),
+      cancelRequestRoute(dualReadRequests, cancelTranscription),
+      setConversationProjectRoute(dualSetConversationProject),
+      setConversationSkipReviewRoute(dualSetConversationSkipReview),
       listAgentFilesRoute(agentFiles),
       readAgentFileRoute(agentFiles),
       listAgentFileBackupsRoute(agentFiles),
