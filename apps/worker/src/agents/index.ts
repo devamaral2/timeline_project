@@ -23,6 +23,8 @@ import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-genera
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
+import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
+import { createScheduledTasksFeature, type ScheduledTasksFeatureOptions } from "./scheduled-tasks/scheduled-tasks";
 
 export interface AgentsContextOptions {
   /** O `agents.db`, aberto ja migrado. */
@@ -38,6 +40,8 @@ export interface AgentsContextOptions {
   handlers?: Readonly<Record<string, JobHandler>>;
   /** Os destinos e provedores do turno de conversa (`chat-turn/`); o padrao sao os de producao. */
   chatTurn?: Pick<ChatTurnHandlerOptions, "destinations" | "providers" | "resolveDestination">;
+  /** A varredura das tarefas agendadas (`scheduled-tasks/`): de quanto em quanto tempo e com que relogio. */
+  scheduled?: Pick<ScheduledTasksFeatureOptions, "sweepMs" | "clock">;
 }
 
 /**
@@ -76,12 +80,14 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
           [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, agent: options.agent, places: createPlaceResolver({ search: photonPlaceSearch() }) }),
           [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, agent: options.agent }),
           [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, agent: options.agent }),
+          [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, agent: options.agent }),
           ...options.handlers,
         },
         logger: options.logger,
         pollMs: options.pollMs,
         concurrency: options.concurrency,
       }),
+      createScheduledTasksFeature({ store: options.store, logger: options.logger, ...options.scheduled }),
     ],
   };
 }

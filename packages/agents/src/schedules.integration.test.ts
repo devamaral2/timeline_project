@@ -256,3 +256,93 @@ describe("startExecution: executar agora", () => {
     expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: null, attempt: 0 });
   });
 });
+
+/** Pega o job da execucao e o fecha como `failed` sem nova tentativa do job: o fim que o agendamento ve. */
+async function failExecution(runId: string): Promise<void> {
+  const [job] = await store.jobs.claim([SCHEDULED_RUN_KIND], 5);
+  if (!job || job.runId !== runId) throw new Error("o job da execucao nao e o proximo da fila");
+  await store.jobs.complete({ jobId: job.id, fencingToken: job.fencingToken }, { status: "failed", error: "boom", retryable: false });
+}
+
+describe("a execucao carrega o que a tela precisa dela", () => {
+  it("o claim e o executar agora gravam a tarefa agendada e a tentativa nos metadados da execucao", async () => {
+    const created = await newSchedule({ nextRunAt: at(-HOUR) });
+    const [claimed] = await store.schedules.claimDue({ advance: hourly });
+    expect(claimed?.run.meta).toEqual({ scheduledTaskId: created.agentId, attempt: 1 });
+
+    await store.schedules.update(created.agentId, "u1", { retryAt: at(-1000), attempt: 2 });
+    await failExecution(claimed?.run.id ?? "");
+    const [retry] = await store.schedules.claimDue({ advance: hourly });
+    expect(retry?.run.meta).toEqual({ scheduledTaskId: created.agentId, attempt: 2 });
+
+    await failExecution(retry?.run.id ?? "");
+    const manual = await store.schedules.startExecution(created.agentId, "u1");
+    expect(manual.outcome === "started" && manual.run.meta).toEqual({ scheduledTaskId: created.agentId, attempt: 1 });
+  });
+});
+
+describe("unsettled e settle: o fim de uma execucao que falhou, visto uma vez", () => {
+  it("so a execucao que falhou aparece, e so enquanto o agendamento nao a assentou", async () => {
+    const created = await newSchedule({ nextRunAt: at(-HOUR) });
+    const [claimed] = await store.schedules.claimDue({ advance: hourly });
+    const runId = claimed?.run.id ?? "";
+
+    // Aberta, ainda nao ha o que assentar.
+    expect(await store.schedules.unsettled()).toEqual([]);
+    await failExecution(runId);
+
+    const [found] = await store.schedules.unsettled();
+    expect(found?.schedule.agentId).toBe(created.agentId);
+    expect(found?.run).toMatchObject({ id: runId, status: "failed" });
+
+    const armed = { at: at(5 * 60_000), attempt: 2 };
+    expect(await store.schedules.settle(created.agentId, runId, armed)).toBe(true);
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: armed.at, attempt: 2, meta: { settledRunId: runId } });
+    expect(await store.schedules.unsettled()).toEqual([]);
+    // Assentar de novo e nao fazer nada: a nova tentativa nao e rearmada.
+    expect(await store.schedules.settle(created.agentId, runId, { at: at(HOUR), attempt: 3 })).toBe(false);
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: armed.at, attempt: 2 });
+  });
+
+  it("assentar sem nova tentativa so marca a execucao como vista", async () => {
+    const created = await newSchedule({ nextRunAt: at(-HOUR) });
+    const [claimed] = await store.schedules.claimDue({ advance: hourly });
+    await failExecution(claimed?.run.id ?? "");
+
+    expect(await store.schedules.settle(created.agentId, claimed?.run.id ?? "", null)).toBe(true);
+
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: null, attempt: 0, meta: { settledRunId: claimed?.run.id } });
+    expect(await store.schedules.unsettled()).toEqual([]);
+  });
+
+  it("nao assenta a execucao que deixou de ser a ultima: o horario ou o executar agora ja tomaram o lugar dela", async () => {
+    const created = await newSchedule({ nextRunAt: at(-HOUR) });
+    const [first] = await store.schedules.claimDue({ advance: hourly });
+    await failExecution(first?.run.id ?? "");
+    const manual = await store.schedules.startExecution(created.agentId, "u1");
+    expect(manual.outcome).toBe("started");
+
+    expect(await store.schedules.settle(created.agentId, first?.run.id ?? "", { at: at(HOUR), attempt: 2 })).toBe(false);
+
+    expect(await store.schedules.get(created.agentId, "u1")).toMatchObject({ retryAt: null, attempt: 0 });
+  });
+
+  it("a execucao cancelada ou bem sucedida nao e pendente de assentar, e a do agendamento desligado continua sendo", async () => {
+    const done = await newSchedule({ name: "ok", nextRunAt: at(-HOUR) });
+    const gone = await newSchedule({ name: "cancelada", nextRunAt: at(-HOUR) });
+    const off = await newSchedule({ name: "desligada", nextRunAt: at(-HOUR) });
+    const claims = await store.schedules.claimDue({ advance: hourly });
+    const byAgent = (agentId: string) => claims.find((claim) => claim.schedule.agentId === agentId)?.run.id;
+    for (let i = 0; i < claims.length; i += 1) {
+      const [job] = await store.jobs.claim([SCHEDULED_RUN_KIND], 1);
+      if (!job) throw new Error("sem job");
+      const fence = { jobId: job.id, fencingToken: job.fencingToken };
+      if (job.runId === byAgent(done.agentId)) await store.jobs.complete(fence, { status: "succeeded", result: {} });
+      else if (job.runId === byAgent(gone.agentId)) await store.jobs.complete(fence, { status: "cancelled" });
+      else await store.jobs.complete(fence, { status: "failed", error: "boom", retryable: false });
+    }
+    await store.schedules.update(off.agentId, "u1", { enabled: false });
+
+    expect((await store.schedules.unsettled()).map((entry) => entry.schedule.agentId)).toEqual([off.agentId]);
+  });
+});

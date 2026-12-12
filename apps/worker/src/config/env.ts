@@ -15,6 +15,8 @@ export interface WorkerEnv {
   /** De quanto em quanto tempo o worker olha o pedido de cancelamento (outro processo): a latencia do cancelar. */
   agentsCancelPollMs: number;
   deploySweepMs: number;
+  /** De quanto em quanto tempo a varredura das tarefas agendadas (ADR 0036) olha o que venceu. */
+  scheduledSweepMs: number;
   /**
    * O provedor e o modelo do agente geral (`AGENT_LLM_PROVIDER` e `AGENT_LLM_MODEL`), do catalogo do pi-ai. As credenciais
    * saem das variaveis do provedor (`OPENROUTER_API_KEY`...). Sem eles, o worker sobe e recusa cada execucao com a
@@ -49,6 +51,7 @@ export function getWorkerEnv(source: Source = process.env): WorkerEnv {
     agentsLeaseMs: agentsLeaseMs(source),
     agentsCancelPollMs: agentsCancelPollMs(source),
     deploySweepMs: positiveInteger(source, "WORKER_DEPLOY_SWEEP_MS", DEPLOY_SWEEP_INTERVAL_MS),
+    scheduledSweepMs: positiveInteger(source, "WORKER_SCHEDULED_SWEEP_MS", 30_000),
     agentLlmProvider: text(source, "AGENT_LLM_PROVIDER"),
     agentLlmModel: text(source, "AGENT_LLM_MODEL"),
   };

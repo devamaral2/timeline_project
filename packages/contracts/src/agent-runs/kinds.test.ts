@@ -24,7 +24,7 @@ const examples: { [K in AgentRunKind]: AgentRunPayload<K> } = {
   // packages/domain `FoodGenerationPayload`, sem o usuario (ele e o da execucao)
   "food-generation": { artifactId: "a1", expectedRevision: 3, name: "Arroz", description: "100 g de arroz cozido" },
   "agent-file-edit": { path: "skills/agenda.md", request: "Explique melhor a regra de datas" },
-  "scheduled-run": { scheduledFor: "2026-12-13T09:00:00.000Z", trigger: "schedule" },
+  "scheduled-run": { scheduledFor: "2026-12-13T09:00:00.000Z", trigger: "schedule", attempt: 1 },
   "transcription-format": { transcriptionRunId: "run-9", artifactId: "a7" },
   deploy: {
     commit: "2dc75d935",
@@ -82,7 +82,13 @@ test("payloads refuse what they do not name, and the empty ones", () => {
   expect(parseAgentRunPayload("chat-turn", { text: "oi", route: "hermes" })?.success).toBe(false);
   expect(parseAgentRunPayload("chat-turn", { text: "oi", route: "model" })?.success).toBe(true);
   expect(parseAgentRunPayload("entity-edit", { text: "x", entityType: "project", entityId: "p" })?.success).toBe(false);
-  expect(parseAgentRunPayload("scheduled-run", { scheduledFor: "amanha", trigger: "manual" })?.success).toBe(false);
+  expect(parseAgentRunPayload("scheduled-run", { scheduledFor: "amanha", trigger: "manual", attempt: 1 })?.success).toBe(false);
+  expect(parseAgentRunPayload("scheduled-run", { scheduledFor: null, trigger: "schedule", attempt: 0 })?.success).toBe(false);
   expect(parseAgentRunPayload("save-content", { source: "email", title: "x" })?.success).toBe(false);
   expect(parseAgentRunPayload("transcription", { url: "ftp://x" })?.success).toBe(false);
+});
+
+test("the scheduled-run payload is what the schedule claim writes: a retry, and a manual run with no instant", () => {
+  expect(parseAgentRunPayload("scheduled-run", { scheduledFor: "2026-12-13T09:00:00.000Z", trigger: "retry", attempt: 2 })?.success).toBe(true);
+  expect(parseAgentRunPayload("scheduled-run", { scheduledFor: null, trigger: "manual", attempt: 1 })?.success).toBe(true);
 });

@@ -3,11 +3,12 @@
 The API container runs two Node processes, `apps/api` and `apps/worker`, under a small supervisor
 ([ADR 0038](../adr/0038-worker-em-segundo-processo-sob-supervisor.md)). The worker is organised by context:
 
-- `agents`: AI flows over `packages/agents` and `agents.db`. Today it only runs the job loop (`agent-jobs`); each AI
-  flow registers the handler of its job kind there.
+- `agents`: AI flows over `packages/agents` and `agents.db`. The job loop (`agent-jobs`) runs the handler of each job kind,
+  and each AI flow registers its handler there. The scheduled tasks (ADR 0036) live here too, in
+  `src/agents/scheduled-tasks/`: the `scheduled-tasks` sweep and the `scheduled-run` handler (see below).
 - `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today: the deploy lifecycle sweep
-  (ADR 0031). The local chat sweep (ADR 0032) and the scheduled task sweep (ADR 0036) still run in the API, because
-  their stores still live in `apps/api` (they go through the request store, and the scheduled sweep starts AI work).
+  (ADR 0031). The local chat sweep (ADR 0032) still runs in the API, because its store still lives in `apps/api` (it goes
+  through the request store).
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
 loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy store) and `@repo/agents`.
@@ -41,7 +42,33 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the deploy sweep runs. |
+| `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
+
+## Scheduled tasks
+
+A scheduled task is an agent (`agents.config.instruction` holds what to do) plus a row of `agent_schedules`; each time it runs
+is an `agent_run` of kind `scheduled-run` with `agent_id` set to the task. The `scheduled-tasks` feature of the `agents`
+context (it starts AI work, so it is not in `domain`) sweeps every `WORKER_SCHEDULED_SWEEP_MS`, and once at startup:
+
+1. It settles the runs that failed: a run that ended `failed` without touching anything (no `entity.touched` in its log),
+   with attempts left (4 in total, `SCHEDULED_RUN_MAX_ATTEMPTS`), that the handler did not mark `meta.noRetry` and that the
+   schedule was not edited after (`agent_schedules.meta.noRetryRunId`), arms a new attempt 5 minutes after it ended
+   (`retry_at`, `attempt`). A cancelled run never retries. Each run is settled once (`meta.settledRunId`).
+2. It claims what came due with `store.schedules.claimDue`: in one transaction it creates the run (and its job), links it to
+   the schedule and moves `next_run_at` to the first instant after now, counted by `nextRuns` of `@repo/timeline` (time
+   zone and daylight saving included). So missed times become one run, and a task with an open run (`queued` or `running`)
+   waits and runs once after it ends.
+
+The `scheduled-run` handler runs the instruction with the general agent profile (domain capability, web access and the
+research sub-agent; no MCP, no Hermes, no tool that creates or edits scheduled tasks). It acts on the account of the task's
+user, so there is no tool owner check. A crash resumes the same run (same `toolCallId`, so nothing is written twice); a
+run with no instruction or no configured model fails at once and is not retried. The old API sweep and the `app.db` rows
+of `cron` tasks still exist until the cutover removes them.
+
+The reported-run sweeps (deploy and local chat) follow the same rule once those runs live in `agents.db`: they move to the
+`agents` context as the `reported-runs` feature (slices S23 and S24), and the `domain` context keeps only its skeleton until a
+deterministic job needs it. ADR 0038 still has to be amended for this move; nothing of it is implemented yet.
 
 ## Cancelling across processes
 
