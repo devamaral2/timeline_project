@@ -315,6 +315,9 @@ importers:
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../../packages/sqlite
+      '@repo/timeline':
+        specifier: workspace:*
+        version: link:../../packages/timeline
       '@repo/voice':
         specifier: workspace:*
         version: link:../../packages/voice
