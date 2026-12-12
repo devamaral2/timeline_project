@@ -11,11 +11,14 @@
   },
   "dependencies": {
     "@repo/agents": "workspace:*",
+    "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
     "@repo/routing": "workspace:*",
     "@repo/runtime": "workspace:*",
     "@repo/sqlite": "workspace:*",
-    "@repo/voice": "workspace:*"
+    "@repo/timeline": "workspace:*",
+    "@repo/voice": "workspace:*",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
