@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { type SectionMenuModel, usePublishSectionMenu } from "@/lib/navigation/section-menu";
+import { setReadOnly } from "@/lib/session/read-only-store";
 import { MobileNavigation } from "./mobile-navigation";
 
 const nav = vi.hoisted(() => ({ pathname: "/user-1", push: vi.fn() }));
@@ -51,7 +52,7 @@ const menuOpen = (section: string) => menu(section).hasAttribute("data-open");
 const chip = (section: string, name: RegExp | string) => within(menu(section)).getByRole("button", { name, hidden: true });
 
 /** Uma tela de mentira que publica o menu dela, como as telas de verdade fazem. */
-function Screen({ section, model }: { section: "tasks" | "agenda" | "notes"; model: SectionMenuModel }) {
+function Screen({ section, model }: { section: "tasks" | "agenda" | "notes" | "runs"; model: SectionMenuModel }) {
   usePublishSectionMenu(section, model);
   return null;
 }
@@ -364,4 +365,45 @@ test("sem tela de toque, focar a busca não muda a gaveta", () => {
 
   expect(menu("tarefas")).not.toHaveAttribute("data-searching");
   expect(within(menu("tarefas")).queryByRole("button", { name: "Recolher o teclado", hidden: true })).toBeNull();
+});
+
+test("Execuções é a quarta aba: acende nas rotas dela (a lista e o detalhe) e a Agenda apaga", () => {
+  nav.pathname = "/user-1/execucoes/run-7";
+  render(<MobileNavigation userId="user-1" />);
+
+  expect(tab("Execuções")).toHaveAttribute("href", "/user-1/execucoes");
+  expect(tab("Execuções")).toHaveAttribute("aria-current", "page");
+  expect(tab("Agenda")).not.toHaveAttribute("aria-current");
+  expect(bar().style.getPropertyValue("--nav-index")).toBe("3");
+  expect(bar().style.getPropertyValue("--nav-count")).toBe("4");
+});
+
+test("Execuções abre o menu com Status e Projeto da tela, sem a fileira Quem das tarefas e artefatos", () => {
+  nav.pathname = "/user-1/execucoes";
+  window.localStorage.setItem("braid-view-mode", "agent");
+  render(<>
+    <Screen section="runs" model={{ count: 2, facets: [{ id: "project", label: "Projeto", options: [
+      { id: "p1", label: "Casa", selected: false, empty: false, onToggle: () => {} },
+    ] }], filtered: false }} />
+    <MobileNavigation userId="user-1" />
+  </>);
+
+  fireEvent.click(tab("Execuções"));
+
+  expect(menuOpen("execuções")).toBe(true);
+  expect(chip("execuções", "Casa")).toBeInTheDocument();
+  expect(within(menu("execuções")).queryByRole("button", { name: "Você", hidden: true })).toBeNull();
+  // O modo guardado das tarefas não acende o ponto da aba de execuções.
+  expect(tab("Execuções").querySelector("[data-on]")).toBeNull();
+});
+
+test("o visitante do link da agenda continua com três abas", () => {
+  setReadOnly(true);
+  try {
+    render(<MobileNavigation userId="user-1" />);
+    expect(within(bar()).queryByRole("link", { name: "Execuções", hidden: true })).toBeNull();
+    expect(bar().style.getPropertyValue("--nav-count")).toBe("3");
+  } finally {
+    setReadOnly(false);
+  }
 });

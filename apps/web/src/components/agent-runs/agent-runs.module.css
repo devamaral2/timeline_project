@@ -1,0 +1,62 @@
+/*
+ * Execuções de agente: a lista com o formulário de início e o detalhe com a conversa. Os tokens (--ink, --muted,
+ * --line, --card, --soft) vêm do shell e trocam sozinhos entre Névoa e Noite; a coluna, o topo e os estados vazios
+ * são os de Tarefas e Artefatos (`ui/page.module.css`).
+ */
+.headRow { composes: headRow from "../task-list/tasks.module.css"; }
+.body { composes: body from "../task-list/tasks.module.css"; }
+.message { composes: message from "../ui/page.module.css"; }
+.retry { composes: retry from "../ui/page.module.css"; }
+.empty { composes: empty from "../ui/page.module.css"; }
+.emptyTitle { composes: emptyTitle from "../ui/page.module.css"; }
+.emptyText { composes: emptyText from "../ui/page.module.css"; }
+
+/* O formulário de início: dois campos e a ação principal, numa coluna. */
+.starter { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; line-height: 16px; }
+.field textarea, .field select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--input); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 22px; }
+.field textarea { min-height: 88px; resize: vertical; }
+.field textarea:focus-visible, .field select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.start { composes: primaryButton from "../ui/controls.module.css"; align-self: flex-start; }
+.notice { margin: 0; color: var(--ink); font-size: 14px; line-height: 20px; }
+.notice a { margin-left: 8px; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.notice[data-tone="error"] { color: var(--destructive); }
+
+/* A lista: título (o pedido), e embaixo o status, o projeto e o quando. */
+.runs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.run { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 0; }
+.run + .run::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--hairline); }
+.runTitle { display: -webkit-box; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.runTitle:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* O alvo do título cobre a linha toda. */
+.runTitle::after { content: ""; position: absolute; inset: 0; }
+.runMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; color: var(--faint); font-size: 12px; line-height: 16px; }
+.when { font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+/* O status: um ponto na cor do estado e o nome. */
+.status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 500; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.status[data-status="running"] { color: var(--ink); }
+.status[data-status="running"]::before { background: var(--brand-accent); animation: pulse 1.4s ease-in-out infinite; }
+.status[data-status="succeeded"]::before { background: var(--meal, var(--brand-accent)); }
+.status[data-status="failed"] { color: var(--destructive); }
+.status[data-status="failed"]::before { background: var(--destructive); }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .status[data-status="running"]::before { animation: none; } }
+
+/* O detalhe: a conversa, as ferramentas e os avisos. */
+.live { margin: 0; color: var(--faint); font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; }
+.conversation { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.turn { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.turnRole { color: var(--faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.turnText { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.turn[data-role="user"] .turnText { color: var(--muted); }
+.turn[data-draft] .turnText::after { content: "▍"; margin-left: 2px; color: var(--brand-accent); animation: pulse 1s steps(2) infinite; }
+.tool { display: flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; line-height: 16px; }
+.tool[data-state="failed"] { color: var(--destructive); }
+.toolState { color: var(--faint); }
+.aside { margin: 0; color: var(--faint); font-size: 12px; line-height: 16px; font-style: italic; }
+.failure { margin: 0; padding: 10px 12px; border: 1px solid var(--destructive); border-radius: 10px; color: var(--destructive); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cancel { composes: outlineButton from "../ui/controls.module.css"; }
+.cancel:disabled { opacity: .6; cursor: not-allowed; }

@@ -36,3 +36,15 @@ export function ArtifactsNavIcon() {
     </svg>
   );
 }
+
+/** Execuções: o robô de uma cabeça só, com a antena e os dois olhos. */
+export function RunsNavIcon() {
+  return (
+    <svg {...stroke} aria-hidden="true">
+      <path d="M12 3v3" />
+      <rect x="4" y="6" width="16" height="13" rx="3.5" />
+      <path d="M9 12v1.5M15 12v1.5" />
+      <path d="M9.5 16.5h5" />
+    </svg>
+  );
+}
