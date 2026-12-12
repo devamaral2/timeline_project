@@ -4,7 +4,6 @@ import type {
   TaskCardDto,
   TaskDto,
   TaskPriority,
-  TaskSituation,
   TaskStatus,
   TagSuggestionDto,
   UpdateTaskInput,

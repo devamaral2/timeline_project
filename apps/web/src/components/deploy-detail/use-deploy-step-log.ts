@@ -68,7 +68,7 @@ export function useDeployStepLog(runId: string, step: DeployStep, readLog: ReadD
       cancelled = true;
       clearInterval(timer);
     };
-  }, [runId, key]);
+  }, [key]);
 
   return view.key === key ? view.value : START;
 }
