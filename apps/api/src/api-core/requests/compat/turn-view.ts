@@ -1,0 +1,188 @@
+import type {
+  AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto, TurnResponderDto,
+} from "@repo/contracts";
+import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
+import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
+import { isOpenRequestStatus, requestStatusOf } from "./status-map";
+import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
+import { buildTrace, type TraceTool } from "./trace-builder";
+import { foldUpdates, type FoldedTouch, type FoldedUpdates } from "./update-fold";
+
+/**
+ * Tudo o que um turno (uma execucao) mostra: a base de `RequestTurnDto` e do espelho dele em `RequestDto`. `trace` so vem
+ * quando pedido (a lista de pedidos nao o leva).
+ */
+export interface TurnView {
+  run: CompatRun;
+  shape: RequestShape;
+  /** O `clientMessageId` do turno; sem ele, o id da execucao. */
+  id: string;
+  route: RequestRoute;
+  status: RequestStatus;
+  text?: string;
+  createdAt: Date;
+  finishedAt?: Date;
+  steps: RequestStepDto[];
+  entities: RequestEntityDto[];
+  message?: string;
+  errorCode?: RequestErrorCode;
+  progress?: string;
+  trace?: AgentTraceDto;
+  answeredBy?: TurnResponderDto;
+  model?: ModelSelection;
+  /** O titulo que a execucao publicou (`title`), para quem nao tem conversa. */
+  title?: string;
+}
+
+interface LocalTraceItem {
+  tool: string;
+  summary?: string;
+}
+
+interface LocalUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
+}
+
+const localTrace = (run: CompatRun): LocalTraceItem[] => {
+  const trace = (run.payload as { trace?: unknown } | null)?.trace;
+  return Array.isArray(trace) ? (trace as LocalTraceItem[]) : [];
+};
+
+/** As ferramentas do turno: as do log e, no turno local, as que o desktop relatou (ja feitas, sem horario proprio). */
+function toolsOf(run: CompatRun, folded: FoldedUpdates): TraceTool[] {
+  if (run.kind === "local-chat-turn") {
+    return localTrace(run).map((item, index) => ({
+      seq: index + 1, id: `${run.id}-tool-${index + 1}`, name: item.tool, status: "done" as const, startedAt: run.createdAt,
+      ...(item.summary ? { summary: item.summary } : {}),
+    }));
+  }
+  return folded.tools;
+}
+
+const STEP_OF_TOOL: Record<TraceTool["status"], RequestStatus> = { running: "running", done: "completed", failed: "failed" };
+
+function stepsOf(folded: FoldedUpdates, tools: readonly TraceTool[]): RequestStepDto[] {
+  if (folded.steps.length > 0) {
+    return folded.steps.map((step) => ({
+      id: step.id, agent: step.agent, label: step.label, status: step.status,
+      ...(step.errorCode ? { errorCode: step.errorCode } : {}),
+      ...(step.result ? { result: step.result } : {}),
+    }));
+  }
+  // Sem passos gravados (o modo modelo e a conversa local), o que o agente fez sao as ferramentas que usou.
+  return tools.map((tool) => ({ id: tool.id, agent: tool.name, label: toolLabel(tool.name), status: STEP_OF_TOOL[tool.status] }));
+}
+
+async function entitiesOf(run: CompatRun, folded: FoldedUpdates, app: RequestAppData): Promise<RequestEntityDto[]> {
+  const created = await app.createdByRun(run.userId, run.id);
+  const items: FoldedTouch[] = [...folded.touched];
+  const known = new Set(items.map((item) => entityKey(item)));
+  const add = (kind: "task" | "artifact", ids: readonly string[]) => {
+    for (const id of ids) {
+      if (known.has(entityKey({ kind, id }))) continue;
+      known.add(entityKey({ kind, id }));
+      items.push({ kind, id, operation: "create", linkedTo: [] });
+    }
+  };
+  add("task", created.tasks);
+  add("artifact", created.artifacts);
+  if (items.length === 0) return [];
+  const described = await app.describe(run.userId, items.map((item): EntityRef => ({ kind: item.kind, id: item.id })));
+  return items.map((item) => {
+    const now = described.get(entityKey(item));
+    // O que foi apagado so tem o nome que o turno guardou; o resto mostra o de hoje.
+    const name = (item.operation === "delete" ? item.name ?? now?.name : now?.name ?? item.name) ?? ENTITY_LABELS[item.kind];
+    const artifactType = now?.artifactType ?? item.artifactType;
+    return {
+      kind: item.kind, id: item.id, name,
+      ...(item.kind === "artifact" && artifactType ? { artifactType } : {}),
+      operation: item.operation,
+      linkedTo: item.linkedTo.map((link) => ({ kind: link.kind, id: link.id })),
+    };
+  });
+}
+
+function messageOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus, steps: readonly RequestStepDto[]): string | undefined {
+  // Aberto e andando, a resposta ainda e rascunho: so a que espera a pessoa (`waiting`) e os fins mostram mensagem.
+  if (status === "queued" || status === "running") return undefined;
+  const local = (run.payload as { answer?: unknown } | null)?.answer;
+  const answer = folded.answer ?? (typeof local === "string" && local.length > 0 ? local : undefined);
+  if (answer) return answer;
+  if (status !== "failed") return undefined;
+  const failed = steps.filter((step) => step.status === "failed");
+  return failed.length > 0 ? failed.map((step) => stepFailureText(step.label)).join("\n") : REQUEST_FAILED_TEXT;
+}
+
+function progressOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus, steps: readonly RequestStepDto[]): string | undefined {
+  if (status !== "queued" && status !== "running") return undefined;
+  if (run.cancelRequested) return CANCELLING_PROGRESS;
+  return folded.progress ?? steps.filter((step) => step.status === "running").at(-1)?.label;
+}
+
+function responderOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus, route: RequestRoute): TurnResponderDto | undefined {
+  // A conversa local e do Claude Code da maquina da pessoa: Anthropic, com o modelo que o desktop relatou.
+  if (route === "local") {
+    const model = (run.payload as { model?: unknown } | null)?.model;
+    return { provider: "anthropic", ...(typeof model === "string" && model ? { model } : {}) };
+  }
+  if (folded.answeredBy) return { provider: folded.answeredBy.provider, model: folded.answeredBy.model };
+  if (folded.usage.last) return { provider: folded.usage.last.provider, model: folded.usage.last.model };
+  const chosen = modelOf(run);
+  if (route === "model" && chosen && status !== "queued") return { provider: chosen.provider, model: chosen.model };
+  return undefined;
+}
+
+function usageOf(run: CompatRun, folded: FoldedUpdates): { inputTokens: number; outputTokens: number; costUsd: number } {
+  if (run.kind !== "local-chat-turn") return folded.usage;
+  const usage = ((run.payload as { usage?: LocalUsage } | null)?.usage ?? {}) as LocalUsage;
+  return { inputTokens: usage.inputTokens ?? 0, outputTokens: usage.outputTokens ?? 0, costUsd: usage.costUsd ?? 0 };
+}
+
+export interface TurnInput {
+  run: CompatRun;
+  updates: readonly CompatUpdate[];
+  agent?: CompatAgent;
+  withTrace: boolean;
+}
+
+/** Monta o turno de uma execucao que e um pedido (`shapeOf` definido); `undefined` para a que nao e. */
+export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<TurnView | undefined> {
+  const { run } = input;
+  const shape = shapeOf(run);
+  if (!shape) return undefined;
+  const folded = foldUpdates(input.updates);
+  const status = requestStatusOf(run.status, run.phase);
+  const text = textOf(run, input.agent);
+  const tools = toolsOf(run, folded);
+  const steps = stepsOf(folded, tools);
+  const entities = await entitiesOf(run, folded, app);
+  const message = messageOf(run, folded, status, steps);
+  const progress = progressOf(run, folded, status, steps);
+  const errorCode = errorCodeOf(status, run.error);
+  const answeredBy = responderOf(run, folded, status, shape.route);
+  const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
+  const model = modelOf(run);
+  const context = (run.payload as { context?: { screen?: string; entityId?: string } } | null)?.context;
+  const trace = input.withTrace
+    ? buildTrace({
+      runId: run.id, route: shape.route, status, text, ...(context ? { context } : {}), createdAt: run.createdAt, finishedAt: finished,
+      folded, tools, entities, message, answeredBy, usage: usageOf(run, folded),
+    })
+    : undefined;
+  return {
+    run, shape, id: run.turnId ?? run.id, route: shape.route, status,
+    ...(text ? { text } : {}),
+    createdAt: run.createdAt,
+    ...(finished ? { finishedAt: finished } : {}),
+    steps, entities,
+    ...(message ? { message } : {}),
+    ...(errorCode ? { errorCode } : {}),
+    ...(progress ? { progress } : {}),
+    ...(trace ? { trace } : {}),
+    ...(answeredBy ? { answeredBy } : {}),
+    ...(model ? { model } : {}),
+    ...(folded.title ? { title: folded.title } : {}),
+  };
+}
