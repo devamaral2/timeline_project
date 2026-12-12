@@ -106,7 +106,6 @@ fun AgentTaskPage(
     onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit = { _, _ -> },
     onOpenProject: (String) -> Unit,
     viewModel: AgentTaskViewModel = hiltViewModel(),
 ) {
@@ -127,7 +126,6 @@ fun AgentTaskPage(
         onRefresh = viewModel::pull,
         onOpenTask = onOpenTask,
         onOpenArtifact = onOpenArtifact,
-        onOpenChat = onOpenChat,
         onOpenProject = onOpenProject,
         onDraftChange = viewModel::onDraftChange,
         onSend = viewModel::send,
@@ -146,7 +144,6 @@ fun AgentTaskScreen(
     onRefresh: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onOpenProject: (String) -> Unit,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
@@ -191,7 +188,7 @@ fun AgentTaskScreen(
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
                     is AgentTaskUiState.Content ->
-                        Body(state, onOpenTask, onOpenArtifact, onOpenChat, onOpenProject, onSituationPick, onCancel)
+                        Body(state, onOpenTask, onOpenArtifact, onOpenProject, onSituationPick, onCancel)
                 }
             }
         }
@@ -207,7 +204,6 @@ private fun Body(
     content: AgentTaskUiState.Content,
     onOpenTask: (String) -> Unit,
     onOpenArtifact: (String) -> Unit,
-    onOpenChat: (conversationId: String, hermes: Boolean) -> Unit,
     onOpenProject: (String) -> Unit,
     onSituationPick: (TaskSituation) -> Unit,
     onCancel: () -> Unit,
@@ -215,21 +211,8 @@ private fun Body(
     val request = content.request
     // O aviso do puxar que falhou fica no topo, onde a pessoa puxou, na mesma linha de alerta do rodapé.
     content.pullNotice?.let { Alert(it) }
-    Header(content.task, request, content.attemptLabel, content.situationError, onSituationPick)
+    Header(content.task.card.kind, content.task.card.name, request, content.attemptLabel, content.situationError, onSituationPick)
     if (content.isScheduledRun && content.canCancel) RunCancel(content.composer, onCancel)
-    if (content.isChat) {
-        // A tarefa `chat` aponta para a conversa, não a desenha: a prévia que abre o chat e as informações.
-        val card = content.task.card
-        ChatConversationSection(request, content.now, local = card.local) { onOpenChat(card.id, card.hermes) }
-        ChatInfoSection(content.task, request, onOpenProject)
-        TaskRecordSection(
-            content.task.createdAt ?: request.createdAt,
-            content.task.updatedAt ?: request.updatedAt,
-            content.now,
-            changing = isOpenAgentStatus(request.status),
-        )
-        return
-    }
     InfoSection(content.task, content.now, onOpenProject)
     content.parent?.let {
         LinkedSection("Tarefa principal", "Carregando tarefa principal…", "A tarefa principal não carregou.", it, content.now, onOpenTask)
@@ -250,8 +233,9 @@ private fun Body(
  * O topo: o código do tipo, o título e o status do agente, solto na ponta direita da linha e só com o nome dele ("Concluído"). O pedido que terminou ganha o controle de situação na ponta esquerda, o mesmo botão do status de pessoa: o toque abre a folha das três.
  */
 @Composable
-private fun Header(
-    task: TaskDetail,
+internal fun Header(
+    kind: TaskKind,
+    name: String,
     request: AgentRequest,
     attemptLabel: String?,
     situationError: String?,
@@ -260,9 +244,9 @@ private fun Header(
     var situationOpen by remember { mutableStateOf(false) }
     val situation = request.situation
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TaskKindMark(task.card.kind, brand = true)
+        TaskKindMark(kind, brand = true)
         Text(
-            text = task.card.name,
+            text = name,
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 24.sp,
             lineHeight = 30.sp,
@@ -293,7 +277,7 @@ private fun Header(
             }
             Spacer(Modifier.weight(1f))
             Text(
-                if (task.card.kind == TaskKind.CronRun) {
+                if (kind == TaskKind.CronRun) {
                     scheduledRunStatusName(request.status)
                 } else {
                     agentStatusLabel(request.status) ?: "Agente"
@@ -307,7 +291,7 @@ private fun Header(
         }
         if (situationOpen && situation != null) {
             TaskSituationSheet(
-                taskName = task.card.name,
+                taskName = name,
                 current = situation,
                 onPick = {
                     situationOpen = false

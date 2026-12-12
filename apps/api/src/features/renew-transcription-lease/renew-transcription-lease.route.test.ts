@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { TranscriptionLeaseLostError } from "../../api-core/transcription/transcription-requests";
+import { TranscriptionLeaseLostError } from "../../api-core/transcription/transcription-runs";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { renewTranscriptionLeaseRoute } from "./renew-transcription-lease.route";

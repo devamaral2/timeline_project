@@ -277,6 +277,19 @@ export class Artifact {
     return this.rebuild({ ...changes, data, typeChanged });
   }
 
+  /** A execucao que criou o artefato (proveniencia): o mesmo artefato, com `createdByRunId`. So vale para o que ainda nao foi gravado. */
+  createdBy(runId: string): Artifact {
+    return new Artifact(
+      {
+        id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
+        data: this.data, tags: this.tags, derived: this.derived, model: this.model,
+        projectId: this.projectId, createdByRunId: runId, idempotencyKey: this.idempotencyKey,
+        revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
+      },
+      this.registry,
+    );
+  }
+
   /**
    * O mesmo artefato assinado pela IA que escreveu o conteudo dele. Nao conta como outra edicao: vai na mesma
    * gravacao do conteudo.

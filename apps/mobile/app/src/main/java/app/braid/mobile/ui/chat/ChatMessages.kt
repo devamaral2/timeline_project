@@ -69,6 +69,8 @@ import app.braid.mobile.ui.documents.DocumentIcons
 class ChatEntityLinks(
     val openTask: ((String) -> Unit)? = null,
     val openDocument: ((String) -> Unit)? = null,
+    /** O resumo da conversa da tela (o botão "Ver conversa" do topo): o id é o da conversa, que não é de nenhuma tarefa. */
+    val openConversation: ((String) -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null

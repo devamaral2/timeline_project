@@ -159,6 +159,58 @@ class ChatOpenConversationTest {
         }
 
     @Test
+    fun `a conversation that has no task opens from the request alone, and the next message continues it by its id`() =
+        runTest {
+            val conversationId = "conv-9f3a"
+            backend.route("GET", "$requestsPath/$conversationId", fixture("request-conversation"))
+            backend.route("POST", requestsPath, fixture("chat-open-accepted", 202))
+            val chat = newViewModel()
+
+            chat.openConversation(conversationId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(4, open.messages.size)
+            assertEquals(conversationId, open.taskId)
+            assertEquals(conversationId, open.conversation?.id)
+            assertTrue(chat.send("e a segunda?"))
+            chat.until { it.pending?.requestId != null }
+            val body = bodyOf(backend.requestsTo("POST", requestsPath).single())
+            assertEquals(conversationId, body.getValue("sessionId").jsonPrimitive.content)
+            // Depois do corte nenhuma tarefa responde por esse id: o chat não precisa de uma para abrir nem para continuar.
+            assertTrue(backend.requests.none { it.requestUrl?.encodedPath?.startsWith("/api/tasks") == true })
+        }
+
+    @Test
+    fun `a strip row of a conversation that has no task opens it by the route of its first turn`() =
+        runTest {
+            val conversationId = "conv-9f3a"
+            backend.route("GET", "$requestsPath/$conversationId", fixture("request-conversation"))
+            val chat = newViewModel()
+
+            chat.openOther(conversationId)
+            val open = chat.until { it.conversation != null }
+
+            assertNull(open.agentMode)
+            assertEquals(conversationId, open.conversation?.id)
+            assertEquals(4, open.messages.size)
+        }
+
+    @Test
+    fun `a local conversation that has no task opens to be read, never written`() =
+        runTest {
+            val conversationId = "conv-9f3a"
+            backend.route("GET", "$requestsPath/$conversationId", fixture("request-conversation-local"))
+            val chat = newViewModel()
+
+            chat.openConversation(conversationId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals(true, open.conversation?.local)
+            assertNull(open.agentMode)
+            assertEquals(conversationId, open.taskId)
+        }
+
+    @Test
     fun `a conversation with Hermes opens in his mode and the next message goes to Hermes, in the same conversation`() =
         runTest {
             serve("chat-open-hermes")

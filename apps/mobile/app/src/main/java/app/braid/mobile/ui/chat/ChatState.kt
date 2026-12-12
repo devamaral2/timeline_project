@@ -147,7 +147,10 @@ data class ChatUiState(
     val todayKey: String = "",
     /** As outras conversas com turno rodando, que o chat acompanha por trás; vazia, a faixa "Em andamento" some. */
     val others: List<ChatOther> = emptyList(),
-    /** A tarefa da conversa da tela, para o botão "Ver tarefa" do topo; nula até a API aceitar a primeira mensagem (e depois do "+"). */
+    /**
+     * O id da conversa da tela (o `requestId` que a API aceitou: o da conversa, não o de uma tarefa), para o botão "Ver conversa" do
+     * topo; nulo até a API aceitar a primeira mensagem (e depois do "+").
+     */
     val taskId: String? = null,
     /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
     val conversation: OpenedConversation? = null,

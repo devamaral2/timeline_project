@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
@@ -19,6 +20,7 @@ const OWNER = "baseline-owner";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let agentFilesDir: string;
+let agentsDir: string;
 
 const sessionHeaders = (userId: string): Record<string, string> => ({
   "x-auth-gateway-key": GATEWAY_KEY,
@@ -69,6 +71,9 @@ const newUser = () => `baseline-user-${randomUUID()}`;
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
   agentFilesDir = await mkdtemp(join(tmpdir(), "api-baseline-"));
+  // O pedido de transcricao e o conteudo guardado sao execucoes do agents.db: sem ele as rotas respondem 503.
+  agentsDir = await mkdtemp(join(tmpdir(), "api-baseline-agents-"));
+  openAgentsDatabase(join(agentsDir, "agents.sqlite")).close();
   await mkdir(join(agentFilesDir, "hermes/skills/foo"), { recursive: true });
   await writeFile(join(agentFilesDir, "hermes/skills/foo/SKILL.md"), "---\ndescription: foo\n---\n\n# foo\n");
   await mkdir(join(agentFilesDir, ".backups/hermes/skills/foo/SKILL.md"), { recursive: true });
@@ -88,11 +93,12 @@ beforeAll(async () => {
     OPENROUTER_API_KEY: "",
     ANTHROPIC_API_KEY: "",
     OPENAI_API_KEY: "",
-  });
+  }, { agentsDatabasePath: join(agentsDir, "agents.sqlite") });
 }, 120_000);
 
 afterAll(async () => {
   await app?.close();
+  if (agentsDir) await rm(agentsDir, { recursive: true, force: true });
   await ctx?.stop();
 });
 

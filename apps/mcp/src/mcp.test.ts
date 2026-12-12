@@ -72,6 +72,7 @@ describe("MCP over HTTP", () => {
     const { tools } = await client.listTools();
 
     expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("not one of them");
+    expect(tools.find((tool) => tool.name === "list_tracked_tasks")?.description).toContain("'save-content' and 'transcription'");
     const kind = tools.find((tool) => tool.name === "list_agenda_tasks")?.inputSchema.properties?.kind as { enum: string[] } | undefined;
     expect(kind?.enum).toContain("request");
     for (const offAgenda of ["deploy", "cron", "cron_run"]) expect(kind?.enum).not.toContain(offAgenda);

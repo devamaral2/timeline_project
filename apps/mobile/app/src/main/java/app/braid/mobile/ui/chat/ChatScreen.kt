@@ -317,8 +317,8 @@ fun ChatScreen(
 }
 
 /**
- * O topo do chat: a tarefa da conversa (o ícone da aba Tarefas) na ponta esquerda, o nome de quem responde no centro e o
- * "+" da conversa nova na ponta direita. A tarefa fica apagada até a API aceitar a primeira mensagem, que é quando a tarefa existe.
+ * O topo do chat: o resumo da conversa ("Ver conversa", o ícone da aba Tarefas) na ponta esquerda, o nome de quem responde no
+ * centro e o "+" da conversa nova na ponta direita. O botão fica apagado até a API aceitar a primeira mensagem, que é quando a conversa existe.
  */
 @Composable
 private fun ChatHeader(
@@ -328,8 +328,8 @@ private fun ChatHeader(
     onClose: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val taskId = state.taskId
-    val openTask = links.openTask
+    val conversationId = state.taskId
+    val openConversation = links.openConversation
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().heightIn(min = 54.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -345,10 +345,15 @@ private fun ChatHeader(
                 textAlign = TextAlign.Center,
             )
             Box(Modifier.align(Alignment.CenterStart)) {
-                ChatHeaderButton(BraidIcons.tasksNav, "Ver tarefa", enabled = taskId != null && openTask != null, strokeWidth = 1.75f) {
-                    if (taskId != null && openTask != null) {
+                ChatHeaderButton(
+                    BraidIcons.tasksNav,
+                    "Ver conversa",
+                    enabled = conversationId != null && openConversation != null,
+                    strokeWidth = 1.75f,
+                ) {
+                    if (conversationId != null && openConversation != null) {
                         onClose()
-                        openTask(taskId)
+                        openConversation(conversationId)
                     }
                 }
             }

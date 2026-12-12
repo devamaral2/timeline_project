@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { InMemoryTaskRelations } from "../../api-core/tasks/testing/in-memory-task-relations";
+import { RecordingSavedContentRuns } from "../../api-core/saved-content/testing/recording-saved-content-runs";
 import { InMemoryTaskCardQuery } from "../../api-core/tasks/testing/in-memory-task-card.query";
 import { createTasksKit, type TasksKitOptions } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { Artifact, Task, TaskValidationError } from "@repo/domain";
@@ -32,17 +32,14 @@ function setup(options: TasksKitOptions = {}, materialized: Date[] = []) {
     { materialize: async (_userId, until) => void materialized.push(until as Date) },
     () => now,
   );
-  const relations = new InMemoryTaskRelations();
-  const useCase = new SaveDailyReadingUseCase(gate, relations);
-  return { ...kit, useCase, materialized, relations };
+  const runs = new RecordingSavedContentRuns();
+  const useCase = new SaveDailyReadingUseCase(gate, runs);
+  return { ...kit, useCase, materialized, runs };
 }
 
 function task(id: string, startedAt: string, overrides: Partial<Parameters<typeof Task.create>[0]> = {}): Task {
   return Task.create({ id, userId: actor.userId, name: "Leitura diária", startedAt: new Date(startedAt), ...overrides });
 }
-
-/** As tarefas que não são o registro `save_content` de uma gravação. */
-const withoutSaves = (tasks: Task[]) => tasks.filter((candidate) => candidate.kind !== "save_content");
 
 const bodyOf = (artifact: Artifact | null) => (artifact?.data as { body?: string } | undefined)?.body;
 
@@ -80,7 +77,7 @@ test("com a leitura do dia, a página entra nela e nenhuma leitura nasce", async
   const result = await useCase.execute(page, actor);
 
   expect(result).toEqual({ taskId: "hoje", artifactId: result.artifactId, taskCreated: false, artifactCreated: true });
-  expect(withoutSaves(database.tasks)).toHaveLength(1);
+  expect(database.tasks).toHaveLength(1);
   expect(await taskRepository.findById("hoje")).toMatchObject({
     artifactLinks: [other, { artifactId: result.artifactId, relation: "creates", fromRecurrence: false }],
     revision: 2,
@@ -138,7 +135,7 @@ test("a leitura de outro dia, de outra pessoa, de agente ou com outro nome não 
   const result = await useCase.execute(page, actor);
 
   expect(result.taskCreated).toBe(true);
-  expect(withoutSaves(database.tasks)).toHaveLength(6);
+  expect(database.tasks).toHaveLength(6);
 });
 
 test("com duas leituras no dia, a página vai para a que começa mais cedo", async () => {
@@ -157,7 +154,7 @@ test("a mesma página guardada de novo no dia atualiza o artefato dela, mesmo co
   );
 
   expect(second).toEqual({ taskId: first.taskId, artifactId: first.artifactId, taskCreated: false, artifactCreated: false });
-  expect(withoutSaves(database.tasks)).toHaveLength(1);
+  expect(database.tasks).toHaveLength(1);
   expect(database.artifacts).toHaveLength(1);
   const artifact = await artifactRepository.findById(first.artifactId);
   expect(artifact).toMatchObject({ name: "Juros caem de novo", revision: 2 });
@@ -186,58 +183,69 @@ test("duas páginas guardadas ao mesmo tempo caem na mesma tarefa", async () => 
     useCase.execute({ ...page, url: "https://outro.example/a" }, actor),
   ]);
 
-  expect(withoutSaves(database.tasks)).toHaveLength(1);
+  expect(database.tasks).toHaveLength(1);
   expect(second.taskId).toBe(first.taskId);
   expect([first.taskCreated, second.taskCreated]).toEqual([true, false]);
 });
 
-test("guardar uma página registra a tarefa de agente save_content, já concluída, que cria o artefato e gera a leitura nova", async () => {
-  const { useCase, taskRepository, relations, batchWriter, database } = setup();
+test("guardar uma página registra a execução save-content antes de gravar, e a fecha com o que gravou", async () => {
+  const { useCase, runs, batchWriter, database, taskRepository, artifactRepository } = setup();
+  const commitsAtBegin: number[] = [];
+  runs.onBegin = () => commitsAtBegin.push(batchWriter.commits.length);
 
   const result = await useCase.execute(page, actor);
 
-  // A leitura, o artefato e o registro do que a extensão fez: uma gravação só.
+  // A execução vem antes do que ela grava (D11) e a gravação é uma só: a leitura e o artefato.
+  expect(commitsAtBegin).toEqual([0]);
   expect(batchWriter.commits).toHaveLength(1);
-  expect(database.tasks).toHaveLength(2);
-  const saved = database.tasks.find((candidate) => candidate.kind === "save_content");
-  expect(saved).toMatchObject({
-    userId: actor.userId,
-    actor: "agent",
-    kind: "save_content",
-    status: "completed",
-    startedAt: now,
-    finishedAt: now,
-    data: { url: "https://jornal.example/economia/juros?ref=home" },
-    artifactLinks: [{ artifactId: result.artifactId, relation: "creates", fromRecurrence: false }],
-  });
-  expect(relations.recorded).toEqual([{ fromTaskId: saved?.id, toTaskId: result.taskId, relation: "generates" }]);
-  // A leitura continua sem nenhuma relação de agente nos seus artefatos.
-  expect((await taskRepository.findById(result.taskId))?.actor).toBe("human");
+  expect(runs.begun).toEqual([
+    {
+      userId: actor.userId,
+      runId: "run-1",
+      payload: { source: "daily-reading", title: "Juros caem pela terceira vez", url: "https://jornal.example/economia/juros?ref=home" },
+    },
+  ]);
+  expect(runs.finished).toEqual([{ runId: "run-1", place: { readingTaskId: result.taskId, artifactId: result.artifactId } }]);
+  expect(runs.failed).toEqual([]);
+  // Nenhuma tarefa de agente: só a leitura da pessoa, e o artefato e a leitura nascem com o id da execução.
+  expect(database.tasks).toHaveLength(1);
+  expect(database.tasks[0]?.actor).toBe("human");
+  expect((await taskRepository.findById(result.taskId))?.createdByRunId).toBe("run-1");
+  expect((await artifactRepository.findById(result.artifactId))?.createdByRunId).toBe("run-1");
 });
 
-test("numa leitura que já existe, save_content a altera, e o artefato novo é criado por ele", async () => {
-  const { useCase, database, relations } = setup({ tasks: [task("hoje", "2026-08-17T11:00:00.000Z")] });
+test("numa leitura que já existe, o artefato novo é criado pela execução e a leitura segue de quem a criou", async () => {
+  const { useCase, artifactRepository, taskRepository } = setup({ tasks: [task("hoje", "2026-08-17T11:00:00.000Z")] });
 
   const result = await useCase.execute(page, actor);
 
-  const saved = database.tasks.find((candidate) => candidate.kind === "save_content");
-  expect(saved?.artifactLinks).toEqual([{ artifactId: result.artifactId, relation: "creates", fromRecurrence: false }]);
-  expect(relations.recorded).toEqual([{ fromTaskId: saved?.id, toTaskId: "hoje", relation: "updates" }]);
+  expect((await artifactRepository.findById(result.artifactId))?.createdByRunId).toBe("run-1");
+  expect((await taskRepository.findById("hoje"))?.createdByRunId).toBeUndefined();
 });
 
-test("guardar de novo a mesma página registra outro save_content, que atualiza o artefato e a leitura", async () => {
-  const { useCase, database, relations } = setup();
+test("guardar de novo a mesma página registra outra execução, que atualiza o artefato no lugar", async () => {
+  const { useCase, runs, database, artifactRepository } = setup();
   const first = await useCase.execute(page, actor);
 
   const second = await useCase.execute({ ...page, markdown: "Texto atualizado." }, actor);
 
-  const saves = database.tasks.filter((candidate) => candidate.kind === "save_content");
-  expect(saves).toHaveLength(2);
-  expect(saves[1]?.artifactLinks).toEqual([{ artifactId: second.artifactId, relation: "updates", fromRecurrence: false }]);
+  expect(runs.begun.map((run) => run.runId)).toEqual(["run-1", "run-2"]);
   expect(second.artifactId).toBe(first.artifactId);
-  expect(relations.recorded.at(-1)).toEqual({ fromTaskId: saves[1]?.id, toTaskId: first.taskId, relation: "updates" });
-  // Os save_content ficam fora da leitura: uma leitura só.
   expect(database.tasks.filter((candidate) => candidate.actor === "human")).toHaveLength(1);
+  // O artefato conserva a proveniência de quem o criou.
+  expect((await artifactRepository.findById(first.artifactId))?.createdByRunId).toBe("run-1");
+});
+
+test("a gravação que falha fecha a execução como falha e a deixa sem registro de sucesso", async () => {
+  const { useCase, runs, batchWriter } = setup();
+  batchWriter.commit = async () => {
+    throw new Error("banco fora do ar");
+  };
+
+  await expect(useCase.execute(page, actor)).rejects.toThrow("banco fora do ar");
+
+  expect(runs.finished).toEqual([]);
+  expect(runs.failed).toEqual([{ runId: "run-1", message: "The content could not be saved" }]);
 });
 
 test("uma falha não trava as próximas páginas da pessoa", async () => {
@@ -297,8 +305,8 @@ test("a página de um vídeo do YouTube vira o pedido de transcrição, não uma
     },
   };
   const useCase = new SaveDailyReadingUseCase(
-    { place: () => Promise.reject(new Error("não grava página")), now: () => now },
-    kit.relations,
+    { place: () => Promise.reject(new Error("não grava página")) },
+    kit.runs,
     transcribe,
   );
 
@@ -307,4 +315,5 @@ test("a página de um vídeo do YouTube vira o pedido de transcrição, não uma
   expect(asked).toEqual(["https://www.youtube.com/watch?v=dQw4w9WgXcQ"]);
   expect(result).toEqual({ taskId: "leitura", artifactId: "video-doc", taskCreated: false, artifactCreated: true });
   expect(kit.batchWriter.commits).toEqual([]);
+  expect(kit.runs.begun).toEqual([]);
 });

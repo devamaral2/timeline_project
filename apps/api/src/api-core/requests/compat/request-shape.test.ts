@@ -13,11 +13,13 @@ describe("shapeOf: quais execucoes sao pedido e como aparecem", () => {
     ["food-generation", {}, { kind: "request", route: "food" }],
     ["agent-file-edit", {}, { kind: "request", route: "steps" }],
     ["scheduled-run", {}, { kind: "cron_run", route: "steps" }],
+    ["save-content", {}, { kind: "save_content", route: "steps" }],
+    ["transcription", {}, { kind: "save_content_with_transcription", route: "steps" }],
   ])("%s %j -> %j", (kind, payload, expected) => {
     expect(shapeOf({ kind, payload })).toEqual(expected);
   });
 
-  test.each(["general-agent", "deploy", "save-content", "transcription", "transcription-format", "outro"])(
+  test.each(["general-agent", "deploy", "transcription-format", "outro"])(
     "%s nao e um pedido",
     (kind) => {
       expect(shapeOf({ kind, payload: {} })).toBeUndefined();
@@ -34,6 +36,8 @@ describe("textOf", () => {
     ["food-generation", { name: "Pão" }, "Pão"],
     ["agent-file-edit", { path: "hermes/agents/revisor.md", request: "seja mais curto" }, "seja mais curto"],
     ["chat-turn", {}, undefined],
+    ["transcription", { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
+    ["save-content", { source: "daily-reading", title: "Um artigo" }, "Um artigo"],
   ])("%s %j -> %s", (kind, payload, expected) => {
     expect(textOf({ kind, payload }, undefined)).toBe(expected);
   });

@@ -15,6 +15,7 @@ import {
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createChatTurnHandler } from "../chat-turn";
+import { createTranscriptionRunsPort } from "../../reported-runs/transcription/transcription-runs-port";
 import { writeDestination } from "../destinations/write";
 
 /**
@@ -35,6 +36,15 @@ const PROJECT = "PA00000000000000000000001";
 
 beforeAll(async () => {
   app = await createSqliteTestContext();
+}, 60_000);
+afterAll(async () => {
+  await app?.stop();
+});
+beforeEach(async () => {
+  await app.reset();
+  app.database.handle.exec(`INSERT INTO projects (id, user_id, name, personal, glyph) VALUES ('${PROJECT}', '${USER}', 'diario', 1, 'wave');`);
+  temp = openTempAgentsDatabase();
+  store = new AgentsStore(temp.database, { cancelPollMs: 20 });
   const artifacts = new SqliteArtifactRepository(app.db);
   const taskCards = new SqliteTaskCardQuery(app.db);
   const recurrences = new SqliteRecurrenceRepository(app.db);
@@ -45,18 +55,9 @@ beforeAll(async () => {
     projects: new SqliteProjectQuery(app.db),
     recurrences,
     workouts: new SqliteWorkoutCatalog(app.db),
-    transcriptions: new SqliteTranscriptionRequestPlanner({ db: app.db, taskCards, artifacts, recurrences }),
+    transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(store), taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
-}, 60_000);
-afterAll(async () => {
-  await app?.stop();
-});
-beforeEach(async () => {
-  await app.reset();
-  app.database.handle.exec(`INSERT INTO projects (id, user_id, name, personal, glyph) VALUES ('${PROJECT}', '${USER}', 'diario', 1, 'wave');`);
-  temp = openTempAgentsDatabase();
-  store = new AgentsStore(temp.database, { cancelPollMs: 20 });
   faux = await createFauxModel();
 });
 afterEach(async () => {
@@ -317,7 +318,10 @@ describe("series, projetos, video e treino", () => {
 
     expect(run.status).toBe("succeeded");
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'youtube_transcript'")).rowCount).toBe(1);
-    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(1);
+    // O pedido e a execucao `transcription` do agents.db, ja liberada para o servico local; nenhuma tarefa de agente nem job em app.db.
+    expect(await store.runs.list(USER, { kind: "transcription" })).toMatchObject([{ status: "queued", phase: "awaiting_transcription" }]);
+    expect((await app.query("SELECT 1 FROM tasks WHERE actor = 'agent'")).rowCount).toBe(0);
+    expect((await app.query("SELECT 1 FROM jobs WHERE kind = 'video-transcription'")).rowCount).toBe(0);
     expect((await app.query("SELECT 1 FROM artifacts WHERE type = 'text'")).rowCount).toBe(0);
   });
 

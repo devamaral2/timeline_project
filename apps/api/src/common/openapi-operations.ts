@@ -324,7 +324,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Pede a transcrição de um vídeo do YouTube",
     description:
-      "Recebe o endereço de um vídeo do YouTube (`watch?v=`, `youtu.be/`, `shorts/`, `embed/` ou `live/`) e, numa gravação só, cria a tarefa de agente `save_content_with_transcription` em `awaiting_transcription`, o documento \"Transcrição na fila\" na Leitura diária do dia e o job que o serviço local de transcrição reserva. A Leitura diária nasce a fazer, às 18h do dia, ou volta para a fazer. O mesmo vídeo no mesmo dia, com o pedido ainda esperando ou rodando, devolve o pedido que existe (`created: false`); com o pedido já concluído ou falho, nasce outro que atualiza o mesmo documento. Canal, playlist e busca são recusados.",
+      "Recebe o endereço de um vídeo do YouTube (`watch?v=`, `youtu.be/`, `shorts/`, `embed/` ou `live/`) e, abre a execução `transcription` no agents.db (o pedido; a API de pedidos a mostra como `save_content_with_transcription`), grava o documento \"Transcrição na fila\" na Leitura diária do dia e libera a execução para o serviço local de transcrição reservar. Nenhuma tarefa de agente nasce em app.db. Sem o agents.db configurado, responde 503. A Leitura diária nasce a fazer, às 18h do dia, ou volta para a fazer. O mesmo vídeo no mesmo dia, com o pedido ainda esperando ou rodando, devolve o pedido que existe (`created: false`); com o pedido já concluído, falho ou cancelado, nasce outro que atualiza o mesmo documento. Canal, playlist e busca são recusados.",
     body: "TranscriptionRequestInput",
     success: { status: 200, description: "O pedido está na fila de transcrição.", schema: "TranscriptionRequestResult" },
     errors: { 400: invalid },

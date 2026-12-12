@@ -244,6 +244,9 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         scheduled: workerOptions.scheduled,
       });
       for (const feature of context.features) await feature.start();
+      // Deixa o primeiro tick (comecado sem ser esperado) terminar: o SQLite do node e sincrono, e quem escreve no agents.db
+      // por outra conexao, no mesmo processo, enquanto a transacao dele espera so um microtask, trava ate o busy_timeout.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       let down = false;
       const worker: SeamWorker = {
         store,
