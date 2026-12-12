@@ -18,14 +18,15 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const resolved = await ctx.model.resolve(choice);
   const streamFn = await streamAtEffort(resolved);
   const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
+  const scheduling = ctx.scheduling.capability();
   await recordAnsweredBy(ctx, choice);
   try {
     const answer = await ctx.runAgent({
       model: resolved.model,
       streamFn,
       instructions: MODEL_INSTRUCTIONS,
-      capabilities: [capability],
-      active: [capability.name],
+      capabilities: [capability, scheduling],
+      active: [capability.name, scheduling.name],
       prompt: modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
       maxTurns: MAX_TURNS,
       // A conversa e uma so para o cache de prompt do provedor; uma execucao solta cai no proprio id.

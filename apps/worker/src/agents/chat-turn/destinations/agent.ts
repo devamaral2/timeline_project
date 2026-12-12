@@ -40,6 +40,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   const resolved = await ctx.model.resolve(choice);
 
   const domain = ctx.domain.capability();
+  const scheduling = ctx.scheduling.capability();
   const web = createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses });
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
@@ -49,8 +50,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
     model: resolved.model,
     streamFn: resolved.streamFn,
     instructions: instructionsOf(ctx.run.createdAt, history),
-    capabilities: [domain, web, subAgent],
-    active: [domain.name, web.name, subAgent.name],
+    capabilities: [domain, scheduling, web, subAgent],
+    active: [domain.name, scheduling.name, web.name, subAgent.name],
     prompt: promptOf(ctx.turn.text),
   });
 

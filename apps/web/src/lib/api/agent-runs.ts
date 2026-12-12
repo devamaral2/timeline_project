@@ -19,7 +19,6 @@ export const agentRunsRoutes = {
 export const pendingAgentRunRoutes = {
   getAgentRunDeploy: "GET /api/agent-runs/{runId}/deploy",
   getAgentRunDeployStepLog: "GET /api/agent-runs/{runId}/deploy/steps/{stepId}/log",
-  listScheduledTasks: "GET /api/requests/scheduled",
 } as const;
 
 /** O stream SSE da execucao. Quem o abre e o `EventSource` (use-agent-run), nao o `authedFetch`. */
