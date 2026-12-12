@@ -176,6 +176,70 @@ describe("AgentsStoreRuntimeClient", () => {
     });
   });
 
+  describe("turnos de conversa (chat-turn)", () => {
+    const payload = (text: string) => ({ text, route: "steps" as const });
+
+    test("sem conversa nasce uma conversa de chat com o turno chat-turn, o projeto e os metadados dela, e o turno e o primeiro da fila", async () => {
+      const store = open();
+      const worker = open();
+      const client = new AgentsStoreRuntimeClient(store);
+
+      const turn = await client.createConversationTurn({
+        userId: "u1", turnId: "m1", conversationKey: "m1", projectId: "p1", payload: payload("oi"),
+        conversationMeta: { model: { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" } },
+      });
+
+      expect(turn).toMatchObject({ created: true, run: { kind: "chat-turn", status: "queued", userId: "u1", projectId: "p1" } });
+      expect(turn?.run.conversationId).toBe(turn?.conversationId);
+      expect(await store.runs.get(turn?.run.id ?? "")).toMatchObject({ payload: payload("oi") });
+      expect(await client.getConversation("u1", turn?.conversationId ?? "")).toMatchObject({
+        kind: "chat", projectId: "p1", meta: { model: { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" } },
+      });
+      const [job] = await worker.jobs.claim(["chat-turn"], 10);
+      expect(job).toMatchObject({ runId: turn?.run.id, concurrencyKey: turn?.conversationId });
+    });
+
+    test("repetir a mesma mensagem nova devolve a mesma conversa e o mesmo turno, sem uma segunda conversa", async () => {
+      const store = open();
+      const client = new AgentsStoreRuntimeClient(store);
+
+      const first = await client.createConversationTurn({ userId: "u1", turnId: "m1", conversationKey: "m1", payload: payload("oi") });
+      const again = await client.createConversationTurn({ userId: "u1", turnId: "m1", conversationKey: "m1", payload: payload("oi") });
+
+      expect(again).toMatchObject({ created: false, conversationId: first?.conversationId, run: { id: first?.run.id } });
+      expect(await store.conversations.list("u1")).toHaveLength(1);
+      expect(await store.runs.list("u1", {})).toHaveLength(1);
+    });
+
+    test("com a conversa, entra como o proximo turno dela atras do aberto; um projeto no pedido vale sobre o da conversa", async () => {
+      const store = open();
+      const client = new AgentsStoreRuntimeClient(store);
+      const first = await client.createConversationTurn({ userId: "u1", turnId: "m1", conversationKey: "m1", projectId: "p1", payload: payload("oi") });
+      const conversationId = first?.conversationId ?? "";
+
+      const second = await client.createConversationTurn({ userId: "u1", conversationId, turnId: "m2", projectId: "p2", payload: payload("e agora?") });
+      const keeps = await client.createConversationTurn({ userId: "u1", conversationId, turnId: "m3", payload: payload("outra") });
+
+      expect(second).toMatchObject({ created: true, conversationId, run: { conversationId, projectId: "p2" } });
+      expect(keeps?.run.projectId).toBe("p2");
+      expect((await client.getConversation("u1", conversationId))?.projectId).toBe("p2");
+      expect(await store.conversations.list("u1")).toHaveLength(1);
+      // Um por vez: so o primeiro sai da fila enquanto ele nao termina.
+      const claimed = await open().jobs.claim(["chat-turn"], 10);
+      expect(claimed.map((job) => job.runId)).toEqual([first?.run.id]);
+    });
+
+    test("a conversa que nao existe e a de outro usuario nao existem: nada e criado", async () => {
+      const store = open();
+      const client = new AgentsStoreRuntimeClient(store);
+      const theirs = await client.createConversationTurn({ userId: "u2", turnId: "x1", conversationKey: "x1", payload: payload("oi") });
+
+      expect(await client.createConversationTurn({ userId: "u1", conversationId: "nao-existe", turnId: "m1", payload: payload("oi") })).toBeUndefined();
+      expect(await client.createConversationTurn({ userId: "u1", conversationId: theirs?.conversationId ?? "", turnId: "m1", payload: payload("oi") })).toBeUndefined();
+      expect(await store.runs.list("u1", {})).toEqual([]);
+    });
+  });
+
   describe("metadados", () => {
     test("grava a situacao numa execucao que acabou, so do dono, e a mescla aos outros metadados", async () => {
       const store = open();

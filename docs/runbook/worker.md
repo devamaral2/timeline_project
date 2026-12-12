@@ -5,14 +5,19 @@ The API container runs two Node processes, `apps/api` and `apps/worker`, under a
 
 - `agents`: AI flows over `packages/agents` and `agents.db`. The job loop (`agent-jobs`) runs the handler of each job kind,
   and each AI flow registers its handler there. The scheduled tasks (ADR 0036) live here too, in
-  `src/agents/scheduled-tasks/`: the `scheduled-tasks` sweep and the `scheduled-run` handler (see below). The local chat
-  sweep (ADR 0032, S24) lives in `src/agents/reported-runs/local-chat/`: an open `local-chat-turn` run with no report for
-  5 minutes (`updated_at`) is closed `failed` with phase `interrupted`, at the instant of its last report.
-- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today: the deploy lifecycle sweep
-  (ADR 0031).
+  `src/agents/scheduled-tasks/`: the `scheduled-tasks` sweep and the `scheduled-run` handler (see below). It also runs
+  `reported-runs`: the lifecycle sweep of the runs that an outside reporter keeps (no job drives them). Today that is the
+  deploy run of the local pipeline (ADR 0031): a `running` run with no report for 10 minutes becomes `failed` with phase
+  `interrupted`, and the log text of runs finished 30 days ago is removed. The local chat sweep (ADR 0032, S24) is the
+  sibling feature in `src/agents/reported-runs/local-chat/`: an open `local-chat-turn` run with no report for 5 minutes
+  (`updated_at`) is closed `failed` with phase `interrupted`, at the instant of its last report.
+- `domain`: deterministic product jobs over `packages/domain` and `app.db`. Today none: the deploy lifecycle sweep
+  (ADR 0031) lived here while the deploy was a task of `app.db`, and moved to `agents/reported-runs` when it became a
+  run of `agents.db` (#354, D9; note on ADR 0038, whose "domain" example was the deploy sweep). The context stays as a
+  skeleton.
 
 The two apps never import each other. What both need lives in packages: `@repo/runtime` (logger, root `.env`
-loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy store) and `@repo/agents`.
+loading, the sweeper clock), `@repo/domain` (`appDatabasePath`, the deploy snapshot rules) and `@repo/agents`.
 
 ## Startup, in this order
 
@@ -42,7 +47,7 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `AGENT_LLM_PROVIDER` | none | pi provider id of the general agent. With it or the model missing, runs fail with a clear error. |
 | `AGENT_LLM_MODEL` | none | Model id of the general agent. |
-| `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the deploy sweep runs. |
+| `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweep (deploy runs) runs. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 | `SUPERVISOR_KILL_AFTER_MS` | 25000 | Grace before the supervisor kills what did not stop. |
 

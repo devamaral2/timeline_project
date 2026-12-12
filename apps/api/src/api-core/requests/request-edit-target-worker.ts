@@ -2,7 +2,7 @@ import type { RequestEditEntityType } from "@repo/contracts";
 import type { Artifact, FoodData, SleepData, TrainingData } from "@repo/domain";
 import type { ArtifactRepository, TaskRepository } from "@repo/domain";
 import { newOrderedId } from "@repo/domain/persistence";
-import { AgentFileNotFoundError, type AgentFilesService } from "../agent/config/agent-files.service";
+import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import { EDIT_TARGET_AGENTS } from "./request-steps";
 import type { EditTarget, RequestStore } from "./request-store";
 import { isFreeTextArtifactType } from "@repo/contracts/artifact-types";

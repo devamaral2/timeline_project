@@ -35,6 +35,10 @@ a rota por processo (ADR 003, agentes em `api-core/process/agents/*.md`) e o Her
    pedido compromete o fluxo. *Implementado* em `POST /api/ai/config/edit-request` (só o dono; 404 com
    `AI_AUTOMATION` desligada), que envia o pedido pelo mesmo job da rota do Hermes. A resposta do Hermes
    aparece na nota; a nota se atualiza sozinha quando o hash muda (até 2 s depois da gravação).
+   *Atualização (spec #346)*: o pedido deixou de passar pelo Hermes. Ele vira uma execução `agent-file-edit` no worker,
+   que roda o modelo geral com a capability `agent-files` (ler e editar só dentro da pasta, backup antes de gravar,
+   confinamento sem `..`, caminho absoluto nem link) e a mesma instrução de avaliar o impacto antes de editar. O código da
+   pasta mora no pacote `@repo/agent-files`, usado pela API (listar, ler, restaurar, reconciliar artefatos) e pelo worker.
    A tela de detalhe da skill/agente edita por outro caminho, sem o Hermes: ver a [ADR 0006](0006-edicao-por-alvo-pela-rota-por-processo.md).
 
 ## Consequências
